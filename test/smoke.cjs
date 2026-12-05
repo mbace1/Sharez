@@ -72,16 +72,35 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   await page.keyboard.up('KeyA');
   ok(u1 < u0 - 0.8, `and the tube goes left (${u0.toFixed(1)} → ${u1.toFixed(1)})`);
 
+  // empty-handed until a crate: put P1 just upstream of one and let the river do it
+  ok(await page.evaluate(() => __tz.sim.tubers.every(t => !t.bot ? t.item === null : true)) && (await page.locator('#it0').textContent()) === 'no weapon', 'the humans start with no weapon, and the card says so');
+  const got = await page.evaluate(() => {
+    const s = __tz.sim, c = s.crates.find(c => c.respawn <= 0 && c.s > s.leadS + 5);
+    s.teleport(s.tubers[0], c.x, c.z + 2.5);
+    for (let k = 0; k < 300 && !s.tubers[0].item; k += 10) __tz.debug.advance(10);
+    return s.tubers[0].item && s.tubers[0].item.kind;
+  });
+  await page.waitForTimeout(300);
+  const label = await page.locator('#it0').textContent();
+  ok(!!got && label !== 'no weapon' && /[●▮]/.test(label), `drifting over a crate arms you (${label})`);
+  ok(await page.evaluate(() => __tz.sim.tubers[0].rank >= 1 && /^(1st|2nd|3rd|4th)/.test(document.getElementById('sc0').textContent)), 'and the card shows your place in the race');
+
+  // a real key works a real weapon
+  await page.evaluate(() => __tz.debug.give(0, 'sling'));
   await page.keyboard.down('Space');
   await page.waitForTimeout(200);
   await page.evaluate(() => __tz.debug.advance(70));
   const ch = await page.evaluate(() => __tz.sim.tubers[0].charge);
   ok(ch === 1, 'holding SPACE pulls the sling back');
-  const sh0 = await page.evaluate(() => __tz.sim.tubers[0].stats.shots);
   await page.keyboard.up('Space');
   await page.waitForTimeout(200);
   await page.evaluate(() => __tz.debug.advance(2));
-  ok(await page.evaluate(k => __tz.sim.tubers[0].stats.shots === k + 1, sh0), 'letting go fires it');
+  ok(await page.evaluate(() => __tz.sim.pebbles.length === 1 && __tz.sim.tubers[0].item.uses === 2), 'letting go fires it, and that is one use gone');
+  ok(await page.evaluate(() => {
+    for (const k of ['paddle', 'noodle', 'horn', 'mine', 'bubble', 'homing', 'balloon', 'squirt']) { __tz.debug.give(0, k); __tz.view.update(0.016); const v = __tz.view.riders[0]; if (!v.held[k].visible) return false; }
+    __tz.sim.tubers[0].item = null; __tz.view.update(0.016);
+    return Object.values(__tz.view.riders[0].held).every(m => !m.visible);
+  }), 'every weapon shows up in the hand that holds it, and an empty hand is empty');
 
   // pause really stops the river
   await page.keyboard.press('Escape');
@@ -93,18 +112,19 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   await page.waitForFunction(() => __tz.mode === 'play', null, { timeout: 15000 });
   ok(true, 'ESC again resumes');
 
-  // the rest of the river: the two idle humans are carried and rescued along
+  // the rest of the river: the two idle humans are carried and airlifted along
   const end = await page.evaluate(() => {
     let k = 0;
     while (__tz.sim.phase !== 'done' && k < 60 * 400) { __tz.debug.advance(60); k += 60; }
     const s = __tz.sim;
-    return { phase: s.phase, time: s.time, finished: s.finished, team: s.teamScore(), bad: s.tubers.some(t => !Number.isFinite(t.rider.translation().y)) };
+    return { phase: s.phase, time: s.time, finished: s.tubers.filter(t => t.finishT > 0).length, win: s.standings()[0].id, places: s.tubers.map(t => t.place).sort().join(''), bad: s.tubers.some(t => !Number.isFinite(t.rider.translation().y)) };
   });
-  ok(end.phase === 'done' && !end.bad, `the run ends (${end.time.toFixed(0)}s, ${end.finished}/4 across the line, team ${end.team})`);
+  ok(end.phase === 'done' && !end.bad && end.places === '1234', `the race ends (${end.time.toFixed(0)}s, ${end.finished}/4 across the line)`);
   ok(end.finished >= 2, 'the CPU tubers finish');
   await page.waitForFunction(() => __tz.mode === 'results', null, { timeout: 30000 });
   ok(await vis('results') && await page.locator('#res-table tr').count() === 5, 'the results table lists all four');
-  ok(await page.evaluate(() => +localStorage.getItem('tooberzBest') > 0 || __tz.sim.teamScore() === 0), 'the team best is kept');
+  ok(/WINS!$/.test(await page.locator('#res-title').textContent()) && (await page.locator('#res-table tr').nth(1).textContent()).startsWith('1st'), 'the winner is named, and the table is in finishing order');
+  ok(await page.evaluate(() => +localStorage.getItem('tooberzBestTime') > 30), 'the river record is kept');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => __tz.mode === 'lobby', null, { timeout: 15000 });
   ok(await page.evaluate(() => __tz.seats.length === 2), 'and the couch is still seated for the next river');

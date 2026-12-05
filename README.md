@@ -1,8 +1,9 @@
 # Sharez
 
-Home of **TOOBERZ** — a couch co-op tube-rafting game. Grab a tube and a
-slingshot, ride the rapids with your friends, pop the ducks, and knock each
-other into the river.
+Home of **TOOBERZ** — a couch tube-racing game. Grab a tube, race the rapids
+against your friends, and use whatever the floating crates hand you: slingshot,
+water balloon, paddle, squirt gun, duck mine, pool noodle, air horn, bubble
+wand, homing duck. First across wins. The ducks are mines.
 
 ## Play
 
@@ -19,7 +20,7 @@ python3 -m http.server 8000     # then http://localhost:8000/
 | Join | Space | Enter | A |
 | Paddle | WASD | Arrows | Left stick |
 | Aim | where you paddle | where you paddle | Right stick |
-| Sling (hold, release) | Space | Enter | RT / RB / X |
+| Use weapon (hold to pull back a sling or balloon) | Space | Enter | RT / RB / X |
 | Hop | Left Shift | Right Shift | A |
 
 `B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,

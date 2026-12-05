@@ -6,8 +6,8 @@ const DEAD = 0.2;
 const dz = v => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
 
 const KB = {
-  kb1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Space', hop: 'ShiftLeft', label: 'WASD', help: 'WASD paddle · SPACE sling · L-SHIFT hop' },
-  kb2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Enter', hop: 'ShiftRight', label: 'ARROWS', help: 'ARROWS paddle · ENTER sling · R-SHIFT hop' },
+  kb1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Space', hop: 'ShiftLeft', label: 'WASD', help: 'WASD paddle · SPACE use weapon · L-SHIFT hop' },
+  kb2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Enter', hop: 'ShiftRight', label: 'ARROWS', help: 'ARROWS paddle · ENTER use weapon · R-SHIFT hop' },
 };
 const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter']);
 
@@ -38,7 +38,7 @@ export class Input {
   endFrame() { this.hit.clear(); }
   devices() { const d = ['kb1', 'kb2']; this.pads.forEach((p, i) => p && d.push('pad' + i)); return d; }
   label(dev) { return KB[dev] ? KB[dev].label : 'PAD ' + (+dev.slice(3) + 1); }
-  help(dev) { return KB[dev] ? KB[dev].help : 'L-STICK paddle · R-STICK aim · RT sling · A hop'; }
+  help(dev) { return KB[dev] ? KB[dev].help : 'L-STICK paddle · R-STICK aim · RT use weapon · A hop'; }
   // menu-level edges: 'join' | 'back' | 'bot' | 'pause'
   pressed(dev, what) {
     if (KB[dev]) {

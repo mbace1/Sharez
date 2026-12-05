@@ -1,13 +1,13 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS } from './sim.js?v=1';
-import { View, COLORS } from './view.js?v=1';
-import { Input } from './input.js?v=1';
-import { Audio } from './audio.js?v=1';
-import * as R from './river.js?v=1';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=2';
+import { View, COLORS } from './view.js?v=2';
+import { Input } from './input.js?v=2';
+import { Audio } from './audio.js?v=2';
+import * as R from './river.js?v=2';
 
-export const VERSION = 1;
+export const VERSION = 2;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -76,23 +76,27 @@ function startRun() {
   newSim(players, 3);
   lastCount = 9;
   $('cards').innerHTML = sim.tubers.map((t, i) =>
-    `<div class="card" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${t.name}${t.bot ? ' ' + (i + 1 - seats.length) : ''}</small><b id="sc${i}">0</b><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
+    `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${t.name}${t.bot ? ' ' + (i + 1 - seats.length) : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
   $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
   show('play');
 }
 
 function showResults() {
-  const rows = sim.standings(), team = sim.teamScore();
-  let best = +(localStorage.getItem('tooberzBest') || 0);
-  const fresh = team > best;
-  if (fresh) { best = team; localStorage.setItem('tooberzBest', String(best)); }
-  $('res-title').textContent = sim.finished ? 'WASHED UP!' : 'OUT OF TIME!';
-  $('res-team').textContent = `TEAM ${team}` + (fresh ? ' — NEW BEST!' : ` · best ${best}`);
-  $('res-table').innerHTML = '<tr><th></th><th>SCORE</th><th>FINISH</th><th>DUCKS</th><th>DUNKS</th><th>SWIMS</th></tr>' + rows.map(t =>
-    `<tr><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${t.name}</td><td><b>${t.score}</b></td><td>${t.place ? ['1st', '2nd', '3rd', '4th', '5th', '6th'][t.place - 1] + ' ' + fmt(t.finishT) : '—'}</td><td>${t.stats.ducks}</td><td>${t.stats.dunks}</td><td>${t.stats.swims}</td></tr>`).join('');
+  const rows = sim.standings(), win = rows[0];
+  let best = +(localStorage.getItem('tooberzBestTime') || 0);
+  const fresh = win.finishT > 0 && (!best || win.finishT < best);
+  if (fresh) { best = win.finishT; localStorage.setItem('tooberzBestTime', best.toFixed(2)); }
+  $('res-title').textContent = `${win.name}${win.bot ? ' ' + (win.id + 1 - seats.length) : ''} WINS!`;
+  $('res-title').style.color = COLORS[win.color % COLORS.length];
+  $('res-team').textContent = win.finishT > 0 ? `${fmt2(win.finishT)}` + (fresh ? ' — RIVER RECORD!' : ` · record ${fmt2(best)}`) : '';
+  $('res-table').innerHTML = '<tr><th></th><th></th><th>TIME</th><th>DUNKS</th><th>SWIMS</th><th>CRATES</th></tr>' + rows.map(t =>
+    `<tr><td><b>${ORD[t.place - 1] || ''}</b></td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${t.name}${t.bot ? ' ' + (t.id + 1 - seats.length) : ''}</td><td>${t.finishT > 0 ? fmt2(t.finishT) : 'still out there'}</td><td>${t.stats.dunks}</td><td>${t.stats.swims}</td><td>${t.stats.crates}</td></tr>`).join('');
   show('results');
 }
 
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!' };
+const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
 // ── things that float up off the river ─────────────────────────────────────
@@ -112,9 +116,10 @@ function drain() {
     view.event(e);
     if (mode === 'lobby') continue;        // the attract river is silent
     audio.event(e);
-    if (e.t === 'pop') pop('+' + e.pts, e, e.gold ? 'gold' : '');
-    else if (e.t === 'dunk') pop(e.why === 'shot' ? 'DUNKED!' : e.why === 'flip' ? 'FLIPPED!' : 'WIPEOUT!', e);
-    else if (e.t === 'rescue') pop('RESCUED', e);
+    if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
+    else if (e.t === 'bubbled') pop('BUBBLED!', e);
+    else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'finish') pop(['1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
     else if (e.t === 'done') setTimeout(() => { if (mode === 'play' && sim.phase === 'done') showResults(); }, 1800);
@@ -124,10 +129,14 @@ function drain() {
 
 function hud() {
   $('time').textContent = fmt(sim.time);
-  $('team').textContent = 'TEAM ' + sim.teamScore();
+  $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - sim.leadS) | 0} m TO GO`;
   sim.tubers.forEach((t, i) => {
-    $('sc' + i).textContent = t.score;
-    $('st' + i).textContent = t.finished ? 'FINISHED' : !t.seated ? 'SWIMMING!' : '';
+    $('sc' + i).textContent = ORD[(t.finished ? t.place : t.rank) - 1];
+    $('cd' + i).classList.toggle('lead', t.rank === 1);
+    const it = t.item;
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : 'no weapon';
+    $('it' + i).classList.toggle('none', !it);
+    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : '';
     $('pl' + i).style.width = (t.charge * 100 | 0) + '%';
     $('dt' + i).style.left = Math.max(0, Math.min(100, (t.s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
   });
@@ -180,7 +189,7 @@ function frame(now) {
       lobbyT -= dt;
       $('count').textContent = `Dropping in… ${Math.max(1, Math.ceil(lobbyT))}`;
       if (lobbyT <= 0) startRun();
-    } else $('count').textContent = 'Press your sling button to join';
+    } else $('count').textContent = 'SPACE · ENTER · pad A to join';
     if (sim.phase === 'done') toLobby();
   } else if (mode === 'play') {
     if (input.anyPressed('pause')) show('pause');
@@ -225,6 +234,7 @@ window.__tz = {
   debug: {
     start(humans = ['kb1'], nBots = 2) { seats = humans.slice(); bots = nBots; startRun(); },
     advance(n) { advance(n, false); },
+    give(i, kind) { sim._give(sim.tubers[i], kind); sim.tubers[i].cool = 0; },
     lobby: toLobby,
     results: showResults,
   },

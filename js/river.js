@@ -199,10 +199,11 @@ export function mulberry(seed) {
 
 const nearDrop = s => DROPS.some(([d]) => Math.abs(s - d) < 7);
 
-// Rocks, ducks, barrels and logs — one table per course, from a seed.
+// Rocks, wild duck-mines, barrels, logs and weapon crates — one table per
+// course, from a seed.
 export function populate(seed = 1) {
   const rnd = mulberry(seed);
-  const rocks = [], ducks = [], floats = [];
+  const rocks = [], mines = [], floats = [], crates = [];
   for (let s = 40; s < LENGTH - 15; s += 3.2) {
     const r = rapid(s);
     if (nearDrop(s)) continue;
@@ -214,22 +215,32 @@ export function populate(seed = 1) {
       rocks.push({ s, u, r: rad, x: cx(s) + u, z: -s, y: surfY(s) - rad * 0.25, spin: rnd() * 6 });
     }
   }
-  const clear = (s, u) => !rocks.some(k => Math.abs(k.s - s) < 2 && Math.abs(k.u - u) < k.r + 1);
-  for (let s = 30; s < LENGTH - 10; s += 7) {
-    if (nearDrop(s)) continue;
-    const n = rapid(s) > 0.3 ? 1 : 1 + (rnd() * 2.2 | 0);
+  const clear = (s, u, pad = 1) => !rocks.some(k => Math.abs(k.s - s) < k.r + pad && Math.abs(k.u - u) < k.r + pad);
+  // crates come in clusters of two or three, and come back: the first one is
+  // close enough to the start that nobody races empty-handed for long
+  for (let s = 30; s < LENGTH - 25; s += 40) {
+    let ss = s + rnd() * 8;
+    while (nearDrop(ss)) ss += 5;
+    const n = s === 30 ? 3 : 2 + (rnd() < 0.5 ? 1 : 0), hw = halfW(ss);
+    const mid = (rnd() * 2 - 1) * Math.max(0, hw - 2 - n * 1.2);
     for (let i = 0; i < n; i++) {
-      const ss = s + rnd() * 5, u = (rnd() * 2 - 1) * (halfW(ss) - 1.6);
-      if (!clear(ss, u)) continue;
-      ducks.push({ s: ss, u, gold: rnd() < 0.09 });
+      const u = mid + (i - (n - 1) / 2) * 2.4, sj = ss + (rnd() - 0.5) * 1.5;
+      if (clear(sj, u, 0.8)) crates.push({ s: sj, u });
     }
+  }
+  const free = (s, u) => clear(s, u) && !crates.some(c => Math.abs(c.s - s) < 5 && Math.abs(c.u - u) < 2.5);
+  // wild ducks are rare, and they are mines
+  for (let s = 55; s < LENGTH - 20; s += 21) {
+    const ss = s + rnd() * 14, u = (rnd() * 2 - 1) * (halfW(ss) - 1.8);
+    if (nearDrop(ss) || rnd() < 0.3 || !free(ss, u)) continue;
+    mines.push({ s: ss, u });
   }
   for (let s = 55; s < LENGTH - 30; s += 26) {
     const ss = s + rnd() * 14;
     if (nearDrop(ss)) continue;
     const u = (rnd() * 2 - 1) * (halfW(ss) - 2.5);
-    if (!clear(ss, u)) continue;
+    if (!free(ss, u)) continue;
     floats.push({ s: ss, u, kind: rnd() < 0.5 ? 'log' : 'barrel', yaw: rnd() * 3.14 });
   }
-  return { rocks, ducks, floats };
+  return { rocks, mines, floats, crates };
 }

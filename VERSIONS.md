@@ -1,5 +1,56 @@
 # TOOBERZ
 
+## v2 — 2026-12-05
+
+**A race now, not a co-op score run** (owner's answers, same day: rivals,
+first across wins, a dunk costs time only, weapons only from crates).
+
+- **The race.** Everyone for themselves; the order is who is furthest down the
+  river; first across wins and the race closes 20 s later. Score, ducks-for-
+  points and the team total are gone. The river record (best winning time) is
+  kept under `tooberzBestTime`.
+- **Crates.** Clusters of two or three `?` crates every ~40 m, the first right
+  after the start. Everybody starts empty-handed; a crate hands over one weapon
+  with a few uses, and comes back 7 s later for whoever is next.
+- **Nine weapons** (`WEAPONS` in `sim.js`): slingshot (3), water balloon (2,
+  the pull is the range), paddle (4, dunks at arm's length), squirt gun (a tank,
+  shoves and eventually soaks you off), duck mine (2, dropped behind), pool
+  noodle (3, long sweep, spins the tube and scrambles the paddle), air horn (2,
+  shoves everyone near, dunks nobody), bubble wand (1, lifts a tuber off the
+  river for three seconds), homing duck (1, swims after the tuber ahead).
+- **Wild ducks are mines**, and rarer than crates. A pebble sets one off from
+  a distance; a blast chains to the next.
+- **Bumping.** A closing speed past 2.6 m/s wobbles the tube that was hit; past
+  5 it can flip it, and the rammer gets the dunk.
+- **Catch-up.** Mostly the crate: `odds: [leading, trailing]` — the leader
+  never draws a homing duck or a bubble, last place often does. Plus up to 30%
+  more current for whoever is at the back. The airlift is now for 48 m behind,
+  and sets you down 30 m behind the leader, not beside them.
+- **Water physics** (`js/water.js`, new — the sim floats on it and the view
+  draws it). The current bends round rocks, piles up on their upstream face
+  and goes slack in the eddy behind; under each drop the surface runs back
+  upstream (a hole that holds a slow tube); and every splash, blast, bump and
+  honk throws a ring wave that lifts and shoves whatever it passes under.
+- **Graphics.** The water is a finer smooth-shaded sheet with a shader that
+  carries foam and glints along the real flow field, plus a fresnel rim;
+  foam flecks ride the current off tubes and rocks; mist stands at the foot of
+  every drop; shock rings; pines, bushes, reeds, flowers, bank stones, snowy
+  hills, clouds, bunting, warning signs; an environment reflection on the
+  vinyl; neutral tone mapping. Weapons are modelled in the hand, with a
+  stream, a swoosh, a bubble and dizzy stars.
+- The camera frames the people on the couch; CPU tubers may leave the frame.
+
+Traps paid for: moving ONE body of a jointed tuber by hand tears the joints and
+the tube lands 30 m upstream (`sim.teleport` is the seam); a mine's trigger
+radius must be wider than the contact distance or the tube just pushes it
+along forever; `_give` holds fire for a quarter second, which is right for the
+game and made every weapon test a no-op; and a tube is far stiffer in tilt
+than its inertia suggests — buoyancy is the spring — so the bump torque was
+measured, not guessed. Under SwiftShader a frame is now too slow for a
+Playwright screenshot to find a quiet moment: stub rAF and tick it by hand.
+
+Not done: touch controls, a second river, tuning against a real couch.
+
 ## v1 — 2026-12-05
 
 **The first river.** Couch co-op tube rafting: up to four players (two halves

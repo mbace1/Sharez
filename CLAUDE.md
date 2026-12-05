@@ -1,14 +1,20 @@
 # CLAUDE.md
 
-## TOOBERZ — couch co-op tube rafting
+## TOOBERZ — couch tube racing
 
 **Owner's brief, 2026-12-05:** *"a tube rafting couch coop game where folks
 tube around a river and use tiny weapons like sling shots. Full physics, water
 rapids. Fun mayhem. Looks a bit like gang beasts or fall guys."*
 
+**Then, same day, the design questions were answered and v2 is a RACE:**
+rivals, first across wins, a dunk costs time only, weapons come only from
+floating crates (clusters of 2–3, a few uses each, nobody starts armed), wild
+ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
+better crates for whoever is behind. *"More graphics. Water physics."*
+
 Up to four people (two halves of one keyboard, four gamepads) plus CPU tubers
-ride one 620 m river — three rapids, three drops, two whirlpools — popping
-ducks for points and dunking each other. The game is the repo root.
+race one 620 m river — three rapids, three drops, two whirlpools — about two
+minutes. The game is the repo root.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
 `VERSION` in `js/main.js` equal to it (the core gate checks).
 
@@ -17,15 +23,20 @@ under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
 cache token — use ONE token per module everywhere it is imported, or the
 browser instantiates the module twice and its state splits.
 
-**Three modules, one direction of knowledge.**
+**Four modules, one direction of knowledge.**
 - `js/river.js` — the river as PURE FUNCTIONS: surface height, waves, current,
-  whirlpools, ground, and the seeded table of rocks/ducks/floats. No three.js,
+  whirlpools, ground, and the seeded table of rocks/mines/floats/crates. No three.js,
   no physics, no DOM.
-- `js/sim.js` — Rapier plus every rule, stepped at exactly 1/60 with no clock,
+- `js/water.js` — what the water does around THIS run, on top of river.js:
+  flow bending round rocks with a pillow and an eddy, the reversed surface
+  under a drop, and ring waves from splashes. Pure; owned by the sim
+  (`sim.water`). **The sim floats on `height()`/`flow()` and the view draws the
+  same two calls** — never read `R.waterY` directly for anything on the water.
+- `js/sim.js` — Rapier plus every rule (`WEAPONS` is the weapon table), stepped at exactly 1/60 with no clock,
   so `test/core.mjs` runs whole bot runs in bare node.
 - `js/view.js` — three.js; only READS the sim. The terrain collider and the
   drawn ground are the same grid (`terrainGrid()`), and the drawn water is
-  rebuilt each frame from the same `waterY()` the buoyancy uses.
+  rebuilt each frame from the same `sim.water` the buoyancy uses.
 - `js/main.js` is the only file that touches the DOM: lobby, HUD, the loop.
   `js/input.js` reads every device; `js/audio.js` is synthesised, one master gain.
 
@@ -33,17 +44,22 @@ browser instantiates the module twice and its state splits.
 pushed up by its own depth and dragged by the current at its own position —
 tilt, spin and being thrown off a drop are consequences, not animations. A
 rider is a capsule on a ball joint with two jointed arms, held upright by a PD
-torque (the one cheat: it does not react on the tube). Pebbles, ducks, barrels
-and logs are bodies. RULES are: who is unseated (a full-pull shot, two bonks in
-3.5 s, losing 7 m/s in one step, or a flipped tube), remounting ANY empty tube,
-rescue (9 s overboard, 36 m behind the pack, stuck dry, or stalled 12 s),
-scoring and the finish.
+torque (the one cheat: it does not react on the tube). Pebbles, duck mines,
+barrels and logs are bodies; balloons, bubbles and homing ducks are simple
+points the sim integrates. RULES are: the race order, what a crate hands you
+(`_roll`, weighted by rank), what each weapon does, who is unseated (a
+full-pull shot, two bonks in 3.5 s, a paddle, a blast, a soaking, losing 7 m/s
+in one step, or a flipped tube), remounting ANY empty tube, rescue (9 s
+overboard, 48 m behind the leader, stuck dry, or stalled 12 s) and the finish.
+A tube tipped by a bump flips through the physics; the rule only credits it.
 
 **Gameplay randomness is `sim.rnd`; the view uses `Math.random()`.** The gate
 asserts a seed replays identically, and a particle draw on the sim's stream
 would break that.
 
-**Traps already paid for.** A tube is the same both ways up, so an empty one
+**Traps already paid for.** Never move one body of a seated tuber by hand —
+the joints tear; use `sim.teleport(t, x, z)`. A picked-up weapon cannot fire
+for 0.25 s (tests use `debug.give`, which clears that). A tube is the same both ways up, so an empty one
 floats inverted quite happily, and a swimmer who climbed into it was flipped
 out on the next step — 146 dunks in one bot run; `_seat` turns an inverted
 tube over. Beans the colour of their tubes, facing downstream, are invisible
@@ -63,5 +79,6 @@ NODE_PATH=$(npm root -g) node test/smoke.cjs
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 
-**Honest state (v1).** Every number was tuned against bots; no real couch yet.
-No touch controls, one river, one weapon.
+**Honest state (v2).** Every number was tuned against bots; no real couch yet.
+No touch controls, one river. Stills need rAF stubbed and ticked by hand:
+a software frame is too slow for a screenshot to wait on.

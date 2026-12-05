@@ -44,7 +44,15 @@ export class Audio {
       case 'plop': this.tone('sine', 620, 160, 0.09, 0.14); break;
       case 'skip': this.tone('sine', 900, 500, 0.05, 0.1); break;
       case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;
-      case 'pop': this.tone('sawtooth', e.gold ? 700 : 520, e.gold ? 1400 : 300, 0.09, 0.16); this.tone('sawtooth', e.gold ? 900 : 430, 260, 0.12, 0.14, 0.09); break;
+      case 'pickup': [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
+      case 'boom': this.hiss(500, 0.7, 0.7); this.tone('sine', 160, 40, 0.5, 0.45); if (e.why !== 'balloon') this.tone('sawtooth', 700, 350, 0.12, 0.14); break;
+      case 'honk': this.tone('sawtooth', 311, 300, 0.45, 0.28); this.tone('sawtooth', 392, 380, 0.45, 0.24); break;
+      case 'whack': this.hiss(e.kind === 'paddle' ? 2400 : 1500, 0.14, 0.3); if (e.hit) this.tone('square', e.kind === 'paddle' ? 180 : 320, 80, 0.14, 0.24); break;
+      case 'bump': this.tone('sine', e.hard ? 150 : 210, 60, e.hard ? 0.25 : 0.14, e.hard ? 0.4 : 0.2); this.tone('triangle', 420, 200, 0.08, 0.12); break;
+      case 'bubbled': this.tone('sine', 300, 1200, 0.3, 0.22); break;
+      case 'unbubble': this.tone('sine', 1400, 500, 0.06, 0.2); break;
+      case 'throw': this.tone('sine', 400, 700, 0.12, 0.14); if (e.kind === 'homing') this.tone('sawtooth', 500, 900, 0.3, 0.12, 0.05); break;
+      case 'drop': this.tone('sawtooth', 620, 480, 0.1, 0.14); this.tone('sawtooth', 480, 380, 0.1, 0.12, 0.1); break;
       case 'dunk': this.hiss(1400, 0.5, 0.5); this.tone('sine', 500, 90, 0.35, 0.25); break;
       case 'splash': this.hiss(e.big ? 1100 : 1800, e.big ? 0.45 : 0.22, e.big ? 0.45 : 0.22); break;
       case 'mount': this.tone('triangle', 330, 660, 0.12, 0.18); break;

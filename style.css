@@ -25,6 +25,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfeaff; col
 .card b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .card small { display: block; font-size: 11px; letter-spacing: .05em; }
 .card .st { color: var(--pink); min-height: 13px; }
+.card .it { font-weight: 800; white-space: nowrap; }
+.card .it.none { opacity: .4; font-weight: 400; }
+.card.cpu { opacity: .85; transform: scale(.88); transform-origin: bottom; }
+.card.lead b::after { content: ' ★'; color: var(--sun); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+.pop.dim { font-size: 16px; opacity: .8; }
 .card .pull { height: 6px; border-radius: 9px; background: #dfe7ee; overflow: hidden; margin-top: 2px; }
 .card .pull i { display: block; height: 100%; width: 0; background: var(--ink); }
 
