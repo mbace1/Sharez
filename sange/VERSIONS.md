@@ -1,5 +1,26 @@
 # SANGE — versions
 
+## v2 — 2026-12-05
+
+More to fight, more to choose, more to do with a blade.
+
+- **Blessings.** Every cleared wave the shrine offers the band one of three:
+  Whetstone, Spirit, Long edge, Flow, Wind step, Mail, Spring, Long breath,
+  Healer. Cut / sweep / thrust (J K L, or A X Y) picks left / middle / right;
+  anyone can choose, and left alone it chooses for you. They stack and last
+  the run; the ones you hold are listed beside the kill count.
+- **Spearmen** from wave 4. A long straight thrust aimed high, at the body or
+  low: match the height, step off the line, or parry it. They do not guard.
+- **Shinobi** from wave 6. Fast, slips most swings it sees coming, strikes
+  once and shadow-steps behind somebody else.
+- **Riposte.** A parry (of a blade, a spear, an arrow or the oni's club) opens
+  a short window in which your next strike has almost no windup, lunges, and
+  cannot be guarded. It takes two cuts' worth off an oni.
+- **Dash strike.** Cut or thrust while running and you leave the ground: a
+  long leaping strike that knocks its target back.
+- Spear thrusts, the leap and the shadow-step have their own poses.
+- Short landscape phones: the gauges sit beside the stick, not under it.
+
 ## v1 — 2026-12-05
 
 First disk release, grown out of the Sange blade prototype and turned toward

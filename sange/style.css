@@ -116,3 +116,22 @@ body.touch #gear{top:calc(9vh + 126px)}
 body.touch #pause .ctl{display:none}
 .padOnly{display:none}
 #pause{background:rgba(8,8,10,.8)}
+
+/* v2: blessings, short-landscape gauges */
+#boonStrip{position:absolute;left:calc(max(4vw,16px) + 130px);top:calc(9vh + 40px);font-size:15px;color:var(--saku);letter-spacing:.15em;text-shadow:0 1px 6px #000}
+#boons{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center;z-index:6;transition:opacity .4s}
+#boons.hide{opacity:0;pointer-events:none}
+#boons .bh{font-size:14px;color:var(--dim);margin-bottom:12px;text-shadow:0 1px 8px #000}
+#boonList{display:flex;gap:12px;justify-content:center}
+#boonList button{width:clamp(104px,26vw,168px);min-height:132px;padding:12px 8px;background:rgba(12,12,14,.78);border:1px solid rgba(235,229,221,.3);color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;touch-action:manipulation}
+#boonList button:hover{border-color:var(--saku)}
+#boonList b{font-size:38px;line-height:1.1;color:var(--saku)}
+#boonList span{font-size:15px;font-weight:700}
+#boonList small{font-size:12px;color:var(--dim);line-height:1.35}
+#boonList em{font-size:11px;color:var(--dim);font-style:normal;margin-top:auto;letter-spacing:.1em}
+body.touch #boonList em{display:none}
+@media (max-height:500px){
+  body.touch #gear{top:auto;bottom:11vh;left:calc(max(4vw,18px) + 150px)}
+  body.touch #gear em{display:none}
+  #boons{top:50%}#boonList button{min-height:104px}#boonList b{font-size:28px}
+}

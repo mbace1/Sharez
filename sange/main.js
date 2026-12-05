@@ -466,6 +466,8 @@ const SFX = {
   loose: () => { nz(0.16, 'bandpass', 1800, 500, 1.2, 0.35); tone(240, 0.25, 0.12, 'triangle', 0, 110); },
   slam: () => { nz(0.5, 'lowpass', 500, 60, 0.6, 0.9); tone(70, 0.6, 0.5, 'sine', 0, 28); },
   kiai: () => { tone(220, 0.5, 0.18, 'sawtooth', 0, 520); nz(0.5, 'bandpass', 700, 3600, 1.1, 0.5, 0.05); tone(60, 1.2, 0.3, 'sine', 0.12, 30); },
+  smoke: () => { nz(0.35, 'lowpass', 1800, 200, 0.6, 0.3); tone(520, 0.12, 0.05, 'triangle', 0, 180); },
+  boon: () => { tone(523, 1.4, 0.06); tone(784, 1.6, 0.05, 'sine', 0.12); tone(1046, 1.8, 0.035, 'sine', 0.24); },
   raise: () => { tone(294, 1.6, 0.07); tone(440, 1.8, 0.06, 'sine', 0.15); tone(587, 2.0, 0.05, 'sine', 0.3); },
 };
 
@@ -479,7 +481,7 @@ const TUNE_DEF = [
 const TUNE = Object.fromEntries(TUNE_DEF.map(d => [d[0], d[5]]));
 try { Object.assign(TUNE, JSON.parse(localStorage.getItem('sange-tune') || '{}')); } catch (e) {}
 // where each attack lands, by the stance it starts from (0 head, 1 body, 2 legs)
-const TGT = { cut: [0, 0, 1], sweep: [1, 1, 2], thrust: [0, 1, 1], claw: [1, 1, 1], smash: [1, 1, 1], kiai: [1, 1, 1] };
+const TGT = { cut: [0, 0, 1], sweep: [1, 1, 2], thrust: [0, 1, 1], claw: [1, 1, 1], smash: [1, 1, 1], kiai: [1, 1, 1], pike: [0, 1, 2] };
 const PART = ['head', 'body', 'legs'];
 
 // ---------- fighters ----------
@@ -537,9 +539,15 @@ const ATK = {
   claw: { w: 0.42, a: 0.14, r: 0.55, reach: 1.4, arc: 0.9, lunge: 0.25 },
   smash: { w: 0.78, a: 0.16, r: 0.95, reach: 2.6, arc: 0.8, lunge: 0.45 },
   kiai: { w: 0.34, a: 0.24, r: 0.55, reach: 3.3, arc: 4, lunge: 0 },
+  pike: { w: 0.62, a: 0.12, r: 0.75, reach: 3.45, arc: 0.2, lunge: 0.55 },
 };
 const ZPOSE = P(0.05, 0.42, 0.5, 1.57, 0, 0, 0.32, 0.1, { hipY: -0.06, head: 0.25 });
+// a running strike leaves the ground: gathered high in the air, landed low and long
+const DASHP = {
+  cut: [P(0.06, 1.04, -0.1, -1.55, 0, 0.2, -0.3, -0.15, { hipY: 0.16, hipT: -0.1, head: -0.1 }), P(-0.1, 0.14, 0.56, 1.9, 0, -0.3, 0.52, 0.2, { hipY: -0.26, hipZ: 0.14, head: 0.2 })],
+  thrust: [P(0.08, 0.5, -0.14, 1.5, 0, 0, -0.2, -0.4, { hipY: 0.12, hipZ: -0.08, hipT: -0.25 }), P(0, 0.34, 0.72, 1.57, 0, 0, 0.5, 0.1, { hipY: -0.22, hipZ: 0.18 })] };
 function atkPoses(type, st, ch = 0) {
+  if (type === 'pike') { const hy = [0.56, 0.3, 0.1][st], rx = [1.4, 1.57, 1.85][st]; return [P(0.1, hy, -0.26, rx, 0, 0, -0.16, -0.5, { hipZ: -0.1, hipT: -0.3, hipY: -0.04 }), P(0, hy, 0.7, rx, 0, 0, 0.4, 0.1, { hipY: -0.16 - st * 0.03, hipZ: 0.14 })]; }
   if (type === 'smash') return [P(0.05, 1.02, -0.12, -1.7, 0, 0, -0.32, 0, { hipY: 0.03, head: -0.15 }), P(0, 0.08, 0.55, 1.95, 0, 0, 0.62, 0, { hipY: -0.26, hipZ: 0.1, head: 0.3 })];
   if (type === 'kiai') return [P(-0.3, 0.12, 0.02, 2.5, -0.9, 0, 0.3, -0.75, { hipY: -0.26, hipT: -0.45, head: 0.2 }), P(0.42, 0.34, 0.25, 1.57, 1.5, 0, 0.08, 0.8, { hipT: 0.4, hipY: -0.14 })];
   // a chain: the second cut comes back the other way, the third commits everything
@@ -745,7 +753,7 @@ class Fighter {
       busyPose: null, onDone: null, cur: { ...STANCES[1] }, vel: new V3(), lastPos: null, bob: 0, flinch: 0, runPh: 0,
       impP: new V3(), impV: new V3(), dRoll: rand(-0.4, 0.4), swordFall: null, swordGiven: false, dropItem: null, feetInit: false, dripT: 0, kind: o.kind || 'ronin', riseT: 0, evT: 0, evCD: 0, evDir: 'back', evTot: 0.3 });
     Object.assign(this, { S: o.S || 1, hp: o.hp || 0, chain: 0, chainT: 9, kv: new V3(), down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, spin: 0, deathK: DEATHK,
-      limp: this.kind === 'zombie' && Math.random() < 0.6, guards: this.kind === 'ronin', drawT: 0, stagSide: 1, busyKeys: null, busyT: 0, gait: 0, swayX: 0, hat: null });
+      limp: this.kind === 'zombie' && Math.random() < 0.6, guards: this.kind === 'ronin', drawT: 0, stagSide: 1, riposteT: 0, mail: 0, dashT: 0, dv: new V3(), wantStep: false, seenAtk: null, busyKeys: null, busyT: 0, gait: 0, swayX: 0, hat: null });
     this.feet = [1, -1].map(side => ({ side, p: new V3(), from: new V3(), des: new V3(), u: 1, yaw: 0, yFrom: 0, desYaw: 0 }));
     this.caps = [0, 1, 2, 3].map(() => ({ a: new V3(), b: new V3(), r: 0.1 }));
     this.build(o);
@@ -850,6 +858,11 @@ class Fighter {
       this.bl.geometry.dispose(); this.bl.geometry = g; this.bl.material = cm; hab.visible = tsuba.visible = false;
       for (let i = 0; i < 10; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.06, 4), M(0x8d8a86)); const a = i * 2.2, y = this.blade * (0.45 + 0.5 * i / 10); st.position.set(Math.sin(a) * 0.075, y, Math.cos(a) * 0.075); st.rotation.set(Math.cos(a) * 1.57, 0, -Math.sin(a) * 1.57); this.bl.add(st); }
     }
+    if (o.spear) { // a yari: shaft through the hands, a short leaf of steel at the end
+      const g = new THREE.CylinderGeometry(0.018, 0.022, this.blade + 0.9, 5); g.translate(0, (this.blade - 0.9) / 2, 0);
+      this.bl.geometry.dispose(); this.bl.geometry = g; this.bl.material = M(0x4a3a2a, null, { flatShading: true }); hab.visible = tsuba.visible = false;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.34, 4), M(0xd0d4d8)); tip.position.y = this.blade + 0.1; tip.scale.z = 0.4; this.bl.add(tip);
+    }
     if (o.bow) { // a yumi held in the left hand, string to the right
       for (const m of this.swordBits) m.visible = false;
       const R = 1.0, th = 0.36 * Math.PI, bg = new THREE.TorusGeometry(R, 0.013, 4, 10, th); bg.rotateZ(-th / 2); bg.rotateY(-Math.PI / 2); bg.translate(0, 0, -R);
@@ -864,7 +877,7 @@ class Fighter {
   }
   setBlade(len, sharp, broken) {
     this.bladeLen = len; this.sharp = sharp; this.broken = !!broken;
-    if (this.look.club || this.look.bow) { this.blade = len; this.tipL.set(0, 0.075 + len, 0); return; }
+    if (this.look.club || this.look.bow || this.look.spear) { this.blade = len; this.tipL.set(0, 0.075 + len, 0); return; }
     const L = broken ? len * 0.32 : len; this.blade = L;
     this.bl.geometry.dispose(); this.bl.geometry = bladeGeo(L); this.tipL.set(0, 0.075 + L, -0.035 * (broken ? 0.1 : 1));
     this.tintBlade();
@@ -880,7 +893,7 @@ class Fighter {
   evade(dir) {
     if (this.dead || this.down || this.atk || this.stagger > 0 || this.state !== 'fight' || this.evT > 0 || this.evCD > 0 || this.wounds.leg) return false;
     dust.emit(_w[0].set(this.pos.x, 0.08, this.pos.z), 8, 0.9, null, 0.5);
-    this.evDir = dir; this.evTot = this.evT = TUNE.dodgeTime; this.evCD = TUNE.dodgeTime + TUNE.dodgeCD; this.running = false;
+    this.evDir = dir; this.evTot = this.evT = TUNE.dodgeTime; this.evCD = TUNE.dodgeTime + TUNE.dodgeCD * (this.isPlayer ? 0.65 ** lvl('wind') : 1); this.running = false;
     if (this.isPlayer) this.water = Math.max(0, this.water - 2);
     SFX.dodge(); return true;
   }
@@ -889,11 +902,16 @@ class Fighter {
   attack(type) {
     if (this.dead || this.down || this.state !== 'fight' || this.stagger > 0 || this.evT > 0.1) return false;
     if (this.atk) { if (this.atk.phase === 'r' && type !== 'kiai') this.buffer = { type, t: 0.5 }; return false; }
-    const s = ATK[type], m = (this.wounds.arm ? 1.45 : 1) * this.spd * TUNE.atkSpeed, basic = type === 'cut' || type === 'sweep' || type === 'thrust';
-    const ch = this.chain = basic && this.chainT < 0.42 ? (this.chain + 1) % 3 : 0, spin = type === 'kiai' || (type === 'sweep' && ch === 2);
-    const a = this.atk = { type, h: TGT[type][this.stance], st: this.stance, ch, spin, phase: 'w', t: 0, T: 0, dw: s.w * m * (ch ? 0.7 : 1), da: (spin ? 0.24 : s.a) * (this.wounds.arm ? 1.2 : 1), dr: s.r * m * (ch === 2 ? 1.3 : 1),
-      poses: atkPoses(type, this.stance, ch), hit: false, spec: s, lunge: s.lunge * (ch === 2 ? 1.5 : 1), arc: s.arc + (ch === 2 ? 0.25 : 0), reachB: ch === 2 ? 0.2 : 0 };
+    const fl = this.isPlayer ? lvl('flow') : 0;
+    const s = ATK[type], m = (this.wounds.arm ? 1.45 : 1) * this.spd * TUNE.atkSpeed * (1 - 0.07 * fl), basic = type === 'cut' || type === 'sweep' || type === 'thrust';
+    // riposte: the strike that answers a parry has no windup to speak of and no guard can meet it
+    const rip = this.isPlayer && basic && this.riposteT > 0, dash = this.isPlayer && !rip && this.running && this.speedNow > 3 && (type === 'cut' || type === 'thrust');
+    const ch = this.chain = basic && !dash && this.chainT < 0.42 + 0.12 * fl ? (this.chain + 1) % 3 : 0, spin = type === 'kiai' || (type === 'sweep' && ch === 2);
+    const a = this.atk = { type, h: TGT[type][this.stance], st: this.stance, ch, spin, rip, dash, phase: 'w', t: 0, T: 0, dw: s.w * m * (ch ? 0.7 : 1) * (rip ? 0.32 : dash ? 0.8 : 1), da: (spin ? 0.24 : dash ? 0.16 : s.a) * (this.wounds.arm ? 1.2 : 1), dr: s.r * m * (ch === 2 || dash ? 1.3 : 1),
+      poses: dash ? DASHP[type] : atkPoses(type, this.stance, ch), hit: false, spec: s, lunge: dash ? 2.3 : rip ? 1.5 : s.lunge * (ch === 2 ? 1.5 : 1), arc: s.arc + (ch === 2 ? 0.25 : 0) + (dash ? 0.15 : 0), reachB: (ch === 2 ? 0.2 : 0) + (dash ? 0.25 : 0) };
     a.keys = atkKeys(a);
+    if (rip) { this.riposteT = 0; sparks.emit(_w[0].set(this.pos.x, 1.2, this.pos.z), 10, 1.6, null, 0.8); }
+    if (dash) dust.emit(_w[0].set(this.pos.x, 0.08, this.pos.z), 14, 1.4, null, 0.6);
     this.running = false;
     if (this.isPlayer) { onPlayerAttack(this); this.water = Math.max(0, this.water - 1.2); }
     return true;
@@ -909,7 +927,7 @@ class Fighter {
   tick(dt) {
     if (this.kv.lengthSq() > 1e-3) { this.move(this.kv.x * dt, this.kv.z * dt); this.kv.multiplyScalar(Math.exp(-7 * dt)); }
     if (this.dead) { this.deadT += dt; return; }
-    this.parryT += dt; this.stanceT += dt; this.chainT += dt; this.busyT += dt; if (this.stagger > 0) this.stagger -= dt; if (this.mercy > 0) this.mercy -= dt;
+    this.parryT += dt; this.stanceT += dt; this.chainT += dt; if (this.riposteT > 0) this.riposteT -= dt; this.busyT += dt; if (this.stagger > 0) this.stagger -= dt; if (this.mercy > 0) this.mercy -= dt;
     if (this.down) { this.downT -= dt; this.speedNow = 0; if (this.downT <= 0) bleedOut(this); return; }
     if (this.evCD > 0) this.evCD -= dt;
     if (this.evT > 0) {
@@ -1134,6 +1152,41 @@ class Fighter {
     const sp = e.wounds.leg ? 0.6 : 1.3;
     if (d > 1.9) { e.move(dx / d * sp * dt, dz / d * sp * dt); e.speedNow = sp; } else e.speedNow = 0;
   }
+  // the spearman: owns the three metres in front of him and nothing to either side
+  spearAI(dt, p) {
+    const e = this, dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.max(0.01, Math.hypot(dx, dz)), face = Math.atan2(dx, dz);
+    if (Math.hypot(e.pos.x, e.pos.z) < 15) e.bound = true;
+    e.yaw = turn(e.yaw, face, (e.atk ? (e.atk.phase === 'w' && e.atk.t < e.atk.dw * 0.6 ? 2.2 : 0) : 4.5) * dt);
+    e.cd -= dt; e.think -= dt;
+    if (!alive(p) || e.atk || e.stagger > 0) { e.speedNow = 0; return; }
+    if (e.think <= 0) { e.think = rand(1, 2.2); e.strafe = Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? -1 : 1); e.setStance(Math.random() * 3 | 0); }
+    if (d < 3.3 && d > 1.3 && e.cd <= 0 && Math.abs(angDiff(face, e.yaw)) < 0.3) { e.attack('pike'); e.cd = rand(1.5, 2.5) * (e.tempo || 1); return; }
+    const fx = dx / d, fz = dz / d, radial = d > 3.0 ? 1 : d < 2.2 ? -1 : 0, sp = e.wounds.leg ? 0.6 : radial < 0 ? 1.35 : 1.75;
+    e.move((fx * radial - fz * e.strafe * 0.5) * sp * dt, (fz * radial + fx * e.strafe * 0.5) * sp * dt); e.speedNow = radial || e.strafe ? sp : 0;
+  }
+  // the shinobi: never where the last cut left him. Strikes once, then is behind someone else
+  shinobiAI(dt, p) {
+    const e = this, dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.max(0.01, Math.hypot(dx, dz));
+    if (Math.hypot(e.pos.x, e.pos.z) < 15) e.bound = true;
+    if (e.dashT > 0) { e.dashT -= dt; e.move(e.dv.x * dt, e.dv.z * dt); e.speedNow = 5; e.yaw = turn(e.yaw, Math.atan2(e.dv.x, e.dv.z), 14 * dt); if (e.dashT <= 0) dust.emit(_w[0].set(e.pos.x, 0.6, e.pos.z), 26, 1.2, null, 1.2); return; }
+    e.yaw = turn(e.yaw, Math.atan2(dx, dz), (e.atk ? 3 : 9) * dt);
+    e.cd -= dt; e.think -= dt;
+    if (!alive(p) || e.stagger > 0) { e.speedNow = 0; return; }
+    if (e.evT > 0) return;
+    if (e.atk) { e.speedNow = 0; return; }
+    if (e.wantStep && !e.wounds.leg) {
+      e.wantStep = false; const live = players.filter(alive), q = live[Math.random() * live.length | 0] || p, an = q.yaw + Math.PI + rand(-0.9, 0.9);
+      let tx = q.pos.x + Math.sin(an) * 2.5, tz = q.pos.z + Math.cos(an) * 2.5; const tr = Math.hypot(tx, tz); if (tr > 14) { tx *= 14 / tr; tz *= 14 / tr; }
+      e.dv.set(tx - e.pos.x, 0, tz - e.pos.z); const l = e.dv.length(); e.dashT = clamp(l / 13, 0.18, 0.6); e.dv.multiplyScalar(1 / Math.max(e.dashT, 0.01)); e.lock = q; e.cd = Math.max(e.cd, 0.45);
+      dust.emit(_w[0].set(e.pos.x, 0.6, e.pos.z), 34, 1.4, null, 1.4); SFX.smoke(); return;
+    }
+    // a swing he can see coming is a swing he is usually not there for
+    if (p.atk && p.atk !== e.seenAtk && d < 3.2) { e.seenAtk = p.atk; if (p.atk.type !== 'kiai' && !p.atk.rip && Math.random() < 0.55 && e.evade(Math.random() < 0.5 ? 'back' : Math.random() < 0.5 ? 'left' : 'right')) return; }
+    if (e.think <= 0) { e.think = rand(0.5, 1.2); e.strafe = Math.random() < 0.5 ? -1 : 1; e.setStance(Math.random() * 3 | 0); }
+    if (d < 1.95 && e.cd <= 0) { e.attack(Math.random() < 0.6 ? 'cut' : 'sweep'); e.cd = rand(1.4, 2.4) * (e.tempo || 1); e.wantStep = true; return; }
+    const fx = dx / d, fz = dz / d, radial = d > 1.8 ? 1 : d < 1.2 ? -1 : 0, sp = e.wounds.leg ? 1.1 : 3.4, k = d < 4 ? 0.7 : 0.15;
+    e.move((fx * radial - fz * e.strafe * k) * sp * dt, (fz * radial + fx * e.strafe * k) * sp * dt); e.speedNow = sp;
+  }
   // the archer: holds a range, draws for a long breath, and has nothing to answer a blade with
   archerAI(dt, p) {
     const e = this, dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.max(0.01, Math.hypot(dx, dz));
@@ -1160,6 +1213,8 @@ class Fighter {
     if (e.kind === 'zombie') return e.zombieAI(dt, p);
     if (e.kind === 'oni') return e.oniAI(dt, p);
     if (e.kind === 'archer') return e.archerAI(dt, p);
+    if (e.kind === 'spear') return e.spearAI(dt, p);
+    if (e.kind === 'shinobi') return e.shinobiAI(dt, p);
     const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.max(0.01, Math.hypot(dx, dz)), face = Math.atan2(dx, dz);
     if (Math.hypot(e.pos.x, e.pos.z) < 15) e.bound = true;
     if (e.state === 'flee') {
@@ -1226,7 +1281,7 @@ class Fighter {
 
 // ---------- combat resolution ----------
 function checkHit(att, a) {
-  const reach = (a.spec.reach + (att.kind === 'ronin' ? att.blade - 1 : 0) + a.reachB) * TUNE.reach;
+  const reach = (a.spec.reach + (att.kind === 'ronin' ? att.blade - 1 : 0) + a.reachB + (att.isPlayer ? 0.2 * lvl('reach') : 0)) * TUNE.reach;
   if (att.isPlayer && dragon && !dragon.dead && !a.dragonHit) dragon.tryHit(att, a, reach);
   if (a.hit) return;
   if (a.type === 'smash') return smash(att, a);
@@ -1252,7 +1307,7 @@ function smash(att, a) {
   const turned = near.find(p => p.evT <= 0 && p.parryT < TUNE.parryWin && !p.atk && Math.abs(angDiff(Math.atan2(att.pos.x - p.pos.x, att.pos.z - p.pos.z), p.yaw)) < 1.2);
   if (turned) {
     sparks.emit(ip.clone().setY(1.2), 40, 2.8, null, 1.4); SFX.clash(); hitStop = 0.12; att.atk = null; att.stagger = 1.5; att.stagSide = 1; att.kick(-2.5, 2.4, -2);
-    turned.kick(1.2, -1.2, -1.6); gainKi(turned, 18); wear(turned, rand(6, 10)); say('弾', 'the club is turned — strike now'); return;
+    turned.kick(1.2, -1.2, -1.6); turned.riposteT = 1.4; gainKi(turned, 18); wear(turned, rand(6, 10)); say('弾', 'the club is turned — strike now'); return;
   }
   for (const p of near) {
     if (p.evT > 0) { say('避', 'under the club'); gainKi(p, 6); continue; }
@@ -1282,7 +1337,44 @@ function hurtOni(def, att, dmg, mid, dirv) {
   if (def.hp <= 0) return die(def, att, mid, dirv);
   if (att.isPlayer) say('鬼', def.hp <= 1 ? 'the oni staggers — once more' : 'the oni bleeds');
 }
-const gainKi = (p, n) => { if (!p.isPlayer) return; const was = p.ki; p.ki = Math.min(100, p.ki + n); if (was < 100 && p.ki >= 100) { SFX.bell(); if (p === player || players.length > 1) say('気', `${pName(p) === 'you' ? 'your' : pName(p) + '’s'} kiai is ready`); } };
+const gainKi = (p, n) => { if (!p.isPlayer) return; const was = p.ki; p.ki = Math.min(100, p.ki + n * (1 + 0.5 * lvl('spirit'))); if (was < 100 && p.ki >= 100) { SFX.bell(); if (p === player || players.length > 1) say('気', `${pName(p) === 'you' ? 'your' : pName(p) + '’s'} kiai is ready`); } };
+// ---------- blessings: one chosen by the band between waves ----------
+const BOONS = [
+  { id: 'edge', k: '研', name: 'Whetstone', desc: 'blades dull half as fast', max: 3 },
+  { id: 'spirit', k: '気', name: 'Spirit', desc: 'the kiai fills half again as fast', max: 3 },
+  { id: 'reach', k: '刃', name: 'Long edge', desc: 'every strike reaches further', max: 2 },
+  { id: 'flow', k: '連', name: 'Flow', desc: 'faster strikes, a longer chain window', max: 3 },
+  { id: 'wind', k: '風', name: 'Wind step', desc: 'faster on your feet, sidestep sooner', max: 3 },
+  { id: 'mail', k: '鎧', name: 'Mail', desc: 'the first blow each wave is turned', max: 2 },
+  { id: 'spring', k: '泉', name: 'Spring', desc: 'thirst comes slower · a water skin', max: 2 },
+  { id: 'breath', k: '息', name: 'Long breath', desc: 'the fallen last longer and rise faster', max: 2, coop: true },
+  { id: 'heal', k: '癒', name: 'Healer', desc: 'all wounds bound now · two wraps', max: 99 },
+];
+const boons = {}, lvl = id => boons[id] || 0;
+function offerBoons() {
+  const pool = BOONS.filter(b => lvl(b.id) < b.max && (!b.coop || players.length > 1));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  horde.pick = pool.slice(0, 3);
+  $('boonList').innerHTML = horde.pick.map((b, i) => `<button data-i="${i}"><b>${b.k}</b><span>${b.name}${lvl(b.id) ? ' ' + '+'.repeat(lvl(b.id)) : ''}</span><small>${b.desc}</small><em>${['J · A', 'K · X', 'L · Y'][i]}</em></button>`).join('');
+  $('boons').classList.remove('hide');
+}
+function takeBoon(i, by) {
+  const b = horde.pick && horde.pick[i]; if (!b) return;
+  horde.pick = null; $('boons').classList.add('hide'); boons[b.id] = lvl(b.id) + 1; SFX.boon();
+  if (b.id === 'heal') { for (const p of players) { p.wounds.leg = p.wounds.arm = false; } inv.wrap += 2; updateWounds(); }
+  if (b.id === 'spring') { inv.water++; for (const p of players) p.water = 100; }
+  if (b.id === 'mail') for (const p of players) p.mail = lvl('mail');
+  say(b.k, `${b.name} — ${b.desc}`); renderBoons();
+  if (horde.rest > 2.5) horde.rest = 2.5;
+}
+function renderBoons() { $('boonStrip').textContent = BOONS.filter(b => lvl(b.id) && b.id !== 'heal').map(b => b.k + (lvl(b.id) > 1 ? lvl(b.id) : '')).join(' '); }
+function clearBoons() { for (const k in boons) delete boons[k]; horde.pick = null; $('boons').classList.add('hide'); renderBoons(); }
+$('boonList').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); e.stopPropagation(); takeBoon(+b.dataset.i); } });
+function turnedByMail(def, mid) {
+  if (!def.isPlayer || def.mail <= 0) return false;
+  def.mail--; def.mercy = 0.7; def.stagger = 0.3; def.atk = null; def.kick(0, -1, -2);
+  sparks.emit(mid, 26, 2.2, null, 1); SFX.block(); shake = Math.max(shake, 0.15); say('鎧', `the mail turns it${players.length > 1 ? ' — ' + pName(def) : ''}`); return true;
+}
 function resolveHit(att, a, def, d, reach) {
   if (def.mercy > 0) return;
   const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z;
@@ -1294,11 +1386,12 @@ function resolveHit(att, a, def, d, reach) {
     for (const f of [att, def]) { f.atk = null; f.stagger = 0.32; f.stagSide = Math.random() < 0.5 ? 1 : -1; wear(f, rand(7, 12)); if (!f.isPlayer && !f.broken && Math.random() < 0.1) wear(f, 999); }
     push(att, def, 0.5); say('鍔', 'blades meet'); return;
   }
-  if (facing && !def.atk && def.stagger <= 0 && def.state === 'fight' && def.evT <= 0 && def.guards) {
+  if (facing && !def.atk && def.stagger <= 0 && def.state === 'fight' && def.evT <= 0 && def.guards && !a.rip) {
     if (def.parryT < TUNE.parryWin) {
       sparks.emit(mid, 30, 2.6, null, 1.2); SFX.clash(); hitStop = 0.1; shake = 0.15;
       att.kick(-2.5, 2.4, -2); def.kick(1.2, 0.6, 0.8);
       att.atk = null; att.stagger = 0.75; att.stagSide = 1; push(att, def, 0.3); wear(att, rand(6, 10)); wear(def, rand(2, 4)); gainKi(def, 15);
+      if (def.isPlayer) def.riposteT = 1.2;
       say('弾', def.isPlayer ? 'parried — strike now' : 'parried'); return;
     }
     if (def.stance === a.h && def.stanceT > TUNE.blockSettle && !def.running) {
@@ -1308,6 +1401,8 @@ function resolveHit(att, a, def, d, reach) {
       if (def.isPlayer || att.isPlayer) say('受', 'turned aside'); return;
     }
   }
+  if (turnedByMail(def, mid)) return;
+  if (a.rip) say('返', 'riposte');
   let kill = false, part = null;
   const dull = att.kind === 'ronin' && (att.broken ? a.type !== 'thrust' : att.sharp < 30);
   if (a.type === 'claw') part = Math.random() < 0.5 ? 'arm' : 'leg';
@@ -1317,8 +1412,8 @@ function resolveHit(att, a, def, d, reach) {
   if (def.state === 'busy') { def.state = 'fight'; def.onDone = null; }
   const dirv = new V3(Math.sin(att.yaw), 0, Math.cos(att.yaw));
   def.stagSide = angDiff(Math.atan2(dx, dz), att.yaw) > 0 ? 1 : -1; def.drawT = 0;
-  if (def.kind === 'oni') return hurtOni(def, att, (dull ? 0.5 : 1) + (a.ch === 2 ? 0.5 : 0), mid, dirv);
-  def.kv.addScaledVector(dirv, a.type === 'thrust' ? 3.2 : a.ch === 2 ? 3 : 1.6);
+  if (def.kind === 'oni') return hurtOni(def, att, (dull ? 0.5 : 1) + (a.ch === 2 || a.dash ? 0.5 : 0) + (a.rip ? 1 : 0), mid, dirv);
+  def.kv.addScaledVector(dirv, a.dash ? 4.2 : a.type === 'thrust' || a.type === 'pike' ? 3.2 : a.ch === 2 ? 3 : 1.6);
   if (part) {
     if (def.wounds[part]) kill = true;
     else {
@@ -1333,6 +1428,7 @@ function resolveHit(att, a, def, d, reach) {
 }
 function wear(f, amt) {
   if (f.broken || f.dead || f.kind !== 'ronin') return;
+  if (f.isPlayer) amt *= 0.5 ** lvl('edge');
   f.sharp -= amt;
   if (f.sharp <= 0) {
     f.hands.localToWorld(tv2.copy(f.tipL).multiplyScalar(0.4));
@@ -1348,7 +1444,7 @@ const DOWN_T = 22;
 const alive = p => !!p && !p.dead && !p.down;
 // with a friend still standing a killing blow only puts you down: they have until the ring closes to reach you
 function goDown(def, mid, dirv) {
-  def.down = true; def.downT = DOWN_T; def.atk = null; def.buffer = null; def.stagger = 0; def.evT = 0; def.state = 'fight'; def.onDone = null; def.running = false;
+  def.down = true; def.downT = DOWN_T + 8 * lvl('breath'); def.atk = null; def.buffer = null; def.stagger = 0; def.evT = 0; def.state = 'fight'; def.onDone = null; def.running = false;
   blood.emit(mid, 90, 2, dirv, 1.4); SFX.cut(); tone(98, 1.4, 0.2, 'sine', 0.05, 49); hitStop = 0.1; shake = 0.3; flash = 0.4; streak = 0;
   say('伏', `${pName(def)} is down — stand beside them and bind (R)`); updateWounds();
 }
@@ -1563,7 +1659,7 @@ function start(input, gm) {
   if (input) roster = [input]; if (!roster.length) roster = [{ kind: 'kb' }];
   killCam = null; kills = 0; hon = 0; dis = 0; watchN = 0; rivals = []; usage = {}; setPhase(0, true);
   horde.wave = 0; horde.toSpawn = 0; horde.rest = 0; horde.queue = [];
-  runId++; streak = 0; streakT = 0; setPause(false); hitStop = 0; slowT = 0;
+  runId++; streak = 0; streakT = 0; setPause(false); hitStop = 0; slowT = 0; clearBoons();
   for (const a of arrows) scene.remove(a.m); arrows.length = 0; for (const d of debris) scene.remove(d.m); debris.length = 0;
   $('kills').textContent = 0; $('hon').textContent = 0; $('dis').textContent = 0;
   roster.forEach((inp, i) => players.push(makePlayer(i, inp, (i - (roster.length - 1) / 2) * 1.4, 3)));
@@ -1586,7 +1682,7 @@ function gameOver() {
   const nb = kills > BEST.kills; if (nb) { BEST = { kills, watch: watchN, wave: gameMode === 'horde' ? horde.wave : 0 }; try { localStorage.setItem('sange-best', JSON.stringify(BEST)); } catch (e) {} }
   $('overStat2').textContent = `${kills} fell before ${co ? 'your band' : 'you'} · reached ${watchLabel(watchN)}${gameMode === 'duel' ? ` · 礼 ${hon} · 卑 ${dis}` : ''}${nb ? ' · a new best' : ''}`;
   $('overTally').textContent = co ? players.map(p => `${PNAMES[p.slot]} ${p.killsN}`).join('  ·  ') + '  felled' : '';
-  renderBest(); $('boss').classList.remove('on'); $('chain').classList.remove('on');
+  renderBest(); $('boss').classList.remove('on'); $('chain').classList.remove('on'); horde.pick = null; $('boons').classList.add('hide');
   $('over').classList.remove('hide'); $('hud').classList.remove('on');
 }
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
@@ -1603,14 +1699,14 @@ function updateWounds() {
 // ---------- horde mode ----------
 const horde = { wave: 0, toSpawn: 0, spawnT: 0, rest: 0, boss: false, queue: [] };
 function hordeUpdate(dt) {
-  if (horde.rest > 0) { horde.rest -= dt; if (horde.rest <= 0) startWave(); return; }
+  if (horde.rest > 0) { horde.rest -= dt; if (horde.pick && horde.rest < 2.5) takeBoon(Math.random() * horde.pick.length | 0); if (horde.rest <= 0) startWave(); return; }
   if (horde.toSpawn > 0) {
     horde.spawnT -= dt;
     if (horde.spawnT <= 0 && enemies.length < 7 + players.length * 2) { spawnHordeOne(); horde.toSpawn = horde.queue.length; horde.spawnT = rand(0.5, 1.4) / (1 + players.length * 0.25); }
     return;
   }
   if (!enemies.length && !(dragon && !dragon.dead)) {
-    horde.rest = 7; advanceWatch(`wave ${horde.wave} cleared · blades honed · catch your breath`);
+    horde.rest = 12; offerBoons(); advanceWatch(`wave ${horde.wave} cleared · blades honed · catch your breath`);
     // chiburi: shake the blade clean, and the rest between waves puts an edge back on it
     for (const p of players) { if (!alive(p)) continue; if (!p.broken) p.sharp = Math.min(100, p.sharp + 30); if (!p.atk && p.state === 'fight' && p.stagger <= 0) busy(p, 1.25, FLOURISH[FLOURISH.length - 1][1], null, FLOURISH); }
     SFX.stance();
@@ -1622,7 +1718,9 @@ function startWave() {
   horde.boss = n % 5 === 0;
   const total = Math.round((horde.boss ? 1 + n : 3 + n * 2) * (1 + 0.45 * (np - 1))), q = horde.queue = [];
   const oni = horde.boss ? 0 : n < 3 ? 0 : Math.min(3, 1 + Math.floor((n - 3) / 3) + (np > 2 ? 1 : 0)), arch = horde.boss ? (n >= 10 ? 2 : 0) : n < 2 ? 0 : Math.min(4, 1 + Math.floor((n - 2) / 2));
-  for (let i = 0; i < oni; i++) q.push('oni'); for (let i = 0; i < arch; i++) q.push('archer');
+  const spear = horde.boss || n < 4 ? 0 : Math.min(3, 1 + Math.floor((n - 4) / 2)), shin = horde.boss ? (n >= 10 ? 1 : 0) : n < 6 ? 0 : Math.min(3, 1 + Math.floor((n - 6) / 3));
+  for (const p of players) p.mail = lvl('mail');
+  for (let i = 0; i < oni; i++) q.push('oni'); for (let i = 0; i < arch; i++) q.push('archer'); for (let i = 0; i < spear; i++) q.push('spear'); for (let i = 0; i < shin; i++) q.push('shinobi');
   while (q.length < total) q.push(Math.random() < Math.min(0.7, 0.3 + n * 0.06) ? 'zombie' : 'ronin');
   for (let i = q.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [q[i], q[j]] = [q[j], q[i]]; }
   if (oni) { q.splice(q.indexOf('oni'), 1); q.splice(Math.min(q.length, 2), 0, 'oni'); }
@@ -1631,7 +1729,7 @@ function startWave() {
   if (horde.boss) spawnDragon();
   else {
     SFX.bell();
-    const hint = n === 1 ? 'hold together · the dead do not guard' : n === 2 ? 'archers — sidestep, hold the middle guard, or parry the arrow' : n === 3 ? 'an oni — leave the ground its club falls on, or parry it · three cuts' : n % 5 === 4 ? 'something stirs above the trees' : oni > 1 ? `${oni} oni among them` : '';
+    const hint = n === 1 ? 'hold together · the dead do not guard' : n === 2 ? 'archers — sidestep, hold the middle guard, or parry the arrow' : n === 3 ? 'an oni — leave the ground its club falls on, or parry it · three cuts' : n === 4 ? 'spearmen — step off the line of the thrust, then close' : n === 6 ? 'shinobi — strike when they strike; they do not stay' : n % 5 === 4 ? 'something stirs above the trees' : oni > 1 ? `${oni} oni among them` : '';
     showCard(`第${kn(n)}波`, n === 1 ? 'they come from the fog' : `${horde.toSpawn} come`, hint);
   }
 }
@@ -1641,6 +1739,8 @@ function spawnHordeOne() {
   if (k === 'zombie') return spawnZombie();
   if (k === 'oni') return spawnOni();
   if (k === 'archer') return spawnArcher();
+  if (k === 'spear') return spawnSpear();
+  if (k === 'shinobi') return spawnShinobi();
   const [x, z, yaw] = spawnPos(17), L = Math.min(12, n * 1.2);
   const o = roninOpts(L, x, z, yaw); o.name = pick(TITLES);
   const e = new Fighter(o); e.opts = o;
@@ -1660,6 +1760,22 @@ function spawnArcher(x, z) {
   const o = { x, z, yaw, kind: 'archer', bow: true, name: 'an archer',
     robe: pick([0x4a5240, 0x5a4a3a, 0x3f4650]), pat: 0, hakama: pick(HAKAMA), skin: pick(SKINS), hat: true, hair: 'knot', beard: Math.random() < 0.3, tekko: true, tabi: 0x2a2a2c, kataginu: Math.random() < 0.4 ? 0x2f3136 : 0 };
   const e = new Fighter(o); e.opts = o; e.state = 'fight'; e.cd = rand(1.2, 2.4); e.tempo = Math.max(0.6, 1 - horde.wave * 0.03); e.trail.visible = false; enemies.push(e);
+  return e;
+}
+
+function spawnSpear(x, z) {
+  const [sx, sz, yaw] = spawnPos(18); if (x === undefined) { x = sx; z = sz; }
+  const o = { x, z, yaw, kind: 'spear', spear: true, blade: 1.75, name: 'a spearman',
+    robe: pick([0x4c4a44, 0x3e4a4e, 0x56463a]), pat: 0, hakama: pick(HAKAMA), skin: pick(SKINS), hat: true, hair: 'knot', beard: Math.random() < 0.5, armour: pick([0x2a2626, 0x3a2d22]), tekko: true, tabi: 0x2a2a2c };
+  const e = new Fighter(o); e.opts = o; e.state = 'fight'; e.cd = rand(0.8, 1.6); e.tempo = Math.max(0.6, 1 - horde.wave * 0.025); e.trail.visible = false; enemies.push(e);
+  return e;
+}
+function spawnShinobi(x, z) {
+  const [sx, sz, yaw] = spawnPos(18); if (x === undefined) { x = sx; z = sz; }
+  const o = { x, z, yaw, kind: 'shinobi', S: 0.94, blade: 0.72, spd: 0.72, name: 'a shinobi',
+    robe: 0x1b1c22, pat: 0, hakama: 0x15161a, skin: pick(SKINS), hair: 'knot', mask: true, band: 0x7a2328, tekko: true, tabi: 0x1a1a1c, shinCol: 0x1b1c22 };
+  const e = new Fighter(o); e.opts = o; e.state = 'fight'; e.cd = rand(0.6, 1.2); e.tempo = Math.max(0.6, 1 - horde.wave * 0.02); enemies.push(e);
+  dust.emit(new V3(x, 0.6, z), 30, 1.3, null, 1.3); SFX.smoke();
   return e;
 }
 
@@ -1695,7 +1811,7 @@ function updateArrows(dt) {
     if (!gone) for (const q of players) {
       if (!alive(q) || Math.hypot(q.pos.x - p.x, q.pos.z - p.z) > 0.5 || q.evT > 0) continue;
       const front = Math.abs(angDiff(Math.atan2(-a.v.x, -a.v.z), q.yaw)) < 1.3; gone = true;
-      if (q.parryT < 0.3) { sparks.emit(p, 14, 2, null, 1); SFX.block(); gainKi(q, 10); say('斬', 'the arrow is cut from the air'); }
+      if (q.parryT < 0.3) { sparks.emit(p, 14, 2, null, 1); SFX.block(); gainKi(q, 10); q.riposteT = 1.2; say('斬', 'the arrow is cut from the air'); }
       else if (front && q.stance === 1 && q.stanceT > TUNE.blockSettle && !q.atk && !q.running && q.state === 'fight' && q.stagger <= 0) { sparks.emit(p, 8, 1.4, null, 0.6); SFX.block(); q.kick(0, -0.6, -1.2); }
       else if (q.mercy <= 0) harm(q, 'arrow', p.clone().addScaledVector(a.v, -2));
       break;
@@ -1705,6 +1821,7 @@ function updateArrows(dt) {
 }
 function harm(p, kind, from) {
   if (!alive(p) || p.mercy > 0) return;
+  if (kind !== 'fire' && turnedByMail(p, new V3(p.pos.x, 1.2, p.pos.z))) return;
   const part = kind === 'swoop' ? 'leg' : kind === 'arrow' ? 'arm' : (Math.random() < 0.5 ? 'arm' : 'leg');
   const mid = new V3(p.pos.x, 1.1, p.pos.z), dirv = new V3(p.pos.x - from.x, 0, p.pos.z - from.z).normalize();
   if (p.wounds[part]) { die(p, { pos: from.clone() }, mid, dirv); return; }
@@ -1877,7 +1994,7 @@ function setPause(on) {
   paused = on; $('pause').classList.toggle('hide', !on); if (on) keys.clear();
 }
 function toTitle() {
-  setPause(false); runId++; mode = 'title';
+  setPause(false); runId++; mode = 'title'; clearBoons();
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) dropPlayer(p); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; roster = [];
   if (dragon) { dragon.remove(); dragon = null; } for (const it of [...items]) removeItem(it);
   for (const a of arrows) scene.remove(a.m); arrows.length = 0; for (const d of debris) scene.remove(d.m); debris.length = 0;
@@ -1978,6 +2095,7 @@ function playerControl(p, dt) {
   if (p.dead || p.down) { p.acts.length = 0; p.running = false; return; }
   const e = foeOf(p); if (e) p.lastFoe = e;
   for (const a of p.acts) {
+    if (horde.pick && (a === 'cut' || a === 'sweep' || a === 'thrust')) { takeBoon({ cut: 0, sweep: 1, thrust: 2 }[a], p); continue; }
     if (a === 'up') p.setStance(p.stance - 1);
     else if (a === 'down') p.setStance(p.stance + 1);
     else if (a === 'dodge' || a.startsWith('dodge_')) p.evade(a.startsWith('dodge_') ? a.slice(6) : (Math.abs(mx) > 0.3 ? (mx > 0 ? 'right' : 'left') : 'back'));
@@ -1996,7 +2114,7 @@ function playerControl(p, dt) {
       if (p.ki >= 100) p.attack('kiai'); else if (p === player) say('気', 'the kiai is not ready — kills, parries and chains fill it');
     } else if (a === 'bind') {
       const q = players.find(o => o !== p && o.down && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 1.9);
-      if (q) { if (!p.atk && p.state === 'fight' && p.stagger <= 0) { p.yaw = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z); busy(p, 2.0, BIND, () => raise(q, p)); p.raising = q; } }
+      if (q) { if (!p.atk && p.state === 'fight' && p.stagger <= 0) { p.yaw = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z); busy(p, lvl('breath') ? 1.1 : 2.0, BIND, () => raise(q, p)); p.raising = q; } }
       else if (inv.wrap > 0 && (p.wounds.leg || p.wounds.arm) && !p.atk && p.state === 'fight' && p.stagger <= 0) {
         busy(p, 1.8, BIND, () => { inv.wrap--; const part = p.wounds.leg ? 'leg' : 'arm'; p.wounds[part] = false; updateWounds(); say('布', `${players.length > 1 ? pName(p) + '’s' : 'your'} ${part} is bound`); });
       } else if (!inv.wrap) say('布', 'no cloth to bind with'); else if (!p.wounds.leg && !p.wounds.arm) say('布', 'not wounded');
@@ -2011,10 +2129,11 @@ function playerControl(p, dt) {
   const vx = fx * mz + rx * mx, vz = fz * mz + rz * mx;
   const isBusy = p.atk || p.stagger > 0 || p.state !== 'fight' || p.evT > 0;
   p.running = run && !p.wounds.leg && !isBusy && len > 0.2 && p.water > 0;
-  p.water = Math.max(0, p.water - dt * (0.45 + (p.running ? 2.4 : 0)));
+  p.water = Math.max(0, p.water - dt * (0.45 + (p.running ? 2.4 : 0)) * 0.6 ** lvl('spring'));
   p.spd = p.water < 25 ? 1.25 : 1;
   if (p.water < 25 && !p.thirstWarned) { p.thirstWarned = true; say('渇', `thirst slows ${players.length > 1 ? pName(p) : 'your blade'}`); }
-  let sp = p.running ? TUNE.run : (p.wounds.leg ? 0.7 : TUNE.walk);
+  let sp = (p.running ? TUNE.run : (p.wounds.leg ? 0.7 : TUNE.walk)) * (1 + 0.08 * lvl('wind'));
+  if (p.atk && p.atk.dash) sp = 0;
   if (p.atk) sp *= 0.15; if (p.stagger > 0 || p.state !== 'fight' || p.evT > 0) sp = 0;
   p.move(vx * sp * dt, vz * sp * dt); if (p.evT <= 0) p.speedNow = Math.min(1, len) * sp;
   const ty = p.running ? Math.atan2(vx, vz) : (e ? Math.atan2(fx, fz) : (len > 0.2 ? Math.atan2(vx, vz) : p.yaw));
@@ -2079,7 +2198,10 @@ function updateHud() {
   const si = document.querySelectorAll('#stance i'); si.forEach((el, i) => el.classList.toggle('on', i === p.stance));
   const e = p.lastFoe && !p.lastFoe.dead ? p.lastFoe : null, foe = $('foe');
   $('threat').textContent = `cut → ${PART[TGT.cut[p.stance]]} · sweep → ${PART[TGT.sweep[p.stance]]} · thrust → ${PART[TGT.thrust[p.stance]]}`;
-  if (e && e.kind === 'oni') foe.textContent = e.atk ? 'the club is rising — move, or parry' : `the oni does not guard · ${Math.max(1, Math.ceil(e.hp))} more`;
+  if (p.riposteT > 0 && alive(p)) foe.textContent = '返 riposte — strike now';
+  else if (e && e.kind === 'spear') foe.textContent = `the spear is aimed ${['high', 'at the body', 'low'][e.stance]} — match it${e.atk ? ' or step aside' : ''}`;
+  else if (e && e.kind === 'shinobi') foe.textContent = e.dashT > 0 ? 'the shinobi is gone' : 'a shinobi — it will not stand still';
+  else if (e && e.kind === 'oni') foe.textContent = e.atk ? 'the club is rising — move, or parry' : `the oni does not guard · ${Math.max(1, Math.ceil(e.hp))} more`;
   else if (e && e.kind === 'archer') foe.textContent = e.drawT > 0 ? 'the archer draws — sidestep or hold middle' : 'an archer — close the distance';
   else if (e && e.kind === 'zombie') foe.textContent = e.state === 'rise' ? 'the dead rise' : 'the dead do not guard';
   else if (e && e.state === 'fight') { const th = [...new Set(['cut', 'sweep', 'thrust'].map(t => PART[TGT[t][e.stance]]))]; foe.textContent = `foe holds ${['上段 high', '中段 middle', '下段 low'][e.stance]} — threatens ${th.join(' and ')}`; }
@@ -2139,5 +2261,5 @@ function frame(now) {
 renderBest();
 requestAnimationFrame(frame);
 // a seam for the console and the test: state out, and the few spawns worth calling by hand
-window.__sange = { get s() { return { mode, gameMode, paused, players, enemies, horde, kills, streak, arrows, dragon }; }, start, setPause, spawnOni, spawnArcher, spawnZombie, harm, die, raise, gainKi, V3 };
+window.__sange = { get s() { return { mode, gameMode, paused, players, enemies, horde, kills, streak, arrows, dragon }; }, start, setPause, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, boons, offerBoons, takeBoon, harm, die, raise, gainKi, V3 };
 
