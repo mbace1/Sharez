@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>SHAREZ</title>
+<meta name="description" content="SHAREZ — a lo-fi launcher for the games on this disk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="stylesheet" href="hub/launcher.css?v=1">
+</head>
+<body>
+<div class="tube">
+  <div class="screen" id="screen">
+    <header class="bar">
+      <span class="bar-l">SHAREZ.EXE</span>
+      <span class="bar-c">PROGRAM MANAGER</span>
+      <span class="bar-r" id="clock">--:--</span>
+    </header>
+
+    <h1 class="logo-h"><canvas class="logo" id="logo" aria-label="SHAREZ" role="img"></canvas></h1>
+
+    <p class="prompt" id="dirline">C:\SHAREZ&gt; DIR /W</p>
+
+    <main class="panes">
+      <section class="win list-win" aria-labelledby="list-title">
+        <h2 class="win-title" id="list-title">PROGRAMS</h2>
+        <ul class="list" id="list" role="listbox" aria-labelledby="list-title"></ul>
+        <p class="free" id="free"></p>
+      </section>
+
+      <section class="win detail" id="detail" aria-live="polite">
+        <h2 class="win-title" id="detail-title">INFO</h2>
+        <div class="cover-wrap"><canvas class="cover" id="cover" width="160" height="100" aria-hidden="true"></canvas></div>
+        <h3 class="name" id="name"></h3>
+        <p class="meta" id="meta"></p>
+        <p class="blurb" id="blurb"></p>
+        <ul class="keys-list" id="keys"></ul>
+        <div class="run-row">
+          <a class="run" id="run" href="#">[ RUN ]</a>
+          <span class="cmd" id="cmd"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="fkeys" id="fkeys">
+      <button type="button" data-key="F1"><b>F1</b>Help</button>
+      <button type="button" data-key="F2"><b>F2</b>Tube</button>
+      <span class="hint"><b>↑↓</b>Select</span>
+      <span class="hint"><b>⏎</b>Run</span>
+    </footer>
+  </div>
+
+  <div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="win help-win">
+      <h2 class="win-title" id="help-title">HELP</h2>
+      <p>Every program on this disk starts from here.</p>
+      <p><b>↑ ↓</b> or a tap picks one. <b>ENTER</b>, a double click or <b>[ RUN ]</b> starts it.
+        Inside a game, <b>◄ SHAREZ</b> in the top-left corner (or holding START / BACK on a pad) comes back.</p>
+      <p><b>F2</b> switches the tube off and on.</p>
+      <p>A pad works here too: the d-pad or stick picks, <b>A</b> runs.</p>
+      <p class="help-close">Press any key.</p>
+    </div>
+  </div>
+
+  <div class="boot" id="boot" hidden aria-hidden="true"><pre id="boot-text"></pre></div>
+
+  <div class="crt" aria-hidden="true">
+    <div class="crt-scan"></div>
+    <div class="crt-sheen"></div>
+    <div class="crt-vignette"></div>
+  </div>
+</div>
+<script type="module" src="hub/launcher.js?v=1"></script>
+</body>
+</html>
