@@ -1,8 +1,10 @@
 // SHAREZ — the launcher: a DIR listing of the disk, an info window, and RUN.
-// It knows about no game in particular; everything comes from games.js.
+// It knows about no program in particular: everything comes from
+// hub/disk.json, which tools/disk.mjs GENERATES from every folder carrying a
+// sharez.json (locally on every request by tools/serve.mjs, on GitHub by the
+// deploy workflow). Covers come from each folder's own cover.js.
 
-import { GAMES } from './games.js?v=1';
-import { drawCover } from './covers.js?v=1';
+import { drawCover } from './covers.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -13,21 +15,23 @@ const store = {
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bytes = (n) => n.toLocaleString('en-US');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// ── what each folder says its version is ──
-// The first `## vN — YYYY-MM-DD` heading of the game's own VERSIONS.md, read at
-// load. One place a number lives: the log that ships inside the copy.
+let GAMES = [];
 const versions = {};
-async function readVersions() {
-  await Promise.all(GAMES.map(async (g) => {
-    if (!g.log) return;
-    try {
-      const r = await fetch(g.log, { cache: 'no-cache' });
-      if (!r.ok) return;
-      const m = (await r.text()).match(/^##\s*v([\d.]+)\s*[—–-]\s*(\d{4})-(\d{2})-(\d{2})/m);
-      if (m) versions[g.id] = { v: m[1], date: `${m[3]}-${m[4]}-${m[2].slice(2)}`, iso: `${m[2]}-${m[3]}-${m[4]}` };
-    } catch { /* offline, or no log: the listing just has no version */ }
-  }));
+async function loadDisk() {
+  try {
+    const r = await fetch('hub/disk.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    GAMES = (await r.json()).programs || [];
+  } catch (e) {
+    GAMES = [];
+    $('free').textContent = 'hub/disk.json not found: run node tools/disk.mjs (or serve with node tools/serve.mjs)';
+  }
+  for (const g of GAMES) if (g.version) {
+    const [y, mo, d] = g.version.date.split('-');
+    versions[g.id] = { v: g.version.v, iso: g.version.date, date: `${mo}-${d}-${y.slice(2)}` };
+  }
 }
 
 // ── the listing ──
@@ -46,7 +50,7 @@ function renderList() {
     b.setAttribute('role', 'option');
     const [name, ext] = g.exe.split('.');
     const ver = versions[g.id];
-    b.innerHTML = `<span>${name}</span><span>${ext || ''}</span><span class="size">${bytes(g.size)}</span><span class="date">${ver ? ver.date : ''}</span>`;
+    b.innerHTML = `<span>${esc(name)}</span><span>${esc(ext || '')}</span><span class="size">${bytes(g.size)}</span><span class="date">${ver ? ver.date : ''}</span>`;
     b.setAttribute('aria-label', `${g.title}${ver ? `, version ${ver.v}` : ''}`);
     b.addEventListener('click', () => { select(i); if (matchMedia('(max-width: 760px)').matches) $('detail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); });
     b.addEventListener('dblclick', () => run(i));
@@ -60,16 +64,18 @@ function renderList() {
 }
 
 function select(i, { focus = false } = {}) {
+  if (!GAMES.length) return;
   sel = (i + GAMES.length) % GAMES.length;
   const g = GAMES[sel];
   items.forEach((b, j) => b.setAttribute('aria-selected', String(j === sel)));
   if (focus) items[sel].focus();
-  drawCover($('cover'), g.cover);
+  $('cover').dataset.dir = g.dir; drawCover($('cover'), g.dir);
   const ver = versions[g.id];
   $('detail-title').textContent = g.exe;
   $('name').textContent = g.title;
   $('meta').textContent = [ver && `v${ver.v}`, ver && ver.iso, g.genre, g.year].filter(Boolean).join(' · ');
   $('blurb').textContent = g.blurb;
+  $('by').textContent = g.author ? `by ${g.author}` : '';
   const keys = $('keys');
   keys.textContent = '';
   for (const k of g.keys || []) { const li = document.createElement('li'); li.textContent = k; keys.appendChild(li); }
@@ -81,7 +87,7 @@ function select(i, { focus = false } = {}) {
 // ── RUN: type the command, then go ──
 let running = false;
 function run(i = sel) {
-  if (running) return;
+  if (running || !GAMES.length) return;
   running = true;
   const g = GAMES[i];
   if (calm) { location.href = g.dir; return; }
@@ -220,12 +226,14 @@ function boot(deep) {
 setTube(store.get('sharezTube') !== '0');
 drawLogo();
 tick(); setInterval(tick, 20000);
-renderList();
-const linked = GAMES.findIndex((g) => location.hash === `#${g.id}`);   // read BEFORE select() writes the hash
-const start = Math.max(0, linked);
-select(start);
-readVersions().then(() => { renderList(); select(sel); });
-boot(linked >= 0).then(() => { if (matchMedia('(pointer: fine)').matches) items[sel].focus({ preventScroll: true }); });
+const hash = location.hash;                 // read BEFORE select() writes its own
+window.__sharez = { get GAMES() { return GAMES; }, select: (i, o) => select(i, o), run: (i) => run(i), versions, setTube, ready: null };
+window.__sharez.ready = (async () => {
+  await loadDisk();
+  renderList();
+  const linked = GAMES.findIndex((g) => hash === `#${g.id}`);
+  if (GAMES.length) select(Math.max(0, linked));
+  await boot(linked >= 0);
+  if (GAMES.length && matchMedia('(pointer: fine)').matches) items[sel].focus({ preventScroll: true });
+})();
 requestAnimationFrame(pollPad);
-
-window.__sharez = { GAMES, select, run: (i) => run(i), versions, setTube };

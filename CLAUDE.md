@@ -1,37 +1,54 @@
 # CLAUDE.md — SHAREZ
 
-A lo-fi game launcher (owner, 2026-12-05: *"a similar system for all the
-projects … a redesigned lo-fi page where games can be started from. No toko
-integration yet. … MS DOS but more visuals in that look and style. Magenta a
-bit and more Cyan blue in addition to black background and basic white.
-Iridescent tube tv filter. Only add Toko Drop 2.0 copied for now."*).
-`README.md` has how it is built; this file has the rules.
+A **shared disk for a demo-scene crew** (owner, 2026-12-05): friends push their
+builds here and everyone gets them through one lo-fi launcher. In the owner's
+words: *"a shared repo for friends in the demo scene, allowing for
+collaboration and pushing your builds to others. Should have basics and
+controller supports, etc. All the relevant pieces from GitHub that allow
+features to work."* The look: *"MS DOS but more visuals in that look and
+style. Magenta a bit and more Cyan blue in addition to black background and
+basic white. Iridescent tube tv filter."* **No Toko integration yet.**
+
+`README.md` is the map; `CONTRIBUTING.md` is what a friend reads. This file is
+the rules.
+
+## How the disk works
+
+- **A program is a top-level folder with a `sharez.json`.** There is no central
+  list: `tools/disk.mjs` GENERATES `hub/disk.json` from the folders (locally on
+  every request by `tools/serve.mjs`, in CI and the deploy). It is gitignored.
+  Never add a hand-kept catalogue back; that is the file every contributor
+  would conflict on.
+- **Covers live in their folder** (`cover.js`, `export default (g, {W, H, CGA})`),
+  160×100, the four CGA palette-1 colours only, dither for anything else. The
+  smoke test fails a fifth colour. No folder needs to touch `hub/`.
+- **Every program loads `../hub/shell.js`** (the ◄ SHAREZ button + hold START
+  to leave). `tools/check.mjs` fails a program that does not.
+- **The launcher knows no program.** Everything comes from disk.json.
 
 ## Rules
 
-- **No build step, no dependencies.** Vanilla ES modules, plain CSS. The only
-  outside request is the VT323 webfont, with monospace as the fallback.
-- **No Toko integration yet**: no Toko brand, signature, counter or sting. The
-  copied game carries none (Toko Drop 2.0's only outside request is
-  `../hub/shell.js`, which `hub/shell.js` here answers). Do not add Toko
-  until the owner asks.
-- **The look is CGA mode 4, palette 1**: black, cyan, magenta, white, with
-  CGA blue for the selection bar and the help window. Covers are 160×100, use
-  those four colours only (dither for anything in between), and are drawn in
-  code. No image assets for the launcher. The gate checks cover colours.
-- **The tube may do nothing.** It is CSS overlays with pointer events off. F2
-  turns it off (persisted, `sharezTube`), and `prefers-reduced-motion` stops it
-  moving.
-- **The launcher knows no game.** Everything comes from `hub/games.js`.
-- **Games are COPIED, not linked.** A game folder here is a snapshot of
-  another repo; its `from` field in `games.js` says where it came from.
-  Refresh it by copying again from the same source, never by editing it here.
-  Copy only what runs: no `test/`, `scripts/`, `tools/` or release bundles
-  (Toko Drop 2.0's `itch/` alone is 14 MB).
-- **Copying Toko Drop 2.0** from Suds-Jack's live site:
-  `git archive origin/gh-pages toko-drop-2/index.html toko-drop-2/js toko-drop-2/levels toko-drop-2/vendor toko-drop-2/VERSIONS.md toko-drop-2/DESIGN.md | tar -x`,
-  then update `size` in `games.js` (`du -sb toko-drop-2`).
-- **Navigation home uses `pointerup` and `touchend`, never only `click`**:
-  games that `preventDefault` touches kill the synthesised click.
-- 44px minimum on every control, no sideways scroll on a phone.
-- Gate before every push: `NODE_PATH=$(npm root -g) node test/smoke.cjs`.
+- **No build step, no dependencies** in anything that ships. Vanilla ES
+  modules, plain CSS. The only outside request is the VT323 webfont.
+- **`lib/` is shared API** that other people's programs import. Change it
+  backwards-compatibly; never rename or remove an export without moving every
+  program that uses it in the same change. Each file's header is its manual.
+- **Pad conventions are fixed:** button names follow the W3C standard gamepad
+  mapping (`a b x y lb rb lt rt select start ls rs up down left right`); a
+  START *tap* belongs to the program, a START *hold* (750 ms) is the way home.
+- **Navigation home uses `pointerup` and `touchend`**, never only `click`:
+  programs that `preventDefault` touches kill the synthesised click.
+- **Relative paths only.** Pages serves the site under `/Sharez/`; the checker
+  fails root-absolute `src`/`href`/`import`/`fetch`.
+- **Programs are their authors'.** Do not edit someone's folder except to fix
+  something the checker or smoke test flags, and say so in the commit.
+- **Copied programs** (Toko Drop 2.0) are snapshots; `from` in `sharez.json`
+  says where from. Refresh by copying again, never by editing here. Copy only
+  what runs (no `test/`, `scripts/`, `tools/`, release bundles). Toko Drop 2.0
+  from Suds-Jack:
+  `git archive origin/gh-pages toko-drop-2/index.html toko-drop-2/js toko-drop-2/levels toko-drop-2/vendor toko-drop-2/VERSIONS.md toko-drop-2/DESIGN.md | tar -x`
+  (keep its `sharez.json` and `cover.js`).
+- 44px minimum on every launcher control, no sideways scroll on a phone, and
+  `prefers-reduced-motion` stops the tube and boot animating.
+- **Gates before every push:** `node tools/check.mjs` and
+  `NODE_PATH=$(npm root -g) node test/smoke.cjs`. CI runs both on every PR.

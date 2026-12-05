@@ -1,0 +1,15 @@
+# Who reviews what. GitHub asks these people automatically on a pull request,
+# and with "Require review from Code Owners" on, their OK is needed to merge.
+
+# The disk itself: the launcher, the shared library, tools, tests and CI.
+*               @mbace1
+/hub/           @mbace1
+/lib/           @mbace1
+/tools/         @mbace1
+/test/          @mbace1
+/.github/       @mbace1
+
+# Programs: each folder belongs to its author. When you add a folder, add a
+# line for it here with your GitHub handle, in the same pull request.
+/hello/         @mbace1
+/toko-drop-2/   @mbace1
