@@ -1,8 +1,8 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=2';
-import { Water } from '../js/water.js?v=2';
-import * as R from '../js/river.js?v=2';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=3';
+import { Water } from '../js/water.js?v=3';
+import * as R from '../js/river.js?v=3';
 import { readFileSync } from 'node:fs';
 
 let fails = 0, n = 0;
@@ -185,7 +185,9 @@ const duel = (seed = 5, gap = 2.6) => {
 
   d = duel(5, 2.8); give(d.sim, d.a, 'noodle');
   d.sim.step([d.aim(true)]);
-  const wy = Math.abs(d.b.tube.body.angvel().y);
+  ok(d.a.wind && d.b.dizzyT <= 0, 'a swing is wound up before it lands');
+  let wy = 0;
+  for (let i = 0; i < 12; i++) { d.sim.step([d.aim()]); wy = Math.max(wy, Math.abs(d.b.tube.body.angvel().y)); }
   ok(wy > 4 && d.b.seated && d.b.dizzyT > 1, `the noodle reaches further and spins the tube (${wy.toFixed(1)} rad/s) without dunking`);
   d.sim.free();
 
@@ -208,8 +210,10 @@ const duel = (seed = 5, gap = 2.6) => {
   d = duel(5, 5); give(d.sim, d.a, 'balloon');
   e = d.until(e => e.t === 'boom' || e.t === 'dunk', 200, i => i < 11);
   ok(e && d.sim.events.concat([e]).some(x => x.why === 'balloon'), 'a water balloon bursts where it lands');
-  const bx = d.b.tube ? d.b.tube.body.linvel().x - d.a.tube.body.linvel().x : 9;
-  ok(!d.b.seated || bx > 0.5, 'and the splash throws a tube about');
+  const gap = () => Math.hypot(d.sim.tubes[1].body.translation().x - d.sim.tubes[0].body.translation().x, d.sim.tubes[1].body.translation().z - d.sim.tubes[0].body.translation().z);
+  const g0 = gap(), bx = Math.hypot(e.x - d.sim.tubes[1].body.translation().x, e.z - d.sim.tubes[1].body.translation().z);
+  run(d.sim, 0.6);
+  ok(bx < 3.1 && (!d.b.seated || Math.abs(gap() - g0) > 0.4), `and the splash throws a tube about (landed ${bx.toFixed(1)} m off)`);
   d.sim.free();
 
   d = duel(5, 5); give(d.sim, d.a, 'bubble');

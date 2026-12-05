@@ -49,6 +49,7 @@ export class Audio {
       case 'honk': this.tone('sawtooth', 311, 300, 0.45, 0.28); this.tone('sawtooth', 392, 380, 0.45, 0.24); break;
       case 'whack': this.hiss(e.kind === 'paddle' ? 2400 : 1500, 0.14, 0.3); if (e.hit) this.tone('square', e.kind === 'paddle' ? 180 : 320, 80, 0.14, 0.24); break;
       case 'bump': this.tone('sine', e.hard ? 150 : 210, 60, e.hard ? 0.25 : 0.14, e.hard ? 0.4 : 0.2); this.tone('triangle', 420, 200, 0.08, 0.12); break;
+      case 'windup': this.tone('sine', 260, 520, 0.11, 0.1); break;
       case 'bubbled': this.tone('sine', 300, 1200, 0.3, 0.22); break;
       case 'unbubble': this.tone('sine', 1400, 500, 0.06, 0.2); break;
       case 'throw': this.tone('sine', 400, 700, 0.12, 0.14); if (e.kind === 'homing') this.tone('sawtooth', 500, 900, 0.3, 0.12, 0.05); break;

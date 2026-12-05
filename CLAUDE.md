@@ -12,7 +12,7 @@ floating crates (clusters of 2–3, a few uses each, nobody starts armed), wild
 ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
-Up to four people (two halves of one keyboard, four gamepads) plus CPU tubers
+Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
 race one 620 m river — three rapids, three drops, two whirlpools — about two
 minutes. The game is the repo root.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
@@ -53,6 +53,10 @@ in one step, or a flipped tube), remounting ANY empty tube, rescue (9 s
 overboard, 48 m behind the leader, stuck dry, or stalled 12 s) and the finish.
 A tube tipped by a bump flips through the physics; the rule only credits it.
 
+**Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
+scale the time fed to the accumulator). The sim never knows; do not put either
+inside `sim.step`.
+
 **Gameplay randomness is `sim.rnd`; the view uses `Math.random()`.** The gate
 asserts a seed replays identically, and a particle draw on the sim's stream
 would break that.
@@ -79,6 +83,6 @@ NODE_PATH=$(npm root -g) node test/smoke.cjs
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 
-**Honest state (v2).** Every number was tuned against bots; no real couch yet.
-No touch controls, one river. Stills need rAF stubbed and ticked by hand:
+**Honest state (v3).** Every number was tuned against bots; no real couch yet,
+and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

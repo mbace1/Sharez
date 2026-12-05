@@ -1,5 +1,43 @@
 # TOOBERZ
 
+## v3 — 2026-12-05
+
+Owner picked three: **game feel, waterfalls and water look, touch controls**.
+
+**Feel.** The paddle and the noodle WIND UP for 0.13 s before they land
+(`TUNE.windup`, a `windup` event, an arm pose and a sound), so a swing can be
+seen coming. Riders are floppier: a softer upright spring, more lean into the
+steer, and blasts and bumps now twist them as well as shove them. A big hit
+holds the river still for a beat (hit-stop: 0.05–0.09 s, never twice inside
+0.35 s), a blast flashes the screen, the camera's field of view kicks, riders
+and tubes squash on impact, and pads rumble (phones vibrate) for whoever it
+happened to. Overtaking pops your new place over your head. The first tuber
+across gets slow motion and their name in their colour; when the race is done
+the camera goes down to the water and looks at the winner under confetti
+before the table comes up (3.2 s, was 1.8).
+
+Hit-stop and slow motion are the LOOP's time in `main.js`, never the sim's:
+the sim still steps at exactly 1/60 and a seed still replays identically.
+
+**Water.** Each drop has a falling sheet now — a streaked, scrolling shader
+on the face of the drop — with more mist at its foot. Spray is round (it was
+boxes), and smaller to match.
+
+**Touch.** A phone is a device like any other (`'touch'`): tap to take a seat,
+a floating stick wherever the left thumb lands, USE (hold to charge) and HOP
+on the right, a pause button, and every menu line is tappable. One touch
+player per screen; the card moves up beside the timer so the thumbs do not
+cover it. The CPU cards are hidden on a phone.
+
+Traps: the real-time loop keeps running under a test's `waitForTimeout`, so a
+held USE has already swung by the time the test looks — the wind-up is
+asserted in `core.mjs`, and the phone check asserts the swing. And a stills
+script that advances the sim without the view leaves the camera a hundred
+metres upstream of the winner; tick the view in small batches.
+
+Gates: 102 core, 39 smoke (ten of them on an emulated phone). Still tuned
+against bots only; the touch layout has not been in a real hand.
+
 ## v2 — 2026-12-05
 
 **A race now, not a co-op score run** (owner's answers, same day: rivals,

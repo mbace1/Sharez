@@ -136,6 +136,48 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => __tz.view.camera.aspect < 1 && document.documentElement.scrollWidth <= innerWidth), 'a tall window reframes without overflowing');
 
+  // a phone: tap to sit down, a thumb on the glass to paddle, two buttons
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const ph = await ctx.newPage();
+  const perr = [];
+  ph.on('pageerror', e => perr.push(e.message));
+  await ph.goto(base + '/?seed=3', { waitUntil: 'load' });
+  await ph.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
+  await ph.touchscreen.tap(300, 200);
+  await ph.waitForFunction(() => __tz.seats.includes('touch'), null, { timeout: 20000 });
+  ok(await ph.evaluate(() => document.body.classList.contains('touch')), 'a TAP takes a seat, as the touch player');
+  await ph.waitForFunction(() => __tz.mode === 'play', null, { timeout: 60000 });
+  ok(await ph.evaluate(() => !document.getElementById('touch').hidden), 'and the run shows the glass controls');
+  await ph.evaluate(() => __tz.debug.advance(60 * 3 + 30));
+  const cdp = await ctx.newCDPSession(ph);
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await touch('touchStart', [{ x: 150, y: 250, id: 1 }]);
+  await touch('touchMove', [{ x: 80, y: 250, id: 1 }]);
+  await ph.waitForTimeout(200);
+  const tm = await ph.evaluate(() => __tz.input.read('touch', {}, false).mx);
+  ok(tm === -1, 'dragging a thumb left reads as paddling left');
+  const tu0 = await ph.evaluate(() => { const p = __tz.sim.tubers[0].rider.translation(); return p.x - __tz.R.cx(-p.z); });
+  await ph.evaluate(() => __tz.debug.advance(90));
+  const tu1 = await ph.evaluate(() => { const p = __tz.sim.tubers[0].rider.translation(); return p.x - __tz.R.cx(-p.z); });
+  ok(tu1 < tu0 - 0.8, `and the tube goes left (${tu0.toFixed(1)} → ${tu1.toFixed(1)})`);
+  await ph.evaluate(() => __tz.debug.give(0, 'paddle'));
+  const ub = await ph.locator('#tuse').boundingBox();
+  await touch('touchStart', [{ x: 80, y: 250, id: 1 }, { x: ub.x + ub.width / 2, y: ub.y + ub.height / 2, id: 2 }]);
+  await ph.waitForTimeout(200);
+  ok(await ph.evaluate(() => __tz.input.read('touch', {}, false).fire && __tz.input.touch.mx === -1), 'USE is held with a second finger while the first still steers');
+  const swung = await ph.evaluate(() => { __tz.debug.advance(30); return __tz.sim.tubers[0].item ? __tz.sim.tubers[0].item.uses : 0; });
+  ok(swung < 4, `and holding USE swings the paddle (${swung} of 4 left)`);
+  await touch('touchEnd', []);
+  await ph.waitForTimeout(200);
+  ok(await ph.evaluate(() => !__tz.input.read('touch', {}, false).fire && __tz.input.touch.mx === 0), 'lifting both fingers lets go of everything');
+  await ph.touchscreen.tap(844 - 36, 34);
+  await ph.waitForFunction(() => __tz.mode === 'pause', null, { timeout: 15000 });
+  await ph.locator('[data-act=resume]').tap();
+  await ph.waitForFunction(() => __tz.mode === 'play', null, { timeout: 15000 });
+  ok(true, 'the pause button pauses, and tapping a menu line resumes');
+  ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), 'nothing overflows a phone held sideways');
+  ok(perr.length === 0, 'no page errors on the phone' + (perr.length ? ': ' + perr.slice(0, 3).join(' | ') : ''));
+
   await browser.close(); server.close();
   console.log(fails ? `\n${fails} of ${n} FAILED` : `\nall ${n} smoke checks passed`);
   process.exit(fails ? 1 : 0);

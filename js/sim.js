@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import * as R from './river.js?v=2';
-import { Water } from './water.js?v=2';
+import * as R from './river.js?v=3';
+import { Water } from './water.js?v=3';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -54,7 +54,8 @@ export const TUNE = {
   overboardMax: 9,
   bump: 2.6, bumpHard: 5, bumpK: 4,   // closing speed that wobbles a tube / can flip it
   straggle: 48, airlift: 30, // metres behind the leader: when, and to where
-  catchUp: 0.3,             // extra current for whoever is at the back
+  catchUp: 0.3,
+  windup: 0.13,             // seconds between pressing and a paddle or noodle landing             // extra current for whoever is at the back
 };
 
 // What a crate can hold. `uses` is shots, swings or (squirt) seconds of water.
@@ -171,7 +172,7 @@ export class Sim {
       aim: { x: 0, z: -1 }, move: { x: 0, z: 0 }, charge: 0, charging: false, cool: 0, hopCool: 0,
       overT: 0, safeT: 0, lastBonk: -99, stroke: i * 1.7,
       s: s, bestS: s, stallT: 0, dryT: 0,
-      item: null, fireWas: false, squirting: false, swingT: 0, swingKind: '', soakT: 0, dizzyT: 0, bubbleT: 0,
+      item: null, wind: null, fireWas: false, squirting: false, swingT: 0, swingKind: '', soakT: 0, dizzyT: 0, bubbleT: 0,
       rank: i + 1, finished: false, place: 0, finishT: 0,
       stats: { dunks: 0, swims: 0, hits: 0, crates: 0, rescues: 0 },
     };
@@ -287,8 +288,9 @@ export class Sim {
 
     t.cool -= DT; t.hopCool -= DT; t.safeT -= DT; t.swingT -= DT; t.dizzyT -= DT;
     t.soakT = Math.max(0, t.soakT - 0.4 * DT);
+    if (t.wind && (t.wind.T -= DT) <= 0) { const w = t.wind; t.wind = null; if (live && t.bubbleT <= 0) this._whack(t, w.kind, w.cone); }
     const def = t.item && WEAPONS[t.item.kind];
-    const can = live && def && t.bubbleT <= 0 && t.cool <= 0;
+    const can = live && def && t.bubbleT <= 0 && t.cool <= 0 && !t.wind;
     const press = inp.fire && !t.fireWas;
     t.fireWas = !!inp.fire; t.squirting = false;
     if (def && def.charge) {
@@ -315,11 +317,12 @@ export class Sim {
     }
 
     // sit up, face where you aim, lean into the paddle and back off the shot
-    const lx = mx * 0.3 - t.aim.x * 0.4 * t.charge, lz = mz * 0.3 - t.aim.z * 0.4 * t.charge;
+    const wd = t.wind ? 0.45 : 0;
+    const lx = mx * 0.42 - t.aim.x * (0.4 * t.charge + wd), lz = mz * 0.42 - t.aim.z * (0.4 * t.charge + wd);
     const ll = Math.hypot(lx, lz);
     let qd = qaxis(0, 1, 0, Math.atan2(t.aim.x, t.aim.z));
     if (ll > 0.01) qd = qmul(qaxis(lz / ll, 0, -lx / ll, ll), qd);
-    if (t.seated) this._orient(t.rider, qd, 0.4, 190, 20);
+    if (t.seated) this._orient(t.rider, qd, 0.4, 140, 13);       // soft enough to flop, stiff enough to sit up
     else if (t.overT > 0.8) this._orient(t.rider, qd, 0.35, 14, 3);
 
     // arms: aim the slingshot, or paddle, or wave for help
@@ -328,6 +331,8 @@ export class Sim {
       this._hand(t.arms[0], rp.x + t.aim.x * 0.7, rp.y + 0.3, rp.z + t.aim.z * 0.7, 160, 16);
       const back = 0.35 - 0.6 * t.charge;
       this._hand(t.arms[1], rp.x + t.aim.x * back - sx * 0.15, rp.y + 0.3, rp.z + t.aim.z * back - sz * 0.15, 160, 16);
+    } else if (t.wind) {
+      this._hand(t.arms[1], rp.x - t.aim.x * 0.55 - sx * 0.5, rp.y + 0.9, rp.z - t.aim.z * 0.55 - sz * 0.5, 240, 14);
     } else if (t.swingT > 0 || t.squirting) {
       // the weapon arm reaches out and sweeps across the aim
       const k = t.squirting ? 0 : (t.swingT / 0.3 - 0.5) * 2.2, reach = t.swingKind === 'horn' ? 0.5 : 0.95;
@@ -347,7 +352,7 @@ export class Sim {
       }
     }
     // carry what the crate gave you where everybody can see it
-    if (t.item && t.item.kind !== 'sling' && !t.charging && t.swingT <= 0 && !t.squirting) {
+    if (t.item && t.item.kind !== 'sling' && !t.charging && t.swingT <= 0 && !t.squirting && !t.wind) {
       this._hand(t.arms[1], rp.x - sx * 0.5 + t.aim.x * 0.35, rp.y + 0.75, rp.z - sz * 0.5 + t.aim.z * 0.35, 150, 14);
     }
   }
@@ -419,7 +424,11 @@ export class Sim {
       const sp = 2.5 + 12 * t.charge, dir = this._assist(t, cone, sp);    // the pull IS the range: 2.5 to 14 m
       this.shots.push({ kind, owner: t, age: 0, x: rp.x + dir.x * 0.6, y: rp.y + 0.7, z: rp.z + dir.z * 0.6, vx: dir.x * sp + rv.x, vy: 6.5, vz: dir.z * sp + rv.z });
       this.events.push({ t: 'throw', id: t.id, kind, x: rp.x, y: rp.y, z: rp.z });
-    } else if (kind === 'paddle' || kind === 'noodle') this._whack(t, kind, cone);
+    } else if (kind === 'paddle' || kind === 'noodle') {
+      // a swing is wound up before it lands: long enough to read, short enough to mean it
+      t.wind = { kind, T: TUNE.windup, cone }; t.swingKind = kind;
+      this.events.push({ t: 'windup', id: t.id, kind, x: rp.x, y: rp.y, z: rp.z });
+    }
     else if (kind === 'mine') {
       const v = (t.seated ? t.tube.body : t.rider).linvel(), l = Math.hypot(v.x, v.z);
       const bx = l > 0.8 ? -v.x / l : 0, bz = l > 0.8 ? -v.z / l : 1;      // behind you
@@ -516,6 +525,7 @@ export class Sim {
       tube.body.applyTorqueImpulse({ x: nz * 5 * k, y: 0, z: -nx * 5 * k }, true);
       tube.hitBy = by; tube.hitT = this.clock;
       if (!u) continue;
+      u.rider.applyTorqueImpulse({ x: nz * 1.6 * k, y: 0, z: -nx * 1.6 * k }, true);     // everyone nearby is thrown back in their seat
       if (by && by !== u) by.stats.hits++;
       if (d < dunkR && u.safeT <= 0) {
         if (u.bubbleT > 0) this._unbubble(u);
@@ -638,6 +648,7 @@ export class Sim {
       const w = hard ? 5 + (rel - TUNE.bumpHard) * 0.5 : Math.min(3.6, 1.5 + (rel - TUNE.bump) * 1.4);
       // tip the top of the victim away from the hit
       vic.body.applyTorqueImpulse({ x: sg * nz * TUNE.bumpK * w, y: (this.rnd() - 0.5) * 6, z: -sg * nx * TUNE.bumpK * w }, true);
+      if (vic.rider) vic.rider.rider.applyTorqueImpulse({ x: sg * nz * 0.5 * w, y: 0, z: -sg * nx * 0.5 * w }, true);
       a.bumpT = b.bumpT = this.clock + 0.6;
       if (ram.rider) { vic.hitBy = ram.rider; vic.hitT = this.clock; if (vic.rider) ram.rider.stats.hits++; }
       this.water.splash((pa.x + pb.x) / 2, (pa.z + pb.z) / 2, hard ? 0.35 : 0.18, 4, 1.4);

@@ -11,8 +11,8 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=2';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=2';
+import * as R from './river.js?v=3';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=3';
 
 export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
 
@@ -62,7 +62,7 @@ export class View {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 400);
     this.camera.position.set(0, 16, 14);
     this.focus = new THREE.Vector3(0, 0, -R.START_S);
-    this.shake = 0;
+    this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
 
     // sky: a vertical ramp, pale at the horizon
     const c = document.createElement('canvas'); c.width = 4; c.height = 128;
@@ -96,7 +96,7 @@ export class View {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.fov = w < h ? 62 : 45;
+    this.camera.fov = this.fov0 = w < h ? 62 : 45;
     this.camera.updateProjectionMatrix();
   }
 
@@ -197,7 +197,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
   // ── splash particles ─────────────────────────────────────────────────────
   _particles() {
     const N = this.pN = 520;
-    this.pMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), N);
+    this.pMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), N);
     this.pMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3);
     this.pMesh.frustumCulled = false;
     this.pData = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, size: 0 }));
@@ -318,7 +318,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       for (const [d, h] of R.DROPS) {
         if (d < fs - 30 || d > fs + 90) continue;
         const s = d + 2 + Math.random() * 3, u = (Math.random() * 2 - 1) * (R.halfW(s) - 0.5);
-        this.puff(R.cx(s) + u, R.surfY(s) + 0.1, -s, 1, 1.5, 1.6 + h * 0.5, 0.42, 1.6);
+        this.puff(R.cx(s) + u, R.surfY(s) + 0.1, -s, 2, 1.8, 1.8 + h * 0.6, 0.45, 1.8);
         if (Math.random() < 0.5) this.burst(R.cx(s) + u, R.surfY(s) + 0.1, -s, 1, 1.8 + h * 0.4, 0.09);
         if (Math.random() < 0.6) this.fleck(R.cx(s + 2) + u, -(s + 2), 0.35 + Math.random() * 0.5, 2.2);
       }
@@ -492,6 +492,37 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     for (const [d] of R.DROPS) for (const side of [-1, 1]) { const s = d - 12, x = R.cx(s) + side * (R.halfW(s) + 1.2); signs.push([x, R.ground(x, -s) - 0.1, -s, 1.2, 1.2, 0]); }
     inst(signGeo, signs, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
 
+    // waterfalls: a sheet of falling water laid over each drop, streaks running down it
+    this.fallTime = { value: 0 };
+    const fallMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: this.fallTime }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float uTime; varying vec2 vUv;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+void main(){
+  float fall = vUv.y;                                   // 0 at the lip, 1 at the foot
+  float a = vn(vec2(vUv.x * 46., fall * 3.2 - uTime * 3.4)), b = vn(vec2(vUv.x * 19. + 4., fall * 1.7 - uTime * 2.3));
+  float st = smoothstep(.35, .8, a * .6 + b * .5);
+  float lip = smoothstep(.16, .06, fall) * smoothstep(0., .05, fall), foot = smoothstep(.62, 1., fall);
+  vec3 col = mix(vec3(.42, .82, .95), vec3(1.), clamp(st + lip * .8 + foot, 0., 1.));
+  float al = smoothstep(0., .07, fall) * smoothstep(1., .9, fall) * smoothstep(0., .04, vUv.x) * smoothstep(1., .96, vUv.x);
+  gl_FragColor = vec4(col, al * (.55 + .45 * clamp(st + foot + lip, 0., 1.)));
+}`,
+    });
+    for (const [d, h] of R.DROPS) {
+      const rows = 26, cols = 9, pos = [], uv = [], ix = [];
+      for (let r = 0; r <= rows; r++) {
+        const f = r / rows, sx = d - 2.4 + f * (5.4 + h * 0.5), hw = R.halfW(sx) + 0.9;
+        for (let c = 0; c <= cols; c++) { const u = c / cols; pos.push(R.cx(sx) + (u * 2 - 1) * hw, R.surfY(sx) + 0.1 + 0.12 * Math.sin(f * 3.14), -sx); uv.push(u, f); }
+      }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c, b = a + 1, e = a + cols + 1; ix.push(a, b, e, b, e + 1, e); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+      const m = add(new THREE.Mesh(g, fallMat)); m.renderOrder = 2;
+    }
+
     // the two inflatable arches
     const arch = (s, color, label) => {
       const hw = R.halfW(s) + 2.6, grp = add(new THREE.Group());
@@ -593,6 +624,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     // tubes and the beans in them
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length]));
+    this.winT = 0;
     this.spread = undefined;
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
@@ -696,11 +728,18 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
   // ── events from the sim → particles and shake ────────────────────────────
   event(e) {
     const W = this.sim.water, col = id => COLORS[(this.sim.tubers[id]?.color ?? 0) % COLORS.length];
+    const jolt = (id, k) => { const tu = this.sim.tubers[id]; if (!tu) return; this.riders[id].squash = Math.max(this.riders[id].squash, k); if (tu.tube) this.tubes[tu.tube.id].sq = k; };
+    switch (e.t) {
+      case 'dunk': case 'bump': case 'mount': case 'hop': case 'bubbled': jolt(e.id, e.t === 'hop' ? 0.5 : 1); break;
+      case 'boom': case 'honk': this.kick = Math.max(this.kick, e.t === 'boom' ? 1 : 0.5);
+        for (const tu of this.sim.tubers) { const p = tu.rider.translation(); if (Math.hypot(p.x - e.x, p.z - e.z) < e.r * 1.3) jolt(tu.id, 0.8); }
+        break;
+    }
     switch (e.t) {
       case 'splash': this.burst(e.x, e.y, e.z, e.big ? 34 : 16, e.big ? 6 : 4, 0.2); this.puff(e.x, e.y, e.z, e.big ? 6 : 3, 1.2, 1.5, 0.4); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, e.big ? 3 : 2); if (e.big) this.shake = Math.max(this.shake, 0.35); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
-      case 'dunk': this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
+      case 'dunk': this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
@@ -742,6 +781,9 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     sim.tubes.forEach((tb, i) => {
       const v = this.tubes[i], p = tb.body.translation(), q = tb.body.rotation();
       v.g.position.set(p.x, p.y, p.z); v.g.quaternion.set(q.x, q.y, q.z, q.w);
+      v.sq = Math.max(0, (v.sq || 0) - dt * 3.2);
+      const tq = 0.22 * v.sq * Math.cos(v.sq * 11);
+      v.g.scale.set(1 + tq, 1 - tq * 1.4, 1 + tq);
       const wy = sim.water.height(p.x, p.z);
       // a moving tube leaves foam behind it, carried off by the current
       const tv = tb.body.linvel();
@@ -766,7 +808,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       const v = this.riders[i], p = tu.rider.translation(), q = tu.rider.rotation();
       v.g.position.set(p.x, p.y, p.z); v.g.quaternion.set(q.x, q.y, q.z, q.w);
       v.squash = Math.max(0, v.squash - dt * 4);
-      const sq = 1 - 0.25 * v.squash * Math.cos(v.squash * 9);
+      const sq = 1 - 0.3 * v.squash * Math.cos(v.squash * 9);
       v.bean.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       const open = !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
       v.mouth.scale.set(1.2, 0.5 * open, 0.4);
@@ -881,8 +923,23 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       if (pb) { const p = pb.body.translation(); m.position.set(p.x, p.y, p.z); }
     });
 
-    // camera: frame the pack, looking downstream
-    if (n) {
+    // the race is over: go and look at who won
+    const win = sim.phase === 'done' ? sim.standings()[0] : null;
+    if (win) {
+      this.winT += dt;
+      const p = win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
+         ck = 1 - Math.exp(-dt * 3);
+      this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
+      this.camera.position.x += (p.x + Math.sin(a) * 5.2 - this.camera.position.x) * ck;
+      this.camera.position.y += (p.y + 2.8 - this.camera.position.y) * ck;
+      this.camera.position.z += (p.z + Math.cos(a) * 5.2 - this.camera.position.z) * ck;
+      this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
+      if ((this.confT -= dt) < 0) {
+        this.confT = 0.16;
+        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * 6 | 0], 0.4);
+        this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
+      }
+    } else if (n) {
       cx /= n; cy /= n; cz /= n;
       let spread = 0;
       for (const tu of sim.tubers) { if (!framed(tu)) continue; const p = tu.rider.translation(); spread = Math.max(spread, Math.hypot(p.x - cx, (p.z - cz) * 1.3)); }
@@ -900,6 +957,10 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       const s2 = this.shake * this.shake;
       this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 2.5 - sp * 0.2);
     }
+    this.kick = Math.max(0, this.kick - dt * 3.5);
+    const fov = this.fov0 + this.kick * this.kick * 5;
+    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
     this.sun.position.set(this.focus.x + 14, this.focus.y + 30, this.focus.z + 10);
 
