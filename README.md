@@ -6,8 +6,9 @@ magenta, white) seen through an iridescent tube. Every program starts from one
 page and every program has a way back. Push your build and everyone has it a
 minute later.
 
-**On the disk:** `HELLO.EXE`, the starter and pad test, and `TODROP2.EXE`,
-Toko Drop 2.0 (v165), copied from `mbace1/Suds-Jack`.
+**On the disk:** `HELLO.EXE`, the starter and pad test; `TODROP2.EXE`,
+Toko Drop 2.0 (v165), copied from `mbace1/Suds-Jack`; and `SANGE.EXE`, a
+four-player co-op samurai horde.
 
 **Adding yours: read [CONTRIBUTING.md](CONTRIBUTING.md).** The short version:
 

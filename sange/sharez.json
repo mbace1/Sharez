@@ -1,0 +1,17 @@
+{
+  "title": "SANGE",
+  "exe": "SANGE.EXE",
+  "author": "mbace1",
+  "genre": "CO-OP SAMURAI HORDE",
+  "blurb": "One clean cut ends a life. Up to four blades hold a clearing against waves from the fog: the restless dead, ronin who read your stance, archers, oni whose clubs fall on a patch of ground, and a dragon every fifth wave. Chain three strikes, parry to fill your kiai, and bind a fallen friend back to their feet before the ring closes.",
+  "keys": [
+    "WASD or left stick move (double-tap or V / LT to sidestep, Shift / RT run)",
+    "J K L or A X Y: cut, sweep, thrust; chain three",
+    "Q E or LB RB stance, SPACE or B parry, G or stick click kiai",
+    "R or d-pad left binds a wound or raises a friend, T drinks, F takes a blade",
+    "Each gamepad presses A to join, up to four. Esc or START pauses"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved",
+  "year": 2026
+}
