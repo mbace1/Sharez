@@ -20,10 +20,11 @@ function vn(x, y, p, s) {
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
-const LH = 240;
+const LH = 300;
 let LW = 426;
 const rt = new THREE.WebGLRenderTarget(LW, LH, { type: THREE.HalfFloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: true });
-const snapU = { value: new THREE.Vector2(LW * 0.3, LH * 0.3) };
+const SNAP = 0.62; // how coarse the vertex grid is: lower shimmers more
+const snapU = { value: new THREE.Vector2(LW * SNAP, LH * SNAP) };
 
 const FOG = 0x7b8085;
 const scene = new THREE.Scene();
@@ -75,7 +76,7 @@ function resize() {
   LW = Math.max(200, Math.round(LH * w / h));
   rt.setSize(LW, LH);
   postMat.uniforms.res.value.set(LW, LH);
-  snapU.value.set(LW * 0.3, LH * 0.3);
+  snapU.value.set(LW * SNAP, LH * SNAP);
   cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -782,7 +783,7 @@ class Fighter {
       H.add(sg);
     });
     // torso
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.152, 0.46, 10, 2), robeM); body.scale.z = 0.7; body.position.y = 0.3; C.add(body);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.152, 0.46, 16, 3), robeM); body.scale.z = 0.7; body.position.y = 0.3; C.add(body);
     const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.19, 0.09, 10), sleeveM); yoke.scale.set(1.12, 1, 0.64); yoke.position.y = 0.52; C.add(yoke);
     if (o.armour) {
       const am = M(0xffffff, lamTex(o.armour, 0x8a2b2b));
@@ -798,11 +799,12 @@ class Fighter {
       const tm = M(o.tasuki);
       for (const sx of [-1, 1]) { const t = new THREE.Mesh(box(0.025, 0.5, 0.02), tm); t.position.set(0, 0.32, -0.12); t.rotation.set(0.12, 0, sx * 0.62); C.add(t); }
     }
-    const neck = new THREE.Mesh(limbGeo(0.046, 0.04, 0.1, 6), skinPlain); neck.position.y = 0.53; C.add(neck);
+    const neck = new THREE.Mesh(limbGeo(0.046, 0.04, 0.1, 10), skinPlain); neck.position.y = 0.53; C.add(neck);
     const hg = this.headG = new THREE.Group(); hg.position.y = 0.62; C.add(hg);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 8), M(0xffffff, faceTex(o))); head.scale.set(0.9, 1.12, 1); head.position.y = 0.08; hg.add(head);
-    const nose = new THREE.Mesh(box(0.022, 0.04, 0.03), skinPlain); nose.position.set(0, 0.075, 0.098); nose.rotation.x = -0.25; hg.add(nose);
-    for (const sx of [-1, 1]) { const ear = new THREE.Mesh(box(0.015, 0.045, 0.03), skinPlain); ear.position.set(sx * 0.094, 0.08, -0.005); hg.add(ear); }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), M(0xffffff, faceTex(o))); head.scale.set(0.9, 1.12, 1); head.position.y = 0.08; hg.add(head);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), skinPlain); nose.scale.set(0.85, 1.5, 1.15); nose.position.set(0, 0.072, 0.1); nose.rotation.x = -0.25; hg.add(nose);
+    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), skinPlain); jaw.scale.set(0.95, 0.8, 0.95); jaw.position.set(0, 0.012, 0.018); hg.add(jaw);
+    for (const sx of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), skinPlain); ear.scale.set(0.4, 1.05, 0.7); ear.position.set(sx * 0.093, 0.08, -0.005); hg.add(ear); }
     if (o.mask) { const mk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.085, 8, 1, true, -1.1, 2.2), M(0x3a1416, null, { side: THREE.DoubleSide })); mk.position.y = 0.035; mk.scale.z = 1.02; hg.add(mk); }
     if (o.hat) {
       const hat = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.17, 10, 1, true), M(0xa89a80, strawTex, { side: THREE.DoubleSide })); hat.position.y = 0.26; hat.rotation.x = -0.08; hg.add(hat); this.hat = hat;
@@ -824,17 +826,23 @@ class Fighter {
     this.swordBits = [bl, hab, tsuba, tsuka, kash];
     this.gripL = [new V3(0, -0.15, 0), new V3(0, 0, 0)]; // left hand (pommel), right hand (tsuba)
     // limbs, world placed
-    this.uArm = [W(new THREE.Mesh(limbGeo(0.068, 0.11, 0.27, 8), sleeveM)), W(new THREE.Mesh(limbGeo(0.068, 0.11, 0.27, 8), sleeveM))];
-    this.fArm = [W(new THREE.Mesh(limbGeo(0.042, 0.032, 0.26, 6), this.foreM)), W(new THREE.Mesh(limbGeo(0.042, 0.032, 0.26, 6), this.foreM))];
-    const fistG = box(0.07, 0.085, 0.08); fistG.translate(0, 0.035, 0);
-    this.fist = [W(new THREE.Mesh(fistG, skinPlain)), W(new THREE.Mesh(fistG, skinPlain))];
+    // a ball at every joint, so a bent limb closes on itself instead of opening a gap
+    const ball = (m, r, mat, y = 0) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), mat); b.position.y = y; m.add(b); return m; };
+    const limb = (r0, r1, len, sides, mat, jr, tip) => { const m = ball(new THREE.Mesh(limbGeo(r0, r1, len, sides), mat), jr || r0, mat); if (tip) ball(m, tip, mat, len); return W(m); };
+    this.uArm = [0, 1].map(() => limb(0.068, 0.11, 0.27, 12, sleeveM, 0.074));
+    this.fArm = [0, 1].map(() => limb(0.042, 0.032, 0.26, 10, this.foreM, 0.045, 0.033));
+    // a hand: palm, a knuckle row closed over the grip, and a thumb
+    const palmG = new THREE.SphereGeometry(0.04, 10, 7); palmG.scale(0.82, 1.15, 1.0); palmG.translate(0, 0.04, 0);
+    const knuckG = new THREE.CylinderGeometry(0.02, 0.02, 0.064, 8); knuckG.rotateZ(Math.PI / 2); knuckG.translate(0, 0.066, 0.022);
+    const thumbG = new THREE.SphereGeometry(0.016, 7, 5); thumbG.scale(1, 1.7, 1);
+    this.fist = [0, 1].map(i => { const g = new THREE.Mesh(palmG, skinPlain); g.add(new THREE.Mesh(knuckG, skinPlain)); const th = new THREE.Mesh(thumbG, skinPlain); th.position.set(i === 0 ? -0.034 : 0.034, 0.045, 0.02); th.rotation.x = 0.5; g.add(th); return W(g); });
     this.gourd = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), M(0x6b4f36)); this.gourd.position.set(0, 0.1, 0.03); this.gourd.visible = false; this.fist[0].add(this.gourd);
     this.cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 6), M(0xd9d2c3)); this.cloth.position.y = 0.06; this.cloth.visible = false; this.fist[0].add(this.cloth);
     const hakM = M(o.hakama);
-    this.thigh = [W(new THREE.Mesh(limbGeo(0.08, 0.062, 0.45, 6), hakM)), W(new THREE.Mesh(limbGeo(0.08, 0.062, 0.45, 6), hakM))];
-    this.shin = [W(new THREE.Mesh(limbGeo(0.056, 0.042, 0.44, 6), this.kyM)), W(new THREE.Mesh(limbGeo(0.056, 0.042, 0.44, 6), this.kyM))];
+    this.thigh = [0, 1].map(() => limb(0.08, 0.062, 0.45, 10, hakM, 0.084));
+    this.shin = [0, 1].map(() => limb(0.056, 0.042, 0.44, 10, this.kyM, 0.062, 0.044));
     const tabiM = M(o.tabi || 0xd8d4cc), soleM = M(0x8a7a5c);
-    this.footM = [0, 1].map(() => { const fg = new THREE.Group(); const t = new THREE.Mesh(box(0.085, 0.05, 0.21), tabiM); t.position.set(0, 0.035, 0.05); fg.add(t); const so = new THREE.Mesh(box(0.1, 0.018, 0.25), soleM); so.position.set(0, 0.009, 0.05); fg.add(so); return W(fg); });
+    this.footM = [0, 1].map(() => { const fg = new THREE.Group(); const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 7), tabiM); t.scale.set(0.9, 0.62, 2.15); t.position.set(0, 0.037, 0.05); fg.add(t); const hl = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), tabiM); hl.position.set(0, 0.045, -0.035); fg.add(hl); const so = new THREE.Mesh(box(0.1, 0.018, 0.25), soleM); so.position.set(0, 0.009, 0.05); fg.add(so); return W(fg); });
     // cloth
     this.hak = new Cloth(H, { y: 0.1, len: 0.86, r0: 0.168, flare: 0.13, rings: 6, sides: 12, zs: 0.78, mat: M(0xffffff, hakTex(o.hakama), { side: THREE.DoubleSide }), pull: 0.02, uRep: 2 });
     this.haori = o.haori ? new Cloth(C, { y: 0.5, len: 0.74, r0: 0.205, flare: 0.1, rings: 5, sides: 11, zs: 0.76, open: true, mat: M(0xffffff, robeTex(o.haori, 2, false), { side: THREE.DoubleSide }), pull: 0.03 }) : null;
@@ -981,10 +989,11 @@ class Fighter {
       if (f.u < 1) {
         const lame = this.limp && f.side < 0;
         f.u = Math.min(1, f.u + dt / (lame ? dur * 2.4 : dur)); const e = ease(f.u);
-        f.p.x = f.from.x + (f.des.x - f.from.x) * e; f.p.z = f.from.z + (f.des.z - f.from.z) * e; f.p.y = Math.sin(Math.PI * f.u) * (lame ? lift * 0.25 : lift) * this.S; f.pitch = Math.sin(Math.PI * 2 * f.u) * (run ? 0.6 : 0.35);
+        f.p.x = f.from.x + (f.des.x - f.from.x) * e; f.p.z = f.from.z + (f.des.z - f.from.z) * e; const arc = Math.pow(Math.sin(Math.PI * f.u), 1.4) * (1 - 0.25 * f.u); f.p.y = arc * (lame ? lift * 0.25 : lift) * this.S; f.pitchT = Math.sin(Math.PI * 2 * Math.pow(f.u, 0.85)) * (run ? 0.6 : 0.35);
         f.yaw = f.yFrom + angDiff(f.desYaw, f.yFrom) * e; this.bob += Math.sin(Math.PI * f.u) * 0.022;
         if (f.u >= 1 && (run || this.kind === 'oni')) { dust.emit(_w[0].set(f.p.x, 0.05, f.p.z), this.kind === 'oni' ? 7 : 2, 0.5, null, 0.4); if (this.kind === 'oni') shake = Math.max(shake, 0.05); }
-      } else { f.p.y = 0; f.pitch = 0; }
+      } else { f.p.y = 0; f.pitchT = 0; }
+      f.pitch = (f.pitch || 0) + ((f.pitchT || 0) - (f.pitch || 0)) * (1 - Math.exp(-28 * dt));
     }
   }
   // arms follow the game's stance and strike poses on top of the captured body motion
@@ -1011,8 +1020,14 @@ class Fighter {
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), fwd = this.vel.x * sy + this.vel.z * cy, side = this.vel.x * cy - this.vel.z * sy;
       D.lean += clamp(fwd, -3, 5.5) * 0.032; D.roll -= clamp(side, -3, 3) * 0.045; D.hipY -= Math.min(0.05, Math.abs(side) * 0.02);
     }
-    const f = 1 - Math.exp(-kk * dt);
-    for (const key of PK) this.cur[key] += (D[key] - this.cur[key]) * f;
+    // a damped spring on every pose channel: the body arrives with a little weight behind it and settles,
+    // where a plain blend only ever slows down. Stiff during a cut so the edge is still where the game says
+    const w = kk * 1.9, zeta = a && a.phase === 'a' ? 1 : this.dead ? 0.9 : 0.74, n = Math.max(1, Math.ceil(w * dt / 0.45)), h = dt / n, pv = this.poseV || (this.poseV = {});
+    for (const key of PK) {
+      let x = this.cur[key], v = pv[key] || 0; const t = D[key];
+      for (let i = 0; i < n; i++) { v += (w * w * (t - x) - 2 * zeta * w * v) * h; x += v * h; }
+      this.cur[key] = x; pv[key] = v;
+    }
   }
   visual(dt) {
     const now = performance.now() * 0.001;
@@ -1039,14 +1054,21 @@ class Fighter {
     this.hipsG.position.set(sway + this.swayX, (0.88 + c.hipY - 0.3 * this.kneel + this.bob) * S, (c.hipZ + 0.04 * this.kneel) * S);
     this.hipsG.rotation.set(c.hipP, c.hipT - this.gait, 0);
     const breath = this.dead ? 0 : Math.sin(now * 1.7 + this.yaw) * 0.012;
-    this.chestG.rotation.set(c.lean - this.flinch * 0.3 + breath, c.tw + this.gait * 1.5, c.roll + this.flinch * 0.1 * this.stagSide);
+    if (!this.velS) { this.velS = this.vel.clone(); this.dragF = 0; this.dragS = 0; this.dragVF = 0; this.dragVS = 0; this.headY = 0; this.headYV = 0; }
+    { const ax = this.vel.x - this.velS.x, az = this.vel.z - this.velS.z; this.velS.lerp(this.vel, 1 - Math.exp(-7 * dt));
+      const tf = clamp((ax * sy0 + az * cy0) * -0.05, -0.16, 0.16) * live, ts = clamp((ax * cy0 - az * sy0) * 0.05, -0.14, 0.14) * live, h2 = Math.min(dt, 0.033);
+      this.dragVF += (190 * (tf - this.dragF) - 15 * this.dragVF) * h2; this.dragF += this.dragVF * h2;
+      this.dragVS += (190 * (ts - this.dragS) - 15 * this.dragVS) * h2; this.dragS += this.dragVS * h2; }
+    const dF = this.dragF, dS = this.dragS;
+    this.chestG.rotation.set(c.lean - this.flinch * 0.3 + breath + dF, c.tw + this.gait * 1.5, c.roll + this.flinch * 0.1 * this.stagSide + dS);
     if (!this.swordFall) {
       this.hands.position.set(c.hx + this.impP.x * 0.08, c.hy + this.impP.y * 0.08, c.hz + this.impP.z * 0.08);
       this.hands.rotation.set(c.rx + this.impP.y * 0.25, c.ry + this.impP.x * 0.25, c.rz);
     }
     let hy = 0; const opp = foeOf(this);
     if (opp && opp !== this && !this.dead) hy = clamp(angDiff(Math.atan2(opp.pos.x - this.pos.x, opp.pos.z - this.pos.z), this.yaw + c.hipT + c.tw), -0.8, 0.8);
-    this.headG.rotation.set(c.head - (this.dead ? 0 : (c.lean + c.hipP) * 0.5), hy - (this.dead ? 0 : this.gait * 0.5), 0);
+    { const h2 = Math.min(dt, 0.033); this.headYV += (120 * (hy - this.headY) - 17 * this.headYV) * h2; this.headY += this.headYV * h2; }
+    this.headG.rotation.set(c.head - (this.dead ? 0 : (c.lean + c.hipP) * 0.5) - dF * 1.3, this.headY - (this.dead ? 0 : this.gait * 0.5), -dS * 1.2);
     this.root.updateMatrixWorld(true);
     // ---- legs (IK to planted feet)
     for (let i = 0; i < 2; i++) {

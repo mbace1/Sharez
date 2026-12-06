@@ -1,5 +1,24 @@
 # SANGE — versions
 
+## v3 — 2026-12-06
+
+Smoother bodies, smoother motion.
+
+- **Models.** Limbs go from six sides to ten or twelve, with a ball at every
+  shoulder, elbow, hip, knee and ankle so a bent limb closes on itself instead
+  of opening a gap. Hands are a palm, a knuckle row and a thumb instead of a
+  box; feet are rounded tabi with a heel; the head has more facets, a jaw, and
+  a rounded nose and ears. Torso and neck are rounder too.
+- **Picture.** The scene renders at 300 lines instead of 240 and the vertex
+  grid is twice as fine (`SNAP` near the top of `main.js`), which removes most
+  of the shimmer on limbs while keeping the snapped, low-res look.
+- **Motion.** Every pose channel now runs on a damped spring instead of a plain
+  blend, so the body arrives with weight and settles; it stays critically
+  damped during the cutting part of a strike so the edge is where the game
+  says it is. The chest and head trail the body when it starts, stops or
+  changes direction, the head turns toward a foe instead of snapping, and a
+  step rolls and settles rather than hopping on a sine.
+
 ## v2 — 2026-12-05
 
 More to fight, more to choose, more to do with a blade.
