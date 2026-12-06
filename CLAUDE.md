@@ -98,6 +98,18 @@ NODE_PATH=$(npm root -g) node test/smoke.cjs
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 
+**Deployed** as a cabinet in the Suds-Jack arcade (like Kindling): live at
+`https://mbace1.github.io/Suds-Jack/tooberz/`, listed on
+`https://mbace1.github.io/Suds-Jack/#tooberz`. A deploy is a copy of
+`index.html style.css VERSIONS.md README.md js/ vendor/` (no `test/`) into
+Suds-Jack's `gh-pages` at `tooberz/`, with ONE extra line after main.js in
+index.html — `<script type="module" src="../hub/shell.js?v=N"></script>`, N
+being the shell token the other cabinets use — plus that cabinet's row in
+`hub/versions.json` and, when the tagline or note changes, its entry in
+`hub/games.js` (spliced, never overwritten: the site's catalogue holds other
+games). Bump `sw.js`'s VERSION there when the catalogue changes, then check
+the "pages build and deployment" run concludes `success`.
+
 **Honest state (v5).** Every number was tuned against bots; no real couch yet,
 and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.
