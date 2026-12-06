@@ -12,7 +12,7 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import * as R from './river.js?v=3';
+import * as R from './river.js?v=4';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 16;
@@ -63,7 +63,7 @@ export class Water {
       }
     }
     const hole = this._hole(s, x - R.cx(s));
-    if (hole > 0) h += 0.3 * hole * (0.55 + 0.45 * Math.sin(x * 3.1 + t * 9) * Math.sin(s * 2.5 - t * 7));
+    if (hole > 0) h += 0.42 * hole * (0.55 + 0.45 * Math.sin(x * 3.1 + t * 9) * Math.sin(s * 2.5 - t * 7));
     for (const r of this.ripples) {
       const d = Math.hypot(x - r.x, z - r.z), f = 1 - r.age / r.life;
       const q = (d - r.speed * r.age) / 0.8;
@@ -72,8 +72,20 @@ export class Water {
     }
     return h;
   }
+  // Slope of the surface with the river's own fall taken out: what is left is
+  // the faces of waves, pillows and holes — the part a floating thing slides
+  // down. Clamped, because a foam pile is not a cliff.
+  grad(x, z, h0, out) {
+    const e = 0.3, s = -z, b0 = h0 - R.surfY(s);
+    let gx = (this.height(x + e, z) - R.surfY(s) - b0) / e;
+    let gz = (this.height(x, z + e) - R.surfY(s - e) - b0) / e;
+    const m = Math.hypot(gx, gz);
+    if (m > 0.9) { gx *= 0.9 / m; gz *= 0.9 / m; }
+    out.x = gx; out.z = gz;
+    return out;
+  }
   flow(x, z, out) {
-    R.flow(x, z, out);
+    R.flow(x, z, out, this.t);
     if (out.x === 0 && out.z === 0) return out;
     const s = -z;
     const near = this.buckets.get(Math.floor(s / BUCKET));

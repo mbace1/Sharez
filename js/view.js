@@ -11,8 +11,8 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=3';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=3';
+import * as R from './river.js?v=4';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=4';
 
 export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
 
@@ -39,7 +39,7 @@ function merge(parts) {
 const at = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz));
 
-const W_ROWS = 132, W_COLS = 25, W_STEP = 1.2;
+const W_ROWS = 176, W_COLS = 37, W_STEP = 0.85;
 const _fl = { x: 0, z: 0 };
 const softDot = () => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -159,7 +159,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
 
   _updateWater(t) {
     const W = this.sim.water;
-    const s0 = Math.floor((-this.focus.z - 36) / W_STEP) * W_STEP;
+    const s0 = Math.floor((-this.camera.position.z - 10) / W_STEP) * W_STEP;
     const P = this.wPos, C = this.wCol, N = this.wNor, F = this.wFoam, FL = this.wFlow, sh = this.cShallow, dp = this.cDeep;
     let k = 0, i = 0;
     for (let r = 0; r < W_ROWS; r++) {
@@ -171,12 +171,15 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
         W.flow(x, z, _fl);
         FL[i * 2] = _fl.x; FL[i * 2 + 1] = _fl.z;
         const edge = f * f;
-        let foam = rp * 0.2 + Math.max(0, wv) * 1.5 * (0.25 + rp) + Math.max(0, sl - 0.1) * 1.6 + Math.max(0, edge - 0.8) * 1.4;
+        // white where it breaks: the top of a haystack, a chute, the bank
+        let foam = rp * 0.12 + Math.max(0, wv - 0.22) * 1.5 + Math.max(0, wv) * 0.5 * rp + Math.max(0, sl - 0.1) * 1.6 + Math.max(0, edge - 0.8) * 1.4;
         foam += Math.max(0, -wv - 0.25) * 0.9;                  // the lip of a whirlpool
         foam += Math.abs(y - calm) * 1.5;                       // rock pillows, holes, the ring off a splash
         if (_fl.z > -0.6 && edge < 0.8) foam += 0.3;            // water that has stopped or turned back
+        if (_fl.z > 0.2 && edge < 0.8) foam += 0.5;             // the pile of a hole: all of it white
         F[i] = Math.min(0.92, foam);
-        const d = 1 - edge * 0.85;
+        // glassy green on a tongue and a crest's shoulder, dark in the trough behind it
+        const d = Math.max(0, Math.min(1.25, 1 - edge * 0.85 - wv * 0.55));
         C[k] = sh.r + (dp.r - sh.r) * d; C[k + 1] = sh.g + (dp.g - sh.g) * d; C[k + 2] = sh.b + (dp.b - sh.b) * d;
       }
     }
@@ -329,6 +332,20 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
         if (Math.random() < 0.5) this.puff(x, W.height(x, -s) + 0.1, -s, 1, 0.8, 0.9, 0.22, 0.9);
         else this.fleck(x, -s, 0.25 + Math.random() * 0.4, 1.4);
       }
+      for (const f of R.HOLES) {                              // a hole throws spray off its pile, all the time
+        if (f.s < fs - 20 || f.s > fs + 80) continue;
+        const u = f.u + (Math.random() * 2 - 1) * f.w * 0.9, s = f.s + 2 + Math.random() * 1.8, x = R.cx(s) + u, y = W.height(x, -s);
+        this.puff(x, y + 0.1, -s, 1, 1.2, 1.3 * f.k, 0.4, 1.2);
+        if (Math.random() < 0.7) this.burst(x, y + 0.15, -s, 1, 2.6 * f.k, 0.08);
+        if (Math.random() < 0.5) this.fleck(x, -(s + 1.5), 0.3 + Math.random() * 0.4, 2);
+      }
+      for (const f of R.TRAINS) {                             // and the tops of the haystacks blow off
+        if (f.s < fs - 20 || f.s > fs + 80 || Math.random() > 0.8) continue;
+        const i = Math.random() * f.n | 0, s = f.s + i * f.L + (Math.random() - 0.5) * 0.8, x = R.cx(s) + f.u + (Math.random() * 2 - 1) * f.w * 0.7, y = W.height(x, -s);
+        if (y - R.surfY(s) < 0.3) continue;
+        this.burst(x, y + 0.05, -s, 1, 1.6 + f.A, 0.07);
+        if (Math.random() < 0.4) this.puff(x, y + 0.1, -s, 1, 0.8, 0.9, 0.25, 0.8);
+      }
       for (const k of this.sim.rocks) {                       // every rock trails foam down its eddy line
         if (k.s < fs - 12 || k.s > fs + 70 || Math.random() > 0.12) continue;
         const sd = Math.random() < 0.5 ? -1 : 1;
@@ -381,7 +398,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     for (let s = -20; s < R.LENGTH + R.RUNOUT; s += 2.2) {
       for (const side of [-1, 1]) {
         if (rnd() > 0.55) continue;
-        const d = 3.5 + rnd() * rnd() * 30, x = R.cx(s) + side * (R.halfW(s) + d);
+        const d = 6 + rnd() * rnd() * 30, x = R.cx(s) + side * (R.halfW(s) + d);
         spots.push([x, R.ground(x, -s), -s, 0.7 + rnd() * 0.9, rnd()]);
       }
     }
@@ -941,21 +958,28 @@ void main(){
       }
     } else if (n) {
       cx /= n; cy /= n; cz /= n;
+      // The camera looks DOWN the river, so whoever is ahead is already in the
+      // picture, further up it. Only the one at the back can fall off the
+      // bottom: frame from them, and let distance ahead count for little.
+      let rear = -1e9;
+      for (const tu of sim.tubers) { if (framed(tu)) rear = Math.max(rear, tu.rider.translation().z); }
+      cz += (rear - cz) * 0.45;
       let spread = 0;
-      for (const tu of sim.tubers) { if (!framed(tu)) continue; const p = tu.rider.translation(); spread = Math.max(spread, Math.hypot(p.x - cx, (p.z - cz) * 1.3)); }
-      spread = Math.min(spread, 24);
+      for (const tu of sim.tubers) { if (!framed(tu)) continue; const p = tu.rider.translation(), dz = p.z - cz; spread = Math.max(spread, Math.hypot(p.x - cx, dz > 0 ? dz * 1.3 : dz * 0.3)); }
+      spread = Math.min(spread, 18);
       const k = 1 - Math.exp(-dt * 3.5);
       this.focus.x += (cx - this.focus.x) * k; this.focus.y += (cy - this.focus.y) * k * 0.6; this.focus.z += (cz - this.focus.z) * k;
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
-      const h = (8.5 + sp * 1.0) * tall, back = (8.5 + sp * 0.8) * tall;
+      // low and close behind the pack: the river is the picture, the banks are its frame
+      const h = (5.2 + sp * 0.5) * tall, back = (9 + sp * 1.0) * tall;
       const ck = 1 - Math.exp(-dt * 4);
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
       this.camera.position.z += (this.focus.z + back - this.camera.position.z) * ck;
       this.shake = Math.max(0, this.shake - dt * 1.6);
       const s2 = this.shake * this.shake;
-      this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 2.5 - sp * 0.2);
+      this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 5.5 - sp * 0.3);
     }
     this.kick = Math.max(0, this.kick - dt * 3.5);
     const fov = this.fov0 + this.kick * this.kick * 5;

@@ -1,5 +1,54 @@
 # TOOBERZ
 
+## v4 — 2026-12-06
+
+Owner: *"Much more physical rapids and the cool water should be more central."*
+
+**A rapid is features now, not noise.** `river.js` places them (`TRAINS`,
+`HOLES`) and both the sim and the view read the same functions:
+
+- **Wave trains** — standing haystacks up to about a metre, sharp-crested,
+  down the fast water of each rapid and below every drop. The train is the
+  FAST line and the rough one; the quiet water beside it is slower.
+- **Holes** — a smooth hump over a ledge, a trough, then a foam pile whose
+  surface runs back upstream. They surge, which is when they let go. Each is
+  on one side of the river, so there is always a tongue past it; bots take it.
+- **Laterals** — diagonal waves off both banks that meet in a V.
+- The current boils: it pulses along the river and shoulders sideways.
+
+**Two forces make them physical** (`_float`, `TUNE.slide`, `TUNE.heave`).
+A floating thing slides DOWN a wave face (`water.grad`, the surface slope with
+the river's own fall taken out, clamped), and water climbing a standing wave
+is moving up, so it carries what sits in it — that is what throws a tube off
+a crest. Logs, barrels and duck mines get the same two forces.
+
+Rapids are steeper and faster (slope 0.05 → 0.075 per unit of rapid, speed cap
+10 → 11), and the river is wider (half-width 7.6 → 11) with a real squeeze
+where it is steep. The straggler airlift moved with the speed: 48 → 60 m.
+
+**The water is the picture.** The camera sits low and close behind the pack
+and frames from whoever is at the BACK — everyone ahead is already in shot,
+further up the river — so the river fills the middle of the frame instead of
+being a strip in a landscape. The drawn water is finer (0.85 m, 37 across),
+crests go white where they break, hole piles are all foam and throw spray,
+the tops of haystacks blow off, troughs are darker and crest shoulders green.
+Trees stand back from the bank.
+
+**The bug that mattered.** Bigger waves put everyone in the water — six flips
+a racer a race. Raising the tube's self-righting spring made it WORSE
+(118, 153, 187 flips as the spring went 16, 24, 34): the spring was
+under-damped and was itself throwing tubes over in a wave train. Damping
+1.5 → 4 (`TUNE.keelD`) took flips to about 1.6 a racer, nearly all at the big
+drop. A rammed tube keeps the old damping for 0.6 s so a ram can still flip.
+
+Measured, three bot races: 59 dunks (was 113 on the same waves before the
+damping fix), races 93–117 s. A tube sent into the biggest hole at 2 / 5 /
+8 m/s is held 1.4 / 1.2 / 0.9 s. Rescues now say why (`behind`, `swim`,
+`dry`, `stall`, `lost`).
+
+Still tuned against bots only. The stills script must tick the view long
+enough after a big sim jump or it photographs a camera still catching up.
+
 ## v3 — 2026-12-05
 
 Owner picked three: **game feel, waterfalls and water look, touch controls**.

@@ -1,13 +1,13 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=3';
-import { View, COLORS } from './view.js?v=3';
-import { Input } from './input.js?v=3';
-import { Audio } from './audio.js?v=3';
-import * as R from './river.js?v=3';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=4';
+import { View, COLORS } from './view.js?v=4';
+import { Input } from './input.js?v=4';
+import { Audio } from './audio.js?v=4';
+import * as R from './river.js?v=4';
 
-export const VERSION = 3;
+export const VERSION = 4;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 

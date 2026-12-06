@@ -27,6 +27,10 @@ browser instantiates the module twice and its state splits.
 - `js/river.js` — the river as PURE FUNCTIONS: surface height, waves, current,
   whirlpools, ground, and the seeded table of rocks/mines/floats/crates. No three.js,
   no physics, no DOM.
+- A RAPID IS FEATURES: `TRAINS` (standing wave trains, the fast rough line)
+  and `HOLES` (hump, trough, a foam pile running back upstream) live in
+  `river.js`, each in a place with a line past it. Add or move one there and
+  the physics, the drawn water, the spray and the bots all follow.
 - `js/water.js` — what the water does around THIS run, on top of river.js:
   flow bending round rocks with a pillow and an eddy, the reversed surface
   under a drop, and ring waves from splashes. Pure; owned by the sim
@@ -50,8 +54,14 @@ points the sim integrates. RULES are: the race order, what a crate hands you
 (`_roll`, weighted by rank), what each weapon does, who is unseated (a
 full-pull shot, two bonks in 3.5 s, a paddle, a blast, a soaking, losing 7 m/s
 in one step, or a flipped tube), remounting ANY empty tube, rescue (9 s
-overboard, 48 m behind the leader, stuck dry, or stalled 12 s) and the finish.
+overboard, 60 m behind the leader, stuck dry, or stalled 12 s) and the finish.
 A tube tipped by a bump flips through the physics; the rule only credits it.
+
+**The surface pushes.** `_float` adds two forces to buoyancy and drag: a slide
+down the local slope (`water.grad`, `TUNE.slide`) and the heave of water
+climbing a standing wave (`TUNE.heave`). And the tube's self-righting spring
+must stay well damped (`TUNE.keelD`): under-damped, it flips tubes in a wave
+train by itself, and a STRONGER spring makes that worse.
 
 **Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
 scale the time fed to the accumulator). The sim never knows; do not put either
@@ -83,6 +93,6 @@ NODE_PATH=$(npm root -g) node test/smoke.cjs
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 
-**Honest state (v3).** Every number was tuned against bots; no real couch yet,
+**Honest state (v4).** Every number was tuned against bots; no real couch yet,
 and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

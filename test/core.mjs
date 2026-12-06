@@ -1,8 +1,8 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=3';
-import { Water } from '../js/water.js?v=3';
-import * as R from '../js/river.js?v=3';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=4';
+import { Water } from '../js/water.js?v=4';
+import * as R from '../js/river.js?v=4';
 import { readFileSync } from 'node:fs';
 
 let fails = 0, n = 0;
@@ -160,8 +160,9 @@ const duel = (seed = 5, gap = 2.6) => {
   sim.teleport(a, sim.crates[1].x, sim.crates[1].z + 1);
   run(sim, 1);
   ok(a.item && a.item.kind === kind && sim.crates[1].respawn <= 0, 'one weapon at a time: a second crate is left alone');
-  run(sim, 8);
-  ok(c.respawn <= 0, 'and a crate comes back for whoever is next');
+  let back = false;                       // somebody else may drift over it the moment it is back
+  for (let i = 0; i < 60 * 8; i++) { sim.step(); sim.events.length = 0; if (c.respawn <= 0) back = true; }
+  ok(back, 'and a crate comes back for whoever is next');
   // the back of the race is handed the mean ones
   const tally = rank => { const n = {}; a.rank = rank; for (let i = 0; i < 4000; i++) { const k = sim._roll(a); n[k] = (n[k] || 0) + 1; } return n; };
   const first = tally(1), last = tally(2);

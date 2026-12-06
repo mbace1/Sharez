@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import * as R from './river.js?v=3';
-import { Water } from './water.js?v=3';
+import * as R from './river.js?v=4';
+import { Water } from './water.js?v=4';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -53,9 +53,13 @@ export const TUNE = {
   remount: 1.35,
   overboardMax: 9,
   bump: 2.6, bumpHard: 5, bumpK: 4,   // closing speed that wobbles a tube / can flip it
-  straggle: 48, airlift: 30, // metres behind the leader: when, and to where
+  straggle: 60, airlift: 36, // metres behind the leader: when, and to where
   catchUp: 0.3,
-  windup: 0.13,             // seconds between pressing and a paddle or noodle landing             // extra current for whoever is at the back
+  windup: 0.13,             // seconds between pressing and a paddle or noodle landing
+  keelD: 4,                 // and how hard that is damped: at 1.5 the spring itself flipped tubes in waves
+  keel: 10,                 // how hard a ridden tube rights itself
+  slide: 0.8,               // how hard a floating thing slides down a wave face (1 = frictionless)
+  heave: 0.75,              // how much of the water's climb up a standing wave it is carried by
 };
 
 // What a crate can hold. `uses` is shots, swings or (squirt) seconds of water.
@@ -92,7 +96,7 @@ const qaxis = (x, y, z, a) => { const s = Math.sin(a / 2); return { x: x * s, y:
 const ID = { x: 0, y: 0, z: 0, w: 1 };
 const UP = { x: 0, y: 1, z: 0 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _f = { x: 0, z: 0 };
+const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _f = { x: 0, z: 0 }, _g = { x: 0, z: 0 };
 
 export const noInput = () => ({ mx: 0, mz: 0, ax: 0, az: 0, fire: false, hop: false, assist: 0.2, aimMove: false });
 
@@ -226,9 +230,15 @@ export class Sim {
     const vx = v.x + w.y * rz - w.z * ry, vy = v.y + w.z * rx - w.x * rz, vz = v.z + w.x * ry - w.y * rx;
     const sub = clamp(depth / (r * 1.2), 0, 1);
     if (still) { _f.x = 0; _f.z = 0; } else this.water.flow(px, pz, _f);
-    _a.x = share * dragH * (_f.x * flowK - vx) * sub * DT;
-    _a.y = share * (G * clamp(depth / rest, 0, 3) - dragV * vy * sub) * DT;
-    _a.z = share * dragH * (_f.z * flowK - vz) * sub * DT;
+    // The surface is not flat, and that is two forces. A floating thing slides
+    // DOWN a face (buoyancy pushes along the surface's normal), and water
+    // climbing a standing wave is moving UP, so it carries what sits in it:
+    // that is what throws a tube off a crest.
+    this.water.grad(px, pz, wy, _g);
+    const heave = still ? 0 : clamp(_f.x * _g.x + _f.z * _g.z, -5, 5) * TUNE.heave;
+    _a.x = share * (dragH * (_f.x * flowK - vx) - G * TUNE.slide * _g.x) * sub * DT;
+    _a.y = share * (G * clamp(depth / rest, 0, 3) + dragV * (heave - vy) * sub) * DT;
+    _a.z = share * (dragH * (_f.z * flowK - vz) - G * TUNE.slide * _g.z) * sub * DT;
     _b.x = px; _b.y = py; _b.z = pz;
     body.applyImpulseAtPoint(_a, _b, true);
     return sub;
@@ -248,7 +258,9 @@ export class Sim {
     }
     // a tube wants to lie flat (its weight is low); and it should not spin forever
     const up = rot(q, UP, o), w = b.angvel(), I = 3;
-    b.applyTorqueImpulse({ x: I * (10 * up.z - 1.5 * w.x) * DT, y: 0, z: I * (-10 * up.x - 1.5 * w.z) * DT }, true);
+    const kl = tube.rider ? TUNE.keel : 10;             // someone sitting in it is ballast
+    const kd = tube.rider && tube.bumpT < this.clock ? TUNE.keelD : 1.5;   // a rammed tube is allowed to go over
+    b.applyTorqueImpulse({ x: I * (kl * up.z - kd * w.x) * DT, y: 0, z: I * (-kl * up.x - kd * w.z) * DT }, true);
     tube.wet = wet;
     tube.upY = up.y;
     return wet;
@@ -769,7 +781,7 @@ export class Sim {
   }
 
   // ── rescue: nobody is left behind, and nobody stays stuck ────────────────
-  _rescue(t, s) {
+  _rescue(t, s, why = '') {
     let tube = t.tube;
     if (!tube) tube = !this.tubes[t.id].rider ? this.tubes[t.id] : this.tubes.find(k => !k.rider);
     for (let n = 0; n < 6 && R.DROPS.some(([d]) => Math.abs(s - d) < 6); n++) s += 3;
@@ -787,7 +799,7 @@ export class Sim {
     t.bubbleT = 0; t.dizzyT = 0; t.soakT = 0;
     this._seat(t, tube);
     t.safeT = 2; t.stallT = 0; t.dryT = 0; t.bestS = s; t.stats.rescues++;
-    this.events.push({ t: 'rescue', id: t.id, x, y: R.surfY(s) + 3.2, z });
+    this.events.push({ t: 'rescue', id: t.id, why, x, y: R.surfY(s) + 3.2, z });
   }
 
   // Put a tuber, seated, at (x, z) on the water. For tests and the trailer:
@@ -829,6 +841,10 @@ export class Sim {
     for (const k of this.rocks) {
       const ds = k.s - s;
       if (ds > -1 && ds < 10 && Math.abs(k.u - u) < k.r + 1.5) { want = k.u + (u >= k.u ? 1 : -1) * (k.r + 2.4); break; }
+    }
+    for (const f of R.HOLES) {                           // take the tongue, not the hole
+      const ds = f.s - s;
+      if (ds > -3 && ds < 16 && Math.abs(f.u - u) < f.w + 1.4) want = f.u + (u >= f.u ? 1 : -1) * (f.w + 2.8);
     }
     for (const w of R.WHIRLPOOLS) {
       const ds = w.s - s;
@@ -975,8 +991,8 @@ export class Sim {
         const dry = t.seated && t.bubbleT <= 0 && t.tube.wet === 0 && Math.hypot(t.rider.linvel().x, t.rider.linvel().z) < 0.5;
         t.dryT = dry ? t.dryT + DT : 0;
         const lost = p.y < R.surfY(t.s) - 6 || Math.abs(p.x - R.cx(t.s)) > R.halfW(t.s) + 30;
-        if (t.s < this.leadS - TUNE.straggle) this._rescue(t, this.leadS - TUNE.airlift - this.rnd() * 4);
-        else if (lost || t.dryT > 3.5 || t.stallT > 12 || (!t.seated && t.overT > TUNE.overboardMax)) this._rescue(t, Math.max(t.s, t.bestS) + 3);
+        if (t.s < this.leadS - TUNE.straggle) this._rescue(t, this.leadS - TUNE.airlift - this.rnd() * 4, 'behind');
+        else if (lost || t.dryT > 3.5 || t.stallT > 12 || (!t.seated && t.overT > TUNE.overboardMax)) this._rescue(t, Math.max(t.s, t.bestS) + 3, lost ? 'lost' : t.dryT > 3.5 ? 'dry' : t.stallT > 12 ? 'stall' : 'swim');
       }
       const all = this.finished === this.tubers.length;
       if (all || (this.firstFinishT >= 0 && this.time - this.firstFinishT > 20) || this.time > 300) {
