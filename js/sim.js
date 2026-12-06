@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import * as R from './river.js?v=4';
-import { Water } from './water.js?v=4';
+import * as R from './river.js?v=5';
+import { Water } from './water.js?v=5';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -134,6 +134,7 @@ export class Sim {
     this.shots = [];               // balloons, bubbles and homing ducks in flight
     this.tailS = R.START_S;
     this.floats = pop.floats.map((f, i) => ({ id: i, s: f.s, x: R.cx(f.s) + f.u, z: -f.s, kind: f.kind, yaw: f.yaw, body: null, alive: true }));
+    this.lines = (pop.lines || []).map((l, i) => ({ id: i, s: l.s, x: R.cx(l.s) + l.u, z: -l.s, post: null, buoys: null, alive: true }));
     this.pebbles = [];
 
     this.tubes = [];
@@ -758,6 +759,12 @@ export class Sim {
       if (!f.alive) continue;
       if (!f.body) {
         if (f.s - lead < 55 && this.phase === 'run') {
+          if (f.kind === 'ball') {
+            f.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+              .setTranslation(f.x, this.water.height(f.x, f.z) + 0.3, f.z).setAngularDamping(0.6).setCanSleep(false));
+            this.world.createCollider(RAPIER.ColliderDesc.ball(0.4).setMass(0.5).setRestitution(0.85).setFriction(0.3).setCollisionGroups(G_PROP), f.body);
+            continue;
+          }
           const log = f.kind === 'log';
           const q = log ? qmul(qaxis(0, 1, 0, f.yaw), qaxis(0, 0, 1, Math.PI / 2)) : ID;
           f.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
@@ -769,7 +776,8 @@ export class Sim {
       }
       const p = f.body.translation();
       if (-p.z < tail - 30 || -p.z > R.LENGTH + 45 || p.y < R.surfY(-p.z) - 8) { this.world.removeRigidBody(f.body); f.body = null; f.alive = false; continue; }
-      if (f.kind === 'log') {
+      if (f.kind === 'ball') this._float(f.body, p.x, p.y, p.z, 0.4, 0.5, 0.1, 1.8, 3.5, 1, still);
+      else if (f.kind === 'log') {
         rot(f.body.rotation(), { x: 0, y: 1.0, z: 0 }, o);
         this._float(f.body, p.x + o.x, p.y + o.y, p.z + o.z, 0.28, 4.5, 0.2, 1.3, 3.5, 0.85, still);
         this._float(f.body, p.x - o.x, p.y - o.y, p.z - o.z, 0.28, 4.5, 0.2, 1.3, 3.5, 0.85, still);
@@ -777,6 +785,27 @@ export class Sim {
         rot(f.body.rotation(), { x: 0, y: 0.25, z: 0 }, o);     // floats on a point above centre → rights itself
         this._float(f.body, p.x + o.x, p.y + o.y, p.z + o.z, 0.42, 5, 0.3, 1.3, 3.5, 0.85, still);
       }
+    }    // buoy lines: six buoys on a rope from a post, streaming wherever the water runs
+    for (const l of this.lines) {
+      if (!l.alive) continue;
+      if (!l.buoys) {
+        if (l.s - lead > 55 || this.phase !== 'run') continue;
+        const y = this.water.height(l.x, l.z);
+        l.post = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(l.x, y + 0.2, l.z));
+        this.world.createCollider(RAPIER.ColliderDesc.cylinder(0.9, 0.16).setCollisionGroups(G_PROP), l.post);
+        l.buoys = [];
+        let prev = l.post;
+        for (let i = 0; i < 6; i++) {
+          const b = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+            .setTranslation(l.x, y + 0.15, l.z - 0.9 * (i + 1)).setLinearDamping(0.2).setAngularDamping(2).setCanSleep(false));
+          this.world.createCollider(RAPIER.ColliderDesc.ball(0.3).setMass(1.4).setRestitution(0.5).setFriction(0.2).setCollisionGroups(G_PROP), b);
+          this.world.createImpulseJoint(RAPIER.JointData.spherical({ x: 0, y: 0, z: -0.45 }, { x: 0, y: 0, z: 0.45 }), prev, b, true);
+          l.buoys.push(b); prev = b;
+        }
+        continue;
+      }
+      if (l.s < tail - 40) { for (const b of l.buoys) this.world.removeRigidBody(b); this.world.removeRigidBody(l.post); l.buoys = null; l.alive = false; continue; }
+      for (const b of l.buoys) { const p = b.translation(); this._float(b, p.x, p.y, p.z, 0.3, 1.4, 0.14, 2.2, 4, 1, still); }
     }
   }
 
@@ -842,6 +871,10 @@ export class Sim {
       const ds = k.s - s;
       if (ds > -1 && ds < 10 && Math.abs(k.u - u) < k.r + 1.5) { want = k.u + (u >= k.u ? 1 : -1) * (k.r + 2.4); break; }
     }
+    for (const f of R.LEDGES) {                          // a ledge has one gap: go for it early
+      const ds = f.s - s;
+      if (ds > -2 && ds < 26) want = f.gu;
+    }
     for (const f of R.HOLES) {                           // take the tongue, not the hole
       const ds = f.s - s;
       if (ds > -3 && ds < 16 && Math.abs(f.u - u) < f.w + 1.4) want = f.u + (u >= f.u ? 1 : -1) * (f.w + 2.8);
@@ -901,6 +934,13 @@ export class Sim {
     for (const tube of this.tubes) {
       const was = tube.wet;
       this._floatTube(tube, still);
+      // a tube moving THROUGH the water (not with it) leaves a wake others ride over
+      if ((tube.wakeT = (tube.wakeT || 0) - DT) <= 0 && tube.wet > 3 && !still) {
+        const p = tube.body.translation(), v = tube.body.linvel();
+        this.water.flow(p.x, p.z, _f);
+        const rel = Math.hypot(v.x - _f.x, v.z - _f.z);
+        if (rel > 1.4) { this.water.splash(p.x, p.z, Math.min(0.14, 0.035 * rel), 2.6, 0.9); tube.wakeT = 0.28; }
+      }
       if (tube.wet === 0) tube.airT += DT;
       else {
         if (was === 0 && tube.airT > 0.3) { const p = tube.body.translation(); this.events.push({ t: 'splash', big: tube.airT > 0.6, x: p.x, y: p.y, z: p.z }); }

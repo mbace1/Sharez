@@ -74,7 +74,10 @@ export const slope = slopeAt;
 export const cx = s => 12 * Math.sin(s * 0.018) + 6 * Math.sin(s * 0.041 + 1.3);
 export const dcx = s => 12 * 0.018 * Math.cos(s * 0.018) + 6 * 0.041 * Math.cos(s * 0.041 + 1.3);
 // wide where it is lazy, squeezed where it is steep: the squeeze is the rapid
-export const halfW = s => 11 + 1.8 * Math.sin(s * 0.03 + 2) - 2.4 * rapid(s);
+export const halfW = s => 15 + 2 * Math.sin(s * 0.03 + 2) - 3.2 * rapid(s);
+// The THALWEG: the fast water does not run down the middle, it swings from
+// bank to bank. Beside it the river is slack, and that is where things collect.
+export const thal = s => 0.42 * Math.sin(s * 0.021 + 0.7) * (halfW(s) - 3);
 
 // speed of the current down the middle
 export const speed = s => Math.min(11, 3 + 60 * slopeAt(s));
@@ -99,6 +102,10 @@ export const TRAINS = [
   { s: 360, uf: 0, w: 4.2, n: 4, L: 5.6, A: 0.85 },
   { s: 440, uf: 0.3, w: 3.2, n: 4, L: 5.6, A: 0.8 },
   { s: 488, uf: 0, w: 3.8, n: 5, L: 5.8, A: 0.95 },
+  { s: 100, uf: -0.5, w: 3.0, n: 3, L: 5.2, A: 0.5 },
+  { s: 266, uf: 0.55, w: 3.0, n: 3, L: 5.4, A: 0.7 },
+  { s: 452, uf: -0.5, w: 3.2, n: 4, L: 5.6, A: 0.75 },
+  { s: 504, uf: 0.5, w: 3.0, n: 3, L: 5.4, A: 0.7 },
 ];
 export const HOLES = [
   { s: 112, uf: -0.5, w: 2.0, k: 0.6 },
@@ -106,9 +113,27 @@ export const HOLES = [
   { s: 303, uf: -0.5, w: 2.6, k: 1.0 },
   { s: 462, uf: -0.45, w: 2.4, k: 0.9 },
   { s: 512, uf: 0.5, w: 2.2, k: 0.8 },
+  { s: 96, uf: 0.5, w: 2.2, k: 0.55 },
+  { s: 290, uf: -0.15, w: 2.2, k: 0.9 },
+  { s: 322, uf: 0.55, w: 2.6, k: 0.9 },
+  { s: 447, uf: -0.1, w: 2.2, k: 0.8 },
+  { s: 500, uf: -0.5, w: 2.4, k: 0.85 },
+];
+// a LEDGE is a hole the whole width of the river, with one gap in it
+export const LEDGES = [
+  { s: 142, guf: 0.35, gw: 3.4, k: 0.7 },
+  { s: 414, guf: -0.4, gw: 3.4, k: 0.8 },
+  { s: 566, guf: 0.1, gw: 3.8, k: 0.75 },
+];
+// a BOIL is water coming up from the bed: a dome that shoves everything outward
+export const BOILS = [
+  { s: 135, uf: -0.25, r: 3.2 }, { s: 228, uf: 0.3, r: 3.0 }, { s: 338, uf: 0.25, r: 3.6 },
+  { s: 398, uf: -0.5, r: 3.0 }, { s: 535, uf: -0.3, r: 3.4 }, { s: 590, uf: 0.35, r: 3.0 },
 ];
 for (const f of TRAINS) f.u = f.uf * halfW(f.s);
 for (const f of HOLES) f.u = f.uf * halfW(f.s);
+for (const f of LEDGES) f.gu = f.guf * halfW(f.s);
+for (const f of BOILS) { f.u = f.uf * halfW(f.s); f.x = cx(f.s) + f.u; }
 
 const peaky = c => 0.72 * c + 0.28 * (2 * c * c - 1);     // sharp crest (1), wide trough (-0.44)
 const gs = (d, c, w) => Math.exp(-(((d - c) / w) ** 2));
@@ -137,6 +162,20 @@ function features(u, s, t) {
     const k = f.k * (0.8 + 0.2 * Math.sin(t * 0.9 + f.s)) * Math.exp(-q4);   // it surges, which is when it lets go
     h += k * (0.2 * gs(d, -0.9, 0.8) - 0.6 * gs(d, 0.9, 0.75) + 0.5 * gs(d, 2.9, 1.0) * (0.8 + 0.2 * Math.sin(t * 8 + u * 3) * Math.sin(t * 6.1 + s * 2)));
     ff += k * (0.35 * gs(d, 0.1, 0.9) - 1.45 * gs(d, 2.5, 1.2));
+  }
+  for (const f of LEDGES) {
+    const d = s - f.s;
+    if (d < -2.6 || d > 6.5) continue;
+    const q = (u - f.gu) / f.gw, gap = Math.exp(-q * q * q * q);
+    const k = f.k * (0.85 + 0.15 * Math.sin(t * 0.8 + f.s)) * (1 - gap) * (1 - smooth(0.82, 1.02, Math.abs(u) / halfW(s)));
+    h += k * (0.2 * gs(d, -0.9, 0.8) - 0.55 * gs(d, 0.9, 0.75) + 0.45 * gs(d, 2.9, 1.0) * (0.8 + 0.2 * Math.sin(t * 8 + u * 3) * Math.sin(t * 6.1 + s * 2)));
+    ff += k * (0.35 * gs(d, 0.1, 0.9) - 1.3 * gs(d, 2.5, 1.2)) + 0.45 * gap * gs(d, 0.5, 2.5);   // the gap is a chute
+  }
+  for (const f of BOILS) {
+    const d = s - f.s;
+    if (d < -f.r * 2 || d > f.r * 2) continue;
+    const r2 = (d * d + (u - f.u) * (u - f.u)) / (f.r * f.r);
+    if (r2 < 4) h += 0.24 * (0.6 + 0.4 * Math.sin(t * 1.4 + f.s)) * Math.exp(-r2 * 1.6);
   }
   featFlow = ff;
   return h;
@@ -195,10 +234,19 @@ export function flow(x, z, out, t = 0) {
   features(u, s, t);
   // a rapid boils: the current pulses along the river and shoulders sideways
   const boil = rp > 0.05 ? 1 + 0.14 * rp * Math.sin(s * 0.4 - t * 1.1 + x * 0.5) : 1;
-  const sp = speed(s) * Math.max(0.2, 1 - 0.6 * k * k) * featFlow * boil;
+  const dt = (u - thal(s)) / (0.42 * hw);
+  const sp = speed(s) * (0.5 + 0.85 * Math.exp(-dt * dt)) * Math.max(0.2, 1 - 0.6 * k * k) * featFlow * boil;
   const tx = dcx(s), il = 1 / Math.hypot(tx, 1);
   out.x = tx * il * sp - Math.sign(u) * (1.2 + 1.4 * rp) * smooth(0.6, 1, k) + 1.3 * rp * Math.sin(s * 0.55 + t * 1.3) * Math.sin(x * 0.7 - t * 0.9);
   out.z = -il * sp;
+  for (const f of BOILS) {
+    const dz = z + f.s;
+    if (dz < -f.r * 2 || dz > f.r * 2) continue;
+    const dx = x - f.x, r2 = (dx * dx + dz * dz) / (f.r * f.r);
+    if (r2 >= 4) continue;
+    const p = 2.6 * (0.6 + 0.4 * Math.sin(t * 1.4 + f.s)) * Math.exp(-r2 * 1.2) / f.r;
+    out.x += dx * p; out.z += dz * p;
+  }
   whirl(x, s, out);
   return out;
 }
@@ -282,14 +330,16 @@ export function populate(seed = 1) {
   for (let s = 40; s < LENGTH - 15; s += 3.2) {
     const r = rapid(s);
     if (nearDrop(s)) continue;
-    if (rnd() < 0.10 + 0.5 * r) {
-      const hw = halfW(s), u = (rnd() * 2 - 1) * (hw - 1.2);
-      const rad = 0.6 + rnd() * 0.9;
+    for (let n = 0; n < 2; n++) if (rnd() < 0.10 + 0.4 * r) {
+      const big = rnd() < 0.26;                     // a boulder: a pillow in front, a pool behind
+      const rad = big ? 1.7 + rnd() * 1.1 : 0.6 + rnd() * 0.9;
+      const hw = halfW(s), u = (rnd() * 2 - 1) * (hw - 1.2 - rad * 0.5);
       // leave a lane: no two rocks side by side closing the river
-      if (rocks.some(k => Math.abs(k.s - s) < 4 && Math.abs(k.u - u) < 3.4)) continue;
+      if (rocks.some(k => Math.abs(k.s - s) < 4 + rad + k.r && Math.abs(k.u - u) < 2.4 + rad + k.r)) continue;
+      if (LEDGES.some(f => s > f.s - 7 && s < f.s + 9)) continue;
       if (HOLES.some(f => s > f.s - 5 && s < f.s + 8 && Math.abs(u - f.u) < f.w + 1.5)) continue;
       if (TRAINS.some(f => s > f.s - 4 && s < f.s + f.n * f.L && Math.abs(u - f.u) < f.w * 0.8)) continue;
-      rocks.push({ s, u, r: rad, x: cx(s) + u, z: -s, y: surfY(s) - rad * 0.25, spin: rnd() * 6 });
+      rocks.push({ s, u, r: rad, x: cx(s) + u, z: -s, y: surfY(s) - rad * (big ? 0.45 : 0.25), spin: rnd() * 6 });
     }
   }
   const clear = (s, u, pad = 1) => !rocks.some(k => Math.abs(k.s - s) < k.r + pad && Math.abs(k.u - u) < k.r + pad);
@@ -319,5 +369,18 @@ export function populate(seed = 1) {
     if (!free(ss, u)) continue;
     floats.push({ s: ss, u, kind: rnd() < 0.5 ? 'log' : 'barrel', yaw: rnd() * 3.14 });
   }
-  return { rocks, mines, floats, crates };
+  // toys: beach balls that go wherever the water goes, and buoy lines that
+  // stream out in the current from a post — both there to SHOW the flow
+  for (let s = 46; s < LENGTH - 20; s += 11) {
+    const ss = s + rnd() * 8;
+    if (nearDrop(ss)) continue;
+    const u = (rnd() * 2 - 1) * (halfW(ss) - 2);
+    if (clear(ss, u)) floats.push({ s: ss, u, kind: 'ball', yaw: rnd() * 6 });
+  }
+  const lines = [];
+  for (const [s, uf] of [[58, 0.6], [188, -0.6], [236, 0.65], [372, -0.6], [424, 0.62], [546, -0.6]]) {
+    const u = uf * halfW(s);
+    if (clear(s, u, 2)) lines.push({ s, u });
+  }
+  return { rocks, mines, floats, crates, lines };
 }

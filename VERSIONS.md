@@ -1,5 +1,42 @@
 # TOOBERZ
 
+## v5 — 2026-12-06
+
+Owner: *"Wider river. More white water situations, rocks with flow pools,
+different areas of water flow. More physics and 3d water. Physics showcase."*
+
+**Wider, and not one current any more.** Half-width 11 → 15. The fast water
+(`R.thal`, the thalweg) swings from bank to bank instead of running down the
+middle: 1.35× the river's speed on it, half speed in the slack beside it.
+
+**More white water situations**, all placed in `river.js`:
+- twelve wave trains (was eight) and ten holes (was five);
+- **ledges** (`LEDGES`) — a hole the whole width of the river with ONE gap,
+  and the gap is a chute. Bots line up for it early;
+- **boils** (`BOILS`) — a pulsing dome that shoves everything outward;
+- **boulders** — a quarter of the rocks are big now (1.7–2.8 m), each with a
+  taller pillow on its upstream face and a POOL behind it where the water
+  creeps back up toward the rock. You can sit in one.
+
+**Physics showcase.** Things that exist to show what the water is doing:
+- **beach balls** — light, bouncy bodies all down the river; they ride the
+  fast line, collect in pools, and get knocked about by tubes and blasts;
+- **buoy lines** — six jointed buoys on a rope from a post, streaming in
+  whatever the current is doing there;
+- **wakes** — a tube moving THROUGH the water (not with it) throws ring waves
+  that lift and nudge whatever they pass under.
+
+**3D water.** The drawn surface is 47 across. Crests PINCH: each vertex leans
+uphill and the tops are carried downstream, so a haystack stands up with a
+steep face instead of lying there as a sine. Eddy lines — where fast water
+runs beside slow — tear into foam; slack water and pools are deep and dark;
+ledges are white bank to bank except the gap; boils carry foam out in a ring.
+The pinch is drawn only: the sim still floats on `water.height()`.
+
+Gates: 102 core, 39 smoke. One test fix: the river now shears two drifting
+tubes apart in four seconds, so the duel is lined up again before the full
+pull. Still tuned against bots only.
+
 ## v4 — 2026-12-06
 
 Owner: *"Much more physical rapids and the cool water should be more central."*

@@ -13,7 +13,7 @@ ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
-race one 620 m river — three rapids, three drops, two whirlpools — about two
+race one 620 m river — three rapids, three drops, three ledges, two whirlpools — about two
 minutes. The game is the repo root.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
 `VERSION` in `js/main.js` equal to it (the core gate checks).
@@ -27,9 +27,11 @@ browser instantiates the module twice and its state splits.
 - `js/river.js` — the river as PURE FUNCTIONS: surface height, waves, current,
   whirlpools, ground, and the seeded table of rocks/mines/floats/crates. No three.js,
   no physics, no DOM.
-- A RAPID IS FEATURES: `TRAINS` (standing wave trains, the fast rough line)
-  and `HOLES` (hump, trough, a foam pile running back upstream) live in
-  `river.js`, each in a place with a line past it. Add or move one there and
+- A RAPID IS FEATURES: `TRAINS` (standing wave trains, the fast rough line),
+  `HOLES` (hump, trough, a foam pile running back upstream), `LEDGES` (a
+  river-wide hole with one gap) and `BOILS` live in `river.js`, each in a
+  place with a line past it. `thal(s)` is the fast line, which swings bank to
+  bank; boulders (big rocks) get a pillow and a pool from `water.js`. Add or move one there and
   the physics, the drawn water, the spray and the bots all follow.
 - `js/water.js` — what the water does around THIS run, on top of river.js:
   flow bending round rocks with a pillow and an eddy, the reversed surface
@@ -49,7 +51,7 @@ pushed up by its own depth and dragged by the current at its own position —
 tilt, spin and being thrown off a drop are consequences, not animations. A
 rider is a capsule on a ball joint with two jointed arms, held upright by a PD
 torque (the one cheat: it does not react on the tube). Pebbles, duck mines,
-barrels and logs are bodies; balloons, bubbles and homing ducks are simple
+barrels, logs, beach balls and buoy lines (jointed, from a fixed post) are bodies; balloons, bubbles and homing ducks are simple
 points the sim integrates. RULES are: the race order, what a crate hands you
 (`_roll`, weighted by rank), what each weapon does, who is unseated (a
 full-pull shot, two bonks in 3.5 s, a paddle, a blast, a soaking, losing 7 m/s
@@ -62,6 +64,9 @@ down the local slope (`water.grad`, `TUNE.slide`) and the heave of water
 climbing a standing wave (`TUNE.heave`). And the tube's self-righting spring
 must stay well damped (`TUNE.keelD`): under-damped, it flips tubes in a wave
 train by itself, and a STRONGER spring makes that worse.
+
+The view PINCHES wave crests (vertices lean uphill) for looks only — the sim
+floats on `water.height()`, never on the drawn mesh.
 
 **Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
 scale the time fed to the accumulator). The sim never knows; do not put either
@@ -93,6 +98,6 @@ NODE_PATH=$(npm root -g) node test/smoke.cjs
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 
-**Honest state (v4).** Every number was tuned against bots; no real couch yet,
+**Honest state (v5).** Every number was tuned against bots; no real couch yet,
 and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

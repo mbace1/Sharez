@@ -12,10 +12,10 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import * as R from './river.js?v=4';
+import * as R from './river.js?v=5';
 
 const BUCKET = 8;
-const MAX_RIPPLES = 16;
+const MAX_RIPPLES = 40;
 
 export class Water {
   constructor(rocks = []) {
@@ -59,7 +59,7 @@ export class Water {
         if (d > k.r * 3.2 || d < 1e-3) continue;
         const up = dz / d;                                   // +1 on the upstream face
         const ring = Math.exp(-(((d - k.r) / 0.7) ** 2));
-        h += sp * ring * (up > 0 ? 0.32 * up : 0.2 * up);    // pillow in front, trough behind
+        h += sp * ring * (up > 0 ? 0.32 * up : 0.2 * up) * Math.min(1.6, 0.6 + k.r * 0.4);    // pillow in front, trough behind: bigger on a boulder
       }
     }
     const hole = this._hole(s, x - R.cx(s));
@@ -100,7 +100,7 @@ export class Water {
         }
         if (dz < 0) {                                        // the eddy in its lee
           const e = Math.exp(-((dx / k.r) ** 2)) * Math.exp(-(((-dz - 1.6 * k.r) / (1.4 * k.r)) ** 2));
-          out.x *= 1 - 0.8 * e; out.z *= 1 - 0.8 * e;
+          out.x *= 1 - 0.9 * e; out.z *= 1 - 1.18 * e;        // a pool: the water behind a rock creeps back UP to it
         }
       }
     }

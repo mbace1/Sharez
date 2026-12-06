@@ -1,8 +1,8 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=4';
-import { Water } from '../js/water.js?v=4';
-import * as R from '../js/river.js?v=4';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=5';
+import { Water } from '../js/water.js?v=5';
+import * as R from '../js/river.js?v=5';
 import { readFileSync } from 'node:fs';
 
 let fails = 0, n = 0;
@@ -124,12 +124,12 @@ const duel = (seed = 5, gap = 2.6) => {
 
 // ── the dunk, and getting back in ──────────────────────────────────────────
 {
-  const { sim, a, b, aim, until } = duel(5, 4);
+  const { sim, a, b, aim, until, place } = duel(5, 4);
   give(sim, a, 'sling');
   sim.step([aim(true)]);
   const bonk = until(e => e.t === 'bonk', 40);
   ok(bonk && b.seated, 'a tapped pebble is a bonk that does not unseat anyone');
-  run(sim, 4); sim.events.length = 0;
+  run(sim, 4); place(); run(sim, 0.3); sim.events.length = 0;     // the river shears two tubes apart: line them up again
   const dunk = until(e => e.t === 'dunk', 140, i => i < 66);
   ok(dunk && dunk.why === 'shot' && dunk.id === 1 && dunk.by === 0, 'a full pull knocks a rider out of their tube');
   ok(!b.seated && b.tube === null && sim.tubes[1].rider === null, 'and the tube is left empty');

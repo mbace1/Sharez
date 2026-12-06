@@ -11,8 +11,8 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=4';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=4';
+import * as R from './river.js?v=5';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=5';
 
 export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
 
@@ -39,7 +39,7 @@ function merge(parts) {
 const at = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz));
 
-const W_ROWS = 176, W_COLS = 37, W_STEP = 0.85;
+const W_ROWS = 176, W_COLS = 47, W_STEP = 0.85;
 const _fl = { x: 0, z: 0 };
 const softDot = () => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -105,7 +105,7 @@ export class View {
     const n = W_ROWS * W_COLS;
     const geo = new THREE.BufferGeometry();
     this.wPos = new Float32Array(n * 3); this.wCol = new Float32Array(n * 3); this.wNor = new Float32Array(n * 3);
-    this.wFoam = new Float32Array(n); this.wFlow = new Float32Array(n * 2);
+    this.wFoam = new Float32Array(n); this.wFlow = new Float32Array(n * 2); this.wLean = new Float32Array(n * 2);
     geo.setAttribute('position', new THREE.BufferAttribute(this.wPos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(this.wNor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(this.wCol, 3));
@@ -175,14 +175,37 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
         let foam = rp * 0.12 + Math.max(0, wv - 0.22) * 1.5 + Math.max(0, wv) * 0.5 * rp + Math.max(0, sl - 0.1) * 1.6 + Math.max(0, edge - 0.8) * 1.4;
         foam += Math.max(0, -wv - 0.25) * 0.9;                  // the lip of a whirlpool
         foam += Math.abs(y - calm) * 1.5;                       // rock pillows, holes, the ring off a splash
-        if (_fl.z > -0.6 && edge < 0.8) foam += 0.3;            // water that has stopped or turned back
         if (_fl.z > 0.2 && edge < 0.8) foam += 0.5;             // the pile of a hole: all of it white
         F[i] = Math.min(0.92, foam);
         // glassy green on a tongue and a crest's shoulder, dark in the trough behind it
-        const d = Math.max(0, Math.min(1.25, 1 - edge * 0.85 - wv * 0.55));
+        // and a pool — slack water behind a boulder or off the fast line — is deep and dark
+        const slack = edge < 0.75 ? Math.max(0, 1 - Math.hypot(_fl.x, _fl.z) / (R.speed(s) * 0.45)) : 0;
+        foam *= 1 - 0.6 * slack;
+        const d = Math.max(0, Math.min(1.45, 1 - edge * 0.85 - wv * 0.55 + slack * 0.4));
         C[k] = sh.r + (dp.r - sh.r) * d; C[k + 1] = sh.g + (dp.g - sh.g) * d; C[k + 2] = sh.b + (dp.b - sh.b) * d;
       }
     }
+    // Eddy lines: where fast water runs beside slow water it tears into foam.
+    // And crests PINCH: a real wave is sharper than a sine because the water
+    // gathers toward its top, so each vertex leans uphill — that lean is what
+    // makes a haystack stand up instead of lying there like a blanket.
+    for (let r = 1; r < W_ROWS - 1; r++) {
+      const base = R.surfY(s0 + r * W_STEP);
+      for (let c = 1; c < W_COLS - 1; c++) {
+        const j = r * W_COLS + c, k3 = j * 3;
+        const shear = Math.abs(FL[(j + 1) * 2 + 1] - FL[(j - 1) * 2 + 1]) + 0.5 * Math.abs(FL[(j + W_COLS) * 2 + 1] - FL[(j - W_COLS) * 2 + 1]);
+        if (shear > 1.3) F[j] = Math.min(0.92, F[j] + (shear - 1.3) * 0.22);
+        const up = P[k3 + 1] - base;
+        if (up > -0.05) {
+          const gx = (P[k3 + 4] - P[k3 - 2]) / ((P[k3 + 3] - P[k3 - 3]) || 1);
+          const gz = (P[k3 - W_COLS * 3 + 1] - P[k3 + W_COLS * 3 + 1]) / (2 * W_STEP) + R.slope(s0 + r * W_STEP);
+          const q = Math.min(1, up + 0.05) * 0.85;
+          this.wLean[j * 2] = Math.max(-0.4, Math.min(0.4, gx * q));
+          this.wLean[j * 2 + 1] = Math.max(-0.4, Math.min(0.4, gz * q)) - Math.max(0, up - 0.3) * 0.3;   // and the top is carried downstream
+        } else this.wLean[j * 2] = this.wLean[j * 2 + 1] = 0;
+      }
+    }
+    for (let j = 0, n = W_ROWS * W_COLS; j < n; j++) { P[j * 3] += this.wLean[j * 2]; P[j * 3 + 2] += this.wLean[j * 2 + 1]; }
     // smooth normals straight off the grid
     for (let r = 0; r < W_ROWS; r++) for (let c = 0; c < W_COLS; c++) {
       const j = (r * W_COLS + c) * 3;
@@ -338,6 +361,22 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
         this.puff(x, y + 0.1, -s, 1, 1.2, 1.3 * f.k, 0.4, 1.2);
         if (Math.random() < 0.7) this.burst(x, y + 0.15, -s, 1, 2.6 * f.k, 0.08);
         if (Math.random() < 0.5) this.fleck(x, -(s + 1.5), 0.3 + Math.random() * 0.4, 2);
+      }
+      for (const f of R.LEDGES) {                             // a ledge is white from bank to bank, except its gap
+        if (f.s < fs - 20 || f.s > fs + 80) continue;
+        for (let n = 0; n < 3; n++) {
+          const hw = R.halfW(f.s), u = (Math.random() * 2 - 1) * hw * 0.85;
+          if (Math.abs(u - f.gu) < f.gw) continue;
+          const s = f.s + 2 + Math.random() * 1.8, x = R.cx(s) + u, y = W.height(x, -s);
+          this.puff(x, y + 0.1, -s, 1, 1.1, 1.1 * f.k, 0.4, 1.2);
+          if (Math.random() < 0.6) this.burst(x, y + 0.15, -s, 1, 2.2 * f.k, 0.08);
+          if (Math.random() < 0.4) this.fleck(x, -(s + 1.5), 0.3 + Math.random() * 0.4, 2);
+        }
+      }
+      for (const f of R.BOILS) {                              // a boil carries its foam outward in a ring
+        if (f.s < fs - 20 || f.s > fs + 80 || Math.random() > 0.5) continue;
+        const a = Math.random() * 6.283, d = f.r * (0.3 + Math.random() * 0.5);
+        this.fleck(f.x + Math.cos(a) * d, -f.s + Math.sin(a) * d, 0.2 + Math.random() * 0.3, 1.8);
       }
       for (const f of R.TRAINS) {                             // and the tops of the haystacks blow off
         if (f.s < fs - 20 || f.s > fs + 80 || Math.random() > 0.8) continue;
@@ -628,8 +667,31 @@ void main(){
       [new THREE.CylinderGeometry(0.285, 0.285, 0.1, 9), '#e6c79a', at(0, -1.25, 0)],
     ]);
     const fMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+    const ball = new THREE.SphereGeometry(0.4, 18, 12);
+    {
+      const bp = ball.attributes.position, bc = new Float32Array(bp.count * 3), pal = ['#ff5d8f', '#ffffff', '#ffd23f', '#ffffff', '#3fa7ff', '#ffffff'];
+      for (let i = 0; i < bp.count; i++) {
+        const a = (Math.atan2(bp.getZ(i), bp.getX(i)) / 6.2832 + 0.5) * 6, c = tmpC.set(Math.abs(bp.getY(i)) > 0.37 ? '#ffffff' : pal[Math.min(5, a | 0)]);
+        bc[i * 3] = c.r; bc[i * 3 + 1] = c.g; bc[i * 3 + 2] = c.b;
+      }
+      ball.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+    }
+    // buoy lines: a post, six buoys, and the rope between them
+    const postG = merge([
+      [new THREE.CylinderGeometry(0.16, 0.18, 1.8, 8), '#8a5a3a', null],
+      [new THREE.BoxGeometry(0.5, 0.3, 0.04), '#ff5d8f', at(0.3, 0.7, 0)],
+    ]);
+    const buoyG = new THREE.SphereGeometry(0.3, 12, 9);
+    const buoyM = [new THREE.MeshStandardMaterial({ color: '#ff5340', roughness: 0.45 }), new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: 0.45 })];
+    this.lines = sim.lines.map(l => {
+      const post = add(new THREE.Mesh(postG, fMat)); post.castShadow = true;
+      const buoys = Array.from({ length: 6 }, (_, i) => { const m = add(new THREE.Mesh(buoyG, buoyM[i % 2])); m.castShadow = true; return m; });
+      const rope = add(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(21), 3)), new THREE.LineBasicMaterial({ color: '#f4ead0' })));
+      rope.frustumCulled = false;
+      return { post, buoys, rope };
+    });
     this.floats = sim.floats.map(f => {
-      const m = add(new THREE.Mesh(f.kind === 'log' ? log : barrel, fMat));
+      const m = add(new THREE.Mesh(f.kind === 'log' ? log : f.kind === 'ball' ? ball : barrel, fMat));
       m.castShadow = true;
       return m;
     });
@@ -924,6 +986,20 @@ void main(){
     }
     for (const k in used) for (let i = used[k]; i < this.shotPool[k].length; i++) this.shotPool[k][i].visible = false;
     for (const c of this.clouds) c.position.x += c.userData.v * dt;
+    sim.lines.forEach((l, i) => {
+      const v = this.lines[i], on = l.alive && Math.abs(l.s + this.focus.z) < 130;
+      v.post.visible = v.rope.visible = on; for (const m of v.buoys) m.visible = on;
+      if (!on) return;
+      const y0 = sim.water.height(l.x, l.z), rp = v.rope.geometry.attributes.position;
+      v.post.position.set(l.x, y0 + 0.2, l.z);
+      rp.setXYZ(0, l.x, y0 + 0.25, l.z);
+      v.buoys.forEach((m, j) => {
+        if (l.buoys) { const p = l.buoys[j].translation(); m.position.set(p.x, p.y, p.z); }
+        else { const z = l.z - 0.9 * (j + 1); m.position.set(l.x, sim.water.height(l.x, z) + 0.12, z); }
+        rp.setXYZ(j + 1, m.position.x, m.position.y, m.position.z);
+      });
+      rp.needsUpdate = true;
+    });
     sim.floats.forEach((f, i) => {
       const m = this.floats[i];
       m.visible = f.alive;
@@ -972,7 +1048,7 @@ void main(){
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
       // low and close behind the pack: the river is the picture, the banks are its frame
-      const h = (5.2 + sp * 0.5) * tall, back = (9 + sp * 1.0) * tall;
+      const h = (6.4 + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
       const ck = 1 - Math.exp(-dt * 4);
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
