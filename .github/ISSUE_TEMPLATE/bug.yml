@@ -1,0 +1,28 @@
+name: Something broke
+description: A program or the launcher does not work
+labels: [bug]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: Which program (or the launcher)?
+      placeholder: TODROP2.EXE
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: Playing with
+      multiple: true
+      options: [keyboard, gamepad, touch]
+  - type: input
+    id: device
+    attributes:
+      label: Browser, device, and pad if any
+      placeholder: Chrome 131 on Windows 11, DualSense over USB

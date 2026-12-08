@@ -1,0 +1,39 @@
+# Runs on every pull request and every push to main: the bare-node checker,
+# then the browser smoke test. Make "check" a required status on main
+# (Settings → Branches) and nothing that breaks the disk can be merged.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check every program (manifest, way home, paths, sizes)
+        run: node tools/check.mjs
+
+      - name: Install a browser for the smoke test
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Smoke test (launcher, covers, pad, phone, run and back)
+        run: node test/smoke.cjs

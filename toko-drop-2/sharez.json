@@ -1,0 +1,16 @@
+{
+  "title": "TOKO DROP 2.0",
+  "exe": "TODROP2.EXE",
+  "author": "Toko Midori Games",
+  "year": 2026,
+  "genre": "TWIN-STICK ARENA",
+  "blurb": "Gel against gel. Twin sticks across nine worlds and nine bosses: ARCADE, a DAILY run with the same waves for everyone, and a 36-room CAMPAIGN graded S to F. A HARD switch makes the corpses shoot back.",
+  "keys": [
+    "WASD move · mouse aims · hold to fire · SPACE dash",
+    "pad: left stick moves · right stick aims and fires",
+    "touch: left half moves · right half aims, flick to dash"
+  ],
+  "log": "VERSIONS.md",
+  "from": "mbace1/Suds-Jack gh-pages:toko-drop-2/ (v165), copied whole",
+  "license": "All rights reserved"
+}
