@@ -1,0 +1,116 @@
+# CLAUDE.md
+
+## TOOBERZ — couch tube racing
+
+**Owner's brief, 2026-12-05:** *"a tube rafting couch coop game where folks
+tube around a river and use tiny weapons like sling shots. Full physics, water
+rapids. Fun mayhem. Looks a bit like gang beasts or fall guys."*
+
+**Then, same day, the design questions were answered and v2 is a RACE:**
+rivals, first across wins, a dunk costs time only, weapons come only from
+floating crates (clusters of 2–3, a few uses each, nobody starts armed), wild
+ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
+better crates for whoever is behind. *"More graphics. Water physics."*
+
+Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
+race one 620 m river — three rapids, three drops, three ledges, two whirlpools — about two
+minutes. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
+`cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
+at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
+`VERSIONS.md` is the log; add a top entry for every game change and keep
+`VERSION` in `js/main.js` equal to it (the core gate checks).
+
+**No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
+under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
+cache token — use ONE token per module everywhere it is imported, or the
+browser instantiates the module twice and its state splits.
+
+**Four modules, one direction of knowledge.**
+- `js/river.js` — the river as PURE FUNCTIONS: surface height, waves, current,
+  whirlpools, ground, and the seeded table of rocks/mines/floats/crates. No three.js,
+  no physics, no DOM.
+- A RAPID IS FEATURES: `TRAINS` (standing wave trains, the fast rough line),
+  `HOLES` (hump, trough, a foam pile running back upstream), `LEDGES` (a
+  river-wide hole with one gap) and `BOILS` live in `river.js`, each in a
+  place with a line past it. `thal(s)` is the fast line, which swings bank to
+  bank; boulders (big rocks) get a pillow and a pool from `water.js`. Add or move one there and
+  the physics, the drawn water, the spray and the bots all follow.
+- `js/water.js` — what the water does around THIS run, on top of river.js:
+  flow bending round rocks with a pillow and an eddy, the reversed surface
+  under a drop, and ring waves from splashes. Pure; owned by the sim
+  (`sim.water`). **The sim floats on `height()`/`flow()` and the view draws the
+  same two calls** — never read `R.waterY` directly for anything on the water.
+- `js/sim.js` — Rapier plus every rule (`WEAPONS` is the weapon table), stepped at exactly 1/60 with no clock,
+  so `test/core.mjs` runs whole bot runs in bare node.
+- `js/view.js` — three.js; only READS the sim. The terrain collider and the
+  drawn ground are the same grid (`terrainGrid()`), and the drawn water is
+  rebuilt each frame from the same `sim.water` the buoyancy uses.
+- `js/main.js` is the only file that touches the DOM: lobby, HUD, the loop.
+  `js/input.js` reads every device; `js/audio.js` is synthesised, one master gain.
+
+**What is physical and what is a rule.** A tube is a ring of eight balls, each
+pushed up by its own depth and dragged by the current at its own position —
+tilt, spin and being thrown off a drop are consequences, not animations. A
+rider is a capsule on a ball joint with two jointed arms, held upright by a PD
+torque (the one cheat: it does not react on the tube). Pebbles, duck mines,
+barrels, logs, beach balls and buoy lines (jointed, from a fixed post) are bodies; balloons, bubbles and homing ducks are simple
+points the sim integrates. RULES are: the race order, what a crate hands you
+(`_roll`, weighted by rank), what each weapon does, who is unseated (a
+full-pull shot, two bonks in 3.5 s, a paddle, a blast, a soaking, losing 7 m/s
+in one step, or a flipped tube), remounting ANY empty tube, rescue (9 s
+overboard, 60 m behind the leader, stuck dry, or stalled 12 s) and the finish.
+A tube tipped by a bump flips through the physics; the rule only credits it.
+
+**The surface pushes.** `_float` adds two forces to buoyancy and drag: a slide
+down the local slope (`water.grad`, `TUNE.slide`) and the heave of water
+climbing a standing wave (`TUNE.heave`). And the tube's self-righting spring
+must stay well damped (`TUNE.keelD`): under-damped, it flips tubes in a wave
+train by itself, and a STRONGER spring makes that worse.
+
+The view PINCHES wave crests (vertices lean uphill) for looks only — the sim
+floats on `water.height()`, never on the drawn mesh.
+
+**Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
+scale the time fed to the accumulator). The sim never knows; do not put either
+inside `sim.step`.
+
+**Gameplay randomness is `sim.rnd`; the view uses `Math.random()`.** The gate
+asserts a seed replays identically, and a particle draw on the sim's stream
+would break that.
+
+**Traps already paid for.** Never move one body of a seated tuber by hand —
+the joints tear; use `sim.teleport(t, x, z)`. A picked-up weapon cannot fire
+for 0.25 s (tests use `debug.give`, which clears that). A tube is the same both ways up, so an empty one
+floats inverted quite happily, and a swimmer who climbed into it was flipped
+out on the next step — 146 dunks in one bot run; `_seat` turns an inverted
+tube over. Beans the colour of their tubes, facing downstream, are invisible
+to a camera that looks downstream: hence the white swim caps. And returning to
+the lobby with seats still taken must restart the lobby countdown, or the next
+run starts on the same frame.
+
+**Testing.** `window.__tz` is the seam; `__tz.debug.advance(n)` steps the SIM,
+not the clock — a software-rendered frame can take most of a second, so
+nothing long is timed off the wall. `test/smoke.cjs` serves the whole disk so the shell resolves. Real key events cover the lobby, paddling,
+the sling and pause. Run both gates before a commit that touches `js/`:
+
+```
+node test/core.mjs
+NODE_PATH=$(npm root -g) node test/smoke.cjs
+```
+
+A gate certifies *works*, not *looks*: a look change ends in a screenshot.
+
+**Deployed** as a cabinet in the Suds-Jack arcade (like Kindling): live at
+`https://mbace1.github.io/Suds-Jack/tooberz/`, listed on
+`https://mbace1.github.io/Suds-Jack/#tooberz`. A deploy is a copy of
+`index.html style.css VERSIONS.md README.md js/ vendor/` (no `test/`) into
+Suds-Jack's `gh-pages` at `tooberz/`. Its index.html already loads `../hub/shell.js` (the SHAREZ way home); on Suds-Jack
+add `?v=N` to it, N being the shell token the other cabinets use — plus that cabinet's row in
+`hub/versions.json` and, when the tagline or note changes, its entry in
+`hub/games.js` (spliced, never overwritten: the site's catalogue holds other
+games). Bump `sw.js`'s VERSION there when the catalogue changes, then check
+the "pages build and deployment" run concludes `success`.
+
+**Honest state (v5).** Every number was tuned against bots; no real couch yet,
+and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
+a software frame is too slow for a screenshot to wait on.

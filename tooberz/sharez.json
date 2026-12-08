@@ -1,0 +1,16 @@
+{
+  "title": "TOOBERZ",
+  "exe": "TOOBERZ.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "COUCH TUBE RACE",
+  "blurb": "Up to four people on inner tubes race a 620 m river of rapids, drops, ledges and whirlpools. Everything floats for real. Grab weapons from floating crates (slingshots, water balloons, duck mines and more), knock rivals off their tubes, and be first to the finish.",
+  "keys": [
+    "Left keys: WASD paddle, Space uses a weapon (hold to pull back), Left Shift hops",
+    "Right keys: arrows paddle, Enter uses, Right Shift hops",
+    "Pads (up to four): A joins and hops, left stick paddles, right stick aims, RT / RB / X uses",
+    "Touch: drag on the left to paddle, USE and HOP buttons. B / Y adds CPU tubers, Esc or START pauses"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}
