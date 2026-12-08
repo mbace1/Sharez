@@ -14,7 +14,9 @@ better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
 race one 620 m river — three rapids, three drops, three ledges, two whirlpools — about two
-minutes. The game is the repo root.
+minutes. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
+`cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
+at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
 `VERSION` in `js/main.js` equal to it (the core gate checks).
 
@@ -88,7 +90,7 @@ run starts on the same frame.
 
 **Testing.** `window.__tz` is the seam; `__tz.debug.advance(n)` steps the SIM,
 not the clock — a software-rendered frame can take most of a second, so
-nothing long is timed off the wall. Real key events cover the lobby, paddling,
+nothing long is timed off the wall. `test/smoke.cjs` serves the whole disk so the shell resolves. Real key events cover the lobby, paddling,
 the sling and pause. Run both gates before a commit that touches `js/`:
 
 ```
@@ -102,9 +104,8 @@ A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 `https://mbace1.github.io/Suds-Jack/tooberz/`, listed on
 `https://mbace1.github.io/Suds-Jack/#tooberz`. A deploy is a copy of
 `index.html style.css VERSIONS.md README.md js/ vendor/` (no `test/`) into
-Suds-Jack's `gh-pages` at `tooberz/`, with ONE extra line after main.js in
-index.html — `<script type="module" src="../hub/shell.js?v=N"></script>`, N
-being the shell token the other cabinets use — plus that cabinet's row in
+Suds-Jack's `gh-pages` at `tooberz/`. Its index.html already loads `../hub/shell.js` (the SHAREZ way home); on Suds-Jack
+add `?v=N` to it, N being the shell token the other cabinets use — plus that cabinet's row in
 `hub/versions.json` and, when the tagline or note changes, its entry in
 `hub/games.js` (spliced, never overwritten: the site's catalogue holds other
 games). Bump `sw.js`'s VERSION there when the catalogue changes, then check

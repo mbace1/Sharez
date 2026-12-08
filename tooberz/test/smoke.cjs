@@ -6,7 +6,8 @@
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
-const ROOT = path.resolve(__dirname, '..');
+// Serve the whole disk, so the game's ../hub/shell.js (the way home) resolves.
+const ROOT = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   let f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
@@ -21,7 +22,7 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
 
 (async () => {
   await new Promise(r => server.listen(0, r));
-  const base = `http://localhost:${server.address().port}`;
+  const base = `http://localhost:${server.address().port}/tooberz`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = [];
