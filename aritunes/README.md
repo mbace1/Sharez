@@ -43,7 +43,7 @@ NODE_PATH=$(npm root -g) node test/aritunes.cjs
 
 A hidden name never appears; client-only claims live only in `client/content.json`
 and appear only on the client page, never near a hidden name, and nothing in the
-public folder outside `client/` names them; no commercial terms, percentages, other brands, or operator and target names; only the four brand colours; demos labelled *Interactive demos, not
+public folder outside `client/` names them; no commercial terms, percentages, other brands, or target names; the regulated-entertainment segment stays generic; only the four brand colours; demos labelled *Interactive demos, not
 AriTunes client work* and linked to the Sharez launcher (no game files copied);
 the public site's v2 sections and Toko's mailto; only listed reels; the hub's
 sections, the verbatim cold email and the placeholder labels.

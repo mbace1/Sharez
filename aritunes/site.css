@@ -181,3 +181,122 @@ table.plan td:first-child, table.plan td:nth-child(3), table.plan td:nth-child(4
   .nav, footer, .no-print { display: none; }
   section { padding: 24px 0; }
 }
+
+/* ── "Signal on Paper" (public site) ── */
+.signal h1, .signal h2 { font-weight: 600; letter-spacing: -0.045em; }
+.signal .nav .wrap { min-height: 84px; }
+.signal .nav .brand img { width: auto; height: 28px; }
+.signal .nav ul a { font: 400 15px/1 var(--sans); letter-spacing: 0; text-transform: none; }
+.btn.sm { min-height: 40px; padding: 0 18px; font-size: 13px; }
+.btn.line.ink { color: var(--ink); border-color: var(--ink); }
+.btn.line.ink:hover { background: var(--ink); color: var(--paper); }
+.signal-hero { padding: 88px 0 0; }
+.signal-hero .wrap { grid-template-columns: minmax(0, 1fr) 300px; align-items: end; gap: 56px; }
+.signal-hero h1 { font-size: clamp(38px, 5.4vw, 74px); line-height: .96; margin: 26px 0 0; }
+.signal-hero .lede { font-size: 21px; line-height: 1.45; max-width: 720px; margin-top: 32px; }
+.side { border-left: 1px solid var(--ink); padding-left: 28px; font-size: 14px; line-height: 1.8; }
+.side b { display: block; font: 500 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin: 18px 0 4px; }
+.side b:first-child { margin-top: 0; }
+.side ul { list-style: none; }
+.eqband { margin-top: 64px; height: 140px; background: url(assets/motif_pixel_eq_blue.png) repeat-x bottom / auto 140px; }
+.ticker { background: var(--ink); color: var(--paper); min-height: 56px; display: flex; align-items: center; gap: 40px; padding: 0 24px; font: 400 13px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; justify-content: flex-start; padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px)); }
+.ticker i { color: var(--blue); font-style: normal; }
+section.blue { background: var(--blue); color: var(--white); border-top: 0; padding: 96px 0; }
+.blue .kicker, .blue a { color: var(--white); }
+.blue .top { display: flex; justify-content: space-between; align-items: end; gap: 32px; flex-wrap: wrap; }
+.blue h2 { font-size: clamp(40px, 6vw, 72px); line-height: 1; margin: 18px 0 0; }
+.blue .top p { max-width: 420px; font-size: 18px; }
+.anchor { position: relative; top: -24px; }
+.blue .reels { grid-template-columns: 1.4fr 1fr 1fr; margin-top: 48px; }
+.blue .reel button { border: 0; aspect-ratio: 16 / 10; }
+.blue .reel .play { left: 18px; top: 18px; margin: 0; width: 48px; height: 48px; background: var(--white); }
+.blue .reel .play::after { left: 18px; top: 13px; border-width: 11px 0 11px 16px; border-color: transparent transparent transparent var(--blue); }
+.blue .reel figcaption { margin-top: 0; background: var(--ink); padding: 14px 16px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.worktable { list-style: none; margin-top: 56px; border-top: 1px solid var(--white); }
+.worktable li { display: grid; grid-template-columns: 200px minmax(0, 1fr) 220px; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--white); align-items: baseline; }
+.worktable .w, .worktable .y { font: 400 13px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.worktable .y { text-align: right; }
+.worktable .t { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+.worktable small { display: block; font-size: 15px; font-weight: 400; }
+.signal section:not(.blue):not(.dark) h2 { font-size: clamp(32px, 4.6vw, 56px); }
+@media (max-width: 860px) {
+  .signal-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .side { border-left: 0; border-top: 1px solid var(--ink); padding: 20px 0 0; }
+  .blue .reels { grid-template-columns: minmax(0, 1fr); }
+  .worktable li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .worktable .y { text-align: left; }
+  .ticker { justify-content: flex-start; }
+  .signal .nav .btn.sm { display: none; }
+}
+
+/* ── "The War Room" (client sales hub) ── */
+.war h1, .war h2 { font-weight: 600; letter-spacing: -0.035em; }
+.warroom { background: var(--ink); color: var(--paper); padding-bottom: 48px; }
+.warroom .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 64px; padding: 12px 48px; border-bottom: 1px solid var(--paper); font: 400 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.warroom .bar .l { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.warroom .bar img { height: 20px; width: auto; }
+.warroom .dot { display: inline-block; width: 8px; height: 8px; background: var(--blue); margin-right: 8px; }
+.warroom .tabs { display: flex; gap: 4px; padding: 0 48px; border-bottom: 1px solid var(--paper); overflow-x: auto; }
+.warroom .tabs a { padding: 16px 16px; font-size: 14px; color: var(--paper); text-decoration: none; white-space: nowrap; }
+.warroom .tabs a.on, .warroom .tabs a:hover { box-shadow: inset 0 -2px 0 var(--blue); }
+.warroom .h { padding: 56px 48px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; align-items: start; }
+.warroom h1 { font-size: clamp(36px, 4.6vw, 64px); line-height: 1.02; }
+.warroom h1 em { font-style: normal; color: var(--blue); }
+.warroom .sub { margin-top: 22px; font-size: 19px; line-height: 1.5; max-width: 760px; }
+.warroom .btn.line { background: var(--ink); color: var(--paper); border-color: var(--paper); }
+.warroom .btn.line:hover { background: var(--paper); color: var(--ink); }
+.warroom .btn.solid:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.warroom .now { border: 1px solid var(--paper); padding: 24px; }
+.warroom .now h4 { font: 500 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.warroom .now ul { list-style: none; margin-top: 10px; }
+.warroom .now li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--paper); font-size: 15px; }
+.warroom .now li:first-child { border-top: 0; }
+.warroom .now s, .warroom .m s { text-decoration: none; font: 400 12px/1.5 var(--mono); white-space: nowrap; }
+.warroom .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 48px; border: 1px solid var(--paper); }
+.warroom .t { padding: 24px; border-right: 1px solid var(--paper); }
+.warroom .t:last-child { border-right: 0; }
+.warroom .t .k { font: 400 11px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.warroom .t .v { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; margin-top: 12px; }
+.warroom .t .d { font-size: 13px; margin-top: 6px; }
+.warroom .t.b { background: var(--blue); color: var(--white); }
+.warroom .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 32px 48px 0; }
+.warroom .m { background: var(--paper); color: var(--ink); padding: 20px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; text-decoration: none; }
+.warroom .m:hover { outline: 2px solid var(--blue); }
+.warroom .m .k { font: 500 11px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+.warroom .m b { font-size: 20px; font-weight: 600; }
+.warroom .m s { white-space: normal; }
+.warroom .ph { background: var(--ink); color: var(--paper); border-color: var(--paper); }
+.warroom .m .ph { background: var(--paper); color: var(--blue); border-color: var(--blue); }
+.gantt-wrap { overflow-x: auto; margin-top: 32px; border: 1px solid var(--ink); }
+.gantt { min-width: 820px; }
+.gantt .row { display: grid; grid-template-columns: 300px minmax(0, 1fr); border-top: 1px solid var(--ink); min-height: 60px; }
+.gantt .row:first-child { border-top: 0; }
+.gantt .lab { padding: 12px 18px; font-size: 15px; border-right: 1px solid var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.gantt .lab s { text-decoration: none; font: 400 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.gantt .track { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.gantt .track div + div { border-left: 1px dotted var(--ink); }
+.gantt .hd .lab, .gantt .hd .track div { font: 500 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); padding: 18px 10px; }
+.gantt .hd .lab { padding: 18px; }
+.gbar { position: absolute; top: 50%; height: 22px; margin-top: -11px; background: var(--blue); }
+.gbar.open { background: var(--paper); border: 2px solid var(--blue); }
+.gbar.done { background: var(--ink); }
+.gbar.dots { height: 0; margin-top: 0; background: var(--paper); border-top: 3px dotted var(--blue); }
+.gnote { position: absolute; top: 50%; transform: translateY(-50%); font: 400 11px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.key { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 16px; font: 400 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.key i { display: inline-block; width: 18px; height: 10px; margin-right: 8px; vertical-align: middle; background: var(--blue); }
+.key i.o { background: var(--paper); border: 2px solid var(--blue); }
+.key i.d { background: var(--ink); }
+.key i.dots { height: 0; background: var(--paper); border-top: 3px dotted var(--blue); }
+@media (max-width: 960px) {
+  .warroom .h { grid-template-columns: minmax(0, 1fr); padding: 40px 24px 32px; }
+  .warroom .bar, .warroom .tabs { padding-left: 24px; padding-right: 24px; }
+  .warroom .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 24px; }
+  .warroom .t:nth-child(2) { border-right: 0; }
+  .warroom .t:nth-child(-n+2) { border-bottom: 1px solid var(--paper); }
+  .warroom .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 24px 24px 0; }
+}
+@media (max-width: 520px) {
+  .warroom .tiles, .warroom .shelf { grid-template-columns: minmax(0, 1fr); }
+  .warroom .t { border-right: 0; border-bottom: 1px solid var(--paper); }
+  .warroom .t .v { font-size: 32px; }
+}

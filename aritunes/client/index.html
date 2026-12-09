@@ -13,38 +13,34 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="../site.css">
 </head>
-<body data-site="client">
-<nav class="nav" aria-label="Main">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="../assets/icon.svg" alt="" width="22" height="31">AriTunes · Sales hub</a>
-    <ul>
-      <li><a href="#plan">Plan</a></li>
-      <li><a href="#schedule">Schedule</a></li>
-      <li><a href="#targets">Targets</a></li>
-      <li><a href="#materials">Materials</a></li>
-      <li><a href="#outreach">Outreach</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
+<body data-site="client" class="war">
+<header class="warroom" id="top">
+  <div class="bar">
+    <div class="l"><img src="../assets/logo_text_white.svg" alt="AriTunes" width="809" height="140"><span>Sales hub · run by Toko Midori</span></div>
+    <span><i class="dot"></i>Phase 1 · plan and prepare · updated 10 Dec 2026</span>
   </div>
-</nav>
-
-<header class="hero" id="top">
-  <div class="wrap">
+  <nav class="tabs" aria-label="Sections">
+    <a class="on" href="#top">Overview</a><a href="#plan">Plan</a><a href="#schedule">Schedule</a><a href="#targets">Targets</a><a href="#materials">Pitch deck</a><a href="sales-sheet.html">One-pager</a><a href="#outreach">Outreach</a><a href="#brand-kit">Brand kit</a><a href="#contact">Contact</a>
+  </nav>
+  <div class="h">
     <div>
-      <p class="kicker">AriTunes sales hub · kept by Toko Midori</p>
-      <h1>Everything I use to sell <em>AriTunes</em>, in one place.</h1>
-      <p class="lede">I'm Toko, and I represent AriTunes in sales. This page holds the plan, the schedule, who I'm going after, the materials I send and how I report back. Items marked <span class="ph">Placeholder</span> are still to be filled in.</p>
+      <h1>Here's how I'm taking AriTunes to the buyers who need it, <em>and when.</em></h1>
+      <p class="sub">This is my working room for AriTunes. The plan, the dates, who we're going after and every piece of material I send. If it's not on this page, it isn't happening yet. Items marked <span class="ph">Placeholder</span> are still to be filled in.</p>
       <div class="cta-row">
-        <a class="btn solid" href="mailto:toko@tokomidori.com">Email me</a>
-        <a class="btn line" href="sales-sheet.html">Open the sales sheet</a>
+        <a class="btn solid" href="#plan">Open the plan →</a>
+        <a class="btn line" href="#materials">Get the pitch deck</a>
+        <a class="btn line" href="#brand-kit">Brand kit ↓</a>
+        <a class="btn line" href="mailto:toko@tokomidori.com">Email me</a>
       </div>
-      <ul class="toc" aria-label="On this page">
-        <li><a href="#plan">Plan and goals</a></li><li><a href="#schedule">Schedule</a></li><li><a href="#targets">Targets</a></li>
-        <li><a href="#materials">Deck and sales sheet</a></li><li><a href="#credits-section">Credits</a></li><li><a href="#outreach">Outreach and email</a></li>
-        <li><a href="#brand-kit">Brand kit</a></li><li><a href="#next">Next steps and reporting</a></li>
-      </ul>
     </div>
-    <img class="logo" src="../assets/logo_wordmark.svg" alt="AriTunes" width="809" height="838">
+    <div class="now"><h4>This week, I'm driving</h4><ul id="week"></ul></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="shelf">
+    <a class="m" href="#materials"><span class="k">Pitch deck</span><b>AriTunes studio pitch</b><s>In progress · PDF lands here <span class="ph">Placeholder</span></s></a>
+    <a class="m" href="sales-sheet.html"><span class="k">One-pager</span><b>AriTunes at a glance</b><s>Ready · HTML and PDF</s></a>
+    <a class="m" href="#outreach"><span class="k">Outreach</span><b>Cold email template</b><s>Ready · sent from my address</s></a>
+    <a class="m" href="#brand-kit"><span class="k">Brand kit</span><b>Logo, icon, EQ motif, type</b><s>Ready · SVG and PNG</s></a>
   </div>
 </header>
 
@@ -61,14 +57,10 @@
 <section id="schedule">
   <div class="wrap">
     <p class="kicker">02 · Schedule and milestones</p>
-    <h2>When things happen</h2>
-    <p>Dates marked proposed are from my plan and can still move. Times are Helsinki time.</p>
-    <div class="table-wrap" style="margin-top:24px">
-      <table class="plan">
-        <thead><tr><th>When</th><th>Milestone</th><th>Status</th><th>Source</th></tr></thead>
-        <tbody id="milestones"></tbody>
-      </table>
-    </div>
+    <h2>Seven months. Two phases.</h2>
+    <p>Every bar is a commitment with an owner. When something slips, you'll see it here before you hear it from me. Dates marked proposed can still move; times are Helsinki time.</p>
+    <div class="gantt-wrap"><div class="gantt" id="milestones"></div></div>
+    <div class="key"><span><i></i>Scheduled</span><span><i class="o"></i>Tentative or in progress</span><span><i class="d"></i>Done</span><span><i class="dots"></i>Recurring</span></div>
   </div>
 </section>
 

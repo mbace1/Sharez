@@ -27,7 +27,9 @@ const HIDDEN = ['irvxxnhf'].map(rot13);
 // forbidden words: commercial terms, other brands, gambling operators
 const FORBIDDEN = ['pbzzvffvba', 'fhcrefpnyr', 'fhcre fpnyr', 'xvaqerq', 'havorg', 'orgffba', 'yrbirtnf', 'argrag', 'lttqenfvy',
   "cynl'a tb", 'xnzov', 'firafxn fcry', 'abefx gvccvat', 'qnafxr fcvy', 'ribyhgvba tnzvat', 'fzvyr fvtany', 'engr pneq', 'cre ubhe', 'cebfcrpg',
-  'pbzrba', 'uvccbf', 'fhcreorg', 'fxvyybaarg', 'jvyqm', 'abeqcynl', 'oyvkk', 'fhbzvirgb', 'nzore ragregnvazrag', 'fhbzvxnfvab', 'ze terra', 'tenagheb', 'ghcynhf', 'ornmg', 'cynlbwb', 'xnahhan', 'pehapulebyy', 'unirev', 'gbzbeebj ubhfr']
+  'pbzrba', 'uvccbf', 'fhcreorg', 'fxvyybaarg', 'jvyqm', 'abeqcynl', 'oyvkk', 'fhbzvirgb', 'nzore ragregnvazrag', 'fhbzvxnfvab', 'ze terra', 'tenagheb', 'ghcynhf', 'ornmg', 'cynlbwb', 'xnahhan', 'pehapulebyy', 'unirev', 'gbzbeebj ubhfr',
+  // the regulated-entertainment segment stays generic: no sector words, no regulatory or market dates
+  'bcrengbe', 'tnzoyvat', 'pnfvab', 'orggvat', 'yvprafrq', 'why 2027', 'whyl 2027', 'enuncryv']
   .map(rot13).concat(HIDDEN);
 const FORBIDDEN_RE = [/\bVAT\b/i, /\bALV\b/, /€|\bEUR\b/, /f0027f/i, /\bATG\b/, /\bEEG\b/];
 // on the rendered pages only (CSS uses % freely): no percentages, so no rates or shares
@@ -86,7 +88,7 @@ for (const f of publicFiles) {
 {
   const s = fs.readFileSync(path.join(DIR, 'client', 'index.html'), 'utf8');
   ok(`client page: ${EMAIL} as a mailto link in the hero CTA and the contact section`,
-    /class="hero"[\s\S]*href="mailto:toko@tokomidori\.com"[\s\S]*<\/header>/.test(s) && /id="contact"[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
+    /<header[\s\S]*href="mailto:toko@tokomidori\.com"[\s\S]*<\/header>/.test(s) && /id="contact"[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
   ok('client page keeps the aritunes.com link', s.includes('href="https://aritunes.com/"'));
   ok('client page: the cold email is sent from Toko\'s own address', /never from a client's/.test(s));
 }
@@ -148,7 +150,7 @@ const server = http.createServer((req, res) => {
           ytLinks: [...document.querySelectorAll('a[href*="youtube.com/watch"]')].map((a) => new URL(a.href).searchParams.get('v')),
           email: document.getElementById('email-template')?.innerText || '', ph: document.querySelectorAll('.ph').length,
           deckPh: !!document.querySelector('#materials .ph'), targets: [...document.querySelectorAll('#target-list li')].map((e) => e.innerText),
-          milestones: document.querySelectorAll('#milestones tr').length, goals: document.querySelectorAll('#goals .card').length,
+          milestones: document.querySelectorAll('#milestones .row').length, goals: document.querySelectorAll('#goals .card').length,
           shown: [...document.querySelectorAll('[data-claim]')].map((e) => e.dataset.claim),
           over: document.documentElement.scrollWidth - innerWidth };
       }, [...BRAND_RGB]);
@@ -168,7 +170,7 @@ const server = http.createServer((req, res) => {
         ok('demos go to the Sharez launcher, relative', r.demo.length > 0 && r.demo.every((h) => h === (isClient ? '../../' : '../')), r.demo.join(' '));
       }
       if (!isClient) {
-        const need = ['services', 'work', 'reels', 'awards-section', 'about', 'process', 'demos', 'contact'];
+        const need = ['work', 'services', 'awards-section', 'about', 'process', 'demos', 'contact'];
         ok('public sections: ' + need.join(', '), need.every((id) => r.sections.includes(id)), r.sections.join());
         ok('four service sections (music, sound design, audio direction, brand audio)', r.services === 4 && /Music[\s\S]*Sound design[\s\S]*Audio direction[\s\S]*Brand audio/.test(r.text));
         ok('work cards, awards with press, and a how-we-work process', r.credits > 0 && r.awards > 0 && r.press > 0 && r.steps >= 4, `${r.credits} ${r.awards} ${r.press} ${r.steps}`);

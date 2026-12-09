@@ -16,12 +16,12 @@
       ]
     }
   ],
-  "_readme_hub": "hub: the sales plan, schedule, targets and outreach shown on the client sales hub. These are Toko's own plan items (from the Team Plan & Schedule sheet and the AriTunes info board), not claims about AriTunes, so they carry a source instead of an approved flag. Anything without a source yet is a placeholder (placeholder: true) and renders with a PLACEHOLDER label. No target names, contact details or commercial terms go in this file: it is served publicly.",
+  "_readme_hub": "hub: the sales plan, schedule, targets and outreach shown on the client sales hub. These are Toko's own plan items (from the Team Plan & Schedule sheet and the AriTunes info board), not claims about AriTunes, so they carry a source instead of an approved flag. Anything without a source yet is a placeholder (placeholder: true) and renders with a PLACEHOLDER label. It is served publicly, so: no target names, contact details or commercial terms, and the regulated-entertainment segment stays generic (no names, no counts, no regulatory or market dates).",
   "hub": {
     "goals": [
       {
-        "title": "Sonic-branding deals with licensed operators before 1 July 2027",
-        "detail": "Finland's licensed gambling market opens on 1 July 2027. I want AriTunes signed for sonic branding (TV, radio and events) with licensed operators before it does.",
+        "title": "Sonic-branding deals with regulated entertainment brands",
+        "detail": "Sound that carries a brand on TV, radio and at events. I want AriTunes signed with brands in this segment during 2027.",
         "status": "In progress",
         "source": "Team Plan & Schedule sheet"
       },
@@ -52,51 +52,87 @@
     "milestones": [
       {
         "when": "9 Dec 2026",
-        "what": "AriTunes public site and client page live",
+        "what": "AriTunes sites live",
         "status": "Done",
-        "source": "TEAM_INFO.md"
+        "source": "TEAM_INFO.md",
+        "bar": [
+          0,
+          0.3
+        ],
+        "style": "done"
       },
       {
-        "when": "14 Dec 2026",
-        "what": "First weekly pipeline review (Mondays 09:30)",
+        "when": "Mondays 09:30, from 14 Dec 2026",
+        "what": "Weekly pipeline review",
         "status": "Proposed",
-        "source": "Calendar (tentative)"
+        "source": "Calendar (tentative)",
+        "bar": [
+          0.45,
+          8
+        ],
+        "style": "dots"
+      },
+      {
+        "when": "From 4 Jan 2027",
+        "what": "Monthly goals review (first Monday)",
+        "status": "Proposed",
+        "source": "Calendar (tentative)",
+        "bar": [
+          1.1,
+          8
+        ],
+        "style": "dots"
       },
       {
         "when": "21 Dec 2026 to 31 Jan 2027",
-        "what": "Target list of operators licensed for the Finnish market",
+        "what": "Target list of regulated entertainment brands",
         "status": "Not started",
-        "source": "Team Plan & Schedule sheet"
+        "source": "Team Plan & Schedule sheet",
+        "bar": [
+          0.68,
+          2
+        ],
+        "style": "solid"
       },
       {
-        "when": "4 Jan 2027",
-        "what": "First monthly goals review (first Monday of each month)",
-        "status": "Proposed",
-        "source": "Calendar (tentative)"
-      },
-      {
-        "when": "Date to set",
-        "what": "AriTunes pitch deck finished",
+        "when": "End date to set",
+        "what": "AriTunes pitch deck",
         "status": "In progress",
-        "source": "Team Plan & Schedule sheet"
+        "source": "Team Plan & Schedule sheet",
+        "bar": [
+          0.3,
+          1.2
+        ],
+        "style": "open",
+        "note": "end date to set"
       },
       {
         "when": "Feb to 30 Apr 2027",
-        "what": "Operator outreach: sonic branding for TV, radio and events",
+        "what": "Brand outreach: sonic branding for TV, radio and events",
         "status": "Not started",
-        "source": "Team Plan & Schedule sheet"
+        "source": "Team Plan & Schedule sheet",
+        "bar": [
+          2,
+          5
+        ],
+        "style": "solid"
       },
       {
-        "when": "Mar 2027 to 1 Jul 2027",
-        "what": "Sonic-branding deals signed, before the market opens",
+        "when": "From Mar 2027",
+        "what": "Sonic-branding deals signed",
         "status": "Not started",
-        "source": "Team Plan & Schedule sheet"
+        "source": "Team Plan & Schedule sheet",
+        "bar": [
+          3,
+          7
+        ],
+        "style": "open"
       }
     ],
     "segments": [
       {
-        "title": "Operators licensed for the Finnish market",
-        "detail": "Finland's Gambling Act opens a licensed market on 1 July 2027. Influencer and affiliate marketing are banned there, so sound that works on TV, radio and at events matters. I've sized 18 licensed operators across 9 parent groups (big, medium and small). None has been contacted.",
+        "title": "Regulated entertainment brands",
+        "detail": "Brands in regulated entertainment, where TV, radio and events carry much of the marketing and a distinctive sonic identity does more of the work. The named list stays private; nobody in it has been contacted.",
         "source": "AriTunes info board; Team Plan & Schedule sheet"
       },
       {
@@ -110,7 +146,7 @@
         "source": "aritunes.com services"
       }
     ],
-    "targets_note": "The full target list, with operator names and contacts, stays in my private tracker and is not published here. The list below is public-safe: company names only, no people and no contact details.",
+    "targets_note": "The full target list, with names and contacts, stays in my private tracker and is not published here. The list below is public-safe: game studio and company names only, no people and no contact details.",
     "targets": [
       {
         "name": "Company names to add",
@@ -126,7 +162,7 @@
     ],
     "next": [
       {
-        "what": "Start the target list of licensed operators",
+        "what": "Start the target list of regulated entertainment brands",
         "when": "From 21 Dec 2026",
         "source": "Team Plan & Schedule sheet"
       },
@@ -171,6 +207,58 @@
         "when": "Updated as things move",
         "detail": "Milestones and next steps here are updated after each review.",
         "source": ""
+      }
+    ],
+    "axis": [
+      "Dec",
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul"
+    ],
+    "week": [
+      {
+        "what": "First weekly pipeline review",
+        "when": "Mon 14 Dec"
+      },
+      {
+        "what": "Finish the pitch deck",
+        "when": "date to set"
+      },
+      {
+        "what": "Start the brand target list",
+        "when": "from 21 Dec"
+      },
+      {
+        "what": "Public-safe studio list",
+        "when": "placeholder",
+        "placeholder": true
+      }
+    ],
+    "tiles": [
+      {
+        "k": "Phase",
+        "v": "1 of 2",
+        "d": "Plan and prepare, nobody contacted yet",
+        "blue": true
+      },
+      {
+        "k": "Contacted",
+        "v": "0",
+        "d": "Outreach starts Feb 2027, on my go-ahead"
+      },
+      {
+        "k": "Target list",
+        "v": "Private",
+        "d": "Kept in my tracker, not published"
+      },
+      {
+        "k": "Reviews",
+        "v": "Weekly",
+        "d": "Mondays 09:30, Helsinki time"
       }
     ]
   }

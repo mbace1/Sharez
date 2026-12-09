@@ -26,8 +26,16 @@ const fill = (id, html) => { const el = document.getElementById(id); if (el) el.
   // only claims Toko has approved are ever rendered
   const mine = data.claims.filter((c) => c.approved === true && c.sites.includes(site));
   const work = mine.filter((c) => c.kind === 'credit' || c.kind === 'role');
-  fill('credits', work.map((c) =>
-    `<li data-claim="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="w">${esc(c.who)}</span><span class="d">${esc(c.detail)}</span></li>`).join(''));
+  const creditsEl = document.getElementById('credits');
+  const awardOf = (c) => mine.filter((a) => a.kind === 'award' && a.detail === c.title).map((a) => a.who.replace(/ Music/, '').replace(/, (\d{4})$/, ' $1')).join(' · ');
+  if (creditsEl && creditsEl.classList.contains('worktable')) creditsEl.innerHTML = work.map((c) => {
+    const src = c.sources && c.sources[0];
+    return `<li data-claim="${esc(c.id)}"><span class="w">${esc(c.who)}</span><span class="t">${esc(c.title)}<small>${esc(c.detail)}</small></span><span class="y">${esc(awardOf(c) || (c.kind === 'role' ? 'Audio lead' : c.detail.split(',')[0]))}${src ? ` · <a href="${esc(src)}" rel="noopener">source</a>` : ''}</span></li>`;
+  }).join('');
+  else if (creditsEl) creditsEl.innerHTML = work.map((c) =>
+    `<li data-claim="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="w">${esc(c.who)}</span><span class="d">${esc(c.detail)}</span></li>`).join('');
+  fill('side-credits', work.filter((c) => c.kind === 'credit').map((c) => `<li data-claim="${esc(c.id)}">${esc(c.title)}</li>`).join(''));
+  fill('side-awards', mine.filter((c) => c.kind === 'award').map((c) => `<li data-claim="${esc(c.id)}">${esc(c.who.replace(/, (\d{4})$/, ''))}: ${esc(c.title)} ${esc((c.who.match(/\d{4}$/) || [''])[0])}</li>`).join(''));
   fill('work-cards', work.map((c, i) => {
     const art = c.art ? `<img src="${esc(up + c.art)}" alt="" width="480" height="270">`
       : `<div class="tile${i % 2 ? ' ink' : ''}"><span>${esc(c.title)}</span></div>`;
@@ -68,7 +76,14 @@ const fill = (id, html) => { const el = document.getElementById(id); if (el) el.
     const srcNote = (x) => x.source ? `<span class="srcnote">Source: ${esc(x.source)}</span>` : '';
     fill('goals', hub.goals.map((g) => `<div class="card"><span class="n">${esc(g.status)}</span><h3>${esc(g.title)}${ph(g)}</h3><p>${esc(g.detail)}</p>${srcNote(g)}</div>`).join(''));
     fill('phases', hub.phases.map((p) => `<li><div><h3>${esc(p.title)}</h3><p>${esc(p.detail)}</p></div></li>`).join(''));
-    fill('milestones', hub.milestones.map((m) => `<tr><td>${esc(m.when)}</td><td>${esc(m.what)}${ph(m)}</td><td>${esc(m.status)}</td><td>${esc(m.source)}</td></tr>`).join(''));
+    const axis = hub.axis || [], n = axis.length || 1, pct = (x) => `${(x / n * 100).toFixed(2)}%`;
+    const cells = axis.map(() => '<div></div>').join('');
+    fill('milestones', `<div class="row hd"><div class="lab">Workstream</div><div class="track">${axis.map((m) => `<div>${esc(m)}</div>`).join('')}</div></div>` +
+      hub.milestones.map((m) => `<div class="row"><div class="lab"><span>${esc(m.what)}${ph(m)}</span><s>${esc(m.when)} · ${esc(m.status)}</s></div><div class="track">${cells}` +
+        (m.bar ? `<span class="gbar ${esc(m.style || 'solid')}" style="left:${pct(m.bar[0])};width:${pct(m.bar[1] - m.bar[0])}"></span>` : '') +
+        (m.note && m.bar ? `<span class="gnote" style="left:calc(${pct(m.bar[1])} + 8px)">→ ${esc(m.note)}</span>` : '') + `</div></div>`).join(''));
+    fill('week', (hub.week || []).map((w) => `<li><span>${esc(w.what)}</span><s>${esc(w.when)}</s></li>`).join(''));
+    fill('tiles', (hub.tiles || []).map((t) => `<div class="t${t.blue ? ' b' : ''}"><div class="k">${esc(t.k)}</div><div class="v">${esc(t.v)}</div><div class="d">${esc(t.d)}</div></div>`).join(''));
     fill('segments', hub.segments.map((s, i) => `<div class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p>${srcNote(s)}</div>`).join(''));
     fill('targets-note', esc(hub.targets_note));
     fill('target-list', hub.targets.map((t) => `<li>${esc(t.name)}${ph(t)}</li>`).join(''));
