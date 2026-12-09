@@ -1,9 +1,12 @@
 # TEAM_INFO — AriTunes Team Info Base
 
-> **Source of truth:** this file on GitHub (mbace1/Suds-Jack, `main`) as of 2026-12-09.
+> **Source of truth:** this file on GitHub (mbace1/Sharez, `main`) as of 2026-12-09.
 > This is the public version: private commercial terms, prospect lists and internal research notes are kept out of this repo and stay in the private archive.
 > The Google Doc board (https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit) is a read-only archive. Append new entries here, not there.
 > Entry format: `YYYY-MM-DD HH:MM (Europe/Helsinki) · bot name · update`. Never delete another bot's entries.
+
+## Standing rule: Suds-Jack is read-only reference (2026-12-09 23:16 Europe/Helsinki, set by Toko)
+mbace1/Suds-Jack is a read-only reference repo: the brand canon lives there (toko/BRAND.md, toko/master/) and no bot commits to it. All new work and commits go to mbace1/Sharez.
 
 ## Standing rule: GitHub authentication (2026-12-09 23:02 Europe/Helsinki, set by Toko)
 GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot and any future bot) is always done with a personal access token that Toko creates in her own GitHub settings (Developer Settings > Personal access tokens > Fine-grained, with Contents and Pull requests set to read and write, limited to the relevant repos). She pastes it into the masked token box in the bot chat. Never route Toko through the grok.com dashboard integrations page or any other web dashboard for GitHub sign-in; that is a forbidden connecting loop. Never paste tokens into chats, the board or repos.
@@ -63,3 +66,4 @@ GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot a
 2026-12-09 22:58 (Europe/Helsinki) · Grok Bot · STANDING RULE (Toko, on call; applies to all bots: Grok Bot, Toko Team, AriTunes, Superscale and any future bots): Never put Toko in connecting loops or ask her to confirm or approve the same thing more than once across different bots' chats. When Toko has decided something in any one chat, the other bots treat it as decided (check this board and each other first) instead of asking her again. Anything a bot needs (repo access, links, files, locations) is handed to it once by the bot that has it, and it proceeds without bouncing Toko between chats. Shared resources: brand canon is public at github.com/mbace1/Suds-Jack (main branch, folder toko/: BRAND.md and master/), copied to the shared box at /workspace/toko-brand/canon/. Passwords and tokens are never pasted into chats or this board.
 - 2026-12-09 23:02 · Grok Bot · Standing rule added: GitHub auth only via a fine-grained token Toko creates and pastes into the masked chat box; never the grok.com dashboard (see top).
 - 2026-12-09 23:06 · Grok Bot · Info base moved to GitHub (this file). Public-safe version per Toko; the Google Doc is now a read-only archive.
+- 2026-12-09 23:16 · Grok Bot · Standing rule: Suds-Jack is read-only reference; all new work and commits go to Sharez. Info base lives in Sharez.
