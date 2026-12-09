@@ -1,5 +1,19 @@
 # TOOBERZ
 
+## v6 — 2026-12-09
+
+Owner, with a phone screenshot from the live disk: a white page, the browser's
+lost-context sad face where the canvas was, and ◄ SHAREZ sitting on the clock.
+
+- **A phone gets a lighter frame**: pixel ratio capped at 1.5 (was 2), no MSAA,
+  a 1024 shadow map (was 2048), on touch-first devices only. Desktop is unchanged.
+- **A lost context is asked back** (`webglcontextlost` → `preventDefault`), so
+  the picture returns instead of the race carrying on behind a blank page.
+- **The HUD sits under ◄ SHAREZ** on a narrow screen.
+
+Not reproduced in headless Chromium (no real GPU there), so this is a fix for
+the likely cause, to be confirmed on the phone.
+
 ## v5 — 2026-12-06
 
 Owner: *"Wider river. More white water situations, rocks with flow pools,

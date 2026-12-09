@@ -11,8 +11,8 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=5';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=5';
+import * as R from './river.js?v=6';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=6';
 
 export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
 
@@ -52,8 +52,18 @@ const softDot = () => {
 export class View {
   constructor(host) {
     this.host = host;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // A PHONE GETS A LIGHTER FRAME (v6). On the owner's phone the canvas went to the browser's
+    // lost-context sad face a few seconds in: full-screen portrait at pixel ratio 2 with MSAA and
+    // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
+    // device renders at ratio 1.5 at most, without MSAA, and with a 1024 shadow map.
+    const phone = this.phone = matchMedia('(pointer: coarse)').matches;
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
+    // ...and if the context is lost anyway, ask for it back: without preventDefault the browser
+    // never restores it and the race carries on behind a blank page. three rebuilds its own
+    // state on restore.
+    r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
+    r.domElement.addEventListener('webglcontextrestored', () => { this.lost = false; });
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
@@ -79,7 +89,7 @@ export class View {
     this.scene.add(new THREE.HemisphereLight('#d8f3ff', '#8fd08a', 1.15));
     const sun = this.sun = new THREE.DirectionalLight('#fff1d2', 2.6);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
     this.scene.add(sun, sun.target);
