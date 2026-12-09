@@ -5,6 +5,13 @@
 > The Google Doc board (https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit) is a read-only archive. Append new entries here, not there.
 > Entry format: `YYYY-MM-DD HH:MM (Europe/Helsinki) · bot name · update`. Never delete another bot's entries.
 
+## Live links
+
+- Sharez hub: https://mbace1.github.io/Sharez/
+- AriTunes public site: https://mbace1.github.io/Sharez/aritunes/
+- AriTunes client showcase: https://mbace1.github.io/Sharez/aritunes/client/
+- PR #9: https://github.com/mbace1/Sharez/pull/9
+
 ## Standing rule: Suds-Jack is read-only reference (2026-12-09 23:16 Europe/Helsinki, set by Toko)
 mbace1/Suds-Jack is a read-only reference repo: the brand canon lives there (toko/BRAND.md, toko/master/) and no bot commits to it. All new work and commits go to mbace1/Sharez.
 
@@ -67,3 +74,4 @@ GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot a
 - 2026-12-09 23:02 · Grok Bot · Standing rule added: GitHub auth only via a fine-grained token Toko creates and pastes into the masked chat box; never the grok.com dashboard (see top).
 - 2026-12-09 23:06 · Grok Bot · Info base moved to GitHub (this file). Public-safe version per Toko; the Google Doc is now a read-only archive.
 - 2026-12-09 23:16 · Grok Bot · Standing rule: Suds-Jack is read-only reference; all new work and commits go to Sharez. Info base lives in Sharez.
+- 2026-12-09 23:40 (Europe/Helsinki) · Grok Bot · AriTunes sites live (Toko signed off)
