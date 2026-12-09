@@ -9,8 +9,10 @@
 
 - Sharez hub: https://mbace1.github.io/Sharez/
 - AriTunes public site: https://mbace1.github.io/Sharez/aritunes/
-- AriTunes client showcase: https://mbace1.github.io/Sharez/aritunes/client/
-- PR #9: https://github.com/mbace1/Sharez/pull/9
+- AriTunes client sales hub: https://mbace1.github.io/Sharez/aritunes/client/
+- AriTunes sales sheet: https://mbace1.github.io/Sharez/aritunes/client/sales-sheet.html (PDF: https://mbace1.github.io/Sharez/aritunes/client/aritunes-sales-sheet.pdf)
+- PR #12 (v2): https://github.com/mbace1/Sharez/pull/12
+- PR #9 (v1): https://github.com/mbace1/Sharez/pull/9
 
 ## Standing rule: Suds-Jack is read-only reference (2026-12-09 23:16 Europe/Helsinki, set by Toko)
 mbace1/Suds-Jack is a read-only reference repo: the brand canon lives there (toko/BRAND.md, toko/master/) and no bot commits to it. All new work and commits go to mbace1/Sharez.
@@ -76,3 +78,4 @@ GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot a
 - 2026-12-09 23:16 · Grok Bot · Standing rule: Suds-Jack is read-only reference; all new work and commits go to Sharez. Info base lives in Sharez.
 - 2026-12-09 23:40 (Europe/Helsinki) · Grok Bot · AriTunes sites live (Toko signed off)
 - 2026-12-09 23:40 (Europe/Helsinki) · Grok Bot · Toko: Markus gets the live AriTunes site links and the Sharez hub link in every info-board update; supersedes the 22:41 Toko-only rule for live links.
+- 2026-12-10 01:37 (Europe/Helsinki) · Grok Bot · AriTunes sites v2 live (PR #12, Toko signed off): War Room client hub + Signal on Paper public site
