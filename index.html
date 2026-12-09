@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
-<link rel="stylesheet" href="hub/launcher.css?v=2">
+<link rel="stylesheet" href="brand/tokens.css?v=1">
+<link rel="stylesheet" href="hub/launcher.css?v=3">
 </head>
 <body>
 <div class="tube">
@@ -20,7 +21,12 @@
       <span class="bar-r" id="clock">--:--</span>
     </header>
 
-    <h1 class="logo-h"><canvas class="logo" id="logo" aria-label="SHAREZ" role="img"></canvas></h1>
+    <h1 class="logo-h">
+      <!-- the mark: the owner's master face file from mbace1/Suds-Jack, whole and
+           square, never below 44px (brand/BRAND.md; test/brand.cjs checks it) -->
+      <img class="mark" id="mark" src="brand/master/face-white-on-magenta.jpg" width="88" height="88" alt="Toko Midori">
+      <canvas class="logo" id="logo" aria-label="SHAREZ" role="img"></canvas>
+    </h1>
 
     <p class="prompt" id="dirline">C:\SHAREZ&gt; DIR /W</p>
 
@@ -60,8 +66,9 @@
       <p>Every program on this disk starts from here.</p>
       <p><b>↑ ↓</b> or a tap picks one. <b>ENTER</b>, a double click or <b>[ RUN ]</b> starts it.
         Inside a game, <b>◄ SHAREZ</b> in the top-left corner (or holding START / BACK on a pad) comes back.</p>
-      <p><b>F2</b> switches the tube off and on.</p>
+      <p><b>F2</b> lays the tube's scanlines on, and takes them off again.</p>
       <p>A pad works here too: the d-pad or stick picks, <b>A</b> runs.</p>
+      <p class="help-type">Headings are set in a stand-in for the Toko Midori logotype face.</p>
       <p class="help-close">Press any key.</p>
     </div>
   </div>
@@ -74,6 +81,6 @@
     <div class="crt-vignette"></div>
   </div>
 </div>
-<script type="module" src="hub/launcher.js?v=2"></script>
+<script type="module" src="hub/launcher.js?v=3"></script>
 </body>
 </html>

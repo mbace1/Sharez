@@ -1,0 +1,57 @@
+{
+  "source": {
+    "repo": "mbace1/Suds-Jack",
+    "commit": "0394a8d6e42aec4056756bc7199c6b3c6c5aea8f",
+    "note": "Read-only source of truth. These files are byte-for-byte copies; test/brand.cjs fails if any byte changes."
+  },
+  "files": [
+    {
+      "path": "brand/master/README.md",
+      "from": "toko/master/README.md",
+      "sha256": "bb7fea211eade5bed88a60d4477fb87be0009c7a24cc4bc038aa9d7de7c732b8",
+      "bytes": 3675
+    },
+    {
+      "path": "brand/master/face-cyan-on-white.jpg",
+      "from": "toko/master/face-cyan-on-white.jpg",
+      "sha256": "d13c609e75b64e456291a127137cbd4bf3da4d829c1aea60aa45ba6332585442",
+      "bytes": 81685
+    },
+    {
+      "path": "brand/master/face-magenta-on-white.jpg",
+      "from": "toko/master/face-magenta-on-white.jpg",
+      "sha256": "c77edd46b78232666859b546a5c4ce8c51c92317f9d290731d7b3a9f52747651",
+      "bytes": 85841
+    },
+    {
+      "path": "brand/master/face-white-on-magenta.jpg",
+      "from": "toko/master/face-white-on-magenta.jpg",
+      "sha256": "724b57ba5a540ffa04d543b947b16e781d74dcaea84e643077a69b372976b167",
+      "bytes": 85308
+    },
+    {
+      "path": "brand/master/face-white-on-yellow.jpg",
+      "from": "toko/master/face-white-on-yellow.jpg",
+      "sha256": "2d690ab3166934a3edb887073ffe99444bbd1b62373cf548bc72bb81ece05c63",
+      "bytes": 80809
+    },
+    {
+      "path": "brand/master/face-yellow-on-white.jpg",
+      "from": "toko/master/face-yellow-on-white.jpg",
+      "sha256": "d1d78067f1204c50032a5d0102c4f2a82b5bdc7451bd63a5b6e7fb7087fe1e9c",
+      "bytes": 81540
+    },
+    {
+      "path": "brand/master/logo-original.png",
+      "from": "toko/master/logo-original.png",
+      "sha256": "3243c8ee64b31241441a84aecb4f17c25ddc109125f3574d1a2d225c9f3d614e",
+      "bytes": 122011
+    },
+    {
+      "path": "brand/master.js",
+      "from": "toko/js/master.js",
+      "sha256": "2dda1c5280f593aec7ad7bbdf358ca8fab7aeece96476c1e93d9f41cd9931ecd",
+      "bytes": 8639
+    }
+  ]
+}

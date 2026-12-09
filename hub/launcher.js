@@ -100,9 +100,10 @@ $('run').addEventListener('click', (e) => { e.preventDefault(); run(); });
 // with `running` still set; a fresh show clears it
 addEventListener('pageshow', () => { running = false; if (GAMES[sel]) select(sel); });
 
-// ── the logo: SHAREZ in a 5×7 bitmap font, banded cyan → white → magenta,
-// over a dark-blue shadow one row down (a sideways one doubled every stroke). A canvas rather than block characters, because
-// block glyphs leave gaps between rows in most fonts and the word stops reading.
+// ── the logo: SHAREZ in a 5×7 bitmap font, in paper on ink. One flat colour,
+// no bands and no shadow (brand/BRAND.md: true black and white, no tints). A
+// canvas rather than block characters, because block glyphs leave gaps between
+// rows in most fonts and the word stops reading.
 const FONT = {
   S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
   H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -111,17 +112,14 @@ const FONT = {
   E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
   Z: ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
 };
+const PAPER = '#ffffff';
 function drawLogo(word = 'SHAREZ') {
   const c = $('logo'), g = c.getContext('2d');
-  c.width = word.length * 6 - 1; c.height = 8;
-  const band = ['#55ffff', '#55ffff', '#ffffff', '#ffffff', '#ff55ff', '#ff55ff', '#ff55ff'];
-  for (const [ox, oy, col] of [[0, 1, '#0000aa'], [0, 0, null]]) {
-    [...word].forEach((ch, i) => (FONT[ch] || []).forEach((row, y) => [...row].forEach((bit, x) => {
-      if (bit !== '1') return;
-      g.fillStyle = col || band[y];
-      g.fillRect(i * 6 + x + ox, y + oy, 1, 1);
-    })));
-  }
+  c.width = word.length * 6 - 1; c.height = 7;
+  g.fillStyle = PAPER;
+  [...word].forEach((ch, i) => (FONT[ch] || []).forEach((row, y) => [...row].forEach((bit, x) => {
+    if (bit === '1') g.fillRect(i * 6 + x, y, 1, 1);
+  })));
 }
 
 // ── the clock ──
@@ -133,7 +131,7 @@ function tick() {
 // ── the tube switch ──
 function setTube(on) {
   document.documentElement.classList.toggle('flat', !on);
-  store.set('sharezTube', on ? '1' : '0');
+  store.set('sharezScan', on ? '1' : '0');   // a new key: the old one remembered the tube being on by default
 }
 
 // ── help ──
@@ -223,7 +221,9 @@ function boot(deep) {
 }
 
 // ── go ──
-setTube(store.get('sharezTube') !== '0');
+// the tube starts off: the identity is flat true black and white (brand/BRAND.md);
+// F2 lays the scanlines on, and the choice is remembered
+setTube(store.get('sharezScan') === '1');
 drawLogo();
 tick(); setInterval(tick, 20000);
 const hash = location.hash;                 // read BEFORE select() writes its own

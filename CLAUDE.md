@@ -9,6 +9,14 @@ features to work."* The look: *"MS DOS but more visuals in that look and
 style. Magenta a bit and more Cyan blue in addition to black background and
 basic white. Iridescent tube tv filter."* **No Toko integration yet.**
 
+**The visual identity** (owner, 2026-12-09) is the Toko Midori canon from
+`mbace1/Suds-Jack` (`toko/BRAND.md`, `toko/master/`), summarised for this disk
+in [`brand/BRAND.md`](brand/BRAND.md): the master face file as-is, true black
+and white, magenta as the one identity colour, no tints, a 44px minimum. It
+supersedes the CGA cyan, greys and iridescent sheen in the launcher's own UI
+(game covers keep their four CGA colours). Suds-Jack is read-only: copy from it,
+never write to it. `test/brand.cjs` gates it.
+
 `README.md` is the map; `CONTRIBUTING.md` is what a friend reads. This file is
 the rules.
 
@@ -51,4 +59,6 @@ the rules.
 - 44px minimum on every launcher control, no sideways scroll on a phone, and
   `prefers-reduced-motion` stops the tube and boot animating.
 - **Gates before every push:** `node tools/check.mjs` and
-  `NODE_PATH=$(npm root -g) node test/smoke.cjs`. CI runs both on every PR.
+  `NODE_PATH=$(npm root -g) node test/smoke.cjs`, and for any change to the
+  launcher's look `NODE_PATH=$(npm root -g) node test/brand.cjs`. CI runs all
+  three on every PR.

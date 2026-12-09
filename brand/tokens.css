@@ -1,0 +1,24 @@
+/* SHAREZ: brand tokens, from the Toko Midori canon in mbace1/Suds-Jack
+   (toko/BRAND.md §3, toko/js/palette.js). brand/BRAND.md has the rules.
+
+   Ink is true black and paper is true white. Magenta is the one identity
+   colour: a mark and large-display colour, never body copy. Nothing else.
+   No tints, no shades, no greys, no alpha, no gradients, no shadows.
+   test/brand.cjs fails any other colour on the launcher. */
+
+:root {
+  --sharez-ink:     #000000;   /* RGB(0,0,0)       CMYK(0,0,0,100) */
+  --sharez-paper:   #ffffff;   /* the paper, not a colour */
+  --sharez-magenta: #f0027f;   /* RGB(240,2,127)   CMYK(0,100,0,0) */
+
+  /* the mark: the owner's master face file, shown whole and square */
+  --sharez-mark-min: 44px;     /* BRAND.md §2 / §7: never below 44px */
+  --sharez-mark:     88px;     /* header, desktop */
+  --sharez-mark-phone: 64px;   /* header, phone */
+
+  /* type. The logotype face, Toko Grotesk, is the owner's licence and is not
+     shipped; this stack falls through to a stand-in (BRAND.md §4, §7: say so). */
+  --sharez-type: 'Toko Grotesk', 'Chakra Petch', 'Rajdhani', 'Saira Condensed',
+                 'Oswald', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --sharez-mono: 'VT323', 'Perfect DOS VGA 437', 'Lucida Console', ui-monospace, monospace;
+}
