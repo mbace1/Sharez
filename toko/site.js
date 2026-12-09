@@ -18,11 +18,12 @@ const ext = (u) => /^https?:/.test(u) && new URL(u).origin !== location.origin ?
   if (banner) banner.hidden = live;
 
   const work = (data.work || []).filter((w) => w.approved === true);
-  const proof = document.getElementById('proof');
-  if (proof) proof.innerHTML = work.map((w) => `<li data-work="${esc(w.id)}">${esc(w.title)}</li>`).join('');
+    // the proof strip (Home, Services): AriTunes on the one magenta tile
+  for (const el of document.querySelectorAll('[data-proof] .proof-list')) el.innerHTML = work.map((w) =>
+    `<div data-work="${esc(w.id)}"${w.kind === 'client' ? ' class="tile"' : ''}><b>${esc(w.title)}</b><span>${esc(w.tag || '')}</span></div>`).join('');
   const list = document.getElementById('work-list');
   if (list) list.innerHTML = work.map((w) => `<article class="card" data-work="${esc(w.id)}">
-    <p class="tag">${w.kind === 'client' ? 'Client' : 'Game'}</p>
+    <p class="tag">${esc(w.tag || (w.kind === 'client' ? 'Client' : 'Game'))}</p>
     <h3>${esc(w.title)}</h3><p>${esc(w.line)}</p>
     ${(w.credits || []).length ? `<ul>${w.credits.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
     <div class="links">${(w.links || []).map((l) => { const u = href(l); return `<a href="${esc(u)}"${ext(u)}>${esc(l.label)}</a>`; }).join('')}</div>

@@ -10,7 +10,10 @@
 //   · the DRAFT banner or noindex disagree with content.json's toko_go_ahead
 //   · a placeholder on a page is not listed in content.json (or the reverse), or
 //     the site goes live with any placeholder left
-//   · a colour outside the Toko palette is painted, or magenta is body copy
+//   · a colour outside the Toko palette is painted, magenta is body copy, small text
+//     sits on magenta (white on magenta is 4.0:1, so it must be large text), or a
+//     gradient, shadow, photo or any motion but the hero face's blink appears
+//   · the header logo is not the canon lockup
 //   · a page has sideways scroll on a phone, a control under 44px, a mark under 44px,
 //     a missing alt, a second email address, or a local link that goes nowhere
 const http = require('node:http');
@@ -119,21 +122,30 @@ const server = http.createServer((req, res) => {
       await page.goto(base + p, { waitUntil: 'load' });
       await page.waitForFunction(() => document.documentElement.dataset.ready, null, { timeout: 8000 }).catch(() => {});
       const r = await page.evaluate(([RGB, MAGENTA]) => {
-        const allowed = new Set(RGB), bad = [], magentaText = [], small = [];
+        const allowed = new Set(RGB), bad = [], magentaText = [], small = [], smallOnMagenta = [], effects = [];
         for (const el of document.body.querySelectorAll('*')) {
           const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
           for (const k of ['color', 'backgroundColor']) if (!allowed.has(cs[k])) bad.push(`${el.tagName}.${el.className} ${k} ${cs[k]}`);
           for (const s of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(cs['border' + s + 'Width']) > 0 && !allowed.has(cs['border' + s + 'Color'])) bad.push(`${el.tagName}.${el.className} border ${cs['border' + s + 'Color']}`);
-          const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-          const px = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight, 10) >= 700;
-          if (own && cs.color === MAGENTA && !(px >= 24 || (px >= 18.66 && bold))) magentaText.push(`${el.tagName} ${px}px "${el.textContent.trim().slice(0, 30)}"`);
+          const own = !el.closest('svg') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          const px = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight, 10) >= 700, large = px >= 24 || (px >= 18.66 && bold);
+          if (own && cs.color === MAGENTA && !large) magentaText.push(`${el.tagName} ${px}px "${el.textContent.trim().slice(0, 30)}"`);
+          if (own && !large) { let a = el, bg = 'rgba(0, 0, 0, 0)'; while (a && a.nodeType === 1) { const c = getComputedStyle(a).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)') { bg = c; break; } a = a.parentElement; }
+            if (bg === MAGENTA) smallOnMagenta.push(`${el.tagName}.${el.className} ${px}px ${cs.fontWeight} "${el.textContent.trim().slice(0, 24)}"`); }
+          for (const pe of [cs, getComputedStyle(el, '::before'), getComputedStyle(el, '::after')]) {
+            if (pe.backgroundImage && pe.backgroundImage !== 'none') effects.push(`${el.tagName}.${el.className} background-image`);
+            if (pe.boxShadow && pe.boxShadow !== 'none') effects.push(`${el.tagName}.${el.className} box-shadow`);
+            if (pe.textShadow && pe.textShadow !== 'none') effects.push(`${el.tagName}.${el.className} text-shadow`);
+          }
           if (el.matches('.nav a, .btn, .foot a, .card .links a, .kit figcaption a, .brand')) { const b = el.getBoundingClientRect(); if (b.height < 43.5 || b.width < 43.5) small.push(`${el.textContent.trim().slice(0, 20)} ${Math.round(b.width)}x${Math.round(b.height)}`); }
         }
         const mark = document.querySelector('.brand img').getBoundingClientRect();
-        return { bad, magentaText, small, mark: [mark.width, mark.height], over: document.documentElement.scrollWidth - innerWidth,
+        const anims = document.getAnimations().map((a) => [a.animationName, a.effect && a.effect.target && a.effect.target.getAttribute('class')]);
+        const imgs = [...document.images].map((i) => i.getAttribute('src'));
+        return { bad, magentaText, small, smallOnMagenta, effects, anims, imgs, logo: document.querySelector('.brand img').getAttribute('src'), mark: [mark.width, mark.height], over: document.documentElement.scrollWidth - innerWidth,
           ready: document.documentElement.dataset.ready, banner: !!document.getElementById('draft') && !document.getElementById('draft').hidden && getComputedStyle(document.getElementById('draft')).display !== 'none',
           text: document.body.innerText, cards: [...document.querySelectorAll('#work-list [data-work]')].map((e) => e.querySelector('h3').textContent),
-          proof: [...document.querySelectorAll('#proof [data-work]')].map((e) => e.textContent),
+          proof: [...document.querySelectorAll('[data-proof] [data-work] b')].map((e) => e.textContent), tile: [...document.querySelectorAll('[data-proof] .tile b')].map((e) => e.textContent).join(),
           aritunes: [...document.querySelectorAll('#work-list a')].map((a) => a.href).find((h) => /aritunes\/$/.test(h)),
           demo: document.querySelector('#demo-label') && document.querySelector('#demo-label').textContent,
           demoHref: document.querySelector('#demo-label') && [...document.querySelectorAll('a')].find((a) => /demo disk/i.test(a.textContent) && a.classList.contains('btn')).href,
@@ -145,19 +157,34 @@ const server = http.createServer((req, res) => {
       ok('magenta is never body copy', r.magentaText.length === 0, r.magentaText.slice(0, 4).join(' | '));
       ok('controls are at least 44px', r.small.length === 0, r.small.join(' | '));
       ok('the header mark is at least 44px', r.mark[0] >= 44 && r.mark[1] >= 44, r.mark.join('x'));
+      ok('the header logo is the canon lockup', /assets\/lockup(-reverse)?\.svg$/.test(r.logo), r.logo);
+      ok('no small text on magenta', r.smallOnMagenta.length === 0, r.smallOnMagenta.slice(0, 4).join(' | '));
+      ok('no gradients or shadows', r.effects.length === 0, [...new Set(r.effects)].slice(0, 4).join(' | '));
+      ok('no photos: every image is a brand file', r.imgs.every((u) => /assets\/(lockup(-reverse)?|badge|face-[a-z]+)\.svg$|assets\/logo-original\.png$/.test(u)), r.imgs.join());
+      ok('the blink is the only motion', r.anims.every(([n, c]) => n === 'blink' && /\beye\b/.test(c || '')) && (p === '' ? r.anims.length === 2 : r.anims.length === 0), JSON.stringify(r.anims));
       ok('no sideways scroll', r.over <= 0, `${r.over}px`);
       ok('no Markus on the page while the flag is off', !r.team && !r.text.toLowerCase().includes(TEAM));
       ok('no request leaves the site', external.length === 0, external.join(' '));
       ok('no errors', errors.length === 0, errors.join(' | '));
-      if (p === '') ok('home proof strip names the three cleared names', r.proof.join('|') === WORK_TITLES.join('|'), r.proof.join('|'));
+      if (p === '' || p === 'services/') ok('proof strip names the three cleared names, AriTunes on the magenta tile', r.proof.join('|') === WORK_TITLES.join('|') && r.tile === 'AriTunes', r.proof.join('|') + ' tile ' + r.tile);
       if (p === 'work/') {
         ok('work page shows AriTunes and the two published games, nothing else', r.cards.join('|') === WORK_TITLES.join('|'), r.cards.join('|'));
         ok('demos labelled "Interactive demos, not client work", linked to the Sharez launcher', r.demo === content.demos.label && r.demoHref === `http://localhost:${server.address().port}/Sharez/`, `${r.demo} ${r.demoHref}`);
         const res = await page.request.get(r.aritunes || base + 'nope'); ok('the AriTunes link resolves', res.ok(), r.aritunes);
       }
-      if (live) ok('no placeholder left on a live page', r.ph === 0); else if (p !== 'work/' && p !== 'contact/') ok('placeholders are visibly labelled', r.ph > 0 && /PLACEHOLDER · Toko to supply/i.test(r.text), String(r.ph));
+      const want = (fs.readFileSync(path.join(DIR, p, 'index.html'), 'utf8').match(/data-ph="/g) || []).length;
+      if (live) ok('no placeholder left on a live page', r.ph === 0); else if (want) ok(`${want} placeholder(s) visibly labelled`, r.ph === want && /PLACEHOLDER · Toko to supply/i.test(r.text), String(r.ph));
       await ctx.close();
     }
+  }
+  // reduced motion: the blink stops too
+  {
+    const ctx = await browser.newContext({ viewport: sizes[0][1], reducedMotion: 'reduce' }), page = await ctx.newPage();
+    await page.goto(base, { waitUntil: 'load' });
+    const n = await page.evaluate(() => document.getAnimations().length);
+    console.log('\nreduced motion');
+    ok('no motion at all under prefers-reduced-motion', n === 0, String(n));
+    await ctx.close();
   }
   // the Markus flag, flipped in the browser only: the card appears, labelled, and nothing else changes
   {

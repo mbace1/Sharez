@@ -31,50 +31,95 @@
       "title": "AriTunes",
       "line": "Music and sound for games and gaming brands. A Finnish studio led by Ari Pulkkinen and Alexander Dmitriev, since 2008. Toko represents AriTunes in sales.",
       "links": [
-        { "label": "AriTunes site (Sharez)", "href_rel": "../aritunes/" },
-        { "label": "aritunes.com", "href": "https://aritunes.com/" }
+        {
+          "label": "AriTunes site (Sharez)",
+          "href_rel": "../aritunes/"
+        },
+        {
+          "label": "aritunes.com",
+          "href": "https://aritunes.com/"
+        }
       ],
       "approved": true,
       "sources": [
         "aritunes/content.json (claim studio-leadership, approved)",
         "https://aritunes.com/",
         "TEAM_INFO.md (roles)"
-      ]
+      ],
+      "tag": "Sales representation · game audio"
     },
     {
       "id": "game-bone-dust",
       "kind": "game",
       "title": "Bone Dust",
       "line": "A nightmare circus. A deck of cards. Deal your way through the arena and see how long you can keep the act going.",
-      "credits": ["Developed by Platonic Partnership", "Published by Toko Midori Games"],
+      "credits": [
+        "Developed by Platonic Partnership",
+        "Published by Toko Midori Games"
+      ],
       "links": [
-        { "label": "Play on Steam", "href": "https://store.steampowered.com/app/2247640/" },
-        { "label": "Watch trailer", "href": "https://www.youtube.com/watch?v=yBzLRZjg8YA" }
+        {
+          "label": "Play on Steam",
+          "href": "https://store.steampowered.com/app/2247640/"
+        },
+        {
+          "label": "Watch trailer",
+          "href": "https://www.youtube.com/watch?v=yBzLRZjg8YA"
+        }
       ],
       "approved": true,
-      "sources": ["https://tokomidori.com/pages/games"]
+      "sources": [
+        "https://tokomidori.com/pages/games"
+      ],
+      "tag": "Published game"
     },
     {
       "id": "game-die-by-the-blade",
       "kind": "game",
       "title": "Die by the Blade",
       "line": "Two fighters, one clean hit. Pick your blade and take the duel from a neon back alley to a quiet temple.",
-      "credits": ["Original concept by Toko Midori Games", "Developed by Triple Hill Interactive and Grindstone", "Published by Grindstone"],
+      "credits": [
+        "Original concept by Toko Midori Games",
+        "Developed by Triple Hill Interactive and Grindstone",
+        "Published by Grindstone"
+      ],
       "links": [
-        { "label": "Play on Steam", "href": "https://store.steampowered.com/app/1154670/" },
-        { "label": "Watch trailer", "href": "https://www.youtube.com/watch?v=iqfaHa0F6yA" }
+        {
+          "label": "Play on Steam",
+          "href": "https://store.steampowered.com/app/1154670/"
+        },
+        {
+          "label": "Watch trailer",
+          "href": "https://www.youtube.com/watch?v=iqfaHa0F6yA"
+        }
       ],
       "approved": true,
-      "sources": ["https://tokomidori.com/pages/games"]
+      "sources": [
+        "https://tokomidori.com/pages/games"
+      ],
+      "tag": "Published game"
     }
   ],
   "placeholders": [
-    { "id": "ph-home-lede", "page": "Home", "what": "One or two sentences in Toko's voice on what she does for studios (positioning)" },
-    { "id": "ph-services-sales", "page": "Services", "what": "Sales representation: who it is for, what a studio gets, how it starts (no prices)" },
-    { "id": "ph-services-consulting", "page": "Services", "what": "Consulting: who it is for, what is delivered, how it starts (no prices)" },
-    { "id": "ph-partners-process", "page": "Partners", "what": "How working together goes: steps, contact, reply time" },
-    { "id": "ph-partners-bio", "page": "Partners", "what": "Short bio of the masked persona for the media kit" },
-    { "id": "ph-company-about", "page": "Company", "what": "A short paragraph on the company in Toko's words" },
-    { "id": "ph-company-legal", "page": "Company", "what": "Business ID (Y-tunnus) and city from the public trade register" }
+    {
+      "id": "ph-home-lede",
+      "page": "Home",
+      "what": "Positioning line in Toko's own words (the hero carries the pitch draft until then)"
+    },
+    {
+      "id": "ph-partners-process",
+      "page": "Partners",
+      "what": "How working together goes: steps, contact, reply time"
+    },
+    {
+      "id": "ph-partners-bio",
+      "page": "Partners",
+      "what": "Short bio of the masked persona for the media kit"
+    },
+    {
+      "id": "ph-company-legal",
+      "page": "Company",
+      "what": "Business ID (Y-tunnus) and city from the public trade register"
+    }
   ]
 }
