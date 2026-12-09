@@ -1,0 +1,19 @@
+{
+  "_readme": "Claims shown only on the client page. The client page also shows every claim in ../content.json whose sites include \"client\". Toko alone signs off: a claim is approved when Toko approves it.",
+  "claims": [
+    {
+      "id": "paf",
+      "kind": "credit",
+      "title": "Five games",
+      "who": "PAF",
+      "detail": "Audio, February 2013 to September 2014",
+      "sites": [
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/"
+      ]
+    }
+  ]
+}
