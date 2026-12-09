@@ -8,6 +8,7 @@
 //   · a forbidden word appears: commission, VAT, rates, other brands, operators
 //   · a colour outside the AriTunes brand is used
 //   · the DRAFT banner or noindex disagree with content.json's toko_go_ahead
+//   · a claim without approved: true is rendered (PAF shows only once approved)
 //   · the demos are not labelled as not AriTunes client work
 const http = require('node:http');
 const fs = require('node:fs');
@@ -48,7 +49,9 @@ ok('every claim names its sites and a source', allClaims.every((c) => Array.isAr
 ok('client/content.json holds only client-only claims', clientContent.claims.every((c) => c.sites.length === 1 && c.sites[0] === 'client'));
 ok('content.json (public folder) holds no client-only claim', content.claims.every((c) => c.sites.includes('public')), content.claims.filter((c) => !c.sites.includes('public')).map((c) => c.id).join());
 const pafClaims = allClaims.filter((c) => PAF.test(JSON.stringify(c)));
-ok('the PAF claim lives in client/content.json, still unapproved', pafClaims.length > 0 && pafClaims.every((c) => clientContent.claims.includes(c) && c.approved === false));
+ok('the PAF claim lives in client/content.json', pafClaims.length > 0 && pafClaims.every((c) => clientContent.claims.includes(c)));
+const approvedIds = new Set(allClaims.filter((c) => c.approved === true).map((c) => c.id));
+const pafApproved = pafClaims.some((c) => c.approved === true);
 ok('one id per claim across both files', new Set(allClaims.map((c) => c.id)).size === allClaims.length);
 ok('demos are labelled', content.demos.label === 'Interactive demos, not AriTunes client work');
 
@@ -82,6 +85,8 @@ for (const f of ['aritunes/index.html', 'aritunes/client/index.html']) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
   const noindex = /<meta name="robots" content="noindex/.test(s);
   ok(`${f}: noindex ${live ? 'removed (go-ahead given)' : 'on while the draft is'}`, live ? !noindex : noindex);
+  const banner = /id="draft"/.test(s);
+  ok(`${f}: DRAFT banner ${live ? 'removed' : 'in place'}`, live ? !banner : banner);
 }
 const assets = fs.readdirSync(path.join(DIR, 'assets'));
 ok('no Toko artwork among the assets', !assets.some((a) => /face|toko|smile/i.test(a)), assets.join(' '));
@@ -122,12 +127,14 @@ const server = http.createServer((req, res) => {
         const demo = [...document.querySelectorAll('#demos a')].map((a) => a.getAttribute('href'));
         return { text, bad, ready: document.documentElement.dataset.ready, banner: banner && !banner.hidden && banner.getBoundingClientRect().height > 0,
           demoLabel: document.querySelector('#demos .demo-note')?.innerText.trim(), demo, credits: document.querySelectorAll('#credits [data-claim]').length,
+          shown: [...document.querySelectorAll('[data-claim]')].map((e) => e.dataset.claim),
           over: document.documentElement.scrollWidth - innerWidth };
       }, [...BRAND_RGB]);
       ok('content.json loaded and rendered', r.ready === '1' && r.credits > 0, `${r.ready} ${r.credits}`);
       const low = r.text.toLowerCase();
       ok('no hidden or forbidden words on the page', !FORBIDDEN.some((w) => low.includes(w)) && !FORBIDDEN_RE.some((re) => re.test(r.text)));
-      ok(isClient ? 'PAF credit shown, without any qualifier' : 'no PAF on the public site', isClient ? PAF.test(r.text) && !/unverified/i.test(r.text) : !PAF.test(r.text));
+      ok('only approved claims are rendered', r.shown.every((id) => approvedIds.has(id)), r.shown.filter((id) => !approvedIds.has(id)).join());
+      ok(isClient && pafApproved ? 'PAF credit shown, without any qualifier' : 'no PAF on the page', isClient && pafApproved ? PAF.test(r.text) && !/unverified/i.test(r.text) : !PAF.test(r.text));
       ok(isClient ? 'the email is on the page' : 'no client email on the public site', isClient ? r.text.includes(EMAIL) : !r.text.includes(EMAIL));
       ok('PAF never near a hidden name', !near(r.text, PAF, HIDDEN));
       ok(`DRAFT banner ${live ? 'hidden' : 'visible'}`, live ? !r.banner : r.banner);

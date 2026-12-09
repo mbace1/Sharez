@@ -1,7 +1,7 @@
 {
-  "_readme": "Every claim on both AriTunes sites lives in this file and in client/content.json (claims for the client page only, which the public folder never serves). Toko alone signs off: a claim is approved when Toko approves it (approved: true). gates.toko_go_ahead drives the DRAFT banner and noindex on both sites; see README.md.",
+  "_readme": "Every claim on both AriTunes sites lives in this file and in client/content.json (claims for the client page only, which the public folder never serves). Toko alone signs off: a claim is approved when Toko approves it (approved: true). gates.toko_go_ahead drives the DRAFT banner and noindex on both sites. Only claims with approved: true are rendered; see README.md.",
   "gates": {
-    "toko_go_ahead": false
+    "toko_go_ahead": true
   },
   "company": {
     "name": "AriTunes Oy",
@@ -17,6 +17,21 @@
     "href_from_client": "../../"
   },
   "claims": [
+    {
+      "id": "studio-leadership",
+      "kind": "about",
+      "title": "Led by Ari Pulkkinen and Alexander Dmitriev, since 2008",
+      "who": "AriTunes",
+      "detail": "",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": true,
+      "sources": [
+        "https://aritunes.com/"
+      ]
+    },
     {
       "id": "ari-lead",
       "kind": "about",
@@ -42,7 +57,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://www.linkedin.com/posts/aripulkkinen_ng26-housemarque-nordicgame-activity-7467957662538993664-vOpr"
       ]
@@ -57,7 +72,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://aritunes.com/",
         "https://www.humak.fi/en/events/igda-tampere-x-indie-tampere-october-games-music-meetup/"
@@ -73,7 +88,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://aritunes.com/",
         "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
@@ -89,7 +104,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://blog.playstation.com/2015/06/10/resogun-soundtrack-wipeout-ships-new-human-packs-out-today/",
         "https://gamingbolt.com/resogun-dev-diary-from-voxel-murder-to-resolution-gunning-in-1080p"
@@ -105,7 +120,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://aritunes.com/",
         "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
@@ -121,7 +136,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://aritunes.com/",
         "https://www.linkedin.com/posts/jariis_a-highlight-for-me-at-this-years-nordic-activity-7467864362981130241-fxeo"
@@ -137,7 +152,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
       ]
@@ -152,7 +167,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation",
         "https://gamingbolt.com/resogun-dev-diary-from-voxel-murder-to-resolution-gunning-in-1080p"
@@ -168,7 +183,7 @@
         "public",
         "client"
       ],
-      "approved": false,
+      "approved": true,
       "sources": [
         "https://www.newgamenetwork.com/nordic-game-awards-2026-winners/",
         "https://www.linkedin.com/posts/jariis_a-highlight-for-me-at-this-years-nordic-activity-7467864362981130241-fxeo"

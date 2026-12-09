@@ -16,7 +16,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
   const live = data.gates && data.gates.toko_go_ahead === true;
   const banner = document.getElementById('draft');
   if (banner) banner.hidden = live;
-  const mine = data.claims.filter((c) => c.sites.includes(site));
+  // only claims Toko has approved are ever rendered
+  const mine = data.claims.filter((c) => c.approved === true && c.sites.includes(site));
   const credits = document.getElementById('credits');
   if (credits) credits.innerHTML = mine.filter((c) => c.kind === 'credit' || c.kind === 'role').map((c) =>
     `<li data-claim="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="w">${esc(c.who)}</span><span class="d">${esc(c.detail)}</span></li>`).join('');

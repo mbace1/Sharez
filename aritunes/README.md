@@ -19,8 +19,12 @@ the launcher does not list them.
 Toko alone signs off on both sites. A claim is approved when Toko approves it
 (`approved: true`). `gates.toko_go_ahead` is the one gate: while it is `false`
 both pages show the DRAFT banner and carry `<meta name="robots" content="noindex, nofollow">`.
-To go live: set `toko_go_ahead` to `true` **and** remove that meta tag from both
-pages; `test/aritunes.cjs` fails if the two disagree.
+To go live: set `toko_go_ahead` to `true` **and** remove that meta tag and the
+`<div class="draft" id="draft">` banner from both pages; `test/aritunes.cjs`
+fails if they disagree. **Live since 2026-12-09** (Toko's go-ahead).
+
+Only claims with `approved: true` are rendered on either page; an unapproved
+claim stays in its file and never shows.
 
 ## Rules the test enforces
 
