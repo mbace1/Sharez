@@ -9,8 +9,9 @@ the launcher does not list them.
 |---|---|
 | `index.html` | the public AriTunes site: hero, services, selected work, about Ari, demos, contact |
 | `client/index.html` | the client showcase, in Toko Midori's voice as AriTunes' sales representative |
-| `content.json` | **every claim on both pages**, each with `sites` (where it may appear), `sources` and `approved` |
-| `site.css`, `site.js` | shared style; `site.js` renders the claims from `content.json` and shows the DRAFT banner |
+| `content.json` | the gate, and every claim the public page may show (also shown on the client page where `sites` says so), each with `sources` and `approved` |
+| `client/content.json` | claims for the client page only. They live under `client/` so the public folder never serves them |
+| `site.css`, `site.js` | shared style; `site.js` renders the claims (the client page reads both files) and shows the DRAFT banner |
 | `assets/` | AriTunes' wordmark, icon, favicon, og image and pixel-equaliser motif |
 
 ## Sign-off
@@ -27,8 +28,9 @@ pages; `test/aritunes.cjs` fails if the two disagree.
 NODE_PATH=$(npm root -g) node test/aritunes.cjs
 ```
 
-A hidden name never appears; the PAF credit appears only on the client page and
-never near a hidden name; no commercial terms, other brands or operator names; only the four brand colours; demos labelled *Interactive demos, not
+A hidden name never appears; client-only claims live only in `client/content.json`
+and appear only on the client page, never near a hidden name, and nothing in the
+public folder outside `client/` names them or carries the client contact email; no commercial terms, other brands or operator names; only the four brand colours; demos labelled *Interactive demos, not
 AriTunes client work* and linked to the Sharez launcher (no game files copied).
 
 Once merged to `main`, the deploy workflow publishes them with the rest of the

@@ -36,19 +36,26 @@ const TEXT = /\.(html|css|js|json|svg|md|txt)$/;
 const near = (s, a, b, span = 300) => { const re = new RegExp(a.source, 'gi'); let m; while ((m = re.exec(s))) { if (b.some((w) => s.slice(Math.max(0, m.index - span), m.index + span).toLowerCase().includes(w))) return true; } return false; };
 
 const content = JSON.parse(fs.readFileSync(path.join(DIR, 'content.json'), 'utf8'));
+const clientContent = JSON.parse(fs.readFileSync(path.join(DIR, 'client', 'content.json'), 'utf8'));
+const allClaims = content.claims.concat(clientContent.claims);
 const live = content.gates && content.gates.toko_go_ahead === true;
+const EMAIL = 'toko@tokomidori.com';
 
 console.log('content.json');
 ok('one gate, toko_go_ahead, a boolean', Object.keys(content.gates || {}).join() === 'toko_go_ahead' && typeof content.gates.toko_go_ahead === 'boolean', JSON.stringify(content.gates));
-ok('every claim has a boolean approved flag', content.claims.every((c) => typeof c.approved === 'boolean'));
-ok('every claim names its sites and a source', content.claims.every((c) => Array.isArray(c.sites) && c.sites.length && c.sites.every((s) => s === 'public' || s === 'client') && c.sources && c.sources.length));
-const pafClaims = content.claims.filter((c) => PAF.test(JSON.stringify(c)));
-ok('a PAF claim is client-only', pafClaims.every((c) => c.sites.length === 1 && c.sites[0] === 'client'), pafClaims.map((c) => c.id).join());
+ok('every claim has a boolean approved flag', allClaims.every((c) => typeof c.approved === 'boolean'));
+ok('every claim names its sites and a source', allClaims.every((c) => Array.isArray(c.sites) && c.sites.length && c.sites.every((s) => s === 'public' || s === 'client') && c.sources && c.sources.length));
+ok('client/content.json holds only client-only claims', clientContent.claims.every((c) => c.sites.length === 1 && c.sites[0] === 'client'));
+ok('content.json (public folder) holds no client-only claim', content.claims.every((c) => c.sites.includes('public')), content.claims.filter((c) => !c.sites.includes('public')).map((c) => c.id).join());
+const pafClaims = allClaims.filter((c) => PAF.test(JSON.stringify(c)));
+ok('the PAF claim lives in client/content.json, still unapproved', pafClaims.length > 0 && pafClaims.every((c) => clientContent.claims.includes(c) && c.approved === false));
+ok('one id per claim across both files', new Set(allClaims.map((c) => c.id)).size === allClaims.length);
 ok('demos are labelled', content.demos.label === 'Interactive demos, not AriTunes client work');
 
 console.log('\nthe files');
 const files = walk(DIR).filter((f) => TEXT.test(f));
-const publicFiles = files.filter((f) => !f.includes(`${path.sep}client${path.sep}`) && !f.endsWith('content.json') && !f.endsWith('README.md'));
+// everything the public folder serves, outside client/ (content.json and README included)
+const publicFiles = walk(DIR).filter((f) => !f.startsWith(path.join(DIR, 'client') + path.sep));
 for (const f of files) {
   const rel = path.relative(ROOT, f), s = fs.readFileSync(f, 'utf8'), low = s.toLowerCase();
   const words = FORBIDDEN.filter((w) => low.includes(w)), pats = FORBIDDEN_RE.filter((r) => r.test(s)).map(String);
@@ -61,7 +68,16 @@ for (const f of files) {
     ok(`${rel}: only brand colours`, bad.length === 0, bad.join(' '));
   }
 }
-for (const f of publicFiles) ok(`${path.relative(ROOT, f)}: no PAF on the public site`, !PAF.test(fs.readFileSync(f, 'utf8')));
+for (const f of publicFiles) {
+  const s = fs.readFileSync(f, TEXT.test(f) ? 'utf8' : 'latin1');
+  ok(`${path.relative(ROOT, f)}: no PAF and no client email in the public folder`, !PAF.test(s) && !s.includes(EMAIL));
+}
+{
+  const s = fs.readFileSync(path.join(DIR, 'client', 'index.html'), 'utf8');
+  ok(`client page: ${EMAIL} as a mailto link in the hero CTA and the contact section`,
+    /class="hero"[\s\S]*href="mailto:toko@tokomidori\.com"[\s\S]*<\/header>/.test(s) && /id="contact"[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
+  ok('client page keeps the aritunes.com link', s.includes('href="https://aritunes.com/"'));
+}
 for (const f of ['aritunes/index.html', 'aritunes/client/index.html']) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
   const noindex = /<meta name="robots" content="noindex/.test(s);
@@ -112,6 +128,7 @@ const server = http.createServer((req, res) => {
       const low = r.text.toLowerCase();
       ok('no hidden or forbidden words on the page', !FORBIDDEN.some((w) => low.includes(w)) && !FORBIDDEN_RE.some((re) => re.test(r.text)));
       ok(isClient ? 'PAF credit shown, without any qualifier' : 'no PAF on the public site', isClient ? PAF.test(r.text) && !/unverified/i.test(r.text) : !PAF.test(r.text));
+      ok(isClient ? 'the email is on the page' : 'no client email on the public site', isClient ? r.text.includes(EMAIL) : !r.text.includes(EMAIL));
       ok('PAF never near a hidden name', !near(r.text, PAF, HIDDEN));
       ok(`DRAFT banner ${live ? 'hidden' : 'visible'}`, live ? !r.banner : r.banner);
       ok('demos labelled "Interactive demos, not AriTunes client work"', /interactive demos, not aritunes client work/i.test(r.demoLabel || ''), r.demoLabel);

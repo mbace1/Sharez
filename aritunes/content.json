@@ -1,5 +1,5 @@
 {
-  "_readme": "Every claim on both AriTunes sites lives here. Toko alone signs off: a claim is approved when Toko approves it (approved: true). toko_go_ahead drives the DRAFT banner and noindex on both sites; see aritunes/README.md.",
+  "_readme": "Every claim on both AriTunes sites lives in this file and in client/content.json (claims for the client page only, which the public folder never serves). Toko alone signs off: a claim is approved when Toko approves it (approved: true). gates.toko_go_ahead drives the DRAFT banner and noindex on both sites; see README.md.",
   "gates": {
     "toko_go_ahead": false
   },
@@ -125,20 +125,6 @@
       "sources": [
         "https://aritunes.com/",
         "https://www.linkedin.com/posts/jariis_a-highlight-for-me-at-this-years-nordic-activity-7467864362981130241-fxeo"
-      ]
-    },
-    {
-      "id": "paf",
-      "kind": "credit",
-      "title": "Five games",
-      "who": "PAF",
-      "detail": "Audio, February 2013 to September 2014",
-      "sites": [
-        "client"
-      ],
-      "approved": false,
-      "sources": [
-        "https://aritunes.com/"
       ]
     },
     {
