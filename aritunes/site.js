@@ -1,32 +1,84 @@
-// AriTunes sites: fills the credits and awards from content.json (and, on the
-// client page, client/content.json) and shows the DRAFT banner until Toko gives the
-// go-ahead (gates.toko_go_ahead). <body data-site="public|client"> picks which
-// claims a page may show; a claim only appears where its "sites" names it.
+// AriTunes sites: fills the pages from content.json (and, on the client pages,
+// client/content.json). <body data-site="public|client"> picks which claims a page
+// may show; a claim only appears where its "sites" names it, and only once Toko has
+// approved it (approved: true). The client sales hub also renders the plan data in
+// client/content.json "hub"; items marked placeholder render with a PLACEHOLDER label.
 const site = document.body.dataset.site;
-// the shared file sits beside the public page; claims for the client page only
+// the shared file sits beside the public page; claims for the client pages only
 // live in client/content.json, so the public folder never serves them
 const shared = new URL(site === 'client' ? '../content.json' : 'content.json', location.href);
 const clientOnly = site === 'client' ? new URL('content.json', location.href) : null;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const up = site === 'client' ? '../' : '';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const ph = (x) => x && x.placeholder ? ' <span class="ph">Placeholder</span>' : '';
+const fill = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; return el; };
 
 (async () => {
   const get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); };
   const data = await get(shared);
-  if (clientOnly) data.claims = data.claims.concat((await get(clientOnly)).claims);
+  const extra = clientOnly ? await get(clientOnly) : null;
+  if (extra) data.claims = data.claims.concat(extra.claims);
   const live = data.gates && data.gates.toko_go_ahead === true;
   const banner = document.getElementById('draft');
   if (banner) banner.hidden = live;
+
   // only claims Toko has approved are ever rendered
   const mine = data.claims.filter((c) => c.approved === true && c.sites.includes(site));
-  const credits = document.getElementById('credits');
-  if (credits) credits.innerHTML = mine.filter((c) => c.kind === 'credit' || c.kind === 'role').map((c) =>
-    `<li data-claim="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="w">${esc(c.who)}</span><span class="d">${esc(c.detail)}</span></li>`).join('');
-  const awards = document.getElementById('awards');
-  if (awards) awards.innerHTML = mine.filter((c) => c.kind === 'award').map((c) =>
-    `<div class="award" data-claim="${esc(c.id)}"><div class="w">${esc(c.who)}</div><div class="t">${esc(c.title)}</div><div class="d">${esc(c.detail)}</div></div>`).join('');
-  const facts = document.getElementById('facts');
+  const work = mine.filter((c) => c.kind === 'credit' || c.kind === 'role');
+  fill('credits', work.map((c) =>
+    `<li data-claim="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="w">${esc(c.who)}</span><span class="d">${esc(c.detail)}</span></li>`).join(''));
+  fill('work-cards', work.map((c, i) => {
+    const art = c.art ? `<img src="${esc(up + c.art)}" alt="" width="480" height="270">`
+      : `<div class="tile${i % 2 ? ' ink' : ''}"><span>${esc(c.title)}</span></div>`;
+    const src = c.sources && c.sources[0];
+    return `<article class="work" data-claim="${esc(c.id)}"><div class="art">${art}</div><div class="body"><div class="w">${esc(c.who)}</div><h3>${esc(c.title)}</h3><p>${esc(c.detail)}</p>${src ? `<a href="${esc(src)}" rel="noopener">Source: ${esc(host(src))}</a>` : ''}</div></article>`;
+  }).join(''));
+  fill('awards', mine.filter((c) => c.kind === 'award').map((c) =>
+    `<div class="award" data-claim="${esc(c.id)}"><div class="w">${esc(c.who)}</div><div class="t">${esc(c.title)}</div><div class="d">${esc(c.detail)}</div>${(c.sources || []).filter((s) => !/linkedin\.com/.test(s)).slice(0, 2).map((s) => `<a class="src" href="${esc(s)}" rel="noopener">${esc(host(s))}</a>`).join('')}</div>`).join(''));
   const fact = (c) => c.kind === 'about' ? c.title : c.kind === 'role' ? `${c.detail.replace(/^Ari Pulkkinen, /, '')}, ${c.title} (${c.who})` : `${c.who.replace(/, (\d{4})$/, '')} ${c.title}, ${c.who.match(/\d{4}$/) || ''}`;
-  if (facts) facts.innerHTML = mine.filter((c) => c.kind === 'about' || c.kind === 'role' || c.id === 'award-nordic-game-2026')
-    .map((c) => `<li data-claim="${esc(c.id)}">${esc(fact(c))}</li>`).join('');
+  fill('facts', mine.filter((c) => c.kind === 'about' || c.kind === 'role' || c.id === 'award-nordic-game-2026')
+    .map((c) => `<li data-claim="${esc(c.id)}">${esc(fact(c))}</li>`).join(''));
+
+  // press: the published articles behind the approved claims (not aritunes.com or LinkedIn)
+  const PRESS = { 'fmq.fi': 'Music Finland (FMQ): conversation with Ari Pulkkinen', 'blog.playstation.com': 'PlayStation Blog: Resogun soundtrack release',
+    'gamingbolt.com': 'GamingBolt: Resogun dev diary', 'newgamenetwork.com': 'New Game Network: Nordic Game Awards 2026 winners', 'humak.fi': 'Humak: games music meetup with Ari Pulkkinen' };
+  const press = [...new Set(mine.flatMap((c) => c.sources || []))].filter((u) => PRESS[host(u)]);
+  fill('press', press.map((u) => `<li><a href="${esc(u)}" rel="noopener">${esc(PRESS[host(u)])}</a></li>`).join(''));
+  // hero proof points, each one an approved claim
+  const stat = { 'studio-leadership': (c) => ['Since 2008', c.title.replace(/, since 2008$/, '')], 'ari-since-2003': (c) => ['2003', `Ari Pulkkinen, ${c.title.toLowerCase()}`],
+    'saros': (c) => [c.title, `${c.detail}, ${c.who}`], 'award-nordic-game-2026': (c) => [c.title, `${c.who}, ${c.detail}`] };
+  fill('stats', mine.filter((c) => stat[c.id]).map((c) => { const [b, t] = stat[c.id](c); return `<li data-claim="${esc(c.id)}"><b>${esc(b)}</b>${esc(t)}</li>`; }).join(''));
+
+  // reels: thumbnail first; the YouTube player loads only when a visitor presses play
+  const reels = fill('reels-list', (data.reels || []).map((v) =>
+    `<figure class="reel"><button type="button" data-yt="${esc(v.id)}" aria-label="Play ${esc(v.title)}"><img src="${esc(up + v.thumb)}" alt="" width="480" height="270"><span class="play" aria-hidden="true"></span></button><figcaption>${esc(v.title)} · <a href="https://www.youtube.com/watch?v=${esc(v.id)}" rel="noopener">YouTube</a></figcaption></figure>`).join(''));
+  if (reels) reels.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-yt]'); if (!b) return;
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.yt)}?autoplay=1`;
+    f.title = b.getAttribute('aria-label').replace(/^Play /, '');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+    b.replaceWith(f);
+  });
+
+  // client sales hub: Toko's plan data
+  const hub = extra && extra.hub;
+  if (hub) {
+    const srcNote = (x) => x.source ? `<span class="srcnote">Source: ${esc(x.source)}</span>` : '';
+    fill('goals', hub.goals.map((g) => `<div class="card"><span class="n">${esc(g.status)}</span><h3>${esc(g.title)}${ph(g)}</h3><p>${esc(g.detail)}</p>${srcNote(g)}</div>`).join(''));
+    fill('phases', hub.phases.map((p) => `<li><div><h3>${esc(p.title)}</h3><p>${esc(p.detail)}</p></div></li>`).join(''));
+    fill('milestones', hub.milestones.map((m) => `<tr><td>${esc(m.when)}</td><td>${esc(m.what)}${ph(m)}</td><td>${esc(m.status)}</td><td>${esc(m.source)}</td></tr>`).join(''));
+    fill('segments', hub.segments.map((s, i) => `<div class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p>${srcNote(s)}</div>`).join(''));
+    fill('targets-note', esc(hub.targets_note));
+    fill('target-list', hub.targets.map((t) => `<li>${esc(t.name)}${ph(t)}</li>`).join(''));
+    fill('outreach-steps', hub.outreach.map((o) => `<li><div>${esc(o)}${/to set\.?$/i.test(o) ? ' <span class="ph">Placeholder</span>' : ''}</div></li>`).join(''));
+    fill('next-steps', hub.next.map((n) => `<li><div><h3>${esc(n.what)}${ph(n)}</h3><p>${esc(n.when)}</p></div></li>`).join(''));
+    fill('reporting', hub.reporting.map((r) => `<div class="card"><span class="n">${esc(r.when)}</span><h3>${esc(r.what)}</h3><p>${esc(r.detail)}</p></div>`).join(''));
+  }
+  const copy = document.getElementById('copy-email');
+  if (copy) copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('email-template').innerText); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy the text'; }
+  });
   document.documentElement.dataset.ready = '1';
 })().catch((e) => { console.error('[aritunes] content.json', e); document.documentElement.dataset.ready = 'error'; });

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AriTunes sales sheet</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0047FF">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../site.css">
+<style>
+  .sheet { max-width: 900px; margin: 0 auto; padding: 40px 32px; }
+  .sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; border-bottom: 2px solid var(--blue); padding-bottom: 20px; }
+  .sheet header img { width: 110px; height: auto; }
+  .sheet h1 { font-size: clamp(30px, 5vw, 44px); margin: 10px 0 8px; }
+  .sheet h2 { font-size: 13px; font: 500 12px/1.4 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--blue); margin: 26px 0 10px; }
+  .sheet .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 20px; }
+  .sheet .cols div { border-top: 1px solid var(--ink); padding: 10px 0; font-size: 14px; }
+  .sheet .cols b { display: block; font-size: 16px; }
+  .sheet .credits li { padding: 8px 0; }
+  .sheet .credits .t { font-size: 16px; }
+  .sheet .awards { margin-top: 14px; gap: 10px; }
+  .sheet .award { padding: 12px; }
+  .sheet .award .t { font-size: 16px; }
+  .sheet .award .src { display: none; }
+  .sheet .reels { gap: 12px; }
+  .sheet .reel button { border-color: var(--ink); }
+  .sheet .reel figcaption { font-size: 12px; }
+  .sheet .contact { margin-top: 26px; background: var(--blue); color: var(--white); padding: 18px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font: 500 14px/1.5 var(--mono); }
+  .sheet .contact a { color: var(--white); }
+  @media print {
+    body { font-size: 13px; } .sheet { padding: 0; max-width: none; } .sheet h1 { font-size: 28px; } .sheet h2 { margin: 16px 0 6px; }
+    .sheet .cols { grid-template-columns: repeat(4, 1fr); } .sheet .awards { grid-template-columns: repeat(3, 1fr); }
+    .sheet .reel button { display: none; } .sheet .reels { grid-template-columns: 1fr; gap: 2px; margin: 0; } .sheet .reel figcaption { margin: 0; }
+    .sheet .credits li { padding: 5px 0; } .sheet .cols div { padding: 6px 0; font-size: 12px; } .sheet .award { padding: 8px 10px; } .sheet .contact { margin-top: 16px; }
+    @page { size: A4; margin: 12mm; }
+  }
+</style>
+</head>
+<body data-site="client">
+<main class="sheet">
+  <header>
+    <div>
+      <p class="kicker">AriTunes Oy · Finland · Game audio</p>
+      <h1>Music, sound and audio direction for games and gaming brands.</h1>
+      <p>A Finnish game audio studio, from indie to AAA, built into the engine and shipped with the game.</p>
+    </div>
+    <img src="../assets/logo_wordmark.svg" alt="AriTunes" width="809" height="838">
+  </header>
+  <h2>Services</h2>
+  <div class="cols">
+    <div><b>Music</b>Themes, soundtracks, adaptive music, trailer music.</div>
+    <div><b>Sound design</b>Effects, ambiences, mixing; Wwise, FMOD, Unreal Engine.</div>
+    <div><b>Audio direction</b>Concept to final mix; audio strategy and AAA consulting.</div>
+    <div><b>Brand audio</b>Audio identity from the game to trailers, apps and marketing.</div>
+  </div>
+  <h2>Selected credits</h2>
+  <ul class="credits" id="credits"></ul>
+  <h2>Awards</h2>
+  <div class="awards" id="awards"></div>
+  <h2>Reels</h2>
+  <div class="reels" id="reels-list"></div>
+  <div class="contact"><span>Toko Midori · Sales representative, AriTunes</span><a href="mailto:toko@tokomidori.com">toko@tokomidori.com</a><a href="https://aritunes.com/">aritunes.com</a></div>
+</main>
+<script type="module" src="../site.js"></script>
+</body>
+</html>

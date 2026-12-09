@@ -7,10 +7,11 @@ the launcher does not list them.
 
 | | |
 |---|---|
-| `index.html` | the public AriTunes site: hero, services, selected work, about Ari, demos, contact |
-| `client/index.html` | the client showcase, in Toko Midori's voice as AriTunes' sales representative |
-| `content.json` | the gate, and every claim the public page may show (also shown on the client page where `sites` says so), each with `sources` and `approved` |
-| `client/content.json` | claims for the client page only. They live under `client/` so the public folder never serves them |
+| `index.html` | the public AriTunes site: hero with proof points, four service sections (music, sound design, audio direction, brand audio), selected-work cards, YouTube reels, awards and press, about Ari, how we work, demos, contact (Toko as the sales contact) |
+| `client/index.html` | the AriTunes sales hub, in Toko Midori's voice: plan and goals, schedule, target segments and a public-safe target list, pitch deck and sales sheet, credits, reels, outreach and the cold email template, brand kit, next steps and reporting, contact |
+| `client/sales-sheet.html`, `client/aritunes-sales-sheet.pdf` | the one-page sales sheet (approved claims only); the PDF is printed from the HTML page (see below) |
+| `content.json` | the gate, every claim the public page may show (also shown on the client pages where `sites` says so), each with `sources` and `approved`, and `reels` (real video ids from AriTunes' YouTube channel) |
+| `client/content.json` | claims for the client pages only, plus `hub`: Toko's plan, schedule, segments, outreach, next steps and reporting. Items with `placeholder: true` render with a PLACEHOLDER label. No target names, contacts or commercial terms: the file is served publicly |
 | `site.css`, `site.js` | shared style; `site.js` renders the claims (the client page reads both files) and shows the DRAFT banner |
 | `assets/` | AriTunes' wordmark, icon, favicon, og image and pixel-equaliser motif |
 
@@ -21,7 +22,15 @@ Toko alone signs off on both sites. A claim is approved when Toko approves it
 both pages show the DRAFT banner and carry `<meta name="robots" content="noindex, nofollow">`.
 To go live: set `toko_go_ahead` to `true` **and** remove that meta tag and the
 `<div class="draft" id="draft">` banner from both pages; `test/aritunes.cjs`
-fails if they disagree. **Live since 2026-12-09** (Toko's go-ahead).
+fails if they disagree. **Live since 2026-12-09** (Toko's go-ahead). The client
+sales hub and the sales sheet keep `noindex` always: they are working pages, not
+for search engines.
+
+The `hub` plan items are Toko's own plan (from the Team Plan & Schedule sheet,
+the AriTunes info board and her calendar), not claims about AriTunes, so they
+carry a `source` instead of an `approved` flag. Reels load the YouTube player
+only when a visitor presses play. To refresh the sales-sheet PDF, print
+`client/sales-sheet.html` to A4 with backgrounds on (Chromium `page.pdf`).
 
 Only claims with `approved: true` are rendered on either page; an unapproved
 claim stays in its file and never shows.
@@ -34,8 +43,10 @@ NODE_PATH=$(npm root -g) node test/aritunes.cjs
 
 A hidden name never appears; client-only claims live only in `client/content.json`
 and appear only on the client page, never near a hidden name, and nothing in the
-public folder outside `client/` names them or carries the client contact email; no commercial terms, other brands or operator names; only the four brand colours; demos labelled *Interactive demos, not
-AriTunes client work* and linked to the Sharez launcher (no game files copied).
+public folder outside `client/` names them; no commercial terms, percentages, other brands, or operator and target names; only the four brand colours; demos labelled *Interactive demos, not
+AriTunes client work* and linked to the Sharez launcher (no game files copied);
+the public site's v2 sections and Toko's mailto; only listed reels; the hub's
+sections, the verbatim cold email and the placeholder labels.
 
 Once merged to `main`, the deploy workflow publishes them with the rest of the
 repo to `gh-pages`: https://mbace1.github.io/Sharez/aritunes/ and

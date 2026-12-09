@@ -15,5 +15,163 @@
         "https://aritunes.com/"
       ]
     }
-  ]
+  ],
+  "_readme_hub": "hub: the sales plan, schedule, targets and outreach shown on the client sales hub. These are Toko's own plan items (from the Team Plan & Schedule sheet and the AriTunes info board), not claims about AriTunes, so they carry a source instead of an approved flag. Anything without a source yet is a placeholder (placeholder: true) and renders with a PLACEHOLDER label. No target names, contact details or commercial terms go in this file: it is served publicly.",
+  "hub": {
+    "goals": [
+      {
+        "title": "Sonic-branding deals with licensed operators before 1 July 2027",
+        "detail": "Finland's licensed gambling market opens on 1 July 2027. I want AriTunes signed for sonic branding (TV, radio and events) with licensed operators before it does.",
+        "status": "In progress",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "title": "Game projects for AriTunes in 2027",
+        "detail": "Music, sound design and audio direction work with game studios, found through targeted, personal outreach.",
+        "status": "Planned",
+        "source": "Cold email template (Toko)"
+      },
+      {
+        "title": "Number of deals and meetings to aim for",
+        "detail": "I haven't set the figures yet.",
+        "status": "To set",
+        "placeholder": true,
+        "source": ""
+      }
+    ],
+    "phases": [
+      {
+        "title": "Phase 1: plan and prepare",
+        "detail": "Plan, materials and claim sign-off. Nobody is contacted in this phase."
+      },
+      {
+        "title": "Phase 2: outreach",
+        "detail": "Personal outreach to the target list, only after my go-ahead."
+      }
+    ],
+    "milestones": [
+      {
+        "when": "9 Dec 2026",
+        "what": "AriTunes public site and client page live",
+        "status": "Done",
+        "source": "TEAM_INFO.md"
+      },
+      {
+        "when": "14 Dec 2026",
+        "what": "First weekly pipeline review (Mondays 09:30)",
+        "status": "Proposed",
+        "source": "Calendar (tentative)"
+      },
+      {
+        "when": "21 Dec 2026 to 31 Jan 2027",
+        "what": "Target list of operators licensed for the Finnish market",
+        "status": "Not started",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "when": "4 Jan 2027",
+        "what": "First monthly goals review (first Monday of each month)",
+        "status": "Proposed",
+        "source": "Calendar (tentative)"
+      },
+      {
+        "when": "Date to set",
+        "what": "AriTunes pitch deck finished",
+        "status": "In progress",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "when": "Feb to 30 Apr 2027",
+        "what": "Operator outreach: sonic branding for TV, radio and events",
+        "status": "Not started",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "when": "Mar 2027 to 1 Jul 2027",
+        "what": "Sonic-branding deals signed, before the market opens",
+        "status": "Not started",
+        "source": "Team Plan & Schedule sheet"
+      }
+    ],
+    "segments": [
+      {
+        "title": "Operators licensed for the Finnish market",
+        "detail": "Finland's Gambling Act opens a licensed market on 1 July 2027. Influencer and affiliate marketing are banned there, so sound that works on TV, radio and at events matters. I've sized 18 licensed operators across 9 parent groups (big, medium and small). None has been contacted.",
+        "source": "AriTunes info board; Team Plan & Schedule sheet"
+      },
+      {
+        "title": "Game studios with audio still open",
+        "detail": "Studios with a game announced, funded or in production where music, sound design or audio direction is still open. I personalise each email to a specific trigger for that game.",
+        "source": "Cold email template (Toko)"
+      },
+      {
+        "title": "Gaming brands",
+        "detail": "Brands that need a sonic identity carried from the game to trailers, apps and marketing.",
+        "source": "aritunes.com services"
+      }
+    ],
+    "targets_note": "The full target list, with operator names and contacts, stays in my private tracker and is not published here. The list below is public-safe: company names only, no people and no contact details.",
+    "targets": [
+      {
+        "name": "Company names to add",
+        "placeholder": true
+      }
+    ],
+    "outreach": [
+      "One personal email per company, sent from my own address (toko@tokomidori.com), never from a client's.",
+      "Every email names a specific trigger: an announcement, a trailer, funding or a job post for that game.",
+      "No obligation and no attachments in the first email; I offer a short reel and availability.",
+      "Replies and next steps go into my tracker and the weekly pipeline review.",
+      "Follow-up timing: to set."
+    ],
+    "next": [
+      {
+        "what": "Start the target list of licensed operators",
+        "when": "From 21 Dec 2026",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "what": "Finish the pitch deck and publish its PDF here",
+        "when": "Date to set",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "what": "Fill in the public-safe studio list and the goal figures",
+        "when": "Date to set",
+        "placeholder": true,
+        "source": ""
+      },
+      {
+        "what": "Outreach starts, after my go-ahead",
+        "when": "Feb 2027",
+        "source": "Team Plan & Schedule sheet"
+      }
+    ],
+    "reporting": [
+      {
+        "what": "Weekly pipeline review",
+        "when": "Mondays 09:30 (Helsinki), 30 min",
+        "detail": "Pipeline and outreach status.",
+        "source": "Calendar (tentative)"
+      },
+      {
+        "what": "Weekly wins and next-week plan",
+        "when": "Fridays 15:00 (Helsinki), 20 min",
+        "detail": "What moved this week and what comes next.",
+        "source": "Team Plan & Schedule sheet"
+      },
+      {
+        "what": "Monthly goals review",
+        "when": "First Monday of the month, from 4 Jan 2027",
+        "detail": "Progress against the goals above.",
+        "source": "Calendar (tentative)"
+      },
+      {
+        "what": "This page",
+        "when": "Updated as things move",
+        "detail": "Milestones and next steps here are updated after each review.",
+        "source": ""
+      }
+    ]
+  }
 }

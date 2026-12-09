@@ -108,7 +108,8 @@
       "sources": [
         "https://blog.playstation.com/2015/06/10/resogun-soundtrack-wipeout-ships-new-human-packs-out-today/",
         "https://gamingbolt.com/resogun-dev-diary-from-voxel-murder-to-resolution-gunning-in-1080p"
-      ]
+      ],
+      "art": "assets/reel-DUvpcy9ZldM.jpg"
     },
     {
       "id": "housemarque-more",
@@ -124,7 +125,8 @@
       "sources": [
         "https://aritunes.com/",
         "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
-      ]
+      ],
+      "art": "assets/reel-_dBD4l82OD8.jpg"
     },
     {
       "id": "saros",
@@ -188,6 +190,27 @@
         "https://www.newgamenetwork.com/nordic-game-awards-2026-winners/",
         "https://www.linkedin.com/posts/jariis_a-highlight-for-me-at-this-years-nordic-activity-7467864362981130241-fxeo"
       ]
+    }
+  ],
+  "_readme_reels": "reels: videos from AriTunes' own YouTube channel (Ari Pulkkinen), checked with YouTube oEmbed on 10 Dec 2026. Only real video ids from that channel go here. The page shows the thumbnail and loads the player only when a visitor presses play.",
+  "reels": [
+    {
+      "id": "DUvpcy9ZldM",
+      "title": "Resogun Orchestral Medley",
+      "channel": "Ari Pulkkinen",
+      "thumb": "assets/reel-DUvpcy9ZldM.jpg"
+    },
+    {
+      "id": "i9xmpw-kYf4",
+      "title": "Super Stardust Orchestral Medley",
+      "channel": "Ari Pulkkinen",
+      "thumb": "assets/reel-i9xmpw-kYf4.jpg"
+    },
+    {
+      "id": "_dBD4l82OD8",
+      "title": "Making of Nex Machina Soundtrack",
+      "channel": "Ari Pulkkinen",
+      "thumb": "assets/reel-_dBD4l82OD8.jpg"
     }
   ]
 }

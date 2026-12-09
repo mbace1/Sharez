@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AriTunes: music and sound for games</title>
-<meta name="description" content="AriTunes Oy is a Finnish studio making music and sound for games and gaming brands, led by Ari Pulkkinen and Alexander Dmitriev.">
+<title>AriTunes: music, sound design and audio direction for games</title>
+<meta name="description" content="AriTunes Oy is a Finnish game audio studio: music, sound design, audio direction and brand audio for games and gaming brands.">
 <meta name="theme-color" content="#0047FF">
 <meta property="og:title" content="AriTunes: music and sound for games">
 <meta property="og:image" content="assets/og-image.jpg">
@@ -21,26 +21,28 @@
     <ul>
       <li><a href="#services">Services</a></li>
       <li><a href="#work">Work</a></li>
-      <li><a href="#about">About</a></li>
-      <li><a href="#demos">Demos</a></li>
+      <li><a href="#reels">Reels</a></li>
+      <li><a href="#awards-section">Awards</a></li>
+      <li><a href="#process">How we work</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
   </div>
 </nav>
 
-<header class="hero" id="top">
+<header class="hero big" id="top">
   <div class="wrap">
     <div>
-      <p class="kicker">AriTunes Oy · Finland · Since 2008</p>
-      <h1>Music and sound <em>for games</em> and gaming brands.</h1>
-      <p class="lede">AriTunes is a Finnish game audio studio led by Ari Pulkkinen and Alexander Dmitriev. It writes scores, designs sound and directs audio for games, from indie to AAA.</p>
+      <p class="kicker">AriTunes Oy · Finland · Game audio</p>
+      <h1>Sound that players <em>carry with them.</em></h1>
+      <p class="lede">AriTunes is a Finnish game audio studio. Scores, sound design and audio direction for games and gaming brands, from indie to AAA, built into the engine and shipped with the game.</p>
       <div class="cta-row">
-        <a class="btn solid" href="#work">Selected work</a>
-        <a class="btn line" href="https://aritunes.com/">Contact via aritunes.com</a>
+        <a class="btn solid" href="#reels">Listen to the reels</a>
+        <a class="btn line" href="#contact">Start a project</a>
       </div>
     </div>
     <img class="logo" src="assets/logo_wordmark.svg" alt="AriTunes" width="809" height="838">
   </div>
+  <div class="wrap"><ul class="stats" id="stats" aria-label="At a glance"></ul></div>
   <div class="wrap"><img class="eq" src="assets/motif_pixel_eq_blue.png" alt="" width="1440" height="240"></div>
 </header>
 
@@ -48,21 +50,37 @@
   <div class="wrap">
     <p class="kicker">Services</p>
     <h2>What AriTunes does</h2>
-    <div class="grid">
-      <div class="card"><span class="n">01</span><h3>Game music</h3><p>Original scores and themes, written for how the game plays as well as how it looks.</p></div>
-      <div class="card"><span class="n">02</span><h3>Sound design</h3><p>Sound effects and soundscapes made for the project, with mixing and implementation in Wwise, FMOD and Unreal Engine.</p></div>
-      <div class="card"><span class="n">03</span><h3>Audio direction</h3><p>Leading a project's audio from first concept to final mix, and long-term audio strategy for a studio or franchise.</p></div>
-      <div class="card"><span class="n">04</span><h3>Audio for gaming brands</h3><p>Sonic identity that carries a brand from the game itself to trailers, apps and marketing.</p></div>
-    </div>
+    <div class="service"><div><span class="n">01</span><h3>Music</h3></div><div><p>Original scores and themes, written for how the game plays as well as how it looks: menus, loops, boss fights and the theme people hum afterwards.</p><ul><li>Themes and soundtracks</li><li>Adaptive and interactive music</li><li>Trailer music</li><li>Soundtrack releases</li></ul></div></div>
+    <div class="service"><div><span class="n">02</span><h3>Sound design</h3></div><div><p>Signature sound effects and soundscapes made for the project, then mixed and implemented so they react to play.</p><ul><li>Sound effects and ambiences</li><li>Mixing</li><li>Implementation in Wwise, FMOD and Unreal Engine</li><li>Adaptive audio systems</li></ul></div></div>
+    <div class="service"><div><span class="n">03</span><h3>Audio direction</h3></div><div><p>Creative audio direction from first concept to final mix, and long-term audio strategy and consulting for a studio or a franchise.</p><ul><li>Audio vision and pillars</li><li>Team and vendor direction</li><li>Pipeline and technical set-up</li><li>AAA consulting</li></ul></div></div>
+    <div class="service"><div><span class="n">04</span><h3>Brand audio</h3></div><div><p>A memorable audio identity that carries a brand from the game itself to marketing, trailers, apps and other media.</p><ul><li>Sonic logos and identity</li><li>Audio for trailers and marketing</li><li>App and product sound</li><li>Guidelines for using the sound</li></ul></div></div>
   </div>
 </section>
 
 <section id="work">
   <div class="wrap">
     <p class="kicker">Selected work</p>
-    <h2>Credits</h2>
-    <ul class="credits" id="credits"><li><span class="t">Loading credits…</span></li></ul>
+    <h2>Games with AriTunes audio</h2>
+    <div class="works" id="work-cards"></div>
+  </div>
+</section>
+
+<section id="reels" class="dark">
+  <div class="wrap">
+    <p class="kicker">Reels</p>
+    <h2>Listen</h2>
+    <p>From the Ari Pulkkinen channel on YouTube. The player loads when you press play.</p>
+    <div class="reels" id="reels-list"></div>
+    <div class="cta-row"><a class="btn line" href="https://www.youtube.com/channel/UCEDmsCvdSQQBRAchUdqt9ow" rel="noopener">More on YouTube</a></div>
+  </div>
+</section>
+
+<section id="awards-section">
+  <div class="wrap">
+    <p class="kicker">Awards and press</p>
+    <h2>Recognition</h2>
     <div class="awards" id="awards"></div>
+    <ul class="press" id="press"></ul>
   </div>
 </section>
 
@@ -78,6 +96,20 @@
   </div>
 </section>
 
+<section id="process">
+  <div class="wrap">
+    <p class="kicker">How we work</p>
+    <h2>From first call to shipped audio</h2>
+    <ol class="steps">
+      <li><div><h3>Listen</h3><p>A first conversation about the game, its players and where audio is today. No obligation.</p></div></li>
+      <li><div><h3>Shape</h3><p>A short proposal: the scope, the people on it and a schedule that fits your milestones.</p></div></li>
+      <li><div><h3>Create</h3><p>Music, sound and direction made in short loops, with builds you can play and react to.</p></div></li>
+      <li><div><h3>Implement</h3><p>Mixed and wired into the game in Wwise, FMOD or Unreal Engine, not just files handed over.</p></div></li>
+      <li><div><h3>Ship and support</h3><p>Final mix, polish and support through launch, trailers and updates.</p></div></li>
+    </ol>
+  </div>
+</section>
+
 <section id="demos" class="dark">
   <div class="wrap">
     <p class="kicker">Demos</p>
@@ -89,14 +121,21 @@
 </section>
 
 <section id="contact">
-  <div class="wrap">
-    <p class="kicker">Contact</p>
-    <h2>Booking and inquiries</h2>
-    <p>For a project, a score or a conversation about audio, get in touch through aritunes.com.</p>
-    <div class="cta-row">
-      <a class="btn solid" href="https://aritunes.com/">Contact via aritunes.com</a>
-      <a class="btn line" href="https://www.youtube.com/channel/UCEDmsCvdSQQBRAchUdqt9ow">AriTunes on YouTube</a>
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Contact</p>
+      <h2>Have a game that needs sound?</h2>
+      <p>Toko Midori is the AriTunes sales contact. Tell her about the game, the timeline and what's still open on audio, and she'll come back with a reel and availability.</p>
+      <div class="cta-row">
+        <a class="btn solid" href="mailto:toko@tokomidori.com">Email Toko: toko@tokomidori.com</a>
+        <a class="btn line" href="https://aritunes.com/">aritunes.com</a>
+      </div>
     </div>
+    <ul class="facts on-paper">
+      <li>Sales contact: Toko Midori</li>
+      <li>Studio: AriTunes Oy, Finland</li>
+      <li>Music, sound design, audio direction, brand audio</li>
+    </ul>
   </div>
 </section>
 
@@ -105,7 +144,7 @@
     <img src="assets/logo_wordmark_white.svg" alt="AriTunes" width="809" height="838">
     <div>
       <p>AriTunes Oy · Finland</p>
-      <p><a href="https://aritunes.com/">aritunes.com</a></p>
+      <p><a href="https://aritunes.com/">aritunes.com</a> · <a href="mailto:toko@tokomidori.com">toko@tokomidori.com</a></p>
     </div>
   </div>
 </footer>
