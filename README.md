@@ -62,10 +62,10 @@ and ◄ SHAREZ back out. Both run in CI on every pull request.
 
 ## Setting up the repo (once, by the keeper)
 
-1. **Pages:** Settings → Pages → Source: **GitHub Actions**. The deploy
-   workflow then publishes every push to `main` at
-   `https://mbace1.github.io/Sharez/`. Pages on a **private** repo needs a paid
-   plan (Pro/Team); on a free account, make the repo public.
+1. **Pages:** already on. The deploy workflow pushes every merge to the
+   `gh-pages` branch, which Pages serves at `https://mbace1.github.io/Sharez/`
+   (Settings → Pages → Deploy from a branch → `gh-pages`). Never edit
+   `gh-pages` by hand; it is overwritten on every deploy.
 2. **Protect `main`:** Settings → Branches (or Rules) → add a rule for `main`:
    require a pull request, require the **check** status to pass, and require
    review from Code Owners. Then nothing reaches the disk unreviewed or broken.
