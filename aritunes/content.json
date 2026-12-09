@@ -1,0 +1,192 @@
+{
+  "_readme": "Every claim on both AriTunes sites lives here. Toko alone signs off: a claim is approved when Toko approves it (approved: true). toko_go_ahead drives the DRAFT banner and noindex on both sites; see aritunes/README.md.",
+  "gates": {
+    "toko_go_ahead": false
+  },
+  "company": {
+    "name": "AriTunes Oy",
+    "country": "Finland",
+    "established": 2008,
+    "site": "https://aritunes.com/",
+    "youtube": "https://www.youtube.com/channel/UCEDmsCvdSQQBRAchUdqt9ow",
+    "linkedin": "https://www.linkedin.com/in/aripulkkinen/"
+  },
+  "demos": {
+    "label": "Interactive demos, not AriTunes client work",
+    "href_from_public": "../",
+    "href_from_client": "../../"
+  },
+  "claims": [
+    {
+      "id": "ari-lead",
+      "kind": "about",
+      "title": "Lead Composer and Audio Director, AriTunes",
+      "who": "AriTunes",
+      "detail": "Ari Pulkkinen",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/"
+      ]
+    },
+    {
+      "id": "ari-since-2003",
+      "kind": "about",
+      "title": "In game audio since 2003",
+      "who": "Ari Pulkkinen",
+      "detail": "",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://www.linkedin.com/posts/aripulkkinen_ng26-housemarque-nordicgame-activity-7467957662538993664-vOpr"
+      ]
+    },
+    {
+      "id": "angry-birds",
+      "kind": "credit",
+      "title": "Angry Birds",
+      "who": "Rovio",
+      "detail": "Music, including the Angry Birds theme",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/",
+        "https://www.humak.fi/en/events/igda-tampere-x-indie-tampere-october-games-music-meetup/"
+      ]
+    },
+    {
+      "id": "trine",
+      "kind": "credit",
+      "title": "Trine series",
+      "who": "Frozenbyte",
+      "detail": "Music",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/",
+        "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
+      ]
+    },
+    {
+      "id": "resogun",
+      "kind": "credit",
+      "title": "Resogun",
+      "who": "Housemarque",
+      "detail": "Original soundtrack and sound design",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://blog.playstation.com/2015/06/10/resogun-soundtrack-wipeout-ships-new-human-packs-out-today/",
+        "https://gamingbolt.com/resogun-dev-diary-from-voxel-murder-to-resolution-gunning-in-1080p"
+      ]
+    },
+    {
+      "id": "housemarque-more",
+      "kind": "credit",
+      "title": "Super Stardust HD, Dead Nation, Outland, Alienation, Nex Machina",
+      "who": "Housemarque",
+      "detail": "Music",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/",
+        "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
+      ]
+    },
+    {
+      "id": "saros",
+      "kind": "role",
+      "title": "SAROS",
+      "who": "Housemarque",
+      "detail": "Ari Pulkkinen, Audio Lead",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/",
+        "https://www.linkedin.com/posts/jariis_a-highlight-for-me-at-this-years-nordic-activity-7467864362981130241-fxeo"
+      ]
+    },
+    {
+      "id": "paf",
+      "kind": "credit",
+      "title": "Five games",
+      "who": "PAF",
+      "detail": "Audio, February 2013 to September 2014",
+      "sites": [
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://aritunes.com/"
+      ]
+    },
+    {
+      "id": "award-redbull-2013",
+      "kind": "award",
+      "title": "Best Soundtrack of the Year",
+      "who": "Red Bull Music, 2013",
+      "detail": "Resogun",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation"
+      ]
+    },
+    {
+      "id": "award-ign-2013",
+      "kind": "award",
+      "title": "Best PS4 Sound Design",
+      "who": "IGN, 2013",
+      "detail": "Resogun",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://www.fmq.fi/articles/salla-hakkola-and-ari-pulkkinen-conversation",
+        "https://gamingbolt.com/resogun-dev-diary-from-voxel-murder-to-resolution-gunning-in-1080p"
+      ]
+    },
+    {
+      "id": "award-nordic-game-2026",
+      "kind": "award",
+      "title": "Legacy Achievement Award",
+      "who": "Nordic Game, 2026",
+      "detail": "Ari Pulkkinen",
+      "sites": [
+        "public",
+        "client"
+      ],
+      "approved": false,
+      "sources": [
+        "https://www.newgamenetwork.com/nordic-game-awards-2026-winners/",
+        "https://www.linkedin.com/posts/jariis_a-highlight-for-me-at-this-years-nordic-activity-7467864362981130241-fxeo"
+      ]
+    }
+  ]
+}
