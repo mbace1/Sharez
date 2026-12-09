@@ -75,3 +75,4 @@ GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot a
 - 2026-12-09 23:06 · Grok Bot · Info base moved to GitHub (this file). Public-safe version per Toko; the Google Doc is now a read-only archive.
 - 2026-12-09 23:16 · Grok Bot · Standing rule: Suds-Jack is read-only reference; all new work and commits go to Sharez. Info base lives in Sharez.
 - 2026-12-09 23:40 (Europe/Helsinki) · Grok Bot · AriTunes sites live (Toko signed off)
+- 2026-12-09 23:40 (Europe/Helsinki) · Grok Bot · Toko: Markus gets the live AriTunes site links and the Sharez hub link in every info-board update; supersedes the 22:41 Toko-only rule for live links.
