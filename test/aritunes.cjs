@@ -1,13 +1,16 @@
 // AriTunes sites gate:  NODE_PATH=$(npm root -g) node test/aritunes.cjs
 //
 // Checks aritunes/ (the public site) and aritunes/client/ (the client
-// showcase), on disk and rendered in Chromium. It fails if:
+// sales hub, plus client/sales-sheet.html), on disk and rendered in Chromium. It fails if:
 //   · a hidden name appears anywhere (the list is rot13 below, so this file
 //     does not carry the names in plain text)
 //   · PAF appears on the public site, or near a hidden name anywhere
 //   · a forbidden word appears: commission, VAT, rates, other brands, operators
 //   · a colour outside the AriTunes brand is used
-//   · the DRAFT banner or noindex disagree with content.json's toko_go_ahead
+//   · the DRAFT banner or the public site's noindex disagree with toko_go_ahead
+//     (the client sales hub and sales sheet are always noindex)
+//   · the public site lacks its v2 sections, or embeds a reel not listed in content.json
+//   · the client sales hub lacks a section, the verbatim cold email, or the placeholder labels
 //   · a claim without approved: true is rendered (PAF shows only once approved)
 //   · the demos are not labelled as not AriTunes client work
 const http = require('node:http');
@@ -23,9 +26,14 @@ const rot13 = (s) => s.replace(/[a-z]/gi, (c) => String.fromCharCode((c <= 'Z' ?
 const HIDDEN = ['irvxxnhf'].map(rot13);
 // forbidden words: commercial terms, other brands, gambling operators
 const FORBIDDEN = ['pbzzvffvba', 'fhcrefpnyr', 'fhcre fpnyr', 'xvaqerq', 'havorg', 'orgffba', 'yrbirtnf', 'argrag', 'lttqenfvy',
-  "cynl'a tb", 'xnzov', 'firafxn fcry', 'abefx gvccvat', 'qnafxr fcvy', 'ribyhgvba tnzvat', 'fzvyr fvtany', 'engr pneq', 'cre ubhe', 'cebfcrpg']
+  "cynl'a tb", 'xnzov', 'firafxn fcry', 'abefx gvccvat', 'qnafxr fcvy', 'ribyhgvba tnzvat', 'fzvyr fvtany', 'engr pneq', 'cre ubhe', 'cebfcrpg',
+  'pbzrba', 'uvccbf', 'fhcreorg', 'fxvyybaarg', 'jvyqm', 'abeqcynl', 'oyvkk', 'fhbzvirgb', 'nzore ragregnvazrag', 'fhbzvxnfvab', 'ze terra', 'tenagheb', 'ghcynhf', 'ornmg', 'cynlbwb', 'xnahhan', 'pehapulebyy', 'unirev', 'gbzbeebj ubhfr',
+  // the regulated-entertainment segment stays generic: no sector words, no regulatory or market dates
+  'bcrengbe', 'tnzoyvat', 'pnfvab', 'orggvat', 'yvprafrq', 'why 2027', 'whyl 2027', 'enuncryv']
   .map(rot13).concat(HIDDEN);
-const FORBIDDEN_RE = [/\bVAT\b/i, /\bALV\b/, /€|\bEUR\b/, /f0027f/i];
+const FORBIDDEN_RE = [/\bVAT\b/i, /\bALV\b/, /€|\bEUR\b/, /f0027f/i, /\bATG\b/, /\bEEG\b/];
+// on the rendered pages only (CSS uses % freely): no percentages, so no rates or shares
+const RENDER_RE = [/\d\s?%/];
 const PAF = /\bPAF\b/;
 const BRAND = new Set(['0047ff', '181614', 'fdfcf9', 'ffffff']);
 const BRAND_RGB = new Set(['rgb(0, 71, 255)', 'rgb(24, 22, 20)', 'rgb(253, 252, 249)', 'rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)']);
@@ -41,6 +49,8 @@ const clientContent = JSON.parse(fs.readFileSync(path.join(DIR, 'client', 'conte
 const allClaims = content.claims.concat(clientContent.claims);
 const live = content.gates && content.gates.toko_go_ahead === true;
 const EMAIL = 'toko@tokomidori.com';
+// Toko's cold email, verbatim (line breaks and commas are not compared)
+const COLD_EMAIL = "Hi [Name], hope you're well. / I saw [specific trigger] for [Game] and wanted to reach out. / I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun) and audio lead on SAROS. They're taking on a small number of projects for [year] across music, sound design and audio direction. / No obligation. If audio is still open on [Game], I'd be happy to send a short reel and availability. / Best, Toko Midori, Sales representative, AriTunes";
 
 console.log('content.json');
 ok('one gate, toko_go_ahead, a boolean', Object.keys(content.gates || {}).join() === 'toko_go_ahead' && typeof content.gates.toko_go_ahead === 'boolean', JSON.stringify(content.gates));
@@ -73,18 +83,25 @@ for (const f of files) {
 }
 for (const f of publicFiles) {
   const s = fs.readFileSync(f, TEXT.test(f) ? 'utf8' : 'latin1');
-  ok(`${path.relative(ROOT, f)}: no PAF and no client email in the public folder`, !PAF.test(s) && !s.includes(EMAIL));
+  ok(`${path.relative(ROOT, f)}: no PAF in the public folder`, !PAF.test(s));
 }
 {
   const s = fs.readFileSync(path.join(DIR, 'client', 'index.html'), 'utf8');
   ok(`client page: ${EMAIL} as a mailto link in the hero CTA and the contact section`,
-    /class="hero"[\s\S]*href="mailto:toko@tokomidori\.com"[\s\S]*<\/header>/.test(s) && /id="contact"[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
+    /<header[\s\S]*href="mailto:toko@tokomidori\.com"[\s\S]*<\/header>/.test(s) && /id="contact"[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
   ok('client page keeps the aritunes.com link', s.includes('href="https://aritunes.com/"'));
+  ok('client page: the cold email is sent from Toko\'s own address', /never from a client's/.test(s));
 }
-for (const f of ['aritunes/index.html', 'aritunes/client/index.html']) {
+{
+  const s = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
+  ok(`public site: the contact CTA names Toko with a mailto to ${EMAIL}`, /id="contact"[\s\S]*Toko Midori[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
+}
+ok('reels: real YouTube ids, each with a local thumbnail', (content.reels || []).length > 0 && content.reels.every((v) => /^[\w-]{11}$/.test(v.id) && fs.existsSync(path.join(DIR, v.thumb))));
+for (const f of ['aritunes/index.html', 'aritunes/client/index.html', 'aritunes/client/sales-sheet.html']) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
   const noindex = /<meta name="robots" content="noindex/.test(s);
-  ok(`${f}: noindex ${live ? 'removed (go-ahead given)' : 'on while the draft is'}`, live ? !noindex : noindex);
+  if (f.includes('/client/')) ok(`${f}: noindex (the sales hub is not for search engines)`, noindex);
+  else ok(`${f}: noindex ${live ? 'removed (go-ahead given)' : 'on while the draft is'}`, live ? !noindex : noindex);
   const banner = /id="draft"/.test(s);
   ok(`${f}: DRAFT banner ${live ? 'removed' : 'in place'}`, live ? !banner : banner);
 }
@@ -106,7 +123,7 @@ const server = http.createServer((req, res) => {
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-  for (const [name, url, isClient] of [['public site', 'aritunes/', false], ['client site', 'aritunes/client/', true]]) {
+  for (const [name, url, isClient, isSheet] of [['public site', 'aritunes/', false], ['client sales hub', 'aritunes/client/', true], ['sales sheet', 'aritunes/client/sales-sheet.html', true, true]]) {
     for (const [vw, opts] of [['desktop', { viewport: { width: 1280, height: 860 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
       console.log(`\n${name}, ${vw}`);
       const page = await browser.newPage(opts);
@@ -126,20 +143,47 @@ const server = http.createServer((req, res) => {
         const banner = document.getElementById('draft');
         const demo = [...document.querySelectorAll('#demos a')].map((a) => a.getAttribute('href'));
         return { text, bad, ready: document.documentElement.dataset.ready, banner: banner && !banner.hidden && banner.getBoundingClientRect().height > 0,
-          demoLabel: document.querySelector('#demos .demo-note')?.innerText.trim(), demo, credits: document.querySelectorAll('#credits [data-claim]').length,
+          demoLabel: document.querySelector('#demos .demo-note')?.innerText.trim(), demo, credits: document.querySelectorAll('#credits [data-claim], #work-cards [data-claim]').length,
+          sections: [...document.querySelectorAll('section[id]')].map((e) => e.id), services: document.querySelectorAll('#services .service').length,
+          awards: document.querySelectorAll('#awards [data-claim]').length, press: document.querySelectorAll('#press a').length, steps: document.querySelectorAll('#process .steps li').length,
+          reels: [...document.querySelectorAll('[data-yt]')].map((b) => b.dataset.yt), iframes: document.querySelectorAll('iframe').length,
+          ytLinks: [...document.querySelectorAll('a[href*="youtube.com/watch"]')].map((a) => new URL(a.href).searchParams.get('v')),
+          email: document.getElementById('email-template')?.innerText || '', ph: document.querySelectorAll('.ph').length,
+          deckPh: !!document.querySelector('#materials .ph'), targets: [...document.querySelectorAll('#target-list li')].map((e) => e.innerText),
+          milestones: document.querySelectorAll('#milestones .row').length, goals: document.querySelectorAll('#goals .card').length,
           shown: [...document.querySelectorAll('[data-claim]')].map((e) => e.dataset.claim),
           over: document.documentElement.scrollWidth - innerWidth };
       }, [...BRAND_RGB]);
       ok('content.json loaded and rendered', r.ready === '1' && r.credits > 0, `${r.ready} ${r.credits}`);
       const low = r.text.toLowerCase();
-      ok('no hidden or forbidden words on the page', !FORBIDDEN.some((w) => low.includes(w)) && !FORBIDDEN_RE.some((re) => re.test(r.text)));
+      ok('no hidden or forbidden words on the page', !FORBIDDEN.some((w) => low.includes(w)) && !FORBIDDEN_RE.concat(RENDER_RE).some((re) => re.test(r.text)),
+        [...FORBIDDEN.filter((w) => low.includes(w)).map(rot13), ...FORBIDDEN_RE.concat(RENDER_RE).filter((re) => re.test(r.text)).map(String)].join());
       ok('only approved claims are rendered', r.shown.every((id) => approvedIds.has(id)), r.shown.filter((id) => !approvedIds.has(id)).join());
       ok(isClient && pafApproved ? 'PAF credit shown, without any qualifier' : 'no PAF on the page', isClient && pafApproved ? PAF.test(r.text) && !/unverified/i.test(r.text) : !PAF.test(r.text));
-      ok(isClient ? 'the email is on the page' : 'no client email on the public site', isClient ? r.text.includes(EMAIL) : !r.text.includes(EMAIL));
+      ok('the email is on the page', r.text.includes(EMAIL));
       ok('PAF never near a hidden name', !near(r.text, PAF, HIDDEN));
       ok(`DRAFT banner ${live ? 'hidden' : 'visible'}`, live ? !r.banner : r.banner);
-      ok('demos labelled "Interactive demos, not AriTunes client work"', /interactive demos, not aritunes client work/i.test(r.demoLabel || ''), r.demoLabel);
-      ok('demos go to the Sharez launcher, relative', r.demo.length > 0 && r.demo.every((h) => h === (isClient ? '../../' : '../')), r.demo.join(' '));
+      const reelIds = new Set((content.reels || []).map((v) => v.id));
+      ok('reels: only the listed YouTube videos, and no player until someone presses play', r.reels.length > 0 && r.reels.every((id) => reelIds.has(id)) && r.ytLinks.every((id) => reelIds.has(id)) && r.iframes === 0, `${r.reels} ${r.iframes}`);
+      if (!isSheet) {
+        ok('demos labelled "Interactive demos, not AriTunes client work"', /interactive demos, not aritunes client work/i.test(r.demoLabel || ''), r.demoLabel);
+        ok('demos go to the Sharez launcher, relative', r.demo.length > 0 && r.demo.every((h) => h === (isClient ? '../../' : '../')), r.demo.join(' '));
+      }
+      if (!isClient) {
+        const need = ['work', 'services', 'awards-section', 'about', 'process', 'demos', 'contact'];
+        ok('public sections: ' + need.join(', '), need.every((id) => r.sections.includes(id)), r.sections.join());
+        ok('four service sections (music, sound design, audio direction, brand audio)', r.services === 4 && /Music[\s\S]*Sound design[\s\S]*Audio direction[\s\S]*Brand audio/.test(r.text));
+        ok('work cards, awards with press, and a how-we-work process', r.credits > 0 && r.awards > 0 && r.press > 0 && r.steps >= 4, `${r.credits} ${r.awards} ${r.press} ${r.steps}`);
+        ok('contact names Toko as the sales contact', /Toko Midori is the AriTunes sales contact/.test(r.text));
+      } else if (!isSheet) {
+        const need = ['plan', 'schedule', 'targets', 'materials', 'credits-section', 'outreach', 'brand-kit', 'next', 'contact'];
+        ok('hub sections: ' + need.join(', '), need.every((id) => r.sections.includes(id)), r.sections.join());
+        ok('goals and milestones rendered from client/content.json', r.goals > 0 && r.milestones > 0, `${r.goals} ${r.milestones}`);
+        const norm = (t) => t.replace(/[\s,/]+/g, ' ').trim();
+        ok('the cold email template, verbatim', norm(r.email) === norm(COLD_EMAIL), r.email);
+        ok('placeholders are labelled (pitch deck included)', r.ph > 0 && r.deckPh);
+        ok('public-safe target list: names only, no addresses or numbers', r.targets.every((t) => !/@|\+?\d{3,}|https?:/.test(t)));
+      }
       ok('every painted colour is an AriTunes brand colour', r.bad.length === 0, '\n      ' + r.bad.slice(0, 8).join('\n      '));
       ok('no sideways scroll', r.over <= 0, `${r.over}px`);
       ok('no errors', errors.length === 0, errors.join(' | '));
