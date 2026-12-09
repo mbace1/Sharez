@@ -1,0 +1,80 @@
+{
+  "_readme": "Every fact the Toko Midori / Tomorrow House Oy site shows from data lives here. Toko alone signs off. gates.toko_go_ahead drives the DRAFT banner and noindex (both must be removed to go live; test/toko.cjs fails if they disagree). Only work items with approved: true are rendered. Anything Toko still has to write is listed under placeholders and marked PLACEHOLDER on the page; the test refuses a live site that still has one. No commercial terms belong in this file or anywhere in toko/.",
+  "gates": {
+    "toko_go_ahead": false
+  },
+  "flags": {
+    "show_markus": false
+  },
+  "company": {
+    "name": "Tomorrow House Oy",
+    "trade_name": "Toko Midori",
+    "country": "Finland",
+    "since": 2008,
+    "email": "toko@tokomidori.com",
+    "shop": "https://tokomidori.com/"
+  },
+  "people": {
+    "team_member": {
+      "name": "[PLACEHOLDER: name as Toko wants it shown]",
+      "title": "[PLACEHOLDER: title]",
+      "email": "[PLACEHOLDER: public email, or leave out]"
+    }
+  },
+  "demos": {
+    "label": "Interactive demos, not client work"
+  },
+  "work": [
+    {
+      "id": "client-aritunes",
+      "kind": "client",
+      "title": "AriTunes",
+      "line": "Music and sound for games and gaming brands. A Finnish studio led by Ari Pulkkinen and Alexander Dmitriev, since 2008. Toko represents AriTunes in sales.",
+      "links": [
+        { "label": "AriTunes site (Sharez)", "href_rel": "../aritunes/" },
+        { "label": "aritunes.com", "href": "https://aritunes.com/" }
+      ],
+      "approved": true,
+      "sources": [
+        "aritunes/content.json (claim studio-leadership, approved)",
+        "https://aritunes.com/",
+        "TEAM_INFO.md (roles)"
+      ]
+    },
+    {
+      "id": "game-bone-dust",
+      "kind": "game",
+      "title": "Bone Dust",
+      "line": "A nightmare circus. A deck of cards. Deal your way through the arena and see how long you can keep the act going.",
+      "credits": ["Developed by Platonic Partnership", "Published by Toko Midori Games"],
+      "links": [
+        { "label": "Play on Steam", "href": "https://store.steampowered.com/app/2247640/" },
+        { "label": "Watch trailer", "href": "https://www.youtube.com/watch?v=yBzLRZjg8YA" }
+      ],
+      "approved": true,
+      "sources": ["https://tokomidori.com/pages/games"]
+    },
+    {
+      "id": "game-die-by-the-blade",
+      "kind": "game",
+      "title": "Die by the Blade",
+      "line": "Two fighters, one clean hit. Pick your blade and take the duel from a neon back alley to a quiet temple.",
+      "credits": ["Original concept by Toko Midori Games", "Developed by Triple Hill Interactive and Grindstone", "Published by Grindstone"],
+      "links": [
+        { "label": "Play on Steam", "href": "https://store.steampowered.com/app/1154670/" },
+        { "label": "Watch trailer", "href": "https://www.youtube.com/watch?v=iqfaHa0F6yA" }
+      ],
+      "approved": true,
+      "sources": ["https://tokomidori.com/pages/games"]
+    }
+  ],
+  "placeholders": [
+    { "id": "ph-home-lede", "page": "Home", "what": "One or two sentences in Toko's voice on what she does for studios (positioning)" },
+    { "id": "ph-services-sales", "page": "Services", "what": "Sales representation: who it is for, what a studio gets, how it starts (no prices)" },
+    { "id": "ph-services-consulting", "page": "Services", "what": "Consulting: who it is for, what is delivered, how it starts (no prices)" },
+    { "id": "ph-partners-process", "page": "Partners", "what": "How working together goes: steps, contact, reply time" },
+    { "id": "ph-partners-bio", "page": "Partners", "what": "Short bio of the masked persona for the media kit" },
+    { "id": "ph-company-about", "page": "Company", "what": "A short paragraph on the company in Toko's words" },
+    { "id": "ph-company-legal", "page": "Company", "what": "Business ID (Y-tunnus) and city from the public trade register" }
+  ]
+}
