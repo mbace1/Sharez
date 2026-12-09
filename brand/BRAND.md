@@ -57,14 +57,22 @@ game's own art, in its four CGA colours, owned and checked by its folder
 NODE_PATH=$(npm root -g) node test/brand.cjs     # --shots also saves screenshots
 ```
 
-It is adapted from Suds-Jack's `toko/test/brand.cjs` and runs in CI after the
-smoke test. It fails on: a master file that differs by one byte; a face file
+It is adapted from Suds-Jack's `toko/test/brand.cjs`. It fails on: a master file that differs by one byte; a face file
 that no longer matches the trace; a mark not shown square (box, and the ink
 measured off the rendered pixels); any crop (object-fit, radius, clip, mask,
 an ancestor's overflow, or off the page); anything laid over the mark; a mark
 under 44px at 1280, 390, 320 or 240px wide; tokens that are not `#000` /
 `#fff` / `#f0027f`; and any colour, alpha, gradient, shadow, opacity, filter
 or blend mode on the launcher outside those three.
+
+**To run it in CI**, add this step to `.github/workflows/check.yml` after the
+smoke test (it is not in yet: the token that opened this change cannot write
+workflow files):
+
+```yaml
+      - name: Brand check (master face as-is, true ink, no tints, 44px, no crop)
+        run: node test/brand.cjs
+```
 
 ## Refreshing from Suds-Jack
 

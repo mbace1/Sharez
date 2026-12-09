@@ -60,5 +60,6 @@ the rules.
   `prefers-reduced-motion` stops the tube and boot animating.
 - **Gates before every push:** `node tools/check.mjs` and
   `NODE_PATH=$(npm root -g) node test/smoke.cjs`, and for any change to the
-  launcher's look `NODE_PATH=$(npm root -g) node test/brand.cjs`. CI runs all
-  three on every PR.
+  launcher's look `NODE_PATH=$(npm root -g) node test/brand.cjs`. CI runs the
+  first two on every PR; the brand check joins them once its step is added to
+  `.github/workflows/check.yml` (see brand/BRAND.md).
