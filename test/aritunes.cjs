@@ -124,7 +124,7 @@ const server = http.createServer((req, res) => {
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   for (const [name, url, isClient, isSheet] of [['public site', 'aritunes/', false], ['client sales hub', 'aritunes/client/', true], ['sales sheet', 'aritunes/client/sales-sheet.html', true, true], ['pitch deck', 'aritunes/client/deck.html', true, true],
-    ...['plan', 'targets', 'materials', 'outreach'].map((v) => [`client sales hub, ${v} view`, `aritunes/client/#${v}`, true])]) {
+    ...['plan', 'targets', 'materials', 'outreach', 'chat'].map((v) => [`client sales hub, ${v} view`, `aritunes/client/#${v}`, true])]) {
     for (const [vw, opts] of [['desktop', { viewport: { width: 1280, height: 860 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
       console.log(`\n${name}, ${vw}`);
       const page = await browser.newPage(opts);
@@ -153,7 +153,7 @@ const server = http.createServer((req, res) => {
           deckPh: !!document.querySelector('#materials .ph'), targets: [...document.querySelectorAll('#target-list li')].map((e) => e.innerText),
           milestones: document.querySelectorAll('#milestones .row').length, goals: document.querySelectorAll('#goals .card').length,
           shown: [...document.querySelectorAll('[data-claim]')].map((e) => e.dataset.claim),
-          views: [...document.querySelectorAll('[data-view]')].filter((v) => !v.hidden).length, stages: document.querySelectorAll('#pipeline li').length,
+          chatWarn: document.querySelector('#chat .chat-warn')?.textContent || '', views: [...document.querySelectorAll('[data-view]')].filter((v) => !v.hidden).length, stages: document.querySelectorAll('#pipeline li').length,
           over: document.documentElement.scrollWidth - innerWidth };
       }, [...BRAND_RGB]);
       ok('content.json loaded and rendered', r.ready === '1' && r.credits > 0, `${r.ready} ${r.credits}`);
@@ -178,7 +178,8 @@ const server = http.createServer((req, res) => {
         ok('work cards, awards with press, and a how-we-work process', r.credits > 0 && r.awards > 0 && r.press > 0 && r.steps >= 4, `${r.credits} ${r.awards} ${r.press} ${r.steps}`);
         ok('contact names Toko as the sales contact', /Toko Midori is the AriTunes sales contact/.test(r.text));
       } else if (!isSheet) {
-        const need = ['plan', 'schedule', 'targets', 'materials', 'credits-section', 'outreach', 'brand-kit', 'next', 'contact'];
+        const need = ['plan', 'schedule', 'targets', 'materials', 'credits-section', 'outreach', 'brand-kit', 'next', 'chat', 'contact'];
+        ok('the chat says it is public', /this chat is public/i.test(r.chatWarn));
         ok('hub sections: ' + need.join(', '), need.every((id) => r.sections.includes(id)), r.sections.join());
         ok('goals and milestones rendered from client/content.json', r.goals > 0 && r.milestones > 0, `${r.goals} ${r.milestones}`);
         const norm = (t) => t.replace(/[\s,/]+/g, ' ').trim();

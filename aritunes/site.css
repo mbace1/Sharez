@@ -407,3 +407,16 @@ section.blue { background: var(--blue); color: var(--white); border-top: 0; padd
 }
 .meter .col { width: min(64px, 100%); }
 .meter .col i { height: 14px; }
+
+/* ── chat: a public GitHub thread shown on the hub ── */
+.chat-warn { display: inline-block; margin-top: 4px; padding: 10px 14px; border: 1px solid var(--blue); color: var(--blue); font: 500 13px/1.5 var(--mono); }
+.chat { list-style: none; margin-top: 24px; border: 1px solid var(--ink); background: var(--white); max-width: 800px; max-height: 60vh; min-height: 160px; overflow-y: auto; }
+.chat li { padding: 16px 20px; border-bottom: 1px solid var(--ink); }
+.chat li:last-child { border-bottom: 0; }
+.chat li div { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; }
+.chat li b { font-weight: 600; }
+.chat li time { font: 400 12px/1.4 var(--mono); color: var(--blue); }
+.chat li p { white-space: pre-wrap; overflow-wrap: anywhere; max-width: none; }
+.chat li.sys { font: 400 14px/1.5 var(--mono); }
+.chat-note { margin-top: 14px; font: 400 13px/1.5 var(--mono); }
+button.btn { cursor: pointer; }
