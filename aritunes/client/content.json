@@ -97,7 +97,7 @@
       {
         "when": "End date to set",
         "what": "AriTunes pitch deck",
-        "status": "In progress",
+        "status": "Draft ready, to review",
         "source": "Team Plan & Schedule sheet",
         "bar": [
           0.3,
@@ -158,7 +158,7 @@
       "Every email names a specific trigger: an announcement, a trailer, funding or a job post for that game.",
       "No obligation and no attachments in the first email; I offer a short reel and availability.",
       "Replies and next steps go into my tracker and the weekly pipeline review.",
-      "Follow-up timing: to set."
+      "Follow-up timing: proposed in the sequence below, still to confirm."
     ],
     "next": [
       {
@@ -167,7 +167,7 @@
         "source": "Team Plan & Schedule sheet"
       },
       {
-        "what": "Finish the pitch deck and publish its PDF here",
+        "what": "Review the pitch deck draft, then mark it ready",
         "when": "Date to set",
         "source": "Team Plan & Schedule sheet"
       },
@@ -225,7 +225,7 @@
         "when": "Mon 14 Dec"
       },
       {
-        "what": "Finish the pitch deck",
+        "what": "Review the pitch deck draft",
         "when": "date to set"
       },
       {
@@ -259,6 +259,50 @@
         "k": "Reviews",
         "v": "Weekly",
         "d": "Mondays 09:30, Helsinki time"
+      }
+    ],
+    "pipeline": [
+      {
+        "k": "On the list",
+        "n": 0
+      },
+      {
+        "k": "Contacted",
+        "n": 0
+      },
+      {
+        "k": "Replied",
+        "n": 0
+      },
+      {
+        "k": "Meetings",
+        "n": 0
+      },
+      {
+        "k": "Proposals",
+        "n": 0
+      },
+      {
+        "k": "Signed",
+        "n": 0
+      }
+    ],
+    "pipeline_note": "Nothing has gone out yet. The target list starts 21 Dec; outreach opens in Feb 2027, on my go-ahead.",
+    "sequence": [
+      {
+        "when": "Day 0",
+        "what": "First email",
+        "detail": "One personal email naming the trigger. No attachments."
+      },
+      {
+        "when": "Day 7",
+        "what": "One follow-up",
+        "detail": "Short, with a link to a reel."
+      },
+      {
+        "when": "Day 21",
+        "what": "Last note, then stop",
+        "detail": "A closing line. The thread is logged in my tracker and left alone."
       }
     ]
   }
