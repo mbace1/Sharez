@@ -27,6 +27,38 @@ if (views.length) {
     if (!scroll) return;
     if (target && target !== view.firstElementChild) target.scrollIntoView(); else scrollTo(0, 0);
   };
+  // the chat is a public GitHub issue thread, read with the public API. It loads
+  // only when its tab is opened, and re-reads every two minutes while it is open.
+  const chat = document.getElementById('chat');
+  let chatTimer = 0, chatBusy = false;
+  const loadChat = async () => {
+    if (chatBusy) return; chatBusy = true;
+    const list = document.getElementById('chat-list'), note = document.getElementById('chat-note');
+    const line = (cls, text) => { const li = document.createElement('li'); li.className = cls; li.textContent = text; return li; };
+    try {
+      const r = await fetch(`https://api.github.com/repos/${chat.dataset.repo}/issues/${chat.dataset.issue}/comments?per_page=100`, { headers: { accept: 'application/vnd.github+json' } });
+      if (!r.ok) throw new Error(String(r.status));
+      const msgs = await r.json();
+      list.replaceChildren(...(msgs.length ? msgs.map((m) => {
+        const li = document.createElement('li'), head = document.createElement('div'), body = document.createElement('p');
+        const who = document.createElement('b'), when = document.createElement('time');
+        who.textContent = (m.user && m.user.login) || 'someone';
+        when.dateTime = m.created_at; when.textContent = new Date(m.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        head.append(who, when); body.textContent = m.body || ''; li.append(head, body); return li;
+      }) : [line('sys', 'No messages yet. Write the first one.')]));
+      note.textContent = `Updated ${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. Messages are written on GitHub and show up here within a minute.`;
+      list.scrollTop = list.scrollHeight;
+    } catch {
+      if (!list.querySelector('li:not(.sys)')) list.replaceChildren(line('sys', 'The messages could not be loaded just now. They are still on GitHub: use the button below.'));
+      note.textContent = 'Could not refresh. Try again in a few minutes.';
+    }
+    chatBusy = false;
+  };
+  if (chat) {
+    document.getElementById('chat-refresh').addEventListener('click', loadChat);
+    addEventListener('hashchange', () => { clearInterval(chatTimer); chatTimer = 0; if (!chat.closest('[data-view]').hidden) { loadChat(); chatTimer = setInterval(() => { if (!document.hidden) loadChat(); }, 120000); } });
+    addEventListener('load', () => { if (!chat.closest('[data-view]').hidden && location.hash === '#chat') { loadChat(); chatTimer = setInterval(() => { if (!document.hidden) loadChat(); }, 120000); } });
+  }
   addEventListener('hashchange', () => show(true));
   show(location.hash.length > 1);
 }
