@@ -11,124 +11,126 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site.css?v=3">
 </head>
-<body data-site="client" class="war">
-<header class="warroom" id="top">
+<body data-site="client" class="war desk">
+<div class="deskbar">
   <div class="bar">
-    <div class="l"><img src="../assets/logo_text_white.svg" alt="AriTunes" width="809" height="140"><span>Sales hub · run by Toko Midori</span></div>
-    <span><i class="dot"></i>Phase 1 · plan and prepare · updated 10 Dec 2026</span>
+    <a class="l" href="#top"><img src="../assets/logo_text_white.svg" alt="AriTunes" width="809" height="140"><span>Sales hub · Toko Midori</span></a>
+    <span class="state"><i class="dot"></i>Phase 1 · plan and prepare · updated 10 Dec 2026</span>
   </div>
   <nav class="tabs" aria-label="Sections">
-    <a class="on" href="#top">Overview</a><a href="#plan">Plan</a><a href="#schedule">Schedule</a><a href="#targets">Targets</a><a href="#materials">Pitch deck</a><a href="sales-sheet.html">One-pager</a><a href="#outreach">Outreach</a><a href="#brand-kit">Brand kit</a><a href="#contact">Contact</a>
+    <a data-tab="overview" href="#top">Overview</a><a data-tab="plan" href="#plan">Plan</a><a data-tab="targets" href="#targets">Targets</a><a data-tab="materials" href="#materials">Materials</a><a data-tab="outreach" href="#outreach">Outreach</a>
   </nav>
+</div>
+
+<div class="view" data-view="overview">
+<header class="warroom" id="top">
   <div class="h">
     <div>
-      <h1>Here's how I'm taking AriTunes to the buyers who need it, <em>and when.</em></h1>
-      <p class="sub">This is my working room for AriTunes. The plan, the dates, who we're going after and every piece of material I send. If it's not on this page, it isn't happening yet. Items marked <span class="ph">Placeholder</span> are still to be filled in.</p>
+      <p class="kicker">AriTunes · sales, 2027</p>
+      <h1>Where AriTunes sales stands, <em>today.</em></h1>
+      <p class="sub">My working room for AriTunes: the plan, the dates, who I'm going after and everything I send. If it isn't here, it isn't happening yet.</p>
       <div class="cta-row">
         <a class="btn solid" href="#plan">Open the plan →</a>
-        <a class="btn line" href="#materials">Get the pitch deck</a>
-        <a class="btn line" href="#brand-kit">Brand kit ↓</a>
+        <a class="btn line" href="deck.html">Pitch deck</a>
         <a class="btn line" href="mailto:toko@tokomidori.com">Email me</a>
       </div>
     </div>
     <div class="now"><h4>This week, I'm driving</h4><ul id="week"></ul></div>
   </div>
+  <div class="meter-wrap">
+    <div class="meter-head"><h2>Pipeline</h2><p id="pipeline-note"></p></div>
+    <ol class="meter" id="pipeline"></ol>
+  </div>
   <div class="tiles" id="tiles"></div>
   <div class="shelf">
-    <a class="m" href="#materials"><span class="k">Pitch deck</span><b>AriTunes studio pitch</b><s>In progress · PDF lands here <span class="ph">Placeholder</span></s></a>
+    <a class="m" href="deck.html"><span class="k">Pitch deck</span><b>AriTunes studio pitch</b><s>Nine slides · HTML and PDF <span class="ph">Draft</span></s></a>
     <a class="m" href="sales-sheet.html"><span class="k">One-pager</span><b>AriTunes at a glance</b><s>Ready · HTML and PDF</s></a>
-    <a class="m" href="#outreach"><span class="k">Outreach</span><b>Cold email template</b><s>Ready · sent from my address</s></a>
+    <a class="m" href="#outreach"><span class="k">Outreach</span><b>Three email templates</b><s>One ready · two drafts</s></a>
     <a class="m" href="#brand-kit"><span class="k">Brand kit</span><b>Logo, icon, EQ motif, type</b><s>Ready · SVG and PNG</s></a>
   </div>
 </header>
+</div>
 
+<div class="view" data-view="plan">
 <section id="plan">
   <div class="wrap">
-    <p class="kicker">01 · Sales plan and goals</p>
+    <p class="kicker">Plan · goals</p>
     <h2>What I'm aiming for</h2>
     <div class="grid" id="goals"></div>
-    <h3 style="margin-top:40px">How I'm running it</h3>
-    <ol class="steps" id="phases"></ol>
+    <ol class="phases" id="phases"></ol>
   </div>
 </section>
-
 <section id="schedule">
   <div class="wrap">
-    <p class="kicker">02 · Schedule and milestones</p>
+    <p class="kicker">Plan · schedule</p>
     <h2>Seven months. Two phases.</h2>
-    <p>Every bar is a commitment with an owner. When something slips, you'll see it here before you hear it from me. Dates marked proposed can still move; times are Helsinki time.</p>
+    <p>When something slips, you'll see it here before you hear it from me. Dates marked proposed can still move; times are Helsinki time.</p>
     <div class="gantt-wrap"><div class="gantt" id="milestones"></div></div>
     <div class="key"><span><i></i>Scheduled</span><span><i class="o"></i>Tentative or in progress</span><span><i class="d"></i>Done</span><span><i class="dots"></i>Recurring</span></div>
   </div>
 </section>
+<section id="next">
+  <div class="wrap cols2">
+    <div>
+      <p class="kicker">Plan · next steps</p>
+      <h2>What's next</h2>
+      <ol class="steps" id="next-steps"></ol>
+    </div>
+    <div>
+      <p class="kicker">Plan · reporting</p>
+      <h2>How I report</h2>
+      <ul class="rows" id="reporting"></ul>
+    </div>
+  </div>
+</section>
+</div>
 
+<div class="view" data-view="targets">
 <section id="targets">
   <div class="wrap">
-    <p class="kicker">03 · Target segments</p>
+    <p class="kicker">Targets · segments</p>
     <h2>Who I'm going after</h2>
     <div class="grid" id="segments"></div>
-    <h3 style="margin-top:40px">Target list (public-safe)</h3>
+    <h3 class="sub-h">Target list (public-safe)</h3>
     <p id="targets-note"></p>
     <ul class="namelist" id="target-list"></ul>
   </div>
 </section>
+</div>
 
+<div class="view" data-view="materials">
 <section id="materials">
   <div class="wrap">
-    <p class="kicker">04 · Pitch deck and sales sheet</p>
+    <p class="kicker">Materials</p>
     <h2>What I send</h2>
     <div class="grid">
-      <div class="card"><span class="n">Pitch deck (PDF)</span><h3>AriTunes pitch deck <span class="ph">Placeholder</span></h3><p>The deck is still being made. Its PDF will be linked here when it's finished.</p></div>
+      <div class="card"><span class="n">Pitch deck</span><h3>AriTunes studio pitch <span class="ph">Draft</span></h3><p>Nine slides: the studio, credits, awards, services, brand audio, how the work runs, reels and the next step. Built only from approved credits. It stays a draft until I've been through it.</p><div class="cta-row"><a class="btn solid" href="deck.html">Open</a><a class="btn line" href="aritunes-pitch-deck.pdf" download>PDF</a></div></div>
       <div class="card"><span class="n">One-page sales sheet</span><h3>AriTunes at a glance</h3><p>Services, approved credits, awards, reels and how to reach me, on one printable page.</p><div class="cta-row"><a class="btn solid" href="sales-sheet.html">Open</a><a class="btn line" href="aritunes-sales-sheet.pdf" download>PDF</a></div></div>
+      <div class="card"><span class="n">Email templates</span><h3>First email, brand email, follow-up</h3><p>The game-studio email is ready. The brand email and the follow-up are drafts.</p><div class="cta-row"><a class="btn line" href="#outreach">Open</a></div></div>
     </div>
   </div>
 </section>
-
 <section id="credits-section">
   <div class="wrap">
-    <p class="kicker">05 · Credits</p>
+    <p class="kicker">Materials · credits</p>
     <h2>What I can say about AriTunes</h2>
     <p>Only credits I've approved appear here and in anything I send.</p>
-    <ul class="credits" id="credits" style="margin-top:24px"><li><span class="t">Loading credits…</span></li></ul>
+    <ul class="credits" id="credits"><li><span class="t">Loading credits…</span></li></ul>
     <div class="awards" id="awards"></div>
   </div>
 </section>
-
 <section id="reels" class="dark">
   <div class="wrap">
-    <p class="kicker">Reels to share</p>
+    <p class="kicker">Materials · reels</p>
     <h2>What I link to</h2>
     <div class="reels" id="reels-list"></div>
   </div>
 </section>
-
-<section id="outreach">
-  <div class="wrap">
-    <p class="kicker">06 · Outreach approach</p>
-    <h2>How I reach out</h2>
-    <ol class="steps" id="outreach-steps"><li><div>Loading…</div></li></ol>
-    <h3 style="margin-top:40px">Cold email template</h3>
-    <p>I send this from my own address, toko@tokomidori.com, never from a client's. The parts in brackets are filled in for each email.</p>
-    <div class="email" id="email-template">Hi [Name], hope you're well.
-
-I saw [specific trigger] for [Game] and wanted to reach out.
-
-I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun) and audio lead on SAROS. They're taking on a small number of projects for [year] across music, sound design and audio direction.
-
-No obligation. If audio is still open on [Game], I'd be happy to send a short reel and availability.
-
-Best,
-Toko Midori
-Sales representative, AriTunes</div>
-    <div class="cta-row no-print"><button class="btn line" type="button" id="copy-email">Copy the template</button></div>
-  </div>
-</section>
-
 <section id="brand-kit">
   <div class="wrap">
-    <p class="kicker">07 · Brand kit</p>
+    <p class="kicker">Materials · brand kit</p>
     <h2>AriTunes brand and assets</h2>
     <p>AriTunes materials use the AriTunes brand only: the wordmark, the pixel-note icon, Geist and Geist Mono, and these four colours.</p>
     <div class="swatches"><div class="s-blue">Blue #0047FF</div><div class="s-ink">Ink #181614</div><div class="s-paper">Paper #FDFCF9</div><div class="s-white">White #FFFFFF</div></div>
@@ -144,39 +146,91 @@ Sales representative, AriTunes</div>
     </ul>
   </div>
 </section>
+</div>
 
-<section id="next">
+<div class="view" data-view="outreach">
+<section id="outreach">
   <div class="wrap">
-    <p class="kicker">08 · Next steps and reporting</p>
-    <h2>What's next, and how I report</h2>
-    <ol class="steps" id="next-steps"></ol>
-    <h3 style="margin-top:40px">How I report progress</h3>
-    <div class="grid" id="reporting"></div>
+    <p class="kicker">Outreach · approach</p>
+    <h2>How I reach out</h2>
+    <ol class="steps" id="outreach-steps"><li><div>Loading…</div></li></ol>
+    <h3 class="sub-h">The sequence <span class="ph">Draft</span></h3>
+    <p>Three touches at most, then I stop. The timing is my proposal and isn't fixed yet.</p>
+    <ol class="seq" id="sequence"></ol>
+    <h3 class="sub-h">Email templates</h3>
+    <p>I send these from my own address, toko@tokomidori.com, never from a client's. The parts in brackets are filled in for each email.</p>
+    <details class="tpl" open>
+      <summary><b>First email · game studios</b><span>Ready</span></summary>
+      <div class="email" id="email-template">Hi [Name], hope you're well.
+
+I saw [specific trigger] for [Game] and wanted to reach out.
+
+I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun) and audio lead on SAROS. They're taking on a small number of projects for [year] across music, sound design and audio direction.
+
+No obligation. If audio is still open on [Game], I'd be happy to send a short reel and availability.
+
+Best,
+Toko Midori
+Sales representative, AriTunes</div>
+      <div class="cta-row no-print"><button class="btn line copy" type="button" id="copy-email" data-copy="email-template">Copy the template</button></div>
+    </details>
+    <details class="tpl">
+      <summary><b>First email · brands</b><span class="ph">Draft</span></summary>
+      <div class="email" id="email-brand">Hi [Name], hope you're well.
+
+I saw [specific trigger: a campaign, a rebrand, a sponsorship] from [Brand] and wanted to reach out.
+
+I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun). Alongside game audio, they build audio identities for brands: a sonic logo and the sound that carries it across TV, radio, apps and events.
+
+No obligation. If the sound of [Brand] is on your agenda for [year], I'd be happy to send a short reel and a few first thoughts.
+
+Best,
+Toko Midori
+Sales representative, AriTunes</div>
+      <div class="cta-row no-print"><button class="btn line copy" type="button" data-copy="email-brand">Copy the template</button></div>
+    </details>
+    <details class="tpl">
+      <summary><b>Follow-up · one week later</b><span class="ph">Draft</span></summary>
+      <div class="email" id="email-follow">Hi [Name],
+
+A short follow-up on my note about [Game or Brand]. If the timing isn't right, no problem at all.
+
+If it's useful, here is a short listen: [reel link].
+
+Happy to pick this up whenever audio comes onto your agenda.
+
+Best,
+Toko Midori
+Sales representative, AriTunes</div>
+      <div class="cta-row no-print"><button class="btn line copy" type="button" data-copy="email-follow">Copy the template</button></div>
+    </details>
   </div>
 </section>
+</div>
 
-<section id="demos" class="dark">
-  <div class="wrap">
-    <p class="kicker">Demos</p>
-    <h2>Something to play</h2>
-    <p>Browser games on the Sharez disk, playable with a keyboard, touch or a gamepad.</p>
-    <p class="demo-note">Interactive demos, not AriTunes client work</p>
-    <div class="cta-row"><a class="btn solid" href="../../">Open the Sharez launcher</a></div>
-  </div>
-</section>
-
-<section id="contact">
-  <div class="wrap">
-    <p class="kicker">Contact</p>
-    <h2>Talk to me</h2>
-    <p>Questions about the plan, a lead to add, or a project for AriTunes: email me and I'll come back to you.</p>
-    <div class="cta-row">
-      <a class="btn solid" href="mailto:toko@tokomidori.com">toko@tokomidori.com</a>
-      <a class="btn line" href="https://aritunes.com/">aritunes.com</a>
-      <a class="btn line" href="../">The public AriTunes site</a>
+<div class="endcap">
+<section id="contact" class="dark">
+  <div class="wrap cols2">
+    <div>
+      <p class="kicker">Contact</p>
+      <h2>Talk to me</h2>
+      <p>Questions about the plan, a lead to add, or a project for AriTunes: email me and I'll come back to you.</p>
+      <div class="cta-row">
+        <a class="btn solid" href="mailto:toko@tokomidori.com">toko@tokomidori.com</a>
+        <a class="btn line" href="https://aritunes.com/">aritunes.com</a>
+        <a class="btn line" href="../">The public AriTunes site</a>
+      </div>
+    </div>
+    <div id="demos">
+      <p class="kicker">Demos</p>
+      <h2>Something to play</h2>
+      <p>Browser games on the Sharez disk, playable with a keyboard, touch or a gamepad.</p>
+      <p class="demo-note">Interactive demos, not AriTunes client work</p>
+      <div class="cta-row"><a class="btn line" href="../../">Open the Sharez launcher</a></div>
     </div>
   </div>
 </section>
+</div>
 
 <footer>
   <div class="wrap">
@@ -187,6 +241,6 @@ Sales representative, AriTunes</div>
     </div>
   </div>
 </footer>
-<script type="module" src="../site.js"></script>
+<script type="module" src="../site.js?v=3"></script>
 </body>
 </html>

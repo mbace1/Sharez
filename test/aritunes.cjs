@@ -123,7 +123,8 @@ const server = http.createServer((req, res) => {
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-  for (const [name, url, isClient, isSheet] of [['public site', 'aritunes/', false], ['client sales hub', 'aritunes/client/', true], ['sales sheet', 'aritunes/client/sales-sheet.html', true, true]]) {
+  for (const [name, url, isClient, isSheet] of [['public site', 'aritunes/', false], ['client sales hub', 'aritunes/client/', true], ['sales sheet', 'aritunes/client/sales-sheet.html', true, true], ['pitch deck', 'aritunes/client/deck.html', true, true],
+    ...['plan', 'targets', 'materials', 'outreach'].map((v) => [`client sales hub, ${v} view`, `aritunes/client/#${v}`, true])]) {
     for (const [vw, opts] of [['desktop', { viewport: { width: 1280, height: 860 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
       console.log(`\n${name}, ${vw}`);
       const page = await browser.newPage(opts);
@@ -152,6 +153,7 @@ const server = http.createServer((req, res) => {
           deckPh: !!document.querySelector('#materials .ph'), targets: [...document.querySelectorAll('#target-list li')].map((e) => e.innerText),
           milestones: document.querySelectorAll('#milestones .row').length, goals: document.querySelectorAll('#goals .card').length,
           shown: [...document.querySelectorAll('[data-claim]')].map((e) => e.dataset.claim),
+          views: [...document.querySelectorAll('[data-view]')].filter((v) => !v.hidden).length, stages: document.querySelectorAll('#pipeline li').length,
           over: document.documentElement.scrollWidth - innerWidth };
       }, [...BRAND_RGB]);
       ok('content.json loaded and rendered', r.ready === '1' && r.credits > 0, `${r.ready} ${r.credits}`);
@@ -181,7 +183,8 @@ const server = http.createServer((req, res) => {
         ok('goals and milestones rendered from client/content.json', r.goals > 0 && r.milestones > 0, `${r.goals} ${r.milestones}`);
         const norm = (t) => t.replace(/[\s,/]+/g, ' ').trim();
         ok('the cold email template, verbatim', norm(r.email) === norm(COLD_EMAIL), r.email);
-        ok('placeholders are labelled (pitch deck included)', r.ph > 0 && r.deckPh);
+        ok('placeholders and drafts are labelled (pitch deck included)', r.ph > 0 && r.deckPh);
+        ok('one view at a time, and the pipeline meter is drawn', r.views === 1 && r.stages === 6, `${r.views} ${r.stages}`);
         ok('public-safe target list: names only, no addresses or numbers', r.targets.every((t) => !/@|\+?\d{3,}|https?:/.test(t)));
       }
       ok('every painted colour is an AriTunes brand colour', r.bad.length === 0, '\n      ' + r.bad.slice(0, 8).join('\n      '));

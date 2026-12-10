@@ -14,6 +14,56 @@ const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 const ph = (x) => x && x.placeholder ? ' <span class="ph">Placeholder</span>' : '';
 const fill = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; return el; };
 
+// client hub: one view at a time. A tab's href names a section; the view that
+// holds it is shown. Without this script every view is simply visible.
+const views = [...document.querySelectorAll('[data-view]')];
+if (views.length) {
+  const tabs = [...document.querySelectorAll('.tabs a[data-tab]')];
+  const show = (scroll) => {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)) || 'top');
+    const view = (target && target.closest('[data-view]')) || (target && target.closest('.endcap') ? views.find((v) => !v.hidden) : null) || views[0];
+    for (const v of views) v.hidden = v !== view;
+    for (const t of tabs) { const on = t.dataset.tab === view.dataset.view; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
+    if (!scroll) return;
+    if (target && target !== view.firstElementChild) target.scrollIntoView(); else scrollTo(0, 0);
+  };
+  addEventListener('hashchange', () => show(true));
+  show(location.hash.length > 1);
+}
+
+// public site: the pixel EQ band is live. Blocks only, brand blue only; it idles
+// gently, lifts under the pointer, and holds still for reduced motion.
+const eq = document.querySelector('canvas.eqlive');
+if (eq) {
+  const g = eq.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CELL = 14, ROWS = 10; let cols = 0, lv = [], px = -1, raf = 0, seen = true;
+  const size = () => { const w = eq.clientWidth; cols = Math.ceil(w / CELL); eq.width = cols * CELL; eq.height = ROWS * CELL; lv = Array.from({ length: cols }, (_, i) => lv[i] || 0); };
+  const draw = (t) => {
+    g.clearRect(0, 0, eq.width, eq.height);
+    for (let i = 0; i < cols; i++) {
+      const base = 0.34 + 0.3 * Math.sin(i * 0.21 + t * 0.9) * Math.sin(i * 0.057 - t * 0.5) + 0.16 * Math.sin(i * 0.83 + t * 2.3);
+      const lift = px < 0 ? 0 : Math.max(0, 1 - Math.abs(i - px) / 9) * 0.55;
+      const want = Math.max(0.08, Math.min(1, base + lift));
+      lv[i] += (want - lv[i]) * (still ? 1 : 0.14);
+      const h = Math.round(lv[i] * ROWS);
+      for (let r = 0; r < h; r++) {
+        g.globalAlpha = r === h - 1 ? 0.45 : 1;
+        g.fillStyle = '#0047FF';
+        g.fillRect(i * CELL + 1, eq.height - (r + 1) * CELL + 1, CELL - 2, CELL - 2);
+      }
+    }
+    g.globalAlpha = 1;
+  };
+  const tick = (ms) => { draw(ms / 1000); raf = seen && !still ? requestAnimationFrame(tick) : 0; };
+  size(); draw(0);
+  addEventListener('resize', () => { size(); draw(performance.now() / 1000); });
+  if (!still) {
+    eq.addEventListener('pointermove', (e) => { px = (e.clientX - eq.getBoundingClientRect().left) / CELL; });
+    eq.addEventListener('pointerleave', () => { px = -1; });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(tick); }).observe(eq);
+  }
+}
+
 (async () => {
   const get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); };
   const data = await get(shared);
@@ -75,7 +125,11 @@ const fill = (id, html) => { const el = document.getElementById(id); if (el) el.
   if (hub) {
     const srcNote = (x) => x.source ? `<span class="srcnote">Source: ${esc(x.source)}</span>` : '';
     fill('goals', hub.goals.map((g) => `<div class="card"><span class="n">${esc(g.status)}</span><h3>${esc(g.title)}${ph(g)}</h3><p>${esc(g.detail)}</p>${srcNote(g)}</div>`).join(''));
-    fill('phases', hub.phases.map((p) => `<li><div><h3>${esc(p.title)}</h3><p>${esc(p.detail)}</p></div></li>`).join(''));
+    fill('phases', hub.phases.map((p, i) => `<li${i === 0 ? ' class="on"' : ''}><span>${i === 0 ? 'Now' : 'Next'}</span><h3>${esc(p.title)}</h3><p>${esc(p.detail)}</p></li>`).join(''));
+    const BLOCKS = 6;
+    fill('pipeline', (hub.pipeline || []).map((s) => `<li><div class="col" aria-hidden="true">${Array.from({ length: BLOCKS }, (_, i) => `<i${BLOCKS - i <= s.n ? ' class="f"' : ''}></i>`).join('')}</div><b>${esc(s.n)}</b><span>${esc(s.k)}</span></li>`).join(''));
+    fill('pipeline-note', esc(hub.pipeline_note || ''));
+    fill('sequence', (hub.sequence || []).map((s) => `<li><span>${esc(s.when)}</span><h3>${esc(s.what)}</h3><p>${esc(s.detail)}</p></li>`).join(''));
     const axis = hub.axis || [], n = axis.length || 1, pct = (x) => `${(x / n * 100).toFixed(2)}%`;
     const cells = axis.map(() => '<div></div>').join('');
     fill('milestones', `<div class="row hd"><div class="lab">Workstream</div><div class="track">${axis.map((m) => `<div>${esc(m)}</div>`).join('')}</div></div>` +
@@ -87,13 +141,12 @@ const fill = (id, html) => { const el = document.getElementById(id); if (el) el.
     fill('segments', hub.segments.map((s, i) => `<div class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p>${srcNote(s)}</div>`).join(''));
     fill('targets-note', esc(hub.targets_note));
     fill('target-list', hub.targets.map((t) => `<li>${esc(t.name)}${ph(t)}</li>`).join(''));
-    fill('outreach-steps', hub.outreach.map((o) => `<li><div>${esc(o)}${/to set\.?$/i.test(o) ? ' <span class="ph">Placeholder</span>' : ''}</div></li>`).join(''));
+    fill('outreach-steps', hub.outreach.map((o) => `<li><div>${esc(o)}${/to set\.?$/i.test(o) ? ' <span class="ph">Placeholder</span>' : /to confirm\.?$/i.test(o) ? ' <span class="ph">Draft</span>' : ''}</div></li>`).join(''));
     fill('next-steps', hub.next.map((n) => `<li><div><h3>${esc(n.what)}${ph(n)}</h3><p>${esc(n.when)}</p></div></li>`).join(''));
-    fill('reporting', hub.reporting.map((r) => `<div class="card"><span class="n">${esc(r.when)}</span><h3>${esc(r.what)}</h3><p>${esc(r.detail)}</p></div>`).join(''));
+    fill('reporting', hub.reporting.map((r) => `<li><h3>${esc(r.what)}</h3><span>${esc(r.when)}</span><p>${esc(r.detail)}</p></li>`).join(''));
   }
-  const copy = document.getElementById('copy-email');
-  if (copy) copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(document.getElementById('email-template').innerText); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy the text'; }
+  for (const copy of document.querySelectorAll('button.copy[data-copy]')) copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById(copy.dataset.copy).innerText); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy the text'; }
   });
   document.documentElement.dataset.ready = '1';
 })().catch((e) => { console.error('[aritunes] content.json', e); document.documentElement.dataset.ready = 'error'; });
