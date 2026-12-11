@@ -12,7 +12,7 @@
 4. **Era beds.** `ERAS["egypt"]`: frame-drum pulse, a harp ostinato that alternates the flat second (the Egyptian-leaning colour), flute phrases. `ERAS["iceage"]` is sketched with log drums, claves and breathy flute (marimba, wood and stone in the alternative motif B). Set `"era"` in the scene file.
 5. **Fewer, tactile sounds tied to the picture.** Papyrus unrolling when the painting wipes in, soft sand steps when Toko lands, sand sifting on the salt shot, cloth for the curtain, stone and a jar set down on the reveal. The Day counter ticks like claves climbing the motif's notes as the number climbs. The recorded foley is layered with quiet paper rip and trimmed so it reads as one gesture, not a stock clip.
 6. **Room and silence.** The bed thins out for the coffin shot and steps aside for the end-card motif. There are no risers, booms or whooshes. The narration leads: music is ducked about 9 dB under the voice, and the signature cues duck only about 4 dB.
-7. **Mix.** One-pass loudnorm to -14 LUFS, true peak at or below -1.5 dBTP (measured by ebur128 on the final mix).
+7. **Mix.** Two-pass loudnorm (measured, then applied once in prep.py) to -14 LUFS, true peak at or below -1.5 dBTP (measured by ebur128 on the final mix).
 
 ## Known limits
 - The sounds were checked by waveform, spectrogram and loudness measurement, not by ear. Toko's listening check is the real test.
