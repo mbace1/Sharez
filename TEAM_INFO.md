@@ -9,7 +9,8 @@
 
 - Sharez hub: https://mbace1.github.io/Sharez/
 - AriTunes public site: https://mbace1.github.io/Sharez/aritunes/
-- AriTunes client sales hub: https://mbace1.github.io/Sharez/aritunes/client/
+- Toko Team hub (goals, tasks, clients, chat; replaces the AriTunes sales hub): https://mbace1.github.io/Sharez/team/
+- AriTunes client sales hub: https://mbace1.github.io/Sharez/aritunes/client/ (old; stays until Toko removes it)
 - AriTunes sales sheet: https://mbace1.github.io/Sharez/aritunes/client/sales-sheet.html (PDF: https://mbace1.github.io/Sharez/aritunes/client/aritunes-sales-sheet.pdf)
 - PR #12 (v2): https://github.com/mbace1/Sharez/pull/12
 - PR #9 (v1): https://github.com/mbace1/Sharez/pull/9
@@ -82,3 +83,4 @@ GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot a
 - 2026-12-10 14:55 (Europe/Helsinki) · Claude Code · AriTunes v3 on branch claude/aritunes-v3 (NOT live, waiting for Toko's go-ahead): sales hub rebuilt as five short views with a pipeline meter; first pitch deck (HTML + PDF, labelled Draft); brand email and follow-up drafts plus a proposed 3-touch sequence (Drafts); public site gets a live pixel EQ and shorter services/process. No new claims, no names, test/aritunes.cjs 355/355. Asked by Toko to take over the AriTunes pages from Grok Bot.
 - 2026-12-10 15:10 (Europe/Helsinki) · Claude Code · AriTunes v3 LIVE on Toko's go-ahead ("Merge away"): tabbed sales hub with pipeline meter, pitch deck (Draft label stays until Toko has reviewed the wording), brand email and follow-up drafts. Markus's role, per Toko: sales and production.
 - 2026-12-10 15:40 (Europe/Helsinki) · Claude Code · Sales hub gets a Chat tab for Toko and Markus (Toko's request). It shows the public thread github.com/mbace1/Sharez/issues/14; messages are written on GitHub. PUBLIC: no target names, contact details or terms in it.
+- 2026-12-11 10:55 (Europe/Helsinki) · Claude Code · Toko Team hub live at /Sharez/team/ (Toko's request): Toko look, AriTunes as primary client in its own AriTunes-blue block, prominent team chat. Goals, tasks and pipeline numbers are GitHub issues labelled `hub` in Sharez (see team/README.md) and the page reads them live. PUBLIC: no target names, contact details or terms in those issues or the chat. The board's text is not shown on the hub, only each bot's last-update time.

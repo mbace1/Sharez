@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toko Team hub</title>
+<meta name="description" content="The Toko Team hub: goals, tasks, clients, games and the team chat, live.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='3' y='3' width='10' height='3' fill='%23F0027F'/%3E%3Crect x='6.5' y='6' width='3' height='7' fill='%23F0027F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Geist:wght@500;600&display=swap">
+<link rel="stylesheet" href="team.css?v=1">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="#now">TOKO<b>TEAM</b></a>
+  <nav aria-label="Sections">
+    <a href="#goals">Goals</a><a href="#tasks">Tasks</a><a href="#aritunes">AriTunes</a><a href="#games">Games</a><a href="#bots">Bots</a><a href="#socials">Socials</a>
+  </nav>
+  <div class="sync" id="sync" role="status"><i></i><span id="sync-text">Connecting…</span></div>
+  <div class="clock"><span id="clock">--:--</span><small>Helsinki</small></div>
+</header>
+
+<div class="shell">
+<main>
+  <section id="now" class="now">
+    <div class="now-main">
+      <p class="eyebrow" id="today">&nbsp;</p>
+      <h1>What's moving, <em>right now.</em></h1>
+      <p class="lede">One page for the team and the clients we work for. Goals, tasks and numbers are read live from GitHub, so what you see is what is true.</p>
+    </div>
+    <a class="next" id="next" href="#tasks">
+      <span class="k">Next checkpoint</span>
+      <b id="next-what">&nbsp;</b>
+      <span class="count" id="next-count" aria-live="off">--</span>
+      <span class="k" id="next-when">&nbsp;</span>
+    </a>
+    <ul class="stats" id="stats">
+      <li><b data-stat="open">–</b><span>Open tasks</span></li>
+      <li><b data-stat="doing">–</b><span>In progress</span></li>
+      <li><b data-stat="steps">–</b><span>Goal steps done</span></li>
+      <li><b data-stat="msgs">–</b><span>Chat messages</span></li>
+    </ul>
+  </section>
+
+  <section id="goals">
+    <div class="head"><h2>Goals</h2><a class="add" id="add-goal" target="_blank" rel="noopener">+ Goal</a></div>
+    <div class="goals" id="goal-list"><p class="empty">Loading goals…</p></div>
+  </section>
+
+  <section id="tasks">
+    <div class="head"><h2>Tasks</h2><a class="add" id="add-task" target="_blank" rel="noopener">+ Task</a></div>
+    <div class="chips" id="task-filters" role="group" aria-label="Filter tasks"></div>
+    <div class="board" id="task-board"><p class="empty">Loading tasks…</p></div>
+    <p class="hint">Tasks are GitHub issues. Open one to tick it off, add the <code>doing</code> label to move it to In progress, close it when it's done.</p>
+  </section>
+
+  <section id="aritunes" class="client">
+    <div class="client-head">
+      <img src="../aritunes/assets/logo_text.svg" alt="AriTunes" width="809" height="140">
+      <span class="tag">Primary client</span>
+      <span class="phase" id="ari-phase"></span>
+    </div>
+    <div class="client-grid">
+      <div class="panel wide">
+        <h3>Pipeline <a id="ari-pipe-edit" target="_blank" rel="noopener">Edit numbers</a></h3>
+        <ol class="meter" id="ari-pipeline"></ol>
+      </div>
+      <div class="panel">
+        <h3>Schedule</h3>
+        <ul class="sched" id="ari-sched"></ul>
+      </div>
+      <div class="panel">
+        <h3>Materials</h3>
+        <ul class="mats" id="ari-links"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="games">
+    <div class="head"><h2>Games</h2><a class="add" href="../">Open the Sharez disk →</a></div>
+    <div class="two">
+      <ul class="disk" id="disk"><li class="empty">Loading the disk…</li></ul>
+      <div class="feed"><h3>Latest in the repo</h3><ul id="commits"><li class="empty">Loading…</li></ul></div>
+    </div>
+  </section>
+
+  <section id="bots">
+    <div class="head"><h2>Bots</h2><a class="add" href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener">Info board →</a></div>
+    <ul class="bots" id="bot-list"></ul>
+  </section>
+
+  <section id="socials">
+    <div class="head"><h2>Socials and content</h2><a class="add" id="add-social" target="_blank" rel="noopener">+ Task</a></div>
+    <p class="slot" id="social-note"></p>
+    <ul class="mini" id="social-list"></ul>
+  </section>
+
+  <footer>
+    <p>Toko Team hub · <a href="mailto:toko@tokomidori.com">toko@tokomidori.com</a></p>
+    <p class="demo">Games on the Sharez disk are interactive demos, not AriTunes client work.</p>
+  </footer>
+</main>
+
+<aside class="chat" id="chat" aria-label="Team chat">
+  <div class="chat-head">
+    <h2>Team chat</h2>
+    <button type="button" class="x" id="chat-close" aria-label="Close chat">×</button>
+  </div>
+  <p class="warn">Public: anyone with the link can read this. No target names, contact details or terms.</p>
+  <ol class="msgs" id="msgs" aria-live="polite"><li class="sys">Loading messages…</li></ol>
+  <div class="chat-foot">
+    <a class="write" id="chat-write" target="_blank" rel="noopener">Write a message →</a>
+    <p id="chat-note">Messages are written on GitHub and appear here within a minute.</p>
+  </div>
+</aside>
+</div>
+<button type="button" class="fab" id="chat-open">Chat <b id="chat-badge" hidden>0</b></button>
+<script type="module" src="team.js?v=1"></script>
+</body>
+</html>
