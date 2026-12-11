@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import * as R from './river.js?v=6';
-import { Water } from './water.js?v=6';
+import * as R from './river.js?v=7';
+import { Water } from './water.js?v=7';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy

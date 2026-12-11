@@ -11,8 +11,41 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=6';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=6';
+import * as R from './river.js?v=7';
+import { EffectComposer } from '../vendor/post/EffectComposer.js';
+import { RenderPass } from '../vendor/post/RenderPass.js';
+import { UnrealBloomPass } from '../vendor/post/UnrealBloomPass.js';
+import { OutputPass } from '../vendor/post/OutputPass.js';
+import { ShaderPass } from '../vendor/post/ShaderPass.js';
+
+// THE GRADE (v7), after tone mapping, in display space: what turns a clean
+// render into a finished frame. A little more colour, shadows nudged cool and
+// highlights warm (the split every sunny game ships with), a soft vignette that
+// keeps the eye in the middle of the river, and a hair of grain so flat pastel
+// areas do not band.
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.28 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig; varying vec2 vUv;
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main(){
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  float l = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(vec3(l), c, 1.12);                                   // saturation
+  c += mix(vec3(-.012, .0, .028), vec3(.03, .012, -.02), smoothstep(.2, .85, l));  // split tone
+  c = (c - .5) * 1.05 + .5;                                    // contrast
+  vec2 d = vUv - .5; c *= 1. - uVig * smoothstep(.35, .95, length(d * vec2(1.25, 1.)));
+  c += (h(vUv * 911. + uTime) - .5) * .012;                    // grain
+  gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+}`,
+};
+
+// QUALITY (v7). HIGH is the finished frame: MSAA through a multisampled target,
+// bloom, the grade, soft 2048 shadows. LOW is v6's phone frame, drawn straight
+// to the screen. A touch-first device starts LOW; everyone else HIGH; the
+// choice is the player's and is remembered.
+export const QUALITIES = ['high', 'low'];
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=7';
 
 export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
 
@@ -57,7 +90,7 @@ export class View {
     // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
     // device renders at ratio 1.5 at most, without MSAA, and with a 1024 shadow map.
     const phone = this.phone = matchMedia('(pointer: coarse)').matches;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
     // ...and if the context is lost anyway, ask for it back: without preventDefault the browser
     // never restores it and the race carries on behind a blank page. three rebuilds its own
@@ -65,13 +98,14 @@ export class View {
     r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     r.domElement.addEventListener('webglcontextrestored', () => { this.lost = false; });
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
     host.appendChild(r.domElement);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 400);
     this.camera.position.set(0, 16, 14);
     this.focus = new THREE.Vector3(0, 0, -R.START_S);
+    this.shakeOn = true;
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
 
     // sky: a vertical ramp, pale at the horizon
@@ -99,12 +133,39 @@ export class View {
     this._water();
     this._particles();
     this._fx();
+    const saved = localStorage.getItem('tooberzQuality');
+    this.setQuality(QUALITIES.includes(saved) ? saved : phone ? 'low' : 'high');
+  }
+
+  setQuality(q) {
+    this.quality = q;
+    const hi = q === 'high', sun = this.sun, size = hi ? 2048 : 1024;
+    if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    this.glint.value = hi ? 2.6 : 0.25;
+    if (hi && !this.composer) {
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+      const c = this.composer = new EffectComposer(this.renderer, rt);
+      c.addPass(new RenderPass(this.scene, this.camera));
+      // threshold above anything lit by the sun alone: only the glints on the water, the
+      // falls' spray, confetti and the sun-caught foam bloom
+      c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.4, 1.25));
+      c.addPass(new OutputPass());
+      c.addPass(this.grade = new ShaderPass(GradeShader));
+    }
     this.resize();
+  }
+
+  draw() {
+    if (this.quality === 'high' && this.composer) { this.grade.uniforms.uTime.value = (this.grade.uniforms.uTime.value + 0.37) % 10; this.composer.render(); }
+    else this.renderer.render(this.scene, this.camera);
   }
 
   resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.phone ? 1.5 : 2, this.quality === 'low' ? 1.5 : 2);
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
+    if (this.composer) { this.composer.setPixelRatio(dpr); this.composer.setSize(w, h); }
     this.camera.aspect = w / h;
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
     this.camera.updateProjectionMatrix();
@@ -128,15 +189,15 @@ export class View {
     }
     geo.setIndex(idx);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.86, roughness: 0.12, metalness: 0.0 });
-    const uTime = this.wTime = { value: 0 };
+    const uTime = this.wTime = { value: 0 }, uGlint = this.glint = { value: 1 };
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uTime = uTime;
+      sh.uniforms.uTime = uTime; sh.uniforms.uGlint = uGlint;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aFoam;\nattribute vec2 aFlow;\nvarying float vFoam;\nvarying vec2 vFlow;\nvarying vec3 vWp;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFoam = aFoam; vFlow = aFlow; vWp = position;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform float uTime; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
+uniform float uTime, uGlint; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -158,7 +219,9 @@ diffuseColor.a = mix(diffuseColor.a, 1., wFoam);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wFres = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .97, 1.), wFres * .5 * (1. - wFoam));
-roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
+roughnessFactor = mix(roughnessFactor, .95, wFoam);
+// sun sparkle: the glints are pushed past white so the bloom catches them (v7)
+totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - wFres);`);
     };
     this.water = new THREE.Mesh(geo, mat);
     this.water.frustumCulled = false;
@@ -1064,7 +1127,7 @@ void main(){
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
       this.camera.position.z += (this.focus.z + back - this.camera.position.z) * ck;
       this.shake = Math.max(0, this.shake - dt * 1.6);
-      const s2 = this.shake * this.shake;
+      const s2 = this.shakeOn ? this.shake * this.shake : 0;
       this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 5.5 - sp * 0.3);
     }
     this.kick = Math.max(0, this.kick - dt * 3.5);
@@ -1077,6 +1140,6 @@ void main(){
     this._updateWater(t);
     this._updateParticles(dt);
     this._updateFx(dt, t);
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
   }
 }
