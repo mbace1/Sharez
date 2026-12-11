@@ -39,5 +39,14 @@ None reads sad. Thinking and Proud are the positive redesigns.
 ## Recommendation
 **A (the 2D rig) for episodes now. B for 3D reveal shots, held back until the body gets a proper design pass.**
 - A matches the flat look of the channel (paper, cut-out paintings, burned-in captions). It renders fast, and it keeps the mark exactly as canon at any frame.
-- B proves the billboard face works: the mark stays flat and upright while the body turns in depth. But the primitive body still looks like a placeholder next to the scanned museum objects, and the 3D render costs about three times as much per frame.
+- B proves the billboard face works: the mark stays flat and upright while the body turns in depth. But the primitive body still looks like a placeholder next to the scanned museum objects, and every 3D shot adds software-WebGL render time (the whole 45.9 s reel, including the 7 s split, rendered in 205 s on this box).
 - Use B where depth is the point (walking behind a real 3D artefact or a column), once the body has a proper design (Sculta or Blender) and a walk cycle.
+
+## QA (12 Dec 2026)
+- Render: 1080x1920, 60 fps, 45.9 s, H.264 + AAC. Loudness -14.0 LUFS integrated, -1.5 dBTP true peak.
+- 4 fps contact sheets checked for the whole reel. The face never rotates or deforms, and there are no pops between sections (each section change is covered by a wipe). The kid stays inside the 48 px margins, apart from the intended edge peeks.
+- Known issues:
+  - The word caption "would need" crosses his head in the painting scene.
+  - The emotion beats sit on a plain backdrop, and their poses could be pushed further.
+  - The mix has been measured but nobody has listened to it.
+- Rebuild: `python3 pipeline/reel_audio.py` writes `public/reel/` (timeline.json, mix.wav). `npx remotion still jar-cut public/reel/jar.png` makes the jar cut-out (crop it to its alpha). Then `npx remotion render kid-reel out.mp4 --gl=swangle --bundle-cache=false`.

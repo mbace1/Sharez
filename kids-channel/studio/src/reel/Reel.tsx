@@ -115,7 +115,7 @@ const EMO_LABEL: Record<string, [string, string]> = {
   uhoh: ['Uh-oh (a bit scared)', "approved 'Surprised' face; the body does the fear"], laughing: ['Laughing', "approved rig expression 'Laughing'"],
   thinking: ['Thinking', "approved 'Thinking' (puzzled smile)"], proud: ['Proud', "approved 'Proud' (big grin)"], delighted: ['Delighted', "approved 'Laughing' face; the jump does the joy"]};
 const rigEmo = (T: number, S: TL['sections'], tl: TL): Rig => {
-  const t = T - S.emo, i = Math.min(tl.emo.length - 1, Math.floor(t / tl.emo_beat)), u = t - i * tl.emo_beat, name = tl.emo[i];
+  const t = T - S.emo, i = Math.max(0, Math.min(tl.emo.length - 1, Math.floor(t / tl.emo_beat))), u = t - i * tl.emo_beat, name = tl.emo[i];
   const prev = i > 0 ? EMO_FACE[tl.emo[i - 1]] : 'happy';
   const r: Rig = {...BASE, x: 540, y: 1330, s: 1.12, expr: prev, expr2: EMO_FACE[name], ek: clamp01(u / 0.12), blinks: [S.emo + i * tl.emo_beat + 0.85 - S.emo - i * tl.emo_beat + u - u]};
   r.blinks = [0.85 + i * tl.emo_beat]; const tb = (x: HK, y: HK, k: number) => Object.assign(r, hands(x, y, k));
@@ -285,7 +285,7 @@ const Split: React.FC<{T: number; tl: TL}> = ({T, tl}) => {
   );
 };
 const Emo: React.FC<{T: number; tl: TL}> = ({T, tl}) => {
-  const S = tl.sections, t = T - S.emo, i = Math.min(tl.emo.length - 1, Math.floor(t / tl.emo_beat)); const [name, src] = EMO_LABEL[tl.emo[i]];
+  const S = tl.sections, t = T - S.emo, i = Math.max(0, Math.min(tl.emo.length - 1, Math.floor(t / tl.emo_beat))); const [name, src] = EMO_LABEL[tl.emo[i]];
   return (
     <AbsoluteFill>
       <Paper />
