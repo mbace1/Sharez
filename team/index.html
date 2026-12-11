@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Geist:wght@500;600&display=swap">
-<link rel="stylesheet" href="team.css?v=1">
+<link rel="stylesheet" href="team.css?v=2">
 </head>
 <body>
 <header class="bar">
@@ -20,6 +20,7 @@
     <a href="#goals">Goals</a><a href="#tasks">Tasks</a><a href="#aritunes">AriTunes</a><a href="#games">Games</a><a href="#bots">Bots</a><a href="#socials">Socials</a>
   </nav>
   <div class="sync" id="sync" role="status"><i></i><span id="sync-text">Connecting…</span></div>
+  <button type="button" class="authbtn" id="auth-btn">Sign in</button>
   <div class="clock"><span id="clock">--:--</span><small>Helsinki</small></div>
 </header>
 
@@ -45,6 +46,11 @@
     </ul>
   </section>
 
+  <section id="week-s" class="weekwrap">
+    <div class="head"><h2>Next 7 days</h2></div>
+    <ol class="week" id="week"></ol>
+  </section>
+
   <section id="goals">
     <div class="head"><h2>Goals</h2><a class="add" id="add-goal" target="_blank" rel="noopener">+ Goal</a></div>
     <div class="goals" id="goal-list"><p class="empty">Loading goals…</p></div>
@@ -52,9 +58,16 @@
 
   <section id="tasks">
     <div class="head"><h2>Tasks</h2><a class="add" id="add-task" target="_blank" rel="noopener">+ Task</a></div>
+    <form class="newtask" id="new-task" hidden>
+      <input id="new-title" placeholder="What needs doing?" aria-label="Task" required maxlength="200">
+      <select id="new-area" aria-label="Area"></select>
+      <select id="new-who" aria-label="Owner"></select>
+      <input id="new-due" type="date" aria-label="Due date">
+      <button class="send">Add</button>
+    </form>
     <div class="chips" id="task-filters" role="group" aria-label="Filter tasks"></div>
     <div class="board" id="task-board"><p class="empty">Loading tasks…</p></div>
-    <p class="hint">Tasks are GitHub issues. Open one to tick it off, add the <code>doing</code> label to move it to In progress, close it when it's done.</p>
+    <p class="hint" id="task-hint"></p>
   </section>
 
   <section id="aritunes" class="client">
@@ -112,12 +125,28 @@
   <p class="warn">Public: anyone with the link can read this. No target names, contact details or terms.</p>
   <ol class="msgs" id="msgs" aria-live="polite"><li class="sys">Loading messages…</li></ol>
   <div class="chat-foot">
-    <a class="write" id="chat-write" target="_blank" rel="noopener">Write a message →</a>
+    <form class="compose" id="chat-form" hidden>
+      <textarea id="chat-text" rows="2" placeholder="Message the team" aria-label="Message" maxlength="4000"></textarea>
+      <button class="send">Send</button>
+    </form>
+    <a class="write" id="chat-write" target="_blank" rel="noopener">Write on GitHub →</a>
     <p id="chat-note">Messages are written on GitHub and appear here within a minute.</p>
   </div>
 </aside>
 </div>
+<dialog class="auth" id="auth" aria-labelledby="auth-h">
+  <form id="auth-form">
+    <h2 id="auth-h">Sign in to write</h2>
+    <p>Paste a GitHub token that can read and write issues in this repo. With it you can chat, tick goal steps and move tasks without leaving the page.</p>
+    <input id="auth-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… or ghp_…" aria-label="GitHub token" required>
+    <label class="keep"><input type="checkbox" id="auth-keep"> Keep me signed in on this device</label>
+    <p class="fine">The token stays in this browser and is sent only to GitHub. Unticked, it is forgotten when you close the tab. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a token</a>: access to this repo only, Issues set to read and write.</p>
+    <p class="err" id="auth-err" role="alert"></p>
+    <div class="row"><button type="button" class="ghost" id="auth-cancel">Cancel</button><button class="send">Sign in</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
 <button type="button" class="fab" id="chat-open">Chat <b id="chat-badge" hidden>0</b></button>
-<script type="module" src="team.js?v=1"></script>
+<script type="module" src="team.js?v=2"></script>
 </body>
 </html>

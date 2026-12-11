@@ -47,10 +47,12 @@ const server = http.createServer((req, res) => {
         late: !!document.querySelector('.col.todo .late'), pipe: [...document.querySelectorAll('#ari-pipeline b')].map((b) => b.textContent).join(','),
         msg: document.querySelector('#msgs li p')?.textContent, msgs: document.querySelectorAll('#msgs li:not(.sys)').length, social: document.querySelectorAll('#social-list .task').length,
         sched: document.querySelectorAll('#ari-sched li').length, disk: document.querySelectorAll('#disk a').length, bots: document.querySelectorAll('#bot-list li').length,
+        week: document.querySelectorAll('#week li').length, composer: !document.getElementById('chat-form').hidden, acts: document.querySelectorAll('.acts button').length, stepBtns: document.querySelectorAll('.steps button').length,
         sync: document.getElementById('sync').className, count: document.getElementById('next-count').textContent, stat: document.querySelector('[data-stat="open"]').textContent,
         magInClient: uses(inClient, MAG), blueOutside: uses(out, BLUE), over: document.documentElement.scrollWidth - innerWidth };
     });
-    ok('a goal with a progress count from its task list', r.goals === 1 && /^1\s*of 3$/.test(r.pct.replace(/(\d)(of)/, '$1 $2')), `${r.goals} "${r.pct}"`);
+    ok('a goal with a progress count from its task list', r.goals === 1 && r.pct === '1of 3', `${r.goals} "${r.pct}"`);
+    ok('signed out: nothing to write with, and the week is drawn', r.week === 7 && !r.composer && r.acts === 0 && r.stepBtns === 0, `${r.week} ${r.composer} ${r.acts} ${r.stepBtns}`);
     ok('issue text is not markup', r.imgs === 0 && !alerted);
     ok('tasks land in To do, In progress and Done', r.todo === 1 && r.doing === 1 && r.done === 1, `${r.todo} ${r.doing} ${r.done}`);
     ok('an overdue task is marked late, and the open count is right', r.late && r.stat === '2', r.stat);
@@ -62,6 +64,40 @@ const server = http.createServer((req, res) => {
     if (vw === 'phone') { await page.click('#chat-open'); await page.waitForTimeout(400); ok('the Chat button opens the chat', await page.evaluate(() => document.getElementById('chat').classList.contains('open'))); }
     else ok('the chat rail is on screen without scrolling', await page.evaluate(() => { const b = document.getElementById('chat').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1 && b.width > 300; }));
     ok('no sideways scroll', r.over <= 0, `${r.over}px`);
+    ok('no errors', errors.length === 0, errors.join(' | '));
+    await page.close();
+  }
+  // signed in: the page writes
+  {
+    console.log('\nsigned in');
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }), errors = [], writes = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => sessionStorage.setItem('tokoteam:token', 'test-token'));
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    await page.route('https://api.github.com/**', (r) => {
+      const q = r.request(), u = q.url(), m = q.method();
+      if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (m !== 'GET') writes.push({ m, u: u.replace('https://api.github.com/repos/mbace1/Sharez', ''), body: q.postDataJSON(), auth: q.headers().authorization });
+      const body = /\/user$/.test(u) ? { login: 'toko' } : /issues\/1$/.test(u) ? ISSUES[0] : /comments/.test(u) ? MSGS : /commits/.test(u) ? [] : m === 'GET' ? ISSUES : {};
+      r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+    });
+    await page.goto(base); await page.waitForFunction(() => document.documentElement.dataset.ready); await page.waitForTimeout(500);
+    ok('signed in as the token owner, with a composer in the chat', await page.evaluate(() => document.getElementById('auth-btn').textContent === 'toko' && !document.getElementById('chat-form').hidden && document.getElementById('chat-write').hidden));
+    await page.fill('#chat-text', 'hello team'); await page.press('#chat-text', 'Enter'); await page.waitForTimeout(400);
+    const c = writes.find((w) => /issues\/14\/comments/.test(w.u));
+    ok('Enter sends the message to the chat thread, with the token', c && c.m === 'POST' && c.body.body === 'hello team' && c.auth === 'Bearer test-token', JSON.stringify(c));
+    await page.click('.steps li:nth-child(2) button'); await page.waitForTimeout(400);
+    const p = writes.find((w) => w.m === 'PATCH' && /issues\/1$/.test(w.u));
+    ok('ticking the second step ticks only that line in the issue', p && /- \[x\] one\n- \[x\] two\n- \[ \] </.test(p.body.body), JSON.stringify(p));
+    await page.click('.col.todo .acts .go'); await page.waitForTimeout(400);
+    ok('Start adds the doing label', writes.some((w) => w.m === 'POST' && /issues\/2\/labels/.test(w.u) && w.body.labels[0] === 'doing'));
+    await page.click('.col.doing .acts .go'); await page.waitForTimeout(400);
+    ok('Done closes the issue', writes.some((w) => w.m === 'PATCH' && /issues\/3$/.test(w.u) && w.body.state === 'closed'));
+    await page.click('#add-task'); await page.fill('#new-title', 'New thing'); await page.click('#new-task .send'); await page.waitForTimeout(400);
+    const a = writes.find((w) => w.m === 'POST' && /\/issues$/.test(w.u));
+    ok('a new task is created with the hub labels', a && a.body.title === 'New thing' && a.body.labels.includes('hub') && a.body.labels.includes('hub:task'), JSON.stringify(a));
+    await page.click('#auth-btn'); await page.waitForTimeout(200);
+    ok('signing out removes the token and the composer', await page.evaluate(() => !sessionStorage.getItem('tokoteam:token') && document.getElementById('chat-form').hidden));
     ok('no errors', errors.length === 0, errors.join(' | '));
     await page.close();
   }

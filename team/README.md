@@ -23,6 +23,20 @@ The AriTunes schedule comes from `aritunes/client/content.json`, the disk from
 only: the board's text is never shown here, because a client may read this page).
 People, areas, bots, checkpoints and links are in `team.json`.
 
+## Signing in (writing from the page)
+
+Signed out, the hub only reads. **Sign in** (top bar) takes a GitHub token and
+then the page also writes: send a chat message, tick a goal step, start or finish
+a task, add a task. The token is kept in `sessionStorage` (this tab only) unless
+"Keep me signed in" is ticked, then in `localStorage`; it is sent to
+`api.github.com` and nowhere else, and Sign out removes it.
+
+The token needs read and write on Issues for this repo. For the repo owner that is
+a fine-grained token limited to `mbace1/Sharez`. Keep it that narrow: every page
+on `mbace1.github.io` shares one browser storage, including games other people
+push to the disk, so a token kept on the device should be able to do nothing but
+edit issues here.
+
 ## Rules
 
 - It is **public**. No target names, contact details or commercial terms, in the
