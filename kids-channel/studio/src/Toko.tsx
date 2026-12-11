@@ -42,8 +42,8 @@ const arm = (sx: number, sy: number, a1: number, a2: number, l1 = 58, l2 = 52) =
   const ex = sx + Math.cos(rad(a1)) * l1, ey = sy + Math.sin(rad(a1)) * l1;
   return {ex, ey, hx: ex + Math.cos(rad(a2)) * l2, hy: ey + Math.sin(rad(a2)) * l2};
 };
-export const Toko: React.FC<{expr?: Expr; pose?: Pose; t: number; seed?: number; carrier?: Carrier; blinks?: number[]}> = ({expr = 'happy', pose = 'idle', t, seed = 0, carrier = DEFAULT_CARRIER, blinks = [0.7]}) => {
-  const C = CARRIERS[carrier].hex;
+export const Toko: React.FC<{expr?: Expr; pose?: Pose; t: number; seed?: number; carrier?: Carrier; blinks?: number[]; inverted?: boolean}> = ({expr = 'happy', pose = 'idle', t, seed = 0, carrier = DEFAULT_CARRIER, blinks = [0.7], inverted = false}) => {
+  const C = CARRIERS[carrier].hex, FACEC = inverted ? C : TK.white, DISC = inverted ? TK.white : C;
   const e = EX[expr], bl = blink(t, blinks), breathe = 1 + Math.sin(t * 2.6) * 0.012, bob = Math.sin(t * 2.6) * 2;
   // right arm (screen right) and left arm (with watch)
   let rA: [number, number] = [74 + Math.sin(t * 2.6) * 2, 86];
@@ -55,7 +55,7 @@ export const Toko: React.FC<{expr?: Expr; pose?: Pose; t: number; seed?: number;
   const R = arm(272, 352, rA[0], rA[1]), L = arm(128, 352, lA[0], lA[1]);
   const s = 0.30, fx = 200 - 350 * s, fy = 152 - 374 * s;
   const eye = (d: string, cx: number, ll: number, sq: number, tilt: number) => (
-    <g transform={`translate(0 ${ll}) rotate(${tilt} ${cx} 300) translate(${cx} 320) scale(1 ${sq * bl}) translate(${-cx} -320)`}><path d={d} fill={TK.white} /></g>
+    <g transform={`translate(0 ${ll}) rotate(${tilt} ${cx} 300) translate(${cx} 320) scale(1 ${sq * bl}) translate(${-cx} -320)`}><path d={d} fill={FACEC} /></g>
   );
   return (
     <svg viewBox="0 0 400 600" width="100%" height="100%" style={{overflow: 'visible'}}>
@@ -89,12 +89,12 @@ export const Toko: React.FC<{expr?: Expr; pose?: Pose; t: number; seed?: number;
         <rect x="176" y="262" width="48" height="66" rx="22" fill={C} />
         {/* head */}
         <g transform={`rotate(${e.headTilt + Math.sin(t * 1.7) * 1.2} 200 270)`}>
-          <circle cx="200" cy="146" r="128" fill={C} />
+          <circle cx="200" cy="146" r="128" fill={DISC} />
           <g transform={`translate(${fx} ${fy}) scale(${s})`}>
             {eye(FACE.eyeL, 200, e.ll, e.sqL, e.tiltL)}
             {eye(FACE.eyeR, 496, e.lr, e.sqR, e.tiltR)}
             <g transform={`rotate(${e.gRot} 350 350) translate(350 350) scale(${e.gx * (1 + Math.sin(t * 2.6) * 0.012)} ${e.gy}) translate(-350 -350)`}>
-              <path d={FACE.mouthOuter} fill={TK.white} /><path d={FACE.mouthInner} fill={TK.white} />
+              <path d={FACE.mouthOuter} fill={FACEC} /><path d={FACE.mouthInner} fill={FACEC} />
             </g>
           </g>
         </g>

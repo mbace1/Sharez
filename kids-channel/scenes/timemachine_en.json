@@ -79,9 +79,11 @@
  "end_card": {
   "line": "Time Machine Club",
   "sub": "New mini-history every week",
-  "secs": 2.4,
+  "secs": 3.4,
   "sfx_in": "pop"
  },
  "source": "Source: Smithsonian, si.edu/spotlight/ancient-egypt/mummies",
- "music_credit": "Music: Desert City by Kevin MacLeod (incompetech.com), CC BY 4.0"
+ "music_credit": "Music: original, played on VSCO 2 CE instruments (CC0)",
+ "host_carrier": "blue",
+ "era": "egypt"
 }

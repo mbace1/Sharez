@@ -117,10 +117,25 @@ def conv(y, ir):
     return o
 # 1) voice bus: mono clips -> stereo, light compression/EQ already applied per clip below
 vo2 = np.stack([vo, vo], 1)[:N]
-# 2) music: Kevin MacLeod "Desert City" (CC BY 4.0), from the 4 s mark, EQ'd to leave room for the voice
-mus = rd2("Desert_City.mp3", 4.0, total + 1.0, "highpass=f=90,equalizer=f=280:t=q:w=1:g=-2.5,equalizer=f=2400:t=q:w=0.9:g=-3.5,equalizer=f=5200:t=q:w=1:g=-1.5,lowpass=f=15000")
-mus = np.pad(mus, ((0, max(0, N - len(mus))), (0, 0)))[:N]
-mus = fade(mus, 0.8, 1.6)
+# 2) music: our own composition (compose.py) played by a sampler of real recorded instruments (VSCO 2 CE, CC0); no stock track
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import compose as cp
+ERA = S.get("era", "egypt")
+def scale_rms(y, target_db):  # set the RMS of the sounding part
+    a = np.abs(y).max(1) > 1e-4; return y * (db(target_db) / (np.sqrt(np.mean(y[a] ** 2)) + 1e-9))
+bedsc = cp.Score(total + 1); cp.bed(bedsc, ERA, total + 0.5)
+mus = cp.reverb(bedsc.out(), 1.4, 0.22).astype(np.float32)
+mus = scale_rms(np.pad(mus, ((0, max(0, N - len(mus))), (0, 0)))[:N], -21.0)
+mus = fade(mus, 1.2, 1.2)
+# leave room: the bed thins out in the quiet 'parallax' shot and before the end card motif
+_tm = np.arange(N) / SR; roomenv = np.ones(N, np.float32)
+for s_ in shots:
+    if s_["type"] == "parallax":
+        roomenv *= (1 - 0.8 * np.clip((_tm - s_["start"] - 0.1) / 0.4, 0, 1) * np.clip((s_["end"] + 0.5 - _tm) / 0.5, 0, 1)).astype(np.float32)
+roomenv *= (1 - 0.85 * np.clip((_tm - (end_start - 0.5)) / 0.3, 0, 1)).astype(np.float32)   # bed steps aside for the signature motif
+mus = mus * roomenv[:, None]
+# signature cues (motif, time-jump, counter ticks, 'tok' hits): same instruments, own bus
+sigsc = cp.Score(total + 1); cues = []
 # sidechain: voice envelope -> music gain (fast attack, slow release), plus a swell on the end card
 cr = 200; blk = SR // cr; nb = N // blk
 e_ = np.sqrt(np.convolve(vo[:nb * blk] ** 2, np.ones(blk) / blk, "same"))[::blk][:nb]
@@ -130,46 +145,56 @@ for j in range(nb):
     tgt = lev[j]; cur += (tgt - cur) * (1 - math.exp(-1 / (cr * (0.03 if tgt > cur else 0.45)))); g[j] = cur
 gain_db = -9.0 * g
 tb = np.arange(nb) / cr
-gain_db += np.where(tb > end_start, 4.0, 0.0)   # music opens up on the end card
 gain_db = np.convolve(gain_db, np.ones(cr // 10) / (cr // 10), "same")
 mus_g = np.interp(np.arange(N) / SR, tb, gain_db)
-mus = mus * db(-10.0 + mus_g)[:, None].astype(np.float32)
-# 3) SFX: recorded one-shots placed by cue; each has trim, level, fades and a reverb send
-sfx = np.zeros((N, 2), np.float32); send = np.zeros((N, 2), np.float32); cues = []
+mus = mus * db(mus_g)[:, None].astype(np.float32)
+mus_g_sig = mus_g * 0.45   # the signature cues duck only a little under the voice
+# 3) tactile sounds tied to what is on screen: papyrus unrolling, sand, stone, cloth, a counter that ticks, Toko's 'tok'
+sfx = np.zeros((N, 2), np.float32); send = np.zeros((N, 2), np.float32)
 def put(y, at, lvl_db, send_db=-60.0, pan=0.0):
     k = int(max(0, at) * SR); y = y[:max(0, N - k)]
     if pan: y = y * np.array([1 - max(0, pan) * 0.6, 1 + min(0, pan) * 0.6], np.float32)
-    sfx[k:k + len(y)] += y * db(lvl_db + 4.0); send[k:k + len(y)] += y * db(lvl_db + 4.0 + send_db)
+    sfx[k:k + len(y)] += y * db(lvl_db + 8.0); send[k:k + len(y)] += y * db(lvl_db + 8.0 + send_db)
 SF = {
-  "whoosh":  lambda: fade(norm_peak(rd2("whoosh1.mp3", 0.0, 1.0, "highpass=f=120"), -9), 0.01, 0.25),
-  "whoosh2": lambda: fade(norm_peak(rd2("whoosh3.mp3", 0.0, 0.8, "highpass=f=150"), -9), 0.01, 0.2),
-  "paper":   lambda: fade(norm_peak(rd2("paper_rip.mp3", 0.0, 1.4, "highpass=f=250,equalizer=f=4000:t=q:w=1:g=-2"), -12), 0.005, 0.3),
-  "curtain": lambda: fade(norm_peak(rd2("curtain.mp3", 0.3, 2.6, "highpass=f=100"), -7), 0.1, 0.9),
-  "pop":     lambda: fade(norm_peak(rd2("pop.mp3", 0.0, 0.25, "highpass=f=200"), -9), 0.002, 0.04),
-  "pop2":    lambda: fade(norm_peak(rd2("pop2.mp3", 0.0, 0.3, "highpass=f=200"), -10), 0.002, 0.05),
-  "stone":   lambda: fade(norm_peak(rd2("stone_sarc.mp3", 0.05, 2.2, "highpass=f=60,lowpass=f=7000"), -10), 0.02, 0.9),
-  "thud":    lambda: fade(norm_peak(rd2("jar_set.mp3", 1.7, 1.5, "highpass=f=70"), -8), 0.002, 0.5),
-  "portal":  lambda: fade(norm_peak(rd2("portal_open.mp3", 0.0, 3.0, "highpass=f=80"), -9), 0.02, 1.0),
-  "sparkle": lambda: fade(norm_peak(rd2("magic_sparkle.mp3", 0.2, 2.6, "highpass=f=300"), -13), 0.01, 1.0),
-  "sand":    lambda: fade(norm_peak(rd2("sand_pour.mp3", 3.0, min(total, 9.0), "highpass=f=150,lowpass=f=9000"), -16), 1.5, 2.0),
+  "papyrus": lambda: fade(norm_peak(rd2("parchment.mp3", 17.3, 1.5, "highpass=f=180,lowpass=f=9000"), -11), 0.02, 0.5),
+  "rip":     lambda: fade(norm_peak(rd2("paper_rip.mp3", 0.0, 1.4, "highpass=f=250,equalizer=f=4000:t=q:w=1:g=-3"), -15), 0.005, 0.3),
+  "curtain": lambda: fade(norm_peak(rd2("curtain.mp3", 0.3, 2.6, "highpass=f=100"), -8), 0.1, 0.9),
+  "step":    lambda: fade(norm_peak(rd2("sandy_steps.mp3", 3.0, 0.45, "highpass=f=120,lowpass=f=6000"), -12), 0.004, 0.2),
+  "step2":   lambda: fade(norm_peak(rd2("sandy_steps.mp3", 1.5, 0.4, "highpass=f=120,lowpass=f=6000"), -13), 0.004, 0.2),
+  "stone":   lambda: fade(norm_peak(rd2("stone_sarc.mp3", 0.05, 1.6, "highpass=f=60,lowpass=f=6000"), -12), 0.02, 0.8),
+  "thud":    lambda: fade(norm_peak(rd2("jar_set.mp3", 1.7, 1.2, "highpass=f=70"), -9), 0.002, 0.4),
+  "sand":    lambda: fade(norm_peak(rd2("sand_pour.mp3", 3.0, min(total, 6.0), "highpass=f=200,lowpass=f=7000"), -20), 1.2, 1.5),
+  "slate":   lambda: fade(norm_peak(rd2("slate_hit.mp3", 0.0, 0.4, "highpass=f=200"), -14), 0.001, 0.25),
 }
+fortyAt = next((w["s"] for w in words if __import__("re").match(r"^(forty|neljäkymmentä)", w["w"], __import__("re").I)), 2.0)
+def _day(t): x = min(1, max(0, (t - 0.4) / (fortyAt + 0.3 - 0.4))); return max(1, round(40 * (1 if x >= 1 else 1 - 2 ** (-10 * x))))
 for s_ in shots:
     st = s_["start"]
     if s_["type"] == "video":
-        put(SF["sand"](), 0.0, -12, -14)                      # desert air under the establishing shot
-        put(SF["whoosh"](), 0.0, -17, -16)
-    if s_.get("sfx_in") == "whoosh":                         # torn-paper wipe: paper rip + whoosh
-        put(SF["paper"](), st - 0.30, -14, -14); put(SF["whoosh2"](), st - 0.20, -17, -12); cues.append(["paper_wipe", st])
-    if s_.get("sfx_in") == "paper":                          # curtain
+        put(SF["sand"](), 0.0, -9, -14)                                      # a breath of desert air; no riser, no boom
+        # the first sound is a log-drum 'tok' (the channel's name is a drum hit)
+        sigsc.add(cp.hit("LogDrumHi_MedM", 0), 0.02, 0.6, 0.0)
+        th = [10, 20, 30, 36, 40]; tt0 = 0.4
+        for kk, th_ in enumerate(th):                                          # the Day counter ticks like claves climbing the motif
+            for q in np.arange(0.4, fortyAt + 0.6, 0.01):
+                if _day(q) >= th_: cp.tick(sigsc, q, kk); cues.append(["tick", round(float(q), 2)]); break
+    if s_.get("sfx_in") == "whoosh":                                          # torn-paper wipe: papyrus unrolls, then the time jump (motif cell)
+        put(SF["papyrus"](), st - 0.55, -13, -12); put(SF["rip"](), st - 0.25, -16, -12)
+        cp.time_jump(sigsc, st - 0.62, 1.0, big=True); cues.append(["time_jump", st - 0.62])
+    if s_.get("sfx_in") == "paper":                                           # curtain pulled aside
         put(SF["curtain"](), st - 0.45, -13, -10); cues.append(["curtain", st])
     if s_.get("host"):
-        put(SF["pop"](), st + s_["host"]["from"], -12, -14); cues.append(["pop", st + s_["host"]["from"]])
-    if s_["type"] == "prop3d":                               # temple reveal: time-machine portal swell, stone slab, jar set down, sparkle
-        put(SF["portal"](), st - 0.10, -21, -6); put(SF["stone"](), st + 0.15, -20, -5)
-        put(SF["thud"](), st + 0.95, -14, -6); put(SF["sparkle"](), st + 0.85, -20, -6); cues.append(["reveal", st])
+        hf = st + s_["host"]["from"]
+        sigsc.add(cp.hit("LogDrumHi_MedM", 2), hf, 0.55, 0.0); put(SF["step" if s_["host"].get("side", "right") == "right" else "step2"](), hf + 0.12, -15, -10); cues.append(["tok", hf])
     if s_["type"] == "parallax":
-        put(SF["whoosh2"](), st - 0.1, -22, -14)
-put(SF["pop2"](), end_start + 0.1, -11, -12); put(SF["sparkle"](), end_start + 0.15, -22, -10)
+        put(SF["sand"]()[:int(2.2 * SR)], st + 0.2, -13, -10)                  # a little sand sifting on the salt shot
+    if s_["type"] == "prop3d":                                                # temple reveal: stone slab, jar set down, a small time jump (no portal)
+        put(SF["stone"](), st + 0.15, -19, -5); put(SF["thud"](), st + 0.95, -13, -6)
+        cp.time_jump(sigsc, st + 0.35, 0.65, big=False); cues.append(["reveal", st])
+cp.motif(sigsc, end_start + 0.03, 1.0); cues.append(["motif", end_start])
+sig = cp.reverb(sigsc.out(), 1.3, 0.2).astype(np.float32); sig = np.pad(sig, ((0, max(0, N - len(sig))), (0, 0)))[:N]
+sig = sig * (db(-17.0))
+sig = sig * db(mus_g_sig)[:, None].astype(np.float32)
 # 4) scene reverb: dry outdoors, small room for the painting stage, big stone chamber for the temple
 rooms = [(stone_ir := stereo_ir(0.45, 0.008, 5), "stage"), (stereo_ir(1.9, 0.02, 9, 0.7), "temple")]
 roomgain = np.zeros((N, 2), np.float32)
@@ -187,10 +212,11 @@ rev_small = conv(vo2 * vlev + send * 0.6, rooms[0][0]); rev_big = conv(vo2 * tle
 def _rms(x, m=None):
     x = x if m is None else x[m]; return round(20 * math.log10(np.sqrt(np.mean(x ** 2)) + 1e-9), 1)
 _sp = np.repeat(lev > 0.35, blk)[:N]; _sp = np.pad(_sp, (0, N - len(_sp)))
-STEMS = dict(voice=_rms(vo2, _sp), music_in_speech=_rms(mus, _sp), music_in_gaps=_rms(mus, ~_sp), sfx_peak=round(20*math.log10(np.abs(sfx).max()+1e-9),1), sfx_rms_active=_rms(sfx, np.abs(sfx).max(1) > 1e-4))
+STEMS = dict(sig_peak=round(20*math.log10(np.abs(sig).max()+1e-9),1), voice=_rms(vo2, _sp), music_in_speech=_rms(mus, _sp), music_in_gaps=_rms(mus, ~_sp), sfx_peak=round(20*math.log10(np.abs(sfx).max()+1e-9),1), sfx_rms_active=_rms(sfx, np.abs(sfx).max(1) > 1e-4))
 print("STEMS dBFS", STEMS)
 # 5) mix: voice leads; music is a bed; SFX sit in the gaps
-mix = vo2 * 1.0 + mus + sfx + rev_small * 0.9 + rev_big * 0.9
+_fo = np.ones(N, np.float32); _kk = int(total * SR); _fo[_kk - int(0.8 * SR):_kk] = np.linspace(1, 0, int(0.8 * SR)); _fo[_kk:] = 0
+mix = (vo2 * 1.0 + mus + sig + sfx + rev_small * 0.9 + rev_big * 0.9) * _fo[:, None]
 mix = np.tanh(mix * 0.9) / 0.9 * 0.97 if np.abs(mix).max() > 1 else mix  # catch rogue peaks before the limiter
 writewav(f"{W}/mix_raw.wav", mix[:int(total * SR)])
 raw_ = f"{W}/mix_raw.wav"; lim = f"{W}/mix_lim.wav"

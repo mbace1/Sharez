@@ -2,9 +2,9 @@ import {Composition, Still, staticFile} from 'remotion';
 import {Episode} from './Episode';
 import {ModelSheet} from './ModelSheet';
 import type {Data} from './lib';
-const calc = async ({props}: {props: {lang: string; carrier?: string}}) => {
+const calc = async ({props}: {props: {lang: string; carrier?: string; inverted?: boolean}}) => {
   const d: Data = await (await fetch(staticFile(`${props.lang}/data.json`))).json();
-  return {durationInFrames: d.frames, props: {...props, data: props.carrier ? ({...d, host_carrier: props.carrier} as Data) : d}};
+  return {durationInFrames: d.frames, props: {...props, data: props.carrier ? ({...d, host_carrier: props.carrier, host_inverted: !!props.inverted} as Data) : d}};
 };
 export const RemotionRoot: React.FC = () => (
   <>

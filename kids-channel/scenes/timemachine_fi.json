@@ -79,9 +79,11 @@
  "end_card": {
   "line": "Aikakoneklubi",
   "sub": "Uusi minihistoria joka viikko",
-  "secs": 2.4,
+  "secs": 3.4,
   "sfx_in": "pop"
  },
  "source": "Lähde: Smithsonian, si.edu/spotlight/ancient-egypt/mummies",
- "music_credit": "Music: Desert City by Kevin MacLeod (incompetech.com), CC BY 4.0"
+ "music_credit": "Music: original, played on VSCO 2 CE instruments (CC0)",
+ "host_carrier": "blue",
+ "era": "egypt"
 }

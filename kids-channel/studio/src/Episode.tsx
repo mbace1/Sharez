@@ -119,7 +119,7 @@ const ShotView: React.FC<{s: Shot; d: Data; local: number}> = ({s, d, local}) =>
     <div style={{position: 'absolute', width: w, height: w * 1.5, top: 1440 - w * 1.5 + (1 - hin) * 700,
       [H.side === 'right' ? 'right' : 'left']: H.side === 'right' ? SAFE.right - 20 : SAFE.left - 10,
       transform: `rotate(${(1 - hin) * (H.side === 'right' ? 10 : -10)}deg)`, transformOrigin: '50% 100%'}}>
-      <Toko expr={H.expr as Expr} pose={H.pose as Pose} t={t} seed={s.start} blinks={[H.from + 0.55, H.from + 1.25]} carrier={((d as any).host_carrier || 'sky') as Carrier} />
+      <Toko expr={H.expr as Expr} pose={H.pose as Pose} t={t} seed={s.start} blinks={[H.from + 0.55, H.from + 1.25]} carrier={((d as any).host_carrier || 'sky') as Carrier} inverted={!!(d as any).host_inverted} />
     </div>) : null;
   if (s.type === 'video') {
     const z = lerp(1.0, 1.1, cam);
@@ -218,13 +218,13 @@ const EndCard: React.FC<{d: Data; local: number}> = ({d, local}) => {
     <AbsoluteFill style={{background: P.papyrus, opacity: Math.min(1, t / 0.25)}}>
       <Img src={staticFile('paper.png')} style={{position: 'absolute', inset: 0, mixBlendMode: 'multiply', opacity: 0.5}} />
       <div style={{position: 'absolute', top: 470, left: 0, right: 0, textAlign: 'center', transform: `translateY(${(1 - p) * 120}px)`}}>
-        <div style={{fontFamily: DISPLAY, fontSize: 130, color: P.terracotta, WebkitTextStroke: `8px ${P.ink}`, paintOrder: 'stroke fill', textShadow: `0 12px 0 ${P.ink}`}}>{d.end_card.line}</div>
+        <div style={{fontFamily: DISPLAY, fontSize: 104, color: P.terracotta, WebkitTextStroke: `8px ${P.ink}`, paintOrder: 'stroke fill', textShadow: `0 12px 0 ${P.ink}`}}>{d.end_card.line}</div>
         <div style={{fontFamily: BODY, fontWeight: 700, fontSize: 50, color: P.ink, marginTop: 24}}>{d.end_card.sub}</div>
       </div>
       <div style={{position: 'absolute', width: 480, height: 720, left: 300, top: 740 + (1 - p) * 600}}>
-        <Toko expr="happy" pose="wave" t={t} seed={1.3} carrier={((d as any).host_carrier || 'sky') as Carrier} />
+        <Toko expr="happy" pose="wave" t={t} seed={1.3} carrier={((d as any).host_carrier || 'sky') as Carrier} inverted={!!(d as any).host_inverted} />
       </div>
-      {(d as any).music_credit && <div style={{position: 'absolute', left: 60, right: 160, top: 1470, textAlign: 'center', fontFamily: BODY, fontWeight: 700, fontSize: 30, color: P.ink, opacity: 0.75}}>{(d as any).music_credit}</div>}
+      {(d as any).music_credit && <div style={{position: 'absolute', left: 60, right: 160, top: 1424, textAlign: 'center', fontFamily: BODY, fontWeight: 700, fontSize: 30, color: P.ink, opacity: 0.75}}>{(d as any).music_credit}</div>}
     </AbsoluteFill>
   );
 };

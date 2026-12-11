@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/studio"; mkdir -p ../renders ../work
 for l in ${@:-en fi}; do
   s=$(date +%s)
-  npx remotion render proof-$l ../work/tmc_${l}_raw.mp4 --gl=swangle --concurrency=6 --codec=h264 --crf=18 --audio-codec=aac --log=error
+  npx remotion render proof-$l ../work/tmc_${l}_raw.mp4 --gl=swangle --bundle-cache=false --concurrency=6 --codec=h264 --crf=18 --audio-codec=aac --log=error
   m=$(date +%s)
   ffmpeg -v error -y -i ../work/tmc_${l}_raw.mp4 -c copy ../renders/tmc_proof_${l}.mp4
   e=$(date +%s); echo "render_$l remotion=$((m-s))s loudnorm=$((e-m))s" >> ../render_times_tmc.log
