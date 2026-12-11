@@ -25,6 +25,10 @@ const server = http.createServer((req, res) => {
 (async () => {
   const src = ['index.html', 'team.css', 'team.js', 'team.json'].map((f) => fs.readFileSync(path.join(ROOT, 'team', f), 'utf8')).join('\n');
   ok('no innerHTML anywhere: GitHub text is never markup', !/innerHTML|insertAdjacentHTML|document\.write/.test(src));
+  const COLD = "Hi [Name], hope you're well. I saw [specific trigger] for [Game] and wanted to reach out. I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun) and audio lead on SAROS. They're taking on a small number of projects for [year] across music, sound design and audio direction. No obligation. If audio is still open on [Game], I'd be happy to send a short reel and availability. Best, Toko Midori Sales representative, AriTunes";
+  const norm = (t) => t.replace(/[\s,]+/g, ' ').trim();
+  ok("Toko's cold email is carried over word for word", norm((/id="email-template">([\s\S]*?)<\/pre>/.exec(src) || [])[1] || '') === norm(COLD));
+  ok('the templates say whose address they are sent from, and the two drafts are marked', /never from a client's/.test(src) && (src.match(/class="draft">Draft/g) || []).length === 2);
   ok('the page says the chat is public', /Public: anyone with the link can read this/.test(src));
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}/team/`;

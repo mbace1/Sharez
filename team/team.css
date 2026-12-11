@@ -290,3 +290,24 @@ main > section.weekwrap { padding: 28px 0; }
   .newtask > :first-child, .newtask .send { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* ── v3: the AriTunes working material that used to live on the sales hub ── */
+.pnote { font-size: 14px; margin-bottom: 12px; max-width: 70ch; }
+.tpl { border: 1px solid var(--ari-ink); background: var(--w); margin-top: 8px; position: relative; }
+.tpl summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; }
+.tpl summary::-webkit-details-marker { display: none; }
+.tpl summary b { font-weight: 600; }
+.tpl summary b::before { content: '+'; display: inline-block; width: 18px; font-family: var(--mono); color: var(--ari-blue); }
+.tpl[open] summary b::before { content: '−'; }
+.tpl summary span { font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ari-blue); }
+.tpl summary span.draft { border: 1px dashed var(--ari-blue); padding: 4px 6px; }
+.tpl .email { border-top: 1px solid var(--ari-ink); padding: 16px 14px 60px; font: 400 13px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ari-ink); }
+.tpl .copy { position: absolute; left: 14px; bottom: 14px; min-height: 36px; padding: 0 14px; background: var(--ari-blue); color: var(--w); border: 0; font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.tpl:not([open]) .copy { display: none; }
+.segs li { padding: 10px 0; border-top: 1px solid var(--ari-ink); font-size: 14px; }
+.segs li:first-child { border-top: 0; padding-top: 0; }
+.segs b { display: block; font-weight: 600; }
+.kit li { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--ari-ink); font-size: 14px; }
+.kit li:first-child { border-top: 0; }
+.kit span { flex: 1; }
+.kit a { font: 500 11px/1 var(--mono); color: var(--ari-blue); }

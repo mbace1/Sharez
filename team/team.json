@@ -3,32 +3,85 @@
   "repo": "mbace1/Sharez",
   "chat_issue": 14,
   "checkpoints": [
-    { "what": "Weekly pipeline review", "day": 1, "time": "09:30" },
-    { "what": "Weekly wins and next-week plan", "day": 5, "time": "15:00" }
+    {
+      "what": "Weekly pipeline review",
+      "day": 1,
+      "time": "09:30"
+    },
+    {
+      "what": "Weekly wins and next-week plan",
+      "day": 5,
+      "time": "15:00"
+    }
   ],
   "people": [
-    { "label": "who:toko", "name": "Toko" },
-    { "label": "who:markus", "name": "Markus" }
+    {
+      "label": "who:toko",
+      "name": "Toko"
+    },
+    {
+      "label": "who:markus",
+      "name": "Markus"
+    }
   ],
   "areas": [
-    { "label": "client:aritunes", "name": "AriTunes" },
-    { "label": "area:games", "name": "Games" },
-    { "label": "area:socials", "name": "Socials" },
-    { "label": "area:team", "name": "Team" }
+    {
+      "label": "client:aritunes",
+      "name": "AriTunes"
+    },
+    {
+      "label": "area:games",
+      "name": "Games"
+    },
+    {
+      "label": "area:socials",
+      "name": "Socials"
+    },
+    {
+      "label": "area:team",
+      "name": "Team"
+    }
   ],
   "bots": [
-    { "name": "Claude Code", "board": "Claude Code", "does": "Builds and ships the AriTunes pages, this hub and the Sharez disk." },
-    { "name": "Grok Bot", "board": "Grok Bot", "does": "Keeps the info board, calendar invites and messaging set-up moving." },
-    { "name": "Toko Team", "board": "Toko Team", "does": "Plans, schedule and the brand kit." },
-    { "name": "AriTunes bot", "board": "AriTunes", "does": "Stays across the AriTunes account and passes preview links on." }
+    {
+      "name": "Claude Code",
+      "board": "Claude Code",
+      "does": "Builds and ships the AriTunes pages, this hub and the Sharez disk."
+    },
+    {
+      "name": "Grok Bot",
+      "board": "Grok Bot",
+      "does": "Keeps the info board, calendar invites and messaging set-up moving."
+    },
+    {
+      "name": "Toko Team",
+      "board": "Toko Team",
+      "does": "Plans, schedule and the brand kit."
+    },
+    {
+      "name": "AriTunes bot",
+      "board": "AriTunes",
+      "does": "Stays across the AriTunes account and passes preview links on."
+    }
   ],
   "aritunes": {
     "phase": "Phase 1 of 2 · plan and prepare",
     "links": [
-      { "k": "Public site", "t": "aritunes/", "href": "../aritunes/" },
-      { "k": "Pitch deck", "t": "Nine slides · draft", "href": "../aritunes/client/deck.html" },
-      { "k": "One-pager", "t": "HTML and PDF", "href": "../aritunes/client/sales-sheet.html" },
-      { "k": "Plan and outreach", "t": "Schedule, templates, brand kit", "href": "../aritunes/client/" }
+      {
+        "k": "Public site",
+        "t": "aritunes/",
+        "href": "../aritunes/"
+      },
+      {
+        "k": "Pitch deck",
+        "t": "Nine slides · draft",
+        "href": "../aritunes/client/deck.html"
+      },
+      {
+        "k": "One-pager",
+        "t": "HTML and PDF",
+        "href": "../aritunes/client/sales-sheet.html"
+      }
     ]
   },
   "socials": {

@@ -8,7 +8,7 @@ the launcher does not list them.
 | | |
 |---|---|
 | `index.html` | the public AriTunes site: hero with proof points, four service sections (music, sound design, audio direction, brand audio), selected-work cards, YouTube reels, awards and press, about Ari, how we work, demos, contact (Toko as the sales contact) |
-| `client/index.html` | the AriTunes sales hub, in Toko Midori's voice: plan and goals, schedule, target segments and a public-safe target list, pitch deck and sales sheet, credits, reels, outreach and the cold email template, brand kit, next steps and reporting, contact |
+| `client/index.html` | a redirect to the Toko Team hub (`team/`), which replaced the sales hub on 11 Dec 2026 |
 | `client/deck.html` | the pitch deck (nine slides, a draft until Toko has been through it), filled from the same approved claims; `client/aritunes-pitch-deck.pdf` is its print |
 | `client/sales-sheet.html`, `client/aritunes-sales-sheet.pdf` | the one-page sales sheet (approved claims only); the PDF is printed from the HTML page (see below) |
 | `content.json` | the gate, every claim the public page may show (also shown on the client pages where `sites` says so), each with `sources` and `approved`, and `reels` (real video ids from AriTunes' YouTube channel) |
