@@ -70,6 +70,15 @@ train by itself, and a STRONGER spring makes that worse.
 The view PINCHES wave crests (vertices lean uphill) for looks only — the sim
 floats on `water.height()`, never on the drawn mesh.
 
+**The frame and the score (v7).** `view.setQuality('high'|'low')` is the one
+switch: HIGH draws through `vendor/post/` (three's own passes, imports rewritten
+to the vendored three) — a 4× MSAA half-float target, bloom with a threshold
+ABOVE sunlight so only the water's emissive glints, spray and confetti bloom
+(at 0.92 every sunlit foam fleck bloomed and the river went milky), then the
+grade. LOW renders straight to the screen. `audio.music(mood, heat)` is called
+every frame and schedules the score ~0.18 s ahead on the audio clock; music and
+SFX are separate buses. The road ahead is `STEAM_PARITY.md`.
+
 **Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
 scale the time fed to the accumulator). The sim never knows; do not put either
 inside `sim.step`.
@@ -111,6 +120,6 @@ add `?v=N` to it, N being the shell token the other cabinets use — plus that c
 games). Bump `sw.js`'s VERSION there when the catalogue changes, then check
 the "pages build and deployment" run concludes `success`.
 
-**Honest state (v5).** Every number was tuned against bots; no real couch yet,
+**Honest state (v7).** Every number was tuned against bots; no real couch yet,
 and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

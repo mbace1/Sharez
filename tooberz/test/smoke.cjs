@@ -109,6 +109,24 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   const t0 = await page.evaluate(() => __tz.sim.clock);
   await page.waitForTimeout(700);
   ok(await vis('pause') && await page.evaluate(t => __tz.sim.clock === t, t0), 'ESC pauses, and the river holds still');
+  // v7: the menu is walked with keys — down twice to Options, ENTER; down to Graphics changes it; ESC backs out
+  ok(await page.evaluate(() => __tz.view.quality === 'high' && !!__tz.view.composer), 'a desktop starts on GRAPHICS HIGH, drawn through the composer');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.querySelector('#pause .item.sel')?.dataset.act === 'options', null, { timeout: 15000 });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => __tz.mode === 'options', null, { timeout: 15000 });
+  const mus0 = await page.evaluate(() => __tz.audio.musicVol);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(m => __tz.audio.musicVol !== m, mus0, { timeout: 15000 });
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => __tz.view.quality === 'low', null, { timeout: 15000 });
+  ok(await page.evaluate(() => localStorage.getItem('tooberzQuality') === 'low' && localStorage.getItem('tooberzMusic') !== null), 'Options: ENTER changes music and graphics, and both are remembered');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => __tz.view.quality === 'high', null, { timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => __tz.mode === 'pause', null, { timeout: 15000 });
+  ok(await vis('pause'), 'ESC leaves the options for the pause it came from');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => __tz.mode === 'play', null, { timeout: 15000 });
   ok(true, 'ESC again resumes');

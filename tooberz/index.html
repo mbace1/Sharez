@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=6">
+<link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
 <div id="world"></div>
@@ -34,15 +34,28 @@
   <p id="bots" class="line" data-act="bots"></p>
   <p id="count" class="line strong"></p>
   <p class="keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · up to four <b>GAMEPADS</b> (press <b>A</b>) · or <b>TAP</b> the screen</p>
+  <p class="line item" data-act="options">Options <small>O / SELECT</small></p>
   <p class="keys">Drift over a <b>?</b> crate for a weapon with a few uses. Ram tubes. Mind the ducks: they are mines.</p>
 </section>
 
 <section id="pause" class="panel" hidden>
   <h2>PAUSED</h2>
-  <p class="line" data-act="resume">ESC / START — back to the river</p>
-  <p class="line" data-act="restart">R / Y — restart the race</p>
-  <p class="line" data-act="lobby">Q / B — back to the lobby</p>
-  <p class="line" data-act="mute">M — sound <span id="mute"></span></p>
+  <p class="line item" data-act="resume">Back to the river</p>
+  <p class="line item" data-act="restart">Restart the race <small>R / Y</small></p>
+  <p class="line item" data-act="options">Options</p>
+  <p class="line item" data-act="lobby">Back to the lobby <small>Q</small></p>
+  <p class="keys">↑ ↓ / d-pad choose · ENTER / A pick · ESC / START resume · M mutes</p>
+</section>
+
+<section id="options" class="panel" hidden>
+  <h2>OPTIONS</h2>
+  <p class="line item" data-act="o-music">Music <b id="o-music"></b></p>
+  <p class="line item" data-act="o-sfx">Sound effects <b id="o-sfx"></b></p>
+  <p class="line item" data-act="o-mute">All sound <b id="mute"></b></p>
+  <p class="line item" data-act="o-gfx">Graphics <b id="o-gfx"></b></p>
+  <p class="line item" data-act="o-shake">Camera shake <b id="o-shake"></b></p>
+  <p class="line item" data-act="o-back">Done</p>
+  <p class="keys">↑ ↓ / d-pad choose · ENTER / A change · ESC / B done</p>
 </section>
 
 <section id="results" class="panel" hidden>
@@ -52,7 +65,7 @@
   <p class="line">SPACE / ENTER / A / TAP — again</p>
 </section>
 
-<script type="module" src="./js/main.js?v=6"></script>
+<script type="module" src="./js/main.js?v=7"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

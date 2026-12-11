@@ -51,6 +51,10 @@ h2 { margin: 0 0 6px; font-size: 44px; color: var(--pink); -webkit-text-stroke: 
 .seat.in { border-style: solid; border-color: var(--ink); color: #fff; box-shadow: 0 4px 0 var(--ink); }
 .seat b { display: block; font-size: 20px; }
 .line { margin: 8px 0 0; font-size: 15px; }
+.item { cursor: pointer; padding: 8px 12px; border-radius: 10px; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; box-sizing: border-box; }
+.item small { opacity: .55; font-size: 12px; }
+.item.sel { background: var(--pink); color: #fff; }
+.item.sel small { opacity: .85; }
 .line.strong { font-size: 22px; color: var(--pink); min-height: 28px; }
 .keys { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #52607d; }
 .keys b { background: var(--ink); color: #fff; border-radius: 6px; padding: 1px 6px; font-weight: 800; }

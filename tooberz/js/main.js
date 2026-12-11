@@ -1,13 +1,13 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=6';
-import { View, COLORS } from './view.js?v=6';
-import { Input } from './input.js?v=6';
-import { Audio } from './audio.js?v=6';
-import * as R from './river.js?v=6';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=7';
+import { View, COLORS } from './view.js?v=7';
+import { Input } from './input.js?v=7';
+import { Audio } from './audio.js?v=7';
+import * as R from './river.js?v=7';
 
-export const VERSION = 6;
+export const VERSION = 7;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -21,7 +21,9 @@ let acc = 0, last = 0, lastCount = 9;
 let freeze = 0, freezeCool = 0, slow = 0;   // hit-stop and the winner's slow motion: the LOOP's time, never the sim's
 let prevRank = [], rankPopT = [];
 const inputs = [];
-let pendingAct = '';                     // a tapped menu line, handled on the next frame
+let pendingAct = '';
+let optFrom = 'pause';                    // where Done in the options goes back to
+const sel = { pause: 0, options: 0 };    // the highlighted line of each menu                     // a tapped menu line, handled on the next frame
 const scr = { x: 0, y: 0, on: false };
 
 // ── screens ────────────────────────────────────────────────────────────────
@@ -30,10 +32,43 @@ function show(m) {
   $('lobby').hidden = m !== 'lobby';
   $('pause').hidden = m !== 'pause';
   $('results').hidden = m !== 'results';
+  $('options').hidden = m !== 'options';
+  if (m === 'pause' || m === 'options') { sel[m] = 0; drawMenu(); }
   $('hud').hidden = $('cards').hidden = !(m === 'play' || m === 'pause');
   if (m !== 'play') $('big').textContent = '';
   $('touch').hidden = !(m === 'play' && seats.includes('touch'));
   document.body.classList.toggle('touch', input.touch.seen);
+}
+
+// ── menus (v7): every line is a target for a tap, a mouse, a key and a pad ──
+const STEPS = [1, 0.6, 0.3, 0];
+const pct = v => v ? Math.round(v * 100) + '%' : 'OFF';
+function drawMenu() {
+  $('o-music').textContent = pct(audio.musicVol);
+  $('o-sfx').textContent = pct(audio.sfxVol);
+  $('mute').textContent = audio.muted ? 'OFF' : 'ON';
+  $('o-gfx').textContent = view.quality.toUpperCase();
+  $('o-shake').textContent = view.shakeOn ? 'ON' : 'OFF';
+  for (const m of ['pause', 'options']) $(m).querySelectorAll('.item').forEach((el, i) => el.classList.toggle('sel', i === sel[m]));
+}
+function menu(m, act) {
+  const items = [...$(m).querySelectorAll('.item')];
+  const d = input.navStep();
+  if (d) { sel[m] = (sel[m] + d + items.length) % items.length; drawMenu(); audio.event({ t: 'tick' }); }
+  if (!act && input.navOk()) act = items[sel[m]].dataset.act;
+  if (act) { const i = items.findIndex(el => el.dataset.act === act); if (i >= 0) sel[m] = i; }
+  return act;
+}
+function openOptions(from) { optFrom = from; show('options'); }
+function option(act) {
+  const next = v => STEPS[(STEPS.indexOf(v) + 1) % STEPS.length];
+  if (act === 'o-music') audio.setMusic(next(audio.musicVol));
+  else if (act === 'o-sfx') { audio.setSfx(next(audio.sfxVol)); audio.event({ t: 'pickup' }); }
+  else if (act === 'o-mute') audio.toggle();
+  else if (act === 'o-gfx') { const q = view.quality === 'high' ? 'low' : 'high'; view.setQuality(q); localStorage.setItem('tooberzQuality', q); }
+  else if (act === 'o-shake') { view.shakeOn = !view.shakeOn; localStorage.setItem('tooberzShake', view.shakeOn ? '1' : '0'); }
+  else if (act === 'o-back') { show(optFrom); if (optFrom === 'lobby') drawLobby(); return; }
+  drawMenu();
 }
 
 function newSim(players, countdown) {
@@ -197,10 +232,11 @@ function frame(now) {
   input.poll();
   let vdt = dt;
   if (input.hit.size || input.padHit.some(h => Object.values(h).some(Boolean))) audio.wake();
-  if (input.hit.has('KeyM')) $('mute').textContent = audio.toggle() ? 'OFF' : 'ON';
+  if (input.hit.has('KeyM')) { audio.toggle(); drawMenu(); }
 
   const act = pendingAct; pendingAct = '';
-  if (mode === 'lobby') {
+  if (mode === 'lobby' && (act === 'options' || input.hit.has('KeyO') || input.padHit.some(h => h[8]))) openOptions('lobby');
+  else if (mode === 'lobby') {
     let changed = false;
     if (act === 'bots') { bots = (bots + 1) % 6; changed = true; }
     for (const d of input.devices()) {
@@ -217,13 +253,15 @@ function frame(now) {
     if (sim.phase === 'done') toLobby();
   } else if (mode === 'play') {
     if (input.anyPressed('pause')) show('pause');
-  } else if (mode === 'pause' && act) {
-    if (act === 'resume') show('play'); else if (act === 'restart') startRun(); else if (act === 'lobby') toLobby();
-    else if (act === 'mute') $('mute').textContent = audio.toggle() ? 'OFF' : 'ON';
   } else if (mode === 'pause') {
-    if (input.anyPressed('pause') || input.padHit.some(h => h[0])) show('play');
-    else if (input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
-    else if (input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
+    const a = menu('pause', act);
+    if (a === 'resume' || input.anyPressed('pause')) show('play');
+    else if (a === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
+    else if (a === 'options') openOptions('pause');
+    else if (a === 'lobby' || input.hit.has('KeyQ')) toLobby();
+  } else if (mode === 'options') {
+    const a = menu('options', act);
+    if (a) option(a); else if (input.navBack()) option('o-back');
   } else if (mode === 'results') {
     if (input.anyPressed('join')) toLobby();
   }
@@ -240,6 +278,10 @@ function frame(now) {
   }
   if (mode === 'play' || mode === 'pause') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
   else audio.setRiver(0);
+  // the score: lobby pads, the race groove, heat from the rapids and the last 150 m
+  const lead = sim ? sim.leadS : 0;
+  const heat = Math.min(1, R.rapid(-view.focus.z) * 1.2 + Math.max(0, (lead - (R.LENGTH - 150)) / 150) * 0.6 + (sim && sim.phase === 'run' ? 0.15 : 0));
+  audio.music(mode === 'play' || mode === 'pause' ? (sim.phase === 'done' ? 'done' : 'race') : 'lobby', heat);
   placeTags();
   view.update(mode === 'pause' ? 0 : vdt);
   input.endFrame();
@@ -253,8 +295,10 @@ input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $
 input.onTouch = () => { document.body.classList.add('touch'); audio.wake(); };
 document.addEventListener('click', e => { const a = e.target instanceof Element && e.target.closest('[data-act]'); if (a) { pendingAct = a.dataset.act; audio.wake(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('pause'); });
-$('mute').textContent = audio.muted ? 'OFF' : 'ON';
+view.shakeOn = localStorage.getItem('tooberzShake') !== '0';
+if (['high', 'low'].includes(qs.get('q'))) view.setQuality(qs.get('q'));
 toLobby();
+drawMenu();
 if (qs.has('auto')) { bots = Math.max(1, Math.min(6, +qs.get('auto') || 4)); seats = []; devOf = []; }
 requestAnimationFrame(t => { last = t; frame(t); });
 

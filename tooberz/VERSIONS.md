@@ -1,5 +1,28 @@
 # TOOBERZ
 
+## v7 — 2026-12-11
+
+Owner: *"plan and execute this to be on visual and playability parity with
+Steam games."* The plan is `STEAM_PARITY.md`; this is its first pass.
+
+- **A finished frame.** GRAPHICS HIGH (the desktop default) renders through a
+  multisampled half-float target, blooms only what is brighter than sunlight
+  (the glints on the water, now pushed past white, spray, confetti), and grades
+  the result: a little more colour, cool shadows and warm highlights, a soft
+  vignette, a hair of grain against banding. Shadows are soft and 2048.
+  GRAPHICS LOW is v6's light phone frame, drawn straight to the screen; a
+  touch-first device starts there. `?q=high|low` forces either.
+- **Music.** An adaptive steel-pan groove in F at 116 BPM, synthesised and
+  scheduled ahead on the audio clock: pads and bass on the lobby river, drums
+  when the race starts, the hook from the first rough water, double kick in the
+  rapids and the last 150 m. Music and sound effects are separate buses with
+  their own volumes, through a gentle compressor so a pile-up does not clip.
+- **Options**, from the lobby (O / SELECT / tap) and from pause: music and
+  effects volume, all sound, graphics, camera shake. Remembered.
+- **Menus are walked like a console game's**: ↑ ↓ / d-pad / stick choose,
+  ENTER / A picks, ESC / B backs out, and the highlight is drawn. A tap or a
+  click on any line still works.
+
 ## v6 — 2026-12-09
 
 Owner, with a phone screenshot from the live disk: a white page, the browser's

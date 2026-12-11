@@ -15,7 +15,7 @@ const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 export class Input {
   constructor() {
     this.down = new Set(); this.hit = new Set();
-    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.pads = [null, null, null, null];
+    this.padPrev = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.padHit = [{}, {}, {}, {}]; this.pads = [null, null, null, null];
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if (BLOCK.has(e.code)) e.preventDefault();
@@ -82,10 +82,23 @@ export class Input {
       const p = list[i] && list[i].connected ? list[i] : null;
       this.pads[i] = p;
       const now = {}, hit = {};
-      if (p) for (const b of [0, 1, 2, 3, 5, 7, 8, 9]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      if (p) for (const b of [0, 1, 2, 3, 5, 7, 8, 9, 12, 13]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      // the stick as a d-pad for menus: one step per push past half, re-armed at the centre
+      const y = p ? p.axes[1] || 0 : 0, was = this.stickY[i] || 0, sy = y > 0.6 ? 1 : y < -0.6 ? -1 : Math.abs(y) < 0.3 ? 0 : was;
+      hit.sUp = sy === -1 && was !== -1; hit.sDown = sy === 1 && was !== 1; this.stickY[i] = sy;
       this.padPrev[i] = now; this.padHit[i] = hit;
     }
   }
+  // menus (v7): a step up or down from any device, and a confirm
+  navStep() {
+    let d = 0;
+    if (this.hit.has('ArrowUp') || this.hit.has('KeyW')) d = -1;
+    if (this.hit.has('ArrowDown') || this.hit.has('KeyS')) d = 1;
+    for (const h of this.padHit) { if (h[12] || h.sUp) d = -1; if (h[13] || h.sDown) d = 1; }
+    return d;
+  }
+  navOk() { return this.hit.has('Enter') || this.hit.has('Space') || this.padHit.some(h => h[0]); }
+  navBack() { return this.hit.has('Escape') || this.hit.has('Backspace') || this.padHit.some(h => h[1] || h[9]); }
   endFrame() { this.hit.clear(); const T = this.touch; T.tap = T.hop = T.pause = false; }
   devices() { const d = ['kb1', 'kb2']; this.pads.forEach((p, i) => p && d.push('pad' + i)); if (this.touch.seen) d.push('touch'); return d; }
   label(dev) { return KB[dev] ? KB[dev].label : dev === 'touch' ? 'TOUCH' : 'PAD ' + (+dev.slice(3) + 1); }

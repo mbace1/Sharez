@@ -9,7 +9,7 @@
     "Left keys: WASD paddle, Space uses a weapon (hold to pull back), Left Shift hops",
     "Right keys: arrows paddle, Enter uses, Right Shift hops",
     "Pads (up to four): A joins and hops, left stick paddles, right stick aims, RT / RB / X uses",
-    "Touch: drag on the left to paddle, USE and HOP buttons. B / Y adds CPU tubers, Esc or START pauses"
+    "Touch: drag on the left to paddle, USE and HOP buttons. B / Y adds CPU tubers, O or SELECT opens the options, Esc or START pauses"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"
