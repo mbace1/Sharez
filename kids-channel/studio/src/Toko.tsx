@@ -16,8 +16,8 @@ export const DEFAULT_CARRIER: Carrier = 'sky';
 export const TK = {white: '#FFFFFF', black: '#000000', yellow: '#FFCC00'};
 export type Expr = 'happy' | 'curious' | 'surprised' | 'laughing' | 'thinking' | 'proud';
 export type Pose = 'idle' | 'wave' | 'point' | 'curious' | 'hips';
-type E = {lr: number; ll: number; sqL: number; sqR: number; tiltL: number; tiltR: number; gx: number; gy: number; gRot: number; headTilt: number};
-const EX: Record<Expr, E> = {
+export type E = {lr: number; ll: number; sqL: number; sqR: number; tiltL: number; tiltR: number; gx: number; gy: number; gRot: number; headTilt: number};
+export const EX: Record<Expr, E> = {
   happy: {ll: 0, lr: 0, sqL: 1, sqR: 1, tiltL: 0, tiltR: 0, gx: 1, gy: 1, gRot: 0, headTilt: 0},
   curious: {ll: -26, lr: 4, sqL: 1.12, sqR: 0.85, tiltL: -9, tiltR: 3, gx: 0.8, gy: 0.75, gRot: -7, headTilt: -6},
   surprised: {ll: -34, lr: -34, sqL: 1.2, sqR: 1.2, tiltL: 0, tiltR: 0, gx: 0.58, gy: 0.9, gRot: 0, headTilt: 0},

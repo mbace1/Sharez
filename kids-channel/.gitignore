@@ -14,3 +14,4 @@ studio/out/
 *.wav
 *.mp3
 audio_src/
+studio/public/reel/
