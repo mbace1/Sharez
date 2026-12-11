@@ -222,7 +222,7 @@ const Glyph: React.FC<{T: number; tl: TL}> = ({T, tl}) => {
         <circle cx={GLYPH.x} cy={GLYPH.y} r={GLYPH.r} fill="none" stroke={P.gold} strokeWidth={10} strokeDasharray={2 * Math.PI * GLYPH.r} strokeDashoffset={2 * Math.PI * GLYPH.r * (1 - k)} strokeLinecap="round" opacity={0.85 + 0.15 * glow} />
       </svg>}
       <Kid rigAt={(x) => rigGlyph(x, tl.sections, tl.beats)} T={T} />
-      <Caption tl={tl} T={T} y={1060} />
+      <Caption tl={tl} T={T} y={1385} />
       <Chip text="Points, and the painting answers" sub="thinks on 'Why?', walks over, points on 'afterlife'" />
     </AbsoluteFill>
   );

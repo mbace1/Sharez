@@ -45,8 +45,8 @@ None reads sad. Thinking and Proud are the positive redesigns.
 ## QA (12 Dec 2026)
 - Render: 1080x1920, 60 fps, 45.9 s, H.264 + AAC. Loudness -14.0 LUFS integrated, -1.5 dBTP true peak.
 - 4 fps contact sheets checked for the whole reel. The face never rotates or deforms, and there are no pops between sections (each section change is covered by a wipe). The kid stays inside the 48 px margins, apart from the intended edge peeks.
+- Fixed (12 Dec 2026, 00:44 EET): the painting-scene word captions moved from y 1060 to y 1385, below his feet and inside the bottom safe line (1500), so they no longer cross his head. Re-checked at 4 fps.
 - Known issues:
-  - The word caption "would need" crosses his head in the painting scene.
   - The emotion beats sit on a plain backdrop, and their poses could be pushed further.
   - The mix has been measured but nobody has listened to it.
 - Rebuild: `python3 pipeline/reel_audio.py` writes `public/reel/` (timeline.json, mix.wav). `npx remotion still jar-cut public/reel/jar.png` makes the jar cut-out (crop it to its alpha). Then `npx remotion render kid-reel out.mp4 --gl=swangle --bundle-cache=false`.
