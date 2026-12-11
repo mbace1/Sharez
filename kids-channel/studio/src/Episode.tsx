@@ -217,11 +217,11 @@ const EndCard: React.FC<{d: Data; local: number}> = ({d, local}) => {
   return (
     <AbsoluteFill style={{background: P.papyrus, opacity: Math.min(1, t / 0.25)}}>
       <Img src={staticFile('paper.png')} style={{position: 'absolute', inset: 0, mixBlendMode: 'multiply', opacity: 0.5}} />
-      <div style={{position: 'absolute', top: 470, left: 0, right: 0, textAlign: 'center', transform: `translateY(${(1 - p) * 120}px)`}}>
+      <div style={{position: 'absolute', top: 470, left: SAFE.left, right: SAFE.right, textAlign: 'center', whiteSpace: 'nowrap', transform: `translateY(${(1 - p) * 120}px)`}}>
         <div style={{fontFamily: DISPLAY, fontSize: 104, color: P.terracotta, WebkitTextStroke: `8px ${P.ink}`, paintOrder: 'stroke fill', textShadow: `0 12px 0 ${P.ink}`}}>{d.end_card.line}</div>
         <div style={{fontFamily: BODY, fontWeight: 700, fontSize: 50, color: P.ink, marginTop: 24}}>{d.end_card.sub}</div>
       </div>
-      <div style={{position: 'absolute', width: 480, height: 720, left: 300, top: 740 + (1 - p) * 600}}>
+      <div style={{position: 'absolute', width: 480, height: 720, left: SAFE.left + (1080 - SAFE.left - SAFE.right - 480) / 2, top: 740 + (1 - p) * 600}}>
         <Toko expr="happy" pose="wave" t={t} seed={1.3} carrier={((d as any).host_carrier || 'sky') as Carrier} inverted={!!(d as any).host_inverted} />
       </div>
       {(d as any).music_credit && <div style={{position: 'absolute', left: 60, right: 160, top: 1424, textAlign: 'center', fontFamily: BODY, fontWeight: 700, fontSize: 30, color: P.ink, opacity: 0.75}}>{(d as any).music_credit}</div>}
