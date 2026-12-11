@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Geist:wght@500;600&display=swap">
-<link rel="stylesheet" href="team.css?v=2">
+<link rel="stylesheet" href="team.css?v=3">
 </head>
 <body>
 <header class="bar">
@@ -89,6 +89,64 @@
         <h3>Materials</h3>
         <ul class="mats" id="ari-links"></ul>
       </div>
+      <div class="panel wide">
+        <h3>Email templates</h3>
+        <p class="pnote">Sent from Toko's own address, toko@tokomidori.com, never from a client's. The parts in brackets are filled in for each email. Three touches at most: day 0, day 7, day 21, then stop.</p>
+        <details class="tpl" open>
+          <summary><b>First email · game studios</b><span>Ready</span></summary>
+          <pre class="email" id="email-template">Hi [Name], hope you're well.
+
+I saw [specific trigger] for [Game] and wanted to reach out.
+
+I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun) and audio lead on SAROS. They're taking on a small number of projects for [year] across music, sound design and audio direction.
+
+No obligation. If audio is still open on [Game], I'd be happy to send a short reel and availability.
+
+Best,
+Toko Midori
+Sales representative, AriTunes</pre>
+          <button class="copy" type="button" data-copy="email-template">Copy</button>
+        </details>
+        <details class="tpl">
+          <summary><b>First email · brands</b><span class="draft">Draft</span></summary>
+          <pre class="email" id="email-brand">Hi [Name], hope you're well.
+
+I saw [specific trigger: a campaign, a rebrand, a sponsorship] from [Brand] and wanted to reach out.
+
+I represent AriTunes, the Finnish studio led by Ari Pulkkinen (Angry Birds, Trine, Resogun). Alongside game audio, they build audio identities for brands: a sonic logo and the sound that carries it across TV, radio, apps and events.
+
+No obligation. If the sound of [Brand] is on your agenda for [year], I'd be happy to send a short reel and a few first thoughts.
+
+Best,
+Toko Midori
+Sales representative, AriTunes</pre>
+          <button class="copy" type="button" data-copy="email-brand">Copy</button>
+        </details>
+        <details class="tpl">
+          <summary><b>Follow-up · one week later</b><span class="draft">Draft</span></summary>
+          <pre class="email" id="email-follow">Hi [Name],
+
+A short follow-up on my note about [Game or Brand]. If the timing isn't right, no problem at all.
+
+If it's useful, here is a short listen: [reel link].
+
+Happy to pick this up whenever audio comes onto your agenda.
+
+Best,
+Toko Midori
+Sales representative, AriTunes</pre>
+          <button class="copy" type="button" data-copy="email-follow">Copy</button>
+        </details>
+      </div>
+      <div class="panel">
+        <h3>Who we're going after</h3>
+        <ul class="segs" id="ari-segs"></ul>
+      </div>
+      <div class="panel">
+        <h3>Brand kit</h3>
+        <p class="pnote">AriTunes blue #0047FF, ink #181614, paper #FDFCF9, white. Geist and Geist Mono.</p>
+        <ul class="kit"><li><span>Wordmark, blue</span><a href="../aritunes/assets/logo_wordmark.svg" download>SVG</a><a href="../aritunes/assets/logo_wordmark.png" download>PNG</a></li><li><span>Wordmark, white</span><a href="../aritunes/assets/logo_wordmark_white.svg" download>SVG</a><a href="../aritunes/assets/logo_wordmark_white.png" download>PNG</a></li><li><span>Icon, blue</span><a href="../aritunes/assets/icon.svg" download>SVG</a><a href="../aritunes/assets/icon.png" download>PNG</a></li><li><span>Icon, white</span><a href="../aritunes/assets/icon_white.svg" download>SVG</a><a href="../aritunes/assets/icon_white.png" download>PNG</a></li><li><span>Pixel EQ, blue</span><a href="../aritunes/assets/motif_pixel_eq_blue.png" download>PNG</a></li><li><span>Pixel EQ, white</span><a href="../aritunes/assets/motif_pixel_eq_white.png" download>PNG</a></li><li><span>Share image</span><a href="../aritunes/assets/og-image.jpg" download>JPG</a></li></ul>
+      </div>
     </div>
   </section>
 
@@ -147,6 +205,6 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 <button type="button" class="fab" id="chat-open">Chat <b id="chat-badge" hidden>0</b></button>
-<script type="module" src="team.js?v=2"></script>
+<script type="module" src="team.js?v=3"></script>
 </body>
 </html>

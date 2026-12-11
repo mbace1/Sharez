@@ -2,8 +2,9 @@
 
 Live at `https://mbace1.github.io/Sharez/team/`. One page for the team and the
 clients it works for: goals, tasks, AriTunes (the primary client), games, bots,
-socials, and the team chat. It replaces the AriTunes sales hub at
-`aritunes/client/`, which stays up until Toko says to remove it.
+socials, and the team chat. It replaced the AriTunes sales hub: `aritunes/client/`
+now only redirects here. The email templates, segments and brand kit moved into the
+AriTunes block; the pitch deck and one-pager are still pages under `aritunes/client/`.
 
 ## Where the data lives
 

@@ -87,17 +87,14 @@ for (const f of publicFiles) {
 }
 {
   const s = fs.readFileSync(path.join(DIR, 'client', 'index.html'), 'utf8');
-  ok(`client page: ${EMAIL} as a mailto link in the hero CTA and the contact section`,
-    /<header[\s\S]*href="mailto:toko@tokomidori\.com"[\s\S]*<\/header>/.test(s) && /id="contact"[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
-  ok('client page keeps the aritunes.com link', s.includes('href="https://aritunes.com/"'));
-  ok('client page: the cold email is sent from Toko\'s own address', /never from a client's/.test(s));
+  ok('the old sales hub address redirects to the Toko Team hub', /http-equiv="refresh" content="0; url=\.\.\/\.\.\/team\/"/.test(s) && /noindex/.test(s));
 }
 {
   const s = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
   ok(`public site: the contact CTA names Toko with a mailto to ${EMAIL}`, /id="contact"[\s\S]*Toko Midori[\s\S]*href="mailto:toko@tokomidori\.com"/.test(s));
 }
 ok('reels: real YouTube ids, each with a local thumbnail', (content.reels || []).length > 0 && content.reels.every((v) => /^[\w-]{11}$/.test(v.id) && fs.existsSync(path.join(DIR, v.thumb))));
-for (const f of ['aritunes/index.html', 'aritunes/client/index.html', 'aritunes/client/sales-sheet.html']) {
+for (const f of ['aritunes/index.html', 'aritunes/client/sales-sheet.html']) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
   const noindex = /<meta name="robots" content="noindex/.test(s);
   if (f.includes('/client/')) ok(`${f}: noindex (the sales hub is not for search engines)`, noindex);
@@ -123,8 +120,7 @@ const server = http.createServer((req, res) => {
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-  for (const [name, url, isClient, isSheet] of [['public site', 'aritunes/', false], ['client sales hub', 'aritunes/client/', true], ['sales sheet', 'aritunes/client/sales-sheet.html', true, true], ['pitch deck', 'aritunes/client/deck.html', true, true],
-    ...['plan', 'targets', 'materials', 'outreach', 'chat'].map((v) => [`client sales hub, ${v} view`, `aritunes/client/#${v}`, true])]) {
+  for (const [name, url, isClient, isSheet] of [['public site', 'aritunes/', false], ['sales sheet', 'aritunes/client/sales-sheet.html', true, true], ['pitch deck', 'aritunes/client/deck.html', true, true],]) {
     for (const [vw, opts] of [['desktop', { viewport: { width: 1280, height: 860 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
       console.log(`\n${name}, ${vw}`);
       const page = await browser.newPage(opts);

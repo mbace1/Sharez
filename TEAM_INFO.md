@@ -10,7 +10,7 @@
 - Sharez hub: https://mbace1.github.io/Sharez/
 - AriTunes public site: https://mbace1.github.io/Sharez/aritunes/
 - Toko Team hub (goals, tasks, clients, chat; replaces the AriTunes sales hub): https://mbace1.github.io/Sharez/team/
-- AriTunes client sales hub: https://mbace1.github.io/Sharez/aritunes/client/ (old; stays until Toko removes it)
+- AriTunes pitch deck (draft): https://mbace1.github.io/Sharez/aritunes/client/deck.html
 - AriTunes sales sheet: https://mbace1.github.io/Sharez/aritunes/client/sales-sheet.html (PDF: https://mbace1.github.io/Sharez/aritunes/client/aritunes-sales-sheet.pdf)
 - PR #12 (v2): https://github.com/mbace1/Sharez/pull/12
 - PR #9 (v1): https://github.com/mbace1/Sharez/pull/9
@@ -85,3 +85,4 @@ GitHub authentication for every bot (Toko Team, AriTunes, Superscale, Grok Bot a
 - 2026-12-10 15:40 (Europe/Helsinki) · Claude Code · Sales hub gets a Chat tab for Toko and Markus (Toko's request). It shows the public thread github.com/mbace1/Sharez/issues/14; messages are written on GitHub. PUBLIC: no target names, contact details or terms in it.
 - 2026-12-11 10:55 (Europe/Helsinki) · Claude Code · Toko Team hub live at /Sharez/team/ (Toko's request): Toko look, AriTunes as primary client in its own AriTunes-blue block, prominent team chat. Goals, tasks and pipeline numbers are GitHub issues labelled `hub` in Sharez (see team/README.md) and the page reads them live. PUBLIC: no target names, contact details or terms in those issues or the chat. The board's text is not shown on the hub, only each bot's last-update time.
 - 2026-12-11 11:25 (Europe/Helsinki) · Claude Code · Toko Team hub v2: Sign in with a GitHub token (kept in the browser only, never in the repo or this board) to chat, tick goal steps, and start, finish or add tasks on the page; plus a Next 7 days strip. Signed out it stays read-only.
+- 2026-12-11 11:35 (Europe/Helsinki) · Claude Code · Old AriTunes sales hub taken down on Toko's word; its address now redirects to the Toko Team hub. Email templates, segments and brand kit moved into the hub's AriTunes block. Deck and one-pager unchanged.

@@ -292,6 +292,11 @@ $('auth-form').addEventListener('submit', async (e) => {
   catch { $('auth-err').textContent = 'GitHub did not accept that token. Check it was copied whole and has not expired.'; }
 });
 
+for (const b of document.querySelectorAll('button.copy[data-copy]')) b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text and copy it'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2500);
+});
+
 // ── the parts that do not come from issues ──
 $('add-goal').href = newIssue(['hub', 'hub:goal']);
 $('add-task').href = newIssue(['hub', 'hub:task']);
@@ -303,6 +308,7 @@ $('social-note').textContent = cfg.socials.note;
 (async () => { // AriTunes schedule: the same file the AriTunes plan page reads
   try {
     const hub = (await (await fetch('../aritunes/client/content.json', { cache: 'no-cache' })).json()).hub;
+    $('ari-segs').replaceChildren(...hub.segments.map((x) => el('li', {}, [el('b', { text: x.title }), el('span', { text: x.detail })])));
     $('ari-sched').replaceChildren(...hub.milestones.map((m) => el('li', { class: /^done$/i.test(m.status) ? 'done' : '' }, [el('span', { text: m.what }), el('em', { text: m.status }), el('s', { text: m.when })])));
   } catch { $('ari-sched').replaceChildren(el('li', { text: 'The schedule could not be loaded.' })); }
 })();
