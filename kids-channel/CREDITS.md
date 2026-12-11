@@ -13,8 +13,20 @@ Every asset, its source URL and licence. No NC or editorial-only items are used.
 | Detail of a Wild Feline, Tomb of Khnumhotep, The Met (object 544547) | https://www.metmuseum.org/art/collection/search/544547 | CC0 (Met Open Access) | Blurred backdrop |
 | Kid Toko: face outlines traced from the owner's master artwork | mbace1/Suds-Jack toko/master/ and toko/js/master.js (owner's brand canon, read only) | Owner's own artwork (Toko Midori) | The face on the host's mask |
 | Kid Toko body, rig, Club Watch, reeds, curtain, torn-paper wipe, dust, paper texture, grain | Code-generated (`studio/src/*.tsx`, SVG) | Our own | Host and effects |
-| Kid Toko model sheet | Generated with Grok Bot GenerateImage using the master face files as references (`char/kid_toko_model_sheet.jpg`) | Generated for this project; check the image tool's terms before commercial use | Design reference only; not rendered in the clips |
-| Music bed and SFX (whoosh, paper, pop, sparkle) | Generated in `pipeline/prep.py` (numpy synth) | Our own | Audio |
+| Kid Toko model sheet and rig sheet | Rendered by code from the rig (`studio/src/ModelSheet.tsx`); the earlier GenerateImage sheet is retired because the guide forbids a generated face | Our own | Design reference |
+| Music: "Desert City" by Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Desert%20City.mp3 (https://incompetech.com) | **CC BY 4.0** https://creativecommons.org/licenses/by/4.0/ : commercial use allowed, credit required ("Music: Desert City by Kevin MacLeod (incompetech.com), CC BY 4.0", shown on the end card; repeat it in the video description) | Music bed, EQ'd and sidechain-ducked under the narration |
+| SFX "Distorted Whoosh" by doudar41 | https://freesound.org/people/doudar41/sounds/728525/ | CC0 1.0 | Opening whoosh |
+| SFX "Whoosh #1" by Kinoton | https://freesound.org/people/Kinoton/sounds/427823/ | CC0 1.0 | Wipe and parallax whoosh |
+| SFX "Paper Ripping" by piedoom | https://freesound.org/people/piedoom/sounds/234221/ | CC0 1.0 | Torn-paper wipe |
+| SFX "opening curtain .wav" by jeneveev | https://freesound.org/people/jeneveev/sounds/544639/ | CC0 1.0 | Curtain transition |
+| SFX "Cartoon Pop (Clean)" by unfa | https://freesound.org/people/unfa/sounds/245645/ | CC0 1.0 | Kid Toko appears |
+| SFX "bubble pop 2" by nomentero | https://freesound.org/people/nomentero/sounds/744140/ | CC0 1.0 | End-card pop |
+| SFX "Opening the sarcophagus" by Breviceps | https://freesound.org/people/Breviceps/sounds/457529/ | CC0 1.0 | Stone slab under the 3D reveal |
+| SFX "jar_and_ceramic_set_down.wav" by moxobna | https://freesound.org/people/moxobna/sounds/133893/ | CC0 1.0 | Jar set down on the plinth |
+| SFX "Magic Portal Open" by Qvantor | https://freesound.org/people/Qvantor/sounds/880774/ | CC0 1.0 (synthesised in Chisper, not a field recording) | Time-machine portal swell |
+| SFX "Whoosh Magic Sparkle" by Qvantor | https://freesound.org/people/Qvantor/sounds/877981/ | CC0 1.0 (synthesised in Chisper) | Sparkle on the reveal and end card |
+| SFX "sand pour on sand FF662.aif" by martinimeniscus | https://freesound.org/people/martinimeniscus/sounds/199332/ | CC0 1.0 | Desert air under the establishing shot |
+| Audio processing | ffmpeg filters (EQ, compressor, limiter, loudnorm), numpy (sidechain envelope, algorithmic stone-room reverb) in `pipeline/prep.py` | LGPL/GPL tools, BSD (numpy); our own code | Mix |
 | Narration (PLACEHOLDER, internal-only) | edge-tts (https://github.com/rany2/edge-tts, GPL-3.0 tool) with en-US-AriaNeural and fi-FI-NooraNeural | Not licensed for publishing. The final narration is Toko's own recording: `voice.mode = "recording"` | Placeholder voice |
 | Word timing | faster-whisper (MIT), Whisper small (MIT) | MIT | Captions |
 | Background removal | rembg (MIT) with isnet-general-use (Apache-2.0). Not RMBG-2.0 (CC BY-NC) | MIT / Apache-2.0 | Layer cut-outs |
@@ -28,3 +40,5 @@ Every asset, its source URL and licence. No NC or editorial-only items are used.
 Not used, with reason: Smithsonian Open Access 3D (CC0) was searched for an Egyptian object; its CC0 3D set has Egyptian shells and corals but no Egyptian artefact scans (the Egyptian shabti and coffin records have no 3D package), so the Cleveland Museum of Art scan is used instead. Sketchfab downloads need a login and the Artheon listing was used only to find candidates. Pixabay returned a bot check (403) to the box, so Pexels is the only stock-video source tested.
 
 Facts used in the script (verified): natron drying about 40 days; organs in canopic jars; belief the body was needed in the afterlife: Smithsonian https://www.si.edu/spotlight/ancient-egypt/mummies. Post captions carry the source link.
+
+Audio notes: SFX are the Freesound HQ preview files (128 kbps mp3), which carry the same licence as the originals; swap in the full WAVs before publishing. Freesound pages were opened and their licence text read on 11 Dec 2026 (CC0 / zero 1.0). Not used: "Fabric Swish" by harrietniamh (CC BY), Kenney audio (kenney.nl returned 403 to the box), Pixabay sounds (403), Sonniss bundles (large manual downloads), Free Music Archive (no track picked). Narration remains the internal-only placeholder TTS (edge-tts, en-US-AriaNeural and fi-FI-NooraNeural, unchanged).

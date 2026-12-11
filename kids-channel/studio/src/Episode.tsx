@@ -4,7 +4,7 @@ import {Audio, Video} from '@remotion/media';
 import {loadFont as loadLilita} from '@remotion/google-fonts/LilitaOne';
 import {loadFont as loadAtk} from '@remotion/google-fonts/AtkinsonHyperlegible';
 import {Data, P, SAFE, Shot, Word, seg, springT, inOutCubic, outExpo, lerp, inOutSine} from './lib';
-import {Toko, Expr, Pose} from './Toko';
+import {Toko, Expr, Pose, Carrier} from './Toko';
 import {Temple3D} from './Temple3D';
 const {fontFamily: DISPLAY} = loadLilita('normal', {weights: ['400'], subsets: ['latin', 'latin-ext']});
 const {fontFamily: BODY} = loadAtk('normal', {weights: ['700'], subsets: ['latin', 'latin-ext']});
@@ -46,7 +46,7 @@ const LightBeam: React.FC<{t: number}> = ({t}) => (
 );
 // ---------- foreground papyrus reeds (own vector art) ----------
 const Reeds: React.FC<{dx: number; t: number; color?: string}> = ({dx, t, color = '#1f3b2c'}) => (
-  <svg width="1400" height="760" viewBox="0 0 1400 760" style={{position: 'absolute', left: -160 + dx, bottom: -40}}>
+  <svg width="1400" height="760" viewBox="0 0 1400 760" style={{position: 'absolute', left: -160 + dx, bottom: -300}}>
     {[...Array(15)].map((_, i) => {
       const x = 40 + i * 92 + (i % 3) * 18, h = 380 + ((i * 137) % 260), sw = Math.sin(t * 1.4 + i) * 10;
       const tx = x + sw, ty = 760 - h;
@@ -106,7 +106,7 @@ const DayBadge: React.FC<{d: Data; t: number}> = ({d, t}) => {
   );
 };
 const Credit: React.FC<{text: string; t: number}> = ({text, t}) => (
-  <div style={{position: 'absolute', left: SAFE.left + 12, top: 500, padding: '10px 22px', borderRadius: 18, background: 'rgba(20,18,43,0.78)',
+  <div style={{position: 'absolute', left: SAFE.left + 12, top: 440, padding: '10px 22px', borderRadius: 18, background: 'rgba(20,18,43,0.78)',
     border: `3px solid ${P.gold}`, color: P.cream, fontFamily: BODY, fontSize: 34, opacity: Math.min(1, seg(t, 0.9, 1.3)), maxWidth: 760}}>{text}</div>
 );
 const ShotView: React.FC<{s: Shot; d: Data; local: number}> = ({s, d, local}) => {
@@ -115,11 +115,11 @@ const ShotView: React.FC<{s: Shot; d: Data; local: number}> = ({s, d, local}) =>
   // Kid Toko is a visual host only: a brief beat (from..to seconds into the shot), springy in and out, no lip-sync.
   const H = s.host;
   const hin = H ? springT(t - H.from, 0.5, 13) * (1 - seg(t, H.to - 0.25, H.to)) : 0;
-  const HostAt = (w = 340) => H && hin > 0.01 ? (
-    <div style={{position: 'absolute', width: w, height: w * 1.5, top: 1500 - w * 1.5 + (1 - hin) * 700,
+  const HostAt = (w = 430) => H && hin > 0.01 ? (
+    <div style={{position: 'absolute', width: w, height: w * 1.5, top: 1440 - w * 1.5 + (1 - hin) * 700,
       [H.side === 'right' ? 'right' : 'left']: H.side === 'right' ? SAFE.right - 20 : SAFE.left - 10,
       transform: `rotate(${(1 - hin) * (H.side === 'right' ? 10 : -10)}deg)`, transformOrigin: '50% 100%'}}>
-      <Toko expr={H.expr as Expr} pose={H.pose as Pose} t={t} seed={s.start} />
+      <Toko expr={H.expr as Expr} pose={H.pose as Pose} t={t} seed={s.start} blinks={[H.from + 0.55, H.from + 1.25]} carrier={((d as any).host_carrier || 'sky') as Carrier} />
     </div>) : null;
   if (s.type === 'video') {
     const z = lerp(1.0, 1.1, cam);
@@ -147,7 +147,7 @@ const ShotView: React.FC<{s: Shot; d: Data; local: number}> = ({s, d, local}) =>
         <Layer src={s.mid ?? 'layers/coffin_cut.png'} style={{width: 1320, left: -120, top: 900, transform: `scale(${lerp(1, 1.12, cam)}) translate(${-cam * 70}px, 0)`,
           filter: 'drop-shadow(0 40px 30px rgba(0,0,0,0.55)) sepia(0.15) saturate(1.05)'}} />
         {s.counter && <DayBadge d={d} t={t} />}
-        {HostAt(340)}
+        {HostAt(430)}
         <Dust seed="h" n={30} />
       </AbsoluteFill>
     );
@@ -160,7 +160,7 @@ const ShotView: React.FC<{s: Shot; d: Data; local: number}> = ({s, d, local}) =>
           filter: 'saturate(1.05) sepia(0.12) contrast(1.03)'}} />
         <LightBeam t={t + 3} />
         <Reeds dx={dx * 2.2} t={t} />
-        {HostAt(340)}
+        {HostAt(430)}
         <Dust seed="s" />
       </AbsoluteFill>
     );
@@ -170,7 +170,7 @@ const ShotView: React.FC<{s: Shot; d: Data; local: number}> = ({s, d, local}) =>
     <AbsoluteFill style={{background: '#2a1a12', overflow: 'hidden'}}>
       <AbsoluteFill><Temple3D glb={s.glb!} localFrame={local} /></AbsoluteFill>
       {s.credit && <Credit text={s.credit} t={t} />}
-      {HostAt(340)}
+      {HostAt(430)}
       <Dust seed="p" n={26} />
     </AbsoluteFill>
   );
@@ -196,7 +196,7 @@ const Captions: React.FC<{d: Data}> = ({d}) => {
   let activeIdx = -1; c.forEach((w, i) => { if (t >= w.s - 0.02) activeIdx = i; });
   if (t > c[c.length - 1].e + 0.12) activeIdx = -1;
   return (
-    <div style={{position: 'absolute', left: SAFE.left, right: SAFE.right, top: lerp(1130, 700, lift), display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
+    <div style={{position: 'absolute', left: SAFE.left, right: SAFE.right, top: lerp(1130, 560, lift), display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
       gap: '6px 18px', fontFamily: DISPLAY, fontSize: 112, lineHeight: 1.06, textAlign: 'center'}}>
       {c.map((w, i) => {
         const p = springT(t - w.s + 0.06, 0.5, 18), active = i === activeIdx;
@@ -221,9 +221,10 @@ const EndCard: React.FC<{d: Data; local: number}> = ({d, local}) => {
         <div style={{fontFamily: DISPLAY, fontSize: 130, color: P.terracotta, WebkitTextStroke: `8px ${P.ink}`, paintOrder: 'stroke fill', textShadow: `0 12px 0 ${P.ink}`}}>{d.end_card.line}</div>
         <div style={{fontFamily: BODY, fontWeight: 700, fontSize: 50, color: P.ink, marginTop: 24}}>{d.end_card.sub}</div>
       </div>
-      <div style={{position: 'absolute', width: 420, height: 630, left: 330, top: 800 + (1 - p) * 600}}>
-        <Toko expr="happy" pose="wave" t={t} seed={1.3} />
+      <div style={{position: 'absolute', width: 480, height: 720, left: 300, top: 740 + (1 - p) * 600}}>
+        <Toko expr="happy" pose="wave" t={t} seed={1.3} carrier={((d as any).host_carrier || 'sky') as Carrier} />
       </div>
+      {(d as any).music_credit && <div style={{position: 'absolute', left: 60, right: 160, top: 1470, textAlign: 'center', fontFamily: BODY, fontWeight: 700, fontSize: 30, color: P.ink, opacity: 0.75}}>{(d as any).music_credit}</div>}
     </AbsoluteFill>
   );
 };

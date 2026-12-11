@@ -16,10 +16,10 @@
   "pitch": "+0Hz",
   "recording": null,
   "sentences": [
-   "Ancient Egyptians dried bodies in salt for forty days.",
+   "Ancient Egyptians made mummies, and dried them in salt for forty days.",
    "Why? They believed people would need their bodies in the afterlife.",
    "So they kept them safe.",
-   "The organs went into special jars, like this one."
+   "Parts of the mummy went into special jars, like this one."
   ],
   "label": "PLACEHOLDER adult TTS, internal-only; swap in the narrator WAV via mode=recording"
  },
@@ -82,5 +82,6 @@
   "secs": 2.4,
   "sfx_in": "pop"
  },
- "source": "Source: Smithsonian, si.edu/spotlight/ancient-egypt/mummies"
+ "source": "Source: Smithsonian, si.edu/spotlight/ancient-egypt/mummies",
+ "music_credit": "Music: Desert City by Kevin MacLeod (incompetech.com), CC BY 4.0"
 }

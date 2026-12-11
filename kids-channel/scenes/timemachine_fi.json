@@ -16,10 +16,10 @@
   "pitch": "+0Hz",
   "recording": null,
   "sentences": [
-   "Muinaiset egyptiläiset kuivattivat ruumiita suolassa neljäkymmentä päivää.",
+   "Muinaiset egyptiläiset tekivät muumioita ja kuivattivat niitä suolassa neljäkymmentä päivää.",
    "Miksi? He uskoivat, että ihmiset tarvitsevat kehoaan tuonpuoleisessa.",
-   "Siksi keho haluttiin säilyttää.",
-   "Elimet laitettiin erityisiin purkkeihin, kuten tähän."
+   "Siksi muumiot haluttiin säilyttää.",
+   "Muumion osat laitettiin erityisiin purkkeihin, kuten tähän."
   ],
   "label": "PLACEHOLDER adult TTS, internal-only; swap in the narrator WAV via mode=recording"
  },
@@ -82,5 +82,6 @@
   "secs": 2.4,
   "sfx_in": "pop"
  },
- "source": "Lähde: Smithsonian, si.edu/spotlight/ancient-egypt/mummies"
+ "source": "Lähde: Smithsonian, si.edu/spotlight/ancient-egypt/mummies",
+ "music_credit": "Music: Desert City by Kevin MacLeod (incompetech.com), CC BY 4.0"
 }

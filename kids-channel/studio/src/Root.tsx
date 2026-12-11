@@ -1,10 +1,10 @@
 import {Composition, Still, staticFile} from 'remotion';
-import {RigSheet} from './RigSheet';
 import {Episode} from './Episode';
+import {ModelSheet} from './ModelSheet';
 import type {Data} from './lib';
-const calc = async ({props}: {props: {lang: string}}) => {
+const calc = async ({props}: {props: {lang: string; carrier?: string}}) => {
   const d: Data = await (await fetch(staticFile(`${props.lang}/data.json`))).json();
-  return {durationInFrames: d.frames, props: {...props, data: d}};
+  return {durationInFrames: d.frames, props: {...props, data: props.carrier ? ({...d, host_carrier: props.carrier} as Data) : d}};
 };
 export const RemotionRoot: React.FC = () => (
   <>
@@ -12,6 +12,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition key={l} id={`proof-${l}`} component={Episode as any} width={1080} height={1920} fps={60}
         durationInFrames={600} defaultProps={{lang: l, data: null}} calculateMetadata={calc as any} />
     ))}
-    <Still id="lumo-rig" component={RigSheet} width={1920} height={1180} />
+    <Still id="kid-sheet" component={ModelSheet} width={2000} height={1560} />
+    <Still id="kid-sheet-blue" component={ModelSheet} defaultProps={{carrier: "blue"}} width={2000} height={1560} />
   </>
 );
