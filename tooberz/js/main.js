@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=9';
-import { ViewLite } from './view-lite.js?v=9';
-import { COLORS } from './palette.js?v=9';
-import { Input } from './input.js?v=9';
-import { Audio } from './audio.js?v=9';
-import { CLASSIC, DAM_BREAK } from './river.js?v=9';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=10';
+import { ViewCompatible } from './view-lite.js?v=10';
+import { COLORS } from './palette.js?v=10';
+import { Input } from './input.js?v=10';
+import { Audio } from './audio.js?v=10';
+import { CLASSIC, DAM_BREAK } from './river.js?v=10';
 
-export const VERSION = 9;
+export const VERSION = 10;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -138,9 +138,9 @@ function newSim(players, countdown, seed = seedN) {
   sim = new Sim({ seed, players, countdown, river: R });
   try { view.setSim(sim); }
   catch (error) {
-    if (view.lite) throw error;
-    console.warn('Tooberz switched to light graphics:', error);
-    lightGraphics();
+    if (view.compatible) throw error;
+    console.warn('Tooberz switched to compatible 3D:', error);
+    compatibleGraphics();
   }
   acc = 0;
   $('labels').innerHTML = '';
@@ -414,17 +414,17 @@ function frame(now) {
   placeTags();
   try { view.update(mode === 'pause' ? 0 : vdt); }
   catch (error) {
-    if (view.lite) throw error;
-    console.warn('Tooberz switched to light graphics:', error);
-    lightGraphics();
+    if (view.compatible) throw error;
+    console.warn('Tooberz switched to compatible 3D:', error);
+    compatibleGraphics();
   }
   input.endFrame();
 }
 
 // ── boot ───────────────────────────────────────────────────────────────────
-function lightGraphics() {
+function compatibleGraphics() {
   const prior = view;
-  const fallback = new ViewLite($('world'));
+  const fallback = new ViewCompatible($('world'));
   if (sim) { fallback.setSim(sim); fallback.update(.016); }
   view = fallback;
   if (prior?.renderer) prior.renderer.dispose();
@@ -433,11 +433,11 @@ function lightGraphics() {
 }
 let lossTimer;
 async function setup3D() {
-  if (qs.get('lite') === '1') { lightGraphics(); return; }
+  if (qs.get('graphics') === 'compatible' || qs.get('lite') === '1') { compatibleGraphics(); return; }
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=9'),
+      import('./view.js?v=10'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -449,8 +449,8 @@ async function setup3D() {
       $('recovery').hidden = false;
       clearTimeout(lossTimer);
       lossTimer = setTimeout(() => {
-        if (view === active && active.lost) lightGraphics();
-      }, 4500);
+        if (view === active && active.lost) compatibleGraphics();
+      }, active.phone ? 2200 : 4500);
     });
     canvas.addEventListener('webglcontextrestored', () => {
       if (view !== active) return;
@@ -458,8 +458,8 @@ async function setup3D() {
       $('recovery').hidden = true;
     });
   } catch (error) {
-    console.warn('Tooberz is using light graphics:', error);
-    lightGraphics();
+    console.warn('Tooberz is using compatible 3D:', error);
+    compatibleGraphics();
   } finally { clearTimeout(timeout); }
 }
 await initPhysics();
@@ -471,7 +471,7 @@ document.addEventListener('click', e => {
   const a = e.target instanceof Element && e.target.closest('[data-act]');
   if (!a) return;
   if (a.dataset.act === 'reload') { location.reload(); return; }
-  if (a.dataset.act === 'light') { clearTimeout(lossTimer); lightGraphics(); return; }
+  if (a.dataset.act === 'compatible') { clearTimeout(lossTimer); compatibleGraphics(); return; }
   pendingAct = a.dataset.act;
   a.blur();
   audio.wake();

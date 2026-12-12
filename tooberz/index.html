@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=9">
+<link rel="stylesheet" href="./style.css?v=10">
 </head>
 <body>
 <div id="world"></div>
@@ -37,7 +37,7 @@
   <p id="boot-copy">Getting the water and racers ready.</p>
   <div id="boot-actions" class="boot-actions" hidden>
     <a id="boot-retry" href="./">Retry</a>
-    <a id="boot-lite" href="?lite=1">Light graphics</a>
+    <a id="boot-lite" href="?graphics=compatible">Compatible 3D</a>
   </div>
   <noscript>Tooberz needs JavaScript to run.</noscript>
 </section>
@@ -52,7 +52,7 @@
     <button data-act="dam" aria-pressed="false">Dam Break</button>
   </div>
   <p id="brief" class="sub"></p>
-  <p id="graphics-mode" hidden>LIGHT GRAPHICS</p>
+  <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
   <div id="seats"></div>
   <button id="bots" class="line" data-act="bots"></button>
   <p id="daily-best" class="line" hidden></p>
@@ -81,9 +81,9 @@
 </section>
 
 <div id="recovery" role="alert" hidden>
-  <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="light">Light graphics</button></div></div>
+  <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=9"></script>
+<script type="module" src="./js/boot.js?v=10"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

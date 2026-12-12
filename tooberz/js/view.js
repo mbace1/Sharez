@@ -11,10 +11,10 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=9';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=9';
+import { CLASSIC } from './river.js?v=10';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=10';
 
-import { COLORS } from './palette.js?v=9';
+import { COLORS } from './palette.js?v=10';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -64,13 +64,14 @@ export class View {
     if (!context || context.isContextLost()) throw Error('WebGL 2 is unavailable');
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, context });
 
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.15 : 2));
     // ...and if the context is lost anyway, ask for it back: without preventDefault the browser
     // never restores it and the race carries on behind a blank page. three rebuilds its own
     // state on restore.
     r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     r.domElement.addEventListener('webglcontextrestored', () => { this.lost = false; });
-    r.shadowMap.enabled = true;
+    // A mobile context must not allocate shadow-map/depth textures or PMREM cube targets.
+    r.shadowMap.enabled = !phone;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
     host.appendChild(r.domElement);
@@ -89,8 +90,10 @@ export class View {
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
     // the same ramp, wrapped round the scene, is what the vinyl and the water reflect
-    const env = new THREE.CanvasTexture(c); env.colorSpace = THREE.SRGBColorSpace; env.mapping = THREE.EquirectangularReflectionMapping;
-    this.scene.environment = env; this.scene.environmentIntensity = 0.47;
+    if (!phone) {
+      const env = new THREE.CanvasTexture(c); env.colorSpace = THREE.SRGBColorSpace; env.mapping = THREE.EquirectangularReflectionMapping;
+      this.scene.environment = env; this.scene.environmentIntensity = 0.47;
+    }
 
     this.scene.add(new THREE.HemisphereLight('#e0f6ff', '#e3b2ac', 1.05));
     const sun = this.sun = new THREE.DirectionalLight('#fff1d2', 2.48);
@@ -137,9 +140,11 @@ export class View {
       idx.push(a, b, e, b, f, e);
     }
     geo.setIndex(idx);
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.19, metalness: 0.0 });
+    const mat = this.phone
+      ? new THREE.MeshBasicMaterial({ vertexColors: true })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.19, metalness: 0.0 });
     const uTime = this.wTime = { value: 0 };
-    mat.onBeforeCompile = sh => {
+    if (!this.phone) mat.onBeforeCompile = sh => {
       sh.uniforms.uTime = uTime;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aFoam;\nattribute vec2 aFlow;\nvarying float vFoam;\nvarying vec2 vFlow;\nvarying vec3 vWp;')
@@ -210,6 +215,12 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
         F[i] = Math.min(0.92, foam * (1 - 0.6 * slack));
         const d = clamp(.94 - edge * .94 - wv * .87 + slack * .4, 0, 1);
         C[k] = sh.r + (dp.r - sh.r) * d; C[k + 1] = sh.g + (dp.g - sh.g) * d; C[k + 2] = sh.b + (dp.b - sh.b) * d;
+        if (this.phone) {
+          const face = 0.83 + 0.17 * Math.cos(s * 1.2 - t * 2.8 + x * 1.1), white = Math.max(0, F[i] - .15) * .78;
+          C[k] = C[k] * face * (1-white) + white *.76;
+          C[k+1] = C[k+1] * face * (1-white) + white *.94;
+          C[k+2] = C[k+2] * face * (1-white) + white;
+        }
       }
     }
     // Eddy lines: where fast water runs beside slow water it tears into foam.

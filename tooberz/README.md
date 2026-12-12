@@ -7,7 +7,7 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Play
 
-If 3D won’t start, add `?lite=1` for the lightweight renderer. The courses, physics and controls are the same.
+If the browser’s 3D driver won’t start, the game switches to Compatible 3D. Use `?graphics=compatible` to select it directly. The perspective, courses, physics and controls are retained.
 
 [Play on the Sharez disk](https://mbace1.github.io/Sharez/#tooberz).
 To run a local checkout, start at the Sharez repository root:
