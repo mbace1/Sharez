@@ -8,7 +8,7 @@ import { Input } from './input.js?v=12';
 import { Audio } from './audio.js?v=12';
 import { CLASSIC, DAM_BREAK } from './river.js?v=12';
 
-export const VERSION = 11;
+export const VERSION = 12;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
