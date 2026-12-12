@@ -12,10 +12,21 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import * as R from './river.js?v=6';
+import * as R from './river.js?v=7';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 40;
+// Clip each ring to a moving annulus. Most mesh vertices and buoyancy
+// samples are nowhere near it; do the radius/fade work once per tick.
+const SPREAD = 0.8;
+function updateRing(r) {
+  r.radius = r.speed * r.age;
+  r.outer2 = (r.radius + 3 * SPREAD) ** 2;
+  r.inner2 = Math.max(0, r.radius - 3 * SPREAD) ** 2;
+  const f = 1 - r.age / r.life;
+  r.push = r.amp * f;
+  r.lift = r.push * Math.sqrt(f);
+}
 
 export class Water {
   constructor(rocks = []) {
@@ -24,18 +35,29 @@ export class Water {
     this.rocks = rocks;
     this.buckets = new Map();
     for (const k of rocks) {
-      const b = Math.floor(k.s / BUCKET);
-      for (const i of [b - 1, b, b + 1]) { if (!this.buckets.has(i)) this.buckets.set(i, []); this.buckets.get(i).push(k); }
+      // Large boulders can cast an eddy beyond the adjacent bucket.
+      const reach = 4.5 * k.r;
+      for (let i = Math.floor((k.s - reach) / BUCKET); i <= Math.floor((k.s + reach) / BUCKET); i++) {
+        if (!this.buckets.has(i)) this.buckets.set(i, []);
+        this.buckets.get(i).push(k);
+      }
     }
   }
   step(dt) {
     this.t += dt;
-    for (let i = this.ripples.length - 1; i >= 0; i--) { const r = this.ripples[i]; r.age += dt; if (r.age >= r.life) this.ripples.splice(i, 1); }
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const r = this.ripples[i];
+      r.age += dt;
+      if (r.age >= r.life) this.ripples.splice(i, 1);
+      else updateRing(r);
+    }
   }
   // a ring wave from (x, z): amp in metres at the source
   splash(x, z, amp = 0.4, speed = 4.5, life = 2.2) {
     if (this.ripples.length >= MAX_RIPPLES) this.ripples.shift();
-    this.ripples.push({ x, z, amp, speed, life, age: 0 });
+    const r = { x, z, amp, speed, life, age: 0 };
+    updateRing(r);
+    this.ripples.push(r);
   }
   // strength of the hole under each drop at (s, u): 0..1
   _hole(s, u) {
@@ -65,10 +87,10 @@ export class Water {
     const hole = this._hole(s, x - R.cx(s));
     if (hole > 0) h += 0.42 * hole * (0.55 + 0.45 * Math.sin(x * 3.1 + t * 9) * Math.sin(s * 2.5 - t * 7));
     for (const r of this.ripples) {
-      const d = Math.hypot(x - r.x, z - r.z), f = 1 - r.age / r.life;
-      const q = (d - r.speed * r.age) / 0.8;
-      if (q > 3 || q < -3) continue;
-      h += r.amp * f * Math.sqrt(f) * Math.exp(-q * q) / (1 + 0.15 * d);
+      const dx = x - r.x, dz = z - r.z, d2 = dx * dx + dz * dz;
+      if (d2 > r.outer2 || d2 < r.inner2) continue;
+      const d = Math.hypot(dx, dz), q = (d - r.radius) / SPREAD;
+      h += r.lift * Math.exp(-q * q) / (1 + 0.15 * d);
     }
     return h;
   }
@@ -107,10 +129,10 @@ export class Water {
     const hole = this._hole(s, x - R.cx(s));
     if (hole > 0) out.z *= 1 - 1.15 * hole;                   // past 0: the surface runs back upstream
     for (const r of this.ripples) {
-      const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz);
-      const q = (d - r.speed * r.age) / 0.8;
-      if (q > 3 || q < -3 || d < 0.05) continue;
-      const p = r.amp * (1 - r.age / r.life) * Math.exp(-q * q) * 5 / (1 + 0.15 * d);
+      const dx = x - r.x, dz = z - r.z, d2 = dx * dx + dz * dz;
+      if (d2 > r.outer2 || d2 < r.inner2 || d2 < 0.05 * 0.05) continue;
+      const d = Math.hypot(dx, dz), q = (d - r.radius) / SPREAD;
+      const p = r.push * Math.exp(-q * q) * 5 / (1 + 0.15 * d);
       out.x += dx / d * p; out.z += dz / d * p;
     }
     return out;
