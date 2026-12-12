@@ -1,8 +1,8 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=11';
-import { Water } from '../js/water.js?v=11';
-import * as R from '../js/river.js?v=11';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=12';
+import { Water } from '../js/water.js?v=12';
+import * as R from '../js/river.js?v=12';
 import { readFileSync } from 'node:fs';
 
 let fails = 0, n = 0;

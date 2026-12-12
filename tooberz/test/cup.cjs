@@ -1,0 +1,93 @@
+// Float Cup in a browser. Use the actual keyboard, touch and scoring paths.
+// node test/cup.cjs [--webgl]
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+(async () => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await b.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true });
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.message));
+    // Keep this test independent of a dev server and of any installed browser cache.
+    const root = path.resolve(__dirname, '../..');
+    await p.route('**/*', route => {
+      const url = new URL(route.request().url());
+      const file = path.resolve(root, '.' + url.pathname.slice('/Sharez'.length));
+      if (!url.pathname.startsWith('/Sharez/') || !file.startsWith(root + path.sep)) return route.abort();
+      return route.fulfill({ path: file });
+    });
+    const webgl = process.argv.includes('--webgl');
+    await p.goto('http://localhost/Sharez/tooberz/index.html?seed=11' + (webgl ? '' : '&graphics=compatible'));
+    const mode = m => p.waitForFunction(m => window.__tz?.mode === m, m);
+    const press = async key => { await p.keyboard.press(key); await p.evaluate(() => new Promise(requestAnimationFrame)); };
+    const heat = async (round, river, scores) => {
+      await mode('play');
+      const info = await p.evaluate(() => ({
+        seed: __tz.sim.seed, river: __tz.R.id, seats: __tz.seats,
+        scores: [...document.querySelectorAll('.cup-score')].map(e => parseInt(e.textContent)),
+        gates: document.querySelectorAll('#gates i').length, drops: __tz.R.DROPS.length
+      }));
+      assert.equal(info.river, river);
+      assert.equal(info.seed, 10 + round);
+      assert.equal(info.gates, info.drops);
+      assert.deepEqual(info.seats, ['kb1', 'kb2']);
+      assert.deepEqual(info.scores, scores);
+    };
+    const finish = async order => {
+      const phase = await p.evaluate(order => {
+        const { sim, R, debug } = __tz;
+        debug.advance(200);
+        // Seat the jointed bodies just across the line, one per tick. The sim
+        // still assigns every finish and place. Any omitted rider times out.
+        for (const id of order) {
+          sim.teleport(sim.tubers[id], R.cx(R.LENGTH) + (id - 1.5) * 2.2, -R.LENGTH - 2);
+          debug.advance(1);
+        }
+        if (order.length < sim.tubers.length) { sim.time = 301; debug.advance(1); }
+        return sim.phase;
+      }, order);
+      assert.equal(phase, 'done');
+      await mode('results');
+    };
+    await mode('lobby');
+    assert.equal(!!await p.evaluate(() => __tz.view.compatible), !webgl);
+    await press('Space'); await press('Enter'); await press('KeyD');
+    assert.equal(await p.locator('[data-act=cup]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await p.locator('#cup-route li').count(), 3);
+    await p.locator('#count').click();
+    await heat(1, 'dam-break', [0, 0, 0, 0]);
+    await finish([0, 1, 2, 3]);
+    await p.evaluate(() => __tz.debug.results()); // redisplaying scores cannot add them twice
+    await press('Space');
+    await heat(2, 'classic', [8, 5, 4, 3]);
+    await press('Escape'); await mode('pause'); await press('KeyR');
+    await heat(2, 'classic', [8, 5, 4, 3]);
+    await finish([1, 2, 0, 3]);
+    await p.locator('#rematch').click();
+    await heat(3, 'dam-break', [12, 13, 9, 6]);
+    await finish([2, 0, 1, 3]);
+    assert.match(await p.locator('#res-title').textContent(), /TIE/);
+    assert.deepEqual(await p.locator('.cup-leader td:last-child').allTextContents(), ['17', '17', '17']);
+    await p.setViewportSize({ width: 360, height: 740 });
+    assert(await p.evaluate(() => document.getElementById('results').scrollWidth <= document.getElementById('results').clientWidth));
+    await p.locator('#rematch').tap();
+    await heat(1, 'dam-break', [0, 0, 0, 0]);
+    for (let i = 0; i < 3; i++) {
+      if (i) { await press('Space'); await mode('play'); }
+      await finish([1, 0, 2]);
+    }
+    assert.equal(await p.locator('#res-title').textContent(), 'P2 WINS!');
+    assert.deepEqual(await p.locator('#res-table td:last-child').allTextContents(), ['24', '15', '12', '0']);
+    assert.equal(await p.locator('#res-table tr:last-child td.current').textContent(), 'DNF');
+    assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime')), null);
+    await press('KeyQ'); await mode('lobby');
+    await p.locator('[data-act=classic]').tap();
+    await p.waitForFunction(() => __tz.R.id === 'classic');
+    await p.locator('#count').tap(); await mode('play');
+    assert.equal(await p.locator('.cup-score').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

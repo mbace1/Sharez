@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=11';
-import { ViewCompatible } from './view-lite.js?v=11';
-import { COLORS } from './palette.js?v=11';
-import { Input } from './input.js?v=11';
-import { Audio } from './audio.js?v=11';
-import { CLASSIC, DAM_BREAK } from './river.js?v=11';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=12';
+import { ViewCompatible } from './view-lite.js?v=12';
+import { COLORS } from './palette.js?v=12';
+import { Input } from './input.js?v=12';
+import { Audio } from './audio.js?v=12';
+import { CLASSIC, DAM_BREAK } from './river.js?v=12';
 
-export const VERSION = 11;
+export const VERSION = 12;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -32,7 +32,22 @@ const today = () => new Date().toISOString().slice(0, 10);
 const dailyKey = 'tooberzDaily:7';
 let couchCourse = qs.get('course') === 'dam-break' ? DAM_BREAK : CLASSIC;
 let R = couchCourse;
-let daily = false, trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
+let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
+// A cup keeps the same seats (including CPU ids) across three heats.
+// Store each heat once, by racer id. Reopening the table never adds points.
+const CUP = [
+  { river: DAM_BREAK, label: 'Dam I' },
+  { river: CLASSIC, label: 'River' },
+  { river: DAM_BREAK, label: 'Dam II' },
+];
+const POINTS = [8, 5, 4, 3, 2, 1];
+let cup = null;
+const cupTotal = id => cup.heats.reduce((sum, heat) => sum + heat[id], 0);
+const selectedRiver = () => raceType === 'cup' ? CUP[cup?.round ?? 0].river : raceType === 'daily' ? CLASSIC : couchCourse;
+const minBots = () => raceType === 'cup' && seats.length < 2 ? 1 : 0;
+const maxBots = () => MAX_TUBERS - Math.max(1, seats.length);
+const cpuCount = () => Math.min(maxBots(), Math.max(bots, minBots()));
+const nextSeed = n => (n * 31 + 7) % 9973 + 1;
 const progress = s => Math.max(0, Math.min(100, (s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
 const delta = d => Math.abs(d) < 0.005 ? 'EVEN' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + 's';
 const hundredths = s => {
@@ -106,7 +121,8 @@ function courseHud() {
   else {
     const gate = R.activeGate(s), pace = $('pace');
     const status = gate && R.gateState(gate, sim.water.t);
-    pace.textContent = !status || end ? '' : status.open ? 'SURGE RIGHT' : 'BYPASS LEFT';
+    const heat = cup ? `CUP ${cup.round + 1}/${CUP.length}` : '';
+    pace.textContent = !status || end ? heat : status.open ? 'SURGE RIGHT' : 'BYPASS LEFT';
     if (status && !end) pace.textContent += ' · ' + Math.ceil(status.seconds) + 's';
     pace.classList.toggle('release', !!status?.open);
     pace.classList.toggle('bypass', !!status && !status.open);
@@ -131,7 +147,7 @@ function show(m) {
 }
 
 function newSim(players, countdown, seed = seedN) {
-  R = daily ? CLASSIC : couchCourse;
+  R = selectedRiver();
   landmarks = courseLandmarks(R);
   $('pace').classList.remove('release', 'bypass');
   if (sim) sim.free();
@@ -157,14 +173,18 @@ let tags = [];
 function toLobby() {
   devOf = [];
   trial = null;
-  if (sim && !qs.has('seed')) seedN = (seedN * 31 + 7) % 9973 + 1;
+  cup = null;
+  if (sim && !qs.has('seed')) seedN = nextSeed(seedN);
   newSim([0, 1, 2, 3].map(i => ({ color: i, bot: true, name: 'CPU' })), 0);   // the attract river
   lobbyT = 5;                              // seats are kept between rivers; give the couch a breath
   show('lobby');
   drawLobby();
 }
 
+$('cup-route').innerHTML = CUP.map(({ river }, i) => `<li><b>${i + 1}</b> ${river.name}</li>`).join('');
+
 function drawLobby() {
+  const daily = raceType === 'daily';
   const html = [];
   for (let i = 0; i < (daily ? 1 : 4); i++) {
     const d = seats[i];
@@ -172,48 +192,103 @@ function drawLobby() {
       : `<div class="seat"><b>P${i + 1}</b> Open</div>`);
   }
   $('seats').innerHTML = html.join('');
-  document.querySelector('[data-act=classic]').setAttribute('aria-pressed', !daily);
-  const rush = document.querySelector('[data-act=daily]');
-  rush.setAttribute('aria-pressed', daily);
-  rush.disabled = seats.length > 1;
-  $('course-pick').hidden = daily;
+  for (const button of $('race-pick').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', button.dataset.act === raceType);
+  }
+  document.querySelector('[data-act=daily]').disabled = seats.length > 1;
+  $('course-pick').hidden = raceType !== 'classic';
+  $('cup-route').hidden = raceType !== 'cup';
   document.querySelector('[data-act=river]').setAttribute('aria-pressed', couchCourse === CLASSIC);
   document.querySelector('[data-act=dam]').setAttribute('aria-pressed', couchCourse === DAM_BREAK);
-  $('brief').textContent = daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
+  $('brief').textContent = raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
+    daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
     couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
     '1–4 players · Cold cans, warm water, questionable steering.';
   $('bots').hidden = daily;
   $('daily-best').hidden = !daily;
-  $('bots').innerHTML = `CPU tubers: <b>${Math.min(bots, MAX_TUBERS - Math.max(1, seats.length))}</b> ↻ <small>B / pad Y</small>`;
+  $('bots').innerHTML = `CPU tubers: <b>${cpuCount()}</b> ↻ <small>B / pad Y</small>`;
   if (daily) {
     const day = today(), best = bestToday(day);
     $('daily-best').textContent = day + ' UTC · ' + (best ? 'Best ' + hundredths(best.time) : 'Set your first time');
     if (best) $('brief').textContent = 'Chase the gold diamond to beat your best.';
   }
-  $('count').textContent = seats.length ? 'Start now' : 'Join race';
+  $('count').textContent = seats.length ? 'Start now' : raceType === 'cup' ? 'Join cup' : 'Join race';
 }
 
 function startRun() {
   const players = seats.map((d, i) => ({ color: i, name: 'P' + (i + 1), bot: false }));
   devOf = seats.slice();
-  trial = daily ? makeTrial() : null;
+  if (raceType === 'cup' && !cup) cup = { round: 0, heats: [] };
+  trial = raceType === 'daily' ? makeTrial() : null;
   splitUntil = resultsAt = 0;
   $('big').textContent = $('big').style.color = '';
   $('ghost').hidden = !trial?.best;
-  $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
-  const nb = trial ? 2 : Math.min(bots, MAX_TUBERS - players.length);
+  const nb = trial ? 2 : cpuCount();
   for (let i = 0; i < nb; i++) players.push({ color: players.length, name: 'CPU', bot: true });
-  newSim(players, 3, trial?.seed ?? seedN);
+  const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
+  newSim(players, 3, seed);
+  $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
+  $('leave').textContent = cup ? 'Q / B — leave cup and clear points' : 'Q / B — back to the lobby';
   lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
   $('cards').innerHTML = sim.tubers.map((t, i) =>
-    `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${t.name}${t.bot ? ' ' + (i + 1 - seats.length) : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
+    `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${nameOf(t)}${cup ? ` <span class="cup-score">${cupTotal(i)} pt</span>` : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
   $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot${t.bot ? '' : ' human'}" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
   show('play');
+}
+
+function nextCupHeat() {
+  if (++cup.round === CUP.length) {
+    cup = null;
+    if (!qs.has('seed')) seedN = nextSeed(seedN);
+  }
+  startRun();
+}
+
+function showCup(rows) {
+  const { round, heats } = cup;
+  const last = round === CUP.length - 1;
+  heats[round] = sim.tubers.map(t => t.finished ? POINTS[t.place - 1] : 0);
+  const board = sim.tubers.map(t => ({ t, total: cupTotal(t.id) })).sort((a, b) => b.total - a.total);
+  const top = board[0].total;
+  const leaders = board.filter(r => r.total === top);
+  const champ = leaders[0].t;
+  const heatResult = rows[0].finished ? nameOf(rows[0]) + ' wins' : 'No finishers';
+  $('res-title').style.color = '';
+  if (!last) {
+    $('res-title').textContent = `HEAT ${round + 1} / ${CUP.length}`;
+    $('res-team').textContent = heatResult + ' · Next: ' + CUP[round + 1].river.name;
+  } else if (!top) {
+    $('res-title').textContent = 'NO FINISHERS';
+    $('res-team').textContent = 'Finish a heat to claim the cup';
+  } else if (leaders.length > 1) {
+    $('res-title').textContent = 'CUP TIE!';
+    $('res-team').textContent = 'Shared Float Cup · ' + top + ' points each';
+  } else {
+    $('res-title').textContent = nameOf(champ) + ' WINS!';
+    $('res-title').style.color = COLORS[champ.color % COLORS.length];
+    $('res-team').textContent = 'Float Cup champion · ' + top + ' points';
+  }
+  const touch = seats.includes('touch');
+  $('rematch').textContent = (last ? 'New cup' : 'Next heat') + (touch ? '' : ' · SPACE / A');
+  $('results-lobby').textContent = touch ? 'Lobby' : 'Lobby · Q / B';
+  const columns = CUP.map((heat, i) => `<th class="${i === round ? 'current' : ''}">${heat.label}</th>`).join('');
+  $('res-table').innerHTML = '<tr><th>Cup</th><th>Rider</th>' + columns + '<th>Total</th></tr>' +
+    board.map(({ t, total }) => {
+      const place = total ? ORD[board.findIndex(r => r.total === total)] : '–';
+      const scores = CUP.map((_, i) => {
+        const points = heats[i]?.[t.id];
+        return `<td class="${i === round ? 'current' : ''}">${points == null ? '–' : points ? '+' + points : 'DNF'}</td>`;
+      }).join('');
+      return `<tr class="${total && total === top ? 'cup-leader' : ''}"><td>${place}</td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${nameOf(t)}</td>${scores}<td><b>${total}</b></td></tr>`;
+    }).join('');
 }
 
 function showResults() {
   const rows = sim.standings(), win = rows[0];
   $('recap').hidden = !trial;
+  $('results').classList.toggle('cup-results', !!cup);
+  if (cup) { showCup(rows); show('results'); return; }
+  $('results-lobby').textContent = 'Lobby · SPACE / A';
   $('rematch').textContent = (trial ? 'Retry' : 'Rematch') + ' · R / Y';
   if (trial) {
     const a = trial;
@@ -284,7 +359,7 @@ function drain() {
     else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'finish') pop(['1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
-    else if (e.t === 'done') resultsAt = performance.now() + 2600;
+    else if (e.t === 'done') resultsAt = performance.now() + (cup ? 1400 : 2600);
   }
   sim.events.length = 0;
 }
@@ -357,17 +432,18 @@ function frame(now) {
   if (mode === 'lobby') {
     let changed = false;
     const before = R;
-    if (!daily && (act === 'river' || act === 'dam' || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
+    if (raceType === 'classic' && (act === 'river' || act === 'dam' || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
       couchCourse = act === 'river' ? CLASSIC : act === 'dam' ? DAM_BREAK : couchCourse === CLASSIC ? DAM_BREAK : CLASSIC;
       changed = true;
     }
-    if (seats.length < 2 && (act === 'classic' || act === 'daily' || input.hit.has('KeyD') || input.padHit.some(h => h[2]))) {
-      daily = act ? act === 'daily' : !daily;
+    const choices = seats.length < 2 ? ['classic', 'daily', 'cup'] : ['classic', 'cup'];
+    if (choices.includes(act) || input.hit.has('KeyD') || input.padHit.some(h => h[2])) {
+      raceType = choices.includes(act) ? act : choices[(choices.indexOf(raceType) + 1) % choices.length];
       changed = true;
     }
+    const daily = raceType === 'daily';
     if (!daily && (act === 'bots' || input.anyPressed('bot'))) {
-      const room = MAX_TUBERS - Math.max(1, seats.length);
-      bots = (Math.min(bots, room) + 1) % (room + 1);
+      bots = cpuCount() === maxBots() ? minBots() : cpuCount() + 1;
       changed = true;
     }
     const clickJoin = act === 'join' && !seats.length ? (input.touch.seen ? 'touch' : 'kb1') : null;
@@ -376,7 +452,7 @@ function frame(now) {
         seats.push(d); changed = true; audio.event({ t: 'join' });
       } else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
     }
-    if ((daily ? CLASSIC : couchCourse) !== before) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
+    if (selectedRiver() !== before) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
     if (changed) { lobbyT = 4; drawLobby(); }
     if (seats.length) {
       lobbyT -= dt;
@@ -395,7 +471,11 @@ function frame(now) {
     else if (input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
     else if (input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
   } else if (mode === 'results') {
-    if (act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
+    const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]);
+    if (cup) {
+      if (act === 'lobby' || input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
+      else if (proceed || input.devices().some(d => d !== 'touch' && input.pressed(d, 'join'))) nextCupHeat();
+    } else if (proceed) startRun();
     else if (act === 'lobby' || input.anyPressed('join')) toLobby();
   }
 
@@ -437,7 +517,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=11'),
+      import('./view.js?v=12'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

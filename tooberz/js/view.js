@@ -11,10 +11,10 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=11';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=11';
+import { CLASSIC } from './river.js?v=12';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=12';
 
-import { COLORS, CREW } from './palette.js?v=11';
+import { COLORS, CREW } from './palette.js?v=12';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -52,13 +52,51 @@ const softDot = () => {
   return new THREE.CanvasTexture(c);
 };
 
+// Desktop only: a camera-centred sky with a fixed sun bearing. Draw it
+// after solid scenery so the sky shader only shades the exposed skyline.
+// No scene colour capture, post stack or extra render targets.
+function eveningSky() {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: `
+      varying vec3 ray;
+      void main() {
+        ray = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 ray;
+      void main() {
+        vec3 dir = normalize(ray);
+        float h = dir.y;
+        vec3 glow = vec3(1.,.51,.18);
+        vec3 sky = mix(glow, vec3(.96,.24,.25), smoothstep(-.04,.125,h));
+        sky = mix(sky, vec3(.25,.16,.43), smoothstep(.055,.25,h));
+        sky = mix(sky, vec3(.034,.12,.34), smoothstep(.12,.58,h));
+        float r = distance(dir, normalize(vec3(.103,.024,-1.)));
+        sky += vec3(.95,.55,.16) * (.032 / (.04 + r*r*5.));
+        sky = mix(sky, vec3(1.,.98,.73), 1. - smoothstep(.033,.035,r));
+        // Long, fine cloud ribbons breaking up the glow above the hills.
+        float streak = h + .018 * sin(dir.x*8. + dir.z*3.) + .009 * sin(dir.x*17.);
+        float cloud = smoothstep(.002,.016,streak - .052) * (1.-smoothstep(.068,.073,streak));
+        cloud += .55 * smoothstep(.11,.12,streak) * (1.-smoothstep(.12,.125,streak));
+        sky = mix(sky, vec3(1.,.67,.38), cloud * smoothstep(.2,.8,sin(dir.x*10.+2.)) * .7);
+        gl_FragColor = vec4(sky, 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 16), mat);
+  dome.renderOrder = 8;
+  return dome;
+}
+
 export class View {
   constructor(host) {
     this.host = host;
     // A PHONE GETS A LIGHTER FRAME (v6). On the owner's phone the canvas went to the browser's
     // lost-context sad face a few seconds in: full-screen portrait at pixel ratio 2 with MSAA and
     // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
-    // device renders at ratio 1.5 at most, without MSAA, and with a 1024 shadow map.
+    // device renders at ratio 1.15 at most, without MSAA or shadow maps.
     const phone = this.phone = matchMedia('(pointer: coarse)').matches;
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2', { antialias: !phone, powerPreference: 'default' });
@@ -90,14 +128,24 @@ export class View {
     const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
-    // the same ramp, wrapped round the scene, is what the vinyl and the water reflect
     if (!phone) {
+      this.skyDome = eveningSky();
+      this.scene.background = null;
+      this.scene.add(this.skyDome);
+      // A low-resolution, directional environment for vinyl and wet rock.
+      const dusk = g.createLinearGradient(0, 0, 0, c.height);
+      dusk.addColorStop(0, '#5064b4'); dusk.addColorStop(.4, '#a399d6');
+      dusk.addColorStop(.49, '#ffc58f'); dusk.addColorStop(.55, '#805696');
+      dusk.addColorStop(1, '#295875');
+      g.fillStyle = dusk; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#fff6db'; g.fillRect(54, 51, 35, 9);
       const env = new THREE.CanvasTexture(c); env.colorSpace = THREE.SRGBColorSpace; env.mapping = THREE.EquirectangularReflectionMapping;
-      this.scene.environment = env; this.scene.environmentIntensity = 0.47;
+      this.scene.environment = env; this.scene.environmentIntensity = .65;
     }
 
-    this.scene.add(new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05));
-    const sun = this.sun = new THREE.DirectionalLight('#ffe3b0', 2.48);
+    this.scene.add(phone ? new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05)
+      : new THREE.HemisphereLight('#ccdafe', '#e7a497', 1.31));
+    const sun = this.sun = new THREE.DirectionalLight(phone ? '#ffe3b0' : '#ffc076', phone ? 2.48 : 3.17);
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
@@ -119,8 +167,10 @@ export class View {
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
     // Keep the pale sky gradient on the horizon when switching orientation.
     const sky = this.scene.background;
-    sky.repeat.y = w < h ? 1.24 : 1.46;
-    sky.offset.y = 1 - sky.repeat.y;
+    if (sky) {
+      sky.repeat.y = w < h ? 1.24 : 1.46;
+      sky.offset.y = 1 - sky.repeat.y;
+    }
     this.camera.updateProjectionMatrix();
   }
 
@@ -169,14 +219,19 @@ float flowN(vec2 uv, vec2 fl, vec2 sc){
 }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 // Long turquoise seams mark fast tongues. A broken pale edge outlines each
-// crest. Both come from the same two moving samples, even at phone quality.
+// crest. Reuse those two samples for the broken line of sunset across
+// the river instead of adding another octave or a reflection pass.
 float wSpeed = smoothstep(2., 11., length(vFlow));
 float wN = flowN(vWp.xz, vFlow, vec2(1.32, 1.18));
 float wS = flowN(vWp.xz, vFlow, vec2(2.6, mix(.85,.28,wSpeed)));
 float wBreak = vFoam * .56 + wN * .6 + wS * .4;
 float wFoam = smoothstep(.79, .845, wBreak);
 float wLace = smoothstep(.69, .79, wBreak);
-float wGlint = smoothstep(.72, .82, wS) * smoothstep(.4,.65,wN);
+float wGlint = smoothstep(.68, .79, wS) * smoothstep(.36,.65,wN);
+vec3 wRay = normalize(vWp - cameraPosition);
+float wPath = abs(wRay.x + .103 * wRay.z + (wN-.5)*.24);
+float wGold = (1.-smoothstep(.028,.29,wPath)) * smoothstep(.04,.94,-wRay.z);
+float wSpark = smoothstep(.60,.71,wN * .74 + wS * .26);
 vec3 wWater = diffuseColor.rgb * (.78 + wS * .38);
 wWater += vec3(.01, .16, .14) * smoothstep(.55,.74,wS) * wSpeed;
 wWater += vec3(.09,.27,.25) * wLace + wGlint * .56;
@@ -184,8 +239,12 @@ diffuseColor.rgb = mix(wWater, vec3(.87, .99, 1.), wFoam);
 diffuseColor.a = mix(diffuseColor.a, 1., wFoam);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wFres = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .92, 1.), wFres * .39 * (1. - wFoam));
-roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
+// Small ripples disturb the specular streak but never move wave geometry.
+normal = normalize(normal + vec3(wS - .5, wN - .5, 0.) * (.32 * (1.-wFoam)));
+vec3 wSky = mix(vec3(.47,.37,.73),vec3(1.,.36,.1),wGold);
+diffuseColor.rgb = mix(diffuseColor.rgb, wSky, wFres * .52 * (1.-wFoam));
+totalEmissiveRadiance += vec3(1.,.41,.10) * wGold * (.035 + wFres * .34 + wSpark * (.86 + wFres)) * (1.-wFoam);
+roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     };
     this.water = new THREE.Mesh(geo, mat);
     this.water.frustumCulled = false;
@@ -457,9 +516,17 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     const R = sim.river;
     this.sim = sim;
     const dam = R.GATES.length > 0;
-    this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
-    this.cShallow.set(dam ? '#73dbc9' : '#58c9ad');
-    this.cDeep.set(dam ? '#284d79' : '#1f6475');
+    if (this.phone) {
+      this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
+      this.cShallow.set(dam ? '#73dbc9' : '#58c9ad');
+      this.cDeep.set(dam ? '#284d79' : '#1f6475');
+    } else {
+      this.scene.fog.color.set(dam ? '#f6b6b5' : '#ffba87');
+      this.scene.fog.near = 25;
+      this.scene.fog.far = 153;
+      this.cShallow.set(dam ? '#49e7de' : '#42ebc6');
+      this.cDeep.set(dam ? '#173977' : '#065577');
+    }
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
     const expired = new Set();
@@ -486,7 +553,16 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       if (d < -1) tmpC.copy(bed); else if (d < 0.8) tmpC.copy(bed).lerp(sand, (d + 1) / 1.8);
       else if (d < 2.5) tmpC.copy(sand).lerp(grass, (d - 0.8) / 1.7);
       else tmpC.copy(grass).lerp(hill, Math.min(1, (d - 2.5) / 22));
-      col[i * 3] = tmpC.r + n; col[i * 3 + 1] = tmpC.g + n; col[i * 3 + 2] = tmpC.b + n;
+      if (this.phone) {
+        col[i * 3] = tmpC.r + n; col[i * 3 + 1] = tmpC.g + n; col[i * 3 + 2] = tmpC.b + n;
+      } else {
+        // Keep the banks in broad warm and cool patches instead of striped
+        // per-vertex noise on the long triangles of the physics grid.
+        const patch = Math.sin(G.pos[i*3] * .32 + Math.sin(G.pos[i*3+2] * .37));
+        tmpC.multiplyScalar(1 + .11 * patch + n * .72);
+        tmpC.r += .055 * (1 + patch);
+        tmpC.toArray(col, i * 3);
+      }
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const land = add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
@@ -635,7 +711,9 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     this.aerostats = [];
     for (const [i, s] of [68, 148, 256, 350, 448, 538, 638].entries()) {
       const m = add(new THREE.Mesh(balloons[i % 3], festival));
-      const y = R.surfY(s) + 6.85 + (i % 3) * .5;
+      // A low basket directly over the surge sign can hide the chosen lane.
+      const clearGate = !this.phone && R.GATES.some(g => Math.abs(g.s - s) < 14);
+      const y = R.surfY(s) + (clearGate ? 14 : 6.85) + (i % 3) * .5;
       m.position.set(R.cx(s) + (i % 2 ? -1 : 1) * (9 + i % 4), y, -s);
       m.userData.y = y;
       m.scale.setScalar(1.19);
@@ -674,6 +752,9 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       m.castShadow = m.receiveShadow = true;
     }
 
+    // One point batch for the whole string of festival lamps, not a light
+    // per bulb. Static coordinates come from the shack and pennant transforms.
+    const lamps = [];
     const shack = merge([
       [new THREE.BoxGeometry(6.6,.34,4.2),'#80583d',at(0,.86,0)],
       [new THREE.BoxGeometry(3.8,2.4,2.8),'#bc885b',at(0,2.0,-.55)],
@@ -700,6 +781,13 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
       const m=add(new THREE.Group()); m.position.set(x,R.ground(x,-s)-.13,-s);m.rotation.y=-side*.58;
       const house=new THREE.Mesh(shack,festival);house.castShadow=true;m.add(house);
       const sign=new THREE.Mesh(floatSignGeo,signMat);sign.position.set(0,2.67,.96);m.add(sign);
+      if (!this.phone) {
+        m.updateMatrix();
+        for (let j = -4; j <= 4; j++) {
+          const p = tmp.set(j * .51, 3.19, 1.53).applyMatrix4(m.matrix);
+          lamps.push(p.x, p.y, p.z);
+        }
+      }
       this.shacks.push({m,s});
     }
 
@@ -715,9 +803,39 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
         const f = (i + 0.5) / nF, x = (f * 2 - 1) * hw, sag = 1.3 * (1 - (f * 2 - 1) ** 2);
         const g = new THREE.ConeGeometry(0.28, 0.6, 3); g.rotateX(Math.PI); g.scale(1, 1, 0.12);
         parts.push([g, flagC[i % 6], at(x, 5.3 - sag, 0)]);
+        if (!this.phone) {
+          const angle = 2.6 * (2 * f - 1) / hw;
+          parts.push([new THREE.BoxGeometry(2 * hw / nF + .025,.043,.043), '#5a3536', at(x,5.6-sag,0,1,1,1,0,angle)]);
+          if (i % 2 === 0) lamps.push(R.cx(s) + x, y0 + 5.56 - sag, -s + .085);
+        }
       }
       const b = add(new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide })));
       b.position.set(R.cx(s), y0, -s);
+    }
+    if (lamps.length) {
+      const bulbs = new THREE.BufferGeometry();
+      bulbs.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      const ctx = cv.getContext('2d'), halo = ctx.createRadialGradient(32,32,0,32,32,32);
+      halo.addColorStop(0, '#fffde2'); halo.addColorStop(.21, '#fff9bd');
+      halo.addColorStop(.26, '#ffb749b0'); halo.addColorStop(.55, '#ff983144');
+      halo.addColorStop(1, '#ffa62d00');
+      ctx.fillStyle = halo; ctx.fillRect(0,0,64,64);
+      const sprite = new THREE.CanvasTexture(cv);
+      sprite.colorSpace = THREE.SRGBColorSpace;
+      const lights = add(new THREE.Points(bulbs, new THREE.PointsMaterial({
+        map: sprite, size: 1.25, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false,
+      })));
+      // Additive particles should fade out, not add the fog colour.
+      lights.material.fog = false;
+      lights.material.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying float lampFade;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>', '#include <project_vertex>\nlampFade = 1. - smoothstep(44., 99., -mvPosition.z);');
+        shader.fragmentShader = 'varying float lampFade;\n' + shader.fragmentShader.replace(
+          '#include <opaque_fragment>', 'diffuseColor.a *= lampFade;\n#include <opaque_fragment>');
+      };
+      lights.renderOrder = 3;
     }
     const signGeo = merge([
       [new THREE.CylinderGeometry(0.07, 0.09, 2.4, 6), '#b7845a', at(0, 1.2, 0)],
@@ -1399,7 +1517,7 @@ void main(){
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
       // low and close behind the pack: the river is the picture, the banks are its frame
-      const h = (6.4 + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
+      const h = ((this.phone ? 6.4 : 5.45) + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
       const ck = 1 - Math.exp(-dt * 4);
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
@@ -1413,7 +1531,11 @@ void main(){
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
-    this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
+    if (this.phone) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
+    else {
+      this.sun.position.set(this.focus.x + 4, this.focus.y + 17, this.focus.z - 32);
+      this.skyDome.position.copy(this.camera.position);
+    }
 
     for (const { m, s } of this.banks) {
       const dz = s + this.camera.position.z;
