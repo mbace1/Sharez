@@ -20,11 +20,12 @@ function vn(x, y, p, s) {
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const light3D = new URLSearchParams(location.search).get('graphics') === 'compatible';
-const LH = light3D ? 252 : 300;
+const LH = light3D ? 252 : 360;
 let LW = 426;
 const rt = new THREE.WebGLRenderTarget(LW, LH, { type: !light3D && renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float") ? THREE.HalfFloatType : THREE.UnsignedByteType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: true });
-const SNAP = 0.62; // how coarse the vertex grid is: lower shimmers more
+const SNAP = light3D ? 1.35 : 2.45; // how coarse the vertex grid is: lower shimmers more
 const snapU = { value: new THREE.Vector2(LW * SNAP, LH * SNAP) };
 
 const FOG = 0x7b8085;
@@ -55,13 +56,13 @@ const postMat = new THREE.ShaderMaterial({
       float pink = clamp((c.r-c.g)*3.4, 0., 1.);
       c = mix(vec3(l), c, mix(0.64, 1.0, pink)*(1.-drama*0.75));
       c = mix(c*vec3(0.87,0.985,1.095), c, smoothstep(0.,0.55,l));
-      c = (c-0.5)*1.1+0.5;
+      c = (c-0.5)*1.045+0.5;
       float v = 1.0 - smoothstep(0.28, 0.95-drama*0.2, length(dir*vec2(1.0,0.8)));
       c *= mix(0.5, 1.0, v);
-      c += (hash(px+fract(time)*91.7)-0.5)*0.04;
+      c += (hash(px+fract(time)*91.7)-0.5)*0.016;
       c = mix(c, flashCol, flash);
       int i = int(mod(px.x,4.)) + int(mod(px.y,4.))*4;
-      c = floor(c*31. + (B[i]/16.-0.5) + 0.5)/31.;
+      c = floor(c*47. + (B[i]/16.-0.5)*0.55 + 0.5)/47.;
       if (vUv.y < bars || vUv.y > 1.-bars) c = vec3(0.025);
       gl_FragColor = vec4(clamp(c,0.,1.), 1.);
     }`,
@@ -669,7 +670,10 @@ const PHASES = [
   { k: '夜', name: 'the night watch', fog: 0x30435e, den: 0.043, sky: 0x829dc0, gnd: 0x352c36, hemi: 1.95, sun: 0xbbd8ff, sunI: 1.95, sunP: [6, 14, -8], ray: 0.045, mist: 0x46506a, lamp: 20, fly: 1, moon: 1 },
   { k: '暁', name: 'dawn', fog: 0xba969f, den: 0.038, sky: 0xe8c6cc, gnd: 0x36302f, hemi: 2.45, sun: 0xffcab3, sunI: 2.35, sunP: [12, 5, -6], ray: 0.13, mist: 0xd2c0c4, lamp: 5, fly: 0.15, moon: 0.25 },
 ];
-const ENV = (() => { const p = PHASES[0]; return { fog: new THREE.Color(p.fog), den: p.den, sky: new THREE.Color(p.sky), gnd: new THREE.Color(p.gnd), hemi: p.hemi, sun: new THREE.Color(p.sun), sunI: p.sunI, sunP: new V3(...p.sunP), ray: p.ray, mist: new THREE.Color(p.mist), lamp: p.lamp, fly: p.fly, moon: p.moon }; })();
+const BLACKWOOD = { k:'夜', name:'the grey wood after dark', fog:0x263645, den:.048,
+  sky:0x8eacc8, gnd:0x4c3538, hemi:1.75, sun:0xaecfff, sunI:2.55, sunP:[-7,10,-12],
+  ray:.10, mist:0x64879a, lamp:25, fly:.78, moon:1 };
+const ENV = (() => { const p = BLACKWOOD; return { fog: new THREE.Color(p.fog), den: p.den, sky: new THREE.Color(p.sky), gnd: new THREE.Color(p.gnd), hemi: p.hemi, sun: new THREE.Color(p.sun), sunI: p.sunI, sunP: new V3(...p.sunP), ray: p.ray, mist: new THREE.Color(p.mist), lamp: p.lamp, fly: p.fly, moon: p.moon }; })();
 let phaseI = 0, envSnap = false;
 function setPhase(i, instant) { phaseI = i; if (instant) envSnap = true; }
 const fireflies = (() => {
@@ -683,7 +687,7 @@ const fireflies = (() => {
 const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xe4ebf6, transparent: true, opacity: 0, depthWrite: false, fog: false }));
 moon.position.set(34, 30, -52); moon.scale.setScalar(14); scene.add(moon);
 function updateEnv(rdt, t) {
-  const P = PHASES[phaseI], k = envSnap ? 1 : 1 - Math.exp(-0.45 * rdt); envSnap = false;
+  const P = mode==='title' || !watchRun ? BLACKWOOD : PHASES[phaseI], k = envSnap ? 1 : 1 - Math.exp(-0.45 * rdt); envSnap = false;
   ENV.fog.lerp(_cE.setHex(P.fog), k); ENV.sky.lerp(_cE.setHex(P.sky), k); ENV.gnd.lerp(_cE.setHex(P.gnd), k); ENV.sun.lerp(_cE.setHex(P.sun), k); ENV.mist.lerp(_cE.setHex(P.mist), k);
   ENV.sunP.lerp(_vE.set(...P.sunP), k);
   for (const key of ['den', 'hemi', 'sunI', 'ray', 'lamp', 'fly', 'moon']) ENV[key] += (P[key] - ENV[key]) * k;
@@ -695,8 +699,57 @@ function updateEnv(rdt, t) {
   for (const m of mists) m.material.color.copy(ENV.mist);
   fireflies.m.opacity = ENV.fly * (0.6 + Math.sin(t * 3) * 0.25); fireflies.update(t);
   moon.material.opacity = ENV.moon * 0.75; approach(t); shrineLight(t);
+  const ember=.93+.045*Math.sin(t*8.2)+.025*Math.cos(t*17);
+  const titleLight=mode==='title';
+  openingLantern.visible = titleLight && !light3D;
+  openingLantern.intensity = titleLight ? 18*ember : 0;
+  if (light3D && lanternL) {
+    lanternL.position.set(titleLight ? 2.45 : 6.4,titleLight ? 1.5 : 1.3,titleLight ? -5.48 : -12.2);
+    if(titleLight) lanternL.intensity=18*ember;
+  }
+  openingFlame.visible = openingPost.visible = openingCap.visible = openingHalo.visible = titleLight;
+  openingHalo.material.opacity = (.19+.12*ENV.moon)*ember;
+  if(groundHaze){
+    const u=groundHaze.material.uniforms;
+    u.t.value=t; u.strength.value=mode==='title' ? .38 : .16+.19*ENV.moon;
+    u.shade.value.copy(ENV.mist).multiplyScalar(1.17);
+  }
 }
 const _cE = new THREE.Color(), _vE = new V3();
+const openingLantern = new THREE.PointLight(0xff9a52,0,7.5,2);
+openingLantern.position.set(2.45,1.5,-5.48); scene.add(openingLantern);
+const openingFlame = new THREE.Mesh(
+  new THREE.CylinderGeometry(.095,.075,.29,5),
+  new THREE.MeshBasicMaterial({color:0xffbd73}));
+openingFlame.position.set(2.64,.98,-6.25); scene.add(openingFlame);
+const openingPost = new THREE.Mesh(new THREE.CylinderGeometry(.075,.12,.87,5),lam({color:0x473633}));
+openingPost.position.set(2.64,.44,-6.25); scene.add(openingPost);
+const openingCap = new THREE.Mesh(new THREE.ConeGeometry(.20,.17,4),lam({color:0x473633}));
+openingCap.position.set(2.64,1.19,-6.25); openingCap.rotation.y=.78; scene.add(openingCap);
+const openingHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map:softTex(),color:0xff9c4c,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false
+}));
+openingHalo.position.copy(openingFlame.position); openingHalo.scale.set(1.85,1.45,1);
+scene.add(openingHalo);
+// Two textured strata over the gravel, fading before the camera and
+// below waist height. Standard only; Light keeps the existing mist sprites.
+const groundHaze = !light3D && new THREE.Mesh(new THREE.PlaneGeometry(74,74).rotateX(-Math.PI/2),new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  uniforms:{t:{value:0}, shade:{value:new THREE.Color()}, strength:{value:0}},
+  vertexShader:`varying vec3 wp; void main(){ vec4 w=modelMatrix*vec4(position,1.); wp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader:`
+    varying vec3 wp; uniform float t,strength; uniform vec3 shade;
+    float h(vec2 p){return fract(sin(dot(p,vec2(23.13,71.81)))*7301.39);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+    void main(){
+      vec2 p=wp.xz*vec2(.34,.67)+vec2(t*.31,-t*.07);
+      float a=smoothstep(.35,.78,n(p)*.69+n(p*2.35-t*.06)*.31);
+      float d=distance(wp,cameraPosition);
+      gl_FragColor=vec4(shade,a*strength*smoothstep(3.,10.,d)*(1.-smoothstep(24.,36.,d)));
+    }`
+}));
+if(groundHaze){ groundHaze.position.y=.30; scene.add(groundHaze); }
 
 // ---------- particles: blood + sparks ----------
 class Parts {
@@ -905,12 +958,25 @@ function atkKeys(a) {
 // partial frame at both boundaries. The visual endpoints remain W and S
 // even at 20 Hz, a shortened riposte or a buffered second swing.
 const beat = (t, from, to) => ease(clamp((t-from)/(to-from), 0, 1));
+// Curves carry the sword through a joined phrase, rather than asking
+// the rig to catch up with a series of static poses.
+function windPhrase(a,u) {
+  const p = sampleKeys(a.keys,a.t);
+  const k = 1-beat(u,0,.68);
+  const decay = Math.exp(-6*u);
+  for (const key of PK) {
+    const angular = key==='rx' || key==='ry' || key==='rz';
+    const delta = angular ? angDiff(a.entry[key],a.keys[0][1][key]) : a.entry[key]-a.keys[0][1][key];
+    p[key] += k*(delta + a.entryV[key]*a.dw*u*decay);
+  }
+  return p;
+}
 function strikePose(a) {
   const dir = a.ch === 1 ? -1 : 1, big = a.ch === 2 || a.type === 'smash';
   const low = a.st === 2, turn = a.type === 'sweep' || a.type === 'kiai';
   const drive = a.type === 'thrust' || a.type === 'pike';
   if (a.phase === 'w') {
-    const u = clamp(a.t/a.dw,0,1), p = sampleKeys(a.keys,a.t);
+    const u = clamp(a.t/a.dw,0,1), p = windPhrase(a,u);
     const coil = Math.sin(Math.PI*u), release = Math.sin(Math.PI*beat(u,.48,1));
     p.hipT -= dir*(turn ? .28 : .13)*coil;
     p.hipY -= (big ? .075 : .036)*coil;
@@ -922,9 +988,12 @@ function strikePose(a) {
     return p;
   }
   if (a.phase === 'a') {
-    const [W,S] = a.poses, u = clamp(a.t/a.da,0,1), arc = Math.sin(Math.PI*u);
+    const [W,S] = a.poses, u = clamp(a.t/a.da,0,1);
+    // Steel gets fastest through the centre, where both fighters can read
+    // it; the lead leg and hips have already put weight behind the edge.
+    const v = u*u*(2.45-1.45*u), arc = Math.sin(Math.PI*u);
     // Hips lead the shoulders, the hands follow, then the wrists uncurl.
-    const p = lp(W,S,u);
+    const p = lp(W,S,v);
     p.hipT += .25*arc*(S.hipT-W.hipT);
     p.hipZ += .24*arc*(S.hipZ-W.hipZ);
     p.hipY -= (turn || big ? .095 : .04)*arc;
@@ -1360,7 +1429,7 @@ class Fighter {
     const dark = M(0x161514), hairM = M(0x181615);
     this.kyM = ps1(inkMat.clone()); this.kyBase = this.kyM.color.clone();
     this.foreM = ps1(inkMat.clone()); this.foreBase = this.foreM.color.clone();
-    const steel = lam({ color: 0xd9dee3, emissive: 0x30343a });
+    const steel = lam({ color: 0xd9dee3, emissive: 0x3e454f });
     this.look = o;
     const g = this.root = new THREE.Group(); scene.add(g);
     this.parts = []; const W = (mesh) => { scene.add(mesh); this.parts.push(mesh); return mesh; };
@@ -1510,6 +1579,8 @@ class Fighter {
     const a = this.atk = { type, h: TGT[type][this.stance], st: this.stance, ch, spin, rip, dash, phase: 'w', t: 0, T: 0, dw: s.w * m * (ch ? 0.7 : 1) * (rip ? 0.32 : dash ? 0.8 : 1), da: (spin ? 0.24 : dash ? 0.16 : s.a) * (this.wounds.arm ? 1.2 : 1), dr: s.r * m * (ch === 2 || dash ? 1.3 : 1),
       poses: dash ? DASHP[type] : atkPoses(type, this.stance, ch), hit: false, spec: s, lunge: dash ? 2.3 : rip ? 1.5 : s.lunge * (ch === 2 ? 1.5 : 1), arc: s.arc + (ch === 2 ? 0.25 : 0) + (dash ? 0.15 : 0), reachB: (ch === 2 ? 0.2 : 0) + (dash ? 0.25 : 0) };
     a.keys = atkKeys(a);
+    a.entry = { ...this.cur }; a.entryV = {};
+    for (const key of PK) a.entryV[key] = clamp(this.poseV?.[key] || 0,-12,12);
     if (rip) { this.riposteT = 0; sparks.emit(_w[0].set(this.pos.x, 1.2, this.pos.z), 10, 1.6, null, 0.8); }
     if (dash) dust.emit(_w[0].set(this.pos.x, 0.08, this.pos.z), 14, 1.4, null, 0.6);
     this.running = false;
@@ -1542,12 +1613,12 @@ class Fighter {
     if ((this.state === 'bow' || this.state === 'busy') && this.isPlayer) { this.bowT -= dt; if (this.bowT <= 0) { const f = this.onDone; this.state = 'fight'; this.onDone = null; if (f) f(); } }
     const a = this.atk; if (!a) { this.spin = 0; return; }
     a.t += dt; a.T += dt;
-    if (a.phase === 'w' && a.t >= a.dw) { a.phase = 'a'; a.t = 0; SFX.swing(); this.feet[0].u = Math.min(this.feet[0].u, 1); this.lungeStep = true; }
+    if (a.phase === 'w' && a.t >= a.dw) { a.phase = 'a'; a.t = 0; if (!this.display) SFX.swing(); this.feet[0].u = Math.min(this.feet[0].u, 1); this.lungeStep = true; }
     else if (a.phase === 'a') {
       const l = a.lunge * TUNE.lunge * (this.wounds.leg ? 0.4 : 1) / a.da * dt;
       if (a.spin) this.spin = Math.PI * 2 * ease(Math.min(1, a.t / a.da));
       this.move(Math.sin(this.yaw) * l, Math.cos(this.yaw) * l);
-      checkHit(this, a);
+      if (!this.display) checkHit(this, a);
       if (this.atk === a && a.t >= a.da) { a.phase = 'r'; a.t = 0; this.spin = 0; }
     } else if (a.phase === 'r' && (a.t >= a.dr || (this.buffer && this.isPlayer && a.ch < 2 && a.t >= a.dr * 0.5))) {   // a queued strike cuts the recovery short: that is the chain
       this.atk = null; this.chainT = 0;
@@ -1653,7 +1724,11 @@ class Fighter {
     }
     if (this.footBeat) {
       this.footBeat = this.footAttack = null;
-      for (const f of this.feet) { f.u=1; f.pitch=0; }
+      for (const f of this.feet) {
+        if (f.p.y>.003) {
+          f.u=0; f.from.copy(f.p); f.yFrom=f.yaw; f.span=.12;
+        } else { f.u=1; f.pitch=0; }
+      }
     }
     // A swing has a fixed duration and always gives the other foot its
     // support interval. Predict the root only over the remaining flight.
@@ -1675,7 +1750,7 @@ class Fighter {
     }
     for (const f of this.feet) {
       if (f.u>=1) { f.p.y=0; f.pitch=0; continue; }
-      const lame = this.limp && f.side<0, span = Math.min(dur,f.span)*(lame ? 1.65 : 1);
+      const lame = this.limp && f.side<0, span = f.span*(lame ? 1.65 : 1);
       const u = f.u = Math.min(1,f.u+dt/span), arc = Math.sin(Math.PI*u);
       const remain = span*(1-u);
       f.des.x += vx*remain;
@@ -1762,8 +1837,10 @@ class Fighter {
       // Damped transitions at entry and exit, exact authored keys across
       // the active window. Never advance the visual clock during hit stop.
       if (a && dt>0 && !this.dead && !this.down && this.state==='fight') {
-        const lock = a.phase==='a' ? 1 : a.phase==='w' ? beat(a.t/a.dw,.35,1) : 1-beat(a.t/a.dr,.06,.36);
-        x += (t-x)*lock; v *= 1-lock;
+        const lock = a.phase!=='r' ? 1 : 1-beat(a.t/a.dr,.58,.94);
+        x += (t-x)*lock;
+        // Buffered attacks can inherit the actual last pose velocity.
+        v += ((t-this.cur[key])/dt-v)*lock;
       }
       this.cur[key] = x; pv[key] = v;
     }
@@ -2439,6 +2516,45 @@ const PLAYER_LOOKS = [PLAYER_LOOK,
   { robe: 0x3c4a36, pat: 1, hakama: 0x1e221c, skin: 0xc4a892, hair: 'knot', band: 0x8c2a2e, tasuki: 0xdcd6ca, tekko: false },
   { robe: 0xcfc8bb, pat: 0, hakama: 0x2a2c30, skin: 0x9c7d66, hair: 'ronin', band: 0x2b3446, tasuki: 0x8c2a2e, tekko: true }];
 let titleF = null, roster = [];
+let openerTime = 0, openerCue = 0;
+// Title performs with the actual playable rig, without sparks, music,
+// hit detection, or input lockout. One in-engine take, no movie download.
+const OPENING_CUES = [
+  [1.32, f=>f.setStance(0)],
+  [2.28, f=>f.attack('cut')],
+  [2.78, f=>f.attack('sweep')],
+  [3.51, f=>f.setStance(2)],
+  [4.23, f=>f.attack('thrust')],
+  [5.50, f=>f.setStance(1)],
+];
+function opening(dt) {
+  if (!titleF) {
+    titleF = new Fighter({ x: .6, z: -6.8, yaw: .36, ...PLAYER_LOOK });
+    titleF.display = true;
+    openerTime = openerCue = 0;
+  }
+  const f = titleF;
+  if (!titleF.display) { titleF.tick(dt); titleF.visual(dt); return; }
+  const prev = openerTime, next = prev + (reduceMotion.matches ? 0 : dt);
+  const walk = t => .94*beat(t,0,1.3)-.94*beat(t,6.1,7.8);
+  const dz = walk(next)-walk(prev);
+  f.pos.x += dz*.34; f.pos.z += dz*.94;
+  // Motion and the small camera drift share a loop with a quiet hold at
+  // both ends. Recenter only while the swordsman is already moving.
+  if (next>6.1 && next<7.8) {
+    const a=beat(prev,6.1,7.8), b=beat(next,6.1,7.8), r=(b-a)/Math.max(.0001,1-a);
+    f.pos.lerp(_w[0].set(.6+walk(next)*.34,0,-6.8+walk(next)*.94),r);
+  }
+  while (openerCue<OPENING_CUES.length && OPENING_CUES[openerCue][0]<=next) OPENING_CUES[openerCue++][1](f);
+  if (next>=8.25) { openerTime=0; openerCue=0; f.chainT=9; }
+  else openerTime=next;
+  if(reduceMotion.matches) f.visual(0);
+  else { f.tick(dt); f.visual(dt); }
+  const drift = reduceMotion.matches ? 0 : Math.sin(Math.PI*prev/8.25)**2;
+  const wide = innerWidth>730;
+  camPos.set(-.86+.44*drift,1.46+.16*drift,-1.62-.63*drift);
+  camLook.set(wide ? -.68 : .86,wide ? 1.18 : .47,-6.1);
+}
 function makeTag(slot) {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
   g.fillStyle = PCOLS[slot]; g.font = '800 44px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PNAMES[slot], 32, 34);
@@ -2910,7 +3026,7 @@ function setPause(on) {
   $('touch').classList.toggle('title-hide', on || mode !== 'play');
 }
 function toTitle() {
-  setPause(false); runId++; mode = 'title'; clearBoons();
+  setPause(false); runId++; mode = 'title'; envSnap = true; clearBoons();
   watchRun = null; $('card').classList.remove('on'); $('msg').classList.remove('pop'); renderBest();
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) dropPlayer(p); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; roster = [];
   if (dragon) { dragon.remove(); dragon = null; } for (const it of [...items]) removeItem(it);
@@ -2932,12 +3048,12 @@ function pickMode(m) {
 }
 addEventListener('keydown', e => {
   if (e.repeat) return;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (!e.target?.closest?.('button, summary') && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (mode === 'over' && e.code === 'Escape') { toTitle(); return; }
   if (e.code === 'Escape' || (e.code === 'KeyP' && mode === 'play')) { if (mode === 'play') setPause(!paused); return; }
   if (paused) { if (e.code === 'Enter') setPause(false); return; }
-  if (mode === 'title') { if (e.code === 'KeyH') { pickMode('horde'); return; } if (e.code === 'KeyU') { pickMode('duel'); return; } if (e.code === 'KeyW') { pickMode('watches'); return; } anyStart({ kind: 'kb' }); return; }
+  if (mode === 'title') { if (e.target?.closest?.('button, summary') && (e.code==='Enter'||e.code==='Space')) return; if (e.code === 'KeyH') { pickMode('horde'); return; } if (e.code === 'KeyU') { pickMode('duel'); return; } if (e.code === 'KeyW') { pickMode('watches'); return; } anyStart({ kind: 'kb' }); return; }
   if (mode !== 'play') { anyStart(); return; }
   initAudio();
   if (!kbPlayer()) { if (e.code === 'Enter' || e.code === 'Space') joinPlayer({ kind: 'kb' }); return; }
@@ -2947,7 +3063,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-for (const id of ['title', 'over']) $(id).addEventListener('pointerdown', e => { if (!e.target.closest('button')) anyStart({ kind: 'kb' }); });
+for (const id of ['title', 'over']) $(id).addEventListener('pointerdown', e => { if (!e.target.closest('button, details')) anyStart({ kind: 'kb' }); });
 canvas.addEventListener('pointerdown', () => { if (mode !== 'play') anyStart({ kind: 'kb' }); });
 document.querySelectorAll('.modeBtn').forEach(b => {
   b.addEventListener('pointerdown', e => e.stopPropagation());
@@ -3164,9 +3280,7 @@ function frame(now) {
   for (const m of mists) { m.userData.a += m.userData.s * dt; m.position.x = Math.sin(m.userData.a) * m.userData.r; m.position.z = Math.cos(m.userData.a) * m.userData.r; }
   pollPads();
   if (mode === 'title') {
-    if (!titleF) { titleF = new Fighter({ x: 0, z: -5.2, yaw: 0.4, ...PLAYER_LOOK }); titleF.setStance(0); }
-    titleF.tick(dt); titleF.visual(dt);
-    const a = time * 0.06 + 0.4; camPos.set(Math.sin(a) * 3.4, 1.35 + Math.sin(time * 0.2) * 0.15, -5.2 + Math.cos(a) * 3.4); const wide = innerWidth > 700 ? 1 : 0; camLook.set(-Math.cos(a) * 0.9 * wide, 1.15, -5.2 + Math.sin(a) * 0.9 * wide);
+    opening(dt);
   } else {
     if (mode === 'over') overT += rdt;
     if (mode === 'play') for (const p of players) {

@@ -23,14 +23,16 @@ jobs:
       - name: Bundle the offline preview
         run: |
           mkdir -p dist
-          ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs dist/Sange-v5.html
+          ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs dist/Sange-v6.html
           cp sange/vendor/LICENSE dist/THREE-LICENSE.txt
       - name: Verify startup, recovery and no-network play
-        run: node sange/test/boot.cjs dist/Sange-v5.html
+        run: node sange/test/boot.cjs dist/Sange-v6.html
       - name: Verify the Four Watches route and controls
         run: node sange/test/watches.cjs
       - name: Render and check five fighter poses
         run: node sange/test/cast.cjs
+      - name: Verify the opening animation and launch controls
+        run: node sange/test/opening.cjs
       - name: Verify animation contacts and combat timing
         run: node sange/test/motion.cjs
       - uses: actions/upload-artifact@v4

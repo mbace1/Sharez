@@ -117,6 +117,7 @@ const out = process.argv[2];
     },!!out);
     assert.deepEqual(errors,[]);
     const {metrics,trace,frames}=result;
+    if(process.env.SANGE_TRACE) fs.writeFileSync(process.env.SANGE_TRACE,JSON.stringify(trace));
     console.log(JSON.stringify({scenarios:trace.length,...metrics}));
     if (!process.env.SANGE_SOURCE) {
       assert(metrics.runLift>.14 && metrics.runLift<.34,'running recovers the foot without a high kick');

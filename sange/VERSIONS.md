@@ -1,5 +1,11 @@
 # SANGE — versions
 
+## v6 — Nightfall opening, 2026-12-12
+
+- A live ronin performance opens the game: approach, settle, raise guard, flow from cut to returning sweep, then thrust and recover. Uses the playable rig without delaying or affecting menu input.
+- Windups inherit the previous pose and carry its momentum; the edge speeds through each stroke. Feet finish in-progress landings across state changes. Hit rules and phase clocks are unchanged.
+- Blue-black wood, warm firelight and drifting ankle-height haze. Standard 3D raises internal resolution and cuts vertex jitter; Light 3D stays at 252p. Four Watches retains its four time-of-day looks.
+
 ## v5 — Cast and shrine overhaul, 2026-12-12
 
 - **Five combat silhouettes and the restless dead:** modeled faces, stronger layered armor, cloth trim and readable equipment, with character details grouped into fewer draw calls.
