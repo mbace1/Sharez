@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=6">
+<link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
 <div id="world"></div>
@@ -14,9 +14,13 @@
 
 <header id="hud" hidden>
   <div class="clock"><b id="time">0:00</b><small id="team"></small></div>
-  <div class="track" aria-hidden="true"><i class="fin"></i><div id="dots"></div></div>
+  <div class="course">
+    <div class="route"><b id="route"></b><span id="pace"></span></div>
+    <div class="track" aria-hidden="true"><i id="progress"></i><div id="gates"></div><i class="fin"></i><i id="ghost" hidden></i><div id="dots"></div></div>
+  </div>
 </header>
 <div id="cards" hidden></div>
+<div id="split" hidden aria-live="polite"></div>
 <div id="big" aria-live="polite"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="touch" hidden>
@@ -29,12 +33,17 @@
 
 <section id="lobby" class="panel">
   <h1>TOOB<span>ERZ</span></h1>
-  <p class="sub">Grab a tube. Race the river. First across wins — and whatever is in the crates is fair.</p>
+  <div class="mode-pick" role="group" aria-label="Race type">
+    <button data-act="classic" aria-pressed="true">Couch race</button>
+    <button data-act="daily" aria-pressed="false">Daily Rush</button>
+  </div>
+  <p id="brief" class="sub"></p>
   <div id="seats"></div>
-  <p id="bots" class="line" data-act="bots"></p>
-  <p id="count" class="line strong"></p>
-  <p class="keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · up to four <b>GAMEPADS</b> (press <b>A</b>) · or <b>TAP</b> the screen</p>
-  <p class="keys">Drift over a <b>?</b> crate for a weapon with a few uses. Ram tubes. Mind the ducks: they are mines.</p>
+  <button id="bots" class="line" data-act="bots"></button>
+  <p id="daily-best" class="line" hidden></p>
+  <button id="count" data-act="join"></button>
+  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / pad <b>X</b> switches mode</p>
+  <p class="keys" id="lobby-touch">Drag left side to paddle. Tap USE for items or HOP to jump.</p>
 </section>
 
 <section id="pause" class="panel" hidden>
@@ -49,10 +58,17 @@
   <h2 id="res-title">WASHED UP!</h2>
   <p class="line strong" id="res-team"></p>
   <table id="res-table"></table>
-  <p class="line">SPACE / ENTER / A / TAP — again</p>
+  <div id="recap" hidden></div>
+  <div class="replay">
+    <button data-act="restart" id="rematch">Rematch · R / Y</button>
+    <button data-act="lobby">Lobby · SPACE / A</button>
+  </div>
 </section>
 
-<script type="module" src="./js/main.js?v=6"></script>
+<div id="recovery" role="alert" hidden>
+  <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><button data-act="reload">Reload game</button></div>
+</div>
+<script type="module" src="./js/main.js?v=7"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

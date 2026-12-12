@@ -1,13 +1,13 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=6';
-import { View, COLORS } from './view.js?v=6';
-import { Input } from './input.js?v=6';
-import { Audio } from './audio.js?v=6';
-import * as R from './river.js?v=6';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=7';
+import { View, COLORS } from './view.js?v=7';
+import { Input } from './input.js?v=7';
+import { Audio } from './audio.js?v=7';
+import * as R from './river.js?v=7';
 
-export const VERSION = 6;
+export const VERSION = 7;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -24,6 +24,82 @@ const inputs = [];
 let pendingAct = '';                     // a tapped menu line, handled on the next frame
 const scr = { x: 0, y: 0, on: false };
 
+// Daily Rush uses the same fixed-step race as couch play. Save one coarse
+// distance trace locally, not an input replay or a second physics simulation.
+const today = () => new Date().toISOString().slice(0, 10);
+const dailyKey = 'tooberzDaily:' + VERSION;
+let daily = false, trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
+const progress = s => Math.max(0, Math.min(100, (s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
+const delta = d => Math.abs(d) < 0.005 ? 'EVEN' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + 's';
+const hundredths = s => {
+  const ticks = Math.round(s * 100);
+  return Math.floor(ticks / 6000) + ':' + String(Math.floor(ticks / 100) % 60).padStart(2, '0') + '.' + String(ticks % 100).padStart(2, '0');
+};
+function bestToday(day) {
+  try {
+    const b = JSON.parse(localStorage.getItem(dailyKey));
+    if (b?.day === day && Number.isFinite(b.time) && b.time > 0 && b.time <= 301 &&
+        Array.isArray(b.trace) && b.trace.length > 0 && b.trace.length <= 604 && b.trace.every(Number.isFinite) &&
+        Array.isArray(b.splits) && b.splits.length === R.DROPS.length && b.splits.every(Number.isFinite) && (!dayBest || dayBest.day !== day || b.time < dayBest.time)) dayBest = b;
+  } catch { /* Without storage a record still lasts until the tab closes. */ }
+  return dayBest?.day === day ? dayBest : null;
+}
+function makeTrial() {
+  const day = today();
+  return { day, seed: Number(day.replaceAll('-', '')), best: bestToday(day),
+    splits: [], trace: [R.START_S], time: 0, fresh: false };
+}
+function trackRun() {
+  const p = sim.tubers[0], a = trial;
+  if (a.time || sim.time <= 0) return;
+  if (sim.time + 0.0001 >= a.trace.length / 2) a.trace.push(Math.round(p.s * 10) / 10);
+  while (a.splits.length < R.DROPS.length && p.s >= R.DROPS[a.splits.length][0]) {
+    const i = a.splits.length;
+    a.splits.push(sim.time);
+    const gain = a.best ? sim.time - a.best.splits[i] : 0;
+    $('split').textContent = 'DROP ' + (i + 1) + '   ·   ' + hundredths(sim.time) + (a.best ? '   ' + delta(gain) : '');
+    $('split').classList.toggle('ahead', !!a.best && gain < 0);
+    splitUntil = sim.time + 2.8;
+    audio.event({ t: 'split', ahead: gain < 0 });
+  }
+  if (!p.finished || p.finishT <= 0) return;
+  a.time = p.finishT;
+  a.fresh = !a.best || a.time < a.best.time - 0.0001;
+  if (a.fresh) {
+    dayBest = { day: a.day, splits: a.splits.slice(), time: a.time, trace: a.trace.slice() };
+    try { localStorage.setItem(dailyKey, JSON.stringify(dayBest)); } catch { /* session only */ }
+  }
+}
+function paceAt(b, t) {
+  if (t >= b.time) return R.LENGTH;
+  const i = Math.floor(t * 2), here = b.trace[i] ?? R.LENGTH;
+  const next = b.trace[i + 1] ?? R.LENGTH;
+  const span = Math.min(0.5, b.time - i / 2);
+  return here + (next - here) * ((t - i / 2) / span);
+}
+const landmarks = [
+  ...R.RAPIDS.map(([s]) => [s, 'RAPIDS']),
+  ...R.DROPS.map(([s], i) => [s, 'DROP ' + (i + 1)]),
+  ...R.WHIRLPOOLS.map(({ s }) => [s, 'WHIRLPOOL']),
+  [R.LENGTH, 'FINISH']
+].sort((a, b) => a[0] - b[0]);
+function courseHud() {
+  const p = sim.tubers[0], s = seats.length === 1 ? p.s : sim.leadS;
+  const next = landmarks.find(l => l[0] > s);
+  const end = p.finished && seats.length === 1;
+  $('route').textContent = end ? 'FINISHED' : next ? next[1] + ' · ' + Math.ceil(next[0] - s) + ' m' : 'FINISH';
+  $('progress').style.width = progress(end ? R.LENGTH : s);
+  $('split').hidden = !(trial && sim.time < splitUntil && !end && mode === 'play');
+  if (trial?.best) {
+    const ghostS = paceAt(trial.best, trial.time || sim.time);
+    $('ghost').style.left = progress(ghostS);
+    const diff = Math.round(s - ghostS);
+    $('pace').textContent = end ? delta(trial.time - trial.best.time) :
+      diff === 0 ? 'PB · EVEN' : Math.abs(diff) + ' m ' + (diff > 0 ? 'AHEAD' : 'BEHIND');
+  } else $('pace').textContent = trial ? 'DAILY RUSH' : '';
+}
+
+
 // ── screens ────────────────────────────────────────────────────────────────
 function show(m) {
   mode = m;
@@ -31,14 +107,18 @@ function show(m) {
   $('pause').hidden = m !== 'pause';
   $('results').hidden = m !== 'results';
   $('hud').hidden = $('cards').hidden = !(m === 'play' || m === 'pause');
-  if (m !== 'play') $('big').textContent = '';
+  if (m !== 'play') {
+    $('big').textContent = '';
+    $('split').hidden = true;
+    input.releaseTouch();
+  }
   $('touch').hidden = !(m === 'play' && seats.includes('touch'));
   document.body.classList.toggle('touch', input.touch.seen);
 }
 
-function newSim(players, countdown) {
+function newSim(players, countdown, seed = seedN) {
   if (sim) sim.free();
-  sim = new Sim({ seed: seedN, players, countdown });
+  sim = new Sim({ seed, players, countdown });
   view.setSim(sim);
   acc = 0;
   $('labels').innerHTML = '';
@@ -54,7 +134,8 @@ let tags = [];
 
 function toLobby() {
   devOf = [];
-  seedN = (seedN * 31 + 7) % 9973 + 1;
+  trial = null;
+  if (sim && !qs.has('seed')) seedN = (seedN * 31 + 7) % 9973 + 1;
   newSim([0, 1, 2, 3].map(i => ({ color: i, bot: true, name: 'CPU' })), 0);   // the attract river
   lobbyT = 5;                              // seats are kept between rivers; give the couch a breath
   show('lobby');
@@ -62,40 +143,75 @@ function toLobby() {
 }
 
 function drawLobby() {
-  const devs = input.devices(), html = [];
-  for (let i = 0; i < 4; i++) {
+  const html = [];
+  for (let i = 0; i < (daily ? 1 : 4); i++) {
     const d = seats[i];
-    if (d) html.push(`<div class="seat in" style="background:${COLORS[i]}"><b>P${i + 1}</b>${input.label(d)}<br>ready!</div>`);
-    else html.push(`<div class="seat"><b>P${i + 1}</b>SPACE · ENTER · pad A${input.touch.seen ? ' · TAP' : ''}<br>to join</div>`);
+    html.push(d ? `<div class="seat in" style="background:${COLORS[i]}"><b>P${i + 1}</b> ${input.label(d)}</div>`
+      : `<div class="seat"><b>P${i + 1}</b> Open</div>`);
   }
   $('seats').innerHTML = html.join('');
-  $('bots').innerHTML = `CPU tubers: <b>${Math.min(bots, MAX_TUBERS - seats.length)}</b> &nbsp;·&nbsp; <span class="keys"><b>B</b> / <b>Y</b> to change</span>` +
-    (devs.length > 2 ? ` &nbsp;·&nbsp; ${devs.length - 2} pad${devs.length > 3 ? 's' : ''} found` : '');
+  document.querySelector('[data-act=classic]').setAttribute('aria-pressed', !daily);
+  const rush = document.querySelector('[data-act=daily]');
+  rush.setAttribute('aria-pressed', daily);
+  rush.disabled = seats.length > 1;
+  $('brief').textContent = daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
+    '1–4 players · Surf a wake for speed. First to the flag wins!';
+  $('bots').hidden = daily;
+  $('daily-best').hidden = !daily;
+  $('bots').innerHTML = `CPU tubers: <b>${Math.min(bots, MAX_TUBERS - Math.max(1, seats.length))}</b> ↻ <small>B / pad Y</small>`;
+  if (daily) {
+    const day = today(), best = bestToday(day);
+    $('daily-best').textContent = day + ' UTC · ' + (best ? 'Best ' + hundredths(best.time) : 'Set your first time');
+    if (best) $('brief').textContent = 'Chase the gold diamond to beat your best.';
+  }
+  $('count').textContent = seats.length ? 'Start now' : 'Join race';
 }
 
 function startRun() {
   const players = seats.map((d, i) => ({ color: i, name: 'P' + (i + 1), bot: false }));
   devOf = seats.slice();
-  const nb = Math.min(bots, MAX_TUBERS - players.length);
+  trial = daily ? makeTrial() : null;
+  splitUntil = resultsAt = 0;
+  $('big').textContent = $('big').style.color = '';
+  $('ghost').hidden = !trial?.best;
+  $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
+  const nb = trial ? 2 : Math.min(bots, MAX_TUBERS - players.length);
   for (let i = 0; i < nb; i++) players.push({ color: players.length, name: 'CPU', bot: true });
-  newSim(players, 3);
-  lastCount = 9; freeze = slow = 0; prevRank = []; rankPopT = [];
+  newSim(players, 3, trial?.seed ?? seedN);
+  lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
   $('cards').innerHTML = sim.tubers.map((t, i) =>
     `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${t.name}${t.bot ? ' ' + (i + 1 - seats.length) : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
-  $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
+  $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot${t.bot ? '' : ' human'}" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
   show('play');
 }
 
 function showResults() {
   const rows = sim.standings(), win = rows[0];
-  let best = +(localStorage.getItem('tooberzBestTime') || 0);
-  const fresh = win.finishT > 0 && (!best || win.finishT < best);
-  if (fresh) { best = win.finishT; localStorage.setItem('tooberzBestTime', best.toFixed(2)); }
-  $('res-title').textContent = `${win.name}${win.bot ? ' ' + (win.id + 1 - seats.length) : ''} WINS!`;
-  $('res-title').style.color = COLORS[win.color % COLORS.length];
-  $('res-team').textContent = win.finishT > 0 ? `${fmt2(win.finishT)}` + (fresh ? ' — RIVER RECORD!' : ` · record ${fmt2(best)}`) : '';
+  $('recap').hidden = !trial;
+  $('rematch').textContent = (trial ? 'Retry' : 'Rematch') + ' · R / Y';
+  if (trial) {
+    const a = trial;
+    $('res-title').textContent = a.fresh ? 'DAILY BEST!' : 'DAILY RUSH';
+    $('res-title').style.color = '';
+    $('res-team').textContent = a.time ? 'P1 · ' + hundredths(a.time) + (a.best ? ' · ' + delta(a.time - a.best.time) + ' vs best' : '') : 'No finish · Try again!';
+    $('recap').innerHTML = R.DROPS.map((_, i) => {
+      const t = a.splits[i];
+      return `<div>DROP ${i + 1}<b>${t ? hundredths(t) : '–'}</b>${a.best && t ? delta(t - a.best.splits[i]) : ''}</div>`;
+    }).join('');
+  } else {
+    let best = 0;
+    try { best = +localStorage.getItem('tooberzBestTime') || 0; } catch { /* storage disabled */ }
+    const fresh = win.finishT > 0 && (!best || win.finishT < best);
+    if (fresh) {
+      best = win.finishT;
+      try { localStorage.setItem('tooberzBestTime', best.toFixed(2)); } catch { /* storage disabled */ }
+    }
+    $('res-title').textContent = nameOf(win) + ' WINS!';
+    $('res-title').style.color = COLORS[win.color % COLORS.length];
+    $('res-team').textContent = win.finishT > 0 ? fmt2(win.finishT) + (fresh ? ' — RIVER RECORD!' : ' · record ' + fmt2(best)) : '';
+  }
   $('res-table').innerHTML = '<tr><th></th><th></th><th>TIME</th><th>DUNKS</th><th>SWIMS</th><th>CRATES</th></tr>' + rows.map(t =>
-    `<tr><td><b>${ORD[t.place - 1] || ''}</b></td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${t.name}${t.bot ? ' ' + (t.id + 1 - seats.length) : ''}</td><td>${t.finishT > 0 ? fmt2(t.finishT) : 'still out there'}</td><td>${t.stats.dunks}</td><td>${t.stats.swims}</td><td>${t.stats.crates}</td></tr>`).join('');
+    `<tr><td><b>${ORD[t.place - 1] || ''}</b></td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${t.name}${t.bot ? ' ' + (t.id + 1 - seats.length) : ''}</td><td>${t.finishT > 0 ? hundredths(t.finishT) : 'DNF'}</td><td>${t.stats.dunks}</td><td>${t.stats.swims}</td><td>${t.stats.crates}</td></tr>`).join('');
   show('results');
 }
 
@@ -114,7 +230,12 @@ function pop(text, e, cls = '') {
   $('labels').appendChild(el);
   setTimeout(() => el.remove(), 950);
 }
-function big(text) { const b = $('big'); b.textContent = text; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+function big(text) {
+  const b = $('big');
+  b.textContent = text;
+  b.classList.toggle('winner', text.endsWith('WINS!'));
+  b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+}
 
 // a beat of stillness on a big hit; never two in a row, or the river stutters
 function hitStop(s) { if (freezeCool <= 0 && mode === 'play') { freeze = Math.max(freeze, s); freezeCool = 0.35; } }
@@ -136,14 +257,16 @@ function drain() {
     else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'finish') pop(['1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
-    else if (e.t === 'done') setTimeout(() => { if (mode === 'play' && sim.phase === 'done') showResults(); }, 3200);
+    else if (e.t === 'done') resultsAt = performance.now() + 2600;
   }
   sim.events.length = 0;
 }
 
 function hud() {
-  $('time').textContent = fmt(sim.time);
-  $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - sim.leadS) | 0} m TO GO`;
+  courseHud();
+  $('time').textContent = trial ? hundredths(trial.time || sim.time) : fmt(sim.time);
+  const targetS = seats.length === 1 ? sim.tubers[0].s : sim.leadS;
+  $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - targetS) | 0} m TO GO`;
   sim.tubers.forEach((t, i) => {
     $('sc' + i).textContent = ORD[(t.finished ? t.place : t.rank) - 1];
     // overtaking is the point of a race: say so over the head of whoever just did it
@@ -157,10 +280,12 @@ function hud() {
     const it = t.item;
     $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
-    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : '';
+    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = (t.charge * 100 | 0) + '%';
-    $('dt' + i).style.left = Math.max(0, Math.min(100, (t.s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
+    $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
+  // A CPU crossing first should not hide the rest of the race.
+  if (sim.firstFinishT >= 0 && sim.time - sim.firstFinishT > 1.2) $('big').textContent = '';
   if (sim.phase === 'count') {
     const c = Math.ceil(sim.countT);
     if (c !== lastCount && c > 0) { lastCount = c; big(String(c)); audio.event({ t: 'tick' }); }
@@ -186,6 +311,7 @@ function advance(steps, edge = true) {
       if (d) input.read(d, inputs[i] || (inputs[i] = noInput()), edge && k === 0);
     }
     sim.step(inputs);
+    if (trial && mode === 'play') trackRun();
     drain();
   }
 }
@@ -195,6 +321,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0);
   last = now;
   input.poll();
+  if (view.lost) { input.endFrame(); pendingAct = ''; return; }
   let vdt = dt;
   if (input.hit.size || input.padHit.some(h => Object.values(h).some(Boolean))) audio.wake();
   if (input.hit.has('KeyM')) $('mute').textContent = audio.toggle() ? 'OFF' : 'ON';
@@ -202,21 +329,31 @@ function frame(now) {
   const act = pendingAct; pendingAct = '';
   if (mode === 'lobby') {
     let changed = false;
-    if (act === 'bots') { bots = (bots + 1) % 6; changed = true; }
+    if (seats.length < 2 && (act === 'classic' || act === 'daily' || input.hit.has('KeyD') || input.padHit.some(h => h[2]))) {
+      daily = act ? act === 'daily' : !daily;
+      changed = true;
+    }
+    if (!daily && (act === 'bots' || input.anyPressed('bot'))) {
+      const room = MAX_TUBERS - Math.max(1, seats.length);
+      bots = (Math.min(bots, room) + 1) % (room + 1);
+      changed = true;
+    }
+    const clickJoin = act === 'join' && !seats.length ? (input.touch.seen ? 'touch' : 'kb1') : null;
     for (const d of input.devices()) {
-      if (input.pressed(d, 'join') && !seats.includes(d) && seats.length < 4) { seats.push(d); changed = true; audio.event({ t: 'join' }); }
-      else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
-      if (input.pressed(d, 'bot')) { bots = (bots + 1) % 6; changed = true; }
+      if ((d === clickJoin || input.pressed(d, 'join')) && !seats.includes(d) && seats.length < (daily ? 1 : 4)) {
+        seats.push(d); changed = true; audio.event({ t: 'join' });
+      } else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
     }
     if (changed) { lobbyT = 4; drawLobby(); }
     if (seats.length) {
       lobbyT -= dt;
-      $('count').textContent = `Dropping in… ${Math.max(1, Math.ceil(lobbyT))}`;
-      if (lobbyT <= 0) startRun();
-    } else $('count').textContent = 'SPACE · ENTER · pad A to join';
+      $('count').textContent = `Start now · ${Math.max(1, Math.ceil(lobbyT))}`;
+      if (lobbyT <= 0 || (act === 'join' && !clickJoin)) startRun();
+    }
     if (sim.phase === 'done') toLobby();
   } else if (mode === 'play') {
-    if (input.anyPressed('pause')) show('pause');
+    if (resultsAt && performance.now() >= resultsAt) showResults();
+    else if (input.anyPressed('pause')) show('pause');
   } else if (mode === 'pause' && act) {
     if (act === 'resume') show('play'); else if (act === 'restart') startRun(); else if (act === 'lobby') toLobby();
     else if (act === 'mute') $('mute').textContent = audio.toggle() ? 'OFF' : 'ON';
@@ -225,7 +362,8 @@ function frame(now) {
     else if (input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
     else if (input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
   } else if (mode === 'results') {
-    if (input.anyPressed('join')) toLobby();
+    if (act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
+    else if (act === 'lobby' || input.anyPressed('join')) toLobby();
   }
 
   if (mode === 'lobby' || mode === 'play' || mode === 'results') {
@@ -238,8 +376,8 @@ function frame(now) {
     if (acc > DT * 2) acc = 0;
     advance(steps);
   }
-  if (mode === 'play' || mode === 'pause') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
-  else audio.setRiver(0);
+  if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
+  else audio.setRiver(null);
   placeTags();
   view.update(mode === 'pause' ? 0 : vdt);
   input.endFrame();
@@ -248,10 +386,23 @@ function frame(now) {
 // ── boot ───────────────────────────────────────────────────────────────────
 await initPhysics();
 view = new View($('world'));
+view.renderer.domElement.addEventListener('webglcontextlost', () => {
+  if (mode === 'play') show('pause');
+  audio.setRiver(null);
+  $('recovery').hidden = false;
+});
+view.renderer.domElement.addEventListener('webglcontextrestored', () => { $('recovery').hidden = true; });
 addEventListener('resize', () => view.resize());
 input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), pause: $('tpause') });
 input.onTouch = () => { document.body.classList.add('touch'); audio.wake(); };
-document.addEventListener('click', e => { const a = e.target instanceof Element && e.target.closest('[data-act]'); if (a) { pendingAct = a.dataset.act; audio.wake(); } });
+document.addEventListener('click', e => {
+  const a = e.target instanceof Element && e.target.closest('[data-act]');
+  if (!a) return;
+  if (a.dataset.act === 'reload') { location.reload(); return; }
+  pendingAct = a.dataset.act;
+  a.blur();
+  audio.wake();
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('pause'); });
 $('mute').textContent = audio.muted ? 'OFF' : 'ON';
 toLobby();

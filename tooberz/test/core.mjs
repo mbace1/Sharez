@@ -1,8 +1,8 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=6';
-import { Water } from '../js/water.js?v=6';
-import * as R from '../js/river.js?v=6';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=7';
+import { Water } from '../js/water.js?v=7';
+import * as R from '../js/river.js?v=7';
 import { readFileSync } from 'node:fs';
 
 let fails = 0, n = 0;
@@ -61,6 +61,18 @@ const give = (sim, t, kind) => { sim._give(t, kind); t.cool = 0; };
   ok(flat.ripples.length === 0, 'and then it is gone');
 }
 
+// A boulder's eddy can span more than one 8 m bucket.
+{
+  const x = R.cx(48), rock = { s: 39.9, x, z: -39.9, r: 2.8 };
+  const flow = new Water([rock]).flow(x, -48.1, {});
+  const free = new Water().flow(x, -48.1, {});
+  ok(Math.abs(flow.z) < 0.8 * Math.abs(free.z), 'the lee of a big rock does not cut out at a bucket boundary');
+  const w = new Water();
+  for (let i = 0; i < 50; i++) w.splash(x, -48, 0.1);
+  w.step(1);
+  ok(w.ripples.length === 40 && w.height(x, -48) === R.waterY(x, -48, w.t), 'rings stay bounded and leave still water behind');
+}
+
 // ── floating ───────────────────────────────────────────────────────────────
 {
   const sim = new Sim({ seed: 2, players: [{}], countdown: 999 });
@@ -73,6 +85,65 @@ const give = (sim, t, kind) => { sim._give(t, kind); t.cool = 0; };
   ok(rp.y > p.y + 0.25, 'the bean sits UP out of the ring, not slumped in it');
   ok(t.item === null, 'everybody starts empty-handed');
   sim.free();
+}
+
+// ── surf, skim and glancing impacts ─────────────────────────────────────
+{
+  const paddle = { ...noInput(), mz: -1 };
+  const chase = offset => {
+    const sim = new Sim({ seed: 5, players: [{}, {}], countdown: 0 });
+    sim.step();
+    const [a, b] = sim.tubers, x = R.cx(16), v = { x: 0, y: 0, z: -8 };
+    sim.teleport(a, x + offset, -16, v);
+    sim.teleport(b, x, -11, v);
+    run(sim, 1, [paddle, paddle]);
+    const result = { speed: -b.tube.body.linvel().z, surf: b.wakeSurf, s: b.s };
+    ok(a.wakeSurf === 0, 'the leader cannot surf a wake behind them');
+    sim.step([paddle, noInput()]);
+    ok(b.wakeSurf === 0, 'stop paddling and the tow ends');
+    sim.free();
+    return result;
+  };
+  const line = chase(0), wide = chase(4);
+  ok(line.surf > 0.6 && line.surf <= 1 && wide.surf === 0, 'paddle inside the wake, not just anywhere behind a rival');
+  ok(line.speed > wide.speed + 0.7 && line.s > wide.s + 0.4, 'one second in the wake builds real passing speed');
+
+  const sim = new Sim({ seed: 5, players: [{}], countdown: 0 });
+  sim.step();
+  const t = sim.tubers[0], x = R.cx(12);
+  sim.teleport(t, x, -12, { x: 0, y: 0, z: -7 });
+  let landing;
+  for (let i = 0; i < 90 && !landing; i++) {
+    sim.step([{ ...paddle, hop: i === 10 }]);
+    landing = sim.events.find(e => e.t === 'splash');
+  }
+  ok(landing?.skim > 0.2 && t.seated, 'a real hop with the paddle down skims on touchdown');
+  ok(sim.water.ripples.some(r => r.age === 0 && r.amp > 0.1 && r.x === landing?.x && r.z === landing?.z),
+    'the touchdown sends a physical wave from the contact point');
+  // Isolate surface response at the same entry speed.
+  const touchdown = upY => {
+    sim.teleport(t, x, -12, { x: 0, y: -7, z: -8 });
+    t.tube.upY = upY;
+    sim._land(t.tube);
+    return -t.tube.body.linvel().z;
+  };
+  ok(touchdown(1) > 8.5 && touchdown(0.6) < 7, 'a powered flat landing carries speed; catching an edge scrubs it');
+  sim.free();
+
+  const glance = slip => {
+    const s = new Sim({ seed: 5, players: [{}, {}], countdown: 0 });
+    const [a, b] = s.tubers;
+    s.step();
+    s.teleport(a, x, -12, { x: 4, y: 0, z: slip });
+    s.teleport(b, x + 2.1, -12);
+    for (const tube of s.tubes) tube.v0 = tube.body.linvel();
+    s._bumps();
+    const spin = s.tubes.map(k => k.body.angvel().y);
+    s.free();
+    return spin;
+  };
+  ok(glance(3).every(y => y > 0) && glance(-3).every(y => y < 0) && glance(0).every(y => Math.abs(y) < 1e-5),
+    'reversing a sideswipe reverses both spins; a dead-on bump does not twist either');
 }
 
 // ── drifting, paddling, the sling ──────────────────────────────────────────

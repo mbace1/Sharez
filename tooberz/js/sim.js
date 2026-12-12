@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import * as R from './river.js?v=6';
-import { Water } from './water.js?v=6';
+import * as R from './river.js?v=7';
+import { Water } from './water.js?v=7';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -42,6 +42,7 @@ const RING = [];
 for (let k = 0; k < 8; k++) RING.push({ x: Math.cos(k * Math.PI / 4) * TUBE_R, y: 0, z: Math.sin(k * Math.PI / 4) * TUBE_R });
 
 export const TUNE = {
+  surf: 24,            // N in the sweet spot of a rival's wake
   paddle: 62,          // N on the tube
   swim: 19,            // N on a rider in the water
   hop: 5.5,            // m/s
@@ -154,7 +155,8 @@ export class Sim {
       this.world.createCollider(RAPIER.ColliderDesc.ball(TUBE_TUBE).setTranslation(k.x, 0, k.z)
         .setMass(TUBE_M / 8).setRestitution(0.55).setFriction(0.3).setCollisionGroups(G_TUBE), body);
     }
-    const tube = { id: i, body, rider: null, wet: 8, airT: 0, bumpT: 0, hitBy: null, hitT: -99 };
+    const tube = { id: i, body, rider: null, wet: 8, airT: 0, bumpT: 0, hitBy: null, hitT: -99,
+      wakeLine: { x: 0, y: 0, z: 0, nx: 0, nz: -1, speed: 0, strength: 0 } };
     this.tubes.push(tube);
 
     const rider = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
@@ -189,7 +191,7 @@ export class Sim {
     // a tube is the same both ways up, so one found upside down is simply
     // turned over — otherwise mounting it is an instant second dunk
     if ((tube.upY ?? 1) < 0.5) { tube.body.setRotation(ID, true); tube.body.setAngvel({ x: 0, y: 0, z: 0 }, true); tube.upY = 1; }
-    tube.flipT = 0;
+    tube.flipT = 0; tube.airT = 0; tube.wakeLine.strength = 0; t.wakeSurf = 0;
     const tp = tube.body.translation(), tq = tube.body.rotation(), tv = tube.body.linvel();
     const up = rot(tq, { x: 0, y: 0.45, z: 0 }, {});
     const p = { x: tp.x + up.x, y: tp.y + up.y, z: tp.z + up.z };
@@ -209,6 +211,7 @@ export class Sim {
   _unseat(t, impulse, by, why) {
     if (!t.seated) return;
     this.world.removeImpulseJoint(t.joint, true);
+    t.wakeSurf = 0; t.tube.wakeLine.strength = 0;
     t.joint = null; t.tube.rider = null; t.tube = null; t.seated = false; t.overT = 0;
     t.charge = 0; t.charging = false;
     t.rider.applyImpulse({ x: impulse.x, y: RIDER_M * 4.5 + Math.abs(impulse.y), z: impulse.z }, true);
@@ -282,6 +285,81 @@ export class Sim {
   _hand(arm, tx, ty, tz, k, d) {
     const p = arm.translation(), v = arm.linvel(), m = 0.25;
     arm.applyImpulse({ x: m * (k * (tx - p.x) - d * v.x) * DT, y: m * (k * (ty - p.y) - d * v.y) * DT, z: m * (k * (tz - p.z) - d * v.z) * DT }, true);
+  }
+
+  // Snapshot all the wakes before applying any surf forces. One moving
+  // tube can tow several riders, but a rider only gets the strongest line.
+  // The same lines are available to the renderer; no history buffers.
+  _wake(tube) {
+    const line = tube.wakeLine, t = tube.rider;
+    line.strength = 0;
+    tube.wakeT = (tube.wakeT || 0) - DT;
+    if (tube.wet < 4 || this.phase !== 'run') return;
+    const p = tube.body.translation(), v = tube.body.linvel();
+    this.water.flow(p.x, p.z, _f);
+    if (tube.wakeT <= 0) {
+      const rel = Math.hypot(v.x - _f.x, v.z - _f.z);
+      if (rel > 1.4) {
+        this.water.splash(p.x, p.z, Math.min(0.14, 0.035 * rel), 2.6, 0.9);
+        tube.wakeT = 0.28;
+      }
+    }
+    if (!t || t.finished || t.bubbleT > 0 || tube.upY < 0.6) return;
+    line.x = p.x; line.y = p.y; line.z = p.z;
+    line.speed = Math.hypot(v.x, v.z);
+    if (v.z > -3 || v.y > 3) return;
+    line.nx = v.x / line.speed; line.nz = v.z / line.speed;
+    // A tube just drifting WITH the river doesn't pull a train behind it.
+    const through = line.speed - (_f.x * line.nx + _f.z * line.nz);
+    line.strength = clamp((through - 1) / 3, 0, 1);
+  }
+
+  _surf(t) {
+    t.wakeSurf = 0;
+    if (!t.seated || t.tube.wet < 4 || t.tube.upY < 0.6 || t.finished || t.bubbleT > 0 || t.move.z >= 0) return;
+    const own = t.tube.wakeLine;
+    let best = null;
+    for (const other of this.tubes) {
+      const w = other.wakeLine;
+      if (w === own || !w.strength || Math.abs(w.y - own.y) > 1.5) continue;
+      const dx = w.x - own.x, dz = w.z - own.z;
+      const dist = dx * w.nx + dz * w.nz;
+      if (dist < 1.9 || dist >= 9 || dz >= 0) continue;
+      const side = Math.abs(dx * w.nz - dz * w.nx) / (0.85 + 0.16 * dist);
+      if (side >= 1) continue;
+      const drive = clamp((t.move.x * w.nx + t.move.z * w.nz - 0.25) / 0.75, 0, 1);
+      const closing = clamp((w.speed + 3 - own.speed) / 1.5, 0, 1);
+      const gain = w.strength * (1 - side * side) * Math.min(1, (9 - dist) / 3) * drive * closing;
+      if (gain > t.wakeSurf) { t.wakeSurf = gain; best = w; }
+    }
+    if (best) {
+      const j = TUNE.surf * t.wakeSurf * DT;
+      t.tube.body.applyImpulse({ x: best.nx * j, y: 0, z: best.nz * j }, true);
+    }
+  }
+
+  // Flat, powered touchdowns redirect part of the downward speed into
+  // skimming along the current heading. Catch an edge and it digs in,
+  // scrubbing speed and throwing a larger ring out to nearby tubers.
+  _land(tube) {
+    const p = tube.body.translation(), v = tube.body.linvel(), t = tube.rider;
+    const fall = clamp(-v.y, 0, 9);
+    const flat = clamp((tube.upY - 0.72) / 0.24, 0, 1);
+    const impact = clamp((fall - 1) / 5, 0, 1);
+    let skim = 0;
+    // Inverted: the rider hits first. Don't kick the emptying tube away
+    // from a swimmer trying to remount.
+    if (impact > 0 && tube.upY > 0 && this.phase === 'run') {
+      this.water.splash(p.x, p.z, (0.35 - 0.12 * flat) * impact, 4.5, 1.6);
+      const speed = Math.hypot(v.x, v.z);
+      if (t && !t.finished && t.bubbleT <= 0 && speed > 2.5) {
+        const drive = clamp((v.x * t.move.x + v.z * t.move.z) / speed, 0, 1);
+        skim = flat * drive * Math.min(1.7, Math.sqrt(speed * speed + 0.55 * fall * fall) - speed);
+        const j = TUBE_M * (skim / speed - 0.22 * (1 - flat)) * impact;
+        tube.body.applyImpulse({ x: j * v.x, y: TUBE_M * fall * 0.42 * flat * impact, z: j * v.z }, true);
+      }
+    }
+    this.events.push({ t: 'splash', big: tube.airT > 0.6, skim: skim * impact, x: p.x, y: p.y, z: p.z });
   }
 
   // ── a player's turn ──────────────────────────────────────────────────────
@@ -659,8 +737,12 @@ export class Sim {
       const ram = sa >= sb ? a : b, vic = ram === a ? b : a, sg = vic === b ? 1 : -1;
       const hard = rel >= TUNE.bumpHard;
       const w = hard ? 5 + (rel - TUNE.bumpHard) * 0.5 : Math.min(3.6, 1.5 + (rel - TUNE.bump) * 1.4);
-      // tip the top of the victim away from the hit
-      vic.body.applyTorqueImpulse({ x: sg * nz * TUNE.bumpK * w, y: (this.rnd() - 0.5) * 6, z: -sg * nx * TUNE.bumpK * w }, true);
+      // A sideswipe drags the touching rims in opposite directions,
+      // spinning both rings the same way. Dead centre hits only tip.
+      const slip = (a.v0.z - b.v0.z) * nx - (a.v0.x - b.v0.x) * nz;
+      const spin = clamp(slip * 1.2, -4, 4);
+      ram.body.applyTorqueImpulse({ x: 0, y: spin, z: 0 }, true);
+      vic.body.applyTorqueImpulse({ x: sg * nz * TUNE.bumpK * w, y: spin, z: -sg * nx * TUNE.bumpK * w }, true);
       if (vic.rider) vic.rider.rider.applyTorqueImpulse({ x: sg * nz * 0.5 * w, y: 0, z: -sg * nx * 0.5 * w }, true);
       a.bumpT = b.bumpT = this.clock + 0.6;
       if (ram.rider) { vic.hitBy = ram.rider; vic.hitT = this.clock; if (vic.rider) ram.rider.stats.hits++; }
@@ -934,19 +1016,14 @@ export class Sim {
     for (const tube of this.tubes) {
       const was = tube.wet;
       this._floatTube(tube, still);
-      // a tube moving THROUGH the water (not with it) leaves a wake others ride over
-      if ((tube.wakeT = (tube.wakeT || 0) - DT) <= 0 && tube.wet > 3 && !still) {
-        const p = tube.body.translation(), v = tube.body.linvel();
-        this.water.flow(p.x, p.z, _f);
-        const rel = Math.hypot(v.x - _f.x, v.z - _f.z);
-        if (rel > 1.4) { this.water.splash(p.x, p.z, Math.min(0.14, 0.035 * rel), 2.6, 0.9); tube.wakeT = 0.28; }
-      }
+      this._wake(tube);
       if (tube.wet === 0) tube.airT += DT;
       else {
-        if (was === 0 && tube.airT > 0.3) { const p = tube.body.translation(); this.events.push({ t: 'splash', big: tube.airT > 0.6, x: p.x, y: p.y, z: p.z }); }
+        if (was === 0 && tube.airT > 0.3) this._land(tube);
         tube.airT = 0;
       }
     }
+    if (run) for (const t of this.tubers) this._surf(t);
     for (const t of this.tubers) {
       if (t.bubbleT > 0) {
         // in a bubble: lifted clear of the water and going nowhere much
@@ -999,7 +1076,8 @@ export class Sim {
       if (!run) continue;
       if (!t.finished && t.s >= R.LENGTH) {
         t.finished = true; t.place = ++this.finished; t.finishT = this.time;
-        t.bubbleT = 0; t.item = null;
+        t.bubbleT = 0; t.item = null; t.wakeSurf = 0;
+        if (t.seated) t.tube.wakeLine.strength = 0;
         if (this.firstFinishT < 0) this.firstFinishT = this.time;
         this.events.push({ t: 'finish', id: t.id, place: t.place, x: p.x, y: p.y, z: p.z });
       }

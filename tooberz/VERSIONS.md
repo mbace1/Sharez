@@ -1,5 +1,18 @@
 # TOOBERZ
 
+## v7 — 2026-12-12
+
+- **River and riders:** shinier, faster-looking water with more readable
+  whitewater, upgraded riders and tube details, and roadside landmarks.
+- **Physics:** paddle down another racer's wake to line up an overtake. Land
+  flat to skim; a tilted touchdown ploughs instead and sends a wave through
+  nearby water. Glancing bumps spin the tube according to the point of impact.
+- **Daily Rush:** solo against two CPU riders on a daily UTC seed, with three
+  split times, a browser-local personal best, and fast same-course retries.
+  The original local Couch Race is still available.
+- **Mobile:** keeps the lighter touch rendering and WebGL recovery from v6.
+  Actual-device confirmation of the original white-screen issue is still open.
+
 ## v6 — 2026-12-09
 
 Owner, with a phone screenshot from the live disk: a white page, the browser's

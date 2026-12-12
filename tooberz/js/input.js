@@ -18,6 +18,7 @@ export class Input {
     this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.pads = [null, null, null, null];
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target?.matches?.('button[data-act]')) return;
       if (BLOCK.has(e.code)) e.preventDefault();
       if (!e.repeat) this.hit.add(e.code);
       this.down.add(e.code);
@@ -62,6 +63,12 @@ export class Input {
       el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('on'); on(); }, { passive: false });
       const up = e => { e.preventDefault(); el.classList.remove('on'); if (off) off(); };
       el.addEventListener('touchend', up, { passive: false }); el.addEventListener('touchcancel', up, { passive: false });
+    };
+    this.releaseTouch = () => {
+      T.id = null; T.mx = T.mz = 0;
+      T.tap = T.fire = T.hop = T.pause = false;
+      base.style.opacity = 0; place(0, 0);
+      for (const el of [use, hop, pause]) el.classList.remove('on');
     };
     hold(use, () => { T.fire = true; }, () => { T.fire = false; });
     hold(hop, () => { T.hop = true; });

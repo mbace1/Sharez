@@ -2,7 +2,10 @@
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
 export class Audio {
-  constructor() { this.ctx = null; this.muted = localStorage.getItem('tooberzMute') === '1'; this.river = null; }
+  constructor() {
+    this.ctx = this.river = null;
+    try { this.muted = localStorage.getItem('tooberzMute') === '1'; } catch { this.muted = false; }
+  }
   wake() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -17,12 +20,17 @@ export class Audio {
     const g = this.river = c.createGain(); g.gain.value = 0;
     src.connect(f).connect(g).connect(this.master); src.start();
   }
-  toggle() { this.muted = !this.muted; localStorage.setItem('tooberzMute', this.muted ? '1' : '0'); if (this.master) this.master.gain.value = this.muted ? 0 : 0.5; return this.muted; }
+  toggle() {
+    this.muted = !this.muted;
+    try { localStorage.setItem('tooberzMute', this.muted ? '1' : '0'); } catch { /* session only */ }
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+    return this.muted;
+  }
   setRiver(rapid) {
     if (!this.river) return;
     const t = this.ctx.currentTime;
-    this.river.gain.setTargetAtTime(0.05 + 0.22 * rapid, t, 0.4);
-    this.riverF.frequency.setTargetAtTime(450 + 1800 * rapid, t, 0.4);
+    this.river.gain.setTargetAtTime(rapid === null ? 0 : 0.05 + 0.22 * rapid, t, 0.4);
+    if (rapid !== null) this.riverF.frequency.setTargetAtTime(450 + 1800 * rapid, t, 0.4);
   }
   tone(type, f0, f1, dur, vol = 0.3, delay = 0) {
     if (!this.ctx) return;
@@ -60,6 +68,7 @@ export class Audio {
       case 'hop': this.tone('sine', 260, 520, 0.12, 0.15); break;
       case 'rescue': this.tone('triangle', 440, 880, 0.18, 0.18); this.tone('triangle', 660, 1320, 0.18, 0.14, 0.12); break;
       case 'go': this.tone('square', 880, 880, 0.35, 0.2); break;
+      case 'split': this.tone('triangle', 660, 660, 0.13, 0.15); this.tone('triangle', 880, e.ahead ? 1320 : 880, 0.22, 0.16, 0.09); break;
       case 'tick': this.tone('square', 440, 440, 0.12, 0.16); break;
       case 'join': this.tone('triangle', 500, 1000, 0.12, 0.2); break;
       case 'finish': [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.2, i * 0.1)); break;

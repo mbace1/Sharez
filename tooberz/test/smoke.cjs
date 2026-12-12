@@ -48,13 +48,15 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   }), 'the canvas is painted with a scene, not a flat colour');
   ok(await page.locator('.seat').count() === 4, 'four seats are offered');
 
-  // sit down with a REAL key, and let the lobby count itself down
+  // Sit down with real keys. Skip the lobby wait on a software renderer;
+  // the actual three-second race countdown is exercised below.
   await page.keyboard.press('Space');
   await page.waitForFunction(() => __tz.seats.length === 1, null, { timeout: 15000 });
   ok(await page.locator('.seat.in').count() === 1, 'SPACE takes the first seat');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => __tz.seats.length === 2, null, { timeout: 15000 });
   ok(true, 'ENTER takes the second, on the same keyboard');
+  await page.locator('#count').click();
   await page.waitForFunction(() => __tz.mode === 'play', null, { timeout: 60000 });
   ok(await vis('hud') && await vis('cards') && !(await vis('lobby')), 'the lobby drops everyone into a run');
   ok(await page.evaluate(() => { const t = __tz.sim.tubers; return t.length === 4 && !t[0].bot && !t[1].bot && t[2].bot && t[3].bot; }), 'two humans and two CPU tubers');
@@ -77,11 +79,11 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ok(await page.evaluate(() => __tz.sim.tubers.every(t => !t.bot ? t.item === null : true)) && (await page.locator('#it0').textContent()) === 'no weapon', 'the humans start with no weapon, and the card says so');
   const got = await page.evaluate(() => {
     const s = __tz.sim, c = s.crates.find(c => c.respawn <= 0 && c.s > s.leadS + 5);
-    s.teleport(s.tubers[0], c.x, c.z + 2.5);
+    s.teleport(s.tubers[0], c.x, c.z + 1.8, { x: 0, y: 0, z: -3 });
     for (let k = 0; k < 300 && !s.tubers[0].item; k += 10) __tz.debug.advance(10);
     return s.tubers[0].item && s.tubers[0].item.kind;
   });
-  await page.waitForTimeout(300);
+  if (got) await page.waitForFunction(() => /[●▮]/.test(document.getElementById('it0').textContent));
   const label = await page.locator('#it0').textContent();
   ok(!!got && label !== 'no weapon' && /[●▮]/.test(label), `drifting over a crate arms you (${label})`);
   ok(await page.evaluate(() => __tz.sim.tubers[0].rank >= 1 && /^(1st|2nd|3rd|4th)/.test(document.getElementById('sc0').textContent)), 'and the card shows your place in the race');
@@ -130,23 +132,56 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   await page.waitForFunction(() => __tz.mode === 'lobby', null, { timeout: 15000 });
   ok(await page.evaluate(() => __tz.seats.length === 2), 'and the couch is still seated for the next river');
 
+  // The daily challenge is opt-in. A second player must never lose a seat.
+  ok(await page.locator('[data-act=daily]').isDisabled(), 'Daily Rush cannot evict a second player');
+  await page.keyboard.press('Delete');
+  await page.waitForFunction(() => __tz.seats.length === 1);
+  await page.keyboard.press('KeyD');
+  await page.waitForFunction(() => document.querySelector('[data-act=daily]').getAttribute('aria-pressed') === 'true');
+  await page.locator('#count').click();
+  await page.waitForFunction(() => __tz.mode === 'play');
+  const first = await page.evaluate(() => {
+    const { sim, R, debug } = __tz;
+    debug.advance(210);
+    const seed = sim.seed;
+    const record = localStorage.getItem('tooberzBestTime');
+    // Move the whole jointed set to either side of the timing lines, still
+    // using the live sim to cross, order finishers and dispatch events.
+    for (const [s] of [...R.DROPS, [R.LENGTH]]) {
+      sim.tubers.forEach((t, i) => sim.teleport(t, R.cx(s) + 3 * (i - 1), -s - 2));
+      debug.advance(35);
+    }
+    const saved = JSON.parse(localStorage.getItem('tooberzDaily:' + __tz.VERSION));
+    return { seed, bots: sim.tubers.filter(t => t.bot).length, record, saved, time: sim.tubers[0].finishT };
+  });
+  ok(first.bots === 2 && first.seed === Number(first.saved?.day.replaceAll('-', '')), 'daily date seed and two CPU rivals');
+  ok(first.saved?.time === first.time && first.time > 0 && first.saved.splits.length === 3 && first.saved.trace.length > 1, 'daily finish saves the human time, three splits and pace trace');
+  await page.waitForFunction(() => __tz.mode === 'results');
+  ok(await vis('recap') && await page.locator('#recap b').count() === 3 && await page.evaluate(r => localStorage.getItem('tooberzBestTime') === r, first.record), 'daily recap leaves couch records alone');
+  await page.locator('#rematch').click();
+  await page.waitForFunction(() => __tz.mode === 'play');
+  ok(await vis('ghost') && await page.evaluate(s => __tz.sim.seed === s && __tz.sim.time < 1, first.seed), 'retry races your best pace on the same river');
+
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 
   // portrait still frames the river
   await page.setViewportSize({ width: 420, height: 800 });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => __tz.view.camera.aspect < 1);
   ok(await page.evaluate(() => __tz.view.camera.aspect < 1 && document.documentElement.scrollWidth <= innerWidth), 'a tall window reframes without overflowing');
+
+  await page.close(); // don't software-render two rivers at once
 
   // a phone: tap to sit down, a thumb on the glass to paddle, two buttons
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const ph = await ctx.newPage();
   const perr = [];
-  ph.on('pageerror', e => perr.push(e.message));
+  ph.on('pageerror', e => { perr.push(e.message); console.error(e.message); });
   await ph.goto(base + '/?seed=3', { waitUntil: 'load' });
   await ph.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
-  await ph.touchscreen.tap(300, 200);
+  await ph.locator('#count').tap();
   await ph.waitForFunction(() => __tz.seats.includes('touch'), null, { timeout: 20000 });
   ok(await ph.evaluate(() => document.body.classList.contains('touch')), 'a TAP takes a seat, as the touch player');
+  await ph.locator('#count').tap();
   await ph.waitForFunction(() => __tz.mode === 'play', null, { timeout: 60000 });
   ok(await ph.evaluate(() => !document.getElementById('touch').hidden), 'and the run shows the glass controls');
   await ph.evaluate(() => __tz.debug.advance(60 * 3 + 30));

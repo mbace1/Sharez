@@ -7,13 +7,21 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Play
 
-No build step. Serve this folder and open it:
+[Play on the Sharez disk](https://mbace1.github.io/Sharez/#tooberz).
+To run a local checkout, start at the Sharez repository root:
 
 ```
-python3 -m http.server 8000     # then http://localhost:8000/
+node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-`?seed=N` pins the course.
+**Couch Race** is the original local race with up to four people.
+**Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
+three split times and a personal best stored in this browser. You can retry
+the same course as often as you like. `?seed=N` pins the Couch Race layout.
+
+Follow a rival closely and paddle downstream to pick up speed in their wake.
+Time a hop over a crest, not into the next wave: a level landing carries
+speed, while catching the edge of your tube slows you and can tip you.
 
 | | Keyboard 1 | Keyboard 2 | Gamepad (up to 4) | Touch |
 |---|---|---|---|---|
@@ -31,6 +39,7 @@ python3 -m http.server 8000     # then http://localhost:8000/
 ```
 node test/core.mjs                              # the rules, bare node
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
+NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
 
 See `CLAUDE.md` for how it is put together and `VERSIONS.md` for what shipped.
