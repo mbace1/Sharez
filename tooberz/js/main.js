@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=13';
-import { ViewCompatible } from './view-lite.js?v=13';
-import { COLORS } from './palette.js?v=13';
-import { Input } from './input.js?v=13';
-import { Audio } from './audio.js?v=13';
-import { CLASSIC, DAM_BREAK } from './river.js?v=13';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=14';
+import { ViewCompatible } from './view-lite.js?v=14';
+import { COLORS } from './palette.js?v=14';
+import { Input } from './input.js?v=14';
+import { Audio } from './audio.js?v=14';
+import { CLASSIC, DAM_BREAK } from './river.js?v=14';
 
-export const VERSION = 13;
+export const VERSION = 14;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -354,11 +354,19 @@ function drain() {
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
     else if (e.t === 'grab') { if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
+    else if (e.t === 'pileup' && devOf[e.id]) {
+      if (e.hard) hitStop(.04+.035*(e.power??0));
+      input.rumble(devOf[e.id], 115+((e.power??0)*85|0), .32+.55*(e.power??0));
+    }
+    else if (e.t === 'splash' && e.slam > .62 && devOf[e.id]) {
+      input.rumble(devOf[e.id], 95 + (e.slam*65|0), .40+.40*e.slam);
+    }
     else if (e.t === 'bump') { if (e.hard) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
     else if (e.t === 'finish' && e.place === 1) { slow = 1.3; big(nameOf(sim.tubers[e.id]) + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
     else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
+    else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
     else if (e.t === 'bubbled') pop('BUBBLED!', e);
     else if (e.t === 'rescue') pop('AIRLIFT', e);
@@ -522,7 +530,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=13'),
+      import('./view.js?v=14'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

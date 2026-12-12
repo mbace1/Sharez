@@ -25,6 +25,8 @@ jobs:
           node tooberz/test/core.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tooberz/test/rowdy.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tooberz/test/impact.mjs
       - name: Package native Windows x64
         run: python desktop/tooberz/package.py --target win32 --output dist/Tooberz
       - name: Test the packaged executable

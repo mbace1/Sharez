@@ -11,10 +11,10 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=13';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=13';
+import { CLASSIC } from './river.js?v=14';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=14';
 
-import { COLORS, CREW } from './palette.js?v=13';
+import { COLORS, CREW } from './palette.js?v=14';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -154,6 +154,7 @@ export class View {
 
     this.course = new THREE.Group();     // rebuilt per sim
     this.scene.add(this.course);
+    this.sprayScale = { value: 1 };
     this._water();
     this._particles();
     this._fx();
@@ -164,6 +165,7 @@ export class View {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
+    this.sprayScale.value = h * this.renderer.getPixelRatio();
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
     // Keep the pale sky gradient on the horizon when switching orientation.
     const sky = this.scene.background;
@@ -224,9 +226,14 @@ float flowN(vec2 uv, vec2 fl, vec2 sc){
 float wSpeed = smoothstep(2., 11., length(vFlow));
 float wN = flowN(vWp.xz, vFlow, vec2(1.32, 1.18));
 float wS = flowN(vWp.xz, vFlow, vec2(2.6, mix(.85,.28,wSpeed)));
-float wBreak = vFoam * .56 + wN * .6 + wS * .4;
-float wFoam = smoothstep(.79, .845, wBreak);
-float wLace = smoothstep(.69, .79, wBreak);
+// The shoulder goes translucent jade before a crest turns white. Break
+// each boundary twice with the moving flow field; avoid a solid foam mask.
+float wPressure = smoothstep(.09,.65,vFoam);
+float wBreak = vFoam * .58 + wN * .61 + wS * .39;
+float wFoam = smoothstep(.765,.844,wBreak);
+float wLace = smoothstep(.645,.765,wBreak);
+float wThreads = 1.-smoothstep(.007,.032,abs(wBreak-.711));
+float wBubbles = smoothstep(.42,.66,wS) * wThreads * (.3+.7*wPressure);
 float wGlint = smoothstep(.68, .79, wS) * smoothstep(.36,.65,wN);
 vec3 wRay = normalize(vWp - cameraPosition);
 float wPath = abs(wRay.x + .103 * wRay.z + (wN-.5)*.24);
@@ -234,8 +241,9 @@ float wGold = (1.-smoothstep(.028,.29,wPath)) * smoothstep(.04,.94,-wRay.z);
 float wSpark = smoothstep(.60,.71,wN * .74 + wS * .26);
 vec3 wWater = diffuseColor.rgb * (.78 + wS * .38);
 wWater += vec3(.01, .16, .14) * smoothstep(.55,.74,wS) * wSpeed;
-wWater += vec3(.09,.27,.25) * wLace + wGlint * .56;
-diffuseColor.rgb = mix(wWater, vec3(.87, .99, 1.), wFoam);
+wWater += vec3(.025,.19,.22) * wLace + wGlint * .44;
+wWater += vec3(.035,.38,.32) * wPressure + vec3(.28,.65,.71) * wBubbles;
+diffuseColor.rgb = mix(wWater, vec3(.74, .94, 1.), wFoam);
 diffuseColor.a = mix(diffuseColor.a, 1., wFoam);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wFres = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.);
@@ -244,6 +252,8 @@ normal = normalize(normal + vec3(wS - .5, wN - .5, 0.) * (.32 * (1.-wFoam)));
 vec3 wSky = mix(vec3(.47,.37,.73),vec3(1.,.36,.1),wGold);
 diffuseColor.rgb = mix(diffuseColor.rgb, wSky, wFres * .52 * (1.-wFoam));
 totalEmissiveRadiance += vec3(1.,.41,.10) * wGold * (.035 + wFres * .34 + wSpark * (.86 + wFres)) * (1.-wFoam);
+// Backscatter on crests so foam is still readable in a rider's shadow.
+totalEmissiveRadiance += vec3(.16,.27,.32) * (wFoam + wBubbles * .6);
 roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     };
     this.water = new THREE.Mesh(geo, mat);
@@ -384,8 +394,27 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     this.scene.add(this.mist);
 
     const F = this.fN = this.phone ? 120 : 260;
-    const fg = new THREE.CircleGeometry(1, 10); fg.rotateX(-Math.PI / 2);
-    this.foam = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false }), F);
+    const fg = this.phone ? new THREE.CircleGeometry(1, 10) : new THREE.PlaneGeometry(2, 2);
+    fg.rotateX(-Math.PI / 2);
+    const suds = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false });
+    if (!this.phone) {
+      // A tiny procedurally stippled foam patch replaces the stack of flat
+      // white discs. One mask shared by every wake and rock eddy.
+      const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      const ctx = cv.getContext('2d');
+      let state = 47;
+      const next = () => (state = state * 16807 % 2147483647) / 2147483647;
+      for (let i=0; i<96; i++) {
+        const a = i * 2.4, radius = Math.sqrt(next()) * 38;
+        ctx.beginPath();
+        ctx.arc(48 + Math.cos(a)*radius, 48 + Math.sin(a)*radius, 1 + next() * (10-radius*.17), 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,.82)';
+        if (i%3) ctx.fill(); else { ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); }
+      }
+      suds.map = new THREE.CanvasTexture(cv);
+      suds.opacity = .76;
+    }
+    this.foam = new THREE.InstancedMesh(fg, suds, F);
     this.foam.frustumCulled = false; this.foam.renderOrder = 1;
     this.fData = Array.from({ length: F }, () => ({ x: 0, z: 0, vx: 0, vz: 0, life: 0, max: 1, size: 0 }));
     this.fNext = 0;
@@ -397,6 +426,33 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       this.scene.add(m);
       return m;
     });
+    // Four reusable low-poly crowns, only submitted on heavy contact.
+    // The base vanishes into the water while the broken rim flares out.
+    this.crowns = [];
+    if (!this.phone) {
+      const positions = [], colors = [], indices = [];
+      for (let j=0; j<48; j++) {
+        const a = j*Math.PI/24, x = Math.cos(a), z = Math.sin(a);
+        const h = .46 + .25*Math.sin(a*7) + .16*Math.cos(a*13);
+        positions.push(.7*x,-.23,.7*z, x,h,z);
+        colors.push(.06,.68,.85,.16, 1,1,1,.95);
+        const k = j*2, next=(k+2)%96;
+        indices.push(k,next,k+1, k+1,next,next+1);
+      }
+      const crest = new THREE.BufferGeometry();
+      crest.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      crest.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+      crest.setIndex(indices);
+      for (let i=0; i<4; i++) {
+        const m = new THREE.Mesh(crest, new THREE.MeshBasicMaterial({
+          vertexColors:true, transparent:true, depthWrite:false, side:THREE.DoubleSide, forceSinglePass:true,
+        }));
+        m.renderOrder = 3; m.visible = false;
+        this.scene.add(m);
+        this.crowns.push(m);
+      }
+    }
+    this.crownIndex = 0;
     this.rNext = 0;
     this.emitT = 0;
   }
@@ -416,6 +472,14 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const m = this.rings[this.rNext = (this.rNext + 1) % this.rings.length];
     m.position.set(x, y, z); m.material.color.set(color); m.visible = true;
     m.userData.life = m.userData.max = life; m.userData.r = r;
+  }
+  _crown(x, z, power) {
+    if (!this.crowns.length || power < .15 || Math.abs(z-this.focus.z)>38) return;
+    const m = this.crowns[this.crownIndex++ % this.crowns.length];
+    m.position.set(x, this.sim.water.height(x,z), z);
+    m.rotation.y = x+z;
+    m.userData.power = power; m.userData.age = 0;
+    m.visible = true;
   }
   _updateFx(dt, t) {
     const R = this.sim.river;
@@ -453,6 +517,13 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       u.life -= dt;
       const k = 1 - Math.max(0, u.life / u.max), r = u.r * (0.15 + 0.85 * Math.sqrt(k));
       m.scale.set(r, r, 1); m.material.opacity = 0.8 * (1 - k);
+    }
+    for (const m of this.crowns) if (m.visible) {
+      const d = m.userData, k = (d.age += dt) / (.32 + d.power*.16);
+      if (k >= 1) { m.visible = false; continue; }
+      const r = .69 + Math.sqrt(k) * (1.1 + d.power*.85);
+      m.scale.set(r, .12 + Math.sin(Math.PI * Math.sqrt(k)) * (1.2 + d.power), r);
+      m.material.opacity = .94 * (1-k*k);
     }
     // standing spray: the foot of every drop, and the white water of a rapid
     this.emitT += dt;
@@ -539,6 +610,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     for (const asset of expired) asset.dispose();
     for (const pool of [this.pData, this.fData, this.mData]) for (const p of pool) p.life = 0;
     for (const r of this.rings) r.userData.life = 0;
+    for (const m of this.crowns) m.visible = false;
     this.course.clear();
     const add = o => (this.course.add(o), o);
 
@@ -850,6 +922,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     // waterfalls: a sheet of falling water laid over each drop, streaks running down it
     this.fallTime = { value: 0 };
     const fallMat = new THREE.ShaderMaterial({
+      defines: this.phone ? {} : { BREAKING_WATER: 1 },
       uniforms: { uTime: this.fallTime }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform float uTime; varying vec2 vUv;
@@ -860,10 +933,22 @@ void main(){
   float fall = vUv.y;                                   // 0 at the lip, 1 at the foot
   float a = vn(vec2(vUv.x * 46., fall * 3.2 - uTime * 3.4)), b = vn(vec2(vUv.x * 19. + 4., fall * 1.7 - uTime * 2.3));
   float st = smoothstep(.35, .8, a * .6 + b * .5);
-  float lip = smoothstep(.16, .06, fall) * smoothstep(0., .05, fall), foot = smoothstep(.62, 1., fall);
-  vec3 col = mix(vec3(.42, .82, .95), vec3(1.), clamp(st + lip * .8 + foot, 0., 1.));
-  float al = smoothstep(0., .07, fall) * smoothstep(1., .9, fall) * smoothstep(0., .04, vUv.x) * smoothstep(1., .96, vUv.x);
-  gl_FragColor = vec4(col, al * (.55 + .45 * clamp(st + foot + lip, 0., 1.)));
+  float lip = (1.-smoothstep(.06,.16,fall)) * smoothstep(0.,.05,fall), foot = smoothstep(.62,1.,fall);
+  float al = smoothstep(0.,.07,fall) * (1.-smoothstep(.9,1.,fall)) * smoothstep(0.,.04,vUv.x) * (1.-smoothstep(.96,1.,vUv.x));
+  #ifdef BREAKING_WATER
+    // Separate broken lip, glassy plunging fingers and churning impact bed.
+    float finger = vn(vec2(vUv.x*136. + b*2., fall*5.7-uTime*7.));
+    float flow = fall + (a-.5)*.24 + (b-.5)*.13;
+    al *= smoothstep(.015,.14,flow) * (1.-smoothstep(.76,1.,flow));
+    float face = smoothstep(.39,.75,finger*.45 + a*.38 + b*.17);
+    float boil = smoothstep(.5,.91,fall + (a-.5)*.24);
+    vec3 sheet = mix(vec3(.09,.61,.66),vec3(.62,.95,1.),face);
+    vec3 crest = mix(vec3(.56,.84,.93),vec3(1.,.99,.91),smoothstep(.24,.62,a));
+    gl_FragColor = vec4(mix(sheet,crest,max(lip,boil)),al*(.26+.66*max(face,max(lip,boil))));
+  #else
+    vec3 col = mix(vec3(.42, .82, .95), vec3(1.), clamp(st + lip * .8 + foot, 0., 1.));
+    gl_FragColor = vec4(col, al * (.55 + .45 * clamp(st + foot + lip, 0., 1.)));
+  #endif
 }`,
     });
     for (const [d, h] of R.DROPS) {
@@ -876,6 +961,50 @@ void main(){
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
       const m = add(new THREE.Mesh(g, fallMat)); m.renderOrder = 2;
+    }
+
+    if (!this.phone) {
+      // A single draw of ballistic droplets across the active waterfall.
+      // The per-drop launch samples are immutable; the vertex stage loops
+      // their trajectories, so there's no per-frame sample or upload cost.
+      const rng = R.mulberry(sim.seed + 879), droplets = [], jets = [];
+      for (const [d, h] of R.DROPS) {
+        for (let i=0; i<360; i++) {
+          const foot = i%3 !== 0;
+          const s = foot ? d+2.6+rng()*2.2 : d-2+rng()*.84;
+          const x = R.cx(s) + (rng()*2-1) * (R.halfW(s)-.8);
+          droplets.push(x, R.surfY(s)+.05, -s);
+          jets.push(rng(), rng()-.5, (foot ? .54 : .39) * (.4 + rng()*h), .04 + rng()*.095);
+        }
+      }
+      const spray = new THREE.BufferGeometry();
+      spray.setAttribute('position',new THREE.Float32BufferAttribute(droplets,3));
+      spray.setAttribute('jet',new THREE.Float32BufferAttribute(jets,4));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uTime: this.fallTime, uScale: this.sprayScale },
+        transparent: true, depthWrite: false,
+        vertexShader: `
+          uniform float uTime, uScale;
+          attribute vec4 jet;
+          varying float opacity;
+          void main(){
+            float phase = fract(jet.x + uTime*(1.18+jet.y*.44));
+            float arc = 4.*phase*(1.-phase);
+            vec3 p = position + vec3(jet.y*phase, arc*jet.z, -phase*1.9);
+            vec4 mv = modelViewMatrix * vec4(p,1.);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = clamp(uScale*jet.w/max(1.,-mv.z),1.,20.);
+            opacity = arc*(1.-smoothstep(27.,72.,-mv.z));
+          }`,
+        fragmentShader: `
+          varying float opacity;
+          void main(){
+            vec2 p = (gl_PointCoord-.5)*vec2(2.35,1.9);
+            gl_FragColor = vec4(.94,.99,1.,opacity*(1.-smoothstep(.33,1.,dot(p,p))));
+          }`,
+      });
+      const plume = add(new THREE.Points(spray,mat));
+      plume.renderOrder = 3;
     }
 
     // the two inflatable arches
@@ -1042,6 +1171,21 @@ void main(){
     const pg = new THREE.IcosahedronGeometry(0.13, 1), pm = new THREE.MeshStandardMaterial({ color: '#4a4f66', flatShading: true });
     this.pebbles = Array.from({ length: 48 }, () => { const m = add(new THREE.Mesh(pg, pm)); m.castShadow = true; m.visible = false; return m; });
 
+    // A soft edge light keeps faces and team colours readable against the
+    // low sun. Shared by the entire crew, no second pass or light source.
+    this.crewMat = this.vcMat;
+    if (!this.phone) {
+      this.crewMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .48 });
+      this.crewMat.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+          float edge = 1. - max(0., dot(normal, normalize(vViewPosition)));
+          float key = smoothstep(-.3,.8,normal.y - normal.x * .38);
+          outgoingLight += vec3(1.,.51,.19) * key * edge * edge * .47;
+          outgoingLight += diffuseColor.rgb * .095;
+          #include <opaque_fragment>`);
+      };
+    }
+
     // tubes and the beans in them
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
@@ -1072,7 +1216,23 @@ void main(){
       parts.push([new THREE.BoxGeometry(.15,.021,.029), ink, at(side * .94,.284,-.47)]);
       for (const dz of [-.17, .17]) parts.push([new THREE.CylinderGeometry(.055, .074, .1, 7), ink, at(side * TUBE_R, .31, dz)]);
     }
-    const ring = new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .23 }));
+    const vinyl = merge(parts);
+    if (!this.phone) {
+      // Baked contact shade inside the tube; a soft coach line and glossy
+      // shoulder on the moulding. No texture reads, separate shells or decals.
+      const { position: p, color: c } = vinyl.attributes, stripe = new THREE.Color('#ffe7aa');
+      for (let i=0; i<p.count; i++) {
+        const radius = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i);
+        const shade = .48 + .52 * clamp((radius-.42)*2.5, 0, 1);
+        tmpC.fromBufferAttribute(c,i).multiplyScalar(shade);
+        if (radius > .91 && y > .095 && y < .16) tmpC.lerp(stripe,.28);
+        c.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
+      }
+    }
+    const ring = new THREE.Mesh(vinyl, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: this.phone ? .23 : .19,
+      envMapIntensity: this.phone ? 1 : 1.3,
+    }));
     ring.castShadow = ring.receiveShadow = true;
     g.add(ring);
     // the ripple the tube sits in — lives in the world, not on the tube
@@ -1122,7 +1282,9 @@ void main(){
     g.add(bean);
     const skin = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: .63 });
     const ink='#332832', cotton='#fff2d6', {hair, shorts}=profile;
-    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r,this.phone?10:14,9),col,at(x,y,z,sx,sy,sz)];
+    // Spend the triangles on heads and shoulders, not on eye glints.
+    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, this.phone ? 10 : r>.34 ? 20 : r<.16 ? 8 : 13,
+      this.phone ? 9 : r>.34 ? 12 : r<.16 ? 5 : 8),col,at(x,y,z,sx,sy,sz)];
     const flat=(x,y,z,w,h,d,col)=>[new THREE.BoxGeometry(w,h,d),col,at(x,y,z)];
     const disk=(r1,r2,h,x,y,z,col,rz=0)=>[new THREE.CylinderGeometry(r1,r2,h,12),col,at(x,y,z,1,1,1,0,rz)];
     const actor = [
@@ -1136,7 +1298,7 @@ void main(){
       oval(.34,0,-.09,-.245,1.14,.91,.38,color),
       oval(.315,-.27,-.11,.02,.35,1,.98,color), oval(.315,.27,-.11,.02,.35,1,.98,color),
       flat(0,-.28,-.35,.55,.055,.047,ink), flat(.14,-.27,-.38,.12,.08,.04,'#d7ad59'),
-      flat(0,-.02,-.381,.32,.11,.025,cotton), flat(-.05,-.02,-.398,.13,.024,.015,'#9a583b'),
+      ...(this.phone ? [flat(0,-.02,-.381,.32,.11,.025,cotton), flat(-.05,-.02,-.398,.13,.024,.015,'#9a583b')] : []),
       oval(.083,0,.29,.357,1,1,1,profile.skin),
     ];
     for(const side of [-1,1]){
@@ -1161,7 +1323,50 @@ void main(){
       actor.push(oval(.108,-.079,.224,.34,1,.34,.33,hair),oval(.108,.079,.224,.34,1,.34,.33,hair),
         oval(.16,0,.137,.3,1,.65,.64,hair));
     }
-    const body = new THREE.Mesh(merge(actor), this.vcMat);
+    if (!this.phone) {
+      const gold = '#ffae36', lens = '#245780';
+      actor.push(oval(.392,0,-.418,0,profile.build*.998,.73,.886,shorts));
+      const hoop = (r,thick,y,paint) => [new THREE.TorusGeometry(r,thick,5,24),paint,at(0,y,0,1,1,1,Math.PI/2)];
+      // Different silhouettes, a real rim around the glasses, sun in the
+      // lenses, catchlights and cheek colour even on the end-of-race orbit.
+      for (const side of [-1,1]) {
+        const x = side*.14;
+        actor.push(oval(.049,side*.37,.285,.044,.85,1.08,.41,'#bd645b'));
+        actor.push(oval(.046,side*.228,.265,.29,1.14,.55,.44,'#e57964'));
+        if (profile.hat === 'glasses') {
+          actor.push(oval(.115,x,.353,.382,1,.72,.26,ink),
+            oval(.102,x,.353,.393,1,.71,.24,lens),
+            [new THREE.BoxGeometry(.032,.096,.008), '#8bebed', at(x-.017,.36,.419,1,1,1,0,-.35)],
+            [new THREE.BoxGeometry(.012,.077,.008), '#e8ffff', at(x+.017,.353,.419,1,1,1,0,-.35)],
+            flat(x,.424,.393,.165,.016,.018,gold));
+        } else actor.push(oval(.016,side*.13-.011,.379,.379,1,1,.4,'#ffffff'));
+        actor.push(oval(.061,side*.318,.412,.07,.87,1.37,.86,hair));
+        // Padded front panels with cream edging and seatbelt buckles.
+        actor.push(oval(.13,side*.30,-.113,.202,1.03,1.85,.78,color),
+          oval(.052,side*.232,-.114,.264,.51,3.54,.48,cotton),
+          flat(side*.31,-.144,.304,.167,.063,.029,ink),
+          flat(side*.30,-.144,.327,.055,.046,.023,gold),
+          oval(.125,side*.285,-.091,-.271,1.07,1.87,.72,color),
+          flat(side*.22,-.088,-.364,.034,.24,.028,cotton));
+      }
+      // Sunset club patch on the back of each vest.
+      actor.push(oval(.151,0,-.055,-.398,1.1,.94,.13,ink),
+        oval(.101,0,-.034,-.418,1,.96,.08,gold),
+        flat(0,-.065,-.43,.25,.033,.014,'#ff8159'),
+        flat(0,-.105,-.431,.236,.024,.014,'#67f6ed'),
+        flat(0,-.143,-.43,.176,.018,.014,cotton));
+      if (profile.hat==='bucket') {
+        actor.push(hoop(.474,.019,.488,cotton), hoop(.323,.017,.785,'#f3d9a1'),
+          disk(.372,.377,.079,0,.62,0,'#2d4d60'),
+          flat(0,.633,.385,.135,.095,.027,color), flat(0,.633,.401,.076,.026,.008,cotton));
+      } else if (profile.hat==='trucker'||profile.hat==='visor') {
+        actor.push(hoop(.386,.012,.516,cotton),oval(.052,0,.758,0,1,.51,1,color),
+          flat(0,.591,.36,.16,.122,.043,cotton),flat(0,.59,.388,.096,.049,.02,color));
+      } else if (profile.hat==='bandana') {
+        actor.push(hoop(.39,.012,.493,cotton),oval(.09,.082,.406,-.406,1.22,.54,.87,color));
+      }
+    }
+    const body = new THREE.Mesh(merge(actor), this.crewMat);
     body.castShadow=true; bean.add(body);
     const mouth = new THREE.Mesh(new THREE.SphereGeometry(.055,8,7),new THREE.MeshBasicMaterial({color:'#49242c'}));
     mouth.position.set(0,.205,.377); mouth.scale.set(1.2,.5,.4); bean.add(mouth);
@@ -1170,7 +1375,7 @@ void main(){
       oval(.16,side*.245,-.47,.62,.9,1.18,1.5,profile.skin),
       oval(.164,side*.251,-.448,.775,.82,.55,1.1,'#363138'),
       flat(side*.251,-.39,.79,.217,.063,.087,color),
-    ])),this.vcMat);
+    ])),this.crewMat);
     bean.add(legs);
     const cup = add(new THREE.Mesh(merge([
       disk(.129,.102,.32,0,0,0,profile.cup),
@@ -1178,6 +1383,14 @@ void main(){
       disk(.128,.128,.09,0,.034,0,'#fff0c1'),
       flat(0,.174,0,.052,.009,.068,'#495256'),
       flat(0,.034,.127,.072,.062,.015,'#9b4b42'),
+      ...(this.phone ? [] : [
+        disk(.108,.113,.018,0,-.154,0,'#dad8cd'),
+        disk(.123,.125,.025,0,-.071,0,'#512a55'),
+        disk(.112,.111,.008,0,.175,0,'#a2a3a0'),
+        oval(.036,0,.181,.05,1,.15,1.31,ink),
+        flat(0,.187,-.019,.051,.011,.09,cotton),
+        oval(.038,0,.032,-.129,1,.94,.19,'#eb7033'),
+      ]),
     ]),this.vcMat));
     cup.castShadow=true;
     const sipAt = new THREE.Vector3(), handAt = new THREE.Vector3();
@@ -1223,6 +1436,17 @@ void main(){
     g.add(pouch);
     const arms = [0, 1].map(() => {
       const a = add(new THREE.Group());
+      if (!this.phone) {
+        const arm = new THREE.Mesh(merge([
+          [new THREE.CapsuleGeometry(.103,.4,4,10),profile.skin,null],
+          disk(.114,.112,.064,0,-.183,0,color),
+          disk(.117,.115,.016,0,-.221,0,cotton),
+          oval(.135,0,-.31,0,1,1,1,profile.skin),
+          oval(.061,.083,-.284,.086,1,1.33,1,profile.skin),
+        ]),this.crewMat);
+        arm.castShadow = true; a.add(arm);
+        return a;
+      }
       const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.4, 4, 10), skin); m.castShadow = true;
       const h = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), skin); h.position.y = -0.3;
       a.add(m, h);
@@ -1248,12 +1472,33 @@ void main(){
         break;
     }
     switch (e.t) {
-      case 'splash': this.burst(e.x, e.y, e.z, e.big ? 34 : 16, e.big ? 6 : 4, 0.2); this.puff(e.x, e.y, e.z, e.big ? 6 : 3, 1.2, 1.5, 0.4); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, e.big ? 3 : 2); if (e.big) this.shake = Math.max(this.shake, 0.35); break;
+      case 'splash':
+        this._crown(e.x, e.z, e.slam || (e.big && !e.skim ? .76 : 0));
+        this.burst(e.x, e.y, e.z, e.big ? 34 : 16, e.big ? 6 : 4, 0.2); this.puff(e.x, e.y, e.z, e.big ? 6 : 3, 1.2, 1.5, 0.4); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, e.big ? 3 : 2); if (e.big) this.shake = Math.max(this.shake, 0.35); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
       case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
       case 'grab': jolt(e.id, .58); jolt(e.by, .44); this.burst(e.x, e.y+.36, e.z, 7, 2, .08, '#fff3bb'); break;
-      case 'toss': jolt(e.id, 1.15); this.shake = Math.max(this.shake, .42); break;
+      case 'toss': {
+        const power = e.power ?? .65;
+        jolt(e.id, 1.15);
+        this.shake = Math.max(this.shake, .26+.23*power);
+        this._crown(e.x,e.z,power);
+        if (!this.phone) {
+          this.burst(e.x,e.y+.13,e.z,12,2+power*2,.115,col(e.id));
+          for (let i=0; i<7; i++) this.fleck(e.x,e.z,.24,1,(e.sweep||0)*6 + i-3, -i*.6);
+        }
+        break;
+      }
+      case 'pileup': {
+        const power = e.power ?? .5;
+        jolt(e.id,.6+power*.4);
+        this.burst(e.x,e.y+.23,e.z,11,2+power*3,.14,'#ffec8c');
+        this.ring(e.x,W.height(e.x,e.z)+.09,e.z,1.3+power,.42,col(e.by));
+        this._crown(e.x,e.z,power);
+        this.shake = Math.max(this.shake, .15+.23*power);
+        break;
+      }
       case 'beer': this.burst(e.x,e.y,e.z,10,3.8,.085,'#ffb233'); this.burst(e.x,e.y+.08,e.z,4,2.1,.10,'#fff0c1'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
@@ -1271,7 +1516,7 @@ void main(){
       }
       case 'honk': { const y = W.height(e.x, e.z); this.ring(e.x, y + 0.5, e.z, e.r, 0.5, '#ffe14d'); this.ring(e.x, y + 0.08, e.z, e.r * 0.8, 0.7); this.shake = Math.max(this.shake, 0.4); break; }
       case 'whack': if (this.riders[e.id]) { this.riders[e.id].swooshT = 0.22; this.riders[e.id].swooshR = e.kind === 'paddle' ? 2.2 : 3.4; } break;
-      case 'bump': this.burst(e.x, e.y + 0.2, e.z, e.hard ? 22 : 10, e.hard ? 5 : 3, 0.14); if (e.hard) this.burst(e.x, e.y + 0.6, e.z, 8, 3, 0.1, '#fff27a'); this.shake = Math.max(this.shake, e.hard ? 0.5 : 0.2); break;
+      case 'bump': if (e.hard) this._crown(e.x,e.z,e.power ?? .6); this.burst(e.x, e.y + 0.2, e.z, e.hard ? 22 : 10, e.hard ? 5 : 3, 0.14); if (e.hard) this.burst(e.x, e.y + 0.6, e.z, 8, 3, 0.1, '#fff27a'); this.shake = Math.max(this.shake, e.hard ? 0.5 : 0.2); break;
       case 'bubbled': this.burst(e.x, e.y, e.z, 16, 3, 0.1, '#dff6ff'); break;
       case 'unbubble': this.burst(e.x, e.y, e.z, 22, 4.5, 0.09, '#dff6ff'); break;
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
@@ -1338,8 +1583,9 @@ void main(){
       v.bean.scale.set(1.08 / Math.sqrt(sq), 1.13 * sq, 1.07 / Math.sqrt(sq));
       v.bean.rotation.z = Math.sin(t*2.7 + i*1.9) * (tu.seated ? .11 : .04) + tu.move.x * -.12;
       v.bean.rotation.x = tu.seated ? -.16 + Math.cos(t*2.3 + i) * .07 : .06;
-      v.legs.visible = tu.seated;
+      v.legs.visible = tu.seated || (!this.phone && p.y > sim.water.height(p.x,p.z) + .14);
       if (tu.seated) v.legs.rotation.x = Math.sin(t*3+i*2)*.11;
+      else if (v.legs.visible) v.legs.rotation.x = .99 + Math.sin(t*13+i) * (tu.flopT > 0 ? .43 : .18);
       const open = tu.grip || tu.grippedBy ? 2.3 : !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
       v.mouth.scale.set(1.2, 0.5 * open, 0.4);
       tu.arms.forEach((a, k) => {

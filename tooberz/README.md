@@ -15,8 +15,16 @@ and tipsy poses are visual only. Hard bumps and grabs can spray beer and send ca
 
 In **Couch Race** and **Float Cup**, hold grab close to a rival. Paddle away
 until the HUD says **Release to toss!** Letting go early just releases your
-grip. If someone grabs you, hop to break free. Grabs are short and don't
+grip. A longer brace gives more lift; flick sideways as you release to sweep. If someone grabs you, hop to break free. Grabs are short and don't
 target recently remounted riders. **Daily Rush** keeps its existing rules.
+
+## Impact and recovery
+
+A glancing hit spins a tube; a hard hit can carry through to another rider.
+A pitched landing bites the low rim and throws you sideways. Flat landings
+still skim. You keep steering during a wobble. Grab timing and the direction
+you release affect the throw; the attacker feels the recoil too. These
+changes are in Couch Race and Float Cup only, not Daily Rush.
 
 ## Play
 
@@ -66,6 +74,7 @@ See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Window
 ```
 node test/core.mjs                              # the rules, bare node
 node test/rowdy.mjs                             # grappling physics and counterplay
+node test/impact.mjs                            # contact chains and impact tuning
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
 NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)

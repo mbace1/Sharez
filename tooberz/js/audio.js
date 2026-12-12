@@ -11,14 +11,23 @@ export class Audio {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const c = this.ctx = new AC();
-    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.5; this.master.connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.5;
+    // Keep multi-rider impacts punchy without clipping when several land together.
+    const limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -13; limiter.ratio.value = 6;
+    limiter.attack.value = .008; limiter.release.value = .14;
+    this.master.connect(limiter).connect(c.destination);
     // one second of noise, reused by every splash and by the river bed
     const buf = this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
     const f = this.riverF = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
     const g = this.river = c.createGain(); g.gain.value = 0;
-    src.connect(f).connect(g).connect(this.master); src.start();
+    const froth = this.froth = c.createGain(); froth.gain.value = 0;
+    const white = this.frothF = c.createBiquadFilter(); white.type = 'bandpass';
+    white.frequency.value = 2050; white.Q.value = .73;
+    src.connect(f).connect(g).connect(this.master);
+    src.connect(white).connect(froth).connect(this.master); src.start();
   }
   toggle() {
     this.muted = !this.muted;
@@ -30,7 +39,12 @@ export class Audio {
     if (!this.river) return;
     const t = this.ctx.currentTime;
     this.river.gain.setTargetAtTime(rapid === null ? 0 : 0.05 + 0.22 * rapid, t, 0.4);
-    if (rapid !== null) this.riverF.frequency.setTargetAtTime(450 + 1800 * rapid, t, 0.4);
+    const r = rapid === null ? 0 : Math.max(0, Math.min(1, rapid));
+    this.froth.gain.setTargetAtTime(.17*r*r,t,.24);
+    if (rapid !== null) {
+      this.riverF.frequency.setTargetAtTime(380 + 1320 * r, t, .4);
+      this.frothF.frequency.setTargetAtTime(1640 + 1520*r,t,.27);
+    }
   }
   tone(type, f0, f1, dur, vol = 0.3, delay = 0) {
     if (!this.ctx) return;
@@ -39,9 +53,9 @@ export class Audio {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.02);
   }
-  hiss(freq, dur, vol = 0.3) {
+  hiss(freq, dur, vol = 0.3, delay = 0) {
     if (!this.ctx) return;
-    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.35, t + dur); f.Q.value = 0.8;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
@@ -53,21 +67,38 @@ export class Audio {
       case 'skip': this.tone('sine', 900, 500, 0.05, 0.1); break;
       case 'grab': this.tone('triangle', 240, 560, .12, .15); this.hiss(550, .12, .12); break;
       case 'slipgrip': this.tone('sine', 420, 810, .16, .15); break;
-      case 'toss': this.hiss(1350, .28, .38); this.tone('triangle', 245, 125, .23, .23); break;
+      case 'toss': this.hiss(1450, .24, .26); this.tone('triangle', 270, 114, .22, .25);
+        this.tone('sine', 608, 364, .14, .12, .035); break;
       case 'beer': this.tone('triangle', 890, 530, .12, .11); this.tone('triangle', 680, 249, .18, .07, .065); break;
       case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;
       case 'pickup': [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
       case 'boom': this.hiss(500, 0.7, 0.7); this.tone('sine', 160, 40, 0.5, 0.45); if (e.why !== 'balloon') this.tone('sawtooth', 700, 350, 0.12, 0.14); break;
       case 'honk': this.tone('sawtooth', 311, 300, 0.45, 0.28); this.tone('sawtooth', 392, 380, 0.45, 0.24); break;
       case 'whack': this.hiss(e.kind === 'paddle' ? 2400 : 1500, 0.14, 0.3); if (e.hit) this.tone('square', e.kind === 'paddle' ? 180 : 320, 80, 0.14, 0.24); break;
-      case 'bump': this.tone('sine', e.hard ? 150 : 210, 60, e.hard ? 0.25 : 0.14, e.hard ? 0.4 : 0.2); this.tone('triangle', 420, 200, 0.08, 0.12); break;
+      case 'bump': this.tone('sine', e.hard ? 150 : 210, 60, e.hard ? .25 : .14, e.hard ? .36 : .18);
+        this.tone('triangle', 420, 200, .08, .11);
+        if ((e.power??0)>.55) this.hiss(1720,.15,.13,.024);
+        break;
+      case 'pileup': {
+        const power=e.power??.5, depth=e.depth??2;
+        // A deeper chain has a brighter vinyl squeak but a lighter thump.
+        this.tone('sine',174-depth*9,55,.22,.21+.16*power);
+        this.tone('triangle',300+depth*54,172,.14,.12,.028);
+        this.hiss(1860,.25,.13+.14*power,.036);
+        break;
+      }
       case 'windup': this.tone('sine', 260, 520, 0.11, 0.1); break;
       case 'bubbled': this.tone('sine', 300, 1200, 0.3, 0.22); break;
       case 'unbubble': this.tone('sine', 1400, 500, 0.06, 0.2); break;
       case 'throw': this.tone('sine', 400, 700, 0.12, 0.14); if (e.kind === 'homing') this.tone('sawtooth', 500, 900, 0.3, 0.12, 0.05); break;
       case 'drop': this.tone('sawtooth', 620, 480, 0.1, 0.14); this.tone('sawtooth', 480, 380, 0.1, 0.12, 0.1); break;
       case 'dunk': this.hiss(1400, 0.5, 0.5); this.tone('sine', 500, 90, 0.35, 0.25); break;
-      case 'splash': this.hiss(e.big ? 1100 : 1800, e.big ? 0.45 : 0.22, e.big ? 0.45 : 0.22); break;
+      case 'splash':
+        if ((e.slam??0)>.4) {
+          this.tone('sine',117,43,.23,.14+.23*e.slam);
+          this.hiss(1380,.39,.39); this.hiss(2570,.17,.13,.046);
+        } else this.hiss(e.big ? 1100 : 1800, e.big ? .45 : .22, e.big ? .45 : .22);
+        break;
       case 'mount': this.tone('triangle', 330, 660, 0.12, 0.18); break;
       case 'hop': this.tone('sine', 260, 520, 0.12, 0.15); break;
       case 'rescue': this.tone('triangle', 440, 880, 0.18, 0.18); this.tone('triangle', 660, 1320, 0.18, 0.14, 0.12); break;

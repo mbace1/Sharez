@@ -1,5 +1,11 @@
 # TOOBERZ
 
+## v14 — Whitewater Wipeout candidate, 2026-12-12
+
+- **Pile-ups:** a hard contact can knock momentum on to the next tube. The existing jointed bodies and arms flail in the hit direction, and a bad landing bites the low rim instead of acting like a clean skim.
+- **Throws:** longer bracing adds lift, direction on release sweeps the throw, and the aggressor's own tube recoils. Race and Cup only; Daily Rush keeps its original rules.
+- **Presentation:** richer desktop whitewater and rider materials; improved body-space poses and impact spray in Compatible 3D. A deeper water mix, distinctive pile-up sounds, and controller feedback follow hit intensity.
+
 ## v13 — Last Call Brawl candidate, 2026-12-12
 
 - **Grapple while racing:** grab an adjacent rider, paddle away to brace and release to toss them overboard. A quick release lets go. The defender can hop to break the grip. The force pulls both riders rather than snapping either into a pose.
