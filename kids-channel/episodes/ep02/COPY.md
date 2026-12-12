@@ -14,7 +14,7 @@ Alternatives: Kids Splashed in a Giant Sloth's Footprint 20,000+ Years Ago / The
 Scientists found footprints made by kids more than 20,000 years ago at White Sands, New Mexico, next to mammoth and giant sloth tracks! 👣🦣
 How do we know how old they are? Seeds, pollen and mud all point to about 21–23 thousand years. A few experts still want more proof, and that's how science works.
 Source: National Park Service https://www.nps.gov/whsa/learn/nature/fossilized-footprints.htm · Studies: https://doi.org/10.1126/science.abg7586 · https://doi.org/10.1126/science.adh5007 · https://doi.org/10.1126/sciadv.adv4951
-Photos: NPS (public domain). Paintings: Charles R. Knight, B. Waterhouse Hawkins (public domain). Video: Pexels. Music: original (Time Machine Club).
+Photos: NPS (public domain). Paintings: Charles R. Knight, B. Waterhouse Hawkins (public domain). Dune photo: NPS (public domain). Puddle video: Vaishak Shanbhag, Pexels. Music: original (Time Machine Club).
 #history #iceage #science #kidslearning #TimeMachineClub
 
 **Instagram Reels**
@@ -45,7 +45,7 @@ Alternatives: Lapset loiskivat jättiläislaiskiaisen jalanjäljessä yli 20 000
 Tutkijat löysivät New Mexicon White Sandsista lasten jalanjälkiä, jotka ovat yli 20 000 vuotta vanhoja, mammuttien ja jättiläislaiskiaisten jälkien vierestä! 👣🦣
 Mistä ikä tiedetään? Siemenet, siitepöly ja muta viittaavat kaikki noin 21–23 tuhanteen vuoteen. Osa tutkijoista haluaa vielä lisää todisteita, ja niin tiede toimii.
 Lähde: National Park Service https://www.nps.gov/whsa/learn/nature/fossilized-footprints.htm · Tutkimukset: https://doi.org/10.1126/science.abg7586 · https://doi.org/10.1126/science.adh5007 · https://doi.org/10.1126/sciadv.adv4951
-Kuvat: NPS (public domain). Maalaukset: Charles R. Knight, B. Waterhouse Hawkins (public domain). Video: Pexels. Musiikki: oma (Aikakoneklubi).
+Kuvat: NPS (public domain). Maalaukset: Charles R. Knight, B. Waterhouse Hawkins (public domain). Dyynikuva: NPS (public domain). Lätäkkövideo: Vaishak Shanbhag, Pexels. Musiikki: oma (Aikakoneklubi).
 #historia #jääkausi #tiede #Aikakoneklubi
 
 **Instagram Reels**

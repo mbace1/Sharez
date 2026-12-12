@@ -6,8 +6,8 @@ Every asset in the EP02 cuts, with its licence. No NC, editorial-only or ShareAl
 | Human footprint photo, trench photo, adult + child trackways | NPS, https://www.nps.gov/whsa/learn/nature/fossilized-footprints.htm ("NPS Photo") | Public domain (US federal work) | Hook, trench, trackways, proof scene |
 | Columbian mammoth, Charles R. Knight, 1909 | Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Columbian_mammoth.jpg | Public domain | Animals scene |
 | Pleistocene Edentates of Patagonia, B. Waterhouse Hawkins (Princeton University Art Museum) | https://commons.wikimedia.org/wiki/File:Benjamin_Waterhouse_Hawkins_-_Pleistocene_Edentates_of_Patagoni_-_PP331_-_Princeton_University_Art_Museum.jpg | Public domain | Giant sloths |
-| White Sands desert video, Sergey Rudakov | Pexels 32149301, https://www.pexels.com/video/32149301/ | Pexels Licence | White Sands scene |
-| Puddle stomp video | Pexels 4729456, https://www.pexels.com/video/4729456/ | Pexels Licence (feet only) | Ending |
+| White Sands dune photo (WHSA3778), NPS Digital Image Archives | https://commons.wikimedia.org/wiki/File:White_Sands_National_Monument_WHSA3778.jpg | Public domain (US federal work) | White Sands scene (verified location) |
+| Child stomping in a puddle (feet only), Vaishak Shanbhag | Pexels 4729456, https://www.pexels.com/video/stomping-on-a-puddle-of-water-4729456/ | Pexels Licence | Ending (cropped 9:16, panned) |
 | Footprint slab (sloth print with human prints) | Our own model, Sculta 0.4.6 (`studio/props/slab.sculta` -> `slab.glb`), https://github.com/wrong-nebula/sculta | Our own | 3D puddle and proof scenes |
 | Kid Toko (3D body, face = traced canon master on a Blue #1149A6 disc) | Toko Midori brand canon (mbace1/Suds-Jack, toko/BRAND.md, toko/master), code rig in studio/src/reel | Our own | Host beats |
 | Music and signature (motif A, time-jump, bed, ticks) | Our own composition (pipeline/compose.py) played on VSCO 2 Community Edition samples, https://github.com/sgossner/VSCO-2-CE | CC0 1.0 | Score |

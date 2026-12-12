@@ -21,7 +21,8 @@ export type ETL = {id: string; lang: 'en' | 'fi'; sentences: {i: number; s: numb
 const wordT = (tl: ETL, sent: number, starts: string) => { const w = tl.words.find((x) => x.sent === sent && x.w.toLowerCase().startsWith(starts.toLowerCase())); return w ? w.s : tl.sentences[sent].s + 0.5; };
 const Cap: React.FC<{tl: ETL; T: number; y: number}> = ({tl, T, y}) => {
   const w = tl.words.filter((x) => T >= x.s - 0.05 && T < x.e + 0.25).slice(-2); if (!w.length || T > tl.end) return null;
-  return <div style={{position: 'absolute', left: SAFE.left, right: SAFE.right, top: y, textAlign: 'center', fontFamily: DISPLAY, fontSize: 88, lineHeight: 1.1, color: '#fff', WebkitTextStroke: `10px ${P.ink}`, paintOrder: 'stroke fill'}}>
+  const est = w.reduce((a, x) => a + x.w.length * 45 + 34, 0) + 10 * (w.length - 1), fs = Math.min(88, Math.floor((88 * (1080 - SAFE.left - SAFE.right - 8)) / Math.max(est, 1)));
+  return <div style={{position: 'absolute', left: SAFE.left, right: SAFE.right, top: y + (88 - fs) * 0.45, whiteSpace: 'nowrap', textAlign: 'center', fontFamily: DISPLAY, fontSize: fs, lineHeight: 1.1, color: '#fff', WebkitTextStroke: `${(10 * fs) / 88}px ${P.ink}`, paintOrder: 'stroke fill'}}>
     {w.map((x, i) => <span key={i} style={{background: x.hl ? P.gold : 'transparent', color: x.hl ? P.ink : '#fff', borderRadius: 18, padding: '0 12px', margin: '0 5px'}}>{x.w}</span>)}</div>;
 };
 /** generic brief beat: hop in from a side, react at t0 (optional jump), hop out. Faces: approved set only. */
@@ -38,6 +39,12 @@ const rigReact = (T: number, t0: number, o: {x: number; from: 1 | -1; expr0: Exp
   Object.assign(R, {x: ow(px, 0).x, y: ow(0, o.y ?? 1360).y + inn.y + out.y + j.y, s: o.s ?? 1, sq: 1 + inn.stretch + out.stretch + j.stretch + land + antic,
     crouch: Math.max(0, -land * 2.2) + Math.max(0, -antic * 3), hL, hR, expr: t < 0.05 ? o.expr0 : o.expr1, blink: blink3(t, [-0.3, 0.75])});
   return R;
+};
+const HOLD: Record<string, number> = {ep01_en: 0.4, ep01_fi: 1.1, ep02_en: 0, ep02_fi: 0.5};
+/** hold a rig's rest pose for `ex` extra seconds at time tp (same single appearance, a little longer; a gentle breathing bob keeps it alive) */
+const hold = (f: (T: number) => R3 | null, tp: number, ex: number) => (x: number): R3 | null => {
+  if (ex <= 0) return f(x); const t = x < tp ? x : x < tp + ex ? tp : x - ex; const R = f(t);
+  if (R && x >= tp && x < tp + ex) { const u = (x - tp) / ex; return {...R, y: R.y + 0.012 * Math.sin(2 * Math.PI * Math.max(1, Math.round(ex)) * u)}; } return R;
 };
 const Kid: React.FC<{f: (T: number) => R3 | null; T: number}> = ({f, T}) => <KidOverlay R={lag(f, T)} />;
 const Badge: React.FC<{text: string; sub: string; k: number}> = ({text, sub, k}) => (
@@ -63,18 +70,18 @@ const Seq: React.FC<{T: number; scenes: [number, React.ReactNode][]}> = ({T, sce
 // ======================= EP 1: Egypt mummies =======================
 export const Ep1: React.FC<{tl: ETL | null}> = ({tl}) => {
   const T = useCurrentFrame() / 60; if (!tl) return null; const S = tl.sentences.map((x) => x.s), fi = tl.lang === 'fi';
-  const aft = wordT(tl, 1, fi ? 'tuonpuoleise' : 'afterlife'), forty = wordT(tl, 4, fi ? 'neljäkymmentä' : 'forty'), jars = wordT(tl, 6, fi ? 'purkkeihin' : 'jars');
-  const cG = 0, cP = S[1] - 0.3, cSalt = S[3] - 0.3, cHeart = S[5] - 0.3, cJar = jars - 2.5, cWrap = S[7] - 0.3, cCof = S[10] - 0.3, cMus = S[11] - 0.3, cEnd = tl.end;
+  const aft = wordT(tl, 1, fi ? 'tuonpuoleise' : 'afterlife'), forty = wordT(tl, 4, fi ? 'neljäkymmentä' : 'forty'), jars = wordT(tl, 7, fi ? 'purkkeihin' : 'jars'); const H = HOLD[tl.id] ?? 0;
+  const cG = 0, cP = S[1] - 0.3, cSalt = S[3] - 0.3, cHeart = S[6] - 0.3, cJar = jars - 2.5, cWrap = S[9] - 0.3, cCof = S[14] - 0.3, cMus = S[15] - 0.3, cEnd = tl.end;
   const day = (t: number) => { const x = clamp01((t - (S[4] - 0.2)) / (forty + 0.3 - S[4] + 0.2)); return Math.max(1, Math.round(40 * (x >= 1 ? 1 : 1 - 2 ** (-10 * x)))); };
   const scenes: [number, React.ReactNode][] = [
-    [cG, <AbsoluteFill key="g"><Video src={staticFile('media/pyramid_establishing.mp4')} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} /><GizaSlit T={T} /><Cap tl={tl} T={T} y={1000} /></AbsoluteFill>],
-    [cP, <AbsoluteFill key="p"><Cover src="art/547713.jpg" z={1.6 + 0.1 * seg(T, cP, cSalt)} x={160} y={200} /><Glow T={T} a={aft} /><Kid f={(x) => rigPoint(x, {glyph: cP} as any, {afterlife: aft} as any)} T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
+    [cG, <AbsoluteFill key="g"><Video src={staticFile('media/pyramid_establishing.mp4')} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} /><GizaSlit T={T} /><Cap tl={tl} T={T} y={1480} /></AbsoluteFill>],
+    [cP, <AbsoluteFill key="p"><Cover src="art/547713.jpg" z={1.6 + 0.1 * seg(T, cP, cSalt)} x={160} y={200} /><Glow T={T} a={aft} /><Kid f={hold((x) => rigPoint(x, {glyph: cP} as any, {afterlife: aft} as any), aft + 0.5, H)} T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
     [cSalt, <AbsoluteFill key="s"><Paper /><Img src={staticFile('layers/coffin_cut.png')} style={{position: 'absolute', left: 140, top: 1100 - 60 * seg(T, cSalt, cHeart), width: 800, opacity: 0.9}} /><Grains t={T - cSalt} />
-      <Badge text={String(day(T))} sub={fi ? 'PÄIVÄ' : 'DAY'} k={1 + imp(T, forty + 0.3, 0.12, 0.3, 14)} /><Kid f={(x) => rigReact(x, forty + 0.1, {x: 780, from: 1, expr0: 'curious', expr1: 'surprised', jump: true})} T={T} /><Cap tl={tl} T={T} y={900} /></AbsoluteFill>],
+      <Badge text={String(day(T))} sub={fi ? 'PÄIVÄ' : 'DAY'} k={1 + imp(T, forty + 0.3, 0.12, 0.3, 14)} /><Kid f={hold((x) => rigReact(x, forty + 0.1, {x: 780, from: 1, expr0: 'curious', expr1: 'surprised', jump: true}), forty + 0.85, H)} T={T} /><Cap tl={tl} T={T} y={560} /></AbsoluteFill>],
     [cHeart, <AbsoluteFill key="h"><Cover src="art/544547.jpg" z={1.3} dim={0.35} blur={3} /><Heart t={T - cHeart} /><Cap tl={tl} T={T} y={1300} /></AbsoluteFill>],
-    [cJar, <AbsoluteFill key="j"><TempleScene t={T - cJar} dur={cWrap - cJar} mode="jar" R={rigJar(T - cJar, cWrap - cJar, jars - cJar)} wobble={imp(T - cJar, jars - cJar - 0.18, 0.09, 0.22, 14) + imp(T - cJar, jars - cJar - 0.04, 0.05, 0.22, 14)} /><Cap tl={tl} T={T} y={1400} /></AbsoluteFill>],
-    [cWrap, <AbsoluteFill key="w"><Cover src="art/544547.jpg" z={1.25 + 0.08 * seg(T, cWrap, cCof)} dim={0.3} blur={2} /><Linen t={T - cWrap} amu={S[8] - cWrap} /><Cap tl={tl} T={T} y={1330} /></AbsoluteFill>],
-    [cCof, <TempleScene key="c" t={T - cCof} dur={cMus - cCof} mode="coffin" R={rigCoffin(T - cCof)} rise={Math.max(-0.03, 1 - springT(T - cCof - COFFIN_UP, 0.5, 11))} />],
+    [cJar, <AbsoluteFill key="j"><TempleScene t={T - cJar} dur={cWrap - cJar} mode="jar" R={hold((x) => rigJar(x - cJar, cWrap - cJar, jars - cJar), jars + 0.35, H)(T)} wobble={imp(T - cJar, jars - cJar - 0.18, 0.09, 0.22, 14) + imp(T - cJar, jars - cJar - 0.04, 0.05, 0.22, 14)} /><Cap tl={tl} T={T} y={1400} /></AbsoluteFill>],
+    [cWrap, <AbsoluteFill key="w"><Cover src="art/544547.jpg" z={1.25 + 0.08 * seg(T, cWrap, cCof)} dim={0.3} blur={2} /><Linen t={T - cWrap} amu={S[10] - cWrap} /><Cap tl={tl} T={T} y={1330} /></AbsoluteFill>],
+    [cCof, <TempleScene key="c" t={T - cCof} dur={cMus - cCof} mode="coffin" R={hold((x) => rigCoffin(x - cCof), cCof + 2.7, H)(T)} rise={Math.max(-0.03, 1 - springT(T - cCof - COFFIN_UP, 0.5, 11))} />],
     [cMus, <AbsoluteFill key="m"><TempleScene t={T - cMus + 2} dur={cEnd - cMus + 4} mode="jar" R={null} /><Cap tl={tl} T={T} y={1400} /></AbsoluteFill>],
     [cEnd, <EndCard key="e" tl={tl} src={fi ? 'Lähteet: British Museum, Smithsonian' : 'Sources: British Museum, Smithsonian'} />],
   ];
@@ -108,18 +115,18 @@ const Linen: React.FC<{t: number; amu: number}> = ({t, amu}) => (
 const slabCache: {s: THREE.Object3D | null} = {s: null};
 const useSlab = () => {
   const [h] = React.useState(() => (slabCache.s ? null : delayRender('slab'))); const [ok, setOk] = React.useState(!!slabCache.s);
-  React.useEffect(() => { if (ok) return; new GLTFLoader().load(staticFile('ep2assets/slab.glb'), (g) => { slabCache.s = g.scene; g.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); setOk(true); if (h !== null) continueRender(h); }); }, [ok, h]);
+  React.useEffect(() => { if (ok) return; new GLTFLoader().load(staticFile('ep2assets/slab.glb'), (g) => { slabCache.s = g.scene; g.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) { o.material = o.material.clone(); o.material.color = new THREE.Color('#9c7e5a'); o.material.roughness = 0.95; o.material.metalness = 0; } } }); setOk(true); if (h !== null) continueRender(h); }); }, [ok, h]);
   return ok ? slabCache.s : null;
 };
-const SlabCam: React.FC<{t: number}> = ({t}) => { const {camera} = useThree(); const a = -0.35 + 0.25 * clamp01(t / 5); camera.position.set(Math.sin(a) * 3.2, 2.3, Math.cos(a) * 3.2); camera.lookAt(0, 0.15, 0); return null; };
+const SlabCam: React.FC<{t: number}> = ({t}) => { const {camera} = useThree(); const a = -0.35 + 0.25 * clamp01(t / 5); camera.position.set(Math.sin(a) * 2.7, 2.0, Math.cos(a) * 2.7); camera.lookAt(-0.2, 0.15, 0); return null; };
 const SlabScene: React.FC<{t: number; water: number}> = ({t, water}) => {
   const s = useSlab(); const mat = useMemo(() => new THREE.MeshStandardMaterial({color: '#cfe6f2', transparent: true, opacity: 0.75, roughness: 0.1}), []);
   if (!s) return null;
   return (
     <ThreeCanvas width={1080} height={1920} shadows gl={{antialias: true, preserveDrawingBuffer: true}} camera={{fov: 45, position: [0, 2.3, 3.2], near: 0.1, far: 40}}>
       <SlabCam t={t} /><color attach="background" args={['#cfd8de']} /><fog attach="fog" args={['#cfd8de', 5, 14]} />
-      <hemisphereLight args={['#ffffff', '#b9a98f', 1.1]} /><directionalLight position={[2, 4, 3]} intensity={2.2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[30, 30]} /><meshStandardMaterial color="#efece4" roughness={1} /></mesh>
+      <hemisphereLight args={['#ffffff', '#b9a98f', 0.55]} /><directionalLight position={[-3.2, 1.1, 1.6]} intensity={3.4} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0004} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[30, 30]} /><meshStandardMaterial color="#e7e2d8" roughness={1} /></mesh>
       <primitive object={s} />
       {water > 0 && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.25, 0.3 - 0.06 + 0.0, -0.05]} scale={[1, 0.62, 1]} material={mat}><circleGeometry args={[0.46 * water, 48]} /></mesh>}
     </ThreeCanvas>
@@ -127,11 +134,12 @@ const SlabScene: React.FC<{t: number; water: number}> = ({t, water}) => {
 };
 const Splash: React.FC<{t: number; x: number; y: number}> = ({t, x, y}) => { if (t < 0 || t > 0.8) return null;
   return <svg width="1080" height="1920" style={{position: 'absolute'}}>{Array.from({length: 12}).map((_, i) => { const a = Math.PI * (0.1 + 0.8 * (i / 11)), v = 520 + (i % 3) * 120; const px = x + Math.cos(a) * v * t * (i % 2 ? 1 : -1) * 0.6, py = y - Math.sin(a) * v * t + 900 * t * t; return <circle key={i} cx={px} cy={py} r={9 - i % 3 * 2} fill="#bfe3f5" stroke="#5aa6c9" strokeWidth="2" opacity={1 - t / 0.8} />; })}</svg>; };
-const Bars: React.FC<{t: number; fi: boolean}> = ({t, fi}) => { const k1 = clamp01(springT(t - 0.2, 0.7, 8)), k2 = clamp01(springT(t - 1.0, 0.7, 8));
+const Bars: React.FC<{t: number; fi: boolean}> = ({t, fi}) => { const k1 = clamp01(springT(t - 0.2, 0.7, 8)), k2 = clamp01(springT(t - 1.0, 0.7, 8)); const W1 = 600, W2 = 880;
   return <svg width="1080" height="1920" style={{position: 'absolute'}}>
+    <defs><clipPath id="b1"><rect x="110" y="610" width={W1 * k1} height="90" rx="20" /></clipPath><clipPath id="b2"><rect x="110" y="760" width={W2 * k2} height="90" rx="20" /></clipPath></defs>
     <text x="110" y="560" fontFamily={BODY} fontWeight={700} fontSize="40" fill={P.ink}>{fi ? 'vuotta sitten' : 'years ago'}</text>
-    <rect x="110" y="610" width={720 * 0.68 * k1} height="90" rx="20" fill="#9a8a70" /><text x="130" y="672" fontFamily={DISPLAY} fontSize="48" fill="#fff">{fi ? '13 000–16 000 (vanha käsitys)' : '13,000–16,000 (old idea)'}</text>
-    <rect x="110" y="760" width={860 * k2} height="90" rx="20" fill={P.terracotta} /><text x="130" y="822" fontFamily={DISPLAY} fontSize="48" fill="#fff">{fi ? '21 000–23 000 (White Sands)' : '21,000–23,000 (White Sands)'}</text>
+    <rect x="110" y="610" width={W1 * k1} height="90" rx="20" fill="#9a8a70" /><text x="130" y="672" fontFamily={DISPLAY} fontSize="42" fill="#fff" clipPath="url(#b1)">{fi ? '13 000–16 000 (vanha käsitys)' : '13,000–16,000 (old idea)'}</text>
+    <rect x="110" y="760" width={W2 * k2} height="90" rx="20" fill={P.terracotta} /><text x="130" y="822" fontFamily={DISPLAY} fontSize="42" fill="#fff" clipPath="url(#b2)">{fi ? '21 000–23 000 (White Sands)' : '21,000–23,000 (White Sands)'}</text>
   </svg>; };
 const Icons: React.FC<{T: number; ts: number[]; fi: boolean}> = ({T, ts, fi}) => {
   const lab = fi ? ['siemen', 'siitepöly', 'muta'] : ['seed', 'pollen', 'mud'];
@@ -141,23 +149,23 @@ const Icons: React.FC<{T: number; ts: number[]; fi: boolean}> = ({T, ts, fi}) =>
     <text y="180" textAnchor="middle" fontFamily={DISPLAY} fontSize="54" fill={P.ink}>{lab[i]}</text></g>; })}</svg>;
 };
 export const Ep2: React.FC<{tl: ETL | null}> = ({tl}) => {
-  const T = useCurrentFrame() / 60; if (!tl) return null; const S = tl.sentences.map((x) => x.s), fi = tl.lang === 'fi';
+  const T = useCurrentFrame() / 60; if (!tl) return null; const S = tl.sentences.map((x) => x.s), fi = tl.lang === 'fi'; const H = HOLD[tl.id] ?? 0;
   const sloth = wordT(tl, 3, fi ? 'jättiläis' : 'giant'), pud = wordT(tl, 5, fi ? 'lätäk' : 'puddles'), seed = wordT(tl, 8, fi ? 'siemen' : 'seeds'), pol = wordT(tl, 8, fi ? 'siitepöly' : 'pollen'), mud = wordT(tl, 8, fi ? 'mutaa' : 'mud');
   const yrs = wordT(tl, 9, '21'), earl = wordT(tl, 11, fi ? 'aiemmin' : 'earlier'), jump = wordT(tl, 12, fi ? 'hyppäät' : 'jump');
   const c0 = 0, c1 = S[1] - 0.3, c3 = S[3] - 0.3, c3b = sloth - 0.15, c4 = S[4] - 0.3, c5 = S[5] - 0.3, c6 = S[6] - 0.3, c7 = S[7] - 0.3, c8 = S[8] - 0.3, c10 = S[10] - 0.3, c11 = S[11] - 0.3, c12 = S[12] - 0.3, cEnd = tl.end;
   const scenes: [number, React.ReactNode][] = [
     [c0, <AbsoluteFill key="0"><Cover src="ep2assets/nps_print.jpg" z={1.05 + 0.08 * seg(T, 0, c1)} dim={0.05} /><GizaSlit T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
-    [c1, <AbsoluteFill key="1"><Video src={staticFile('ep2assets/whitesands.mp4')} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} /><AbsoluteFill style={{background: '#5b7f8c', opacity: 0.45 * seg(T, S[2] + 1.2, S[2] + 2.4), mixBlendMode: 'multiply'}} /><Cap tl={tl} T={T} y={1000} /></AbsoluteFill>],
+    [c1, <AbsoluteFill key="1"><Cover src="ep2assets/whitesands_dunes.jpg" z={1.3 + 0.06 * seg(T, c1, c3)} x={-lerp(-120, 120, seg(T, c1, c3))} /><AbsoluteFill style={{background: '#5b7f8c', opacity: 0.45 * seg(T, S[2] + 1.2, S[2] + 2.4), mixBlendMode: 'multiply'}} /><Cap tl={tl} T={T} y={1000} /></AbsoluteFill>],
     [c3, <AbsoluteFill key="3"><Cover src="ep2assets/mammoth.jpg" z={1.0 + 0.1 * seg(T, c3, c3b)} x={-80} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
     [c3b, <AbsoluteFill key="3b"><Cover src="ep2assets/sloths.jpg" z={1.05} x={120} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
     [c4, <AbsoluteFill key="4"><Cover src="ep2assets/nps_trench.jpg" z={1.05 + 0.08 * seg(T, c4, c5)} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
-    [c5, <AbsoluteFill key="5"><SlabScene t={T - c5} water={clamp01(springT(T - c5 - 0.2, 0.8, 6))} /><Splash t={T - pud - 0.02} x={500} y={1240} /><Kid f={(x) => rigReact(x, pud, {x: 500, y: 1250, from: 1, expr0: 'curious', expr1: 'laughing', jump: true, s: 0.8})} T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
+    [c5, <AbsoluteFill key="5"><SlabScene t={T - c5} water={clamp01(springT(T - c5 - 0.2, 0.8, 6))} /><Splash t={T - pud - 0.02} x={500} y={1240} /><Kid f={hold((x) => rigReact(x, pud, {x: 500, y: 1250, from: 1, expr0: 'curious', expr1: 'laughing', jump: true, s: 0.8}), pud + 0.75, H)} T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
     [c6, <AbsoluteFill key="6"><Paper /><Img src={staticFile('ep2assets/nps_adult_child.png')} style={{position: 'absolute', top: 640, left: -lerp(0, 600, inOutCubic(seg(T, c6, c7))), height: 640}} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
-    [c7, <AbsoluteFill key="7"><SlabScene t={T - c7 + 3} water={0} /><Kid f={(x) => rigReact(x, S[7] + 0.6, {x: 780, y: 1300, from: 1, expr0: 'curious', expr1: 'thinking'})} T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
-    [c8, <AbsoluteFill key="8"><Paper /><Icons T={T} ts={[seed, pol, mud]} fi={fi} /><Badge text={fi ? '21–23 000' : '21–23,000'} sub={fi ? 'VUOTTA' : 'YEARS'} k={clamp01(springT(T - yrs, 0.5, 10))} /><Kid f={(x) => rigReact(x, yrs + 0.2, {x: 800, from: 1, expr0: 'surprised', expr1: 'proud', jump: true})} T={T} /><Cap tl={tl} T={T} y={1160} /></AbsoluteFill>],
+    [c7, <AbsoluteFill key="7"><SlabScene t={T - c7 + 3} water={0} /><Kid f={hold((x) => rigReact(x, S[7] + 0.6, {x: 780, y: 1300, from: 1, expr0: 'curious', expr1: 'thinking'}), S[7] + 0.6 + 0.75, H)} T={T} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
+    [c8, <AbsoluteFill key="8"><Paper /><Icons T={T} ts={[seed, pol, mud]} fi={fi} /><Badge text={fi ? '21–23 000' : '21–23,000'} sub={fi ? 'VUOTTA' : 'YEARS'} k={clamp01(springT(T - yrs, 0.5, 10))} /><Kid f={hold((x) => rigReact(x, yrs + 0.2, {x: 800, from: 1, expr0: 'surprised', expr1: 'proud', jump: true}), yrs + 0.2 + 0.75, H)} T={T} /><Cap tl={tl} T={T} y={1500} /></AbsoluteFill>],
     [c10, <AbsoluteFill key="10"><Cover src="ep2assets/nps_print.jpg" z={1.3} dim={0.2} /><Mag t={T - c10} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
-    [c11, <AbsoluteFill key="11"><Paper /><Bars t={T - c11} fi={fi} /><Kid f={(x) => rigReact(x, earl, {x: 760, from: 1, expr0: 'curious', expr1: 'proud', point: [600, 805]})} T={T} /><Cap tl={tl} T={T} y={1000} /></AbsoluteFill>],
-    [c12, <AbsoluteFill key="12"><Video src={staticFile('ep2assets/puddle.mp4')} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} /><Kid f={(x) => rigReact(x, jump + 0.1, {x: 760, from: 1, expr0: 'happy', expr1: 'laughing', jump: true})} T={T} /><Cap tl={tl} T={T} y={1000} /></AbsoluteFill>],
+    [c11, <AbsoluteFill key="11"><Paper /><Bars t={T - c11} fi={fi} /><Kid f={hold((x) => rigReact(x, earl, {x: 760, from: 1, expr0: 'curious', expr1: 'proud', point: [600, 805]}), earl + 0.75, H)} T={T} /><Cap tl={tl} T={T} y={1500} /></AbsoluteFill>],
+    [c12, <AbsoluteFill key="12"><Video src={staticFile('ep2assets/puddle.mp4')} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} /><Kid f={hold((x) => rigReact(x, jump + 0.1, {x: 760, from: 1, expr0: 'happy', expr1: 'laughing', jump: true}), jump + 0.1 + 0.75, H)} T={T} /><Cap tl={tl} T={T} y={1500} /></AbsoluteFill>],
     [cEnd, <EndCard key="e" tl={tl} src={fi ? 'Lähteet: Bennett 2021, Pigati 2023, Holliday 2025 (Science), NPS' : 'Sources: Bennett 2021, Pigati 2023, Holliday 2025 (Science), NPS'} />],
   ];
   return <AbsoluteFill style={{background: P.ink}}><Seq T={T} scenes={scenes} /><Audio src={staticFile(`${tl.id}/mix.wav`)} /></AbsoluteFill>;

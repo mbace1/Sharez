@@ -57,7 +57,7 @@ def react(t0, jump=True):  # the brief kid beats: land, (jump), leave
     if jump: sig.add(cp.hit("LogDrumLo_MedM", 1), t0 + 0.5, 0.45); put(fx, step(), t0 + 0.5, 0.7)
     put(fx, step(), t0 + 1.3, 0.35, 0.5)
 if EP == "ep01":
-    aft = wt(1, "tuonpuoleise" if FI else "afterlife"); forty = wt(4, "neljäkymmentä" if FI else "forty"); jars = wt(6, "purkkeihin" if FI else "jars")
+    aft = wt(1, "tuonpuoleise" if FI else "afterlife"); forty = wt(4, "neljäkymmentä" if FI else "forty"); jars = wt(7, "purkkeihin" if FI else "jars")
     put(fx, step(), aft - 0.75, 0.6); put(fx, step(), aft + 1.2, 0.35, 0.5)
     for i, m in enumerate([69, 74]): sig.add(cp.play_pitched(cp.HARP, m, 0.2, 0.8, release=0.8), aft + 0.05 + i * 0.12, 0.5)
     put(fx, grains(S[5] - S[3], 2500, 9000, 700), S[3] - 0.2, 0.7)                  # salt pouring on screen
@@ -67,13 +67,14 @@ if EP == "ep01":
             x = min(1, max(0, (q - c0) / (forty + 0.3 - c0))); d = max(1, round(40 * (1 if x >= 1 else 1 - 2 ** (-10 * x))))
             if d >= th: cp.tick(sig, q, i); break
     react(forty + 0.1)
-    sig.add(cp.hit("Conga-Tap1", 0), S[5] + 0.3, 0.35); sig.add(cp.hit("Conga-Tap1", 1), S[5] + 0.62, 0.25)   # heart beat on screen
+    sig.add(cp.hit("Conga-Tap1", 0), S[6] + 0.3, 0.35); sig.add(cp.hit("Conga-Tap1", 1), S[6] + 0.62, 0.25)   # heart beat on screen
     cJar = jars - 2.5
     for t in (cJar + 0.45, cJar + 1.1): sig.add(cp.hit("LogDrumHi_MedM", 2), t, 0.35)
     put(fx, step(), jars - 0.45, 0.6); sig.add(cp.hit("Claves1_Hit", 1, 0.7, 0.6), jars - 0.18, 0.5); sig.add(cp.hit("Claves1_Hit", 2, 0.6, 0.62), jars - 0.04, 0.4)   # tap-tap on the jar
-    for i in range(14): put(fx, rustle(0.5), S[7] - 0.3 + i * 0.22, 0.5, -0.3 + 0.05 * i)   # linen strips on screen
-    for i in range(3): sig.add(cp.hit("Triangle6-Hit", i, 0.6), S[8] - 0.3 + 0.4 + i * 0.35, 0.18)   # amulets appear
-    cC = S[10] - 0.3; put(fx, scrape(0.5), cC + 0.4, 0.8); sig.add(cp.hit("Tumba-HitN", 0), cC + 0.78, 0.8); sig.add(cp.hit("LogDrumLo_MedM", 0), cC + 0.78, 0.6)
+    for i in range(14): put(fx, rustle(0.5), S[9] - 0.3 + i * 0.22, 0.5, -0.3 + 0.05 * i)   # linen strips on screen
+    for i in range(3): sig.add(cp.hit("Triangle6-Hit", i, 0.6), S[10] - 0.3 + 0.4 + i * 0.35, 0.18)   # amulets appear
+    sig.add(cp.hit("Triangle6-Hit", 2, 0.6), S[11] + 0.9, 0.2)   # wedjat eye charm
+    cC = S[14] - 0.3; put(fx, scrape(0.5), cC + 0.4, 0.8); sig.add(cp.hit("Tumba-HitN", 0), cC + 0.78, 0.8); sig.add(cp.hit("LogDrumLo_MedM", 0), cC + 0.78, 0.6)
     sig.add(cp.hit("Quinto-HitN", 2), cC + 0.95, 0.4); put(fx, step(), cC + 1.25, 0.6); put(fx, step(), cC + 3.2, 0.3, -0.6)
 else:
     pud = wt(5, "lätäk" if FI else "puddles"); yrs = wt(9, "21"); earl = wt(11, "aiemmin" if FI else "earlier"); jump = wt(12, "hyppäät" if FI else "jump")
