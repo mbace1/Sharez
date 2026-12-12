@@ -7,6 +7,8 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Play
 
+If 3D won’t start, add `?lite=1` for the lightweight renderer. The courses, physics and controls are the same.
+
 [Play on the Sharez disk](https://mbace1.github.io/Sharez/#tooberz).
 To run a local checkout, start at the Sharez repository root:
 
@@ -48,3 +50,7 @@ NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context re
 ```
 
 See `CLAUDE.md` for how it is put together and `VERSIONS.md` for what shipped.
+
+For graphics recovery coverage, run `NODE_PATH=$(npm root -g) node test/startup.cjs`
+from this folder. It checks delayed/failed startup, WebGL-disabled touch racing
+and recovery from a graphics loss during a race.

@@ -203,3 +203,11 @@ body.touch #lobby-touch { display: block; }
 }
 
 #course-pick[hidden] { display: none; }
+
+#boot-status h1 { font-size: clamp(42px, 14vw, 82px); margin: 0 0 20px; }
+#boot-status h2 { font-size: clamp(21px, 5vw, 32px); color: var(--ink); -webkit-text-stroke: 0; }
+#boot-copy { font-size: 15px; }
+.boot-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.boot-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 5px 13px;
+  background: #e6f4ff; color: var(--ink); border: 2px solid currentColor; border-radius: 12px; }
+#graphics-mode { margin: 0 0 4px; font-size: 10px; letter-spacing: .12em; color: #52607d; }

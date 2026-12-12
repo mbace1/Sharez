@@ -11,10 +11,11 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=8';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=8';
+import { CLASSIC } from './river.js?v=9';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=9';
 
-export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
+import { COLORS } from './palette.js?v=9';
+export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0), tmpScale = new THREE.Vector3();
@@ -58,7 +59,11 @@ export class View {
     // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
     // device renders at ratio 1.5 at most, without MSAA, and with a 1024 shadow map.
     const phone = this.phone = matchMedia('(pointer: coarse)').matches;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { antialias: !phone, powerPreference: 'default' });
+    if (!context || context.isContextLost()) throw Error('WebGL 2 is unavailable');
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context });
+
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
     // ...and if the context is lost anyway, ask for it back: without preventDefault the browser
     // never restores it and the race carries on behind a blank page. three rebuilds its own

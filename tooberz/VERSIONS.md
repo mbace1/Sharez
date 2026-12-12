@@ -1,5 +1,10 @@
 # TOOBERZ
 
+## v9 — 2026-12-12
+
+- Show a real loading screen and recovery links instead of an inactive lobby when game code cannot load.
+- If 3D is unavailable or stays lost, switch to a lightweight 2D view of the same race. `?lite=1` skips 3D entirely. Normal 3D remains the default.
+
 ## v8 — 2026-12-12
 
 - **Dam Break** is a separate 370 m Couch Race course with two hydro gantries.

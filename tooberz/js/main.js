@@ -1,13 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=8';
-import { View, COLORS } from './view.js?v=8';
-import { Input } from './input.js?v=8';
-import { Audio } from './audio.js?v=8';
-import { CLASSIC, DAM_BREAK } from './river.js?v=8';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=9';
+import { ViewLite } from './view-lite.js?v=9';
+import { COLORS } from './palette.js?v=9';
+import { Input } from './input.js?v=9';
+import { Audio } from './audio.js?v=9';
+import { CLASSIC, DAM_BREAK } from './river.js?v=9';
 
-export const VERSION = 8;
+export const VERSION = 9;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -135,7 +136,12 @@ function newSim(players, countdown, seed = seedN) {
   $('pace').classList.remove('release', 'bypass');
   if (sim) sim.free();
   sim = new Sim({ seed, players, countdown, river: R });
-  view.setSim(sim);
+  try { view.setSim(sim); }
+  catch (error) {
+    if (view.lite) throw error;
+    console.warn('Tooberz switched to light graphics:', error);
+    lightGraphics();
+  }
   acc = 0;
   $('labels').innerHTML = '';
   tags = sim.tubers.map((t, i) => {
@@ -406,19 +412,58 @@ function frame(now) {
   if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
   else audio.setRiver(null);
   placeTags();
-  view.update(mode === 'pause' ? 0 : vdt);
+  try { view.update(mode === 'pause' ? 0 : vdt); }
+  catch (error) {
+    if (view.lite) throw error;
+    console.warn('Tooberz switched to light graphics:', error);
+    lightGraphics();
+  }
   input.endFrame();
 }
 
 // ── boot ───────────────────────────────────────────────────────────────────
+function lightGraphics() {
+  const prior = view;
+  const fallback = new ViewLite($('world'));
+  if (sim) { fallback.setSim(sim); fallback.update(.016); }
+  view = fallback;
+  if (prior?.renderer) prior.renderer.dispose();
+  $('graphics-mode').hidden = false;
+  $('recovery').hidden = true;
+}
+let lossTimer;
+async function setup3D() {
+  if (qs.get('lite') === '1') { lightGraphics(); return; }
+  let timeout;
+  try {
+    const { View } = await Promise.race([
+      import('./view.js?v=9'),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
+    ]);
+    const active = view = new View($('world'));
+    const canvas = active.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', () => {
+      if (view !== active) return;
+      if (mode === 'play') show('pause');
+      audio.setRiver(null);
+      $('recovery').hidden = false;
+      clearTimeout(lossTimer);
+      lossTimer = setTimeout(() => {
+        if (view === active && active.lost) lightGraphics();
+      }, 4500);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (view !== active) return;
+      clearTimeout(lossTimer);
+      $('recovery').hidden = true;
+    });
+  } catch (error) {
+    console.warn('Tooberz is using light graphics:', error);
+    lightGraphics();
+  } finally { clearTimeout(timeout); }
+}
 await initPhysics();
-view = new View($('world'));
-view.renderer.domElement.addEventListener('webglcontextlost', () => {
-  if (mode === 'play') show('pause');
-  audio.setRiver(null);
-  $('recovery').hidden = false;
-});
-view.renderer.domElement.addEventListener('webglcontextrestored', () => { $('recovery').hidden = true; });
+await setup3D();
 addEventListener('resize', () => view.resize());
 input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), pause: $('tpause') });
 input.onTouch = () => { document.body.classList.add('touch'); audio.wake(); };
@@ -426,6 +471,7 @@ document.addEventListener('click', e => {
   const a = e.target instanceof Element && e.target.closest('[data-act]');
   if (!a) return;
   if (a.dataset.act === 'reload') { location.reload(); return; }
+  if (a.dataset.act === 'light') { clearTimeout(lossTimer); lightGraphics(); return; }
   pendingAct = a.dataset.act;
   a.blur();
   audio.wake();
