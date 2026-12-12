@@ -1,7 +1,7 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS } from './palette.js?v=10';
+import { COLORS, CREW } from './palette.js?v=11';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -197,6 +197,16 @@ export class ViewCompatible {
         if(gen>.32) round(x+.67,y+3.2,z-.47,a*.56,a*.65,a*.59,'#a4bf6c');
       }
     }
+    for(const [i,s] of [27,154,281,405,526].filter(s=>s<r.LENGTH-20 && !r.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
+      if(!visible(s))continue;
+      const side=i%2?1:-1,z=-s,x=r.cx(s)+side*(r.halfW(s)+4.8), y=r.ground(x,z);
+      box(x,y+.9,z,3.2,.17,2,'#80583d');
+      box(x,y+2,z,1.9,1.1,1.36,'#bc885b');
+      box(x,y+3.26,z,2.4,.15,1.75,'#854b3d');
+      box(x,y+2.42,z+1.4,1.54,.42,.04,'#513f38');
+      box(x,y+1.5,z+1.5,1.76,.08,.19,'#eee3be');
+      box(x,y+2.93,z+1.59,2.2,.08,.60,'#e8a84a');
+    }
     for(const g of r.GATES){
       if(!visible(g.s))continue;
       const s=g.s,z=-s,x=r.cx(s),y=r.surfY(s),hw=r.halfW(s),u=r.gateLane(s);
@@ -234,7 +244,11 @@ export class ViewCompatible {
       const p=a.body?.translation() ?? {x:a.x,y:w.height(a.x,a.z),z:a.z};
       if(!visible(-p.z))continue;
       if(a.kind==='log')this.mesh(BOX,BOX_FACES,p.x,p.y+.1,p.z,.28,.35,1.3,'#906d51',a.body?.rotation());
-      else round(p.x,p.y+.14,p.z,.45,.48,.43,a.kind==='ball'?'#ff8b89':'#d09045');
+      else if(a.kind==='ball') round(p.x,p.y+.14,p.z,.45,.48,.43,'#ff8b89');
+      else {
+        box(p.x,p.y,p.z,.32,.34,.27,'#ae5644');
+        box(p.x,p.y+.35,p.z,.35,.08,.29,'#e8dbc1');
+      }
     }
     for(const a of sim.mines) if(a.alive){
       const p=a.body?.translation() ?? {x:a.x,y:w.height(a.x,a.z),z:a.z};
@@ -251,12 +265,25 @@ export class ViewCompatible {
       this.mesh(ring,ringFaces,p.x,p.y,p.z,1,1,1,color,q,i=>shade((i/V|0)%3===1?'#fff5dc':color,[6,7,5,3,2][i%V]));
     }
     for(const t of sim.tubers){
-      const p=t.rider.translation(), q=t.rider.rotation(), color=COLORS[t.color % COLORS.length];
-      this.mesh(OCT,OCT_FACES,p.x,p.y+.11,p.z,.40,.55,.31,color,q);
-      box(p.x,p.y+.10,p.z+.22,.31,.23,.16,'#f9da70');
-      round(p.x,p.y+.60,p.z,.34,.31,.34,'#fff7e2');
+      const p=t.rider.translation(), q=t.rider.rotation(), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
+      this.mesh(OCT,OCT_FACES,p.x,p.y+.02,p.z,.48*person.build,.51,.34,person.skin,q);
+      this.mesh(OCT,OCT_FACES,p.x,p.y-.10,p.z,.51,.38,.38,color,q);
+      round(p.x,p.y+.46,p.z,.35,.38,.34,person.skin);
+      round(p.x,p.y+.63,p.z,.35,.19,.33,person.hair);
+      if(person.hat==='bucket'||person.hat==='visor'||person.hat==='trucker'){
+        box(p.x,p.y+.63,p.z,.43,.045,.41,person.hat==='bucket'?'#cb9e60':color);
+        if(person.hat!=='visor')round(p.x,p.y+.72,p.z,.34,.18,.33,person.hat==='bucket'?'#e1bd79':'#758797');
+      }
+      if(t.seated) {
+        this.mesh(BOX,BOX_FACES,p.x,p.y-.31,p.z,.32,.17,.48,person.shorts,q);
+        const a=t.arms[0].translation();
+        const sip=Math.max(0,1-Math.abs(((w.t+t.id*2.27)%10)-5.9)*1.32);
+        const lift=r.rapid(t.s)<.25&&!t.charging?sip*sip:0;
+        const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
+        box(x,y,z,.09,.16,.09,person.cup); box(x,y+.14,z,.095,.03,.095,'#e4e6dc');
+      }
       for(const a of t.arms){
-        const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.12,.28,.13,'#ffe5cf',a.rotation());
+        const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,a.rotation());
       }
     }
     this.faces.sort((a,b)=>b.d-a.d);

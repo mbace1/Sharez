@@ -12,7 +12,7 @@ const slow = setTimeout(() => {
   actions.hidden = false;
 }, 8000);
 try {
-  await import('./main.js?v=10');
+  await import('./main.js?v=11');
   status.hidden = true;
 } catch (error) {
   console.warn('Tooberz could not start', error);

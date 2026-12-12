@@ -5,6 +5,13 @@ against your friends, and use whatever the floating crates hand you: slingshot,
 water balloon, paddle, squirt gun, duck mine, pool noodle, air horn, bubble
 wand, homing duck. First across wins. The ducks are mines.
 
+## Last Call Float Club
+
+Tooberz is a rowdy after-work float trip: six adult regulars, faded life vests,
+coolers drifting through the rapids and a beer in the spare hand. The drinks
+and tipsy poses are visual only. Paddling, items and the physics still decide
+the race. The look carries over to Compatible 3D on phones without WebGL.
+
 ## Play
 
 If the browser’s 3D driver won’t start, the game switches to Compatible 3D. Use `?graphics=compatible` to select it directly. The perspective, courses, physics and controls are retained.

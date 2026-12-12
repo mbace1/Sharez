@@ -1,5 +1,10 @@
 # TOOBERZ
 
+## v11 — 2026-12-12
+
+- **Last Call Float Club**: adults in float-trip gear, visible cans and idle sips, loose seated poses, coolers, and riverbank float shacks. Both graphics paths get the new art direction.
+- Mobile WebGL samples 3,960 water vertices instead of 8,272 over the same reach, skips unused normal/foam GPU uploads, and bounds the spray pools. The physics timestep and desktop water quality are unchanged.
+
 ## v10 — 2026-12-12
 
 - On phones, the normal 3D view uses lower resolution and drops GPU-heavy shadows, environment-map processing, and the desktop water shader.

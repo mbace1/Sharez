@@ -24,6 +24,8 @@ const server=http.createServer((req,res)=>{
  await p.goto('http://127.0.0.1:'+server.address().port+'/Sharez/tooberz/?seed=3');
  await p.waitForFunction(()=>window.__tz?.view?.renderer,null,{polling:100});
  await p.evaluate(()=>{__tz.debug.start();__tz.debug.advance(200);__tz.view.update(.016)});
+ const art=await p.evaluate(()=>({cups:__tz.view.riders.filter(r=>r.cup.visible).length,grid:__tz.view.wPos.length/3,particles:__tz.view.pN,shacks:__tz.view.shacks.length}));
+ assert(art.cups>=1&&art.grid===3960&&art.particles===164&&art.shacks>=2,JSON.stringify(art));
  const caps=await p.evaluate(()=>({dpr:__tz.view.renderer.getPixelRatio(),mobile:__tz.view.phone,shadows:__tz.view.renderer.shadowMap.enabled,env:!!__tz.view.scene.environment,overflow:document.documentElement.scrollWidth>innerWidth}));
  assert(caps.mobile&&caps.dpr<=1.15&&!caps.shadows&&!caps.env&&!caps.overflow,JSON.stringify(caps));
  await p.evaluate(()=>{
