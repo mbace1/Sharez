@@ -21,3 +21,5 @@ Tallenna yksi tiedosto per repliikki: s0.wav, s1.wav, … (tai yksi pitkä otto;
 | 12 | 58.4 s | 5.5 s | Kun seuraavan kerran hyppäät lätäkköön, muista: lapset ovat tehneet niin tosi kauan. |
 
 Narration ends at 63.9 s; end card to 67.7 s.
+
+Ääntämisohje: rivi 9 "21–23 tuhannen" luetaan "kahdenkymmenenyhden–kahdenkymmenenkolmen tuhannen vuoden ikään" (tai "noin kahdenkymmenentuhannen vuoden"). Väliaikaisääni lukee numerot kömpelösti.
