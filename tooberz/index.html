@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=9">
 </head>
 <body>
 <div id="world"></div>
@@ -31,18 +31,33 @@
   <button class="tbtn" id="tpause" aria-label="pause">II</button>
 </div>
 
-<section id="lobby" class="panel">
+<section id="boot-status" class="panel" role="status" aria-live="polite">
+  <h1>TOOB<span>ERZ</span></h1>
+  <h2 id="boot-title">Loading river…</h2>
+  <p id="boot-copy">Getting the water and racers ready.</p>
+  <div id="boot-actions" class="boot-actions" hidden>
+    <a id="boot-retry" href="./">Retry</a>
+    <a id="boot-lite" href="?lite=1">Light graphics</a>
+  </div>
+  <noscript>Tooberz needs JavaScript to run.</noscript>
+</section>
+<section id="lobby" class="panel" hidden>
   <h1>TOOB<span>ERZ</span></h1>
   <div class="mode-pick" role="group" aria-label="Race type">
     <button data-act="classic" aria-pressed="true">Couch race</button>
     <button data-act="daily" aria-pressed="false">Daily Rush</button>
   </div>
+  <div class="mode-pick course-pick" id="course-pick" role="group" aria-label="Couch race course">
+    <button data-act="river" aria-pressed="true">Original River</button>
+    <button data-act="dam" aria-pressed="false">Dam Break</button>
+  </div>
   <p id="brief" class="sub"></p>
+  <p id="graphics-mode" hidden>LIGHT GRAPHICS</p>
   <div id="seats"></div>
   <button id="bots" class="line" data-act="bots"></button>
   <p id="daily-best" class="line" hidden></p>
   <button id="count" data-act="join"></button>
-  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / pad <b>X</b> switches mode</p>
+  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course</p>
   <p class="keys" id="lobby-touch">Drag left side to paddle. Tap USE for items or HOP to jump.</p>
 </section>
 
@@ -66,9 +81,9 @@
 </section>
 
 <div id="recovery" role="alert" hidden>
-  <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><button data-act="reload">Reload game</button></div>
+  <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="light">Light graphics</button></div></div>
 </div>
-<script type="module" src="./js/main.js?v=7"></script>
+<script type="module" src="./js/boot.js?v=9"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

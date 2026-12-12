@@ -7,6 +7,8 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Play
 
+If 3D won’t start, add `?lite=1` for the lightweight renderer. The courses, physics and controls are the same.
+
 [Play on the Sharez disk](https://mbace1.github.io/Sharez/#tooberz).
 To run a local checkout, start at the Sharez repository root:
 
@@ -14,7 +16,12 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** is the original local race with up to four people.
+**Couch Race** has two courses for up to four people. **Original River** is
+the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
+left is the steady bypass; on the right, a green lamp means the gate is
+releasing a faster but rougher pulse. Amber means slack water on the right.
+Choose a course in the lobby with the buttons, C, or the pad's left bumper.
+Use `?course=dam-break` to preselect Dam Break.
 **Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
 three split times and a personal best stored in this browser. You can retry
 the same course as often as you like. `?seed=N` pins the Couch Race layout.
@@ -43,3 +50,7 @@ NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context re
 ```
 
 See `CLAUDE.md` for how it is put together and `VERSIONS.md` for what shipped.
+
+For graphics recovery coverage, run `NODE_PATH=$(npm root -g) node test/startup.cjs`
+from this folder. It checks delayed/failed startup, WebGL-disabled touch racing
+and recovery from a graphics loss during a race.

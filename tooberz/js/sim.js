@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import * as R from './river.js?v=7';
-import { Water } from './water.js?v=7';
+import { CLASSIC } from './river.js?v=9';
+import { Water } from './water.js?v=9';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -103,9 +103,10 @@ export const noInput = () => ({ mx: 0, mz: 0, ax: 0, az: 0, fire: false, hop: fa
 
 export class Sim {
   // players: [{ name, color, bot }]
-  constructor({ seed = 1, players = [{}], countdown = 3 } = {}) {
+  constructor({ seed = 1, players = [{}], countdown = 3, river = CLASSIC } = {}) {
+    this.river = river;
     this.seed = seed;
-    this.rnd = R.mulberry(seed * 7919 + 77);
+    this.rnd = this.river.mulberry(seed * 7919 + 77);
     this.world = new RAPIER.World({ x: 0, y: -G, z: 0 });
     this.world.timestep = DT;
     this.time = 0;                 // race clock
@@ -115,27 +116,27 @@ export class Sim {
     this.events = [];
     this.finished = 0;
     this.firstFinishT = -1;
-    this.leadS = R.START_S;
+    this.leadS = this.river.START_S;
 
     // the ground: one trimesh from the SAME grid the view draws
-    this.grid = R.terrainGrid();
+    this.grid = this.river.terrainGrid();
     const fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.world.createCollider(RAPIER.ColliderDesc.trimesh(this.grid.pos, this.grid.idx)
       .setCollisionGroups(G_TERRAIN).setFriction(0.5), fixed);
 
-    const pop = R.populate(seed);
+    const pop = this.river.populate(seed);
     this.rocks = pop.rocks;
     for (const k of this.rocks) {
       this.world.createCollider(RAPIER.ColliderDesc.ball(k.r).setTranslation(k.x, k.y, k.z)
         .setCollisionGroups(G_TERRAIN).setRestitution(0.5).setFriction(0.3), fixed);
     }
-    this.water = new Water(this.rocks);
-    this.mines = pop.mines.map((d, i) => ({ id: i, s: d.s, x: R.cx(d.s) + d.u, z: -d.s, wild: true, owner: null, armT: 0, fuse: -1, body: null, alive: true }));
-    this.crates = pop.crates.map((c, i) => ({ id: i, s: c.s, u: c.u, x: R.cx(c.s) + c.u, z: -c.s, respawn: 0 }));
+    this.water = new Water(this.rocks, river);
+    this.mines = pop.mines.map((d, i) => ({ id: i, s: d.s, x: this.river.cx(d.s) + d.u, z: -d.s, wild: true, owner: null, armT: 0, fuse: -1, body: null, alive: true }));
+    this.crates = pop.crates.map((c, i) => ({ id: i, s: c.s, u: c.u, x: this.river.cx(c.s) + c.u, z: -c.s, respawn: 0 }));
     this.shots = [];               // balloons, bubbles and homing ducks in flight
-    this.tailS = R.START_S;
-    this.floats = pop.floats.map((f, i) => ({ id: i, s: f.s, x: R.cx(f.s) + f.u, z: -f.s, kind: f.kind, yaw: f.yaw, body: null, alive: true }));
-    this.lines = (pop.lines || []).map((l, i) => ({ id: i, s: l.s, x: R.cx(l.s) + l.u, z: -l.s, post: null, buoys: null, alive: true }));
+    this.tailS = this.river.START_S;
+    this.floats = pop.floats.map((f, i) => ({ id: i, s: f.s, x: this.river.cx(f.s) + f.u, z: -f.s, kind: f.kind, yaw: f.yaw, body: null, alive: true }));
+    this.lines = (pop.lines || []).map((l, i) => ({ id: i, s: l.s, x: this.river.cx(l.s) + l.u, z: -l.s, post: null, buoys: null, alive: true }));
     this.pebbles = [];
 
     this.tubes = [];
@@ -147,8 +148,8 @@ export class Sim {
   // ── construction ─────────────────────────────────────────────────────────
   _makeTuber(i, n, p) {
     const row = i >> 1, side = (i & 1) ? 1 : -1;
-    const s = R.START_S + row * 2.8, u = side * (n === 1 ? 0 : 1.7) + (row & 1 ? 0.6 : 0);
-    const x = R.cx(s) + u, z = -s, y = R.surfY(s) + 0.25;
+    const s = this.river.START_S + row * 2.8, u = side * (n === 1 ? 0 : 1.7) + (row & 1 ? 0.6 : 0);
+    const x = this.river.cx(s) + u, z = -s, y = this.river.surfY(s) + 0.25;
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(x, y, z).setAngularDamping(1.6).setCanSleep(false));
     for (const k of RING) {
@@ -669,7 +670,7 @@ export class Sim {
       if (sh.kind === 'balloon') {
         sh.vy -= G * DT;
         sh.x += sh.vx * DT; sh.y += sh.vy * DT; sh.z += sh.vz * DT;
-        let hit = sh.y < wy + 0.1 || sh.y < R.ground(sh.x, sh.z) + 0.15;
+        let hit = sh.y < wy + 0.1 || sh.y < this.river.ground(sh.x, sh.z) + 0.15;
         for (const u of this.tubers) {
           if (hit || (u === sh.owner && sh.age < 0.5)) continue;
           const c = u.rider.translation();
@@ -689,7 +690,7 @@ export class Sim {
         sh.vx *= k; sh.vz *= k;
         sh.x += sh.vx * DT; sh.z += sh.vz * DT;
         sh.y += (wy + 0.95 + 0.15 * Math.sin(sh.age * 7) - sh.y) * 0.2;
-        if (!gone && (sh.age > 3.5 || R.ground(sh.x, sh.z) > sh.y - 0.3 || this.rocks.some(k2 => Math.hypot(k2.x - sh.x, k2.z - sh.z) < k2.r + 0.3))) { gone = true; this.events.push({ t: 'unbubble', id: -1, x: sh.x, y: sh.y, z: sh.z }); }
+        if (!gone && (sh.age > 3.5 || this.river.ground(sh.x, sh.z) > sh.y - 0.3 || this.rocks.some(k2 => Math.hypot(k2.x - sh.x, k2.z - sh.z) < k2.r + 0.3))) { gone = true; this.events.push({ t: 'unbubble', id: -1, x: sh.x, y: sh.y, z: sh.z }); }
       } else {                                           // homing duck
         const o = sh.owner;
         let tgt = null;
@@ -697,7 +698,7 @@ export class Sim {
         if (!tgt) { let bd = 30; for (const u of this.tubers) { if (u === o || u.finished) continue; const c = u.rider.translation(), d = Math.hypot(c.x - sh.x, c.z - sh.z); if (d < bd) { bd = d; tgt = u; } } }
         let wx = sh.vx, wz = sh.vz;
         if (tgt) { const c = tgt.rider.translation(), d = Math.hypot(c.x - sh.x, c.z - sh.z) || 1; wx = (c.x - sh.x) / d; wz = (c.z - sh.z) / d; }
-        else { wx = R.dcx(-sh.z); wz = -1; const l = Math.hypot(wx, wz); wx /= l; wz /= l; }
+        else { wx = this.river.dcx(-sh.z); wz = -1; const l = Math.hypot(wx, wz); wx /= l; wz /= l; }
         for (const k2 of this.rocks) {                   // swim round rocks
           const dx = sh.x - k2.x, dz = sh.z - k2.z, d = Math.hypot(dx, dz);
           if (d < k2.r + 2.2 && d > 1e-3) { const q = (1 - (d - k2.r) / 2.2) * 2.5; wx += dx / d * q; wz += dz / d * q; }
@@ -707,7 +708,7 @@ export class Sim {
         const a = cur + clamp(da, -3.2 * DT, 3.2 * DT), sp = 15.5;
         sh.vx = Math.sin(a); sh.vz = Math.cos(a);
         sh.x += sh.vx * sp * DT; sh.z += sh.vz * sp * DT;
-        const s = -sh.z, c0 = R.cx(s), hw = R.halfW(s) - 0.7;
+        const s = -sh.z, c0 = this.river.cx(s), hw = this.river.halfW(s) - 0.7;
         sh.x = clamp(sh.x, c0 - hw, c0 + hw);            // it is a duck: it stays in the river
         sh.y = this.water.height(sh.x, sh.z) + 0.12;
         let hit = false;
@@ -717,7 +718,7 @@ export class Sim {
           if (Math.hypot(c.x - sh.x, c.z - sh.z) < 1.25 && Math.abs(c.y - sh.y) < 1.6) hit = true;
         }
         if (hit) { this._blast(sh.x, sh.y, sh.z, 2.8, 62, 1.7, o, 'homing'); gone = true; }
-        else if (sh.age > 9 || s > R.LENGTH + 30) { gone = true; this.events.push({ t: 'plop', x: sh.x, y: sh.y, z: sh.z }); }
+        else if (sh.age > 9 || s > this.river.LENGTH + 30) { gone = true; this.events.push({ t: 'plop', x: sh.x, y: sh.y, z: sh.z }); }
       }
       if (gone) this.shots.splice(i, 1);
     }
@@ -757,7 +758,7 @@ export class Sim {
       const pb = this.pebbles[i], p = pb.body.translation(), v = pb.body.linvel();
       pb.age += DT;
       let gone = pb.age > 4;
-      if (!gone && p.y < this.water.height(p.x, p.z) && R.ground(p.x, p.z) < p.y + 0.2) {
+      if (!gone && p.y < this.water.height(p.x, p.z) && this.river.ground(p.x, p.z) < p.y + 0.2) {
         const hs = Math.hypot(v.x, v.z);
         if (pb.skips < 2 && hs > 9 && -v.y < 0.4 * hs) {       // a flat fast stone skips
           pb.skips++;
@@ -818,7 +819,7 @@ export class Sim {
         continue;
       }
       const p = d.body.translation();
-      if (-p.z < tail - 30 || -p.z > R.LENGTH + 45 || p.y < R.surfY(-p.z) - 8) { this.world.removeRigidBody(d.body); d.body = null; d.alive = false; continue; }
+      if (-p.z < tail - 30 || -p.z > this.river.LENGTH + 45 || p.y < this.river.surfY(-p.z) - 8) { this.world.removeRigidBody(d.body); d.body = null; d.alive = false; continue; }
       this._float(d.body, p.x, p.y, p.z, 0.32, 0.35, 0.2, 1.4, 4, d.wild ? 0.1 : 0.35, still);    // a mine dawdles: the river brings you to it
       this._orient(d.body, ID, 0.02, 20, 4);
       d.armT -= DT;
@@ -857,7 +858,7 @@ export class Sim {
         continue;
       }
       const p = f.body.translation();
-      if (-p.z < tail - 30 || -p.z > R.LENGTH + 45 || p.y < R.surfY(-p.z) - 8) { this.world.removeRigidBody(f.body); f.body = null; f.alive = false; continue; }
+      if (-p.z < tail - 30 || -p.z > this.river.LENGTH + 45 || p.y < this.river.surfY(-p.z) - 8) { this.world.removeRigidBody(f.body); f.body = null; f.alive = false; continue; }
       if (f.kind === 'ball') this._float(f.body, p.x, p.y, p.z, 0.4, 0.5, 0.1, 1.8, 3.5, 1, still);
       else if (f.kind === 'log') {
         rot(f.body.rotation(), { x: 0, y: 1.0, z: 0 }, o);
@@ -895,22 +896,22 @@ export class Sim {
   _rescue(t, s, why = '') {
     let tube = t.tube;
     if (!tube) tube = !this.tubes[t.id].rider ? this.tubes[t.id] : this.tubes.find(k => !k.rider);
-    for (let n = 0; n < 6 && R.DROPS.some(([d]) => Math.abs(s - d) < 6); n++) s += 3;
-    s = Math.min(s, R.LENGTH + 20);
+    for (let n = 0; n < 6 && this.river.DROPS.some(([d]) => Math.abs(s - d) < 6); n++) s += 3;
+    s = Math.min(s, this.river.LENGTH + 20);
     let x = 0, z = -s;
     for (let n = 0; n < 8; n++) {
-      x = R.cx(s) + (this.rnd() - 0.5) * (R.halfW(s) - 2) * 1.2;
+      x = this.river.cx(s) + (this.rnd() - 0.5) * (this.river.halfW(s) - 2) * 1.2;
       if (!this.rocks.some(k => Math.hypot(k.x - x, k.z - z) < k.r + 1.3) &&
           !this.tubes.some(k => k !== tube && Math.hypot(k.body.translation().x - x, k.body.translation().z - z) < 1.8)) break;
     }
     const b = tube.body;
-    b.setTranslation({ x, y: R.surfY(s) + 3.2, z }, true);
+    b.setTranslation({ x, y: this.river.surfY(s) + 3.2, z }, true);
     b.setRotation(ID, true); b.setLinvel({ x: 0, y: 0, z: -2 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     if (t.seated) { this.world.removeImpulseJoint(t.joint, true); t.tube.rider = null; t.seated = false; }
     t.bubbleT = 0; t.dizzyT = 0; t.soakT = 0;
     this._seat(t, tube);
     t.safeT = 2; t.stallT = 0; t.dryT = 0; t.bestS = s; t.stats.rescues++;
-    this.events.push({ t: 'rescue', id: t.id, why, x, y: R.surfY(s) + 3.2, z });
+    this.events.push({ t: 'rescue', id: t.id, why, x, y: this.river.surfY(s) + 3.2, z });
   }
 
   // Put a tuber, seated, at (x, z) on the water. For tests and the trailer:
@@ -929,7 +930,7 @@ export class Sim {
   // ── the bots ─────────────────────────────────────────────────────────────
   _bot(t) {
     const b = t.bot, inp = noInput();
-    const p = t.rider.translation(), s = -p.z, u = p.x - R.cx(s), hw = R.halfW(s);
+    const p = t.rider.translation(), s = -p.z, u = p.x - this.river.cx(s), hw = this.river.halfW(s);
     inp.assist = 0.22;
     if (!t.seated) {
       let best = null, bd = 1e9;
@@ -946,27 +947,37 @@ export class Sim {
     }
     for (const m of this.mines) {
       if (!m.body) continue;
-      const q = m.body.translation(), ds = -q.z - s, mu = q.x - R.cx(-q.z);
+      const q = m.body.translation(), ds = -q.z - s, mu = q.x - this.river.cx(-q.z);
       if (ds > -1 && ds < 9 && Math.abs(mu - u) < 2.3) { want = mu + (u >= mu ? 1 : -1) * 3.2; break; }
     }
     for (const k of this.rocks) {
       const ds = k.s - s;
       if (ds > -1 && ds < 10 && Math.abs(k.u - u) < k.r + 1.5) { want = k.u + (u >= k.u ? 1 : -1) * (k.r + 2.4); break; }
     }
-    for (const f of R.LEDGES) {                          // a ledge has one gap: go for it early
+    for (const f of this.river.LEDGES) {                          // a ledge has one gap: go for it early
       const ds = f.s - s;
       if (ds > -2 && ds < 26) want = f.gu;
     }
-    for (const f of R.HOLES) {                           // take the tongue, not the hole
+    for (const f of this.river.HOLES) {                           // take the tongue, not the hole
       const ds = f.s - s;
       if (ds > -3 && ds < 16 && Math.abs(f.u - u) < f.w + 1.4) want = f.u + (u >= f.u ? 1 : -1) * (f.w + 2.8);
     }
-    for (const w of R.WHIRLPOOLS) {
+    for (const w of this.river.WHIRLPOOLS) {
       const ds = w.s - s;
       if (ds > -3 && ds < 14 && Math.abs(w.u - u) < w.r) want = w.u + (u >= w.u ? 1 : -1) * (w.r + 1.5);
     }
+    const gate = this.river.activeGate(s);
+    if (gate && s < gate.s + 12) {
+      // Read the cycle at estimated arrival. Give rivals room, but let
+      // some rollers commit to the bypass while others chase the release.
+      const speed = Math.max(4, -t.tube.body.linvel().z);
+      const eta = Math.max(0, (gate.s - s) / speed);
+      const phase = this.river.gateState(gate, this.water.t + eta);
+      want = phase.open && phase.seconds > 1.4 && t.id % 3 !== 2 ?
+        this.river.gateLane(s) + b.lane : -hw * .43 + b.lane * 2;
+    }
     want = clamp(want, -(hw - 1.6), hw - 1.6);
-    inp.mx = clamp((want - u) * 0.6 + R.dcx(s), -1, 1);
+    inp.mx = clamp((want - u) * 0.6 + this.river.dcx(s), -1, 1);
     inp.mz = -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
     if (!t.item || t.bubbleT > 0) { b.hold = 0; return inp; }
@@ -1074,7 +1085,7 @@ export class Sim {
         }
       }
       if (!run) continue;
-      if (!t.finished && t.s >= R.LENGTH) {
+      if (!t.finished && t.s >= this.river.LENGTH) {
         t.finished = true; t.place = ++this.finished; t.finishT = this.time;
         t.bubbleT = 0; t.item = null; t.wakeSurf = 0;
         if (t.seated) t.tube.wakeLine.strength = 0;
@@ -1097,7 +1108,7 @@ export class Sim {
       for (const t of this.tubers) {
         if (t.item || t.finished || t.bubbleT > 0) continue;
         const p = (t.seated ? t.tube.body : t.rider).translation();
-        if (Math.hypot(p.x - c.x, p.z - c.z) < 1.4 && Math.abs(p.y - R.surfY(c.s)) < 2.5) { c.respawn = 7; this._give(t, this._roll(t)); break; }
+        if (Math.hypot(p.x - c.x, p.z - c.z) < 1.4 && Math.abs(p.y - this.river.surfY(c.s)) < 2.5) { c.respawn = 7; this._give(t, this._roll(t)); break; }
       }
     }
 
@@ -1108,7 +1119,7 @@ export class Sim {
         if (t.s > t.bestS + 1) { t.bestS = t.s; t.stallT = 0; } else t.stallT += DT;
         const dry = t.seated && t.bubbleT <= 0 && t.tube.wet === 0 && Math.hypot(t.rider.linvel().x, t.rider.linvel().z) < 0.5;
         t.dryT = dry ? t.dryT + DT : 0;
-        const lost = p.y < R.surfY(t.s) - 6 || Math.abs(p.x - R.cx(t.s)) > R.halfW(t.s) + 30;
+        const lost = p.y < this.river.surfY(t.s) - 6 || Math.abs(p.x - this.river.cx(t.s)) > this.river.halfW(t.s) + 30;
         if (t.s < this.leadS - TUNE.straggle) this._rescue(t, this.leadS - TUNE.airlift - this.rnd() * 4, 'behind');
         else if (lost || t.dryT > 3.5 || t.stallT > 12 || (!t.seated && t.overT > TUNE.overboardMax)) this._rescue(t, Math.max(t.s, t.bestS) + 3, lost ? 'lost' : t.dryT > 3.5 ? 'dry' : t.stallT > 12 ? 'stall' : 'swim');
       }

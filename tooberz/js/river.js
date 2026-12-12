@@ -7,24 +7,57 @@
 // Coordinates: the river runs DOWN -z. `s` is distance downstream, s = -z.
 // x is across. y is up. The centreline meanders in x as a function of s.
 
-export const LENGTH = 620;      // the finish line, in s
-export const RUNOUT = 60;       // river that exists past the finish
-export const START_S = 8;
+// Each course owns its flow tables and scratch state. No global track switch.
+function makeRiver(id) {
+const dam = id === 'dam-break';
+const name = dam ? 'Dam Break' : 'Original River';
+const GATES = dam ? [{ s: 70, phase: 4 }, { s: 224, phase: 10 }] : [];
+const gatePeriod = 16, releaseFor = 7;
+
+function gateState(g, t) {
+  const phase = ((t + g.phase) % gatePeriod + gatePeriod) % gatePeriod;
+  const open = phase < releaseFor;
+  return { open, seconds: (open ? releaseFor : gatePeriod) - phase,
+    lift: smooth(0, .85, phase) * (1 - smooth(releaseFor - .6, releaseFor, phase)) };
+}
+function activeGate(s) {
+  for (const g of GATES) if (s >= g.s - 34 && s <= g.s + 43) return g;
+}
+function gateLane(s) { return halfW(s) * .46; }
+function channel(s, u, g) {
+  const d = s - g.s;
+  if (d <= -4 || d >= 43 || u <= 1 || u >= halfW(s) - 1) return 0;
+  return smooth(-4, 2, d) * (1 - smooth(29, 43, d)) *
+    Math.exp(-(((u - gateLane(s)) / 3.8) ** 4));
+}
+function release(s, t, g) {
+  // The headgate starts the release; its front takes time to travel.
+  const phase = ((t + g.phase - Math.max(0, s - g.s) * .09) % gatePeriod + gatePeriod) % gatePeriod;
+  return smooth(0, .9, phase) * (1 - smooth(releaseFor - .7, releaseFor, phase));
+}
+function spill(s, u, t) {
+  const g = activeGate(s);
+  return g ? channel(s, u, g) * release(s, t, g) : 0;
+}
+
+const LENGTH = dam ? 370 : 620;      // the finish line, in s
+const RUNOUT = 60;       // river that exists past the finish
+const START_S = 8;
 
 // ── the course, as data ────────────────────────────────────────────────────
 // rapids: [from, to, strength 0..1]. drops: [s, height]. A drop is a chute
 // four metres long, so a 4 m drop is a 45° slide and a tube leaves the lip.
-export const RAPIDS = [
+const RAPIDS = dam ? [[90, 133, .78], [166, 207, .58], [248, 301, .9]] : [
   [70, 130, 0.6],
   [240, 330, 1.0],
   [430, 520, 0.9],
 ];
-export const DROPS = [
+const DROPS = dam ? [[127, 2.2], [264, 3.1], [315, 1.65]] : [
   [160, 2.4],
   [350, 4.0],
   [480, 2.2],
 ];
-export const WHIRLPOOLS = [
+const WHIRLPOOLS = dam ? [{s: 153, u: 1.8, r: 4.1, pull: 4}, {s: 337, u: -3.2, r: 4, pull: 3.2}] : [
   { s: 205, u: -1.5, r: 5.5, pull: 5.0 },
   { s: 392, u: 2.0, r: 4.5, pull: 4.0 },
 ];
@@ -34,7 +67,7 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-export function rapid(s) {
+function rapid(s) {
   let r = 0;
   for (const [a, b, k] of RAPIDS) {
     r = Math.max(r, k * smooth(a - 8, a + 8, s) * (1 - smooth(b - 8, b + 8, s)));
@@ -64,23 +97,23 @@ const S0 = -40;
     y -= slopeAt(S0 + (i + 0.5) * STEP) * STEP;
   }
 }
-export function surfY(s) {
+function surfY(s) {
   const f = Math.max(0, Math.min(N - 1.001, (s - S0) / STEP));
   const i = f | 0, t = f - i;
   return SURF[i] + (SURF[i + 1] - SURF[i]) * t;
 }
-export const slope = slopeAt;
+const slope = slopeAt;
 
-export const cx = s => 12 * Math.sin(s * 0.018) + 6 * Math.sin(s * 0.041 + 1.3);
-export const dcx = s => 12 * 0.018 * Math.cos(s * 0.018) + 6 * 0.041 * Math.cos(s * 0.041 + 1.3);
+const cx = dam ? s => 7 * Math.sin(s * .024) + 2.8 * Math.sin(s * .043) : s => 12 * Math.sin(s * 0.018) + 6 * Math.sin(s * 0.041 + 1.3);
+const dcx = dam ? s => .168 * Math.cos(s * .024) + .1204 * Math.cos(s * .043) : s => 12 * 0.018 * Math.cos(s * 0.018) + 6 * 0.041 * Math.cos(s * 0.041 + 1.3);
 // wide where it is lazy, squeezed where it is steep: the squeeze is the rapid
-export const halfW = s => 15 + 2 * Math.sin(s * 0.03 + 2) - 3.2 * rapid(s);
+const halfW = dam ? s => 15 + Math.sin(s * .019) * 2 - 2.9 * rapid(s) : s => 15 + 2 * Math.sin(s * 0.03 + 2) - 3.2 * rapid(s);
 // The THALWEG: the fast water does not run down the middle, it swings from
 // bank to bank. Beside it the river is slack, and that is where things collect.
-export const thal = s => 0.42 * Math.sin(s * 0.021 + 0.7) * (halfW(s) - 3);
+const thal = s => 0.42 * Math.sin(s * 0.021 + 0.7) * (halfW(s) - 3);
 
 // speed of the current down the middle
-export const speed = s => Math.min(11, 3 + 60 * slopeAt(s));
+const speed = s => Math.min(11, 3 + 60 * slopeAt(s));
 
 // ── rapids, as FEATURES ────────────────────────────────────────────────────
 // A rapid is not noise. It is a few things water does over a steep bed, each
@@ -93,7 +126,7 @@ export const speed = s => Math.min(11, 3 + 60 * slopeAt(s));
 //   LATERALS       diagonal waves off both banks that meet in a V and shove
 //                  whatever rides them toward the middle
 // `uf` is the place across the river, -1..1. Trains sit below each drop too.
-export const TRAINS = [
+const TRAINS = dam ? [{s: 100, uf: .3, w: 4, n: 4, L: 5.2, A: .78}, {s: 171, uf: -.2, w: 4, n: 5, L: 5.8, A: .64}, {s: 267, uf: .38, w: 4.8, n: 5, L: 6, A: 1}, {s: 292, uf: -.34, w: 3.5, n: 4, L: 5.2, A: .7}] : [
   { s: 84, uf: 0, w: 3.6, n: 4, L: 5.6, A: 0.55 },
   { s: 168, uf: 0, w: 4.0, n: 3, L: 5.2, A: 0.6 },
   { s: 250, uf: -0.3, w: 3.4, n: 5, L: 5.8, A: 0.85 },
@@ -107,7 +140,7 @@ export const TRAINS = [
   { s: 452, uf: -0.5, w: 3.2, n: 4, L: 5.6, A: 0.75 },
   { s: 504, uf: 0.5, w: 3.0, n: 3, L: 5.4, A: 0.7 },
 ];
-export const HOLES = [
+const HOLES = dam ? [{s: 113, uf: -.4, w: 2.2, k: .7}, {s: 188, uf: .4, w: 2.4, k: .75}, {s: 296, uf: -.35, w: 2.3, k: .9}] : [
   { s: 112, uf: -0.5, w: 2.0, k: 0.6 },
   { s: 272, uf: 0.5, w: 2.4, k: 1.0 },
   { s: 303, uf: -0.5, w: 2.6, k: 1.0 },
@@ -120,13 +153,13 @@ export const HOLES = [
   { s: 500, uf: -0.5, w: 2.4, k: 0.85 },
 ];
 // a LEDGE is a hole the whole width of the river, with one gap in it
-export const LEDGES = [
+const LEDGES = dam ? [{s: 141, guf: -.32, gw: 3.6, k: .67}, {s: 306, guf: .36, gw: 4, k: .78}] : [
   { s: 142, guf: 0.35, gw: 3.4, k: 0.7 },
   { s: 414, guf: -0.4, gw: 3.4, k: 0.8 },
   { s: 566, guf: 0.1, gw: 3.8, k: 0.75 },
 ];
 // a BOIL is water coming up from the bed: a dome that shoves everything outward
-export const BOILS = [
+const BOILS = dam ? [{s: 135, uf: .33, r: 3.3}, {s: 201, uf: -.36, r: 3}, {s: 280, uf: .2, r: 3.4}] : [
   { s: 135, uf: -0.25, r: 3.2 }, { s: 228, uf: 0.3, r: 3.0 }, { s: 338, uf: 0.25, r: 3.6 },
   { s: 398, uf: -0.5, r: 3.0 }, { s: 535, uf: -0.3, r: 3.4 }, { s: 590, uf: 0.35, r: 3.0 },
 ];
@@ -185,7 +218,7 @@ function features(u, s, t) {
 // The chop between the features, and the laterals off the banks. Rapids are
 // STANDING waves (the water moves, the shape mostly stays), so the phase
 // drifts slowly rather than travelling at the current's speed.
-export function wave(x, s, t) {
+function wave(x, s, t) {
   const rp = rapid(s), amp = 0.05 + 0.2 * rp;
   let h = amp * (
     0.5 * Math.sin(s * 0.9 - t * 2.1 + x * 0.6) +
@@ -196,7 +229,7 @@ export function wave(x, s, t) {
     const k = Math.abs(u) / halfW(s);
     h += 0.34 * rp * smooth(0.4, 0.9, k) * (1 - smooth(1.0, 1.15, k)) * peaky(Math.cos((s - Math.abs(u) * 1.3) * 1.15 + t * 0.5));
   }
-  return h + features(u, s, t);
+  return h + features(u, s, t) + (dam ? spill(s, u, t) * (0.27 + .42 * peaky(Math.cos(s * 1.12 - t * 5.5))) : 0);
 }
 
 function whirl(x, s, out) {
@@ -218,7 +251,7 @@ function whirl(x, s, out) {
   return dip;
 }
 
-export function waterY(x, z, t) {
+function waterY(x, z, t) {
   const s = -z;
   return surfY(s) + wave(x, s, t) - whirl(x, s, null);
 }
@@ -226,7 +259,7 @@ export function waterY(x, z, t) {
 // The current at a point, written into out {x, z}. Fastest down the middle,
 // slow at the banks, and it leans back toward the middle near an edge so
 // nothing drifts ashore and stays there.
-export function flow(x, z, out, t = 0) {
+function flow(x, z, out, t = 0) {
   const s = -z, u = x - cx(s), hw = halfW(s);
   const k = Math.abs(u) / hw;
   if (k > 1.25) { out.x = 0; out.z = 0; return out; }
@@ -247,6 +280,18 @@ export function flow(x, z, out, t = 0) {
     const p = 2.6 * (0.6 + 0.4 * Math.sin(t * 1.4 + f.s)) * Math.exp(-r2 * 1.2) / f.r;
     out.x += dx * p; out.z += dz * p;
   }
+  if (dam) {
+    const gate = activeGate(s);
+    const lane = gate ? channel(s, u, gate) : 0;
+    // The left bypass carries a modest, steady current regardless of gates.
+    if (gate && u < -1) out.z -= .9 * channel(s, -u, gate);
+    if (lane > 0) {
+      const feed = release(s, t, gate), jet = lane * feed;
+      out.z *= 1 - .55 * lane * (1 - feed);  // slack in the side channel between releases
+      out.z -= 6.4 * jet;
+      out.x += jet * (.75 * Math.sin(s * .43 - t * 3.5) + .35 * (gateLane(s) - u));
+    }
+  }
   whirl(x, s, out);
   return out;
 }
@@ -263,25 +308,25 @@ function bump(x, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-export const BED = 1.7;         // depth of the river bed below the surface
+const BED = 1.7;         // depth of the river bed below the surface
 
 // height of the ground, given how far outside the bank a point is (d < 0 is
 // in the river)
-export function groundAt(s, d, x) {
+function groundAt(s, d, x) {
   const base = surfY(s);
   if (d < -2.2) return base - BED;
   if (d < 1.5) return base - BED + (BED + 1.1) * smooth(-2.2, 1.5, d);
   const far = Math.min(d - 1.5, 40);
   return base + 1.1 + far * 0.1 + bump(x * 0.09, s * 0.09) * far * 0.22;
 }
-export function ground(x, z) {
+function ground(x, z) {
   const s = -z;
   return groundAt(s, Math.abs(x - cx(s)) - halfW(s), x);
 }
 
 // One grid, used for BOTH the drawn terrain and its collider.
 const SIDE = [-3, -2.2, -1.2, -0.3, 0.6, 1.5, 3, 6, 12, 22, 40];
-export function terrainGrid(ds = 2) {
+function terrainGrid(ds = 2) {
   const rows = Math.ceil((LENGTH + RUNOUT + 30) / ds) + 1;
   const cols = SIDE.length * 2 + 3;
   const pos = new Float32Array(rows * cols * 3);
@@ -309,7 +354,7 @@ export function terrainGrid(ds = 2) {
 }
 
 // ── what is IN the river ───────────────────────────────────────────────────
-export function mulberry(seed) {
+function mulberry(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6D2B79F5) >>> 0;
@@ -320,11 +365,14 @@ export function mulberry(seed) {
   };
 }
 
-const nearDrop = s => DROPS.some(([d]) => Math.abs(s - d) < 7);
+// Keep both outlets clear around the headworks. Play starts at the same
+// upstream point; all later rocks, mines and crates use this course's profile.
+const nearDrop = s => DROPS.some(([d]) => Math.abs(s - d) < 7) ||
+  GATES.some(g => s > g.s - 9 && s < g.s + 21);
 
 // Rocks, wild duck-mines, barrels, logs and weapon crates — one table per
 // course, from a seed.
-export function populate(seed = 1) {
+function populate(seed = 1) {
   const rnd = mulberry(seed);
   const rocks = [], mines = [], floats = [], crates = [];
   for (let s = 40; s < LENGTH - 15; s += 3.2) {
@@ -378,9 +426,17 @@ export function populate(seed = 1) {
     if (clear(ss, u)) floats.push({ s: ss, u, kind: 'ball', yaw: rnd() * 6 });
   }
   const lines = [];
-  for (const [s, uf] of [[58, 0.6], [188, -0.6], [236, 0.65], [372, -0.6], [424, 0.62], [546, -0.6]]) {
+  for (const [s, uf] of (dam ? [[43, -.62], [161, .6], [321, .65]] : [[58, 0.6], [188, -0.6], [236, 0.65], [372, -0.6], [424, 0.62], [546, -0.6]])) {
     const u = uf * halfW(s);
     if (clear(s, u, 2)) lines.push({ s, u });
   }
   return { rocks, mines, floats, crates, lines };
 }
+
+return Object.freeze({ id, name, GATES, gatePeriod, gateState, activeGate, gateLane, spill,
+  LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate });
+}
+
+export const CLASSIC = makeRiver('classic');
+export const DAM_BREAK = makeRiver('dam-break');
+export const { LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate } = CLASSIC;
