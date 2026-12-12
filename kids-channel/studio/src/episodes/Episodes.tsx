@@ -71,7 +71,7 @@ const Seq: React.FC<{T: number; scenes: [number, React.ReactNode][]}> = ({T, sce
 export const Ep1: React.FC<{tl: ETL | null}> = ({tl}) => {
   const T = useCurrentFrame() / 60; if (!tl) return null; const S = tl.sentences.map((x) => x.s), fi = tl.lang === 'fi';
   const aft = wordT(tl, 1, fi ? 'tuonpuoleise' : 'afterlife'), forty = wordT(tl, 4, fi ? 'neljäkymmentä' : 'forty'), jars = wordT(tl, 7, fi ? 'purkkeihin' : 'jars'); const H = HOLD[tl.id] ?? 0;
-  const cG = 0, cP = S[1] - 0.3, cSalt = S[3] - 0.3, cHeart = S[6] - 0.3, cJar = jars - 2.5, cWrap = S[9] - 0.3, cCof = S[14] - 0.3, cMus = S[15] - 0.3, cEnd = tl.end;
+  const cG = 0, cP = S[1] - 0.3, cSalt = S[3] - 0.3, cHeart = S[6] - 0.3, cJar = jars - 2.5, cWrap = S[9] - 0.3, cDj = S[10] + 0.4 * (S[11] - S[10]), cWed = S[11] - 0.3, cW2 = S[12] - 0.3, cCof = S[14] - 0.3, cMus = S[15] - 0.3, cEnd = tl.end;
   const day = (t: number) => { const x = clamp01((t - (S[4] - 0.2)) / (forty + 0.3 - S[4] + 0.2)); return Math.max(1, Math.round(40 * (x >= 1 ? 1 : 1 - 2 ** (-10 * x)))); };
   const scenes: [number, React.ReactNode][] = [
     [cG, <AbsoluteFill key="g"><Video src={staticFile('media/pyramid_establishing.mp4')} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} /><GizaSlit T={T} /><Cap tl={tl} T={T} y={1480} /></AbsoluteFill>],
@@ -81,12 +81,22 @@ export const Ep1: React.FC<{tl: ETL | null}> = ({tl}) => {
     [cHeart, <AbsoluteFill key="h"><Cover src="art/544547.jpg" z={1.3} dim={0.35} blur={3} /><Heart t={T - cHeart} /><Cap tl={tl} T={T} y={1300} /></AbsoluteFill>],
     [cJar, <AbsoluteFill key="j"><TempleScene t={T - cJar} dur={cWrap - cJar} mode="jar" R={hold((x) => rigJar(x - cJar, cWrap - cJar, jars - cJar), jars + 0.35, H)(T)} wobble={imp(T - cJar, jars - cJar - 0.18, 0.09, 0.22, 14) + imp(T - cJar, jars - cJar - 0.04, 0.05, 0.22, 14)} /><Cap tl={tl} T={T} y={1400} /></AbsoluteFill>],
     [cWrap, <AbsoluteFill key="w"><Cover src="art/544547.jpg" z={1.25 + 0.08 * seg(T, cWrap, cCof)} dim={0.3} blur={2} /><Linen t={T - cWrap} amu={S[10] - cWrap} /><Cap tl={tl} T={T} y={1330} /></AbsoluteFill>],
+    [cDj, <AbsoluteFill key="dj"><Paper /><MuseumCard T={T} t0={cDj} src="ep1cut/djed_548359.jpg" label={fi ? 'Aito amuletti · The Met' : 'A real amulet · The Met'} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
+    [cWed, <AbsoluteFill key="wd"><Paper /><MuseumCard T={T} t0={cWed} src="ep1cut/wedjat_552500.jpg" label={fi ? 'Wedjat-silmä · The Met' : 'Wedjat eye · The Met'} /><Cap tl={tl} T={T} y={1430} /></AbsoluteFill>],
+    [cW2, <AbsoluteFill key="w2"><Cover src="art/544547.jpg" z={1.25 + 0.08 * seg(T, cWrap, cCof)} dim={0.3} blur={2} /><Linen t={T - cWrap} amu={S[10] - cWrap} /><Cap tl={tl} T={T} y={1330} /></AbsoluteFill>],
     [cCof, <TempleScene key="c" t={T - cCof} dur={cMus - cCof} mode="coffin" R={hold((x) => rigCoffin(x - cCof), cCof + 2.7, H)(T)} rise={Math.max(-0.03, 1 - springT(T - cCof - COFFIN_UP, 0.5, 11))} />],
     [cMus, <AbsoluteFill key="m"><TempleScene t={T - cMus + 2} dur={cEnd - cMus + 4} mode="jar" R={null} /><Cap tl={tl} T={T} y={1400} /></AbsoluteFill>],
     [cEnd, <EndCard key="e" tl={tl} src={fi ? 'Lähteet: British Museum, Smithsonian' : 'Sources: British Museum, Smithsonian'} />],
   ];
   return <AbsoluteFill style={{background: P.ink}}><Seq T={T} scenes={scenes} /><Audio src={staticFile(`${tl.id}/mix.wav`)} /></AbsoluteFill>;
 };
+/** cutaway: a real museum object (CC0) on a mat with a slow push-in and a small source label */
+const MuseumCard: React.FC<{T: number; t0: number; src: string; label: string}> = ({T, t0, src, label}) => { const t = T - t0, k = clamp01(springT(t, 0.55, 11)), z = 1 + 0.04 * Math.min(1, t / 4);
+  return <AbsoluteFill>
+    <div style={{position: 'absolute', left: 120, top: 380, width: 840, height: 840, background: '#fffaf0', borderRadius: 28, boxShadow: '0 24px 60px rgba(40,25,10,0.35)', overflow: 'hidden', transform: `scale(${(0.9 + 0.1 * k) * z})`, opacity: k}}>
+      <Img src={staticFile(src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} /></div>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 1260, textAlign: 'center', opacity: k}}><span style={{fontFamily: BODY, fontWeight: 700, fontSize: 40, color: P.ink, background: '#fffaf0cc', borderRadius: 14, padding: '6px 18px'}}>{label}</span></div>
+  </AbsoluteFill>; };
 const GizaSlit: React.FC<{T: number}> = ({T}) => {
   const t = T - 0.6; const open = sk(t, [[0, 0], [0.35, 1, 0.5, 10], [1.45, 0, 0.7, 12]]); const w = Math.max(0, open) * 300;
   const N = 16, jag = (i: number, k: number) => Math.sin(i * 2.3 + k) * 14 + ((i * 29 + k * 7) % 11) - 5;
