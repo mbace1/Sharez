@@ -51,6 +51,10 @@ export class Audio {
       case 'twang': this.tone('triangle', 520 + 500 * e.power, 130, 0.16, 0.22); break;
       case 'plop': this.tone('sine', 620, 160, 0.09, 0.14); break;
       case 'skip': this.tone('sine', 900, 500, 0.05, 0.1); break;
+      case 'grab': this.tone('triangle', 240, 560, .12, .15); this.hiss(550, .12, .12); break;
+      case 'slipgrip': this.tone('sine', 420, 810, .16, .15); break;
+      case 'toss': this.hiss(1350, .28, .38); this.tone('triangle', 245, 125, .23, .23); break;
+      case 'beer': this.tone('triangle', 890, 530, .12, .11); this.tone('triangle', 680, 249, .18, .07, .065); break;
       case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;
       case 'pickup': [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
       case 'boom': this.hiss(500, 0.7, 0.7); this.tone('sine', 160, 40, 0.5, 0.45); if (e.why !== 'balloon') this.tone('sawtooth', 700, 350, 0.12, 0.14); break;

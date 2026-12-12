@@ -2,7 +2,7 @@
 
 **Short description (draft):** Grab a tube and make a mess of someone else's float trip. Race up to three friends down the rapids, slingshot out of their wake, and try to reach the finish with your dignity mostly intact.
 
-**About (draft):** Six floppy adults. Two bad decisions for rivers. On Original River, read the current and steal speed by slipping into a rival's wake. At Dam Break, time the spillway or take the slow way around. Couch races support one to four local players and CPU rivals. Float Cup keeps the same crew for three heats and crowns the points leader, with joint winners on ties. Daily Rush is a solo run on a shared UTC schedule with local personal bests. Keyboard and gamepad supported. There is no online matchmaking or online leaderboard.
+**About (draft):** Six floppy adults. Two bad decisions for rivers. On Original River, read the current and steal speed by slipping into a rival's wake. At Dam Break, time the spillway or take the slow way around. Couch races support one to four local players and CPU rivals. Grab a rival, paddle away for leverage, then let go to toss them overboard. Hop free if they grab you first. Float Cup keeps the same crew for three heats and crowns the points leader, with joint winners on ties. Daily Rush is a solo run on a shared UTC schedule with local personal bests. Keyboard and gamepad supported. There is no online matchmaking or online leaderboard.
 
 ## Build and smoke-test
 

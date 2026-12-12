@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=12';
-import { ViewCompatible } from './view-lite.js?v=12';
-import { COLORS } from './palette.js?v=12';
-import { Input } from './input.js?v=12';
-import { Audio } from './audio.js?v=12';
-import { CLASSIC, DAM_BREAK } from './river.js?v=12';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=13';
+import { ViewCompatible } from './view-lite.js?v=13';
+import { COLORS } from './palette.js?v=13';
+import { Input } from './input.js?v=13';
+import { Audio } from './audio.js?v=13';
+import { CLASSIC, DAM_BREAK } from './river.js?v=13';
 
-export const VERSION = 12;
+export const VERSION = 13;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -151,7 +151,8 @@ function newSim(players, countdown, seed = seedN) {
   landmarks = courseLandmarks(R);
   $('pace').classList.remove('release', 'bypass');
   if (sim) sim.free();
-  sim = new Sim({ seed, players, countdown, river: R });
+  sim = new Sim({ seed, players, countdown, river: R, rowdy: raceType !== 'daily' });
+  $('tgrab').hidden = !sim.rowdy;
   try { view.setSim(sim); }
   catch (error) {
     if (view.compatible) throw error;
@@ -200,6 +201,7 @@ function drawLobby() {
   $('cup-route').hidden = raceType !== 'cup';
   document.querySelector('[data-act=river]').setAttribute('aria-pressed', couchCourse === CLASSIC);
   document.querySelector('[data-act=dam]').setAttribute('aria-pressed', couchCourse === DAM_BREAK);
+  $('grip-help').hidden = raceType === 'daily';
   $('brief').textContent = raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
     daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
     couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
@@ -318,7 +320,7 @@ function showResults() {
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -350,10 +352,13 @@ function drain() {
     if (mode === 'lobby') continue;        // the attract river is silent
     audio.event(e);
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
+    else if (e.t === 'grab') { if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
     else if (e.t === 'bump') { if (e.hard) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
     else if (e.t === 'finish' && e.place === 1) { slow = 1.3; big(nameOf(sim.tubers[e.id]) + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
     else if (e.t === 'bubbled') pop('BUBBLED!', e);
     else if (e.t === 'rescue') pop('AIRLIFT', e);
@@ -380,10 +385,10 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : 'no weapon';
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? 'hold USE to grab' : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
-    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
-    $('pl' + i).style.width = (t.charge * 100 | 0) + '%';
+    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
+    $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
   // A CPU crossing first should not hide the rest of the race.
@@ -517,7 +522,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=12'),
+      import('./view.js?v=13'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -545,7 +550,7 @@ async function setup3D() {
 await initPhysics();
 await setup3D();
 addEventListener('resize', () => view.resize());
-input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), pause: $('tpause') });
+input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), grab: $('tgrab'), pause: $('tpause') });
 input.onTouch = () => { document.body.classList.add('touch'); audio.wake(); };
 document.addEventListener('click', e => {
   const a = e.target instanceof Element && e.target.closest('[data-act]');

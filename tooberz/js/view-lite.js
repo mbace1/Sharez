@@ -1,7 +1,7 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=12';
+import { COLORS, CREW } from './palette.js?v=13';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -274,13 +274,18 @@ export class ViewCompatible {
         box(p.x,p.y+.63,p.z,.43,.045,.41,person.hat==='bucket'?'#cb9e60':color);
         if(person.hat!=='visor')round(p.x,p.y+.72,p.z,.34,.18,.33,person.hat==='bucket'?'#e1bd79':'#758797');
       }
+      if (t.beer) {
+        const b=t.beer, a=b.age*9, q={ x: Math.sin(a/2), y: 0, z: 0, w: Math.cos(a/2) };
+        this.mesh(BOX,BOX_FACES,b.x,b.y,b.z,.10,.17,.10,person.cup,q);
+        box(b.x,b.y+.08,b.z,.08,.04,.08,'#fff0c1');
+      }
       if(t.seated) {
         this.mesh(BOX,BOX_FACES,p.x,p.y-.31,p.z,.32,.17,.48,person.shorts,q);
         const a=t.arms[0].translation();
         const sip=Math.max(0,1-Math.abs(((w.t+t.id*2.27)%10)-5.9)*1.32);
         const lift=r.rapid(t.s)<.25&&!t.charging?sip*sip:0;
         const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
-        box(x,y,z,.09,.16,.09,person.cup); box(x,y+.14,z,.095,.03,.095,'#e4e6dc');
+        if (t.beerBack <= 0) {box(x,y,z,.09,.16,.09,person.cup); box(x,y+.14,z,.095,.03,.095,'#e4e6dc');}
       }
       for(const a of t.arms){
         const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,a.rotation());
@@ -295,9 +300,9 @@ export class ViewCompatible {
     }
   }
   event(e) {
-    if(!['drop','dunk','boom','bump','rescue'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
+    if(!['drop','dunk','boom','bump','rescue','beer','grab'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
     if(this.sprays.length>=18)this.sprays.shift();
-    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:1});
+    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:1, beer:e.t==='beer'});
   }
   foam(dt) {
     const c=this.ctx;
@@ -308,7 +313,7 @@ export class ViewCompatible {
       for(let j=0;j<9;j++){
         const a=j*TAU/9, k=t*6*e.amp, p=this.toScreen(e.x+Math.sin(a)*k,e.y+5*t-10*t*t,e.z+Math.cos(a)*k);
         if(!p.on)continue;
-        c.fillStyle='#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
+        c.fillStyle=e.beer?(j%3?'#ffc244':'#fff0c1'):'#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
       }
     }
     c.globalAlpha=1;

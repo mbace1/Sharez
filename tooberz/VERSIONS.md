@@ -1,5 +1,11 @@
 # TOOBERZ
 
+## v13 — Last Call Brawl candidate, 2026-12-12
+
+- **Grapple while racing:** grab an adjacent rider, paddle away to brace and release to toss them overboard. A quick release lets go. The defender can hop to break the grip. The force pulls both riders rather than snapping either into a pose.
+- Couch Race and Float Cup include grappling and CPU rivals that can grab back. Daily Rush keeps its original rules. One short grip per rider, a cooldown, and a protected remount limit chain grabs.
+- Hard collisions, grips and wipeouts can send beer cans spinning with amber spray and a can-clink, including in Compatible 3D. No drinking bonus or intoxication mechanic. No changes to the mobile water or shadow settings.
+
 ## v12 — Steam candidate, 2026-12-12
 
 - **Float Cup:** three quick heats across Dam Break and Original River, one set of seats and cumulative points. DNFs don't score; tied leaders share the win. Couch Race and Daily Rush are unchanged.

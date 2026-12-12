@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=12">
+<link rel="stylesheet" href="./style.css?v=13">
 </head>
 <body>
 <div id="world"></div>
@@ -28,6 +28,7 @@
   <div id="tbase"><i id="tknob"></i></div>
   <button class="tbtn" id="tuse">USE</button>
   <button class="tbtn" id="thop">HOP</button>
+  <button class="tbtn" id="tgrab">GRAB</button>
   <button class="tbtn" id="tpause" aria-label="pause">II</button>
 </div>
 
@@ -55,6 +56,7 @@
   </div>
   <ol id="cup-route" aria-label="Float Cup heats" hidden></ol>
   <p id="brief" class="sub"></p>
+  <p class="keys" id="grip-help">Grab close with <b>E</b> / <b>/</b> / <b>LT</b>, or hold <b>USE</b> without an item. Paddle away and release to toss. Hop to break free.</p>
   <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
   <div id="seats"></div>
   <button id="bots" class="line" data-act="bots"></button>
@@ -86,7 +88,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=12"></script>
+<script type="module" src="./js/boot.js?v=13"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

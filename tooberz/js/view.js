@@ -11,10 +11,10 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=12';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=12';
+import { CLASSIC } from './river.js?v=13';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=13';
 
-import { COLORS, CREW } from './palette.js?v=12';
+import { COLORS, CREW } from './palette.js?v=13';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1252,6 +1252,9 @@ void main(){
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
       case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
+      case 'grab': jolt(e.id, .58); jolt(e.by, .44); this.burst(e.x, e.y+.36, e.z, 7, 2, .08, '#fff3bb'); break;
+      case 'toss': jolt(e.id, 1.15); this.shake = Math.max(this.shake, .42); break;
+      case 'beer': this.burst(e.x,e.y,e.z,10,3.8,.085,'#ffb233'); this.burst(e.x,e.y+.08,e.z,4,2.1,.10,'#fff0c1'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
@@ -1337,17 +1340,20 @@ void main(){
       v.bean.rotation.x = tu.seated ? -.16 + Math.cos(t*2.3 + i) * .07 : .06;
       v.legs.visible = tu.seated;
       if (tu.seated) v.legs.rotation.x = Math.sin(t*3+i*2)*.11;
-      const open = !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
+      const open = tu.grip || tu.grippedBy ? 2.3 : !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
       v.mouth.scale.set(1.2, 0.5 * open, 0.4);
       tu.arms.forEach((a, k) => {
         const ap = a.translation(), aq = a.rotation();
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
       });
       // A sip here is a visual beat on slow water, never a physics penalty.
-      const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%10)-5.9)*1.32);
+      const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
       const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip : 0;
-      v.cup.visible = tu.seated && tu.bubbleT <= 0;
-      if (v.cup.visible) {
+      v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
+      if (tu.beer) {
+        const b=tu.beer;
+        v.cup.position.set(b.x,b.y,b.z); v.cup.rotation.set(b.age*9,b.age*12,b.age*6.8);
+      } else if (v.cup.visible) {
         v.handAt.set(0,-.29,.105).applyQuaternion(v.arms[0].quaternion).add(v.arms[0].position);
         // A seated rider keeps the can above the tube, including on idle water.
         v.sipAt.set(-.65,.21,.045).applyQuaternion(v.g.quaternion).add(v.g.position);

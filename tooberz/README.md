@@ -9,8 +9,14 @@ wand, homing duck. First across wins. The ducks are mines.
 
 Tooberz is a rowdy after-work float trip: six adult regulars, faded life vests,
 coolers drifting through the rapids and a beer in the spare hand. The drinks
-and tipsy poses are visual only. Paddling, items and the physics still decide
-the race. The look carries over to Compatible 3D on phones without WebGL.
+and tipsy poses are visual only. Hard bumps and grabs can spray beer and send cans spinning. Paddling, tussles, items and the river decide the race. The look carries over to Compatible 3D on phones without WebGL.
+
+## Grab, brace, toss
+
+In **Couch Race** and **Float Cup**, hold grab close to a rival. Paddle away
+until the HUD says **Release to toss!** Letting go early just releases your
+grip. If someone grabs you, hop to break free. Grabs are short and don't
+target recently remounted riders. **Daily Rush** keeps its existing rules.
 
 ## Play
 
@@ -44,7 +50,8 @@ speed, while catching the edge of your tube slows you and can tip you.
 | Join | Space | Enter | A | Tap |
 | Paddle | WASD | Arrows | Left stick | Drag on the left |
 | Aim | where you paddle | where you paddle | Right stick | where you paddle |
-| Use weapon (hold to pull back a sling or balloon) | Space | Enter | RT / RB / X | USE |
+| Grab (hold) | E | / | LT | GRAB |
+| Use item (when empty-handed, hold to grab in Couch/Cup) | Space | Enter | RT / RB / X | USE |
 | Hop | Left Shift | Right Shift | A | HOP |
 
 `B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
@@ -58,6 +65,8 @@ See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Window
 
 ```
 node test/core.mjs                              # the rules, bare node
+node test/rowdy.mjs                             # grappling physics and counterplay
+NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
 NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
