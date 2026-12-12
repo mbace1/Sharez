@@ -50,3 +50,28 @@ None reads sad. Thinking and Proud are the positive redesigns.
   - The emotion beats sit on a plain backdrop, and their poses could be pushed further.
   - The mix has been measured but nobody has listened to it.
 - Rebuild: `python3 pipeline/reel_audio.py` writes `public/reel/` (timeline.json, mix.wav). `npx remotion still jar-cut public/reel/jar.png` makes the jar cut-out (crop it to its alpha). Then `npx remotion render kid-reel out.mp4 --gl=swangle --bundle-cache=false`.
+
+# Round 5: v2 cut (12 Dec 2026), after Toko's feedback on the round 4 reel
+Toko: "The yellow oval at the neck is not needed. 3d toko is ok, but the actual scene is great. These tests are good, but he is now everywhere, and we maybe need 1/4 of this much."
+
+## What changed
+1. **Yellow oval removed.** It was the start of the scarf (the yellow scarf tail in the 2D rig, a yellow torus in the 3D body). Both are gone; nothing else about the body or the face changed (circular Blue #1149A6 disc, white traced face, approved expressions only).
+2. **3D staging is now the main approach.** Kid Toko is the 3D toon body everywhere (`Kid3D`), with the face as a flat disc billboard that always faces the camera. The coffin and jar beats play in the 3D temple set (CC0 sandstone, CMA scan, portrait framing, a slow camera move, real occlusion behind the column). In the Giza video and the painting he is the same 3D body in a transparent overlay (`KidOverlay`, near-orthographic camera, so the mark is flat to camera). The flat mark is also exempt from tone mapping, so the disc stays exactly #1149A6 on screen. The old 2D rig (`Kid2`) stays in the repo as a fallback.
+3. **Much less Toko.** The scenes carry the video (Giza drone shot and Day counter, the tomb painting, the coffin, the real jar). He appears in four short beats only:
+   - arrival through the time-slit (Giza), on the time-jump sound;
+   - points at the painting on "afterlife", and the glyph lights up;
+   - startled by the coffin rising, cowers, peeks, laughs it off (temple set);
+   - one peek from behind the column, then taps the jar on "jars" and it wobbles.
+   Dropped: the second frame-edge peek, the counter reaction, the brush/ankh scene, the A vs B split, the eight-beat emotion montage and his end-card appearance.
+4. **Faces used in v2** (all approved): Curious, Surprised, Laughing, Proud, and the canon resting face (Happy) with the canon blink. Thinking is not used in this cut.
+5. Captions stay clear of him (below his feet in the painting and jar scenes; the arrival happens before the voice starts).
+
+## Files
+`src/reel/ReelV2.tsx` (composition `kid-reel-v2`), `src/reel/Reel3D.tsx` (`KidOverlay`, `TempleScene`), `pipeline/reel_audio_v2.py` (timeline_v2.json and mix_v2.wav), `tools/screentime.py` (measures his screen time by counting frames where the Blue disc is visible).
+Rebuild: `python3 pipeline/reel_audio_v2.py`, then `npx remotion render kid-reel-v2 out.mp4 --gl=swangle --bundle-cache=false`.
+
+## Measured (12 Dec 2026)
+- v2: 1080x1920, 60 fps, 25.5 s, -14.0 LUFS / -1.5 dBTP (`kid_reel_test_v2.mp4`).
+- Kid Toko on screen (frames where the Blue disc is visible, 10 fps sampling, `tools/screentime.py`): **v1 43.3 s of 45.9 s (94%)**; **v2 8.8 s of 25.5 s (35%)**. In absolute terms v2 uses about 20% of the old amount (target: about 25%). The share of the runtime is higher than 25% because the cut itself is shorter; the scenes now hold about 17 s without him.
+- v2 segments (s): 1.3-2.9 arrival, 11.9-14.0 painting point, 14.9-17.7 coffin, 18.3-21.2 column peek and jar tap.
+- 4 fps contact sheets checked: no clipping through the column or coffin (he steps out sideways, then forward, and leaves the same way), captions below his feet, face never rotated.

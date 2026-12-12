@@ -29,7 +29,7 @@ const ik = (sx: number, sy: number, tx: number, ty: number, l1 = 60, l2 = 56, be
   return {ex, ey, hx: sx + dx, hy: sy + dy};
 };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-export const Kid2: React.FC<{R: Rig; lagR: Rig; hist: {x: number; y: number}[]; t: number}> = ({R, lagR, hist, t}) => {
+export const Kid2: React.FC<{R: Rig; lagR: Rig; hist?: {x: number; y: number}[]; t: number}> = ({R, lagR, t}) => {
   const C = CARRIERS.blue.hex;
   const e1 = EX[R.expr], e2 = EX[R.expr2 ?? R.expr], k = R.ek ?? 0;
   const E = Object.fromEntries(Object.keys(e1).map((key) => [key, mix((e1 as any)[key], (e2 as any)[key], k)])) as typeof e1;
@@ -43,13 +43,6 @@ export const Kid2: React.FC<{R: Rig; lagR: Rig; hist: {x: number; y: number}[]; 
   const A = ik(shR.x, shR.y, shR.x + lagR.hR[0], shR.y + lagR.hR[1], 60, 56, -1);
   const B = ik(shL.x, shL.y, shL.x + lagR.hL[0], shL.y + lagR.hL[1], 60, 56, 1);
   const headDX = R.lean, headDY = yOf(262) - 262 + R.headY + Math.sin(t * 2.6) * 1.5;
-  // scarf: tail trails the past positions of the neck (secondary motion), droops with gravity, flutters a little
-  const nk = {x: 200 + headDX * 0.6, y: yOf(300)};
-  const tail = hist.map((h, i) => {
-    const dx = (h.x - R.x) / R.s, dy = (h.y - R.y) / R.s;
-    return {x: nk.x + 26 + dx * 0.9 + i * 9, y: nk.y + 8 + dy * 0.9 + i * i * 1.6 + Math.sin(t * 9 - i * 0.9) * (1.5 + i)};
-  });
-  const sp = `M${nk.x + 18},${nk.y - 6} ` + tail.map((p) => `L${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const s = 0.30, fx = 200 - 350 * s, fy = 152 - 374 * s;
   const eye = (d: string, cx: number, ll: number, sqE: number, tilt: number) => (
     <g transform={`translate(0 ${ll}) rotate(${tilt} ${cx} 300) translate(${cx} 320) scale(1 ${sqE * bl}) translate(${-cx} -320)`}><path d={d} fill={TK.white} /></g>
@@ -66,9 +59,6 @@ export const Kid2: React.FC<{R: Rig; lagR: Rig; hist: {x: number; y: number}[]; 
     <svg viewBox="0 0 400 600" width={W} height={H} style={{position: 'absolute', left: R.x - 200 * R.s, top: R.y - FY * R.s, overflow: 'visible'}}>
       {/* soft contact shadow on the ground (scene element, not on the mark) */}
       <ellipse cx="200" cy="566" rx={70 * (1 + R.crouch * 0.2) / Math.max(0.8, sq)} ry="12" fill="#000" opacity="0.18" />
-      {/* scarf tail behind the body */}
-      <path d={sp} fill="none" stroke={TK.yellow} strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={sp} fill="none" stroke={TK.black} strokeWidth="4" strokeDasharray="10 22" strokeLinecap="round" opacity="0.9" />
       {/* legs + sneakers (legs shorten as he crouches) */}
       {[166, 234].map((lx, i) => (
         <g key={i}>
@@ -86,7 +76,7 @@ export const Kid2: React.FC<{R: Rig; lagR: Rig; hist: {x: number; y: number}[]; 
         <rect x="140" y="418" width="30" height="8" rx="4" fill={TK.black} /><rect x="230" y="418" width="30" height="8" rx="4" fill={TK.black} />
         <circle cx="200" cy="390" r="19" fill={TK.white} /><circle cx="200" cy="390" r="15" fill={C} /><path d="M193 390 q7 -9 14 0" stroke={TK.white} strokeWidth="3" fill="none" strokeLinecap="round" />
       </g>
-      {/* scarf knot over the neck */}
+      {/* neck */}
       <rect x={176 + headDX * 0.55} y={yOf(262)} width="48" height={yOf(328) - yOf(262)} rx="22" fill={C} />
       <ellipse cx={200 + headDX * 0.6} cy={yOf(300)} rx="40" ry="15" fill={TK.yellow} stroke={TK.black} strokeWidth="3" />
       {/* head: TRANSLATE ONLY. disc + face never rotate or squash */}

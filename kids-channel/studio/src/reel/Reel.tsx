@@ -146,25 +146,25 @@ const Kid: React.FC<{rigAt: (T: number) => Rig; T: number}> = ({rigAt, T}) => {
   return v > 9 ? <CameraMotionBlur shutterAngle={170} samples={6}><KidLayer rigAt={rigAt} /></CameraMotionBlur> : <KidLayer rigAt={rigAt} />;
 };
 // ---------- scene bits ----------
-const Cover: React.FC<{src: string; x?: number; y?: number; z?: number; dim?: number; blur?: number}> = ({src, x = 0, y = 0, z = 1, dim = 0, blur = 0}) => (
+export const Cover: React.FC<{src: string; x?: number; y?: number; z?: number; dim?: number; blur?: number}> = ({src, x = 0, y = 0, z = 1, dim = 0, blur = 0}) => (
   <AbsoluteFill style={{overflow: 'hidden'}}>
     <Img src={staticFile(src)} style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', transform: `translate(${x}px, ${y}px) scale(${z})`, filter: `brightness(${1 - dim}) blur(${blur}px)`}} />
   </AbsoluteFill>
 );
-const Paper: React.FC = () => (<AbsoluteFill style={{background: P.papyrus}}><Img src={staticFile('paper.png')} style={{position: 'absolute', inset: 0, mixBlendMode: 'multiply', opacity: 0.5, width: '100%', height: '100%'}} /></AbsoluteFill>);
+export const Paper: React.FC = () => (<AbsoluteFill style={{background: P.papyrus}}><Img src={staticFile('paper.png')} style={{position: 'absolute', inset: 0, mixBlendMode: 'multiply', opacity: 0.5, width: '100%', height: '100%'}} /></AbsoluteFill>);
 const Chip: React.FC<{text: string; sub?: string; top?: number}> = ({text, sub, top = SAFE.top}) => (
   <div style={{position: 'absolute', left: SAFE.left + 8, top, padding: '12px 22px', background: P.ink, color: P.cream, borderRadius: 18, fontFamily: BODY, fontWeight: 700, fontSize: 30, maxWidth: 1080 - SAFE.left - SAFE.right - 16}}>
     {text}{sub && <div style={{fontSize: 22, opacity: 0.8, fontWeight: 400}}>{sub}</div>}
   </div>
 );
-const Caption: React.FC<{tl: TL; T: number; y?: number}> = ({tl, T, y = 1230}) => {
+export const Caption: React.FC<{tl: TL; T: number; y?: number}> = ({tl, T, y = 1230}) => {
   const w = tl.words.filter((x) => T >= x.s - 0.05 && T < x.e + 0.25).slice(-2); if (!w.length) return null;
   return <div style={{position: 'absolute', left: SAFE.left, right: SAFE.right, top: y, textAlign: 'center', fontFamily: DISPLAY, fontSize: 92, color: '#fff', WebkitTextStroke: `10px ${P.ink}`, paintOrder: 'stroke fill'}}>
     {w.map((x, i) => <span key={i} style={{background: x.hl ? P.gold : 'transparent', color: x.hl ? P.ink : '#fff', borderRadius: 18, padding: '0 14px', margin: '0 6px'}}>{x.w}</span>)}</div>;
 };
 /** torn-paper wipe: the next scene is revealed through a jagged edge sweeping left to right (motivated by the channel's paper look) */
 const tornClip = (p: number) => { const pts: string[] = []; const X = -120 + p * 1320; for (let i = 0; i <= 24; i++) { const yy = (i / 24) * 1920; pts.push(`${(X + Math.sin(i * 2.7) * 28 + ((i * 37) % 23)).toFixed(0)}px ${yy.toFixed(0)}px`); } return `polygon(0px 0px, ${pts.join(', ')}, 0px 1920px)`; };
-const Wipe: React.FC<{T: number; at: number; children: React.ReactNode}> = ({T, at, children}) => {
+export const Wipe: React.FC<{T: number; at: number; children: React.ReactNode}> = ({T, at, children}) => {
   const p = inOutCubic(seg(T, at - 0.2, at + 0.25)); if (p <= 0) return null;
   return <AbsoluteFill style={{clipPath: p >= 1 ? undefined : tornClip(p)}}>{children}</AbsoluteFill>;
 };
@@ -185,7 +185,7 @@ const Arrive: React.FC<{T: number; S: TL['sections']}> = ({T, S}) => {
     </AbsoluteFill>
   );
 };
-const JarImg: React.FC<{x: number; y: number; w: number; h: number; rot?: number}> = ({x, y, w, h, rot = 0}) => (
+export const JarImg: React.FC<{x: number; y: number; w: number; h: number; rot?: number}> = ({x, y, w, h, rot = 0}) => (
   <Img src={staticFile('reel/jar.png')} style={{position: 'absolute', left: x - w / 2, top: y - h, width: w, height: h, transformOrigin: '50% 96%', transform: `rotate(${rot}deg)`}} />
 );
 const Peek: React.FC<{T: number; S: TL['sections']}> = ({T, S}) => (
@@ -197,7 +197,7 @@ const Peek: React.FC<{T: number; S: TL['sections']}> = ({T, S}) => (
     <Chip text="Peeks" sub="from the frame edge, then from behind the jar: lean, duck, second peek" />
   </AbsoluteFill>
 );
-const DayBadge: React.FC<{T: number; tl: TL}> = ({T, tl}) => {
+export const DayBadge: React.FC<{T: number; tl: TL}> = ({T, tl}) => {
   const c0 = tl.voice['0'], fa = tl.beats.forty; const x = Math.min(1, Math.max(0, (T - c0 - 0.4) / (fa + 0.3 - c0 - 0.4)));
   const day = Math.max(1, Math.round(40 * (x >= 1 ? 1 : 1 - 2 ** (-10 * x)))); const pulse = 1 + imp(T, fa + 0.3, 0.12, 0.3, 14);
   return <div style={{position: 'absolute', left: SAFE.left + 12, top: SAFE.top + 130, padding: '18px 34px', borderRadius: 26, background: P.papyrus, border: `6px solid ${P.ink}`, boxShadow: `0 12px 0 ${P.ink}`, fontFamily: DISPLAY, color: P.ink, fontSize: 92, transform: `scale(${pulse})`, transformOrigin: 'left center'}}>
