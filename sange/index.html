@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SANGE — samurai co-op horde</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="tl"><span class="k">斬</span><b id="kills">0</b></div>
+  <div id="watch"></div>
+  <div id="party"></div>
+  <div id="boss"><span>龍 Ryū of the grey wood</span><i><u id="bossBar"></u></i></div>
+  <div id="foe"></div>
+  <div id="tr">礼 honour <b id="hon">0</b><br>卑 dishonour <b id="dis">0</b></div>
+  <div id="boonStrip"></div>
+  <div id="chain"><b id="chainN">0</b>連 chain</div>
+  <div id="wounds"></div>
+  <div id="gear">
+    <div><span>気</span><i class="bar"><u id="kiBar" class="ki"></u></i><em id="kiTxt"></em></div>
+    <div><span>刃</span><i class="bar"><u id="sharpBar"></u></i><em id="sharpTxt"></em></div>
+    <div><span>水</span><i class="bar"><u id="waterBar"></u></i></div>
+    <div>布 wraps <b id="nWrap">0</b> · 水筒 skins <b id="nWater">0</b></div>
+  </div>
+  <div id="prompt"></div>
+  <div id="threat"></div>
+  <div id="stance"><i>上</i><i class="on">中</i><i>下</i></div>
+</div>
+<div id="boons" class="hide"><div class="bh">選 the shrine offers one blessing to the band</div><div id="boonList"></div></div>
+<div id="card"><div class="n" id="cardN"></div><div class="t" id="cardT"></div><div class="h" id="cardH"></div></div>
+<div id="msg"><div class="g" id="msgG"></div><div class="s" id="msgS"></div></div>
+
+<div id="title" class="ov">
+  <h1>散<span>華</span></h1>
+  <div class="sub">Sange — hold the grey wood together, up to four blades</div>
+  <div class="best" id="best"></div>
+  <div class="ctl">
+    <b>W A S D</b><span>step — always facing your foe · <b>Shift</b> run</span>
+    <b>Q / E</b><span>raise / lower stance (上 中 下)</span>
+    <b>J · K · L</b><span>cut · sweep · thrust — press again to chain three</span>
+    <b>Space</b><span>parry (timed) — also cuts arrows from the air</span>
+    <b>V · double-tap A D S</b><span>sidestep or backstep — slips under the oni’s club</span>
+    <b>G</b><span>気 kiai — a full meter clears the ring around you</span>
+    <b>F · R · T</b><span>take a blade · bind a wound or raise a fallen friend · drink</span>
+    <b>Esc</b><span>pause</span>
+    <b>Gamepad</b><span>A X Y attacks · B parry · LB/RB stance · LT sidestep · RT run · click a stick for kiai · D-pad take / bind+raise / drink · START pause</span>
+    <b>Co-op</b><span>up to 4 on one screen: keyboard + gamepads, press A or Enter to join mid-fight</span>
+  </div>
+  <p class="rule">One clean cut ends a life. Your stance is your guard: hold the height your foe strikes at and their blade turns. The dead do not guard, archers do not either, and the oni takes three cuts. Fall with a friend standing and they can raise you.</p>
+  <div class="modes"><button class="modeBtn on" data-m="horde">群れ<small>Horde · waves, the dead, oni, a dragon · H</small></button><button class="modeBtn" data-m="duel">一騎打ち<small>Duel · one foe at a time · U</small></button></div>
+  <div class="go">press any key · tap a mode to begin · gamepads press A to join (up to 4)</div>
+</div>
+
+<div id="pause" class="ov hide">
+  <h1>間</h1>
+  <div class="sub">a breath between cuts</div>
+  <div class="ctl">
+    <b>J · K · L</b><span>cut · sweep · thrust (chain three · run + strike leaps)</span>
+    <b>Space · V</b><span>parry (then strike: riposte) · sidestep</span>
+    <b>Q / E · G</b><span>stance · kiai</span>
+    <b>F · R · T</b><span>take · bind / raise · drink</span>
+  </div>
+  <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button></div>
+  <div class="go">Esc or START resumes · hold START to leave for SHAREZ</div>
+</div>
+
+<div id="over" class="ov hide">
+  <h1>散<span>華</span></h1>
+  <div class="stat" id="overStat"></div>
+  <div class="stat2" id="overStat2"></div>
+  <div class="tally" id="overTally"></div>
+  <div class="go">press any key · tap to rise again</div>
+</div>
+
+<button id="tuneBtn" class="tuneBtn hide" aria-label="Tuning">調</button>
+<div id="tune" class="hide"><div class="bayP tuneP">
+  <div class="bayH"><h2>Tuning</h2><button id="tuneClose">Close</button></div>
+  <p class="dim">Changes apply live. The backquote key (`) opens this too.</p>
+  <div id="tuneList"></div>
+  <div class="tuneBtns"><button id="tuneCopy">Copy values</button><button id="tuneReset">Reset</button></div>
+  <textarea id="tuneOut" readonly rows="3"></textarea>
+</div></div>
+<div id="touch" class="title-hide">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="btns">
+    <button data-a="up">▲<small>stance</small></button>
+    <button data-a="kiai">気<small>kiai</small></button>
+    <button data-a="run" id="runBtn">走<small>run</small></button>
+    <button data-a="down">▼<small>stance</small></button>
+    <button data-a="parry">受<small>parry</small></button>
+    <button data-a="thrust">突<small>thrust</small></button>
+    <button data-a="take">取<small>take</small></button>
+    <button data-a="cut">斬<small>cut</small></button>
+    <button data-a="sweep">薙<small>sweep</small></button>
+    <button data-a="bind">布<small>bind</small></button>
+    <button data-a="drink">水<small>drink</small></button>
+    <button data-a="dodge">避<small>sidestep</small></button>
+    <button data-a="bow">礼<small>bow</small></button>
+    <button data-a="pause">間<small>pause</small></button>
+  </div>
+</div>
+
+<script type="module" src="main.js"></script>
+<!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
+<script type="module" src="../hub/shell.js"></script>
+</body>
+</html>

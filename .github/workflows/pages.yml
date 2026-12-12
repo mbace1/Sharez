@@ -1,0 +1,46 @@
+# Publishes the disk on every push to main (i.e. every merged pull request):
+# checks it, generates hub/disk.json (never committed on main), and force-pushes
+# the result to the `gh-pages` branch, which GitHub Pages serves at
+# https://mbace1.github.io/Sharez/ (Settings → Pages → Deploy from a branch →
+# gh-pages, already set). `gh-pages` is OUTPUT: never edit or branch from it.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check, then write the catalogue
+        run: |
+          node tools/check.mjs
+          node tools/disk.mjs
+
+      - name: Publish to gh-pages
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          touch .nojekyll
+          rm -rf .git
+          git init -q -b gh-pages
+          git config user.name 'sharez-bot'
+          git config user.email 'sharez-bot@users.noreply.github.com'
+          git add -A
+          git add -f hub/disk.json
+          git commit -q -m "Publish the disk (from main $SHA)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

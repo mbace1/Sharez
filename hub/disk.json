@@ -1,0 +1,101 @@
+{
+  "generated": "2026-12-12T14:24:12.275Z",
+  "programs": [
+    {
+      "title": "HELLO",
+      "exe": "HELLO.EXE",
+      "author": "sharez",
+      "year": 2026,
+      "genre": "STARTER + PAD TEST",
+      "blurb": "The starter. Copy this folder to begin your own (node tools/new-game.mjs). Copper bars, a starfield, a scroller, a ship you fly, and a live readout of every button on whatever you are holding.",
+      "keys": [
+        "arrows / WASD or the left stick fly the ship",
+        "A (Z / SPACE) fires a blip and a rumble · B (X) toggles sound",
+        "touch: left half is a stick, buttons bottom right"
+      ],
+      "log": "VERSIONS.md",
+      "license": "CC0-1.0",
+      "id": "hello",
+      "dir": "hello/",
+      "size": 5352,
+      "version": {
+        "v": "1",
+        "date": "2026-12-05"
+      },
+      "cover": true
+    },
+    {
+      "title": "SANGE",
+      "exe": "SANGE.EXE",
+      "author": "mbace1",
+      "genre": "CO-OP SAMURAI HORDE",
+      "blurb": "One clean cut ends a life. Up to four blades hold a clearing against waves from the fog: the dead, ronin, archers, spearmen, shinobi, oni, and a dragon every fifth wave. Chain three strikes, parry and riposte, leap in off a run, spend your kiai, take a blessing between waves, and bind a fallen friend back to their feet before the ring closes.",
+      "keys": [
+        "WASD or left stick move (double-tap or V / LT to sidestep, Shift / RT run)",
+        "J K L or A X Y: cut, sweep, thrust; chain three, or strike off a run to leap",
+        "Q E or LB RB stance, SPACE or B parry (then strike to riposte), G or stick click kiai",
+        "R or d-pad left binds a wound or raises a friend, T drinks, F takes a blade",
+        "Each gamepad presses A to join, up to four. Esc or START pauses"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "year": 2026,
+      "id": "sange",
+      "dir": "sange/",
+      "size": 869759,
+      "version": {
+        "v": "3",
+        "date": "2026-12-06"
+      },
+      "cover": true
+    },
+    {
+      "title": "TOKO DROP 2.0",
+      "exe": "TODROP2.EXE",
+      "author": "Toko Midori Games",
+      "year": 2026,
+      "genre": "TWIN-STICK ARENA",
+      "blurb": "Gel against gel. Twin sticks across nine worlds and nine bosses: ARCADE, a DAILY run with the same waves for everyone, and a 36-room CAMPAIGN graded S to F. A HARD switch makes the corpses shoot back.",
+      "keys": [
+        "WASD move · mouse aims · hold to fire · SPACE dash",
+        "pad: left stick moves · right stick aims and fires",
+        "touch: left half moves · right half aims, flick to dash"
+      ],
+      "log": "VERSIONS.md",
+      "from": "mbace1/Suds-Jack gh-pages:toko-drop-2/ (v165), copied whole",
+      "license": "All rights reserved",
+      "id": "toko-drop-2",
+      "dir": "toko-drop-2/",
+      "size": 6392994,
+      "version": {
+        "v": "165",
+        "date": "2026-12-01"
+      },
+      "cover": true
+    },
+    {
+      "title": "TOOBERZ",
+      "exe": "TOOBERZ.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "COUCH TUBE RACE",
+      "blurb": "A sloppy adult float trip for up to four people, across two rivers: Original River and the timed spillways of Dam Break. Surf a rival's wake, grab weapons from floating crates, and be first to the finish. Daily Rush is a solo daily course with split times and a personal best.",
+      "keys": [
+        "Left keys: WASD paddle, Space uses a weapon (hold to pull back), Left Shift hops",
+        "Right keys: arrows paddle, Enter uses, Right Shift hops",
+        "Pads (up to four): A joins and hops, left stick paddles, right stick aims, RT / RB / X uses",
+        "Touch: drag on the left to paddle, USE and HOP buttons. B / Y adds CPU tubers, Esc or START pauses"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "tooberz",
+      "dir": "tooberz/",
+      "size": 5437194,
+      "version": {
+        "v": "11",
+        "date": "2026-12-12"
+      },
+      "cover": true
+    }
+  ]
+}

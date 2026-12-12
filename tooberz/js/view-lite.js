@@ -1,0 +1,322 @@
+// Compatible 3D: world-space meshes projected through a chase camera and
+// rasterized with Canvas, without asking the browser for a WebGL context.
+// This view does not own the race. It reads the same rigid bodies and river.
+import { COLORS, CREW } from './palette.js?v=11';
+
+const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const TAU = PI * 2;
+const BOX = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const BOX_FACES = [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]];
+const OCT = [[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]];
+const OCT_FACES = [[0,2,1],[0,3,2],[0,4,3],[0,1,4],[5,1,2],[5,2,3],[5,3,4],[5,4,1]];
+const waterColors = Array.from({length: 28}, (_, i) => {
+  const t = i / 27;
+  return `rgb(${Math.round(20+t*156)},${Math.round(112+t*125)},${Math.round(160+t*84)})`;
+});
+const tones = new Map();
+function shade(color, v) {
+  let levels = tones.get(color);
+  if (!levels) {
+    const n = parseInt(color.slice(1),16);
+    levels = Array.from({length:8},(_, i) => {
+      const t = i / 7, k = .64 + t*.40;
+      return `rgb(${[n>>16,(n>>8)&255,n&255].map(x => Math.min(255,Math.round(x*k+22*t))).join(',')})`;
+    });
+    tones.set(color, levels);
+  }
+  return levels[v];
+}
+const U = 12, V = 5, ring = [], ringFaces = [];
+for (let i=0;i<U;i++) for (let j=0;j<V;j++) {
+  const a=i*TAU/U, b=j*TAU/V, r=.9+.26*Math.cos(b);
+  ring.push([r*Math.cos(a),.28*Math.sin(b),r*Math.sin(a)]);
+  ringFaces.push([i*V+j, i*V+(j+1)%V, ((i+1)%U)*V+(j+1)%V, ((i+1)%U)*V+j]);
+}
+
+export class ViewCompatible {
+  constructor(host) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('aria-label', 'Tooberz 3D river, compatibility graphics');
+    // Prefer a CPU-backed Canvas on Chromium. A GPU reset must not put
+    // the compatibility rasterizer back on the driver path that just failed.
+    this.ctx = this.canvas.getContext('2d', {alpha:false,willReadFrequently:true});
+    if (!this.ctx) throw Error('Canvas is not available');
+    this.compatible = true;
+    this.lost = false;
+    this.focus = {x:0,y:0,z:0};
+    this.camera = {x:0,y:0,z:0};
+    this.sprays = [];
+    host.replaceChildren(this.canvas);
+    this.resize();
+  }
+  resize() {
+    this.w = this.canvas.clientWidth || innerWidth;
+    this.h = this.canvas.clientHeight || innerHeight;
+    const dpr = Math.min(1, Math.sqrt(1050000 / (this.w*this.h)), devicePixelRatio || 1);
+    this.canvas.width = Math.max(1, Math.round(this.w*dpr));
+    this.canvas.height = Math.max(1, Math.round(this.h*dpr));
+    this.ctx.setTransform(this.canvas.width/this.w,0,0,this.canvas.height/this.h,0,0);
+    this.focal = Math.min(this.h*.92, this.w*.98);
+    this.tall = this.w < this.h;
+    const pitch = this.tall ? .39 : .30;
+    this.sin = Math.sin(pitch); this.cos = Math.cos(pitch);
+    this.sky = this.ctx.createLinearGradient(0,0,0,this.h*.47);
+    this.sky.addColorStop(0,'#52b9ee'); this.sky.addColorStop(.82,'#d7f3ff'); this.sky.addColorStop(1,'#f8e9c6');
+  }
+  setSim(sim) {
+    this.sim = sim;
+    const s = sim.river.START_S + 1;
+    Object.assign(this.focus,{x:sim.river.cx(s),y:sim.river.surfY(s),z:-s});
+    this.sprays.length=0;
+    this.moveCamera(0);
+  }
+  moveCamera(dt) {
+    const sim=this.sim, f=this.focus;
+    const players = sim.tubers.filter(t=>!t.finished && !t.bot);
+    const pack = players.length ? players : sim.tubers.filter(t=>!t.finished);
+    const view = pack.length ? pack : sim.tubers;
+    let x=0,y=0,z=0;
+    for (const t of view) {
+      const p=t.rider.translation(); x+=p.x; y+=p.y; z+=p.z;
+    }
+    const n=Math.max(1,view.length), k=1-Math.exp(-dt*5);
+    f.x+=(x/n-f.x)*k; f.y+=(y/n-.5-f.y)*k; f.z+=(z/n-f.z)*k;
+    const cam=this.camera, mid=sim.river.cx(-f.z);
+    cam.x=f.x*.77+mid*.23;
+    cam.y=f.y+(this.tall ? 7.6 : 6.6);
+    cam.z=f.z+(this.tall ? 13 : 11.5);
+  }
+  toScreen(x,y,z,out={}) {
+    const dy = y-this.camera.y, dz = this.camera.z-z;
+    const depth = dz*this.cos-dy*this.sin, up = dy*this.cos+dz*this.sin;
+    const k = this.focal / Math.max(1.25,depth);
+    out.x=this.w*.5+(x-this.camera.x)*k; out.y=this.h*.485-up*k; out.depth=depth;
+    out.on=depth>1.25 && depth<135 && out.x>-40 && out.x<this.w+40 && out.y>-40 && out.y<this.h+40;
+    return out;
+  }
+  polygon(p,color,seal=false) {
+    if (p.some(a=>a.depth<=1.25) || !p.some(a=>a.depth<135)) return;
+    if (p.every(a=>a.x < -5) || p.every(a=>a.x > this.w+5) || p.every(a=>a.y < -5) || p.every(a=>a.y > this.h+5)) return;
+    const c=this.ctx;
+    c.beginPath(); c.moveTo(p[0].x,p[0].y);
+    for(let i=1;i<p.length;i++) c.lineTo(p[i].x,p[i].y);
+    c.closePath(); c.fillStyle=color; c.fill();
+    // Sub-pixel stroke hides hairline cracks between ground/water tiles.
+    if(seal){c.lineWidth=.85;c.strokeStyle=color;c.stroke();}
+  }
+  landscape() {
+    const c=this.ctx, w=this.w, h=this.h;
+    c.fillStyle=this.sky;c.fillRect(0,0,w,h);
+    const horizon=h*.485-this.focal*this.sin/this.cos;
+    for(let layer=0;layer<3;layer++){
+      c.fillStyle=['#a7cdd7','#8ab7be','#64968f'][layer];
+      c.beginPath();c.moveTo(0,h);
+      for(let x=0;x<w+28;x+=28){
+        const t=x*.019+this.camera.x*(.021+layer*.006);
+        const y=horizon+10+layer*11-Math.abs(Math.sin(t+layer*2.7)*Math.sin(t*.51+3.1))*(11+layer*6);
+        c.lineTo(x,y);
+      }
+      c.lineTo(w,h);c.fill();
+    }
+    const {river:r,water}=this.sim, rows=[], slots=[-2.8,-1.24,-1,-.8,-.52,-.25,0,.25,.52,.8,1,1.24,2.8];
+    const start=-this.camera.z+1.9;
+    for(let d=0; d<123; d+=d<17 ? 1.4 : d<36 ? 2.45 : d<71 ? 4.2 : 8) {
+      const s=start+d, z=-s, mid=r.cx(s), hw=r.halfW(s), base=r.surfY(s);
+      rows.push(slots.map(u=>{
+        const x=mid+u*hw, y=Math.abs(u)<=1 ? water.height(x,z) : r.ground(x,z);
+        const p=this.toScreen(x,y,z);
+        p.crest=y-base;
+        return p;
+      }));
+      rows.at(-1).s=s;
+    }
+    const dam=r.GATES.length>0;
+    for(let i=rows.length-2;i>=0;i--){
+      const a=rows[i], b=rows[i+1];
+      for(let j=0;j<slots.length-1;j++){
+        const s=a.s, u=(slots[j]+slots[j+1])*.5;
+        let color;
+        if(Math.abs(u)>1) color=Math.abs(u)>1.3 ?
+          (dam ? (i%2?'#7ea799':'#87aea3') : (i%2?'#6fac70':'#79b879')) : (dam?'#cdc1a5':'#e3cf9b');
+        else {
+          const y=(a[j].crest+a[j+1].crest+b[j].crest+b[j+1].crest)*.25;
+          const crest=Math.max(0,y);
+          const light=.19+.18*Math.abs(u)+.085*Math.sin(s*.43-water.t*4+u*6)+crest*.9+r.rapid(s)*.077;
+          color=waterColors[clamp(Math.round(light*27),0,27)];
+        }
+        this.polygon([a[j],a[j+1],b[j+1],b[j]],color,true);
+      }
+    }
+    // Foam ribbons follow the same waves and current as the floaters.
+    const f={x:0,z:0}, limit=start+68;
+    let n=0;
+    for(let s=Math.ceil(start/2.6)*2.6; s<limit;s+=2.6,n++) for(let j=0;j<4;j++){
+      const dx=Math.sin(s*7+j*67)*.085, u=(j*2/3-1)*.84+dx;
+      const x0=r.cx(s)+u*r.halfW(s);
+      water.flow(x0,-s,f);
+      const speed=clamp(-f.z,0,12), off=(water.t*speed*.27 + j*.7+s*.13)%2.6;
+      const ss=s+off, x=r.cx(ss)+u*r.halfW(ss), z=-ss;
+      if(speed<2.8 && (n+j)%3!==0) continue;
+      const l=.4+speed*.16, wid=speed*.04+.07;
+      const points=[[x-wid,z],[x+wid,z],[x-.2*wid,z-l]].map(([xx,zz])=>this.toScreen(xx,water.height(xx,zz)+.08,zz));
+      this.polygon(points,speed>6?'#ebffff':'#7bcbd7');
+    }
+  }
+  mesh(points, faces, x,y,z,sx,sy,sz,color,q=null,material=null) {
+    if(z>this.camera.z-1 || z<this.camera.z-120) return;
+    const p=points.map(([a,b,c])=>{
+      a*=sx;b*=sy;c*=sz;
+      if(q){
+        const u=2*(q.y*c-q.z*b),v=2*(q.z*a-q.x*c),w=2*(q.x*b-q.y*a);
+        a+=q.w*u+q.y*w-q.z*v;b+=q.w*v+q.z*u-q.x*w;c+=q.w*w+q.x*v-q.y*u;
+      }
+      return this.toScreen(x+a,y+b,z+c);
+    });
+    for(let i=0;i<faces.length;i++){
+      const f=faces[i].map(j=>p[j]), [a,b,c]=f;
+      if(a.depth<1.25||b.depth<1.25||c.depth<1.25) continue;
+      const area=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+      if(area>=0)continue;
+      this.faces.push({f,d:f.reduce((sum,v)=>sum+v.depth,0)/f.length,c:material ? material(i) : shade(color,[3,5,1,3,7,0,2,4][i%8])});
+    }
+  }
+  actors() {
+    const {sim,camera}=this, r=sim.river, w=sim.water;
+    this.faces.length=0;this.labels.length=0;
+    const s0=-camera.z+2,s1=s0+105;
+    const visible=s=>s>s0&&s<s1;
+    const box=(x,y,z,sx,sy,sz,col)=>this.mesh(BOX,BOX_FACES,x,y,z,sx,sy,sz,col);
+    const round=(x,y,z,sx,sy,sz,col)=>this.mesh(OCT,OCT_FACES,x,y,z,sx,sy,sz,col);
+    for(let s=Math.ceil(s0/4.7)*4.7;s<s1;s+=4.7){
+      for(const side of [-1,1]){
+        const gen=Math.sin(s*128.7+side*71);
+        const z=-s,x=r.cx(s)+side*(r.halfW(s)+4+gen*2), y=r.ground(x,z);
+        const a=1.6+Math.abs(gen)*1.3;
+        box(x,y+.9,z,.19,1,.19,'#977859');
+        round(x,y+2.7,z,a*.74,a,a*.7,side===1?'#559d73':'#6aa86c');
+        if(gen>.32) round(x+.67,y+3.2,z-.47,a*.56,a*.65,a*.59,'#a4bf6c');
+      }
+    }
+    for(const [i,s] of [27,154,281,405,526].filter(s=>s<r.LENGTH-20 && !r.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
+      if(!visible(s))continue;
+      const side=i%2?1:-1,z=-s,x=r.cx(s)+side*(r.halfW(s)+4.8), y=r.ground(x,z);
+      box(x,y+.9,z,3.2,.17,2,'#80583d');
+      box(x,y+2,z,1.9,1.1,1.36,'#bc885b');
+      box(x,y+3.26,z,2.4,.15,1.75,'#854b3d');
+      box(x,y+2.42,z+1.4,1.54,.42,.04,'#513f38');
+      box(x,y+1.5,z+1.5,1.76,.08,.19,'#eee3be');
+      box(x,y+2.93,z+1.59,2.2,.08,.60,'#e8a84a');
+    }
+    for(const g of r.GATES){
+      if(!visible(g.s))continue;
+      const s=g.s,z=-s,x=r.cx(s),y=r.surfY(s),hw=r.halfW(s),u=r.gateLane(s);
+      const status=r.gateState(g,w.t);
+      for(const side of [-1,1]) box(x+side*(hw+.5),y+3.9,z,1.1,5,2.2,'#9babb7');
+      box(x,y+7.5,z,hw+1.2,.77,1.25,'#4e6378');
+      box(x,y+8.29,z,hw+1.2,.13,1.3,'#e7b655');
+      box(x+u,y+5.9+status.lift*1.7,z,2.4,.85,.39,'#cd895f');
+      round(x+u,y+6.6,z+1.6,.56,.58,.55,status.open?'#5eff9a':'#ffb04e');
+      for(const side of [-1,1]) {
+        box(x+side*u,y+7.35,z+1.25,2.6,.44,.07,side<0?'#478fae':'#b57650');
+        const p=this.toScreen(x+side*u,y+7.35,z+1.34);
+        const size=this.focal*.52/p.depth;
+        if(p.on && size>5) this.labels.push({p,size,text:side<0?'‹ BYPASS':'SURGE ›'});
+      }
+    }
+    for(const s of [r.START_S+9,r.LENGTH]) {
+      if(!visible(s))continue;
+      const x=r.cx(s),y=r.surfY(s),hw=r.halfW(s)+.8, z=-s;
+      for(const side of [-1,1])box(x+side*hw,y+2.9,z,.44,3.8,.47,'#e94d95');
+      box(x,y+6.95,z,hw,.52,.65,'#ef5f9a');
+      for(let j=-Math.floor(hw);j<hw;j+=2)box(x+j,y+6.94,z+.6,.41,.42,.09,'#fef4ef');
+    }
+    for(const a of sim.rocks) if(visible(a.s)) {
+      round(a.x,a.y,a.z,a.r,a.r,a.r,'#8e9da9');
+      round(a.x-a.r*.26,a.y-.06,a.z+.17,a.r*.75,a.r*.77,a.r*.77,'#8796a2');
+    }
+    for(const a of sim.crates) if(visible(a.s)&&a.respawn<=0) {
+      const y=w.height(a.x,a.z)+.24;
+      box(a.x,y,a.z,.46,.39,.46,'#ffb84f');
+      box(a.x,y+.39,a.z,.42,.027,.1,'#fff0bf');
+      box(a.x,y,a.z+.45,.1,.32,.022,'#fff0bf');
+    }
+    for(const a of sim.floats) if(a.alive){
+      const p=a.body?.translation() ?? {x:a.x,y:w.height(a.x,a.z),z:a.z};
+      if(!visible(-p.z))continue;
+      if(a.kind==='log')this.mesh(BOX,BOX_FACES,p.x,p.y+.1,p.z,.28,.35,1.3,'#906d51',a.body?.rotation());
+      else if(a.kind==='ball') round(p.x,p.y+.14,p.z,.45,.48,.43,'#ff8b89');
+      else {
+        box(p.x,p.y,p.z,.32,.34,.27,'#ae5644');
+        box(p.x,p.y+.35,p.z,.35,.08,.29,'#e8dbc1');
+      }
+    }
+    for(const a of sim.mines) if(a.alive){
+      const p=a.body?.translation() ?? {x:a.x,y:w.height(a.x,a.z),z:a.z};
+      if(!visible(-p.z))continue;
+      round(p.x,p.y+.13,p.z,.35,.29,.45,'#ffd44e');
+      round(p.x,p.y+.4,p.z-.24,.22,.24,.22,'#ffdb54');
+    }
+    for(const a of sim.shots) if(Number.isFinite(a.x+a.y+a.z))round(a.x,a.y,a.z,.19,.19,.19,'#fff386');
+    for(const p of sim.pebbles){
+      const v=p.body.translation();round(v.x,v.y,v.z,.16,.15,.17,'#e9edf0');
+    }
+    for(const t of sim.tubes){
+      const p=t.body.translation(), q=t.body.rotation(), color=COLORS[(t.rider?.color??t.id)%COLORS.length];
+      this.mesh(ring,ringFaces,p.x,p.y,p.z,1,1,1,color,q,i=>shade((i/V|0)%3===1?'#fff5dc':color,[6,7,5,3,2][i%V]));
+    }
+    for(const t of sim.tubers){
+      const p=t.rider.translation(), q=t.rider.rotation(), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
+      this.mesh(OCT,OCT_FACES,p.x,p.y+.02,p.z,.48*person.build,.51,.34,person.skin,q);
+      this.mesh(OCT,OCT_FACES,p.x,p.y-.10,p.z,.51,.38,.38,color,q);
+      round(p.x,p.y+.46,p.z,.35,.38,.34,person.skin);
+      round(p.x,p.y+.63,p.z,.35,.19,.33,person.hair);
+      if(person.hat==='bucket'||person.hat==='visor'||person.hat==='trucker'){
+        box(p.x,p.y+.63,p.z,.43,.045,.41,person.hat==='bucket'?'#cb9e60':color);
+        if(person.hat!=='visor')round(p.x,p.y+.72,p.z,.34,.18,.33,person.hat==='bucket'?'#e1bd79':'#758797');
+      }
+      if(t.seated) {
+        this.mesh(BOX,BOX_FACES,p.x,p.y-.31,p.z,.32,.17,.48,person.shorts,q);
+        const a=t.arms[0].translation();
+        const sip=Math.max(0,1-Math.abs(((w.t+t.id*2.27)%10)-5.9)*1.32);
+        const lift=r.rapid(t.s)<.25&&!t.charging?sip*sip:0;
+        const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
+        box(x,y,z,.09,.16,.09,person.cup); box(x,y+.14,z,.095,.03,.095,'#e4e6dc');
+      }
+      for(const a of t.arms){
+        const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,a.rotation());
+      }
+    }
+    this.faces.sort((a,b)=>b.d-a.d);
+    for(const m of this.faces)this.polygon(m.f,m.c,true);
+    const c=this.ctx;
+    c.fillStyle='#fff9e7';c.textAlign='center';c.textBaseline='middle';
+    for(const {p,size,text} of this.labels) {
+      c.font='800 '+Math.min(size,28)+'px system-ui';c.fillText(text,p.x,p.y);
+    }
+  }
+  event(e) {
+    if(!['drop','dunk','boom','bump','rescue'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
+    if(this.sprays.length>=18)this.sprays.shift();
+    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:1});
+  }
+  foam(dt) {
+    const c=this.ctx;
+    for(let i=this.sprays.length-1;i>=0;i--){
+      const e=this.sprays[i], t=e.t+=dt;
+      if(t>.55){this.sprays.splice(i,1);continue;}
+      c.globalAlpha=clamp(1-t/.55,0,1);
+      for(let j=0;j<9;j++){
+        const a=j*TAU/9, k=t*6*e.amp, p=this.toScreen(e.x+Math.sin(a)*k,e.y+5*t-10*t*t,e.z+Math.cos(a)*k);
+        if(!p.on)continue;
+        c.fillStyle='#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
+      }
+    }
+    c.globalAlpha=1;
+  }
+  update(dt) {
+    if(!this.sim)return;
+    this.moveCamera(dt);
+    this.faces ||= [];this.labels ||= [];
+    this.landscape();this.actors();this.foam(dt);
+  }
+}

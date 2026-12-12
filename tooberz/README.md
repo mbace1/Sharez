@@ -1,0 +1,63 @@
+# Sharez
+
+Home of **TOOBERZ** — a couch tube-racing game. Grab a tube, race the rapids
+against your friends, and use whatever the floating crates hand you: slingshot,
+water balloon, paddle, squirt gun, duck mine, pool noodle, air horn, bubble
+wand, homing duck. First across wins. The ducks are mines.
+
+## Last Call Float Club
+
+Tooberz is a rowdy after-work float trip: six adult regulars, faded life vests,
+coolers drifting through the rapids and a beer in the spare hand. The drinks
+and tipsy poses are visual only. Paddling, items and the physics still decide
+the race. The look carries over to Compatible 3D on phones without WebGL.
+
+## Play
+
+If the browser’s 3D driver won’t start, the game switches to Compatible 3D. Use `?graphics=compatible` to select it directly. The perspective, courses, physics and controls are retained.
+
+[Play on the Sharez disk](https://mbace1.github.io/Sharez/#tooberz).
+To run a local checkout, start at the Sharez repository root:
+
+```
+node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
+```
+
+**Couch Race** has two courses for up to four people. **Original River** is
+the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
+left is the steady bypass; on the right, a green lamp means the gate is
+releasing a faster but rougher pulse. Amber means slack water on the right.
+Choose a course in the lobby with the buttons, C, or the pad's left bumper.
+Use `?course=dam-break` to preselect Dam Break.
+**Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
+three split times and a personal best stored in this browser. You can retry
+the same course as often as you like. `?seed=N` pins the Couch Race layout.
+
+Follow a rival closely and paddle downstream to pick up speed in their wake.
+Time a hop over a crest, not into the next wave: a level landing carries
+speed, while catching the edge of your tube slows you and can tip you.
+
+| | Keyboard 1 | Keyboard 2 | Gamepad (up to 4) | Touch |
+|---|---|---|---|---|
+| Join | Space | Enter | A | Tap |
+| Paddle | WASD | Arrows | Left stick | Drag on the left |
+| Aim | where you paddle | where you paddle | Right stick | where you paddle |
+| Use weapon (hold to pull back a sling or balloon) | Space | Enter | RT / RB / X | USE |
+| Hop | Left Shift | Right Shift | A | HOP |
+
+`B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
+`M` mutes.
+
+## Test
+
+```
+node test/core.mjs                              # the rules, bare node
+NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
+NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
+```
+
+See `CLAUDE.md` for how it is put together and `VERSIONS.md` for what shipped.
+
+For graphics recovery coverage, run `NODE_PATH=$(npm root -g) node test/startup.cjs`
+from this folder. It checks delayed/failed startup, WebGL-disabled touch racing
+and recovery from a graphics loss during a race.
