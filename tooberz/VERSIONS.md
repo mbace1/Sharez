@@ -1,5 +1,23 @@
 # TOOBERZ
 
+## v14 — Whitewater Wipeout candidate, 2026-12-12
+
+- **Pile-ups:** a hard contact can knock momentum on to the next tube. The existing jointed bodies and arms flail in the hit direction, and a bad landing bites the low rim instead of acting like a clean skim.
+- **Throws:** longer bracing adds lift, direction on release sweeps the throw, and the aggressor's own tube recoils. Race and Cup only; Daily Rush keeps its original rules.
+- **Presentation:** richer desktop whitewater and rider materials; improved body-space poses and impact spray in Compatible 3D. A deeper water mix, distinctive pile-up sounds, and controller feedback follow hit intensity.
+
+## v13 — Last Call Brawl candidate, 2026-12-12
+
+- **Grapple while racing:** grab an adjacent rider, paddle away to brace and release to toss them overboard. A quick release lets go. The defender can hop to break the grip. The force pulls both riders rather than snapping either into a pose.
+- Couch Race and Float Cup include grappling and CPU rivals that can grab back. Daily Rush keeps its original rules. One short grip per rider, a cooldown, and a protected remount limit chain grabs.
+- Hard collisions, grips and wipeouts can send beer cans spinning with amber spray and a can-clink, including in Compatible 3D. No drinking bonus or intoxication mechanic. No changes to the mobile water or shadow settings.
+
+## v12 — Steam candidate, 2026-12-12
+
+- **Float Cup:** three quick heats across Dam Break and Original River, one set of seats and cumulative points. DNFs don't score; tied leaders share the win. Couch Race and Daily Rush are unchanged.
+- **Golden-hour desktop rendering:** sunlit whitewater, richer tube reflections, longer shadows, more readable spillway gates and lit riverbank decorations. Phone WebGL retains its lightweight water and no-shadow path; Compatible 3D stays available.
+- **Standalone PC:** offline Windows x64 package with keyboard/gamepad support, fullscreen, and a Compatible 3D launch option. See [the Steam candidate notes](../desktop/tooberz/STEAM.md). Not published or submitted to Steam.
+
 ## v11 — 2026-12-12
 
 - **Last Call Float Club**: adults in float-trip gear, visible cans and idle sips, loose seated poses, coolers, and riverbank float shacks. Both graphics paths get the new art direction.
