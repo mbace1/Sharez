@@ -211,3 +211,10 @@ body.touch #lobby-touch { display: block; }
 .boot-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 5px 13px;
   background: #e6f4ff; color: var(--ink); border: 2px solid currentColor; border-radius: 12px; }
 #graphics-mode { margin: 0 0 4px; font-size: 10px; letter-spacing: .12em; color: #52607d; }
+
+/* Float club: motel sign, sun-worn paper, life-vest orange and pool blue. */
+#lobby { --paper: #fff3d4; --ink: #38303a; --sun: #f4b24e; --blue: #70bcc8; }
+#lobby h1 { margin-bottom: 5px; }
+.trip-badge { background:#853b44; color:#fff1d2; letter-spacing:.14em; font-size:12px;
+  padding:4px 11px; margin:4px auto 1px; border-radius:99px; display:inline-block; transform:rotate(-2deg); }
+@media (max-height:430px) { .trip-badge { display:none; } }

@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=10';
-import { ViewCompatible } from './view-lite.js?v=10';
-import { COLORS } from './palette.js?v=10';
-import { Input } from './input.js?v=10';
-import { Audio } from './audio.js?v=10';
-import { CLASSIC, DAM_BREAK } from './river.js?v=10';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=11';
+import { ViewCompatible } from './view-lite.js?v=11';
+import { COLORS } from './palette.js?v=11';
+import { Input } from './input.js?v=11';
+import { Audio } from './audio.js?v=11';
+import { CLASSIC, DAM_BREAK } from './river.js?v=11';
 
-export const VERSION = 10;
+export const VERSION = 11;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -181,7 +181,7 @@ function drawLobby() {
   document.querySelector('[data-act=dam]').setAttribute('aria-pressed', couchCourse === DAM_BREAK);
   $('brief').textContent = daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
     couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
-    '1–4 players · Surf a wake for speed. First to the flag wins!';
+    '1–4 players · Cold cans, warm water, questionable steering.';
   $('bots').hidden = daily;
   $('daily-best').hidden = !daily;
   $('bots').innerHTML = `CPU tubers: <b>${Math.min(bots, MAX_TUBERS - Math.max(1, seats.length))}</b> ↻ <small>B / pad Y</small>`;
@@ -437,7 +437,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=10'),
+      import('./view.js?v=11'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
