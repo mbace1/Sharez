@@ -1,5 +1,10 @@
 # TOOBERZ
 
+## v10 — 2026-12-12
+
+- On phones, the normal 3D view uses lower resolution and drops GPU-heavy shadows, environment-map processing, and the desktop water shader.
+- If WebGL cannot start or stays lost, use Compatible 3D instead of a top-down 2D game. It projects the same rapids, dam, tubes, and rigid-body motion through a 3D chase camera without WebGL. Use `?graphics=compatible` to skip WebGL; old `?lite=1` links also select Compatible 3D.
+
 ## v9 — 2026-12-12
 
 - Show a real loading screen and recovery links instead of an inactive lobby when game code cannot load.
