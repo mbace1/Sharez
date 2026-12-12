@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="boot.css?v=4">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -12,6 +13,7 @@
 <div id="hud">
   <div id="tl"><span class="k">斬</span><b id="kills">0</b></div>
   <div id="watch"></div>
+  <div id="watchStatus"></div>
   <div id="party"></div>
   <div id="boss"><span>龍 Ryū of the grey wood</span><i><u id="bossBar"></u></i></div>
   <div id="foe"></div>
@@ -50,8 +52,12 @@
     <b>Co-op</b><span>up to 4 on one screen: keyboard + gamepads, press A or Enter to join mid-fight</span>
   </div>
   <p class="rule">One clean cut ends a life. Your stance is your guard: hold the height your foe strikes at and their blade turns. The dead do not guard, archers do not either, and the oni takes three cuts. Fall with a friend standing and they can raise you.</p>
-  <div class="modes"><button class="modeBtn on" data-m="horde">群れ<small>Horde · waves, the dead, oni, a dragon · H</small></button><button class="modeBtn" data-m="duel">一騎打ち<small>Duel · one foe at a time · U</small></button></div>
-  <div class="go">press any key · tap a mode to begin · gamepads press A to join (up to 4)</div>
+  <div class="modes" role="group" aria-label="Game mode">
+    <button class="modeBtn on" data-m="horde" aria-pressed="true">群れ<small>Horde · H / Y</small><span>Endless waves</span></button>
+    <button class="modeBtn" data-m="duel" aria-pressed="false">一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
+    <button class="modeBtn" data-m="watches" aria-pressed="false">四刻<small>Four Watches · W / B</small><span>Timed gauntlet</span></button>
+  </div>
+  <div class="go">Choose a mode · Enter or pad A to begin · tap a mode to play</div>
 </div>
 
 <div id="pause" class="ov hide">
@@ -72,7 +78,9 @@
   <div class="stat" id="overStat"></div>
   <div class="stat2" id="overStat2"></div>
   <div class="tally" id="overTally"></div>
-  <div class="go">press any key · tap to rise again</div>
+  <div id="watchSplits" hidden aria-label="Times by watch"></div>
+  <div class="btnRow"><button id="againBtn">Play again</button><button id="overTitleBtn">Title</button></div>
+  <div class="go">Enter / A to replay · Esc / B for title</div>
 </div>
 
 <button id="tuneBtn" class="tuneBtn hide" aria-label="Tuning">調</button>
@@ -103,7 +111,7 @@
   </div>
 </div>
 
-<script type="module" src="main.js"></script>
+<script type="module" src="boot.js?v=4"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
 </body>

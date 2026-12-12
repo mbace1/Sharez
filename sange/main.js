@@ -20,9 +20,10 @@ function vn(x, y, p, s) {
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
-const LH = 300;
+const light3D = new URLSearchParams(location.search).get('graphics') === 'compatible';
+const LH = light3D ? 252 : 300;
 let LW = 426;
-const rt = new THREE.WebGLRenderTarget(LW, LH, { type: THREE.HalfFloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: true });
+const rt = new THREE.WebGLRenderTarget(LW, LH, { type: !light3D && renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float") ? THREE.HalfFloatType : THREE.UnsignedByteType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: true });
 const SNAP = 0.62; // how coarse the vertex grid is: lower shimmers more
 const snapU = { value: new THREE.Vector2(LW * SNAP, LH * SNAP) };
 
@@ -52,8 +53,8 @@ const postMat = new THREE.ShaderMaterial({
       c = pow(max(c,0.), vec3(1./2.2));
       float l = dot(c, vec3(.299,.587,.114));
       float pink = clamp((c.r-c.g)*3.4, 0., 1.);
-      c = mix(vec3(l), c, mix(0.42, 1.0, pink)*(1.-drama*0.75));
-      c = mix(c*vec3(0.9,0.97,1.07), c, smoothstep(0.,0.55,l));
+      c = mix(vec3(l), c, mix(0.64, 1.0, pink)*(1.-drama*0.75));
+      c = mix(c*vec3(0.87,0.985,1.095), c, smoothstep(0.,0.55,l));
       c = (c-0.5)*1.1+0.5;
       float v = 1.0 - smoothstep(0.28, 0.95-drama*0.2, length(dir*vec2(1.0,0.8)));
       c *= mix(0.5, 1.0, v);
@@ -72,8 +73,9 @@ postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
-  LW = Math.max(200, Math.round(LH * w / h));
+  const displayScale = Math.min(1, (light3D ? 1400 : 2190) / w, (light3D ? 925 : 1440) / h);
+  renderer.setSize(w * displayScale, h * displayScale, false);
+  LW = Math.max(160, Math.min(900, Math.round(LH * w / h)));
   rt.setSize(LW, LH);
   postMat.uniforms.res.value.set(LW, LH);
   snapU.value.set(LW * SNAP, LH * SNAP);
@@ -224,11 +226,26 @@ const TREEPTS = [];
 const pinkMats = [lam({ map: pinkTex, color: 0xffffff, flatShading: true }), lam({ map: pinkTex, color: 0xf2d6dc, flatShading: true }), lam({ map: pinkTex, color: 0xe2b3bf, flatShading: true })];
 const sakMat = lam({ map: sakBarkTex, color: 0xb8a8a4 });
 const icoG = new THREE.IcosahedronGeometry(1, 0);
-const strands = [];
+// One batch per taper per tree keeps frustum culling, instead of a draw per branch.
+const strands = [], twigs = [], blooms = [];
+function groveBatch(g, mat, nodes) {
+  const mesh = new THREE.InstancedMesh(g, mat, nodes.length);
+  nodes.forEach((m, i) => {
+    m.updateMatrix(); mesh.setMatrixAt(i, m.matrix);
+    if (m.userData.tint) mesh.setColorAt(i, m.userData.tint);
+  });
+  scene.add(mesh); return mesh;
+}
+function branchShape(taper) {
+  const g = new THREE.CylinderGeometry(taper, 1, 1, 5);
+  g.translate(0, 0.5, 0); g.rotateX(Math.PI / 2);
+  return g;
+}
+const trunkShape = branchShape(0.8), twigShape = branchShape(0.65);
 function seg(a, b, r0, r1) {
-  const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r1, r0, len, 5, 1);
-  g.translate(0, len / 2, 0); g.rotateX(Math.PI / 2);
-  const mm = new THREE.Mesh(g, sakMat); mm.position.copy(a); mm.lookAt(b); scene.add(mm);
+  const mm = new THREE.Object3D();
+  mm.scale.set(r0, r0, a.distanceTo(b)); mm.position.copy(a); mm.lookAt(b);
+  mm.userData.trunk = r1 > r0 * 0.7; twigs.push(mm);
 }
 function sakura(x, z, s, weeping) {
   let p = new V3(x, -0.1, z), r = 0.3 * s; const pts = [p];
@@ -246,23 +263,30 @@ function sakura(x, z, s, weeping) {
   }
   const blobs = [];
   for (const t of tips) for (let c = 0; c < 4; c++) {
-    const mm = new THREE.Mesh(icoG, pinkMats[(rnd() * 3) | 0]);
+    const mm = new THREE.Object3D(); mm.userData.tint = pinkMats[(rnd() * 3) | 0].color;
     mm.position.copy(t).add(new V3(R(-1, 1), R(-0.3, 0.8), R(-1, 1)).multiplyScalar(s));
     mm.scale.set(R(0.9, 1.6) * s, R(0.6, 1.1) * s, R(0.9, 1.6) * s); mm.rotation.set(R(0, 3), R(0, 3), R(0, 3));
-    scene.add(mm); blobs.push(mm.position);
+    blooms.push(mm); blobs.push(mm.position);
   }
+  groveBatch(icoG, pinkMats[0], blooms);
+  groveBatch(trunkShape, sakMat, twigs.filter(m => m.userData.trunk));
+  groveBatch(twigShape, sakMat, twigs.filter(m => !m.userData.trunk));
+  blooms.length = twigs.length = 0;
   if (weeping) {
     for (let i = 0; i < 90; i++) {
       const o = blobs[(rnd() * blobs.length) | 0].clone().add(new V3(R(-1.2, 1.2), -0.3, R(-1.2, 1.2)));
       const len = Math.min(R(2, 4.6) * s, o.y - 0.5); if (len < 0.6) continue;
-      const g = new THREE.BoxGeometry(0.09, len, 0.09); g.translate(0, -len / 2, 0);
-      const mm = new THREE.Mesh(g, pinkMats[(rnd() * 3) | 0]); mm.position.copy(o); mm.userData.ph = R(0, 6);
-      scene.add(mm); strands.push(mm);
+      const mm = new THREE.Object3D(); mm.position.copy(o); mm.scale.y = len;
+      mm.userData.tint = pinkMats[(rnd() * 3) | 0].color; mm.userData.ph = R(0, 6);
+      strands.push(mm);
     }
   }
 }
 [[9.5, -7.5, 1.05], [-10.5, -5.5, 1.0], [12.2, 4.5, 0.95], [-12, 6.8, 1.1], [5, 12.6, 1.0], [-5.6, 12.4, 0.92]].forEach(t => sakura(t[0], t[1], t[2], false));
 sakura(0, -12.6, 1.5, true);
+const tassels = groveBatch(new THREE.BoxGeometry(0.09, 1, 0.09).translate(0, -0.5, 0), pinkMats[0], strands);
+tassels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+tassels.computeBoundingSphere(); tassels.boundingSphere.radius += 0.55;
 
 // stone lantern with a single warm light
 {
@@ -359,12 +383,86 @@ const petals = (() => {
   };
 })();
 
+// Beyond the arena: the old mountain approach. Broken flagstones are flush
+// with the clearing; all vertical silhouettes lie outside the play radius.
+const approach = (() => {
+  const ash = 0x26202a, oxblood = 0xa53c28, seal = 0x77231f, brass = 0xbb8150;
+  const beams = [], posts = [], shades = [], stones = [], charms = [];
+  const glow = new THREE.SpriteMaterial({ map: softTex(), color: 0xff7f30, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xffaf55 });
+  const gate = (x, z, yaw, s) => {
+    const root = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z).scale(new V3(s, s, s));
+    function piece(set, tint, u, v, w, width, height, depth, roll = 0, turn = 0) {
+      const o = new THREE.Object3D();
+      o.position.set(u, v, w); o.rotation.set(0, turn, roll); o.scale.set(width, height, depth);
+      o.applyMatrix4(root); o.userData.tint = new THREE.Color(tint); set.push(o); return o;
+    }
+    for (const d of [-1, 1]) {
+      piece(posts, oxblood, d * 2.15, 2.12, 0, 0.22, 4.55, 0.22, d * 0.037);
+      piece(posts, ash, d * 2.21, 0.23, 0, 0.26, 0.74, 0.26);
+      piece(posts, brass, d * 2.21, 0.61, 0, 0.254, 0.055, 0.254);
+      piece(beams, ash, d * 2.08, 4.05, 0, 0.65, 0.14, 0.65);
+      piece(beams, seal, d * 2.93, 4.32, 0, 1.22, 0.31, 0.54, d * 0.135);
+      piece(beams, ash, d * 3.03, 4.57, 0, 1.48, 0.18, 0.78, d * 0.135);
+      // Twisted straw rope and folded paper streamers
+      piece(beams, brass, d * 1.04, 2.93, 0.16, 2.2, 0.075, 0.08, d * 0.19);
+      for (let i = 0; i < 2; i++) {
+        const u = d * (0.32 + i * 0.64);
+        const tag = piece(charms, 0xe9dacc, u, 2.8 + Math.abs(u) * 0.19, 0.16, 0.105, 0.38, 0.036, d * 0.13);
+        tag.userData.phase = u * 2 + x;
+      }
+      // A chain of lanterns receding into the fog
+      for (let i = 0; i < 3; i++) {
+        const u = d * (i ? 2 : 1.59), v = i ? 1.49 : 2.48, w = -i * 3.4;
+        if (i) piece(posts, ash, u, 0.55, w, 0.075, 1.55, 0.075);
+        else piece(posts, ash, u, 3.06, w, 0.018, 0.68, 0.018);
+        const l = piece(shades, 0xffffff, u, v, w, 0.19, 0.54, 0.19);
+        for (const top of [-1, 1]) piece(posts, ash, u, v + top * 0.28, w, 0.16, 0.055, 0.16);
+        piece(posts, seal, u, v, w, 0.2, 0.035, 0.2);
+        if (!i) {
+          const halo = new THREE.Sprite(glow); halo.position.copy(l.position); halo.scale.setScalar(2.15 * s); scene.add(halo);
+        }
+      }
+    }
+    piece(beams, oxblood, 0, 4.24, 0, 4.74, 0.31, 0.54);
+    piece(beams, ash, 0, 4.47, 0, 4.69, 0.18, 0.78);
+    piece(beams, oxblood, 0, 3.44, 0, 5.84, 0.21, 0.28);
+    piece(beams, brass, 0, 3.87, 0.19, 0.56, 0.88, 0.19);
+    piece(beams, ash, 0, 3.87, 0.25, 0.49, 0.8, 0.12);
+    piece(beams, brass, 0, 3.87, 0.32, 0.16, 0.16, 0.03, Math.PI / 4);
+    // Stagger the seams along the approach, with gaps where the path wears away.
+    for (let row = 0; row < 27; row++) for (let col = -1; col <= 1; col++) {
+      const n = Math.sin(row * 78 + col * 16 + x);
+      if (row > 11 && n * 9 + row > 24) continue;
+      piece(stones, n > 0 ? 0xb5adaa : 0x968e8d, col * 1.13 + n * 0.04, -0.024, row * 0.73, 1.04 + n * 0.06, 0.066, 0.66 + n * 0.032, 0, 0.035 * n);
+    }
+  };
+  gate(-8.5, -16.4, 0.48, 1);
+  gate(15.8, 8.6, -2.07, 0.88);
+  const wood = lam({ flatShading: true });
+  groveBatch(new THREE.BoxGeometry(), wood, beams);
+  groveBatch(new THREE.CylinderGeometry(0.94, 1, 1, 8), wood, posts);
+  groveBatch(new THREE.CylinderGeometry(1, 1, 1, 8), lamp, shades);
+  groveBatch(new THREE.BoxGeometry(), lam({ map: stoneTex }), stones);
+  const tags = groveBatch(new THREE.BoxGeometry().translate(0, -0.5, 0), wood, charms);
+  return t => {
+    glow.opacity = (0.29 + ENV.moon * 0.24) * (1 + 0.065 * Math.sin(t * 11));
+    lamp.color.setRGB(1, 0.36 + Math.sin(t * 8) * 0.035, 0.08);
+    for (let i = 0; i < charms.length; i++) {
+      const tag = charms[i];
+      tag.rotation.z = Math.sin(t * 2.3 + tag.userData.phase) * 0.26 + Math.sin(t * 1.4) * 0.31;
+      tag.updateMatrix(); tags.setMatrixAt(i, tag.matrix);
+    }
+    tags.instanceMatrix.needsUpdate = true;
+  };
+})();
+
 // ---------- watches: time of day across the run ----------
 const PHASES = [
-  { k: '昼', name: 'the grey afternoon', fog: 0x7b8085, den: 0.036, sky: 0xc6ccd4, gnd: 0x34322f, hemi: 2.3, sun: 0xe4e6ec, sunI: 1.7, sunP: [-8, 16, 5], ray: 0.085, mist: 0xb2b7bc, lamp: 7, fly: 0, moon: 0 },
-  { k: '夕', name: 'dusk', fog: 0x857a74, den: 0.04, sky: 0xdcb8a0, gnd: 0x2e2724, hemi: 1.9, sun: 0xf2a676, sunI: 2.0, sunP: [-14, 6, 4], ray: 0.12, mist: 0xb8a69c, lamp: 10, fly: 0.35, moon: 0 },
-  { k: '夜', name: 'the night watch', fog: 0x232a36, den: 0.05, sky: 0x6a7a9c, gnd: 0x16181e, hemi: 1.55, sun: 0xa2b6dc, sunI: 0.95, sunP: [6, 14, -8], ray: 0.045, mist: 0x46506a, lamp: 20, fly: 1, moon: 1 },
-  { k: '暁', name: 'dawn', fog: 0x9a9093, den: 0.042, sky: 0xe8c6cc, gnd: 0x36302f, hemi: 2.0, sun: 0xf6c2c8, sunI: 1.5, sunP: [12, 5, -6], ray: 0.13, mist: 0xd2c0c4, lamp: 5, fly: 0.15, moon: 0.25 },
+  { k: '昼', name: 'the grey afternoon', fog: 0x83969e, den: 0.032, sky: 0xc1d4e4, gnd: 0x4c3a3b, hemi: 2.45, sun: 0xffe6c6, sunI: 2.35, sunP: [-10, 14, 5], ray: 0.085, mist: 0xb2b7bc, lamp: 7, fly: 0, moon: 0 },
+  { k: '夕', name: 'dusk', fog: 0xa17c76, den: 0.036, sky: 0xe2c3ad, gnd: 0x42343e, hemi: 2.25, sun: 0xff9a62, sunI: 2.85, sunP: [-14, 6, 4], ray: 0.12, mist: 0xb8a69c, lamp: 10, fly: 0.35, moon: 0 },
+  { k: '夜', name: 'the night watch', fog: 0x30435e, den: 0.043, sky: 0x829dc0, gnd: 0x352c36, hemi: 1.95, sun: 0xbbd8ff, sunI: 1.95, sunP: [6, 14, -8], ray: 0.045, mist: 0x46506a, lamp: 20, fly: 1, moon: 1 },
+  { k: '暁', name: 'dawn', fog: 0xba969f, den: 0.038, sky: 0xe8c6cc, gnd: 0x36302f, hemi: 2.45, sun: 0xffcab3, sunI: 2.35, sunP: [12, 5, -6], ray: 0.13, mist: 0xd2c0c4, lamp: 5, fly: 0.15, moon: 0.25 },
 ];
 const ENV = (() => { const p = PHASES[0]; return { fog: new THREE.Color(p.fog), den: p.den, sky: new THREE.Color(p.sky), gnd: new THREE.Color(p.gnd), hemi: p.hemi, sun: new THREE.Color(p.sun), sunI: p.sunI, sunP: new V3(...p.sunP), ray: p.ray, mist: new THREE.Color(p.mist), lamp: p.lamp, fly: p.fly, moon: p.moon }; })();
 let phaseI = 0, envSnap = false;
@@ -391,7 +489,7 @@ function updateEnv(rdt, t) {
   if (lanternL) lanternL.intensity = ENV.lamp * (0.92 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.04);
   for (const m of mists) m.material.color.copy(ENV.mist);
   fireflies.m.opacity = ENV.fly * (0.6 + Math.sin(t * 3) * 0.25); fireflies.update(t);
-  moon.material.opacity = ENV.moon * 0.75;
+  moon.material.opacity = ENV.moon * 0.75; approach(t);
 }
 const _cE = new THREE.Color(), _vE = new V3();
 
@@ -502,7 +600,7 @@ const RUNP = P(-0.2, 0.12, 0.02, -2.45, 0.35, 0, 0.32, 0, { hipY: -0.05 });
 const BOW = P(0.16, 0.1, 0.22, 2.9, 0, 0, 0.2, 0, { hipP: 0.55, head: 0.35 });
 const DRINK = P(-0.2, 0.14, 0.14, 2.75, 0, 0, -0.08, -0.1, { head: -0.4 });
 const BIND = P(-0.18, 0.02, 0.28, 2.8, 0, 0, 0.5, 0.2, { hipY: -0.28, head: 0.45 });
-const PARRY = P(-0.05, 0.5, 0.4, 0.95, 0.75, 0, 0.05, 0.25);
+const PARRY = P(-0.14, 0.53, 0.43, 0.92, 0.75, -0.22, 0.06, 0.25, { hipY: -0.1, hipT: 0.14 });
 const mir = p => ({ ...p, hx: -p.hx, ry: -p.ry, rz: -p.rz, tw: -p.tw, roll: -p.roll, hipT: -p.hipT });
 const STAG = P(0.2, 0.55, 0.08, -0.3, 0.6, 0.5, -0.3, 0.35, { hipZ: -0.1, hipY: 0.02, head: -0.35 });
 const DEATHK = [
@@ -528,8 +626,15 @@ const DEATHS = [
 // down but not dead: on one knee, leaning on the blade
 const DOWNP = P(0.08, 0.46, 0.3, 2.95, 0, 0, 0.5, 0, { hipY: -0.2, hipP: 0.15, head: 0.55 });
 // chiburi: the flick that clears the blade when a wave is done
-const FLOURISH = [[0, STANCES[1]], [0.3, P(0.3, 0.78, 0.1, -0.9, 0.5, -0.6, -0.08, 0.35, { head: -0.05 })], [0.42, P(0.44, 0.12, 0.2, 2.2, 0.6, -0.9, 0.1, 0.5, { hipY: -0.06 })],
-  [0.95, P(0.44, 0.12, 0.2, 2.2, 0.6, -0.9, 0.1, 0.5, { hipY: -0.06 })], [1.4, STANCES[1]]];
+const FLOURISH = [
+  [0, STANCES[1]],
+  [0.17, P(-0.2, 0.31, 0.27, 1.14, -0.55, 0.4, 0.16, -0.48, { hipY: -0.09, hipT: -0.25, head: 0.09 })],
+  [0.33, P(0.26, 0.79, 0.14, -0.94, 0.42, -0.56, -0.14, 0.32, { hipY: 0.02, roll: -0.09 })],
+  [0.46, P(0.45, 0.11, 0.19, 2.24, 0.56, -0.88, 0.18, 0.59, { hipY: -0.12, hipT: 0.18, roll: 0.14 })],
+  [0.58, P(0.46, 0.08, 0.13, 2.31, 0.64, -0.92, 0.14, 0.61, { hipY: -0.085, hipT: 0.21, head: 0.14 })],
+  [0.92, P(0.4, 0.14, 0.18, 2.13, 0.55, -0.78, 0.02, 0.46, { hipT: 0.16, head: 0.05 })],
+  [1.25, STANCES[1]]
+];
 const ONIP = P(0.16, 0.5, 0.1, -1.95, 0.3, 0, 0.12, 0.1, { hipY: -0.05, head: 0.1 });
 const BOWP = P(0.16, 0.2, 0.36, 0.25, 0.3, 0, 0.04, -0.25);
 const DRAWP = P(0.2, 0.44, 0.42, 0, 0.6, 0, -0.04, -0.6, { hipT: -0.1 });
@@ -580,8 +685,16 @@ function atkKeys(a) {
   const st = a.type === 'claw' ? ZPOSE : a.type === 'smash' ? ONIP : STANCES[a.st], [W, S] = a.poses;
   const A = lp(st, W, 0.55); A.hipY += 0.03; A.lean -= 0.04;
   const O = { ...S }; for (const k of ['hx', 'hy', 'hz', 'rx', 'ry', 'rz']) O[k] = S[k] + (S[k] - W[k]) * 0.12; O.lean += 0.06; O.hipY -= 0.02;
+  // Compress and release the silhouette around the existing action keys.
+  // W, S, and their timestamps stay intact, even on a shortened recovery.
   const t2 = a.dw + a.da;
-  return [[0, st], [a.dw * 0.55, A], [a.dw, W], [t2, S], [t2 + 0.07, O], [t2 + a.dr * 0.4, lp(O, st, 0.25)], [t2 + a.dr, st]];
+  const dir = a.ch === 1 ? -1 : 1;
+  A.hipY -= a.dash ? 0.02 : 0.11; A.hipZ -= 0.07; A.roll -= 0.12 * dir; A.tw -= 0.24 * dir;
+  O.roll += 0.13 * dir; O.hipY -= 0.045; O.hipT += 0.095 * dir;
+  const settle = lp(O, st, 0.38);
+  settle.hipY -= 0.035; settle.head += 0.15; settle.tw += 0.08 * dir;
+  return [[0, st], [a.dw * 0.48, A], [a.dw, W], [t2, S],
+    [t2 + Math.min(0.07, a.dr * 0.21), O], [t2 + a.dr * 0.5, settle], [t2 + a.dr, st]];
 }
 function sampleKeys(K, t, accel = -1) {
   if (t <= K[0][0]) return { ...K[0][1] };
@@ -742,6 +855,51 @@ class Chain {
 const shadowGeo = new THREE.CircleGeometry(0.5, 12);
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false });
 const TN = 10;
+// One small transient batch per player. World-space petals lag behind the
+// foot, unlike the glint which follows the pose. No random calls per frame.
+const petalShard = new THREE.PlaneGeometry(0.081, 0.041);
+const petalInk = new THREE.MeshBasicMaterial({ color: 0xffc7c7, side: THREE.DoubleSide });
+const edgeSpark = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.translate(32, 32); g.rotate(-0.2); g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(-32, 0);
+  for (const [x, y] of [[-3, -2], [0, -19], [2, -2], [32, 0], [3, 2], [0, 19], [-2, 2]]) g.lineTo(x, y);
+  g.fill();
+  return new THREE.SpriteMaterial({ map: mkTex(c, null, true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+})();
+class MotionInk {
+  constructor() {
+    this.petals = new THREE.InstancedMesh(petalShard, petalInk, 21);
+    this.petals.frustumCulled = false; this.petals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.light = new THREE.Sprite(edgeSpark);
+    this.node = new THREE.Object3D(); this.origin = new V3(); this.age = 1; this.lastEv = 0;
+    this.petals.visible = this.light.visible = false;
+    scene.add(this.petals, this.light);
+  }
+  step(f, dt, glint) {
+    this.light.visible = glint > 0.03 && !f.dead && !f.down;
+    if (this.light.visible) {
+      this.light.position.lerpVectors(tv1, tv2, 0.88);
+      this.light.scale.setScalar(1.05 * glint);
+    }
+    if (f.evT > this.lastEv) { this.origin.copy(f.pos); this.age = 0; }
+    this.lastEv = f.evT; this.age += dt;
+    const u = this.age / 0.52;
+    this.petals.visible = u < 1;
+    if (!this.petals.visible) return;
+    const n = this.node;
+    for (let i = 0; i < this.petals.count; i++) {
+      const ph = i * 2.4 + u * 2.5, r = 0.18 + (i % 7 + 1) * 0.15 * u;
+      n.position.lerpVectors(this.origin, f.pos, (i % 5) * 0.18);
+      n.position.x += Math.cos(ph) * r; n.position.z += Math.sin(ph) * r;
+      n.position.y += 0.085 + Math.sin(u * Math.PI) * (0.15 + (i % 6) * 0.12);
+      n.rotation.set(ph, i - u * 7, u * 12 - i); n.scale.setScalar(Math.min(1.25, 4 * (1 - u)));
+      n.updateMatrix(); this.petals.setMatrixAt(i, n.matrix);
+    }
+    this.petals.instanceMatrix.needsUpdate = true;
+  }
+  remove() { scene.remove(this.petals, this.light); this.petals.dispose(); }
+}
 const tv1 = new V3(), tv2 = new V3();
 const _w = [...Array(14)].map(() => new V3());
 
@@ -855,9 +1013,14 @@ class Fighter {
     if (!o.hat && o.hair === 'ronin') this.chains.push(new Chain(3, 0.07, 0.025, hairM, () => hg.localToWorld(_w[12].set(0, 0.13, -0.1))));
     this.shadow = new THREE.Mesh(shadowGeo, shadowMat); this.shadow.rotation.x = -Math.PI / 2; scene.add(this.shadow);
     const tg = new THREE.BufferGeometry();
-    this.tPos = new Float32Array(TN * 6); this.tCol = new Float32Array(TN * 6);
+    this.tPos = new Float32Array(TN * 9); this.tCol = new Float32Array(TN * 9);
+    this.ink = this.isPlayer ? new MotionInk() : null;
     tg.setAttribute('position', new THREE.BufferAttribute(this.tPos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(this.tCol, 3));
-    const idx = []; for (let i = 0; i < TN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } tg.setIndex(idx);
+    const idx = [];
+    for (let i = 0; i < TN - 1; i++) for (let j = 0; j < 2; j++) {
+      const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
+    }
+    tg.setIndex(idx);
     this.trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     this.trail.frustumCulled = false; scene.add(this.trail); this.trailInit = false;
     this.setBlade(this.bladeLen, o.sharp ?? 100, false);
@@ -893,6 +1056,8 @@ class Fighter {
   tintBlade() { const k = this.broken ? 0 : this.sharp / 100; this.steel.color.setRGB(0.55 + 0.3 * k, 0.55 + 0.32 * k, 0.56 + 0.33 * k); this.steel.emissive.setRGB(0.04 + 0.15 * k, 0.04 + 0.16 * k, 0.05 + 0.18 * k); }
   remove() {
     scene.remove(this.root, this.shadow, this.trail, this.hak.mesh, ...this.parts);
+    if (this.ink) this.ink.remove();
+    this.trail.geometry.dispose(); this.trail.material.dispose();
     if (this.haori) scene.remove(this.haori.mesh);
     for (const c of this.chains) scene.remove(...c.m);
     if (this.ring) scene.remove(this.ring);
@@ -1005,16 +1170,37 @@ class Fighter {
     else if (this.state === 'busy') { if (this.busyKeys) { D = sampleKeys(this.busyKeys, this.busyT); kk = 26; } else D = { ...this.busyPose }, kk = 7; }
     else if (a) { D = sampleKeys(a.keys, a.T, 2); kk = a.phase === 'a' ? 45 : 22; }
     else if (this.stagger > 0) D = this.stagSide > 0 ? { ...STAG } : mir(STAG), kk = 14;
-    else if (this.parryT < 0.2) D = { ...PARRY }, kk = 30;
+    else if (this.parryT < TUNE.parryWin) {
+      // A low catch and a short spring back into guard.
+      const u = this.parryT / TUNE.parryWin, snap = Math.sin(Math.PI * u);
+      D = { ...PARRY }; kk = 36;
+      D.hy += 0.16 * u; D.hx += 0.21 * (u - 0.5); D.rz -= 0.38 * snap;
+      D.roll += 0.23 * snap; D.tw += 0.34 * (u - 0.5); D.hipY -= 0.095 * snap;
+    }
     else if (this.kind === 'zombie') {
       const zp = this.dripT * 9 + this.dRoll * 20; D = { ...ZPOSE }; D.hx += Math.sin(now * 1.3 + zp) * 0.07; D.hy += Math.sin(now * 2.1 + zp) * 0.06; D.roll = Math.sin(now * 0.9 + zp) * 0.14; D.tw += Math.sin(now * 1.1 + zp) * 0.2; D.head += Math.sin(now * 0.7 + zp) * 0.22;
       if (this.state === 'rise') { const u = clamp(this.riseT / 1.8, 0, 1); D.hipY -= 0.7 * u; D.lean += 0.8 * u; D.hy -= 0.4 * u; kk = 6; }
     }
     else if (this.kind === 'archer') { const u = ease(clamp(this.drawT / 0.8, 0, 1)); D = lp(BOWP, DRAWP, u); D.hy += Math.sin(now * 2 + this.yaw) * 0.01; kk = 9; }
     else if (this.kind === 'oni') { D = { ...ONIP }; D.lean += Math.sin(now * 1.4) * 0.03; D.hy += Math.sin(now * 1.4) * 0.02; }
-    else if (this.evT > 0) { D = { ...STANCES[this.stance] }; const sd = this.evDir === 'right' ? -1 : this.evDir === 'left' ? 1 : 0; D.hipY -= 0.15; D.roll = sd * 0.28; D.lean += this.evDir === 'back' ? -0.15 : 0.08; D.tw += sd * 0.2; kk = 18; }
+    else if (this.evT > 0) {
+      const u = 1 - this.evT / this.evTot, dip = Math.sin(Math.PI * Math.sqrt(u));
+      const sd = this.evDir === 'right' ? -1 : this.evDir === 'left' ? 1 : 0;
+      D = { ...STANCES[this.stance] }; kk = 26;
+      D.hipY -= 0.05 + 0.21 * dip; D.hipT -= sd * 0.28 * dip;
+      D.lean += (sd ? 0.27 : -0.38) * dip; D.roll -= sd * 0.44 * dip;
+      D.tw += sd * 0.65 * dip; D.head += 0.14 * dip;
+      D.hx -= sd * 0.22 * dip; D.rz += sd * 0.61 * dip;
+      D.hy += (0.36 - D.hy) * dip; D.rx -= (sd ? 0.45 : 0.88) * dip;
+    }
     else if (this.running) D = { ...RUNP };
-    else { D = { ...STANCES[this.stance] }; D.hy += Math.sin(now * 2 + this.yaw) * 0.012; D.ry += Math.sin(now * 0.8 + this.yaw * 2) * 0.03; }
+    else {
+      D = { ...STANCES[this.stance] };
+      const breath = Math.sin(now * 2 + this.yaw), ready = clamp(this.riposteT * 2, 0, 1);
+      D.hy += breath * 0.027 + ready * 0.09; D.ry += Math.sin(now * 0.8 + this.yaw * 2) * 0.06;
+      D.hipY -= 0.016 * breath + 0.08 * ready; D.tw += 0.052 * breath - 0.29 * ready;
+      D.head += 0.045 * Math.cos(now * 2 + this.yaw); D.hz -= 0.14 * ready;
+    }
     // the body leans into where it is going
     if (!this.dead && !this.down && !a && this.state === 'fight') {
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), fwd = this.vel.x * sy + this.vel.z * cy, side = this.vel.x * cy - this.vel.z * sy;
@@ -1143,13 +1329,33 @@ class Fighter {
     // ---- trail
     if (!this.swordFall) {
       this.hands.localToWorld(tv1.copy(this.baseL)); this.hands.localToWorld(tv2.copy(this.tipL));
-      if (!this.trailInit) { for (let i = 0; i < TN; i++) this.tPos.set([tv1.x, tv1.y, tv1.z, tv2.x, tv2.y, tv2.z], i * 6); this.trailInit = true; }
-      this.tPos.copyWithin(6, 0, (TN - 1) * 6); this.tPos.set([tv1.x, tv1.y, tv1.z, tv2.x, tv2.y, tv2.z], 0);
+      // A thin silver rim and a translucent wash, both bound to the actual pose.
+      this.tPos.copyWithin(9, 0, (TN - 1) * 9);
+      tv1.toArray(this.tPos, 0); tv2.toArray(this.tPos, 6);
+      _w[0].lerpVectors(tv1, tv2, 0.87).toArray(this.tPos, 3);
+      if (!this.trailInit) {
+        for (let i = 1; i < TN; i++) this.tPos.copyWithin(i * 9, 0, 9);
+        this.trailInit = true;
+      }
     }
-    const want = a && (a.phase === 'a' || (a.phase === 'r' && a.t < 0.05)) ? 0.75 : 0;
-    this.trailA += (want - this.trailA) * (1 - Math.exp(-(want ? 40 : 9) * dt));
-    for (let i = 0; i < TN; i++) { const v = this.trailA * (1 - i / TN); this.tCol.set([v * 0.2, v * 0.2, v * 0.22, v, v * 0.97, v * 0.95], i * 6); }
-    this.trail.geometry.attributes.position.needsUpdate = true; this.trail.geometry.attributes.color.needsUpdate = true;
+    const cut = a && (a.phase === 'a' || (a.phase === 'r' && a.t < 0.05));
+    const flick = this.state === 'busy' && this.busyKeys === FLOURISH && this.busyT > 0.32 && this.busyT < 0.51;
+    const catchLight = !a && this.state === 'fight' && this.parryT < TUNE.parryWin;
+    const pulse = catchLight ? Math.sin(Math.PI * this.parryT / TUNE.parryWin) : 0;
+    const want = cut ? 0.96 : flick ? 0.66 : 0.47 * pulse;
+    this.trailA += (want - this.trailA) * (1 - Math.exp(-(want ? 40 : 11) * dt));
+    this.trail.material.visible = this.trailA > 0.015;
+    if (this.trail.material.visible) {
+      const col = this.tCol;
+      for (let i = 0; i < TN; i++) {
+        const v = this.trailA * (1 - i / (TN - 1)) ** 1.6, k = i * 9;
+        col[k] = col[k + 1] = col[k + 2] = 0;
+        col[k + 3] = v * 0.28; col[k + 4] = v * 0.33; col[k + 5] = v * 0.43;
+        col[k + 6] = v * 1.2; col[k + 7] = v * 1.16; col[k + 8] = v * 1.06;
+      }
+      this.trail.geometry.attributes.position.needsUpdate = true; this.trail.geometry.attributes.color.needsUpdate = true;
+    }
+    if (this.ink) this.ink.step(this, dt, pulse || (flick ? 0.65 : cut ? 0.42 : 0));
     this.hipsG.getWorldPosition(_w[0]); this.shadow.position.set(_w[0].x, 0.02, _w[0].z);
   }
   zombieAI(dt, p) {
@@ -1513,10 +1719,11 @@ function die(def, att, mid, dirv, final) {
   }
 }
 function advanceWatch(note) {
+  const run = runId;
   watchN++; setPhase(watchN % 4);
   for (const p of players) p.water = Math.min(100, p.water + 25);
   setTimeout(() => {
-    if (mode !== 'play') return;
+    if (mode !== 'play' || run !== runId) return;
     SFX.bell(); showCard(PHASES[watchN % 4].k, PHASES[watchN % 4].name, (watchN >= 4 ? `day ${Math.floor(watchN / 4) + 1} · ` : '') + note);
     reviveFallen();
   }, 1800);
@@ -1604,7 +1811,14 @@ const favMove = () => { let best = 'cut_1', n = 0; for (const k in usage) if (us
 const watchLabel = w => `${PHASES[w % 4].k} ${PHASES[w % 4].name}${w >= 4 ? ` · day ${Math.floor(w / 4) + 1}` : ''}`;
 function showCard(n, t, h) { $('cardN').textContent = n; $('cardT').textContent = t; $('cardH').textContent = h; $('card').classList.add('on'); clearTimeout(showCard.tm); showCard.tm = setTimeout(() => $('card').classList.remove('on'), 3600); }
 function pickRival() { const i = rivals.findIndex(r => kills - r.at >= 2); if (i < 0 || Math.random() > 0.5) return null; return rivals.splice(i, 1)[0]; }
-function renderBest() { $('best').textContent = BEST.kills ? `Best run: ${BEST.kills} fell before you · reached ${watchLabel(BEST.watch)}${BEST.wave ? ` · wave ${BEST.wave}` : ''}` : ''; }
+function renderBest() {
+  if (selMode === 'watches') {
+    const scores = Object.entries(watchBests).filter(([, t]) => t).map(([group, t]) => group + ' ' + clock(t));
+    $('best').textContent = scores.length ? 'Four Watches · ' + scores.join(' · ') : 'Clear four encounters before dawn · only active time counts';
+    return;
+  }
+  $('best').textContent = BEST.kills ? `Best run: ${BEST.kills} fell before you · reached ${watchLabel(BEST.watch)}${BEST.wave ? ` · wave ${BEST.wave}` : ''}` : '';
+}
 function spawnPos(r) { const c = centroid(), a = Math.atan2(c.x, c.z) + Math.PI + rand(-1.4, 1.4); return [Math.sin(a) * r, Math.cos(a) * r, a + Math.PI]; }
 function roninOpts(L, x, z, yaw) {
   const n = L + 1, elite = n % 5 === 0, master = n % 10 === 0;
@@ -1654,10 +1868,12 @@ function makePlayer(slot, input, x, z) {
 }
 function dropPlayer(p) { p.remove(); if (p.tag) scene.remove(p.tag); }
 function joinPlayer(input) {
+  if (watchRun && (watchRun.splits.length === WATCHES.length || !players.some(alive))) return;
   if (players.length >= 4 || roster.some(r => r.kind === input.kind && r.index === input.index)) return;
   const slot = [0, 1, 2, 3].find(i => !players.some(p => p.slot === i)), c = centroid();
   roster.push(input);
   const p = makePlayer(slot, input, c.x + rand(-1.2, 1.2), c.z + rand(0.5, 1.5)); players.push(p);
+  if (watchRun) p.mail = 1;
   SFX.bell(); say(PNAMES[slot], 'joins the fight');
 }
 function reviveFallen() {
@@ -1671,9 +1887,89 @@ function reviveFallen() {
   });
   player = players[0];
 }
+// Four Watches: a short, repeatable route through the existing time-of-day
+// cycle. Only active encounters count; the bell, menus and rests are free.
+const WATCHES = [
+  { title: 'The restless', foes: [spawnZombie, spawnZombie], hint: 'One ward each · clear the glade before dusk' },
+  { title: 'Falling leaves', foes: [spawnZombie, spawnArcher], hint: 'Middle stance · step aside when the archer draws' },
+  { title: 'Twin shadows', foes: [spawnSpear, spawnShinobi], hint: 'Watch the stance mark · listen for the shinobi' },
+  { title: 'The last bell', foes: [spawnOni], hint: 'Last watch · the oni takes three hits' }
+];
+let watchRun = null;
+const watchBests = { solo: 0, band: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem('sange-watches') || '{}');
+  for (const k of Object.keys(watchBests)) if (Number.isFinite(saved[k]) && saved[k] > 0) watchBests[k] = saved[k];
+} catch { /* Session records still work without storage. */ }
+function clock(t) {
+  const tenths = Math.round(t * 10);
+  return Math.floor(tenths / 600) + ':' + String(Math.floor(tenths / 10) % 60).padStart(2, '0') + '.' + tenths % 10;
+}
+function prepareWatch() {
+  const w = watchRun, stage = WATCHES[watchN];
+  w.wait = 2.8;
+  setPhase(watchN);
+  reviveFallen();
+  for (const p of players) {
+    p.wounds.arm = p.wounds.leg = false;
+    p.mail = 1; p.water = 100; p.thirstWarned = false;
+    p.setBlade(1, 100);
+  }
+  updateWounds();
+  SFX.bell();
+  showCard(PHASES[watchN].k, stage.title, stage.hint);
+  clearTimeout(showCard.tm); // let the game clock dismiss the card, even across a pause
+}
+function watchUpdate(dt, rdt) {
+  const w = watchRun;
+  if (w.wait > 0) {
+    w.wait = Math.max(0, w.wait - rdt);
+    if (w.wait) return;
+    if (w.splits.length === WATCHES.length) { gameOver(); return; }
+    $('card').classList.remove('on');
+    // Keep every encounter within the clearing, facing back toward centre
+    // if the band ended the previous watch at the edge.
+    const c = centroid(), heading = c.length() > 2 ? Math.atan2(-c.x, -c.z) : Math.PI;
+    const foes = WATCHES[watchN].foes;
+    foes.forEach((spawnFoe, i) => {
+      const angle = heading + (i - (foes.length - 1) / 2) * 0.8;
+      const radius = spawnFoe === spawnArcher ? 9 : 6;
+      spawnFoe(c.x + Math.sin(angle) * radius, c.z + Math.cos(angle) * radius);
+    });
+    return;
+  }
+  w.elapsed += dt;
+  if (enemies.length) return;
+  // No projectile from the previous watch may cross a rest.
+  for (const a of arrows) scene.remove(a.m);
+  arrows.length = 0;
+  w.splits.push(w.elapsed);
+  if (w.splits.length === WATCHES.length) { SFX.bell(); w.wait = 1.3; }
+  else { watchN++; prepareWatch(); }
+}
+function watchResults() {
+  const { splits, elapsed } = watchRun;
+  const cleared = splits.length === WATCHES.length, group = players.length > 1 ? 'band' : 'solo';
+  const record = watchBests[group], fresh = cleared && (!record || elapsed < record);
+  if (fresh) {
+    watchBests[group] = elapsed;
+    try { localStorage.setItem('sange-watches', JSON.stringify(watchBests)); } catch { /* session only */ }
+  }
+  $('overStat').textContent = cleared ? 'Dawn breaks · all four watches held' : 'Fallen at ' + WATCHES[watchN].title + ' · ' + splits.length + ' / 4 held';
+  $('overStat2').textContent = clock(elapsed) + ' active · ' + group + (fresh ? ' best!' : record ? ' best ' + clock(record) : '');
+  $('watchSplits').innerHTML = PHASES.map((phase, i) =>
+    `<div><b>${phase.k}</b>${splits[i] ? clock(splits[i] - (splits[i - 1] || 0)) : '—'}</div>`).join('');
+}
+
 function start(input, gm) {
   if (titleF) { titleF.remove(); titleF = null; }
   if (gm) gameMode = gm;
+  watchRun = gameMode === 'watches' ? { elapsed: 0, wait: 0, splits: [] } : null;
+  $('hud').classList.toggle('watches', !!watchRun);
+  $('watchSplits').hidden = !watchRun;
+  clearTimeout(showCard.tm); $('card').classList.remove('on'); $('msg').classList.remove('pop');
+  $('tune').classList.add('hide');
+  groupDir.set(0, 0, -1);
   for (const c of corpses) c.remove(); corpses = [];
   for (const p of players) dropPlayer(p); for (const e of enemies) e.remove();
   if (dragon) { dragon.remove(); dragon = null; }
@@ -1692,17 +1988,23 @@ function start(input, gm) {
   updateWounds();
   mode = 'play'; spawnT = gameMode === 'duel' ? 1.2 : 0; overT = 0;
   if (gameMode === 'horde') horde.rest = 1.5;
+  if (watchRun) prepareWatch();
   $('title').classList.add('hide'); $('over').classList.add('hide'); $('hud').classList.add('on');
   $('touch').classList.remove('title-hide'); $('tuneBtn').classList.remove('hide');
   $('tr').style.display = gameMode === 'duel' ? '' : 'none';
   camPos.set(0, 1.8, 7); camLook.set(0, 1.1, 0);
 }
 function gameOver() {
-  mode = 'over'; overT = 0;
+  mode = 'over'; overT = 0; setPause(false);
+  $('touch').classList.add('title-hide'); $('tuneBtn').classList.add('hide'); $('tune').classList.add('hide');
+  $('card').classList.remove('on');
   const co = players.length > 1;
-  $('overStat').textContent = gameMode === 'horde' ? `${co ? 'All fell' : 'You fell'} in the ${ordinal(Math.max(1, horde.wave))} wave.` : `${co ? 'All fell' : 'You fell'} to the ${ordinal(kills + 1)} who came.`;
-  const nb = kills > BEST.kills; if (nb) { BEST = { kills, watch: watchN, wave: gameMode === 'horde' ? horde.wave : 0 }; try { localStorage.setItem('sange-best', JSON.stringify(BEST)); } catch (e) {} }
-  $('overStat2').textContent = `${kills} fell before ${co ? 'your band' : 'you'} · reached ${watchLabel(watchN)}${gameMode === 'duel' ? ` · 礼 ${hon} · 卑 ${dis}` : ''}${nb ? ' · a new best' : ''}`;
+  if (watchRun) watchResults();
+  else {
+    $('overStat').textContent = gameMode === 'horde' ? `${co ? 'All fell' : 'You fell'} in the ${ordinal(Math.max(1, horde.wave))} wave.` : `${co ? 'All fell' : 'You fell'} to the ${ordinal(kills + 1)} who came.`;
+    const nb = kills > BEST.kills; if (nb) { BEST = { kills, watch: watchN, wave: gameMode === 'horde' ? horde.wave : 0 }; try { localStorage.setItem('sange-best', JSON.stringify(BEST)); } catch (e) {} }
+    $('overStat2').textContent = `${kills} fell before ${co ? 'your band' : 'you'} · reached ${watchLabel(watchN)}${gameMode === 'duel' ? ` · 礼 ${hon} · 卑 ${dis}` : ''}${nb ? ' · a new best' : ''}`;
+  }
   $('overTally').textContent = co ? players.map(p => `${PNAMES[p.slot]} ${p.killsN}`).join('  ·  ') + '  felled' : '';
   renderBest(); $('boss').classList.remove('on'); $('chain').classList.remove('on'); horde.pick = null; $('boons').classList.add('hide');
   $('over').classList.remove('hide'); $('hud').classList.remove('on');
@@ -2013,10 +2315,17 @@ function anyStart(input, gm) {
 let selMode = 'horde';
 function setPause(on) {
   if (on && mode !== 'play') return;
-  paused = on; $('pause').classList.toggle('hide', !on); if (on) keys.clear();
+  if (!on && document.activeElement?.closest('button')) document.activeElement.blur();
+  paused = on; $('pause').classList.toggle('hide', !on);
+  if (on) {
+    keys.clear(); inp.tx = inp.tz = 0; inp.touchRun = false;
+    $('runBtn').classList.remove('on'); $('knob').style.transform = '';
+  }
+  $('touch').classList.toggle('title-hide', on || mode !== 'play');
 }
 function toTitle() {
   setPause(false); runId++; mode = 'title'; clearBoons();
+  watchRun = null; $('card').classList.remove('on'); $('msg').classList.remove('pop'); renderBest();
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) dropPlayer(p); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; roster = [];
   if (dragon) { dragon.remove(); dragon = null; } for (const it of [...items]) removeItem(it);
   for (const a of arrows) scene.remove(a.m); arrows.length = 0; for (const d of debris) scene.remove(d.m); debris.length = 0;
@@ -2025,14 +2334,24 @@ function toTitle() {
 $('resumeBtn').addEventListener('click', () => setPause(false));
 $('restartBtn').addEventListener('click', () => start(null, gameMode));
 $('titleBtn').addEventListener('click', toTitle);
-function pickMode(m) { selMode = m; document.querySelectorAll('.modeBtn').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+$('againBtn').addEventListener('click', () => start(null, gameMode));
+$('overTitleBtn').addEventListener('click', toTitle);
+function pickMode(m) {
+  selMode = m;
+  document.querySelectorAll('.modeBtn').forEach(b => {
+    b.classList.toggle('on', b.dataset.m === m);
+    b.setAttribute('aria-pressed', b.dataset.m === m);
+  });
+  renderBest();
+}
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
+  if (mode === 'over' && e.code === 'Escape') { toTitle(); return; }
   if (e.code === 'Escape' || (e.code === 'KeyP' && mode === 'play')) { if (mode === 'play') setPause(!paused); return; }
   if (paused) { if (e.code === 'Enter') setPause(false); return; }
-  if (mode === 'title') { if (e.code === 'KeyH') { pickMode('horde'); return; } if (e.code === 'KeyU') { pickMode('duel'); return; } anyStart({ kind: 'kb' }); return; }
+  if (mode === 'title') { if (e.code === 'KeyH') { pickMode('horde'); return; } if (e.code === 'KeyU') { pickMode('duel'); return; } if (e.code === 'KeyW') { pickMode('watches'); return; } anyStart({ kind: 'kb' }); return; }
   if (mode !== 'play') { anyStart(); return; }
   initAudio();
   if (!kbPlayer()) { if (e.code === 'Enter' || e.code === 'Space') joinPlayer({ kind: 'kb' }); return; }
@@ -2042,7 +2361,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-for (const id of ['title', 'over']) $(id).addEventListener('pointerdown', () => anyStart({ kind: 'kb' }));
+for (const id of ['title', 'over']) $(id).addEventListener('pointerdown', e => { if (!e.target.closest('button')) anyStart({ kind: 'kb' }); });
 canvas.addEventListener('pointerdown', () => { if (mode !== 'play') anyStart({ kind: 'kb' }); });
 document.querySelectorAll('.modeBtn').forEach(b => {
   b.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2074,12 +2393,12 @@ function pollPads() {
     gp.buttons.forEach((b, i) => {
       const down = b.pressed && !prev[i]; prev[i] = b.pressed; if (!down) return;
       initAudio();
-      if (mode === 'title') { if (i === 8 || i === 9) return; if (i === 3) pickMode('horde'); else if (i === 2) pickMode('duel'); else anyStart({ kind: 'pad', index: gp.index }); return; }
-      if (mode === 'over') { if (i !== 8 && i !== 9) anyStart(); return; }
+      if (mode === 'title') { if (i === 8 || i === 9) return; if (i === 3) pickMode('horde'); else if (i === 2) pickMode('duel'); else if (i === 1) pickMode('watches'); else anyStart({ kind: 'pad', index: gp.index }); return; }
+      if (mode === 'over') { if (i === 1) toTitle(); else if (i !== 8 && i !== 9) anyStart(); return; }
       if (mode !== 'play') return;
       // a START tap is ours (pause); holding it is the shell's way home. SELECT is left to the shell entirely
       if (i === 9) { setPause(!paused); return; }
-      if (paused) { if (i === 0) setPause(false); return; }
+      if (paused) { if (i === 0) setPause(false); else if (i === 1) toTitle(); return; }
       if (i === 8) return;
       if (!me) { if (i === 0) joinPlayer({ kind: 'pad', index: gp.index }); return; }
       if (PADMAP[i]) me.acts.push(PADMAP[i]);
@@ -2179,7 +2498,7 @@ function camFollow(dt) {
       camPos.lerp(desired, 1 - Math.exp(-6 * dt / 0.3)); camLook.lerp(look, 1 - Math.exp(-8 * dt / 0.3)); return;
     }
   }
-  if (players.length > 1 || gameMode === 'horde') return groupCam(dt);
+  if (players.length > 1 || gameMode !== 'duel') return groupCam(dt);
   const p = player, e = p.lastFoe && (!p.lastFoe.dead || p.lastFoe.deadT < 4) ? p.lastFoe : null;
   let fx, fz;
   if (e) { fx = e.pos.x - p.pos.x; fz = e.pos.z - p.pos.z; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; }
@@ -2206,7 +2525,11 @@ function groupCam(dt) {
   camPos.lerp(desired, 1 - Math.exp(-2.5 * dt)); camLook.lerp(look, 1 - Math.exp(-4 * dt));
 }
 function updateHud() {
-  $('watch').textContent = gameMode === 'horde' ? `第${kn(Math.max(1, horde.wave))}波 wave ${horde.wave} · ${watchLabel(watchN)}` : watchLabel(watchN);
+  if (watchRun) {
+    $('watch').textContent = PHASES[watchN].k + ' ' + (watchN + 1) + '/4 · ' + clock(watchRun.elapsed);
+    $('watchStatus').textContent = watchRun.wait ? (watchRun.splits.length === WATCHES.length ? 'Dawn' : 'Ready · ' + Math.ceil(watchRun.wait)) :
+      enemies.length + ' left · ' + (player.mail ? 'ward intact' : 'ward spent');
+  } else $('watch').textContent = gameMode === 'horde' ? `第${kn(Math.max(1, horde.wave))}波 wave ${horde.wave} · ${watchLabel(watchN)}` : watchLabel(watchN);
   const p = player; if (!p) return;
   $('sharpBar').style.width = (p.broken ? 0 : p.sharp) + '%'; $('sharpBar').classList.toggle('low', p.broken || p.sharp < 30);
   $('sharpTxt').textContent = p.broken ? 'broken' : `${bladeName(p.bladeLen)} ${Math.round(p.sharp)}%`;
@@ -2246,7 +2569,12 @@ function frame(now) {
   const dt = rdt * ts; time += dt;
   updateEnv(rdt, now / 1000);
   petals.update(dt, time); blood.update(dt); sparks.update(dt); fire.update(dt); dust.update(dt); updateItems(dt);
-  for (const s of strands) s.rotation.set(Math.sin(time * 0.7 + s.userData.ph) * 0.05, 0, Math.cos(time * 0.55 + s.userData.ph) * 0.05);
+  for (let i = 0; i < strands.length; i++) {
+    const s = strands[i], ph = s.userData.ph;
+    s.rotation.set(Math.sin(time * 0.7 + ph) * 0.05, 0, Math.cos(time * 0.55 + ph) * 0.05 + Math.sin(time * 1.4) * 0.035);
+    s.updateMatrix(); tassels.setMatrixAt(i, s.matrix);
+  }
+  tassels.instanceMatrix.needsUpdate = true;
   for (const m of mists) { m.userData.a += m.userData.s * dt; m.position.x = Math.sin(m.userData.a) * m.userData.r; m.position.z = Math.cos(m.userData.a) * m.userData.r; }
   pollPads();
   if (mode === 'title') {
@@ -2255,7 +2583,10 @@ function frame(now) {
     const a = time * 0.06 + 0.4; camPos.set(Math.sin(a) * 3.4, 1.35 + Math.sin(time * 0.2) * 0.15, -5.2 + Math.cos(a) * 3.4); const wide = innerWidth > 700 ? 1 : 0; camLook.set(-Math.cos(a) * 0.9 * wide, 1.15, -5.2 + Math.sin(a) * 0.9 * wide);
   } else {
     if (mode === 'over') overT += rdt;
-    for (const p of players) playerControl(p, dt);
+    if (mode === 'play') for (const p of players) {
+      if (watchRun?.wait) { p.acts.length = 0; p.running = false; p.speedNow = 0; }
+      else playerControl(p, dt);
+    }
     for (const e of [...enemies]) e.ai(dt);
     for (const f of [...players, ...enemies]) f.tick(dt);
     if (dragon) dragon.update(dt);
@@ -2266,6 +2597,7 @@ function frame(now) {
     for (const p of players) if (p.tag) { p.tag.visible = players.length > 1 && !p.dead; p.tag.position.set(p.pos.x, 2.25, p.pos.z); }
     if (players.some(alive) && mode === 'play') {
       if (gameMode === 'duel') { if (spawnT > 0) { spawnT -= dt; if (spawnT <= 0 && !enemies.length) spawn(); } }
+      else if (watchRun) watchUpdate(dt, rdt);
       else hordeUpdate(dt);
     }
     camFollow(dt);
@@ -2283,5 +2615,5 @@ function frame(now) {
 renderBest();
 requestAnimationFrame(frame);
 // a seam for the console and the test: state out, and the few spawns worth calling by hand
-window.__sange = { get s() { return { mode, gameMode, paused, players, enemies, horde, kills, streak, arrows, dragon }; }, start, setPause, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, boons, offerBoons, takeBoon, harm, die, raise, gainKi, V3 };
+window.__sange = { get s() { return { mode, gameMode, paused, players, enemies, horde, watchRun, kills, streak, arrows, dragon }; }, start, setPause, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, boons, offerBoons, takeBoon, harm, die, raise, gainKi, V3 };
 

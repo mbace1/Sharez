@@ -135,3 +135,81 @@ body.touch #boonList em{display:none}
   body.touch #gear em{display:none}
   #boons{top:50%}#boonList button{min-height:104px}#boonList b{font-size:28px}
 }
+
+/* Four Watches · a line of four ink seals, one for each change of light. */
+#watchStatus{display:none}
+#hud.watches #tl{display:none}
+#hud.watches #watch,#hud.watches #watchStatus{position:absolute;display:block;left:max(4vw,16px);text-shadow:0 1px 5px #000}
+#hud.watches #watch{top:calc(9vh + 30px);color:var(--saku);font-size:19px;font-variant-numeric:tabular-nums}
+#hud.watches #watchStatus{top:calc(9vh + 58px);color:var(--ink);font-size:13px}
+#watchSplits:not([hidden]){display:flex;gap:clamp(12px,4vw,34px);margin-top:20px;padding:12px 0;
+  border-block:1px solid rgba(231,174,189,.32);font-size:14px;font-variant-numeric:tabular-nums}
+#watchSplits div{min-width:50px}
+#watchSplits b{display:block;color:var(--saku);font-size:24px;margin-bottom:4px}
+#title .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(550px,100%);gap:10px}
+.modeBtn{font-family:inherit;font-weight:700;font-size:21px;padding:10px 12px;line-height:1.2}
+.modeBtn small{color:var(--ink)}
+.modeBtn span{display:block;margin-top:3px;color:var(--dim);font:500 12px/1.3 sans-serif}
+.modeBtn:is(:hover,.on){color:var(--saku);background:rgba(39,26,32,.74)}
+#title .ctl{max-width:660px}
+#title .best:empty{display:none}
+#title .go,#over .go{margin-top:18px}
+#over{background:radial-gradient(ellipse at 50% 45%,rgba(12,13,15,.58),rgba(9,10,12,.87) 75%)}
+#pause{z-index:10}
+#over .btnRow button,#pause .btnRow button{font:inherit}
+body.touch #touch.title-hide{display:none}
+body.touch #over .go{display:none}
+@media(max-height:810px){
+  #title h1{font-size:clamp(68px,13vh,106px)}
+  #title .ctl{margin-top:15px;font-size:13px;gap:2px 16px}
+  #title .rule{font-size:14px;margin-top:12px;line-height:1.4}
+  #title .modes{margin-top:14px}
+}
+@media(max-height:720px){
+  body:not(.touch) #title .rule{display:none}
+}
+@media(max-height:620px){
+  #title .ctl,#title .rule{display:none}
+  #title{align-items:center;text-align:center;padding:32px 18px 10px}
+  #title .modes{max-width:500px}
+  #over h1,#pause h1{font-size:56px}
+  #watchSplits:not([hidden]){margin-top:12px;padding:6px 0}
+  #over .btnRow,#pause .btnRow{margin-top:12px}
+  #over .go,#pause .go,#title .go{margin-top:10px}
+  #pause .ctl{display:none}
+}
+@media(max-width:700px){
+  #title .ctl{display:none}
+  #title{padding:48px 16px 16px}
+  #title .modes{gap:6px}
+  .modeBtn{padding:10px 6px;font-size:18px}
+  .modeBtn small{font-size:11px}
+  .modeBtn span{font-size:11px}
+  #card{width:85%}
+}
+@media(max-width:530px){
+  #title .modes{grid-template-columns:1fr;width:min(320px,100%)}
+  .modeBtn{display:grid;grid-template-columns:38% auto;align-items:center;min-height:54px;padding:6px 10px}
+  .modeBtn small,.modeBtn span{font-size:12px;grid-column:2;margin:0}
+  #title .go{font-size:13px}
+  #foe{top:66px;font-size:12px;width:94%;text-align:center;white-space:normal}
+  #hud.watches #watch{top:96px;font-size:16px}
+  #hud.watches #watchStatus{top:118px}
+  #party{top:145px;font-size:12px}
+  #card{top:38%}
+  #card .h{color:var(--ink);text-shadow:0 1px 6px #000}
+  #btns{right:10px;grid-template-columns:repeat(3,44px);gap:4px}
+  #btns button{width:44px;height:44px}
+  #stick{width:110px;height:110px;left:14px;bottom:10vh}
+  body.touch #threat{display:none}
+  body.touch #stance{top:98px;bottom:auto;left:auto;right:64px;gap:8px;transform:none}
+  body.touch #gear{font-size:11px}
+  body.touch #gear .bar{width:72px}
+  #over,#pause{padding:18px}
+  #over .btnRow,#pause .btnRow{gap:6px}
+  #over .btnRow button,#pause .btnRow button{padding:10px;min-width:94px}
+}
+@media(max-height:370px){
+  #title .sub,#title .go,#over .go{display:none}
+  #title h1,#over h1{font-size:48px}
+}

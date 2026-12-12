@@ -1,5 +1,11 @@
 # SANGE — versions
 
+## v4 — Four Watches candidate, 2026-12-12
+
+- **Four Watches:** a timed four-encounter route from afternoon to dawn, with a ward at each watch and separate solo/band records. Horde and Duel remain.
+- **The grey wood:** shrine approaches, torn paper tags and warmer lanterns in the fog. Low parry catches, directional sidesteps, ready stances and a new finishing flourish, still rendered in the game's low-resolution PS1 style.
+- **Playability:** clearer menus, a lightweight 3D option, recovery from lost graphics without restarting a fight, and a standalone browser build for offline play.
+
 ## v3 — 2026-12-06
 
 Smoother bodies, smoother motion.
