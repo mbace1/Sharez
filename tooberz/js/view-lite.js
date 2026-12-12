@@ -37,7 +37,9 @@ export class ViewCompatible {
   constructor(host) {
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-label', 'Tooberz 3D river, compatibility graphics');
-    this.ctx = this.canvas.getContext('2d', {alpha:false});
+    // Prefer a CPU-backed Canvas on Chromium. A GPU reset must not put
+    // the compatibility rasterizer back on the driver path that just failed.
+    this.ctx = this.canvas.getContext('2d', {alpha:false,willReadFrequently:true});
     if (!this.ctx) throw Error('Canvas is not available');
     this.compatible = true;
     this.lost = false;

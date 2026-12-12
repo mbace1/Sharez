@@ -91,6 +91,10 @@ const server=http.createServer((req,res)=>{
     await lite.goto(base + '?graphics=compatible', {waitUntil:'domcontentloaded'});
     await lite.waitForFunction(() => window.__tz?.mode==='lobby' && __tz.view.compatible);
     assert(!touches3D);
+    assert(await lite.evaluate(() => __tz.view.ctx.getContextAttributes().willReadFrequently));
+    await lite.goto(base + '?lite=1', {waitUntil:'domcontentloaded'});
+    await lite.waitForFunction(() => window.__tz?.mode==='lobby' && __tz.view.compatible);
+    assert(!touches3D, 'old light graphics links still get Compatible 3D');
     await lite.close();
     console.log('Compatible 3D URL boots without requesting WebGL renderer code.');
 
