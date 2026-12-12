@@ -218,3 +218,47 @@ body.touch #lobby-touch { display: block; }
 .trip-badge { background:#853b44; color:#fff1d2; letter-spacing:.14em; font-size:12px;
   padding:4px 11px; margin:4px auto 1px; border-radius:99px; display:inline-block; transform:rotate(-2deg); }
 @media (max-height:430px) { .trip-badge { display:none; } }
+
+/* Float Cup travel card and heat-by-heat timing sheet. */
+#race-pick button { padding-inline: 5px; font-size: clamp(11px, 3.2vw, 16px); white-space: nowrap; }
+#cup-route { display: flex; padding: 8px 0; border-block: 2px dashed #bb8053; margin: 8px auto;
+  list-style: none; align-items: center; justify-content: space-around; font-size: 13px; }
+#cup-route b { display: inline-block; line-height: 22px; width: 22px; border-radius: 50%; color: #fff3d4; background: #853b44; }
+.cup-score { background: var(--ink); color: var(--sun); border-radius: 6px; padding: 1px 5px; letter-spacing: 0; }
+.cup-results { --paper: #fff3d4; --ink: #38303a; --sun: #f4b24e; --pink: #f48e63; }
+.cup-results #res-team { color: #853b44; }
+.cup-results th { color: inherit; text-transform: uppercase; }
+.cup-results .current { background: #70bcc853; }
+.cup-results .cup-leader { background: #ffd97b; }
+.cup-results td:nth-child(2) { text-align: left; }
+.cup-results td:last-child { font-size: 1.15em; }
+@media (max-width: 480px) {
+  #race-pick { gap: 5px; }
+  #race-pick button { padding-inline: 2px; }
+  #race-pick button::before { display: none; }
+  #cup-route { font-size: 12px; }
+  #cup-route b { display: block; margin: 0 auto 3px; }
+  .cup-results .replay button { font-size: 13px; }
+  .cup-results td, .cup-results th { font-size: clamp(10px, 3.2vw, 13px); }
+  .cup-results #rematch { flex: 1.65; }
+}
+@media (min-height: 521px) and (max-height: 620px) {
+  #lobby h1 { font-size: 56px; -webkit-text-stroke-width: 7px; }
+  #lobby { padding-block: 10px 12px; }
+  #lobby .keys { line-height: 1.35; }
+  #count { min-height: 44px; margin-bottom: 6px; }
+  .trip-badge { display: none; }
+}
+@media (max-height: 430px) {
+  #lobby { padding-block: 5px 8px; }
+  #lobby .keys { margin-bottom: 0; }
+  #cup-route { margin: 5px auto; padding: 4px 0; }
+  .cup-results #res-title { margin-bottom: 0; }
+  .cup-results table { margin: 6px 0; font-size: 13px; }
+}
+
+@media (max-height: 375px) {
+  #lobby h1 { font-size: 40px; }
+  #lobby .keys { display: none; }
+  #lobby .sub, #graphics-mode { margin: 0; }
+}

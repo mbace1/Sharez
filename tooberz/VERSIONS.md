@@ -1,5 +1,11 @@
 # TOOBERZ
 
+## v12 — Steam candidate, 2026-12-12
+
+- **Float Cup:** three quick heats across Dam Break and Original River, one set of seats and cumulative points. DNFs don't score; tied leaders share the win. Couch Race and Daily Rush are unchanged.
+- **Golden-hour desktop rendering:** sunlit whitewater, richer tube reflections, longer shadows, more readable spillway gates and lit riverbank decorations. Phone WebGL retains its lightweight water and no-shadow path; Compatible 3D stays available.
+- **Standalone PC:** offline Windows x64 package with keyboard/gamepad support, fullscreen, and a Compatible 3D launch option. See [the Steam candidate notes](../desktop/tooberz/STEAM.md). Not published or submitted to Steam.
+
 ## v11 — 2026-12-12
 
 - **Last Call Float Club**: adults in float-trip gear, visible cans and idle sips, loose seated poses, coolers, and riverbank float shacks. Both graphics paths get the new art direction.

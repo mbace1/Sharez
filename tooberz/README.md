@@ -29,6 +29,8 @@ left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
 Choose a course in the lobby with the buttons, C, or the pad's left bumper.
 Use `?course=dam-break` to preselect Dam Break.
+**Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
+
 **Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
 three split times and a personal best stored in this browser. You can retry
 the same course as often as you like. `?seed=N` pins the Couch Race layout.
@@ -48,10 +50,15 @@ speed, while catching the edge of your tube slows you and can tip you.
 `B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
 `M` mutes.
 
+## Standalone PC build
+
+See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Windows packaging and tests. The standalone app does not load the Sharez hub or require internet access.
+
 ## Test
 
 ```
 node test/core.mjs                              # the rules, bare node
+NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```

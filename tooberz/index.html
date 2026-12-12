@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=11">
+<link rel="stylesheet" href="./style.css?v=12">
 </head>
 <body>
 <div id="world"></div>
@@ -44,14 +44,16 @@
 <section id="lobby" class="panel" hidden>
   <h1>TOOB<span>ERZ</span></h1>
   <p class="trip-badge">LAST CALL FLOAT CLUB</p>
-  <div class="mode-pick" role="group" aria-label="Race type">
+  <div class="mode-pick" id="race-pick" role="group" aria-label="Race type">
     <button data-act="classic" aria-pressed="true">Couch race</button>
     <button data-act="daily" aria-pressed="false">Daily Rush</button>
+    <button data-act="cup" aria-pressed="false">Float Cup</button>
   </div>
   <div class="mode-pick course-pick" id="course-pick" role="group" aria-label="Couch race course">
     <button data-act="river" aria-pressed="true">Original River</button>
     <button data-act="dam" aria-pressed="false">Dam Break</button>
   </div>
+  <ol id="cup-route" aria-label="Float Cup heats" hidden></ol>
   <p id="brief" class="sub"></p>
   <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
   <div id="seats"></div>
@@ -66,7 +68,7 @@
   <h2>PAUSED</h2>
   <p class="line" data-act="resume">ESC / START — back to the river</p>
   <p class="line" data-act="restart">R / Y — restart the race</p>
-  <p class="line" data-act="lobby">Q / B — back to the lobby</p>
+  <p class="line" id="leave" data-act="lobby">Q / B — back to the lobby</p>
   <p class="line" data-act="mute">M — sound <span id="mute"></span></p>
 </section>
 
@@ -77,14 +79,14 @@
   <div id="recap" hidden></div>
   <div class="replay">
     <button data-act="restart" id="rematch">Rematch · R / Y</button>
-    <button data-act="lobby">Lobby · SPACE / A</button>
+    <button id="results-lobby" data-act="lobby">Lobby · SPACE / A</button>
   </div>
 </section>
 
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=11"></script>
+<script type="module" src="./js/boot.js?v=12"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>
