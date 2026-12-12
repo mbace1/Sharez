@@ -173,6 +173,21 @@ const TREEPTS = [];
   g.computeVertexNormals();
   scene.add(new THREE.Mesh(g, lam({ map: groundTex, color: 0xa3a39c })));
 }
+// The hall faces north between the two cherries. Across the clearing the
+// smaller bell tower sits beside the torii, not on the same sight line.
+const precincts = [
+  { x: 0, z: 24.2, yaw: Math.PI, half: 7.2, tower: false },
+  { x: -16.8, z: -16, yaw: 0.81, half: 4.3, tower: true }
+];
+// Coppice just the trees inside the precincts. Keep every stump and collider
+// in place, and consume the same forest seed as the untouched grove.
+function coppiced(x, z) {
+  return precincts.some(s => {
+    const dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), k = Math.sin(s.yaw);
+    const depth = dx * k + dz * c;
+    return Math.abs(dx * c - dz * k) < s.half && depth > -4 && depth < 8;
+  });
+}
 // grey forest
 {
   const geo = new THREE.CylinderGeometry(0.5, 0.62, 1, 6, 6); geo.translate(0, 0.5, 0);
@@ -183,19 +198,22 @@ const TREEPTS = [];
     let x, z, r, tries = 0;
     do { const a = R(0, Math.PI * 2); r = i < 60 ? R(16.5, 22) : R(18, 66); x = Math.sin(a) * r; z = Math.cos(a) * r; tries++; }
     while (tries < 20 && pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 2.4));
-    pts.push([x, z]);
+    const stump = coppiced(x, z);
+    pts.push([x, z, stump]);
     const rad = R(0.28, 0.78), h = R(24, 36);
     e.set(R(-0.04, 0.04), R(0, 6), R(-0.04, 0.04)); q.setFromEuler(e);
-    m.compose(new V3(x, -0.3, z), q, new V3(rad * 2, h, rad * 2));
+    m.compose(new V3(x, -0.3, z), q, new V3(rad * 2, stump ? 0.55 : h, rad * 2));
     inst.setMatrixAt(i, m); col.setScalar(R(0.62, 1.0)); inst.setColorAt(i, col);
     if (r < 34) COLS.push({ x, z, r: rad + 0.05 });
   }
   scene.add(inst);
+  const standing = pts.filter(p => !p[2]);
+  const tall = pts.map((p, i) => p[2] ? standing[i % standing.length] : p);
   // dead branches
   const bgeo = new THREE.BoxGeometry(0.09, 0.09, 1); bgeo.translate(0, 0, 0.5);
   const B = 260, bi = new THREE.InstancedMesh(bgeo, lam({ color: 0x5b5d5f }), B);
   for (let i = 0; i < B; i++) {
-    const p = pts[(rnd() * pts.length) | 0], a = R(0, Math.PI * 2);
+    const p = tall[(rnd() * tall.length) | 0], a = R(0, Math.PI * 2);
     e.set(R(-0.9, -0.2), a, 0, 'YXZ'); q.setFromEuler(e);
     m.compose(new V3(p[0] + Math.sin(a) * 0.3, R(3, 15), p[1] + Math.cos(a) * 0.3), q, new V3(R(0.6, 1.3), R(0.6, 1.3), R(0.8, 3.4)));
     bi.setMatrixAt(i, m);
@@ -205,7 +223,7 @@ const TREEPTS = [];
   const fgeo = new THREE.IcosahedronGeometry(1, 0);
   const F = 120, fi = new THREE.InstancedMesh(fgeo, lam({ color: 0x55595c, flatShading: true }), F);
   for (let i = 0; i < F; i++) {
-    const p = pts[(rnd() * pts.length) | 0];
+    const p = tall[(rnd() * tall.length) | 0];
     e.set(R(0, 3), R(0, 3), R(0, 3)); q.setFromEuler(e);
     m.compose(new V3(p[0] + R(-2, 2), R(10, 22), p[1] + R(-2, 2)), q, new V3(R(2, 4), R(1.2, 2.4), R(2, 4)));
     fi.setMatrixAt(i, m);
@@ -217,7 +235,10 @@ const TREEPTS = [];
   for (let i = 0; i < RK; i++) {
     const a = R(0, Math.PI * 2), r = i < 12 ? R(13, 16.5) : R(17, 45);
     e.set(R(0, 3), R(0, 3), R(0, 3)); q.setFromEuler(e); const s = R(0.25, 0.9);
-    m.compose(new V3(Math.sin(a) * r, s * 0.2, Math.cos(a) * r), q, new V3(s * R(1, 1.8), s * R(0.5, 0.9), s * R(1, 1.6)));
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    // Keep decorative (non-colliding) boulders clear of the stair noses.
+    const drift = coppiced(x, z) ? 1.8 : 1;
+    m.compose(new V3(x * drift, s * 0.2, z * drift), q, new V3(s * R(1, 1.8), s * R(0.5, 0.9), s * R(1, 1.6)));
     ri.setMatrixAt(i, m);
   }
   scene.add(ri);
@@ -457,6 +478,190 @@ const approach = (() => {
   };
 })();
 
+// The two sanctuaries. Bake the joinery, steps and flared roofs into one
+// vertex-coloured mesh per site, plus one for the lit screens. No extra lights.
+const shrineLight = (() => {
+  const patina = ptex(32, 32, (x, y) => {
+    const v = 186 + vn(x / 8, y / 4, 8, 41) * 42 + vn(x, y, 32, 73) * 26;
+    return [v, v, v];
+  });
+  const shell = lam({ vertexColors: true, flatShading: true, map: patina, side: THREE.DoubleSide });
+  const paper = ps1(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const halo = new THREE.MeshBasicMaterial({ color: 0xff6a24, map: softTex(), transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+  const shoulder = new THREE.CylinderGeometry(0.25, 0.5, 1, 8);
+  const cube = new THREE.BoxGeometry(), drum = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+  const c = new THREE.Color(), p = new V3(), mat = new THREE.Matrix4();
+  const ink = 0x211c27, wood = 0x4f322d, red = 0x963c31, gold = 0xd79c59;
+  function build(site) {
+    const { tower } = site, lights = [];
+    const solid = { xyz: [], uv: [], rgb: [] }, lit = { xyz: [], uv: [], rgb: [] };
+    function point(dst, x, y, z, u, v) {
+      dst.xyz.push(x, y, z); dst.uv.push(u, v); dst.rgb.push(c.r, c.g, c.b);
+    }
+    function block(tint, x, y, z, w, h, d, shape = cube, pitch = 0, dst = solid) {
+      mat.makeRotationX(pitch).scale(p.set(w, h, d)).setPosition(x, y, z);
+      const { position, uv } = shape.attributes;
+      c.setHex(tint);
+      for (const i of shape.index.array) {
+        p.fromBufferAttribute(position, i).applyMatrix4(mat);
+        point(dst, p.x, p.y, p.z, uv.getX(i), uv.getY(i));
+      }
+    }
+    function glow(x, y, z, w, h, d, tint, shape = cube) {
+      block(tint, x, y, z, w, h, d, shape, 0, lit);
+    }
+    function panel(tint, a, b, d, e = null) {
+      c.setHex(tint);
+      point(solid, ...a, 0, 0); point(solid, ...b, 1, 0); point(solid, ...d, 1, 1);
+      if (!e) return;
+      point(solid, ...a, 0, 0); point(solid, ...d, 1, 1); point(solid, ...e, 0, 1);
+    }
+    // A broad hipped roof. The lower pitches turn back up at the corners.
+    // Share each seam exactly; offset strips would flicker on the PS1 grid.
+    function roof(y, w, d, rise) {
+      const ridge = w * 0.43;
+      const edge = (u, t, side, end) => {
+        const lift = 0.61 * t * t * Math.pow(Math.abs(u), 4);
+        const x = (1 - t) * ridge + w * t;
+        return [side ? x * end : x * u, y + rise * (1 - t) ** 2 + lift, d * t * (side ? u : end)];
+      };
+      for (const side of [true, false]) for (const end of [-1, 1]) {
+        const n = side ? 8 : 16;
+        for (let i = 0; i < n; i++) {
+          const u = i * 2 / n - 1, v = (i + 1) * 2 / n - 1;
+          let a = edge(u, 0, side, end), b = edge(v, 0, side, end);
+          for (const t of [0.28, 0.64, 1]) {
+            const l = edge(u, t, side, end), r = edge(v, t, side, end);
+            const slate = i % 2 ? 0x3e3d4b : 0x30303d;
+            if (side && t === 0.28) panel(slate, a, r, l);
+            else panel(slate, a, b, r, l);
+            a = l; b = r;
+          }
+          for (const [thick, tint] of [[0.15, ink], [0.075, gold], [0.17, red]]) {
+            const l = [a[0], a[1] - thick, a[2]], r = [b[0], b[1] - thick, b[2]];
+            panel(tint, a, b, r, l); a = l; b = r;
+          }
+          panel(wood, a, b, [0, y - 0.08, 0]);
+        }
+      }
+      block(ink, 0, y + rise, 0, ridge * 2 + 0.48, 0.23, 0.34);
+      for (const s of [-1, 1]) {
+        block(gold, s * (ridge + 0.12), y + rise + 0.06, 0, 0.12, 0.4, 0.37);
+        for (const f of [-1, 1]) block(gold, s * w, y + 0.54, f * d, 0.18, 0.38, 0.18, drum);
+      }
+    }
+    function lantern(x, y, z) {
+      lights.push([x, y, z + 0.28]);
+      glow(x, y, z, 0.45, 0.72, 0.45, 0xffa455, drum);
+      if (y > 3) block(wood, x, 4.38, z, 0.054, 0.65, 0.054);
+      for (const s of [-1, 1]) block(ink, x, y + s * 0.36, z, 0.4, 0.11, 0.4, drum);
+      block(red, x, y, z, 0.48, 0.085, 0.48, drum);
+    }
+    function screens(w, y, h, z, bays) {
+      for (let i = 0; i < bays; i++) {
+        const step = w * 2 / bays, x = -w + (i + 0.5) * step;
+        glow(x, y, z, step - 0.12, h, 0.12, [0xd17846, 0xffc28d, 0xe59a57][i % 3]);
+        block(ink, x, y, z + 0.07, 0.065, h, 0.11);
+      }
+      for (const v of [-0.27, 0.27]) block(wood, 0, y + v * h, z + 0.09, w * 2, 0.08, 0.11);
+    }
+    // The front steps stop outside radius 16, beyond the playable ring.
+    const width = tower ? 3.45 : 6.35, lip = tower ? 2.7 : 3.8;
+    const stair = tower ? 1.5 : 2.18;
+    block(0x656570, 0, 0.18, 0, width * 2, 2.2, lip * 2);
+    block(0x99938c, 0, 1.34, 0, width * 2 + 0.3, 0.22, lip * 2 + 0.24);
+    for (let i = 0; i < 8; i++) {
+      const z = lip + 0.25 + i * 0.49, y = 1.39 - i * 0.172;
+      block(i % 2 ? 0x938e8b : 0xa39a93, 0, y - 0.61, z, stair * 2, 1.22, 0.505);
+      for (const s of [-1, 1]) {
+        const x = s * (stair + 0.19);
+        block(i % 2 ? 0x6a686a : 0x797673, x, y - 0.54, z, 0.4, 1.52, 0.5);
+        if (i % 4 === 3) {
+          block(ink, x, y + 0.58, z, 0.145, 0.83, 0.145);
+          lantern(x, y + 1.32, z);
+        }
+      }
+    }
+    for (const s of [-1, 1]) {
+      block(wood, s * (stair + 0.19), 1.71, lip + 1.98, 0.13, 0.15, 4.3, cube, 0.337);
+      for (const f of [-1, 1]) {
+        const x = (width - 0.87) * s, z = (lip - 0.76) * f;
+        block(red, x, 3.01, z, 0.36, 3.25, 0.36, drum);
+        block(ink, x, 1.76, z, 0.48, 0.65, 0.48, drum);
+        block(gold, x, 2.09, z, 0.46, 0.11, 0.46, drum);
+        block(wood, x, 4.21, z, 0.82, 0.38, 0.84);
+        block(red, x, 4.47, z, 1.24, 0.2, 1.18);
+      }
+      block(red, 0, 4.38, s * (lip - 0.76), 2 * width, 0.31, 0.35);
+      for (const height of [1.73, 2.13]) {
+        block(red, s * (width + stair) / 2, height, lip, width - stair, 0.11, 0.14);
+        block(red, s * width, height, 0, 0.14, 0.11, lip * 2);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const x = s * (stair + (width - stair) * i / 4);
+        block(wood, x, 1.81, lip, 0.13, 0.92, 0.14);
+      }
+      lantern(s * (width - 1.22), 3.76, lip);
+    }
+    if (tower) {
+      // Open belfry: bronze shoulder, flared lip, and clasp.
+      block(ink, 0, 4.24, 0, 0.22, 0.9, 0.22);
+      block(0xb19360, 0, 3.76, 0, 1.48, 0.48, 1.48, shoulder);
+      block(0x586153, 0, 3.05, 0, 1.58, 1.28, 1.58, drum);
+      for (const v of [3.51, 2.83, 2.47]) block(gold, 0, v, 0, 1.65, 0.09, 1.65, drum);
+      block(0x424337, 0, 2.34, 0, 1.88, 0.22, 1.88, drum);
+      // Tied rope and folded paper under the beam, just above the bell lip.
+      block(gold, -0.75, 3.15, 0.69, 0.095, 2.45, 0.095);
+      block(red, -0.75, 2.1, 0.69, 0.19, 0.16, 0.19, drum);
+      block(0xe0b989, -0.75, 1.88, 0.69, 0.24, 0.32, 0.24, shoulder);
+      roof(4.79, 4.3, 3.72, 1.61);
+    } else {
+      block(wood, 0, 3.04, -0.5, 10.1, 3.24, 5);
+      screens(4.92, 3.03, 1.85, 2.05, 8);
+      block(ink, 0, 2.82, 2.2, 2.57, 2.82, 0.25);
+      for (const s of [-1, 1]) {
+        block(0x76332d, s * 0.58, 2.77, 2.35, 1.09, 2.51, 0.14);
+        block(gold, s * 0.23, 2.79, 2.46, 0.21, 0.21, 0.06);
+        block(red, s * 1.55, 3.01, 3.02, 0.31, 3.25, 0.31);
+        lantern(s * 2.04, 3.76, 3.39);
+      }
+      // Moon seal over the lintel and stepped brackets under the eaves.
+      block(gold, 0, 4.14, 3.3, 1.28, 0.68, 0.12);
+      block(ink, 0, 4.14, 3.39, 1.19, 0.59, 0.12);
+      block(gold, 0, 4.14, 3.46, 0.43, 0.045, 0.43, drum, Math.PI / 2);
+      block(ink, 0.1, 4.21, 3.49, 0.32, 0.045, 0.32, drum, Math.PI / 2);
+      for (let i = -4; i <= 4; i++) block(red, i * 1.39, 4.31, 3.52, 0.18, 0.24, 1.39);
+      roof(4.8, 7.15, 4.44, 1.76);
+      block(ink, 0, 6.55, -0.18, 7.35, 2.84, 4.1);
+      screens(3.35, 6.96, 1.04, 1.94, 6);
+      block(red, 0, 7.59, 2.1, 7.78, 0.26, 0.41);
+      roof(7.98, 5.38, 3.27, 1.66);
+    }
+    const halos = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.4, 2.4), halo, lights.length);
+    lights.forEach((v, i) => halos.setMatrixAt(i, mat.makeTranslation(...v)));
+    halos.position.set(site.x, 0, site.z); halos.rotation.y = site.yaw;
+    scene.add(halos);
+    for (const dst of [solid, lit]) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(dst.xyz, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(dst.rgb, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(dst.uv, 2));
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, dst === lit ? paper : shell);
+      mesh.position.set(site.x, 0, site.z); mesh.rotation.y = site.yaw;
+      scene.add(mesh);
+    }
+  }
+  precincts.forEach(build);
+  return t => {
+    // Paper warms as the watch lamps come on. Avoid a light per window.
+    const k = 0.52 + ENV.lamp * 0.047 + Math.sin(t * 5.7) * 0.025;
+    paper.color.setRGB(k, k * 0.9, k * 0.82);
+    halo.opacity = (0.11 + 0.17 * ENV.moon) * (1 + 0.055 * Math.sin(t * 7));
+  };
+})();
+
 // ---------- watches: time of day across the run ----------
 const PHASES = [
   { k: '昼', name: 'the grey afternoon', fog: 0x83969e, den: 0.032, sky: 0xc1d4e4, gnd: 0x4c3a3b, hemi: 2.45, sun: 0xffe6c6, sunI: 2.35, sunP: [-10, 14, 5], ray: 0.085, mist: 0xb2b7bc, lamp: 7, fly: 0, moon: 0 },
@@ -489,7 +694,7 @@ function updateEnv(rdt, t) {
   if (lanternL) lanternL.intensity = ENV.lamp * (0.92 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.04);
   for (const m of mists) m.material.color.copy(ENV.mist);
   fireflies.m.opacity = ENV.fly * (0.6 + Math.sin(t * 3) * 0.25); fireflies.update(t);
-  moon.material.opacity = ENV.moon * 0.75; approach(t);
+  moon.material.opacity = ENV.moon * 0.75; approach(t); shrineLight(t);
 }
 const _cE = new THREE.Color(), _vE = new V3();
 
@@ -696,6 +901,63 @@ function atkKeys(a) {
   return [[0, st], [a.dw * 0.48, A], [a.dw, W], [t2, S],
     [t2 + Math.min(0.07, a.dr * 0.21), O], [t2 + a.dr * 0.5, settle], [t2 + a.dr, st]];
 }
+// Follow the phase clock, not total elapsed time. tick() can consume a
+// partial frame at both boundaries. The visual endpoints remain W and S
+// even at 20 Hz, a shortened riposte or a buffered second swing.
+const beat = (t, from, to) => ease(clamp((t-from)/(to-from), 0, 1));
+function strikePose(a) {
+  const dir = a.ch === 1 ? -1 : 1, big = a.ch === 2 || a.type === 'smash';
+  const low = a.st === 2, turn = a.type === 'sweep' || a.type === 'kiai';
+  const drive = a.type === 'thrust' || a.type === 'pike';
+  if (a.phase === 'w') {
+    const u = clamp(a.t/a.dw,0,1), p = sampleKeys(a.keys,a.t);
+    const coil = Math.sin(Math.PI*u), release = Math.sin(Math.PI*beat(u,.48,1));
+    p.hipT -= dir*(turn ? .28 : .13)*coil;
+    p.hipY -= (big ? .075 : .036)*coil;
+    p.hipZ -= (drive ? .07 : .025)*coil;
+    p.tw += dir*.14*release;
+    p.head += .11*release;
+    p.hz -= .07*coil;
+    p.hx += dir*(turn ? -.07 : .06)*coil;
+    return p;
+  }
+  if (a.phase === 'a') {
+    const [W,S] = a.poses, u = clamp(a.t/a.da,0,1), arc = Math.sin(Math.PI*u);
+    // Hips lead the shoulders, the hands follow, then the wrists uncurl.
+    const p = lp(W,S,u);
+    p.hipT += .25*arc*(S.hipT-W.hipT);
+    p.hipZ += .24*arc*(S.hipZ-W.hipZ);
+    p.hipY -= (turn || big ? .095 : .04)*arc;
+    p.tw += .11*arc*(S.tw-W.tw);
+    p.lean += (drive ? .1 : .05)*arc;
+    p.roll += dir*(turn ? .19 : -.10)*arc;
+    p.hz += (turn ? .22 : drive ? .07 : .14)*arc;
+    p.hy += (low ? -.04 : drive ? 0 : .085)*arc;
+    p.rx -= .115*arc*(S.rx-W.rx);
+    p.ry -= .115*arc*(S.ry-W.ry);
+    return p;
+  }
+  const u = clamp(a.t/a.dr,0,1), p = sampleKeys(a.keys,a.dw+a.da+a.t);
+  const land = Math.sin(Math.PI*beat(u,0,.43)), reset = Math.sin(Math.PI*beat(u,.35,1));
+  p.hipY -= (big || a.dash ? .075 : .035)*land;
+  p.hipZ += (drive ? .05 : .025)*land;
+  p.hipT += dir*(turn ? .18 : .08)*land;
+  p.lean -= .09*reset;
+  p.hx += dir*(turn ? .12 : -.085)*reset;
+  p.head += (big ? .2 : .1)*land;
+  return p;
+}
+
+// A recoil is not a guard pose held until the stun clock runs out.
+// Snap back, fold into a catch step, find the opponent again.
+const RECOIL = [
+  [0, STAG],
+  [.18, P(.29,.64,.04,-.66,.68,.78,-.46,.56,{hipZ:-.15,hipT:.17,hipY:-.04,roll:-.23,head:-.43})],
+  [.48, P(.31,.18,.28,1.66,.85,.58,.21,.23,{hipZ:-.11,hipT:-.21,hipY:-.25,roll:.32,head:.42})],
+  [.73, P(.19,.12,.29,1.96,.6,.3,.28,-.15,{hipY:-.18,hipT:-.15,roll:.17,head:.16})],
+  [1, STANCES[1]]
+];
+
 function sampleKeys(K, t, accel = -1) {
   if (t <= K[0][0]) return { ...K[0][1] };
   for (let i = 0; i < K.length - 1; i++) {
@@ -740,33 +1002,208 @@ function robeTex(hex, pat, collar) {
     return c;
   });
 }
-function faceTex(o) {
-  const [sr, sg, sb] = rgb(o.skin), s = Math.random() * 999 | 0, scar = Math.random() < 0.25;
-  return ptex(64, 32, (x, y) => {
-    const du = ((x - 16 + 96) % 64) - 32, adu = Math.abs(du);
-    let k = 1 - Math.max(0, adu - 6) * 0.018 + (vn(x / 3, y / 3, 21, s) - 0.5) * 0.06;
-    let c = [sr * k, sg * k, sb * k];
-    const hairC = [24, 21, 20];
-    const hairline = adu < 11 ? (o.hair === 'knot' ? 4 : 8) : (adu < 14 ? 14 : 22);
-    if (y < hairline) c = hairC;
-    if (o.hair === 'knot' && adu < 9 && y >= 1 && y < 6) c = [sr * 0.86, sg * 0.88, sb * 0.95];
-    if (adu >= 12 && adu <= 14 && y >= 13 && y <= 17) c = [sr * 0.85, sg * 0.82, sb * 0.8];
-    if (y >= 11 && y <= 12 && adu >= 2 && adu <= 7) c = hairC;
-    if (y === 14 && adu >= 2 && adu <= 6) c = [18, 14, 14];
-    if (y === 15 && adu >= 2 && adu <= 6) c = [sr * 0.7, sg * 0.66, sb * 0.64];
-    if (y >= 16 && y <= 19 && adu <= 1) c = [sr * 0.84, sg * 0.8, sb * 0.78];
-    if (y === 21 && adu <= 3) c = [92, 48, 46];
-    if (o.beard && y >= 19 && y <= 27 && adu < 10 && !(y === 21 && adu <= 3) && Math.random() < 0.5) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];
-    if (y >= 26) c = [c[0] * 0.85, c[1] * 0.85, c[2] * 0.85];
-    if (scar && du === Math.round((y - 9) * 0.6) + 3 && y > 9 && y < 20) c = [sr * 1.15, sg * 0.9, sb * 0.9];
-    return c;
-  });
+// Painted facets. Bake each rigid panel into its joint, not a draw per rivet.
+// Local +Z faces forward; profiles are rows [height, radiusX, radiusZ, z, x].
+const inkMat = lam({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+const dye = (col, k) => new THREE.Color(col).multiplyScalar(k).getHex();
+class Facets {
+  constructor() { this.pos = []; this.col = []; this.tint = new THREE.Color(); }
+  tri(t, a, b, c) {
+    this.pos.push(...a, ...b, ...c);
+    const { r, g, b: blue } = this.tint.setHex(t);
+    for (let i = 0; i < 3; i++) this.col.push(r, g, blue);
+  }
+  quad(t, a, b, c, d) { this.tri(t, a, b, c); this.tri(t, c, d, a); }
+  shape(t, rows, n = 8, closed = true) {
+    let last;
+    for (const [y, a, b, z = 0, x = 0] of rows) {
+      const ring = Array.from({ length:n }, (_, i) => {
+        const phi = i * Math.PI * 2 / n;
+        return [x + a * Math.sin(phi), y, z + b * Math.cos(phi)];
+      });
+      if (last) for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n; this.quad(t, last[i], last[j], ring[j], ring[i]);
+      }
+      if (closed && (!last || y === rows[rows.length - 1][0])) {
+        for (let i = 2; i < n; i++) this.tri(t, ring[0], ring[i - 1], ring[i]);
+      }
+      last = ring;
+    }
+  }
+  block(t, x, y, z, w, h, d, roll = 0, turn = 0) {
+    const c = Math.cos(roll), s = Math.sin(roll), u = Math.cos(turn), v = Math.sin(turn);
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      const a = i & 1 ? w / 2 : -w / 2, b = i & 2 ? h / 2 : -h / 2, f = i & 4 ? d / 2 : -d / 2;
+      const r = a * c - b * s;
+      pts.push([x + r * u + f * v, y + a * s + b * c, z - r * v + f * u]);
+    }
+    for (const [a,b,c,d] of [[4,5,7,6],[1,0,2,3],[0,4,6,2],[5,1,3,7],[2,6,7,3],[0,1,5,4]]) this.quad(t, pts[a], pts[b], pts[c], pts[d]);
+  }
+  mesh(mat = inkMat) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeVertexNormals();
+    return new THREE.Mesh(g, mat);
+  }
 }
-const KYAHAN = ptex(16, 32, (x, y) => { const v = 150 + vn(x / 2, y / 2, 8, 4) * 30 + (y % 6 === 0 ? -40 : 0); return [v, v - 4, v - 10]; }, [1, 2]);
-const ITO = ptex(16, 32, (x, y) => { const d = Math.abs((x % 8) - 4) + Math.abs((y % 8) - 4); return d < 2 ? [205, 198, 186] : [30, 26, 28]; }, [1, 3]);
-const hakTex = hex => ptex(64, 32, (x, y) => { const [r, g, b] = rgb(hex), pl = (x % 8) < 1 ? -24 : ((x % 8) < 2 ? 12 : 0), n = vn(x / 3, y / 3, 21, 7) * 14 - 7 + pl; return [r + n, g + n, b + n]; });
-const lamTex = (hex, lace) => ptex(32, 32, (x, y) => { const [r, g, b] = rgb(hex), row = y % 6; if (row === 0) return rgb(lace); const n = (x % 5 === 0 ? -20 : 0) + (row === 1 ? 20 : 0) + vn(x / 2, y / 2, 16, 3) * 10; return [r + n, g + n, b + n]; }, [2, 1]);
 
+const iron = 0x252631, gilt = 0xe9b86b, soot = 0x141219, braid = 0xa23d36;
+function portrait(hg, o) {
+  const b = new Facets(), skin = o.skin, shade = dye(skin, 0.62);
+  const demon = o.horns, hood = o.kind === 'shinobi', ghost = o.kind === 'zombie';
+  // Broad cheekbones, narrower temples, a recessed chin, deep-set eyes.
+  b.shape(skin, [[-0.048,0.036,0.042,0.044],[-0.014,0.075,0.068,0.026],
+    [0.063,0.1,0.098,0.004],[0.103,0.098,0.096],[0.156,0.09,0.09],[0.19,0.062,0.063]], 10);
+  const eye = demon ? 0xffc457 : ghost ? 0xb9c496 : 0xe4d8c6;
+  for (const s of [-1, 1]) {
+    const ear = s * 0.1;
+    b.shape(shade, [[0.022,0.009,0.01,0,ear],[0.067,0.018,0.022,0,ear],[0.093,0.01,0.018,0,ear]], 5);
+    b.tri(shade, [s*0.018,0.054,0.104], [s*0.079,0.07,0.07], [s*0.054,0.024,0.087]);
+    // Taper both lids into the temple. Wider angles on the oni.
+    const lid = (x, y, depth = 0) => [s*x, y, 0.111 - x*0.37 + depth];
+    b.quad(soot, lid(0.013,0.077),lid(0.035,0.084),lid(0.075,0.087),lid(0.036,0.064));
+    b.quad(eye, lid(0.021,0.075,0.002),lid(0.033,0.08,0.002),lid(0.062,0.082,0.002),lid(0.037,0.069,0.002));
+    if (!ghost && !demon) b.block(soot, s*0.037,0.076,0.101, 0.011,0.012,0.003, 0,s*0.37);
+    b.quad(soot,lid(0.01,0.086,0.004),lid(0.014,0.096,0.004),
+      lid(0.077,demon ? 0.129 : 0.108,0.004),lid(0.057,0.098,0.004));
+    b.tri(shade, [0,0.092,0.104], [0,0.039,0.131], [s*0.02,0.028,0.103]);
+    b.tri(skin, [0,0.092,0.104], [s*0.009,0.041,0.125], [0,0.039,0.131]);
+    b.tri(soot, [s*0.018,0.035,0.108], [0,0.032,0.123], [0,0.028,0.107]);
+    if (o.beard) b.block(soot, s*0.021,0.017,0.1, 0.05,0.012,0.012, -s*0.29,s*0.27);
+    if (demon) {
+      b.shape(0xffdf98, [[-0.013,0.015,0.015,0.105,s*0.039],[0.046,0.002,0.002,0.135,s*0.058]], 5);
+      b.shape(0xe9c687, [[0.127,0.042,0.041,0.052,s*0.077],[0.227,0.031,0.029,0.047,s*0.139],
+        [0.323,0.014,0.012,0.02,s*0.164],[0.383,0.002,0.002,0.021,s*0.158]], 6);
+    }
+    if (!hood) {
+      b.shape(soot, [[o.hair === 'ronin' ? -0.035 : 0.034,0.009,0.014,0.029,s*0.092],
+        [0.109,0.019,0.047,0.016,s*0.09],[0.167,0.018,0.051,-0.01,s*0.076]], 5);
+      if (demon || o.hair === 'ronin') for (let i=0;i<3;i++) {
+        const x = s*(0.059+0.026*i);
+        b.shape(i%2 ? 0x30252c : soot, [[-0.122+i*0.022,0.002,0.002,-0.084,x*1.65],
+          [0.045,0.052,0.043,-0.087,x],[0.161,0.035,0.041,-0.056,x*0.66]], 5);
+      }
+    }
+  }
+  b.block(0x371c22,0,0.004,0.096, demon ? 0.098 : 0.053, demon ? 0.032 : 0.005,0.011,-0.032);
+  if (!o.beard && !o.mask) b.tri(shade,[-0.021,-0.006,0.096],[0.021,-0.006,0.096],[0,-0.014,0.095]);
+  if (o.beard) b.shape(soot, [[-0.077,0.02,0.019,0.052],[-0.026,0.064,0.051,0.046],
+    [-0.008,0.079,0.059,0.037]], 8);
+  if (o.mask) {
+    b.shape(hood ? 0x262537 : 0x72232b, [[-0.066,0.081,0.075,0.019],[0.013,0.105,0.128,0.018],[0.058,0.109,0.133,0.009]], 10);
+    b.shape(soot, [[0.018,0.107,0.13,0.019],[0.026,0.109,0.135,0.016]], 10,false);
+  }
+  b.shape(hood ? 0x262537 : soot, [[0.118,0.105,0.115,-0.01],[0.178,0.105,0.112,-0.02],[0.214,0.056,0.065,-0.03]], 10);
+  b.shape(soot, [[0.008,0.079,0.066,-0.056],[0.14,0.106,0.095,-0.041]], 9);
+  if (o.band) {
+    b.shape(o.band, [[0.119,0.113,0.121,-0.008],[0.154,0.114,0.126,-0.008]],12,false);
+    b.block(hood ? iron : braid,0,0.136,0.119,0.023,0.023,0.006,0.79);
+  }
+  if (!o.hat && o.hair === 'knot' && !hood) {
+    b.shape(soot, [[0.198,0.028,0.032,-0.04],[0.251,0.035,0.058,-0.044],[0.272,0.026,0.049,-0.035]],7);
+    b.shape(gilt, [[0.212,0.033,0.043,-0.04],[0.222,0.034,0.046,-0.04]],7,false);
+  }
+  hg.add(b.mesh());
+  if (!o.hat) return null;
+  const h = new Facets();
+  if (o.spear) {
+    h.shape(iron, [[-0.023,0.194,0.19],[0.033,0.154,0.153],[0.11,0.089,0.091]],10);
+    h.shape(gilt,[[-0.027,0.196,0.191],[-0.014,0.192,0.189]],10,false);
+    for (const s of [-1,1]) {
+      h.tri(gilt,[0,0.036,0.172],[s*0.064,0.038,0.16],[s*0.158,0.183,0.113]);
+      for(let i=0;i<3;i++) h.block(i===1 ? braid : iron, s*(0.123+i*0.015),-0.049-i*0.043,-0.037,0.039,0.056,0.186,s*0.26);
+    }
+  } else {
+    h.shape(0xa98252,[[-0.006,0.365,0.365],[0.049,0.31,0.31],[0.156,0.055,0.055]],14);
+    h.shape(0x493932,[[-0.018,0.369,0.369],[0,0.365,0.365]],14,false);
+    h.shape(0x6d5237,[[0.124,0.14,0.14],[0.14,0.103,0.103]],14,false);
+  }
+  const hat = h.mesh(); hat.position.y = 0.192; hat.rotation.x = o.spear ? 0 : -0.095;
+  hg.add(hat); return hat;
+}
+
+// The base costume stays visible under the lacquer: indigo lacing and a
+// three-petal family crest on the player; brass, oxblood and iron on elites.
+function costume(o, H, C) {
+  const b = new Facets(), h = new Facets();
+  const hero = !!o.tasuki, oni = o.horns, hood = o.kind === 'shinobi';
+  const armored = o.armour || hero, trim = hero ? o.tasuki : o.spear ? 0xb17332 : braid;
+  const plate = hero ? (o.robe === 0xcfc8bb ? 0x6a6560 : dye(o.robe,1.52)) : o.armour ? dye(o.armour,1.75) : o.robe;
+  const lining = hero ? 0xe7d9bb : hood ? 0x4c4561 : 0xb9a682;
+  b.shape(o.skin, [[0.501,0.07,0.063],[0.645,0.058,0.059]], 8);
+  b.shape(hood ? 0x372c43 : o.robe, [[0.418,0.164,0.124],[0.549,0.149,0.113],[0.576,0.092,0.093]],10);
+  b.shape(hood ? braid : lining, [[0.556,0.126,0.116],[0.581,0.105,0.102]],10,false);
+  h.shape(o.obi || 0x44333a,[[0.038,0.192,0.151],[0.168,0.185,0.144]],10);
+  h.shape(trim,[[0.087,0.197,0.155],[0.116,0.197,0.155]],10,false);
+  h.block(gilt,0,0.102,0.159,0.055,0.055,0.016,0.785);
+  h.block(trim,0,0.111,-0.151,0.135,0.07,0.059,-0.14);
+  if (armored) {
+    for (let i=0;i<5;i++) {
+      const y = 0.156 + i*0.074, r = (oni ? 0.217 : 0.18)+i*0.009;
+      b.shape(i%2 ? plate : dye(plate,0.72),[[y,r,0.141+i*0.006],[y+0.081,r-0.007,0.134+i*0.006]],10,false);
+      b.shape(i===0 || i===4 ? gilt : trim,[[y,r+0.003,0.144+i*0.006],[y+0.012,r+0.002,0.143+i*0.006]],10,false);
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = i * Math.PI*2/7;
+      h.block(plate,Math.sin(a)*0.209,-0.021,Math.cos(a)*0.182,0.158,0.184,0.034,0,a);
+      h.block(trim,Math.sin(a)*0.211,-0.092,Math.cos(a)*0.184,0.154,0.018,0.036,0,a);
+    }
+  }
+  for (const s of [-1,1]) {
+    b.block(lining,s*0.043,0.495,armored ? 0.154 : 0.123,0.049,0.229,0.023,-s*0.55,s*0.29);
+    b.block(soot,s*0.055,0.494,armored ? 0.158 : 0.127,0.036,0.233,0.026,-s*0.55,s*0.29);
+    if (armored) {
+      // Sode hang from the yoke, independent of elbow roll.
+      const breadth = oni ? 0.072 : 0, drop = oni ? 5 : 4;
+      for (let i=0; i<drop; i++) {
+        const x = s*(0.237 + i*0.024 + breadth), y = 0.543 - i*0.057;
+        b.block(i%2 ? dye(plate,0.72) : plate,x,y,0,0.123,0.083,0.252,s*0.34);
+        b.block(i === 0 ? gilt : trim,x+s*0.008,y-0.022,0,0.129,0.014,0.258,s*0.34);
+      }
+      b.block(plate,s*(0.222+breadth*0.6),0.558,0,0.202+breadth,0.081,0.247,-s*0.09);
+      b.block(iron,s*(0.224+breadth*0.6),0.596,0,0.186+breadth,0.026,0.233,-s*0.09);
+      for (const z of [-0.08,0.08]) b.block(trim,s*(0.225+breadth*0.6),0.609,z,0.174+breadth,0.019,0.029,-s*0.09);
+      b.block(gilt,s*(0.277+breadth),0.554,0.129,0.032,0.032,0.018,0.78);
+      b.block(trim,s*0.114,0.351,0.136,0.022,0.349,0.019,-s*0.16,s*0.44);
+      if (oni) for (let i=0;i<3;i++) {
+        const x = s*(0.315-i*0.063);
+        b.shape(0xc9a461, [[0.593,0.038,0.033,0,x],[0.723-i*0.019,0.003,0.003,0,x+s*0.074]],5);
+      }
+    }
+    if (o.kataginu) b.block(o.kataginu,s*0.251,0.588,0,0.255,0.047,0.253,s*0.26);
+    if (hero) {
+      b.block(trim,0,0.356,-0.161,0.041,0.54,0.019,s*0.654);
+      if (s === 1) for (const back of [-1,1]) for (let i=0;i<3;i++) {
+        const a = i * 2.094, x = Math.sin(a)*0.026;
+        b.block(gilt,x,0.345+Math.cos(a)*0.026,back*0.182,0.028,0.028,0.01,0.785-a);
+      }
+    }
+    if (hood) {
+      b.block(0x302b39,0,0.348,0.122,0.066,0.517,0.026,s*0.59);
+      b.block(0x753038,0,0.573,-0.02,0.286,0.063,0.24,s*0.19);
+    }
+  }
+  if (o.bow) {
+    b.block(0x634633,-0.155,0.382,-0.17,0.14,0.421,0.101,0.34);
+    b.block(0xc7a169,0,0.346,0.128,0.048,0.578,0.021,-0.68);
+    for(let i=0;i<4;i++) {
+      const x=-0.221-i*0.03;
+      b.block(0xa98258,x,0.633,-0.168,0.009,0.363,0.009,0.34);
+      b.block(lining,x-0.05,0.772+i*0.017,-0.168,0.023,0.104,0.019,0.34);
+    }
+  }
+  C.add(b.mesh()); H.add(h.mesh());
+}
+
+const ITO = ptex(16, 32, (x, y) => { const d = Math.abs((x % 8) - 4) + Math.abs((y % 8) - 4); return d < 2 ? [205, 198, 186] : [30, 26, 28]; }, [1, 3]);
+const hakTex = (hex, trim) => ptex(64, 32, (x, y) => {
+  const [r,g,b] = rgb(hex), fold = x%8, pl = fold === 0 ? -24 : fold < 3 ? 17 : 1;
+  const n = vn(x/3,y/3,21,7)*14-7+pl;
+  if (trim && (y === 29 || (y === 27 && x%8 < 3))) return rgb(trim).map(v => v*0.84 + n);
+  return [r+n,g+n,b+n];
+});
 // --- verlet cloth (hakama, haori) ---
 class Cloth {
   constructor(anchor, o) {
@@ -919,10 +1356,10 @@ class Fighter {
   }
   build(o) {
     const M = (c, map, ex = {}) => lam({ color: c, map: map || null, ...ex });
-    const skinPlain = M(o.skin), robeM = M(0xffffff, robeTex(o.robe, o.pat || 0, true)), sleeveM = M(0xffffff, robeTex(o.robe, o.pat || 0, false));
+    const robeM = M(0xffffff, robeTex(o.robe, o.pat || 0, true)), sleeveM = M(0xffffff, robeTex(o.robe, o.pat || 0, false));
     const dark = M(0x161514), hairM = M(0x181615);
-    this.kyM = M(o.shinCol || 0xb9b2a6, KYAHAN); this.kyBase = this.kyM.color.clone();
-    this.foreM = o.tekko ? M(0x23252a, KYAHAN) : M(o.skin); this.foreBase = this.foreM.color.clone();
+    this.kyM = ps1(inkMat.clone()); this.kyBase = this.kyM.color.clone();
+    this.foreM = ps1(inkMat.clone()); this.foreBase = this.foreM.color.clone();
     const steel = lam({ color: 0xd9dee3, emissive: 0x30343a });
     this.look = o;
     const g = this.root = new THREE.Group(); scene.add(g);
@@ -930,9 +1367,7 @@ class Fighter {
     const H = this.hipsG = new THREE.Group(); g.add(H);
     const C = this.chestG = new THREE.Group(); H.add(C);
     // obi + blades at the hip
-    const obiM = M(o.obi || 0x2a2523);
-    const obi = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.165, 0.11, 10), obiM); obi.scale.z = 0.74; obi.position.y = 0.11; H.add(obi);
-    const knot = new THREE.Mesh(box(0.11, 0.07, 0.05), obiM); knot.position.set(0, 0.11, -0.13); H.add(knot);
+    costume(o, H, C);
     const sayaM = M(0x121113, null, { emissive: 0x070707 });
     [[1.03, 0, 0, false], [0.62, 0.035, 0.12, true]].forEach(([len, off, yr, hilt]) => {
       const sg = new THREE.Group(); sg.position.set(0.15 + off, 0.11, 0.07); sg.rotation.set(-1.95, yr + 0.15, 0.2);
@@ -943,36 +1378,8 @@ class Fighter {
     // torso
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.152, 0.46, 16, 3), robeM); body.scale.z = 0.7; body.position.y = 0.3; C.add(body);
     const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.19, 0.09, 10), sleeveM); yoke.scale.set(1.12, 1, 0.64); yoke.position.y = 0.52; C.add(yoke);
-    if (o.armour) {
-      const am = M(0xffffff, lamTex(o.armour, 0x8a2b2b));
-      const dd = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.17, 0.36, 10, 1), am); dd.scale.z = 0.76; dd.position.y = 0.33; C.add(dd);
-      for (const sx of [-1, 1]) { const so = new THREE.Mesh(box(0.15, 0.17, 0.12), am); so.position.set(sx * 0.27, 0.47, 0); so.rotation.z = sx * 0.35; C.add(so); }
-    }
-    if (o.kataginu) {
-      const km = M(o.kataginu);
-      for (const sx of [-1, 1]) { const k = new THREE.Mesh(box(0.2, 0.025, 0.2), km); k.position.set(sx * 0.24, 0.57, 0); k.rotation.z = sx * -0.12; C.add(k); }
-      const kb = new THREE.Mesh(new THREE.CylinderGeometry(0.182, 0.16, 0.3, 10, 1, true, Math.PI * 0.6, Math.PI * 0.8), km); kb.scale.z = 0.72; kb.position.y = 0.38; C.add(kb);
-    }
-    if (o.tasuki) {
-      const tm = M(o.tasuki);
-      for (const sx of [-1, 1]) { const t = new THREE.Mesh(box(0.025, 0.5, 0.02), tm); t.position.set(0, 0.32, -0.12); t.rotation.set(0.12, 0, sx * 0.62); C.add(t); }
-    }
-    const neck = new THREE.Mesh(limbGeo(0.046, 0.04, 0.1, 10), skinPlain); neck.position.y = 0.53; C.add(neck);
     const hg = this.headG = new THREE.Group(); hg.position.y = 0.62; C.add(hg);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), M(0xffffff, faceTex(o))); head.scale.set(0.9, 1.12, 1); head.position.y = 0.08; hg.add(head);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), skinPlain); nose.scale.set(0.85, 1.5, 1.15); nose.position.set(0, 0.072, 0.1); nose.rotation.x = -0.25; hg.add(nose);
-    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), skinPlain); jaw.scale.set(0.95, 0.8, 0.95); jaw.position.set(0, 0.012, 0.018); hg.add(jaw);
-    for (const sx of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), skinPlain); ear.scale.set(0.4, 1.05, 0.7); ear.position.set(sx * 0.093, 0.08, -0.005); hg.add(ear); }
-    if (o.mask) { const mk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.085, 8, 1, true, -1.1, 2.2), M(0x3a1416, null, { side: THREE.DoubleSide })); mk.position.y = 0.035; mk.scale.z = 1.02; hg.add(mk); }
-    if (o.hat) {
-      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.17, 10, 1, true), M(0xa89a80, strawTex, { side: THREE.DoubleSide })); hat.position.y = 0.26; hat.rotation.x = -0.08; hg.add(hat); this.hat = hat;
-    } else if (o.hair === 'knot') {
-      const tk = new THREE.Mesh(limbGeo(0.016, 0.014, 0.085, 5), hairM); tk.position.set(0, 0.185, -0.04); tk.rotation.x = 1.25; hg.add(tk);
-      const bun = new THREE.Mesh(box(0.04, 0.035, 0.04), hairM); bun.position.set(0, 0.17, -0.06); hg.add(bun);
-    } else {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.112, 10, 6, 0, Math.PI * 2, 0, 1.3), hairM); cap.scale.set(0.95, 1.1, 1.05); cap.position.set(0, 0.095, -0.012); hg.add(cap);
-    }
-    if (o.horns) for (const sx of [-1, 1]) { const hn = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.17, 5), M(0xd8cfb8)); hn.position.set(sx * 0.06, 0.2, 0.05); hn.rotation.set(0.35, 0, sx * -0.3); hg.add(hn); }
+    this.hat = portrait(hg, o);
     // sword (origin = right-hand grip)
     this.hands = new THREE.Group(); this.hands.rotation.order = 'YXZ'; C.add(this.hands);
     const bl = this.bl = new THREE.Mesh(bladeGeo(this.blade), steel); bl.position.y = 0.075; this.hands.add(bl); this.steel = steel;
@@ -984,30 +1391,50 @@ class Fighter {
     this.swordBits = [bl, hab, tsuba, tsuka, kash];
     this.gripL = [new V3(0, -0.15, 0), new V3(0, 0, 0)]; // left hand (pommel), right hand (tsuba)
     // limbs, world placed
-    // a ball at every joint, so a bent limb closes on itself instead of opening a gap
-    const ball = (m, r, mat, y = 0) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), mat); b.position.y = y; m.add(b); return m; };
-    const limb = (r0, r1, len, sides, mat, jr, tip) => { const m = ball(new THREE.Mesh(limbGeo(r0, r1, len, sides), mat), jr || r0, mat); if (tip) ball(m, tip, mat, len); return W(m); };
-    this.uArm = [0, 1].map(() => limb(0.068, 0.11, 0.27, 12, sleeveM, 0.074));
-    this.fArm = [0, 1].map(() => limb(0.042, 0.032, 0.26, 10, this.foreM, 0.045, 0.033));
-    // a hand: palm, a knuckle row closed over the grip, and a thumb
-    const palmG = new THREE.SphereGeometry(0.04, 10, 7); palmG.scale(0.82, 1.15, 1.0); palmG.translate(0, 0.04, 0);
-    const knuckG = new THREE.CylinderGeometry(0.02, 0.02, 0.064, 8); knuckG.rotateZ(Math.PI / 2); knuckG.translate(0, 0.066, 0.022);
-    const thumbG = new THREE.SphereGeometry(0.016, 7, 5); thumbG.scale(1, 1.7, 1);
-    this.fist = [0, 1].map(i => { const g = new THREE.Mesh(palmG, skinPlain); g.add(new THREE.Mesh(knuckG, skinPlain)); const th = new THREE.Mesh(thumbG, skinPlain); th.position.set(i === 0 ? -0.034 : 0.034, 0.045, 0.02); th.rotation.x = 0.5; g.add(th); return W(g); });
+    // Overlapping profiles close each moving joint without a separate sphere.
+    // Upper-arm pieces follow the existing IK; wrists and shins keep wound tint.
+    const sleeves = new Facets(), cuffs = new Facets(), trim = o.tasuki || (o.horns ? braid : 0x726057);
+    const armCol = o.tekko ? 0x373848 : o.skin;
+    sleeves.shape(o.robe,[[-0.077,0.038,0.038],[0,0.094,0.094],[0.12,0.088,0.098],[0.235,0.12,0.124],[0.285,0.084,0.096]],9);
+    sleeves.shape(trim,[[0.208,0.118,0.123],[0.229,0.125,0.129]],9,false);
+    sleeves.shape(iron,[[0.251,0.113,0.117],[0.288,0.086,0.098]],9,false);
+    cuffs.shape(armCol,[[-0.061,0.035,0.035],[0,0.065,0.065],[0.068,0.057,0.057],[0.238,0.041,0.041],[0.283,0.036,0.036]],8);
+    if(o.tekko) for(let i=0;i<4;i++) {
+      const r=0.061-i*0.0045, y=0.068+i*0.052;
+      cuffs.shape(i===3 ? gilt : trim,[[y,r,r],[y+0.014,r,r]],8,false);
+    }
+    const pair = mesh => [W(mesh), W(mesh.clone())];
+    this.uArm = pair(sleeves.mesh());
+    this.fArm = pair(cuffs.mesh(this.foreM));
+    this.fist = [1,-1].map(s => {
+      const b = new Facets();
+      b.shape(o.skin,[[-0.013,0.036,0.034],[0.047,0.043,0.042],[0.084,0.032,0.03]],7);
+      b.block(o.skin,s*0.036,0.042,0.017,0.026,0.052,0.029,-s*0.34);
+      for(let i=0;i<4;i++) b.block(i%2 ? dye(o.skin,0.81) : o.skin,0.03-i*0.02,0.062,0.029,0.018,0.036,0.025);
+      return W(b.mesh());
+    });
     this.gourd = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), M(0x6b4f36)); this.gourd.position.set(0, 0.1, 0.03); this.gourd.visible = false; this.fist[0].add(this.gourd);
     this.cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 6), M(0xd9d2c3)); this.cloth.position.y = 0.06; this.cloth.visible = false; this.fist[0].add(this.cloth);
-    const hakM = M(o.hakama);
-    this.thigh = [0, 1].map(() => limb(0.08, 0.062, 0.45, 10, hakM, 0.084));
-    this.shin = [0, 1].map(() => limb(0.056, 0.042, 0.44, 10, this.kyM, 0.062, 0.044));
-    const tabiM = M(o.tabi || 0xd8d4cc), soleM = M(0x8a7a5c);
-    this.footM = [0, 1].map(() => { const fg = new THREE.Group(); const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 7), tabiM); t.scale.set(0.9, 0.62, 2.15); t.position.set(0, 0.037, 0.05); fg.add(t); const hl = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), tabiM); hl.position.set(0, 0.045, -0.035); fg.add(hl); const so = new THREE.Mesh(box(0.1, 0.018, 0.25), soleM); so.position.set(0, 0.009, 0.05); fg.add(so); return W(fg); });
+    const thighs = new Facets(), shins = new Facets(), shoes = new Facets();
+    const shinCol = o.shinCol || 0xb9b2a6, tabi = o.tabi || 0xd8d4cc;
+    thighs.shape(o.hakama,[[-0.064,0.046,0.047],[0.052,0.095,0.098],[0.436,0.076,0.081],[0.479,0.057,0.055]]);
+    shins.shape(shinCol,[[-0.05,0.043,0.043],[0.009,0.072,0.071],[0.129,0.069,0.069],[0.456,0.044,0.044]]);
+    for(let i=0;i<4;i++) {
+      const y=0.093+i*0.092, r=0.075-i*0.007;
+      shins.shape(i===0 ? trim : dye(shinCol,0.45),[[y,r,r],[y+0.024,r-0.002,r-0.002]],8,false);
+    }
+    shoes.shape(tabi,[[0.014,0.054,0.119,0.051],[0.056,0.052,0.113,0.051],[0.106,0.043,0.054,0]]);
+    shoes.block(0x85694b,0,0.009,0.05,0.108,0.018,0.25);
+    for(const s of [-1,1]) shoes.block(iron,0.022*s,0.071,0.1,0.013,0.015,0.081,0,-0.41*s);
+    this.thigh = pair(thighs.mesh());
+    this.shin = pair(shins.mesh(this.kyM));
+    this.footM = pair(shoes.mesh());
     // cloth
-    this.hak = new Cloth(H, { y: 0.1, len: 0.86, r0: 0.168, flare: 0.13, rings: 6, sides: 12, zs: 0.78, mat: M(0xffffff, hakTex(o.hakama), { side: THREE.DoubleSide }), pull: 0.02, uRep: 2 });
+    this.hak = new Cloth(H, { y: 0.1, len: 0.86, r0: 0.168, flare: o.kind === 'shinobi' ? 0.064 : o.horns ? 0.21 : 0.165, rings: 6, sides: 12, zs: 0.78, mat: M(0xffffff, hakTex(o.hakama, o.tasuki || (o.horns ? braid : null)), { side: THREE.DoubleSide }), pull: 0.02, uRep: 2 });
     this.haori = o.haori ? new Cloth(C, { y: 0.5, len: 0.74, r0: 0.205, flare: 0.1, rings: 5, sides: 11, zs: 0.76, open: true, mat: M(0xffffff, robeTex(o.haori, 2, false), { side: THREE.DoubleSide }), pull: 0.03 }) : null;
     this.chains = [];
     if (o.band) {
       const bm = M(o.band);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.028, 12, 1, true), bm); band.scale.set(0.92, 1, 1.02); band.position.y = 0.12; hg.add(band);
       for (const sx of [-1, 1]) this.chains.push(new Chain(4, 0.065, 0.012, bm, () => hg.localToWorld(_w[13].set(sx * 0.02, 0.12, -0.1))));
     }
     if (!o.hat && o.hair === 'ronin') this.chains.push(new Chain(3, 0.07, 0.025, hairM, () => hg.localToWorld(_w[12].set(0, 0.13, -0.1))));
@@ -1127,49 +1554,160 @@ class Fighter {
       if (this.buffer) { const b = this.buffer; this.buffer = null; this.attack(b.type); }
     }
   }
+  // Pose-driven footsteps for attacks, pivots, dodges, recoil and falls.
+  // Cache a world anchor at the start of each beat; a planted sole never
+  // inherits the body's velocity. Only a swinging foot follows the root.
+  actionFeet(a) {
+    const dead = this.dead, stagger = !dead && !a && this.stagger > 0;
+    const mode = dead ? 'fall' : a ? a.phase : stagger ? 'catch' : 'evade';
+    const start = mode !== this.footBeat || a !== this.footAttack;
+    this.footBeat = mode; this.footAttack = a; this.lungeStep = false;
+    const S = this.S, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const u = a ? clamp(a.t/(mode==='w' ? a.dw : mode==='a' ? a.da : a.dr),0,1)
+      : dead ? this.deadT : stagger ? this.recoilU : 1-this.evT/this.evTot;
+    const side = this.evDir==='right' ? -1 : this.evDir==='left' ? 1 : 0;
+    for (const f of this.feet) {
+      if (start) { f.from.copy(f.p); f.yFrom = f.yaw; }
+      const s = f.side, lead = s > 0;
+      let lx = s*(this.stance===2 ? .16 : .125), lz = lead ? .15 : -.17;
+      let yaw = this.yaw + (lead ? -.12 : .5), k=0, lift=0, pitch=0;
+      if (dead) {
+        const back = this.deathK === DEATHB, twist = this.deathK === DEATHS;
+        k = beat(u,lead ? .08 : .19, back ? .78 : twist ? .88 : 1.33);
+        lx = s*(twist ? .36 : .23);
+        lz = back ? (lead ? .47 : .28) : twist ? -.08-s*.22 : (lead ? -.36 : -.48);
+        yaw += (twist ? 1.24 : s*.32)*k;
+        lift = (back ? .31 : twist ? .19 : .08)*Math.sin(Math.PI*k);
+        pitch = (back ? -.65 : .62)*k;
+      } else if (stagger) {
+        const catchFoot = s===this.stagSide;
+        k = beat(u,catchFoot ? .04 : .34,catchFoot ? .44 : .76);
+        lx += s*.08; lz = catchFoot ? -.32 : .15;
+        lift = .115*Math.sin(Math.PI*k);
+      } else if (!a) {
+        const first = side ? s===side : !lead;
+        k = beat(u,first ? 0 : .16,first ? .66 : .96);
+        lx += side*(first ? .17 : -.04); lz += side ? -.06 : first ? -.19 : .02;
+        yaw -= side*(first ? .36 : .18);
+        lift = (first ? .19 : .135)*Math.sin(Math.PI*k);
+        pitch = Math.sin(2*Math.PI*k)*.4;
+      } else if (mode==='w') {
+        k = beat(u,lead ? .38 : 0,lead ? 1 : .65);
+        if (lead) {
+          lz -= a.dash ? .23 : .075; lift = k*(a.dash ? .38 : a.spin ? .19 : .11);
+          pitch = k*.26;
+        } else {
+          lz -= .055; lx -= .045; lift = .055*Math.sin(Math.PI*k);
+          yaw += a.spin ? -.45 : .16;
+          if (a.dash) lift += .26*beat(u,.48,1);
+        }
+      } else if (mode==='a') {
+        // The rear leg drives off its original contact until the lunge
+        // actually takes the pelvis past it. Long dashes have a flight.
+        const reach = ((this.pos.x-f.from.x)*sy + (this.pos.z-f.from.z)*cy)/S;
+        k = lead || a.spin || a.dash ? u : beat(reach,.35,.76);
+        lx += s*(a.spin ? .11 : .04);
+        lz = lead ? (a.dash ? .46 : .34) : -.36;
+        if (a.spin) {
+          const ang = this.spin, cs = Math.cos(ang), sn = Math.sin(ang);
+          const z = lz*cs-lx*sn; lx = lx*cs+lz*sn; lz = z;
+          yaw += ang; k = beat(u,0,.26);
+          lift = (lead ? .19 : .065)*Math.sin(Math.PI*u);
+        } else {
+          lift = (lead ? .105 : .12)*Math.sin(Math.PI*k);
+          if (!lead && a.dash) lift += .15*u;
+          pitch = (lead ? -.25 : .45)*Math.sin(Math.PI*k);
+        }
+      } else {
+        k = beat(u,lead ? .5 : .02,lead ? .92 : .49);
+        lift = (lead ? .055 : .13)*Math.sin(Math.PI*k);
+        pitch = (lead ? .16 : .32)*Math.sin(2*Math.PI*k);
+      }
+      f.des.set(this.pos.x+S*(lx*cy+lz*sy),0,this.pos.z+S*(lz*cy-lx*sy));
+      f.p.lerpVectors(f.from,f.des,k);
+      f.p.y += lift*S;
+      f.pitch = pitch;
+      f.yaw = f.yFrom + angDiff(yaw,f.yFrom)*k;
+      f.u = f.p.y < .001 ? 1 : k*.999;
+    }
+  }
   feetUpdate(dt) {
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), spd = Math.hypot(this.vel.x, this.vel.z);
-    const run = this.running && spd > 2.5, k = this.kneel, wide = this.stance === 2 ? 0.04 : 0;
-    const lead = run ? 0.09 : 0.12;
+    const run = this.running && this.strideSpeed > 2.5, k = this.kneel, wide = this.stance === 2 ? 0.04 : 0;
+    const lead = run ? .071 : .095;
+    const vx = run ? this.strideX : this.vel.x, vz = run ? this.strideZ : this.vel.z;
     for (const f of this.feet) {
       let lx = f.side * (0.11 + wide), lz = f.side > 0 ? 0.15 : -0.17;
       if (k > 0.5 || this.down) lz = f.side > 0 ? 0.3 : -0.32;
       if (run) { lx = f.side * 0.08; lz = 0; }
       if (this.state === 'bow' || (this.state === 'busy' && this.busyPose === DRINK)) { lx = f.side * 0.1; lz = 0; }
       lx *= this.S; lz *= this.S;
-      f.des.set(this.pos.x + lx * cy + lz * sy + this.vel.x * lead, 0, this.pos.z - lx * sy + lz * cy + this.vel.z * lead);
+      f.des.set(this.pos.x + lx * cy + lz * sy + vx * lead, 0, this.pos.z - lx * sy + lz * cy + vz * lead);
       f.desYaw = this.yaw + (run ? 0 : (f.side > 0 ? -0.12 : 0.5));
     }
     if (!this.feetInit) { for (const f of this.feet) { f.p.copy(f.des); f.yaw = f.desYaw; f.u = 1; } this.feetInit = true; }
     this.bob = 0;
-    if (this.dead) return;
-    const ev = this.evT > 0, thr = ev ? 0.07 : run ? 0.12 : (this.atk ? 0.12 : 0.16), dur = ev ? 0.08 : run ? 0.15 : (this.atk ? 0.1 : 0.2), lift = ev ? 0.04 : run ? 0.11 : 0.06;
+    if (this.dead || (!this.down && this.state==='fight' && (this.atk || this.stagger>0 || this.evT>0))) {
+      this.actionFeet(this.dead ? null : this.atk);
+      return;
+    }
+    if (this.footBeat) {
+      this.footBeat = this.footAttack = null;
+      for (const f of this.feet) { f.u=1; f.pitch=0; }
+    }
+    // A swing has a fixed duration and always gives the other foot its
+    // support interval. Predict the root only over the remaining flight.
+    const dur = run ? clamp(.78*this.S/this.strideSpeed,.09,.16) : .21;
+    const thr = (run ? .085 : .135)*this.S;
     if (!this.feet.some(f => f.u < 1)) {
       let best = null, be = 0;
-      for (const f of this.feet) { const e = Math.hypot(f.des.x - f.p.x, f.des.z - f.p.z) + Math.abs(angDiff(f.desYaw, f.yaw)) * 0.15; if (e > thr && e > be) { be = e; best = f; } }
-      if (this.lungeStep) { best = this.feet[0]; this.lungeStep = false; }
-      if (best) { best.u = 0; best.from.copy(best.p); best.yFrom = best.yaw; }
+      for (const f of this.feet) {
+        const err = Math.hypot(f.des.x-f.p.x,f.des.z-f.p.z)+Math.abs(angDiff(f.desYaw,f.yaw))*.15;
+        const priority = err + (spd>1 && f.side!==this.lastStep ? .4*this.S : 0);
+        if (err > thr && priority>be) { best=f; be=priority; }
+      }
+      if (best) {
+        this.lastStep=best.side; best.u=0; best.from.copy(best.p); best.yFrom=best.yaw;
+        const support = this.feet[best.side>0 ? 1 : 0].p;
+        const leadDist = ((support.x-this.pos.x)*vx+(support.z-this.pos.z)*vz)/Math.max(this.strideSpeed,1);
+        best.span = run ? clamp((leadDist+.5*this.S)/this.strideSpeed+dt,.065,dur) : dur;
+      }
     }
     for (const f of this.feet) {
-      if (f.u < 1) {
-        const lame = this.limp && f.side < 0;
-        f.u = Math.min(1, f.u + dt / (lame ? dur * 2.4 : dur)); const e = ease(f.u);
-        f.p.x = f.from.x + (f.des.x - f.from.x) * e; f.p.z = f.from.z + (f.des.z - f.from.z) * e; const arc = Math.pow(Math.sin(Math.PI * f.u), 1.4) * (1 - 0.25 * f.u); f.p.y = arc * (lame ? lift * 0.25 : lift) * this.S; f.pitchT = Math.sin(Math.PI * 2 * Math.pow(f.u, 0.85)) * (run ? 0.6 : 0.35);
-        f.yaw = f.yFrom + angDiff(f.desYaw, f.yFrom) * e; this.bob += Math.sin(Math.PI * f.u) * 0.022;
-        if (f.u >= 1 && (run || this.kind === 'oni')) { dust.emit(_w[0].set(f.p.x, 0.05, f.p.z), this.kind === 'oni' ? 7 : 2, 0.5, null, 0.4); if (this.kind === 'oni') shake = Math.max(shake, 0.05); }
-      } else { f.p.y = 0; f.pitchT = 0; }
-      f.pitch = (f.pitch || 0) + ((f.pitchT || 0) - (f.pitch || 0)) * (1 - Math.exp(-28 * dt));
+      if (f.u>=1) { f.p.y=0; f.pitch=0; continue; }
+      const lame = this.limp && f.side<0, span = Math.min(dur,f.span)*(lame ? 1.65 : 1);
+      const u = f.u = Math.min(1,f.u+dt/span), arc = Math.sin(Math.PI*u);
+      const remain = span*(1-u);
+      f.des.x += vx*remain;
+      f.des.z += vz*remain;
+      f.p.lerpVectors(f.from,f.des,ease(u));
+      f.p.y += this.S*arc*(lame ? .026 : run ? .215 : .089)*(1.2-.4*u);
+      f.yaw = f.yFrom+angDiff(f.desYaw,f.yFrom)*ease(u);
+      f.pitch = Math.sin(Math.PI*2*u)*(run ? .61 : .32);
+      this.bob = this.S*((run ? .069 : .038)*arc - (run ? .055 : .022));
+      if (u>=1 && (run || this.kind==='oni')) {
+        dust.emit(_w[0].set(f.p.x,.05,f.p.z),this.kind==='oni' ? 7 : 2,.5,null,.4);
+        if (this.kind==='oni') shake=Math.max(shake,.05);
+      }
     }
   }
   // arms follow the game's stance and strike poses on top of the captured body motion
   updatePose(dt, now) {
     let D, kk = 11; const a = this.atk;
+    if (this.stagger > (this.prevStagger || 0)) this.recoilLength = this.stagger + dt;
+    this.prevStagger = this.stagger;
+    this.recoilU = clamp(1-this.stagger/(this.recoilLength || 1),0,1);
     if (this.dead) { D = sampleKeys(this.deathK, this.deadT); D.roll += this.dRoll * clamp((this.deadT - 0.8) / 0.9, 0, 1); kk = 16; }
     else if (this.down) D = { ...DOWNP }, kk = 6;
     else if (this.state === 'bow') D = { ...BOW }, kk = 5;
     else if (this.state === 'busy') { if (this.busyKeys) { D = sampleKeys(this.busyKeys, this.busyT); kk = 26; } else D = { ...this.busyPose }, kk = 7; }
-    else if (a) { D = sampleKeys(a.keys, a.T, 2); kk = a.phase === 'a' ? 45 : 22; }
-    else if (this.stagger > 0) D = this.stagSide > 0 ? { ...STAG } : mir(STAG), kk = 14;
+    else if (a) { D = strikePose(a); kk = 27; }
+    else if (this.stagger > 0) {
+      D = sampleKeys(RECOIL,this.recoilU);
+      if (this.stagSide<0) D=mir(D);
+      D = lp(D,STANCES[this.stance],beat(this.recoilU,.72,1));
+      kk = 25;
+    }
     else if (this.parryT < TUNE.parryWin) {
       // A low catch and a short spring back into guard.
       const u = this.parryT / TUNE.parryWin, snap = Math.sin(Math.PI * u);
@@ -1187,13 +1725,22 @@ class Fighter {
       const u = 1 - this.evT / this.evTot, dip = Math.sin(Math.PI * Math.sqrt(u));
       const sd = this.evDir === 'right' ? -1 : this.evDir === 'left' ? 1 : 0;
       D = { ...STANCES[this.stance] }; kk = 26;
-      D.hipY -= 0.05 + 0.21 * dip; D.hipT -= sd * 0.28 * dip;
+      const land = Math.sin(Math.PI*beat(u,.51,1));
+      D.hipY -= (sd ? .2 : .105)*dip + .18*land;
+      D.hipT -= sd*(.37*dip-.33*land); D.hipZ += sd ? .04*land : -.14*dip;
+      D.roll += sd*.23*land; D.head += .22*land;
+      D.lean += (sd ? .14 : .45)*land;
+      D.hz += sd ? -.14*dip : .12*dip;
       D.lean += (sd ? 0.27 : -0.38) * dip; D.roll -= sd * 0.44 * dip;
       D.tw += sd * 0.65 * dip; D.head += 0.14 * dip;
       D.hx -= sd * 0.22 * dip; D.rz += sd * 0.61 * dip;
       D.hy += (0.36 - D.hy) * dip; D.rx -= (sd ? 0.45 : 0.88) * dip;
     }
-    else if (this.running) D = { ...RUNP };
+    else if (this.running) {
+      D = { ...RUNP };
+      D.hipY += .03; D.tw += this.gait*.55; D.hx -= this.gait*.24;
+      D.hz += this.gait*.28; D.roll -= this.gait*.29;
+    }
     else {
       D = { ...STANCES[this.stance] };
       const breath = Math.sin(now * 2 + this.yaw), ready = clamp(this.riposteT * 2, 0, 1);
@@ -1212,15 +1759,25 @@ class Fighter {
     for (const key of PK) {
       let x = this.cur[key], v = pv[key] || 0; const t = D[key];
       for (let i = 0; i < n; i++) { v += (w * w * (t - x) - 2 * zeta * w * v) * h; x += v * h; }
+      // Damped transitions at entry and exit, exact authored keys across
+      // the active window. Never advance the visual clock during hit stop.
+      if (a && dt>0 && !this.dead && !this.down && this.state==='fight') {
+        const lock = a.phase==='a' ? 1 : a.phase==='w' ? beat(a.t/a.dw,.35,1) : 1-beat(a.t/a.dr,.06,.36);
+        x += (t-x)*lock; v *= 1-lock;
+      }
       this.cur[key] = x; pv[key] = v;
     }
   }
   visual(dt) {
-    const now = performance.now() * 0.001;
+    const now = this.motionTime = (this.motionTime || 0) + dt;
     const S = this.S;
     this.root.position.copy(this.pos); this.root.rotation.y = this.yaw + this.spin;
     if (!this.lastPos) this.lastPos = this.pos.clone();
-    if (dt > 0) { _w[0].subVectors(this.pos, this.lastPos).divideScalar(dt); this.vel.lerp(_w[0], 1 - Math.exp(-10 * dt)); }
+    if (dt > 0) {
+      const v = _w[0].subVectors(this.pos, this.lastPos).divideScalar(dt);
+      this.strideX=clamp(v.x,-8,8); this.strideZ=clamp(v.z,-8,8); this.strideSpeed=Math.hypot(this.strideX,this.strideZ);
+      this.vel.lerp(v,1-Math.exp(-10*dt));
+    }
     this.lastPos.copy(this.pos);
     const a = this.atk;
     this.updatePose(dt, now);
@@ -1234,11 +1791,27 @@ class Fighter {
     // weight rides over the planted feet, and the pelvis turns with the stride while the chest answers it
     const f0 = this.feet[0].p, f1 = this.feet[1].p, sy0 = Math.sin(this.yaw), cy0 = Math.cos(this.yaw), mx = (f0.x + f1.x) / 2 - this.pos.x, mz = (f0.z + f1.z) / 2 - this.pos.z;
     const kf = 1 - Math.exp(-12 * dt), live = this.dead ? 0 : 1;
-    this.swayX += (clamp((mx * cy0 - mz * sy0) * 0.5, -0.1, 0.1) * live - this.swayX) * kf;
+    const support = clamp((f1.y-f0.y)/S*5,-1,1);
+    const shift = (mx*cy0-mz*sy0)*.35 + support*.09*S;
+    this.swayX += (clamp(shift,-.13*S,.13*S)*live-this.swayX)*kf;
     const stride = ((f0.x - f1.x) * sy0 + (f0.z - f1.z) * cy0) / S - 0.32;
     this.gait += (clamp(stride * 0.55, -0.3, 0.3) * live * (this.atk ? 0.3 : 1) - this.gait) * kf;
     this.hipsG.position.set(sway + this.swayX, (0.88 + c.hipY - 0.3 * this.kneel + this.bob) * S, (c.hipZ + 0.04 * this.kneel) * S);
-    this.hipsG.rotation.set(c.hipP, c.hipT - this.gait, 0);
+    this.hipsG.rotation.set(c.hipP, c.hipT - this.gait, -.085*support*live);
+    // Keep contacts reachable by yielding at the pelvis, never lengthening
+    // the shin or dragging a planted ankle across the ground.
+    if (!this.dead) {
+      const pelvis = this.hipsG.position, root = this.root.quaternion;
+      let limit = pelvis.y;
+      for (const f of this.feet) {
+        const h = _w[0].set(f.side*.095*S,-.02*S,0).applyQuaternion(this.hipsG.quaternion);
+        const y = h.y;
+        h.add(pelvis).applyQuaternion(root).add(this.pos);
+        const room = (.885*S)**2 - (h.x-f.p.x)**2 - (h.z-f.p.z)**2;
+        limit = Math.min(limit,f.p.y+.07*S-y+Math.sqrt(Math.max(0,room)));
+      }
+      pelvis.y = Math.max(pelvis.y-.18*S,limit);
+    }
     const breath = this.dead ? 0 : Math.sin(now * 1.7 + this.yaw) * 0.012;
     if (!this.velS) { this.velS = this.vel.clone(); this.dragF = 0; this.dragS = 0; this.dragVF = 0; this.dragVS = 0; this.headY = 0; this.headYV = 0; }
     { const ax = this.vel.x - this.velS.x, az = this.vel.z - this.velS.z; this.velS.lerp(this.vel, 1 - Math.exp(-7 * dt));
@@ -1250,6 +1823,18 @@ class Fighter {
     if (!this.swordFall) {
       this.hands.position.set(c.hx + this.impP.x * 0.08, c.hy + this.impP.y * 0.08, c.hz + this.impP.z * 0.08);
       this.hands.rotation.set(c.rx + this.impP.y * 0.25, c.ry + this.impP.x * 0.25, c.rz);
+      // The grips share a single rigid transform. Project that transform
+      // into the overlap of the two reach spheres (including the palms),
+      // instead of letting an unreachable target leave the fists behind.
+      if (!this.bowStr && !this.dead) {
+        for (let pass=0;pass<2;pass++) for (let i=0;i<2;i++) {
+          if (!i && (this.running || this.state==='busy')) continue;
+          const d = _w[1].copy(this.gripL[i]).applyQuaternion(this.hands.quaternion).add(this.hands.position);
+          d.x -= i ? -.185 : .185; d.y -= .5;
+          const len = d.length();
+          if (len>.569) this.hands.position.addScaledVector(d,.569/len-1);
+        }
+      }
     }
     let hy = 0; const opp = foeOf(this);
     if (opp && opp !== this && !this.dead) hy = clamp(angDiff(Math.atan2(opp.pos.x - this.pos.x, opp.pos.z - this.pos.z), this.yaw + c.hipT + c.tw), -0.8, 0.8);
@@ -1265,7 +1850,8 @@ class Fighter {
       const knee = _w[4], end = _w[5];
       ik2(hip, ank, 0.45 * S, 0.44 * S, pole, knee, end);
       orient(this.thigh[i], hip, knee, pole); orient(this.shin[i], knee, end, pole);
-      this.footM[i].position.set(end.x, Math.max(0, end.y - 0.07 * S), end.z); this.footM[i].rotation.set(ft.pitch || 0, ft.yaw, 0, 'YXZ');
+      const ground = Math.sin(ft.pitch || 0)*(ft.pitch>0 ? .175 : -.075)*S;
+      this.footM[i].position.set(end.x, Math.max(ground, end.y - 0.07 * S), end.z); this.footM[i].rotation.set(ft.pitch || 0, ft.yaw, 0, 'YXZ');
       this.caps[i * 2].a.copy(hip); this.caps[i * 2].b.copy(knee); this.caps[i * 2].r = 0.1 * S;
       this.caps[i * 2 + 1].a.copy(knee); this.caps[i * 2 + 1].b.copy(end); this.caps[i * 2 + 1].r = 0.085 * S;
       if (i === 0) this.shinMid = (this.shinMid || new V3()).copy(knee).add(end).multiplyScalar(0.5);
@@ -1282,7 +1868,7 @@ class Fighter {
       else if (i === 0 && this.state === 'busy' && this.busyPose === BIND) {
         tgt = _w[8].copy(this.wounds.leg && this.shinMid ? this.shinMid : this.fArm[1].position);
         tgt.x += Math.sin(now * 9) * 0.05; tgt.z += Math.cos(now * 9) * 0.05; tgt.y += 0.04;
-      } else if (i === 0 && this.running) { this.runPh += dt * 9; tgt = this.chestG.localToWorld(_w[8].set(0.22, 0.14, 0.18 * Math.sin(this.runPh))); }
+      } else if (i === 0 && this.running) { tgt = this.chestG.localToWorld(_w[8].set(.27,.21 + Math.abs(this.gait)*.44,-.92*this.gait)); }
       else tgt = this.hands.localToWorld(_w[8].copy(this.gripL[i]));
       const el = _w[9], wr = _w[10];
       ik2(sh, tgt, 0.27 * S, 0.26 * S, pd, el, wr);

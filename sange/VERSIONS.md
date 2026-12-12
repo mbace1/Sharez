@@ -1,5 +1,11 @@
 # SANGE — versions
 
+## v5 — Cast and shrine overhaul, 2026-12-12
+
+- **Five combat silhouettes and the restless dead:** modeled faces, stronger layered armor, cloth trim and readable equipment, with character details grouped into fewer draw calls.
+- **Full-body follow-through:** corrected two-hand blade grip, stronger hip and shoulder motion, tighter planted steps and clearer hit recovery. Combat timing and hit tests stay on the original timeline.
+- **The grey wood expanded visually:** a stepped, lantern-lit shrine hall and a bell tower beyond the gates, with shadowed roofs and lit screens under the existing four light phases. The arena layout stays the same.
+
 ## v4 — Four Watches candidate, 2026-12-12
 
 - **Four Watches:** a timed four-encounter route from afternoon to dawn, with a ward at each watch and separate solo/band records. Horde and Duel remain.
