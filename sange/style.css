@@ -135,3 +135,120 @@ body.touch #boonList em{display:none}
   body.touch #gear em{display:none}
   #boons{top:50%}#boonList button{min-height:104px}#boonList b{font-size:28px}
 }
+
+/* Four Watches · a line of four ink seals, one for each change of light. */
+#watchStatus{display:none}
+#hud.watches #tl{display:none}
+#hud.watches #watch,#hud.watches #watchStatus{position:absolute;display:block;left:max(4vw,16px);text-shadow:0 1px 5px #000}
+#hud.watches #watch{top:calc(9vh + 30px);color:var(--saku);font-size:19px;font-variant-numeric:tabular-nums}
+#hud.watches #watchStatus{top:calc(9vh + 58px);color:var(--ink);font-size:13px}
+#watchSplits:not([hidden]){display:flex;gap:clamp(12px,4vw,34px);margin-top:20px;padding:12px 0;
+  border-block:1px solid rgba(231,174,189,.32);font-size:14px;font-variant-numeric:tabular-nums}
+#watchSplits div{min-width:50px}
+#watchSplits b{display:block;color:var(--saku);font-size:24px;margin-bottom:4px}
+#title .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(550px,100%);gap:10px}
+.modeBtn{font-family:inherit;font-weight:700;font-size:21px;padding:10px 12px;line-height:1.2}
+.modeBtn small{color:var(--ink)}
+.modeBtn span{display:block;margin-top:3px;color:var(--dim);font:500 12px/1.3 sans-serif}
+.modeBtn:is(:hover,.on){color:var(--saku);background:rgba(39,26,32,.74)}
+#title .ctl{max-width:660px}
+#title .best:empty{display:none}
+#title .go,#over .go{margin-top:18px}
+#over{background:radial-gradient(ellipse at 50% 45%,rgba(12,13,15,.58),rgba(9,10,12,.87) 75%)}
+#pause{z-index:10}
+#over .btnRow button,#pause .btnRow button{font:inherit}
+body.touch #touch.title-hide{display:none}
+body.touch #over .go{display:none}
+@media(max-height:810px){
+  #title h1{font-size:clamp(68px,13vh,106px)}
+  #title .ctl{margin-top:15px;font-size:13px;gap:2px 16px}
+  #title .rule{font-size:14px;margin-top:12px;line-height:1.4}
+  #title .modes{margin-top:14px}
+}
+@media(max-height:720px){
+  body:not(.touch) #title .rule{display:none}
+}
+@media(max-height:620px){
+  #title .ctl,#title .rule{display:none}
+  #title{align-items:center;text-align:center;padding:32px 18px 10px}
+  #title .modes{max-width:500px}
+  #over h1,#pause h1{font-size:56px}
+  #watchSplits:not([hidden]){margin-top:12px;padding:6px 0}
+  #over .btnRow,#pause .btnRow{margin-top:12px}
+  #over .go,#pause .go,#title .go{margin-top:10px}
+  #pause .ctl{display:none}
+}
+@media(max-width:700px){
+  #title .ctl{display:none}
+  #title{padding:48px 16px 16px}
+  #title .modes{gap:6px}
+  .modeBtn{padding:10px 6px;font-size:18px}
+  .modeBtn small{font-size:11px}
+  .modeBtn span{font-size:11px}
+  #card{width:85%}
+}
+@media(max-width:530px){
+  #title .modes{grid-template-columns:1fr;width:min(320px,100%)}
+  .modeBtn{display:grid;grid-template-columns:38% auto;align-items:center;min-height:54px;padding:6px 10px}
+  .modeBtn small,.modeBtn span{font-size:12px;grid-column:2;margin:0}
+  #title .go{font-size:13px}
+  #foe{top:66px;font-size:12px;width:94%;text-align:center;white-space:normal}
+  #hud.watches #watch{top:96px;font-size:16px}
+  #hud.watches #watchStatus{top:118px}
+  #party{top:145px;font-size:12px}
+  #card{top:38%}
+  #card .h{color:var(--ink);text-shadow:0 1px 6px #000}
+  #btns{right:10px;grid-template-columns:repeat(3,44px);gap:4px}
+  #btns button{width:44px;height:44px}
+  #stick{width:110px;height:110px;left:14px;bottom:10vh}
+  body.touch #threat{display:none}
+  body.touch #stance{top:98px;bottom:auto;left:auto;right:64px;gap:8px;transform:none}
+  body.touch #gear{font-size:11px}
+  body.touch #gear .bar{width:72px}
+  #over,#pause{padding:18px}
+  #over .btnRow,#pause .btnRow{gap:6px}
+  #over .btnRow button,#pause .btnRow button{padding:10px;min-width:94px}
+}
+@media(max-height:370px){
+  #title .sub,#title .go,#over .go{display:none}
+  #title h1,#over h1{font-size:48px}
+}
+
+/* The title is staged like a shot, not a rules sheet over the fighter. */
+#title {overflow:auto; overscroll-behavior:contain; padding-top:clamp(28px,6vh,72px); padding-bottom:40px;
+  background:linear-gradient(90deg,rgba(8,13,22,.94),rgba(8,13,22,.74) 31%,rgba(7,12,21,.11) 63%,transparent 80%);}
+#title h1 {font-size:clamp(64px,12vw,124px); letter-spacing:.11em}
+#title .eyebrow {color:#b4babd; font:600 10px/1.5 system-ui,sans-serif; letter-spacing:.32em; order:-1; margin:0 0 .45rem}
+#title .sub {letter-spacing:.36em; text-transform:uppercase; font-style:normal; color:#eddfce; font-size:clamp(14px,2vw,20px)}
+#title .openingLine {font:400 clamp(15px,2.1vw,22px)/1.45 Georgia,serif; color:#e4d7c6; margin:1rem 0 1.65rem}
+#title .modes {width:min(450px,100%); order:1}
+#title .go {order:2; margin-top:12px}
+#title .titleControls {order:3; max-width:min(620px,96%); margin-top:12px; color:#c6bbac}
+#title .titleControls summary {cursor:pointer; width:fit-content; letter-spacing:.07em; font-size:13px; padding:6px 0}
+#title:has(details[open]) {justify-content:flex-start}
+#title .titleControls .ctl,#title .titleControls .rule {display:block; text-align:left; margin:8px 0 0}
+#title .titleControls .ctl {display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 12px}
+#title .titleControls .ctl b {text-align:left}
+#title .titleControls .rule {font-size:13px; color:#c6bbac}
+#title .titleControls:not([open]) .ctl,#title .titleControls:not([open]) .rule {display:none}
+@media (max-width:730px) and (orientation:portrait) {
+  #title {justify-content:flex-end; padding:24px max(16px,5vw) max(25px,env(safe-area-inset-bottom)); background:linear-gradient(0deg,#080d16 3%,rgba(8,13,22,.93) 25%,rgba(8,13,22,.13) 53%,transparent 70%)}
+  #title h1 {font-size:clamp(52px,15vw,80px)}
+  #title .openingLine {margin:.75rem 0 1rem}
+  #title:has(details[open]) {justify-content:flex-start; background:rgba(8,13,22,.95)}
+}
+@media (max-height:590px) and (orientation:landscape) {
+  #title {padding-top:18px; padding-bottom:18px}
+  #title .openingLine {margin:.55rem 0 .85rem}
+}
+@media (min-width:731px) {
+  #title {align-items:flex-start;text-align:left;padding-left:max(6vw,32px)}
+  #title .modes {max-width:435px}
+}
+#title .go {color:#b4a79b}
+body.touch #title .go {display:none}
+@media (min-width:731px) and (max-height:620px) {
+  #title {padding-top:63px; padding-bottom:22px}
+  #title h1 {font-size:clamp(54px,18vh,104px)}
+  #title .modes {margin-top:0}
+}
