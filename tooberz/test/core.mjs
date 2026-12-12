@@ -1,8 +1,8 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=7';
-import { Water } from '../js/water.js?v=7';
-import * as R from '../js/river.js?v=7';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=8';
+import { Water } from '../js/water.js?v=8';
+import * as R from '../js/river.js?v=8';
 import { readFileSync } from 'node:fs';
 
 let fails = 0, n = 0;
@@ -405,6 +405,42 @@ for (const seed of [1, 2, 3]) {
 {
   const go = () => { const s = new Sim({ seed: 9, players: [{ bot: 1 }, { bot: 1 }], countdown: 0 }); run(s, 20); const p = s.tubers.map(t => t.rider.translation()).map(p => [p.x, p.y, p.z]); s.free(); return JSON.stringify(p); };
   ok(go() === go(), 'the same seed plays out the same way twice');
+}
+
+// ── Dam Break: two viable lines, one clock ─────────────────────────────────
+{
+  const c = R.DAM_BREAK;
+  ok(c.LENGTH === 370 && c.GATES.length === 2, 'Dam Break is a separate 370 m course with two spillways');
+  ok(c.cx(115) !== R.cx(115) && c.terrainGrid().rows < R.terrainGrid().rows, 'Dam Break has different terrain and river profile');
+  ok(Math.abs(c.dcx(80) - (c.cx(80.01) - c.cx(79.99)) / .02) < .001, 'flow follows the Dam Break centreline');
+  const w = new Water([], c);
+  for (const gate of c.GATES) {
+    const s = gate.s + 10, x = c.cx(s), right = x + c.gateLane(s), left = x - c.gateLane(s);
+    const on = c.gatePeriod - gate.phase + 3, off = c.gatePeriod - gate.phase + 11;
+    const flow = (x, t) => { w.t = t; return -w.flow(x, -s, {}).z; };
+    ok(c.gateState(gate, on).open && !c.gateState(gate, off).open, 'each gate has a repeatable green/amber cycle');
+    ok(flow(right, on) > flow(left, on) + 2.5, 'the live jet materially rewards choosing the right lane');
+    ok(flow(left, off) > flow(right, off) + .4 && flow(right, off) > .3, 'bypass beats slack water and neither lane blocks the race');
+    ok(Math.abs(flow(left, on) - flow(left, off)) < 1.15 && c.spill(s, right - x, on) > .9, 'the surge stays on the marked side');
+    ok(c.populate(1).rocks.every(k => Math.abs(k.s - gate.s) >= 9), 'rocks do not block arrivals at the spillway');
+  }
+  const go = seed => {
+    const sim = new Sim({river: c, seed, players: Array.from({length: 4}, () => ({bot: true})), countdown: 3});
+    let steps = 0, sane = true;
+    while (sim.phase !== 'done' && steps++ < 60 * 190) {
+      sim.step(); sim.events.length = 0;
+      if (steps % 45 === 0 && !finite(sim)) { sane = false; break; }
+    }
+    const times = sim.tubers.map(t => t.finishT);
+    sim.free();
+    return { sane, times };
+  };
+  for (const seed of [1, 2, 3]) {
+    const result = go(seed);
+    console.log('  Dam Break seed', seed, result.times.map(t => Math.round(t)));
+    ok(result.sane && result.times.every(t => t > 35 && t < 180), 'Dam Break seed ' + seed + ': all four CPU racers finish');
+  }
+  ok(JSON.stringify(go(2)) === JSON.stringify(go(2)), 'spillway races replay deterministically with the same seed and countdown');
 }
 
 // ── one version, everywhere it is written ──────────────────────────────────

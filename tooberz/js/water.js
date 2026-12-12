@@ -12,7 +12,7 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import * as R from './river.js?v=7';
+import { CLASSIC } from './river.js?v=8';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 40;
@@ -29,7 +29,8 @@ function updateRing(r) {
 }
 
 export class Water {
-  constructor(rocks = []) {
+  constructor(rocks = [], river = CLASSIC) {
+    this.river = river;
     this.t = 0;
     this.ripples = [];
     this.rocks = rocks;
@@ -62,20 +63,20 @@ export class Water {
   // strength of the hole under each drop at (s, u): 0..1
   _hole(s, u) {
     let k = 0;
-    for (const [d, h] of R.DROPS) {
+    for (const [d, h] of this.river.DROPS) {
       const a = s - (d + 2), L = 2.5 + h;
       if (a <= 0 || a >= L) continue;
-      const hw = R.halfW(s), lat = Math.max(0, 1 - Math.abs(u) / (hw * 0.75));
+      const hw = this.river.halfW(s), lat = Math.max(0, 1 - Math.abs(u) / (hw * 0.75));
       k = Math.max(k, Math.sin(Math.PI * a / L) * Math.min(1, h / 4) * Math.min(1, lat * 2.5));
     }
     return k;
   }
   height(x, z) {
     const s = -z, t = this.t;
-    let h = R.waterY(x, z, t);
+    let h = this.river.waterY(x, z, t);
     const near = this.buckets.get(Math.floor(s / BUCKET));
     if (near) {
-      const sp = R.speed(s) / 6;
+      const sp = this.river.speed(s) / 6;
       for (const k of near) {
         const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz);
         if (d > k.r * 3.2 || d < 1e-3) continue;
@@ -84,7 +85,7 @@ export class Water {
         h += sp * ring * (up > 0 ? 0.32 * up : 0.2 * up) * Math.min(1.6, 0.6 + k.r * 0.4);    // pillow in front, trough behind: bigger on a boulder
       }
     }
-    const hole = this._hole(s, x - R.cx(s));
+    const hole = this._hole(s, x - this.river.cx(s));
     if (hole > 0) h += 0.42 * hole * (0.55 + 0.45 * Math.sin(x * 3.1 + t * 9) * Math.sin(s * 2.5 - t * 7));
     for (const r of this.ripples) {
       const dx = x - r.x, dz = z - r.z, d2 = dx * dx + dz * dz;
@@ -98,16 +99,16 @@ export class Water {
   // the faces of waves, pillows and holes — the part a floating thing slides
   // down. Clamped, because a foam pile is not a cliff.
   grad(x, z, h0, out) {
-    const e = 0.3, s = -z, b0 = h0 - R.surfY(s);
-    let gx = (this.height(x + e, z) - R.surfY(s) - b0) / e;
-    let gz = (this.height(x, z + e) - R.surfY(s - e) - b0) / e;
+    const e = 0.3, s = -z, b0 = h0 - this.river.surfY(s);
+    let gx = (this.height(x + e, z) - this.river.surfY(s) - b0) / e;
+    let gz = (this.height(x, z + e) - this.river.surfY(s - e) - b0) / e;
     const m = Math.hypot(gx, gz);
     if (m > 0.9) { gx *= 0.9 / m; gz *= 0.9 / m; }
     out.x = gx; out.z = gz;
     return out;
   }
   flow(x, z, out) {
-    R.flow(x, z, out, this.t);
+    this.river.flow(x, z, out, this.t);
     if (out.x === 0 && out.z === 0) return out;
     const s = -z;
     const near = this.buckets.get(Math.floor(s / BUCKET));
@@ -126,7 +127,7 @@ export class Water {
         }
       }
     }
-    const hole = this._hole(s, x - R.cx(s));
+    const hole = this._hole(s, x - this.river.cx(s));
     if (hole > 0) out.z *= 1 - 1.15 * hole;                   // past 0: the surface runs back upstream
     for (const r of this.ripples) {
       const dx = x - r.x, dz = z - r.z, d2 = dx * dx + dz * dz;

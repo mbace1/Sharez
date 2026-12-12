@@ -192,3 +192,14 @@ body.touch #lobby-touch { display: block; }
   #recap b { font-size: 15px; }
 }
 @media (max-height: 350px) { body.touch #lobby-touch, #lobby-touch { display: none; } }
+
+#course-pick { margin-top: -3px; }
+#course-pick button { font-size: 13px; }
+#pace.release { background: #093e35; color: #b6ffe3; }
+#pace.bypass { background: #5c300e; color: #ffeda8; }
+@media (max-height: 600px) {
+  #course-pick { margin: 3px auto 6px; }
+  #lobby .keys { margin: 5px 0; }
+}
+
+#course-pick[hidden] { display: none; }

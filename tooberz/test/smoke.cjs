@@ -151,7 +151,7 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
       sim.tubers.forEach((t, i) => sim.teleport(t, R.cx(s) + 3 * (i - 1), -s - 2));
       debug.advance(35);
     }
-    const saved = JSON.parse(localStorage.getItem('tooberzDaily:' + __tz.VERSION));
+    const saved = JSON.parse(localStorage.getItem('tooberzDaily:7'));
     return { seed, bots: sim.tubers.filter(t => t.bot).length, record, saved, time: sim.tubers[0].finishT };
   });
   ok(first.bots === 2 && first.seed === Number(first.saved?.day.replaceAll('-', '')), 'daily date seed and two CPU rivals');
@@ -178,6 +178,11 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ph.on('pageerror', e => { perr.push(e.message); console.error(e.message); });
   await ph.goto(base + '/?seed=3', { waitUntil: 'load' });
   await ph.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
+  await ph.getByRole('button', {name:'Dam Break'}).tap();
+  await ph.waitForFunction(() => __tz.R.id === 'dam-break');
+  ok(await ph.evaluate(() => __tz.sim.river.LENGTH === 370 && __tz.view.sluices.length === 2), 'course picker swaps to the 370 m Dam Break river');
+  await ph.getByRole('button', {name:'Original River'}).tap();
+  await ph.waitForFunction(() => __tz.R.id === 'classic');
   await ph.locator('#count').tap();
   await ph.waitForFunction(() => __tz.seats.includes('touch'), null, { timeout: 20000 });
   ok(await ph.evaluate(() => document.body.classList.contains('touch')), 'a TAP takes a seat, as the touch player');

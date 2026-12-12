@@ -1,5 +1,11 @@
 # TOOBERZ
 
+## v8 — 2026-12-12
+
+- **Dam Break** is a separate 370 m Couch Race course with two hydro gantries.
+- Read each gate: ride the release down the right channel or take the steady left bypass. The current, wave crests, gate animation and HUD share the fixed-step simulation clock.
+- Original River and Daily Rush stay available; existing Daily Rush records are retained.
+
 ## v7 — 2026-12-12
 
 - **River and riders:** shinier, faster-looking water with more readable

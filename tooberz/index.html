@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=8">
 </head>
 <body>
 <div id="world"></div>
@@ -37,12 +37,16 @@
     <button data-act="classic" aria-pressed="true">Couch race</button>
     <button data-act="daily" aria-pressed="false">Daily Rush</button>
   </div>
+  <div class="mode-pick course-pick" id="course-pick" role="group" aria-label="Couch race course">
+    <button data-act="river" aria-pressed="true">Original River</button>
+    <button data-act="dam" aria-pressed="false">Dam Break</button>
+  </div>
   <p id="brief" class="sub"></p>
   <div id="seats"></div>
   <button id="bots" class="line" data-act="bots"></button>
   <p id="daily-best" class="line" hidden></p>
   <button id="count" data-act="join"></button>
-  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / pad <b>X</b> switches mode</p>
+  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course</p>
   <p class="keys" id="lobby-touch">Drag left side to paddle. Tap USE for items or HOP to jump.</p>
 </section>
 
@@ -68,7 +72,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><button data-act="reload">Reload game</button></div>
 </div>
-<script type="module" src="./js/main.js?v=7"></script>
+<script type="module" src="./js/main.js?v=8"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

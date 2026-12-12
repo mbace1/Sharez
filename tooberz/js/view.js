@@ -11,8 +11,8 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=7';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=7';
+import { CLASSIC } from './river.js?v=8';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=8';
 
 export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
 
@@ -72,7 +72,7 @@ export class View {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
     this.camera.position.set(0, 16, 14);
-    this.focus = new THREE.Vector3(0, 0, -R.START_S);
+    this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
 
     // sky: a vertical ramp, pale at the horizon
@@ -180,6 +180,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
   }
 
   _updateWater(t) {
+    const R = this.sim.river;
     const W = this.sim.water;
     const s0 = Math.floor((-this.camera.position.z - 10) / W_STEP) * W_STEP;
     const P = this.wPos, C = this.wCol, N = this.wNor, F = this.wFoam, FL = this.wFlow, sh = this.cShallow, dp = this.cDeep;
@@ -330,6 +331,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     m.userData.life = m.userData.max = life; m.userData.r = r;
   }
   _updateFx(dt, t) {
+    const R = this.sim.river;
     const W = this.sim.water;
     for (let j = 0; j < this.mN; j++) {
       const d = this.mData[j];
@@ -424,7 +426,12 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
 
   // ── the course: terrain, rocks, trees, arches, mines, crates, tubers ─────
   setSim(sim) {
+    const R = sim.river;
     this.sim = sim;
+    const dam = R.GATES.length > 0;
+    this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
+    this.cShallow.set(dam ? '#66eee5' : '#32ecca');
+    this.cDeep.set(dam ? '#284d87' : '#0461af');
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
     const expired = new Set();
@@ -445,7 +452,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     geo.setAttribute('position', new THREE.BufferAttribute(G.pos, 3));
     geo.setIndex(new THREE.BufferAttribute(G.idx, 1));
     const col = new Float32Array(G.dist.length * 3);
-    const bed = new THREE.Color('#c9b07a'), sand = new THREE.Color('#f6e2a6'), grass = new THREE.Color('#92d958'), hill = new THREE.Color('#2b977e');
+    const bed = new THREE.Color(dam ? '#8b94a0' : '#c9b07a'), sand = new THREE.Color(dam ? '#dadbd7' : '#f6e2a6'), grass = new THREE.Color(dam ? '#87b4aa' : '#92d958'), hill = new THREE.Color(dam ? '#325969' : '#2b977e');
     for (let i = 0; i < G.dist.length; i++) {
       const d = G.dist[i], n = (Math.sin(G.pos[i * 3] * 1.7) * Math.cos(G.pos[i * 3 + 2] * 1.3)) * 0.05;
       if (d < -1) tmpC.copy(bed); else if (d < 0.8) tmpC.copy(bed).lerp(sand, (d + 1) / 1.8);
@@ -631,7 +638,7 @@ roughnessFactor = mix(roughnessFactor, .95, wFoam);`);
     }
     station.push([new THREE.BoxGeometry(.24,.18,1.5), timber, at(0,5.66,-.62)]);
     const lookout = merge(station);
-    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].entries()) {
+    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].filter(s => s < R.LENGTH - 15 && !R.GATES.some(g => Math.abs(g.s - s) < 14)).entries()) {
       const side = i % 2 ? 1 : -1;
       const x = R.cx(s) + side * (R.halfW(s) + 2.8);
       const m = add(new THREE.Mesh(lookout, festival));
@@ -716,8 +723,48 @@ void main(){
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }));
       ban.position.y = hw + 1.6; grp.add(ban);
     };
-    arch(R.START_S + 9, '#35b6ff', 'TOOBERZ');
+    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : 'TOOBERZ');
     arch(R.LENGTH, '#ff5fa2', 'FINISH');
+
+    this.sluices = R.GATES.map((gate, i) => {
+      const s = gate.s, hw = R.halfW(s), u = R.gateLane(s);
+      const group = add(new THREE.Group());
+      group.position.set(R.cx(s), R.surfY(s), -s);
+      const mesh = (parts, owner = group) => {
+        const m = new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }));
+        m.castShadow = m.receiveShadow = true; owner.add(m); return m;
+      };
+      const box = (w, h, depth, x, y, z, c) => [new THREE.BoxGeometry(w,h,depth), c, at(x,y,z)];
+      const gantry = [
+        box(2.4, 10.1, 4.7, hw + .8, 3.8, 0, '#9ca7b2'),
+        box(2.4, 10.1, 4.7, -hw - .8, 3.8, 0, '#9ca7b2'),
+        box(hw * 2 + 3, 1.65, 3.4, 0, 7.5, 0, '#354a65'),
+        box(hw * 2 + 3, .35, 3.5, 0, 8.55, 0, '#ffc65a'),
+        box(8.7, 2.4, 2.45, u, 9.55, 0, '#567099'),
+      ];
+      for (let k = -Math.floor(hw) + 1; k < hw; k += 1.2) {
+        gantry.push(box(.61, .44, .1, k, 7.45, 1.75, '#ffc65a'));
+      }
+      mesh(gantry);
+      const actuator = mesh([
+        box(5.2, 2.2, .65, u, 0, 0, '#c77845'),
+        box(5.4, .25, .75, u, -1.02, 0, '#ffd15c'),
+        ...[-1.8, -.6, .6, 1.8].map(x => box(.14, 2.1, .2, u + x, 0, .38, '#563640')),
+      ]);
+      const light = new THREE.Mesh(new THREE.SphereGeometry(.55, 12, 8), new THREE.MeshBasicMaterial({ color: '#ff9e38' }));
+      light.position.set(u, 6.25, 2.02); group.add(light);
+      const panel = (x, label, bg) => {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+        const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0,0,512,112);
+        g.font = '900 55px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#fff'; g.fillText(label, 256, 57);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 1.6), new THREE.MeshBasicMaterial({map:t}));
+        m.position.set(x, 7.55, 1.82); group.add(m);
+      };
+      panel(-hw * .46, '← BYPASS', '#28607c'); panel(u, 'SURGE ' + (i + 1) + ' →', '#6b3b25');
+      return { gate, actuator, light };
+    });
 
     // duck mines (wild ones are in the table; dropped ones turn up later)
     const duckGeo = (c, extra = []) => merge([
@@ -1033,6 +1080,13 @@ void main(){
   // ── every frame ──────────────────────────────────────────────────────────
   update(dt) {
     const sim = this.sim;
+    if (!sim) return;
+    const R = sim.river;
+    for (const { gate, actuator, light } of this.sluices) {
+      const phase = R.gateState(gate, sim.water.t);
+      actuator.position.y = 5.85 + phase.lift * 2.1;
+      light.material.color.set(phase.open ? '#66ffb9' : '#ffae4f');
+    }
     if (!sim || this.lost) return;
     const t = sim.clock;
 

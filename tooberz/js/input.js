@@ -89,7 +89,7 @@ export class Input {
       const p = list[i] && list[i].connected ? list[i] : null;
       this.pads[i] = p;
       const now = {}, hit = {};
-      if (p) for (const b of [0, 1, 2, 3, 5, 7, 8, 9]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      if (p) for (const b of [0, 1, 2, 3, 4, 5, 7, 8, 9]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
       this.padPrev[i] = now; this.padHit[i] = hit;
     }
   }

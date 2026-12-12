@@ -13,8 +13,8 @@ ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
-race one 620 m river — three rapids, three drops, three ledges, two whirlpools — about two
-minutes. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
+race the 620 m Original River or the 370 m Dam Break course. Daily Rush
+is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
 `cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
 at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
@@ -26,7 +26,7 @@ cache token — use ONE token per module everywhere it is imported, or the
 browser instantiates the module twice and its state splits.
 
 **Four modules, one direction of knowledge.**
-- `js/river.js` — the river as PURE FUNCTIONS: surface height, waves, current,
+- `js/river.js` — immutable course definitions with separate flow tables; river as PURE FUNCTIONS: surface height, waves, current,
   whirlpools, ground, and the seeded table of rocks/mines/floats/crates. No three.js,
   no physics, no DOM.
 - A RAPID IS FEATURES: `TRAINS` (standing wave trains, the fast rough line),
