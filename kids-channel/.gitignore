@@ -15,3 +15,6 @@ studio/out/
 *.mp3
 audio_src/
 studio/public/reel/
+studio/public/ep0*/
+studio/public/ep2assets/
+*.glb

@@ -1,0 +1,37 @@
+{
+ "id": "ep01_en",
+ "ep": "ep01",
+ "lang": "en",
+ "sentences": [
+  "Ancient Egyptians made mummies, and it took about seventy days!",
+  "They believed people would need their bodies in the afterlife.",
+  "So special priests took care of the body, step by step.",
+  "First, they covered it in a salty powder called natron.",
+  "The salt dried it out, for forty whole days!",
+  "The heart stayed inside, because they thought you think and feel with it.",
+  "Other parts went into special jars, like this one.",
+  "Then came the wrapping: hundreds of metres of linen!",
+  "Priests tucked lucky charms, called amulets, between the layers.",
+  "Sometimes they even wrapped each finger and toe one by one!",
+  "Finally, the mummy went into a beautiful painted coffin.",
+  "Thanks to all that work, we can still see mummies in museums today!"
+ ],
+ "highlight": [
+  "mummies,",
+  "seventy",
+  "afterlife.",
+  "priests",
+  "natron.",
+  "forty",
+  "heart",
+  "jars,",
+  "linen!",
+  "amulets,",
+  "finger",
+  "toe",
+  "coffin.",
+  "museums"
+ ],
+ "voice": "en-US-JennyNeural",
+ "rate": "+0%"
+}

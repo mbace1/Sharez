@@ -13,16 +13,16 @@ import {Cover, Caption, Wipe, DayBadge, Paper, TL} from './Reel';
 import {sk, ek, imp, lerp, seg, springT, clamp01, inOutCubic} from './anim';
 const {fontFamily: DISPLAY} = loadLilita(); const {fontFamily: BODY} = loadAtk();
 // ---------- 3D rig helpers ----------
-const hop3 = (t: number, a: number, b: number, h: number) => {
+export const hop3 = (t: number, a: number, b: number, h: number) => {
   const p = seg(t, a, b), x = inOutCubic(p) * 0.35 + p * 0.65; const y = 4 * h * p * (1 - p);
   const vy = t > a && t < b ? Math.abs(4 * h * (1 - 2 * p)) / (b - a) : 0; return {p, x, y, stretch: Math.min(0.2, vy * 0.07)};
 };
-const REST_R: [number, number, number] = [0.05, -0.34, 0.1], REST_L: [number, number, number] = [-0.05, -0.34, 0.1];
-const base = (): R3 => ({x: 0, y: 0, z: 0, sq: 1, crouch: 0, lean: 0, hR: REST_R, hL: REST_L, expr: 'happy', blink: 1});
-const GROUND = ow(0, 1360).y;
+export const REST_R: [number, number, number] = [0.05, -0.34, 0.1], REST_L: [number, number, number] = [-0.05, -0.34, 0.1];
+export const base = (): R3 => ({x: 0, y: 0, z: 0, sq: 1, crouch: 0, lean: 0, hR: REST_R, hL: REST_L, expr: 'happy', blink: 1});
+export const GROUND = ow(0, 1360).y;
 // ---------- beat 1: arrival through the time-slit, over the Giza plate (overlay) ----------
 const ARR = 0.6;
-const rigArrive = (T: number): R3 | null => {
+export const rigArrive = (T: number): R3 | null => {
   const t = T - ARR; if (t < 0.7 || t > 2.55) return null;
   const j = hop3(t, 0.75, 1.35, 0.7), ex = hop3(t, 2.0, 2.5, 0.35);
   const land = imp(t, 1.35, -0.22, 0.3, 17), antic = -0.13 * Math.exp(-((t - 1.93) ** 2) / 0.003) - 0.1 * Math.exp(-((t - 0.68) ** 2) / 0.002);
@@ -36,7 +36,7 @@ const rigArrive = (T: number): R3 | null => {
 };
 // ---------- beat 2: points at the painting, the glyph lights up (overlay) ----------
 const GLYPH = {x: 395, y: 640};
-const rigPoint = (T: number, S: TL['sections'], B: TL['beats']): R3 | null => {
+export const rigPoint = (T: number, S: TL['sections'], B: TL['beats']): R3 | null => {
   const t = T - S.glyph, a = B.afterlife - S.glyph; if (t < a - 1.3 || t > a + 1.3) return null;
   const inn = hop3(t, a - 1.2, a - 0.75, 0.28), out = hop3(t, a + 0.8, a + 1.2, 0.3);
   const px = lerp(1250, 700, inn.x) + lerp(0, 650, out.x);
@@ -51,7 +51,7 @@ const rigPoint = (T: number, S: TL['sections'], B: TL['beats']): R3 | null => {
 };
 // ---------- beat 3: startled by the coffin, cowers, peeks, laughs it off (temple set, real depth) ----------
 export const COFFIN_UP = 0.55, COFFIN_HIT = 0.78;
-const rigCoffin = (t: number): R3 | null => {
+export const rigCoffin = (t: number): R3 | null => {
   if (t < 0.25 || t > 3.25) return null;
   const back = hop3(t, 0.9, 1.25, 0.2), ex = hop3(t, 2.8, 3.2, 0.3), land = imp(t, 1.25, -0.16, 0.3, 17), antic = -0.12 * Math.exp(-((t - 0.84) ** 2) / 0.002);
   const cower = seg(t, 1.22, 1.35) * (1 - seg(t, 1.75, 1.95)), tremble = cower * Math.sin(t * 42) * 0.012;
@@ -68,10 +68,10 @@ const rigCoffin = (t: number): R3 | null => {
   return R;
 };
 // ---------- beat 4: peeks from behind the column, hops out, taps the jar (it wobbles) (temple set) ----------
-const camAng = (t: number, dur: number) => -0.16 + inOutSine01(t / dur) * 0.3;
-const inOutSine01 = (p: number) => -(Math.cos(Math.PI * clamp01(p)) - 1) / 2;
-const COL = {x: -0.75, z: 0.3};
-const rigJar = (t: number, dur: number, J: number): R3 | null => {
+export const camAng = (t: number, dur: number) => -0.16 + inOutSine01(t / dur) * 0.3;
+export const inOutSine01 = (p: number) => -(Math.cos(Math.PI * clamp01(p)) - 1) / 2;
+export const COL = {x: -0.75, z: 0.3};
+export const rigJar = (t: number, dur: number, J: number): R3 | null => {
   const tap = J - 0.18; if (t < 0.15 || t > J + 0.9) return null;
   // hidden spot: on the camera-to-column line, behind the column
   const ca = camAng(t, dur), hx = COL.x - (6 * Math.sin(ca) - COL.x) * (0.8 / (6 - COL.z)) * 1.0;
@@ -94,7 +94,7 @@ const rigJar = (t: number, dur: number, J: number): R3 | null => {
   return R;
 };
 // ---------- scenes ----------
-const lag = (f: (T: number) => R3 | null, T: number): R3 | null => { const R = f(T), L = f(T - 0.055); return R ? {...R, hR: L ? L.hR : R.hR, hL: L ? L.hL : R.hL} : null; };
+export const lag = (f: (T: number) => R3 | null, T: number): R3 | null => { const R = f(T), L = f(T - 0.055); return R ? {...R, hR: L ? L.hR : R.hR, hL: L ? L.hL : R.hL} : null; };
 const OverlayBlur: React.FC<{f: (T: number) => R3 | null; T: number}> = ({f, T}) => {
   const a = f(T), b = f(T - 1 / 60); if (!a) return null;
   const v = b ? Math.hypot(a.x - b.x, a.y - b.y) * 330 : 0; const R = lag(f, T);

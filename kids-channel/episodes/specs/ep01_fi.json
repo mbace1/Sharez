@@ -1,0 +1,37 @@
+{
+ "id": "ep01_fi",
+ "ep": "ep01",
+ "lang": "fi",
+ "sentences": [
+  "Muinaiset egyptiläiset tekivät muumioita, ja siihen meni noin seitsemänkymmentä päivää!",
+  "He uskoivat, että ihminen tarvitsisi kehoaan tuonpuoleisessa.",
+  "Siksi papit hoitivat kehoa huolellisesti, vaihe vaiheelta.",
+  "Ensin keho peitettiin suolaisella jauheella, jonka nimi on natron.",
+  "Suola kuivatti sitä kokonaiset neljäkymmentä päivää!",
+  "Sydän jätettiin paikalleen, koska sen uskottiin olevan ajattelun ja tunteiden koti.",
+  "Muut osat pantiin erityisiin purkkeihin, tällaisiin.",
+  "Sitten käärittiin: pellavakangasta meni satoja metrejä!",
+  "Kerrosten väliin papit laittoivat suojaavia amuletteja.",
+  "Joskus jokainen sormi ja varvas käärittiin erikseen!",
+  "Lopuksi muumio pantiin kauniisti maalattuun arkkuun.",
+  "Kaiken sen työn ansiosta voimme yhä nähdä muumioita museoissa!"
+ ],
+ "highlight": [
+  "muumioita,",
+  "seitsemänkymmentä",
+  "tuonpuoleisessa.",
+  "papit",
+  "natron.",
+  "neljäkymmentä",
+  "Sydän",
+  "purkkeihin,",
+  "pellavakangasta",
+  "amuletteja.",
+  "sormi",
+  "varvas",
+  "arkkuun.",
+  "museoissa!"
+ ],
+ "voice": "fi-FI-NooraNeural",
+ "rate": "-6%"
+}

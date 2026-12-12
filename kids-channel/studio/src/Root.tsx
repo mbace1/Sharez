@@ -4,7 +4,9 @@ import {ModelSheet} from './ModelSheet';
 import type {Data} from './lib';
 import {KidReel} from './reel/Reel';
 import {KidReelV2} from './reel/ReelV2';
+import {Ep1, Ep2} from './episodes/Episodes';
 import {JarOnly} from './reel/Reel3D';
+const calcEp = (id: string) => async () => { const tl = await (await fetch(staticFile(`${id}/timeline.json`))).json(); return {durationInFrames: tl.frames, props: {tl}}; };
 const calcReel2 = async () => { const tl = await (await fetch(staticFile('reel/timeline_v2.json'))).json(); return {durationInFrames: tl.frames, props: {tl}}; };
 const calcReel = async () => { const tl = await (await fetch(staticFile('reel/timeline.json'))).json(); return {durationInFrames: tl.frames, props: {tl}}; };
 const calc = async ({props}: {props: {lang: string; carrier?: string; inverted?: boolean}}) => {
@@ -19,6 +21,10 @@ export const RemotionRoot: React.FC = () => (
     ))}
     <Composition id="kid-reel" component={KidReel as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcReel as any} />
     <Composition id="kid-reel-v2" component={KidReelV2 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcReel2 as any} />
+    <Composition id="ep01-en" component={Ep1 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep01_en') as any} />
+    <Composition id="ep01-fi" component={Ep1 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep01_fi') as any} />
+    <Composition id="ep02-en" component={Ep2 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep02_en') as any} />
+    <Composition id="ep02-fi" component={Ep2 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep02_fi') as any} />
     <Still id="jar-cut" component={JarOnly} width={600} height={900} />
     <Still id="kid-sheet" component={ModelSheet} width={2000} height={1560} />
     <Still id="kid-sheet-blue" component={ModelSheet} defaultProps={{carrier: "blue"}} width={2000} height={1560} />
