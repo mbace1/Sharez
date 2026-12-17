@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toko Team widget</title>
+<meta name="description" content="The Toko Team hub at a glance: next checkpoint, tasks, goals, chat and every link.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Geist:wght@500;600&display=swap">
+<link rel="stylesheet" href="widget.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../" aria-label="Toko Team hub">TOKO<b>TEAM</b></a>
+  <div class="sync" id="sync" role="status"><i></i><span id="sync-text">Connecting…</span></div>
+  <button type="button" class="btn" id="refresh" aria-label="Refresh">↻</button>
+  <button type="button" class="btn share" id="share">Share</button>
+</header>
+
+<main class="grid">
+  <a class="w wide next" href="../#week-s">
+    <span class="k">Next checkpoint</span>
+    <b id="next-what">&nbsp;</b>
+    <span class="count" id="next-count">--</span>
+    <span class="k" id="next-when">&nbsp;</span>
+  </a>
+
+  <a class="w num" href="../#tasks"><b id="n-open">–</b><span class="k">Open tasks</span></a>
+  <a class="w num" href="../#tasks"><b id="n-doing">–</b><span class="k">In progress</span></a>
+
+  <section class="w wide" aria-labelledby="h-tasks">
+    <h2 id="h-tasks"><a href="../#tasks">Up next</a></h2>
+    <ul class="rows" id="tasks"><li class="none">Loading tasks…</li></ul>
+  </section>
+
+  <section class="w wide" aria-labelledby="h-goals">
+    <h2 id="h-goals"><a href="../#goals">Goals</a></h2>
+    <ul class="goals" id="goals"><li class="none">Loading goals…</li></ul>
+  </section>
+
+  <section class="w wide" aria-labelledby="h-chat">
+    <h2 id="h-chat"><a href="../#chat">Team chat</a><span id="n-msgs"></span></h2>
+    <ol class="msgs" id="msgs"><li class="none">Loading messages…</li></ol>
+  </section>
+
+  <section class="w wide ari" id="aritunes" aria-label="AriTunes">
+    <div class="ari-head">
+      <img src="../../aritunes/assets/logo_text.svg" alt="AriTunes" width="809" height="140">
+      <span class="tag">Primary client</span>
+    </div>
+    <ol class="pipe" id="pipe"><li class="none">Loading the pipeline…</li></ol>
+    <ul class="chips">
+      <li><a href="../../aritunes/">Public showcase</a></li>
+      <li><a href="../../aritunes/client/deck.html">Pitch deck</a></li>
+      <li><a href="../../aritunes/client/aritunes-pitch-deck.pdf">Deck PDF</a></li>
+      <li><a href="../../aritunes/client/sales-sheet.html">Sales sheet</a></li>
+      <li><a href="../../aritunes/client/aritunes-sales-sheet.pdf">Sheet PDF</a></li>
+    </ul>
+  </section>
+
+  <a class="w link" href="../"><span class="k">Full page</span><b>Team hub</b><span class="go" aria-hidden="true">→</span></a>
+  <a class="w link" href="../../"><span class="k">Games and demos</span><b>Sharez hub</b><span class="go" aria-hidden="true">→</span></a>
+
+  <section class="w wide" aria-labelledby="h-docs">
+    <h2 id="h-docs">Info base and docs</h2>
+    <ul class="rows docs">
+      <li><a href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener"><b>Team info base</b><span>Public · source of truth</span></a></li>
+      <li><a href="https://cursor.com/canvas/store-af468c1d-81fb-4f12-a7da-2c33a60cd8b1/fc2e7926-372f-4eb3-86e4-afd73d2f32cf" target="_blank" rel="noopener"><b>Tracker</b><span class="lock">Private</span></a></li>
+      <li><a href="https://docs.google.com/document/d/11aw6bTNVLLp92x7vwNdW0lfAZ0HIusFULTGGLqlSq6Q/edit" target="_blank" rel="noopener"><b>Strategy and goals</b><span class="lock">Private</span></a></li>
+      <li><a href="https://docs.google.com/spreadsheets/d/1SuCV8kQE9EFsiSSVPNl-NBIrFhcMhi8qi4sTa3pZe44/edit" target="_blank" rel="noopener"><b>Team plan and schedule</b><span class="lock">Private</span></a></li>
+      <li><a href="https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit" target="_blank" rel="noopener"><b>Info board archive</b><span class="lock">Private · read-only</span></a></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Public page: anyone with the link can read it. Private docs open only for people who have access.</p>
+  <p>On a phone, use the browser menu and "Add to Home screen" to keep it one tap away.</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="widget.js?v=1"></script>
+</body>
+</html>

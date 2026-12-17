@@ -50,3 +50,19 @@ edit issues here.
 
 Gate: `NODE_PATH=$(npm root -g) node test/team.cjs` (GitHub is stubbed, so it is
 deterministic and offline).
+
+## The widget (`team/widget/`)
+
+Live at `https://mbace1.github.io/Sharez/team/widget/`: the hub at a glance, laid
+out as Home-screen tiles, made to be shared as a link (it has a Share button, and a
+phone's "Add to Home screen" keeps it as an icon). Next checkpoint, the two task
+numbers, what is up next, goals, the latest chat, the AriTunes pipeline and
+materials, and the links to the info base and the private docs.
+
+It only reads: no sign-in, no token. It reads the same issues under the same
+`localStorage` keys as the hub, so the two share one saved answer. The private docs
+are plain links marked Private; they open only for people who already have access.
+The tracker is named generically here, with no count or market date, by the same
+rule as the rest of the hub.
+
+Gate: `NODE_PATH=$(npm root -g) node test/widget.cjs`.
