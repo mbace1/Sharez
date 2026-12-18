@@ -67,7 +67,7 @@ Classic `toko-drop/` remains the historical / hub v221 lineage. Godot port follo
 | Campaign challenges as portable Arcade strategies | Campaign rooms + mutators exist; "strategy export to Arcade" not named as a system | Design + plumbing |
 | Joint merge process | No producer checklist yet | Process |
 | Arcade = deliberate enemy/wave curriculum | Wave directors exist; "history of gaming" curriculum still open in roadmap | Content design |
-| Daily/weekly challenges and progression (owner, 1 Dec 2026: "Plan a system…") | DAILY run (v118), grades, crown, RECORDS; nothing builds up across sessions | **PROPOSAL** in [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md); its §9 questions go to Mikael one at a time |
+| Daily/weekly challenges and progression (owner, 1 Dec 2026: "Plan a system…") | DAILY run (v118), grades, crown, RECORDS; nothing builds up across sessions | [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md): all six §9 questions answered (decision log, 1–6 Dec). **SHIPPED:** TODAY'S ROOM (v166), THE WEEK'S GAUNTLET (v167). **LOCKED-NOT-BUILT:** MODS, DROPS and the level's looks, the calendar, the share line's week strip. GEL FILE and FEATS stay PROPOSAL |
 
 ---
 
@@ -227,7 +227,32 @@ Owner: "Really don't see any need for new repo at this point." 2.0 is worked on 
 
 ### Decision 1 Dec 2026 — nothing earned makes a score mode easier
 - **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q1.
-- **Locks:** what a player earns is new asks, looks and knowledge, never strength. ARCADE, HARDCADE, DAILY and the campaign's rooms stay comparable between players and between a player's own runs. Difficulty may be turned *up* for score (the DARES proposal, §5.2), never bought down. The rest of that plan stays PROPOSAL; its questions 2–6 come one at a time.
+- **Locks:** what a player earns is new asks, looks and knowledge, never strength. ARCADE, HARDCADE, DAILY and the campaign's rooms stay comparable between players and between a player's own runs. Difficulty may be turned *up* for score (MODS, §5.2), never bought down. The rest of that plan stays PROPOSAL; its questions 2–6 come one at a time.
+
+### Decision 2 Dec 2026 — TODAY holds a daily room next to the daily run
+- **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q2.
+- **Locks:** the title's DAILY becomes TODAY, with today's run (v118, unchanged) and TODAY'S ROOM: one goal, one mod or rule, one arena shape, one world's look, built from the campaign's parts. The rooms are generated offline a quarter at a time, kept only where the bots pass them (C reachable, the strategy pays, both orientations), and shipped with their measured lines (plan §3.2). Nothing is generated in the browser. The weekly, MODS, the level's rewards and the phase order are still PROPOSAL.
+
+### Decision 6 Dec 2026 — MODS: campaign mods unlock into ARCADE at C; a run with them is MODIFIED
+- **Mikael:** "Sure but don't call [it] a dare. And unlock at C", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q4.
+- **Locks:** a room's mod unlocks for ARCADE when that room is cleared at **C** (the plan said B). Switched on before a run, each raises the score multiplier, and those scores are kept apart from the plain best (plan §5.2). Not in TODAY's run. **Not called DARES.** Named after the owner's "Mods or modified" (6 Dec): the feature is **MODS**, and a run played with any is marked **MODIFIED**.
+
+### Decision 6 Dec 2026 — what a level gives
+- **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q5.
+- **Locks:** the drop LEVEL's rewards are splatter colours, drop looks (tint, rim, trail, face), a bigger kill burst for S grades and boss kills, title floors (any world reached) and world music on the title (plan §5.1). All looks, never strength (Decision 1 Dec). A few MODS may also come from levels. The pace and the order of the list are tuned when it is built.
+
+### Decision 6 Dec 2026 — the daily room is built first
+- **Mikael:** "Closer to B", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q6 (A: Phase 0 first; B: the daily room first).
+- **Locks:** TODAY'S ROOM (Phase 1) is built first, with only as much of Phase 0 as it needs to be played: the TODAY card with its RUN and ROOM rows, and the room's result. The share line's week strip and the calendar follow. The weekly (Q3) is still open.
+
+### Decision 6 Dec 2026 — the weekly is a five-room gauntlet ending on a boss
+- **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q3 (A: five rooms ending on a boss; B: a weekly ARCADE run with the week's mods; C: no weekly yet).
+- **Locks:** THE WEEK'S GAUNTLET (plan §4): five rooms in a row, the same for everyone from Monday 00:00 UTC to the next, one set of three hits for the whole chain, the fifth a boss room. The score is the five added, graded once; unlimited tries, the best counts; RETRY starts from the first room.
+- **Room questions decided here (the owner's standing rule: room questions are the agent's to decide and record):**
+  - **The four before the boss** come one from each of the daily room's bands (the gentlest third, the middle, the hardest, a showcase floor) and are played in order of difficulty, so the chain climbs and then the boss squeezes.
+  - **"A tier harder"** (plan §4) is the twist on every room, the boss's included, with no twist twice in a week, plus the three shared hits. Nothing else is made harder.
+  - **Kept only where the bots pass it:** every room passes the daily room's two checks, and the average bot gets through the whole chain on three hits at least half the time, both ways round. The lines come from the chain's total.
+  - **No bonus for hits left.** Each room's own score already pays for playing clean (heat), and a second reward for the same thing would double-count it.
 
 ## 6. Sakurai principles (adopted 15 Nov 2026)
 
