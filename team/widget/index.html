@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Toko Team widget</title>
-<meta name="description" content="The Toko Team hub at a glance: next checkpoint, tasks, goals, chat and every link.">
+<meta name="description" content="The Toko Team hub at a glance: top tasks, the next 7 days, live team chat and previews of every doc.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,77 +13,149 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Geist:wght@500;600&display=swap">
-<link rel="stylesheet" href="widget.css?v=1">
+<link rel="stylesheet" href="widget.css?v=2">
 </head>
 <body>
 <header class="top">
-  <a class="mark" href="../" aria-label="Toko Team hub">TOKO<b>TEAM</b></a>
-  <div class="sync" id="sync" role="status"><i></i><span id="sync-text">Connecting…</span></div>
-  <button type="button" class="btn" id="refresh" aria-label="Refresh">↻</button>
-  <button type="button" class="btn share" id="share">Share</button>
+  <div class="bar">
+    <a class="mark" href="../" aria-label="Toko Team hub">TOKO<b>TEAM</b></a>
+    <div class="sync" id="sync" role="status"><i></i><span id="sync-text">Connecting…</span></div>
+    <button type="button" class="btn icon" id="refresh" aria-label="Refresh">↻</button>
+    <button type="button" class="btn" id="auth-btn" title="Sign in to write from this page">Sign in</button>
+    <a class="btn hub-link" href="../">Full hub</a>
+    <button type="button" class="btn share" id="share">Share</button>
+  </div>
+  <nav class="jump" aria-label="On this page">
+    <a href="#tasks-s">Tasks <b id="j-open">–</b></a>
+    <a href="#chat-s">Chat <b id="j-unread" hidden>0</b></a>
+    <a href="#docs-s">Docs</a>
+  </nav>
 </header>
 
-<main class="grid">
-  <a class="w wide next" href="../#week-s">
-    <span class="k">Next checkpoint</span>
-    <b id="next-what">&nbsp;</b>
-    <span class="count" id="next-count">--</span>
-    <span class="k" id="next-when">&nbsp;</span>
-  </a>
-
-  <a class="w num" href="../#tasks"><b id="n-open">–</b><span class="k">Open tasks</span></a>
-  <a class="w num" href="../#tasks"><b id="n-doing">–</b><span class="k">In progress</span></a>
-
-  <section class="w wide" aria-labelledby="h-tasks">
-    <h2 id="h-tasks"><a href="../#tasks">Up next</a></h2>
-    <ul class="rows" id="tasks"><li class="none">Loading tasks…</li></ul>
-  </section>
-
-  <section class="w wide" aria-labelledby="h-goals">
-    <h2 id="h-goals"><a href="../#goals">Goals</a></h2>
-    <ul class="goals" id="goals"><li class="none">Loading goals…</li></ul>
-  </section>
-
-  <section class="w wide" aria-labelledby="h-chat">
-    <h2 id="h-chat"><a href="../#chat">Team chat</a><span id="n-msgs"></span></h2>
-    <ol class="msgs" id="msgs"><li class="none">Loading messages…</li></ol>
-  </section>
-
-  <section class="w wide ari" id="aritunes" aria-label="AriTunes">
-    <div class="ari-head">
-      <img src="../../aritunes/assets/logo_text.svg" alt="AriTunes" width="809" height="140">
-      <span class="tag">Primary client</span>
+<main class="page">
+  <!-- extras: the pulse strip. Next checkpoint with its countdown, the two task numbers, goals progress -->
+  <section class="pulse w" aria-label="Status at a glance">
+    <a class="next" href="../#week-s">
+      <span class="k">Next checkpoint</span>
+      <b id="next-what">&nbsp;</b>
+      <span class="count" id="next-count">--</span>
+      <span class="k" id="next-when">&nbsp;</span>
+    </a>
+    <a class="num" href="../#tasks"><b id="n-open">–</b><span class="k">Open tasks</span></a>
+    <a class="num" href="../#tasks"><b id="n-doing">–</b><span class="k">In progress</span></a>
+    <div class="goalmini">
+      <h2 id="h-goals"><a href="../#goals">Goals</a></h2>
+      <ul class="goals" id="goals"><li class="none">Loading goals…</li></ul>
     </div>
-    <ol class="pipe" id="pipe"><li class="none">Loading the pipeline…</li></ol>
-    <ul class="chips">
-      <li><a href="../../aritunes/">Public showcase</a></li>
-      <li><a href="../../aritunes/client/deck.html">Pitch deck</a></li>
-      <li><a href="../../aritunes/client/aritunes-pitch-deck.pdf">Deck PDF</a></li>
-      <li><a href="../../aritunes/client/sales-sheet.html">Sales sheet</a></li>
-      <li><a href="../../aritunes/client/aritunes-sales-sheet.pdf">Sheet PDF</a></li>
+  </section>
+
+  <div class="top-row">
+    <!-- top left: top tasks and the next 7 days -->
+    <div class="left-col">
+      <section class="w" id="tasks-s" aria-labelledby="h-tasks">
+        <h2 id="h-tasks"><a href="../#tasks">Top tasks</a></h2>
+        <ul class="rows" id="tasks"><li class="none">Loading tasks…</li></ul>
+      </section>
+
+      <section class="w" id="week-s" aria-labelledby="h-week">
+        <h2 id="h-week"><a href="../#week-s">Next 7 days</a></h2>
+        <ol class="week" id="week"><li class="none">Loading the week…</li></ol>
+      </section>
+    </div>
+
+    <!-- top right: the team chat, live -->
+    <section class="w chat" id="chat-s" aria-labelledby="h-chat">
+      <div class="chat-head">
+        <h2 id="h-chat"><a href="../#chat">Team chat</a><span class="unread" id="n-unread" hidden>0 new</span><span id="n-msgs"></span></h2>
+        <div class="chat-live"><span id="chat-updated">Updating…</span><button type="button" class="btn small" id="mark-read" hidden>Mark read</button></div>
+      </div>
+      <div class="compose-wrap">
+        <form class="compose" id="chat-form" hidden>
+          <textarea id="chat-text" rows="1" placeholder="Message the team" aria-label="Message" maxlength="4000"></textarea>
+          <button type="submit" class="btn send">Send</button>
+        </form>
+        <div class="signed-out" id="chat-out">
+          <button type="button" class="btn primary" id="chat-signin">Sign in to reply</button>
+          <a class="btn" id="chat-write" target="_blank" rel="noopener">Open thread ↗</a>
+        </div>
+        <p class="fine" id="chat-note">Signed out, the chat is read-only.</p>
+      </div>
+      <ol class="msgs" id="msgs" aria-live="polite"><li class="none">Loading messages…</li></ol>
+    </section>
+  </div>
+
+  <!-- bottom: doc previews -->
+  <section class="w docs-s" id="docs-s" aria-labelledby="h-previews">
+    <h2 id="h-previews">Doc previews</h2>
+    <ul class="previews">
+      <li><a class="pv ari" href="../../aritunes/">
+        <span class="shot"><img src="previews/showcase.webp" alt="" width="1280" height="800" loading="lazy"></span>
+        <span class="pv-meta"><b>AriTunes public showcase</b><span class="badges"><span class="badge live">Live</span><span class="badge">HTML</span></span></span></a></li>
+      <li><a class="pv ari" href="../../aritunes/client/deck.html">
+        <span class="shot"><img src="previews/deck.webp" alt="" width="1280" height="720" loading="lazy"></span>
+        <span class="pv-meta"><b>Pitch deck</b><span class="badges"><span class="badge">HTML</span><span class="badge draft">Draft</span></span></span></a></li>
+      <li><a class="pv ari" href="../../aritunes/client/aritunes-pitch-deck.pdf" target="_blank" rel="noopener">
+        <span class="shot land"><img src="previews/deck-pdf.webp" alt="" width="585" height="329" loading="lazy"></span>
+        <span class="pv-meta"><b>Pitch deck PDF</b><span class="badges"><span class="badge pdf">PDF</span></span></span></a></li>
+      <li><a class="pv ari" href="../../aritunes/client/sales-sheet.html">
+        <span class="shot tall"><img src="previews/sheet.webp" alt="" width="900" height="1200" loading="lazy"></span>
+        <span class="pv-meta"><b>Sales sheet</b><span class="badges"><span class="badge">HTML</span></span></span></a></li>
+      <li><a class="pv ari" href="../../aritunes/client/aritunes-sales-sheet.pdf" target="_blank" rel="noopener">
+        <span class="shot tall"><img src="previews/sheet-pdf.webp" alt="" width="414" height="409" loading="lazy"></span>
+        <span class="pv-meta"><b>Sales sheet PDF</b><span class="badges"><span class="badge pdf">PDF</span></span></span></a></li>
+      <li><a class="pv" href="../">
+        <span class="shot"><img src="previews/hub.webp" alt="" width="1280" height="800" loading="lazy"></span>
+        <span class="pv-meta"><b>Toko Team hub</b><span class="badges"><span class="badge live">Live</span></span></span></a></li>
+      <li><a class="pv" href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener">
+        <span class="shot md" aria-hidden="true"><span class="md-page"><i class="md-h"></i><i></i><i class="s"></i><i class="md-h2"></i><i></i><i class="s"></i><i></i><i class="md-h2"></i><i class="s"></i><i></i></span></span>
+        <span class="pv-meta"><b>TEAM_INFO.md</b><span class="badges"><span class="badge">MD</span><span class="badge">Public</span></span></span></a></li>
     </ul>
   </section>
 
-  <a class="w link" href="../"><span class="k">Full page</span><b>Team hub</b><span class="go" aria-hidden="true">→</span></a>
-  <a class="w link" href="../../"><span class="k">Games and demos</span><b>Sharez hub</b><span class="go" aria-hidden="true">→</span></a>
+  <div class="bottom-row">
+    <section class="w ari" id="aritunes" aria-label="AriTunes">
+      <div class="ari-head">
+        <img src="../../aritunes/assets/logo_text.svg" alt="AriTunes" width="809" height="140">
+        <span class="tag">Primary client · pipeline</span>
+      </div>
+      <ol class="pipe" id="pipe"><li class="none">Loading the pipeline…</li></ol>
+    </section>
 
-  <section class="w wide" aria-labelledby="h-docs">
-    <h2 id="h-docs">Info base and docs</h2>
-    <ul class="rows docs">
-      <li><a href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener"><b>Team info base</b><span>Public · source of truth</span></a></li>
-      <li><a href="https://cursor.com/canvas/store-af468c1d-81fb-4f12-a7da-2c33a60cd8b1/fc2e7926-372f-4eb3-86e4-afd73d2f32cf" target="_blank" rel="noopener"><b>Tracker</b><span class="lock">Private</span></a></li>
-      <li><a href="https://docs.google.com/document/d/11aw6bTNVLLp92x7vwNdW0lfAZ0HIusFULTGGLqlSq6Q/edit" target="_blank" rel="noopener"><b>Strategy and goals</b><span class="lock">Private</span></a></li>
-      <li><a href="https://docs.google.com/spreadsheets/d/1SuCV8kQE9EFsiSSVPNl-NBIrFhcMhi8qi4sTa3pZe44/edit" target="_blank" rel="noopener"><b>Team plan and schedule</b><span class="lock">Private</span></a></li>
-      <li><a href="https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit" target="_blank" rel="noopener"><b>Info board archive</b><span class="lock">Private · read-only</span></a></li>
-    </ul>
-  </section>
+    <section class="w" aria-labelledby="h-docs">
+      <h2 id="h-docs">Info base and docs</h2>
+      <ul class="rows docs">
+        <li><a href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener"><b>Team info base</b><span>Public · source of truth</span></a></li>
+        <li><a href="https://cursor.com/canvas/store-af468c1d-81fb-4f12-a7da-2c33a60cd8b1/fc2e7926-372f-4eb3-86e4-afd73d2f32cf" target="_blank" rel="noopener"><b>Tracker</b><span class="lock">Private</span></a></li>
+        <li><a href="https://docs.google.com/document/d/11aw6bTNVLLp92x7vwNdW0lfAZ0HIusFULTGGLqlSq6Q/edit" target="_blank" rel="noopener"><b>Strategy and goals</b><span class="lock">Private</span></a></li>
+        <li><a href="https://docs.google.com/spreadsheets/d/1SuCV8kQE9EFsiSSVPNl-NBIrFhcMhi8qi4sTa3pZe44/edit" target="_blank" rel="noopener"><b>Team plan and schedule</b><span class="lock">Private</span></a></li>
+        <li><a href="https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit" target="_blank" rel="noopener"><b>Info board archive</b><span class="lock">Private · read-only</span></a></li>
+      </ul>
+    </section>
+
+    <div class="links">
+      <a class="w link" href="../"><span class="k">Full page</span><b>Team hub</b><span class="go" aria-hidden="true">→</span></a>
+      <a class="w link" href="../../"><span class="k">Games and demos</span><b>Sharez hub</b><span class="go" aria-hidden="true">→</span></a>
+    </div>
+  </div>
 </main>
+
+<dialog class="auth" id="auth" aria-labelledby="auth-h">
+  <form id="auth-form">
+    <h2 id="auth-h">Sign in to write</h2>
+    <p>Paste a GitHub token that can read and write issues in this repo. Then you can reply in the chat and start or finish tasks here.</p>
+    <input id="auth-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… or ghp_…" aria-label="GitHub token" required>
+    <label class="keep"><input type="checkbox" id="auth-keep"> Keep me signed in on this device</label>
+    <p class="fine">The token stays in this browser and is sent only to GitHub. Unticked, it is forgotten when you close the tab. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a token</a>: access to this repo only, Issues set to read and write.</p>
+    <p class="err" id="auth-err" role="alert"></p>
+    <div class="row"><button type="button" class="btn" id="auth-cancel">Cancel</button><button class="btn primary">Sign in</button></div>
+  </form>
+</dialog>
 
 <footer>
   <p>Public page: anyone with the link can read it. Private docs open only for people who have access.</p>
   <p>On a phone, use the browser menu and "Add to Home screen" to keep it one tap away.</p>
 </footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="widget.js?v=1"></script>
+<script type="module" src="widget.js?v=2"></script>
 </body>
 </html>
