@@ -53,14 +53,21 @@ deterministic and offline).
 
 ## The widget (`team/widget/`)
 
-Live at `https://mbace1.github.io/Sharez/team/widget/`: the hub at a glance, laid
-out as Home-screen tiles, made to be shared as a link (it has a Share button, and a
-phone's "Add to Home screen" keeps it as an icon). Next checkpoint, the two task
-numbers, what is up next, goals, the latest chat, the AriTunes pipeline and
-materials, and the links to the info base and the private docs.
+Live at `https://mbace1.github.io/Sharez/team/widget/`: the hub at a glance, as a
+mobile-friendly site on one shareable page (it has a Share button, and a
+phone's "Add to Home screen" keeps it as an icon).
 
-It only reads: no sign-in, no token. It reads the same issues under the same
-`localStorage` keys as the hub, so the two share one saved answer. The private docs
+- **Top bar**: the live sync status, refresh, sign in, a link to the full hub and Share. On a phone, a jump menu (Tasks, Chat with its unread count, Docs).
+- **Pulse strip**: the next checkpoint with its countdown, open tasks, in progress, and goals with their progress bars. On a phone it sits under the top row, so tasks and chat come first.
+- **Top left**: top tasks (late first, then in progress), and the next 7 days: due tasks, late tasks and the weekly checkpoints.
+- **Top right**: the team chat, newest first. Messages newer than your last visit (on a first visit, from the last 24 hours) are highlighted with a New pill and counted in the header and the jump menu. Mark read, or replying, clears them; what you have seen is kept in `localStorage` (`tokoteam:widget:seen`). Each message shows its age ("12m ago"), and the header says "Updated just now".
+- **Bottom**: preview cards for the AriTunes showcase, the pitch deck (HTML and PDF), the sales sheet (HTML and PDF), the Toko Team hub and TEAM_INFO.md, each with a picture and format badges. Then the AriTunes pipeline, the info base and private doc links, and the hub links.
+
+Signed out it only reads. Signed in with a GitHub token (the same sign-in and the
+same stored token as the hub), you can reply in the chat and start or finish a
+top task. The token is sent to `api.github.com` and nowhere else, and Sign out
+removes it. The preview pictures are in `team/widget/previews/`; the sales sheet
+PDF picture is cropped above its contact strip. The private docs
 are plain links marked Private; they open only for people who already have access.
 The tracker is named generically here, with no count or market date, by the same
 rule as the rest of the hub.
