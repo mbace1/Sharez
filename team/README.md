@@ -53,16 +53,25 @@ deterministic and offline).
 
 ## The widget (`team/widget/`)
 
-Live at `https://mbace1.github.io/Sharez/team/widget/`: the hub at a glance, laid
-out as Home-screen tiles, made to be shared as a link (it has a Share button, and a
-phone's "Add to Home screen" keeps it as an icon). Next checkpoint, the two task
-numbers, what is up next, goals, the latest chat, the AriTunes pipeline and
-materials, and the links to the info base and the private docs.
+Live at `https://mbace1.github.io/Sharez/team/widget/`: the hub's working parts as
+a short stack of Home-screen tiles, made to be shared as a link (it has a Share
+button, and a phone's "Add to Home screen" keeps it as an icon).
 
-It only reads: no sign-in, no token. It reads the same issues under the same
-`localStorage` keys as the hub, so the two share one saved answer. The private docs
-are plain links marked Private; they open only for people who already have access.
-The tracker is named generically here, with no count or market date, by the same
-rule as the rest of the hub.
+| tile | what it is |
+|---|---|
+| Next checkpoint | one strip with a ticking countdown |
+| Team chat | the live thread (issue #14). Signed in: a composer, Enter sends, and it re-reads every 15 s. Signed out: every 90 s, with "Write on GitHub". |
+| Tasks | the open tasks, late first. Signed in, the ring on a row starts a task, then finishes it. |
+| Goals | each goal with its bar and its steps. Signed in, a step is a tick box. |
+| AriTunes | the pipeline numbers, then the real files: deck and sales sheet (PDF and web), wordmarks, icon, share image, each with its kind and its size as served. |
+| Docs and places | the info base (with the date of its last entry), the private docs, the hub, the disk. |
+
+Signing in is the hub's: the same token, the same storage key, so signing in on
+either page covers both. Signed out it only reads. It reads the same issues under
+the same `localStorage` keys as the hub, so the two share one saved answer.
+
+The private docs are plain links marked Private; they open only for people who
+already have access. The tracker is named generically here, with no count or
+market date, by the same rule as the rest of the hub.
 
 Gate: `NODE_PATH=$(npm root -g) node test/widget.cjs`.

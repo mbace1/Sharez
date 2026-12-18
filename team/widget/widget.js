@@ -1,12 +1,16 @@
-// Toko Team widget: the hub at a glance, on one shareable page. It only READS.
-// The data is the hub's own (GitHub issues labelled `hub` in this repo, see
-// ../README.md), read with the public API, and kept under the same localStorage
-// keys the hub uses, so the two pages share one saved answer and one read budget.
+// Toko Team widget: the hub's working parts on one shareable page. The data is
+// the hub's own (GitHub issues labelled `hub` in this repo, see ../README.md),
+// kept under the same localStorage keys, so the two pages share one saved answer.
 // Everything that comes from GitHub is set with textContent, never as markup.
+//
+// Signed out, it only READS, with the public API (about 60 reads an hour per
+// network). Signed in with a GitHub token, the same one and the same storage key
+// as the hub, it also WRITES: send a chat message, start or finish a task, tick a
+// goal step. The token is sent to api.github.com and nowhere else.
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); }
+  for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); }
   for (const c of [].concat(kids)) if (c) e.append(c);
   return e;
 };
@@ -19,12 +23,23 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 
 const cfg = await (await fetch('../team.json', { cache: 'no-cache' })).json();
-const API = `https://api.github.com/repos/${cfg.repo}`;
+const API = `https://api.github.com/repos/${cfg.repo}`, WEB = `https://github.com/${cfg.repo}`;
+const S = { issues: [], msgs: null, token: '', login: '', busy: false };
+
+// ── the token: the hub's own key, so signing in on either page covers both ──
+const KEY = 'tokoteam:token';
+const jar = {
+  get() { try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; } catch { return ''; } },
+  kept() { try { return !!localStorage.getItem(KEY); } catch { return false; } },
+  set(t, keep) { try { sessionStorage.setItem(KEY, t); if (keep) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch { /* this page load only */ } },
+  clear() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* nothing kept */ } },
+};
+const auth = () => (S.token ? { authorization: `Bearer ${S.token}` } : {});
 
 async function gh(path) {
   const key = 'tokoteam:' + path;
   try {
-    const r = await fetch(API + path, { headers: { accept: 'application/vnd.github+json' } });
+    const r = await fetch(API + path, { headers: { accept: 'application/vnd.github+json', ...auth() }, cache: S.token ? 'no-store' : 'default' });
     if (!r.ok) throw new Error(String(r.status));
     const data = await r.json();
     try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* private window */ }
@@ -36,9 +51,26 @@ async function gh(path) {
     throw e;
   }
 }
-function sync(ok, text) { $('sync').className = 'sync ' + (ok ? 'live' : 'err'); $('sync-text').textContent = text; }
+async function send(method, path, body) {
+  const r = await fetch(API + path, { method, headers: { accept: 'application/vnd.github+json', 'content-type': 'application/json', ...auth() }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status });
+  return r.status === 204 ? null : r.json();
+}
 let toastT = 0;
-function toast(text) { const t = $('toast'); t.textContent = text; t.className = 'toast show'; clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'toast'; }, 3200); }
+function toast(text) { const t = $('toast'); t.textContent = text; t.className = 'toast show'; clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'toast'; }, 4000); }
+// one write at a time; every failure says what happened
+async function act(fn) {
+  if (S.busy) return; S.busy = true; document.body.classList.add('busy');
+  try { await fn(); }
+  catch (e) { toast(e.status === 401 ? 'GitHub did not accept the token. Sign in again.' : e.status === 403 || e.status === 404 ? 'That token is not allowed to change this. It needs write access to issues in this repo.' : 'That did not go through. Try again in a moment.'); if (e.status === 401) signOut(); }
+  S.busy = false; document.body.classList.remove('busy');
+}
+const state = { issues: null, chat: null };
+function sync() {
+  const v = Object.values(state), ok = v.every((x) => x === true);
+  $('sync').className = 'sync ' + (ok ? 'live' : 'err');
+  $('sync-text').textContent = ok ? `Live · ${fmt(new Date(), { hour: '2-digit', minute: '2-digit' })}` : v.some((x) => x === 'saved') ? 'Saved data' : 'GitHub is not answering';
+}
 
 // ── the next checkpoint, ticking ──
 function helsinki() {
@@ -57,7 +89,7 @@ function tick() {
   const dd = Math.floor(best.left / 86400), hh = Math.floor(best.left % 86400 / 3600), mm = Math.floor(best.left % 3600 / 60), ss = best.left % 60, two = (n) => String(n).padStart(2, '0');
   $('next-what').textContent = best.what;
   $('next-count').textContent = dd ? `${dd}d ${two(hh)}h` : `${hh}:${two(mm)}:${two(ss)}`;
-  $('next-when').textContent = `${DAYS[best.day]} ${best.time}, Helsinki time`;
+  $('next-when').textContent = `${DAYS[best.day].slice(0, 3)} ${best.time} Helsinki`;
 }
 tick(); setInterval(tick, 1000);
 
@@ -68,60 +100,123 @@ const due = (i) => (/^due:\s*(\d{4}-\d\d-\d\d)/im.exec(i.body || '') || [])[1] |
 const STEP = /^(\s*[-*] \[)( |x|X)(\] .+)$/gm;
 const none = (text) => el('li', { class: 'none', text });
 
-function renderTasks(issues) {
-  const open = issues.filter((i) => has(i, 'hub:task') && i.state === 'open'), t0 = today();
-  $('n-open').textContent = open.length;
-  $('n-doing').textContent = open.filter((t) => has(t, 'doing')).length;
+// a task moves one way from here: to do -> in progress -> done
+const advance = (t) => act(async () => {
+  if (has(t, 'doing')) { await send('PATCH', `/issues/${t.number}`, { state: 'closed', state_reason: 'completed' }); await send('DELETE', `/issues/${t.number}/labels/doing`).catch(() => {}); toast(`Done: ${t.title}`); }
+  else { await send('POST', `/issues/${t.number}/labels`, { labels: ['doing'] }); toast(`Started: ${t.title}`); }
+  await loadIssues();
+});
+// re-read the issue first, so an edit made elsewhere a moment ago is not overwritten
+const toggleStep = (g, n) => act(async () => {
+  const live = await send('GET', `/issues/${g.number}`);
+  let i = -1;
+  const body = (live.body || '').replace(STEP, (m, a, x, b) => (++i === n ? a + (x === ' ' ? 'x' : ' ') + b : m));
+  await send('PATCH', `/issues/${g.number}`, { body });
+  await loadIssues();
+});
+
+function renderTasks() {
+  const open = S.issues.filter((i) => has(i, 'hub:task') && i.state === 'open'), t0 = today(), doing = open.filter((t) => has(t, 'doing')).length;
+  $('n-tasks').textContent = open.length ? `${open.length} open · ${doing} in progress` : '';
   // what needs someone first: late, then in progress, then by date
   const rank = (t) => (due(t) && due(t) < t0 ? 0 : has(t, 'doing') ? 1 : 2);
   const list = open.sort((a, b) => rank(a) - rank(b) || (due(a) || '9999').localeCompare(due(b) || '9999') || a.number - b.number);
-  const rest = list.length - 4;
-  $('tasks').replaceChildren(...(list.length ? [...list.slice(0, 4).map((t) => {
-    const d = due(t), late = d && d < t0, doing = has(t, 'doing');
-    const meta = [late ? 'Late' : doing ? 'In progress' : 'To do', ...names(t, cfg.people), d ? fmt(new Date(d + 'T12:00:00Z'), { day: 'numeric', month: 'short' }) : null].filter(Boolean).join(' · ');
-    return el('li', {}, el('a', { href: t.html_url, target: '_blank', rel: 'noopener', class: late ? 'late' : doing ? 'doing' : '' }, [el('i', { 'aria-hidden': 'true' }), el('b', { text: t.title }), el('span', { text: meta })]));
-  }), rest > 0 ? el('li', {}, el('a', { href: '../#tasks', class: 'more' }, [el('b', { text: `${rest} more on the hub` })])) : null] : [none('Nothing waiting.')]));
+  const rest = list.length - 5;
+  $('tasks').replaceChildren(...(list.length ? [...list.slice(0, 5).map((t) => {
+    const d = due(t), late = d && d < t0, on = has(t, 'doing');
+    const meta = [late ? 'Late' : on ? 'In progress' : 'To do', ...names(t, cfg.people), ...names(t, cfg.areas), d ? fmt(new Date(d + 'T12:00:00Z'), { day: 'numeric', month: 'short' }) : null].filter(Boolean).join(' · ');
+    return el('li', { class: 'task' + (late ? ' late' : '') + (on ? ' doing' : '') }, [
+      S.token ? el('button', { type: 'button', class: 'ring', 'aria-label': `${on ? 'Done' : 'Start'}: ${t.title}`, onclick: () => advance(t) }, el('i')) : el('span', { class: 'ring', 'aria-hidden': 'true' }, el('i')),
+      el('a', { href: t.html_url, target: '_blank', rel: 'noopener' }, [el('b', { text: t.title }), el('span', { text: meta })]),
+    ]);
+  }), rest > 0 ? el('li', {}, el('a', { href: '../#tasks', class: 'more', text: `${rest} more on the hub` })) : null] : [none('Nothing waiting.')]));
 }
-function renderGoals(issues) {
-  const goals = issues.filter((i) => has(i, 'hub:goal') && i.state === 'open').sort((a, b) => has(b, 'client:aritunes') - has(a, 'client:aritunes') || a.number - b.number);
+function renderGoals() {
+  const goals = S.issues.filter((i) => has(i, 'hub:goal') && i.state === 'open').sort((a, b) => has(b, 'client:aritunes') - has(a, 'client:aritunes') || a.number - b.number);
   $('goals').replaceChildren(...(goals.length ? goals.map((g) => {
-    const steps = [...strip(g.body).matchAll(STEP)], n = steps.filter((m) => m[2] !== ' ').length;
-    return el('li', {}, el('a', { href: g.html_url, target: '_blank', rel: 'noopener' }, [
-      el('div', { class: 'g-top' }, [el('b', { text: g.title }), el('span', { class: 'frac', text: `${n} of ${steps.length}` })]),
+    const steps = [...strip(g.body).matchAll(STEP)].map((m) => ({ done: m[2] !== ' ', text: m[3].slice(2).trim() })), n = steps.filter((s) => s.done).length;
+    return el('li', {}, [
+      el('a', { class: 'g-top', href: g.html_url, target: '_blank', rel: 'noopener' }, [el('b', { text: g.title }), el('span', { class: 'frac', text: `${n} of ${steps.length}` })]),
       el('div', { class: 'track', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': steps.length, 'aria-valuenow': n, 'aria-label': 'Steps done' }, el('i', { style: `width:${steps.length ? Math.round(n / steps.length * 100) : 0}%` })),
-    ]));
+      el('ul', { class: 'steps' }, steps.map((s, i) => el('li', { class: s.done ? 'done' : '' }, S.token
+        ? el('button', { type: 'button', role: 'checkbox', 'aria-checked': String(s.done), text: s.text, onclick: () => toggleStep(g, i) })
+        : el('span', { text: (s.done ? 'Done: ' : '') + s.text })))),
+    ]);
   }) : [none('No goals yet.')]));
 }
-function renderPipeline(issues) {
-  const p = issues.find((i) => has(i, 'hub:pipeline'));
+function renderPipeline() {
+  const p = S.issues.find((i) => has(i, 'hub:pipeline'));
   const stages = p ? [...strip(p.body).matchAll(/^\s*(?:[-*]\s*)?([A-Za-z][A-Za-z ]{1,24}):\s*(\d{1,4})\s*$/gm)].map((m) => ({ k: m[1].trim(), n: +m[2] })) : [];
   $('pipe').replaceChildren(...(stages.length ? stages.slice(0, 6).map((s) => el('li', {}, [el('b', { text: String(s.n) }), el('span', { text: s.k })])) : [none('No pipeline numbers yet.')]));
 }
-function renderChat(msgs) {
-  $('n-msgs').textContent = msgs.length ? String(msgs.length) : '';
-  $('msgs').replaceChildren(...(msgs.length ? msgs.slice(-2).map((m) => el('li', {}, [
-    el('div', {}, [el('b', { text: (m.user && m.user.login) || 'someone' }), el('time', { datetime: m.created_at, text: ago(m.created_at) })]),
-    el('p', { text: strip(m.body) }),
-  ])) : [none('No messages yet.')]));
+async function loadIssues() {
+  try {
+    const { data, fresh } = await gh('/issues?labels=hub&state=all&per_page=100');
+    S.issues = data.filter((i) => !i.pull_request); state.issues = fresh || 'saved';
+    renderTasks(); renderGoals(); renderPipeline();
+  } catch { state.issues = false; if (!S.issues.length) for (const id of ['tasks', 'goals', 'pipe']) $(id).replaceChildren(none('Could not read GitHub just now.')); }
+  sync();
 }
 
-let loading = false;
-async function load() {
-  if (loading) return; loading = true; document.body.classList.add('busy');
-  const [a, b] = await Promise.allSettled([gh('/issues?labels=hub&state=all&per_page=100'), gh(`/issues/${cfg.chat_issue}/comments?per_page=100`)]);
-  if (a.status === 'fulfilled') { const issues = a.value.data.filter((i) => !i.pull_request); renderTasks(issues); renderGoals(issues); renderPipeline(issues); }
-  else for (const id of ['tasks', 'goals', 'pipe']) if ($(id).querySelector('.none')) $(id).replaceChildren(none('Could not read GitHub just now.'));
-  if (b.status === 'fulfilled') renderChat(b.value.data);
-  else if ($('msgs').querySelector('.none')) $('msgs').replaceChildren(none('Could not read the chat just now.'));
-  const got = [a, b].filter((x) => x.status === 'fulfilled'), fresh = got.length === 2 && got.every((x) => x.value.fresh);
-  sync(fresh, fresh ? `Live · ${fmt(new Date(), { hour: '2-digit', minute: '2-digit' })}` : got.length ? 'Saved data · GitHub is not answering' : 'GitHub is not answering');
-  loading = false; document.body.classList.remove('busy'); document.documentElement.dataset.ready = '1';
+// ── chat ──
+function renderChat(msgs) {
+  const list = $('msgs'), first = S.msgs === null, known = new Set((S.msgs || []).map((m) => m.id));
+  const pinned = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+  $('n-msgs').textContent = msgs.length ? String(msgs.length) : '';
+  list.replaceChildren(...(msgs.length ? msgs.slice(-40).map((m) => {
+    const who = (m.user && m.user.login) || 'someone';
+    return el('li', { class: (!first && !known.has(m.id) ? 'new ' : '') + (S.login && who === S.login ? 'me' : '') }, [el('div', {}, [el('b', { text: who }), el('time', { datetime: m.created_at, text: ago(m.created_at) })]), el('p', { text: strip(m.body) })]);
+  }) : [none('No messages yet. Write the first one.')]));
+  if (first || pinned) list.scrollTop = list.scrollHeight;
+  S.msgs = msgs;
 }
-load();
-// two reads every five minutes while someone is looking: well inside GitHub's 60 an hour
-setInterval(() => { if (!document.hidden) load(); }, 300000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-$('refresh').addEventListener('click', load);
+async function loadChat() {
+  try { const { data, fresh } = await gh(`/issues/${cfg.chat_issue}/comments?per_page=100`); state.chat = fresh || 'saved'; renderChat(data); }
+  catch { state.chat = false; if (S.msgs === null) $('msgs').replaceChildren(none('Could not read the chat just now.')); }
+  sync();
+}
+$('chat-write').href = `${WEB}/issues/${cfg.chat_issue}#new_comment_field`;
+$('chat-form').addEventListener('submit', (e) => {
+  e.preventDefault(); const box = $('chat-text'), body = box.value.trim(); if (!body) return;
+  act(async () => { await send('POST', `/issues/${cfg.chat_issue}/comments`, { body }); box.value = ''; box.style.height = ''; await loadChat(); $('msgs').scrollTop = $('msgs').scrollHeight; });
+});
+$('chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
+$('chat-text').addEventListener('input', (e) => { e.target.style.height = ''; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; });
+
+// ── files: each row's real size, asked of the file itself ──
+const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B');
+for (const a of document.querySelectorAll('[data-file]')) {
+  fetch(a.href, { method: 'HEAD' }).then((r) => { const n = +r.headers.get('content-length'); if (r.ok && n) a.querySelector('span').textContent = `${a.dataset.file} · ${size(n)}`; }).catch(() => {});
+}
+// the info base: when a bot last wrote to it (the time only, as on the hub)
+fetch('../../TEAM_INFO.md', { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : '')).then((t) => {
+  const all = [...t.matchAll(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: \(Europe\/Helsinki\))? · /g)].map((m) => m[1] + ' ' + m[2]).sort();
+  if (all.length) $('info-when').textContent = 'Public · updated ' + fmt(new Date(all.pop().replace(' ', 'T') + ':00Z'), { timeZone: 'UTC', day: 'numeric', month: 'short' });
+}).catch(() => {});
+
+// ── signing in and out ──
+function paint() {
+  document.body.classList.toggle('authed', !!S.token);
+  $('auth-btn').textContent = S.token ? (S.login || 'Signed in') : 'Sign in';
+  $('auth-btn').setAttribute('aria-label', S.token ? `Sign out ${S.login}` : 'Sign in to write from this page');
+  $('chat-form').hidden = !S.token; $('chat-guest').hidden = !!S.token;
+}
+function signOut() { S.token = ''; S.login = ''; jar.clear(); paint(); renderTasks(); renderGoals(); if (S.msgs) renderChat(S.msgs); }
+async function signIn(token, keep) {
+  const r = await fetch('https://api.github.com/user', { headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}` }, cache: 'no-store' });
+  if (!r.ok) throw new Error(String(r.status));
+  S.login = (await r.json()).login || ''; S.token = token; jar.set(token, keep);
+}
+const ask = () => { $('auth-err').textContent = ''; $('auth').showModal(); $('auth-token').focus(); };
+$('auth-btn').addEventListener('click', () => { if (S.token) { signOut(); toast('Signed out. The token was removed from this browser.'); } else ask(); });
+$('chat-signin').addEventListener('click', ask);
+$('auth-cancel').addEventListener('click', () => $('auth').close());
+$('auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const token = $('auth-token').value.trim(); if (!token) return;
+  $('auth-err').textContent = 'Checking with GitHub…';
+  try { await signIn(token, $('auth-keep').checked); $('auth-token').value = ''; $('auth').close(); paint(); toast(`Signed in as ${S.login}.`); await Promise.all([loadIssues(), loadChat()]); }
+  catch { $('auth-err').textContent = 'GitHub did not accept that token. Check it was copied whole and has not expired.'; }
+});
 
 // ── share: the page's own address ──
 $('share').addEventListener('click', async () => {
@@ -131,3 +226,19 @@ $('share').addEventListener('click', async () => {
     else { await navigator.clipboard.writeText(url); toast('Link copied'); }
   } catch (e) { if (e.name !== 'AbortError') toast(url); }
 });
+
+// ── go ──
+const kept = jar.get();
+if (kept) { try { await signIn(kept, jar.kept()); } catch { jar.clear(); } }
+paint();
+await Promise.all([loadIssues(), loadChat()]);
+document.documentElement.dataset.ready = '1';
+// signed out: 40 chat reads and 12 issue reads an hour, inside GitHub's 60.
+// signed in the budget is 5,000, so the chat keeps up with a conversation.
+let last = { chat: Date.now(), issues: Date.now() };
+setInterval(() => {
+  if (document.hidden) return; const t = Date.now();
+  if (t - last.chat >= (S.token ? 15000 : 90000)) { last.chat = t; loadChat(); }
+  if (t - last.issues >= (S.token ? 60000 : 300000)) { last.issues = t; loadIssues(); }
+}, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last.chat > 30000) { last.chat = Date.now(); loadChat(); } });

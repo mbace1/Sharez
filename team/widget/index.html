@@ -13,77 +13,92 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Geist:wght@500;600&display=swap">
-<link rel="stylesheet" href="widget.css?v=1">
+<link rel="stylesheet" href="widget.css?v=2">
 </head>
 <body>
 <header class="top">
   <a class="mark" href="../" aria-label="Toko Team hub">TOKO<b>TEAM</b></a>
   <div class="sync" id="sync" role="status"><i></i><span id="sync-text">Connecting…</span></div>
-  <button type="button" class="btn" id="refresh" aria-label="Refresh">↻</button>
+  <button type="button" class="btn" id="auth-btn">Sign in</button>
   <button type="button" class="btn share" id="share">Share</button>
 </header>
 
 <main class="grid">
-  <a class="w wide next" href="../#week-s">
+  <a class="w next" href="../#week-s">
     <span class="k">Next checkpoint</span>
     <b id="next-what">&nbsp;</b>
     <span class="count" id="next-count">--</span>
-    <span class="k" id="next-when">&nbsp;</span>
+    <span class="k when" id="next-when">&nbsp;</span>
   </a>
 
-  <a class="w num" href="../#tasks"><b id="n-open">–</b><span class="k">Open tasks</span></a>
-  <a class="w num" href="../#tasks"><b id="n-doing">–</b><span class="k">In progress</span></a>
+  <section class="w chat" aria-labelledby="h-chat">
+    <h2 id="h-chat">Team chat<span id="n-msgs"></span></h2>
+    <ol class="msgs" id="msgs" aria-live="polite" tabindex="0"><li class="none">Loading messages…</li></ol>
+    <form class="compose" id="chat-form" hidden>
+      <textarea id="chat-text" rows="1" placeholder="Message the team" aria-label="Message" maxlength="4000"></textarea>
+      <button class="btn send">Send</button>
+    </form>
+    <div class="guest" id="chat-guest">
+      <button type="button" class="btn" id="chat-signin">Sign in to write</button>
+      <a class="btn" id="chat-write" target="_blank" rel="noopener">Write on GitHub</a>
+    </div>
+    <p class="fine">Public: anyone with the link can read this. No target names, contact details or terms.</p>
+  </section>
 
-  <section class="w wide" aria-labelledby="h-tasks">
-    <h2 id="h-tasks"><a href="../#tasks">Up next</a></h2>
+  <section class="w" aria-labelledby="h-tasks">
+    <h2 id="h-tasks"><a href="../#tasks">Tasks</a><span id="n-tasks"></span></h2>
     <ul class="rows" id="tasks"><li class="none">Loading tasks…</li></ul>
   </section>
 
-  <section class="w wide" aria-labelledby="h-goals">
+  <section class="w" aria-labelledby="h-goals">
     <h2 id="h-goals"><a href="../#goals">Goals</a></h2>
     <ul class="goals" id="goals"><li class="none">Loading goals…</li></ul>
   </section>
 
-  <section class="w wide" aria-labelledby="h-chat">
-    <h2 id="h-chat"><a href="../#chat">Team chat</a><span id="n-msgs"></span></h2>
-    <ol class="msgs" id="msgs"><li class="none">Loading messages…</li></ol>
-  </section>
-
-  <section class="w wide ari" id="aritunes" aria-label="AriTunes">
+  <section class="w ari" id="aritunes" aria-label="AriTunes">
     <div class="ari-head">
       <img src="../../aritunes/assets/logo_text.svg" alt="AriTunes" width="809" height="140">
-      <span class="tag">Primary client</span>
+      <a class="site" href="../../aritunes/">Public site</a>
     </div>
     <ol class="pipe" id="pipe"><li class="none">Loading the pipeline…</li></ol>
-    <ul class="chips">
-      <li><a href="../../aritunes/">Public showcase</a></li>
-      <li><a href="../../aritunes/client/deck.html">Pitch deck</a></li>
-      <li><a href="../../aritunes/client/aritunes-pitch-deck.pdf">Deck PDF</a></li>
-      <li><a href="../../aritunes/client/sales-sheet.html">Sales sheet</a></li>
-      <li><a href="../../aritunes/client/aritunes-sales-sheet.pdf">Sheet PDF</a></li>
+    <ul class="rows files" id="files">
+      <li><a href="../../aritunes/client/aritunes-pitch-deck.pdf" data-file="PDF"><b>Pitch deck</b><span>PDF</span></a></li>
+      <li><a href="../../aritunes/client/deck.html" data-file="Web"><b>Pitch deck, slides</b><span>Web</span></a></li>
+      <li><a href="../../aritunes/client/aritunes-sales-sheet.pdf" data-file="PDF"><b>Sales sheet</b><span>PDF</span></a></li>
+      <li><a href="../../aritunes/client/sales-sheet.html" data-file="Web"><b>Sales sheet, page</b><span>Web</span></a></li>
+      <li><a href="../../aritunes/assets/logo_wordmark.svg" data-file="SVG" download><b>Wordmark, blue</b><span>SVG</span></a></li>
+      <li><a href="../../aritunes/assets/logo_wordmark_white.svg" data-file="SVG" download><b>Wordmark, white</b><span>SVG</span></a></li>
+      <li><a href="../../aritunes/assets/icon.png" data-file="PNG" download><b>Icon, blue</b><span>PNG</span></a></li>
+      <li><a href="../../aritunes/assets/og-image.jpg" data-file="JPG" download><b>Share image</b><span>JPG</span></a></li>
     </ul>
   </section>
 
-  <a class="w link" href="../"><span class="k">Full page</span><b>Team hub</b><span class="go" aria-hidden="true">→</span></a>
-  <a class="w link" href="../../"><span class="k">Games and demos</span><b>Sharez hub</b><span class="go" aria-hidden="true">→</span></a>
-
-  <section class="w wide" aria-labelledby="h-docs">
-    <h2 id="h-docs">Info base and docs</h2>
+  <section class="w" aria-labelledby="h-docs">
+    <h2 id="h-docs">Docs and places</h2>
     <ul class="rows docs">
-      <li><a href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener"><b>Team info base</b><span>Public · source of truth</span></a></li>
+      <li><a href="https://github.com/mbace1/Sharez/blob/main/TEAM_INFO.md" target="_blank" rel="noopener"><b>Team info base</b><span id="info-when">Public</span></a></li>
       <li><a href="https://cursor.com/canvas/store-af468c1d-81fb-4f12-a7da-2c33a60cd8b1/fc2e7926-372f-4eb3-86e4-afd73d2f32cf" target="_blank" rel="noopener"><b>Tracker</b><span class="lock">Private</span></a></li>
-      <li><a href="https://docs.google.com/document/d/11aw6bTNVLLp92x7vwNdW0lfAZ0HIusFULTGGLqlSq6Q/edit" target="_blank" rel="noopener"><b>Strategy and goals</b><span class="lock">Private</span></a></li>
-      <li><a href="https://docs.google.com/spreadsheets/d/1SuCV8kQE9EFsiSSVPNl-NBIrFhcMhi8qi4sTa3pZe44/edit" target="_blank" rel="noopener"><b>Team plan and schedule</b><span class="lock">Private</span></a></li>
-      <li><a href="https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit" target="_blank" rel="noopener"><b>Info board archive</b><span class="lock">Private · read-only</span></a></li>
+      <li><a href="https://docs.google.com/document/d/11aw6bTNVLLp92x7vwNdW0lfAZ0HIusFULTGGLqlSq6Q/edit" target="_blank" rel="noopener"><b>Strategy and goals</b><span class="lock">Private · Doc</span></a></li>
+      <li><a href="https://docs.google.com/spreadsheets/d/1SuCV8kQE9EFsiSSVPNl-NBIrFhcMhi8qi4sTa3pZe44/edit" target="_blank" rel="noopener"><b>Team plan and schedule</b><span class="lock">Private · Sheet</span></a></li>
+      <li><a href="https://docs.google.com/document/d/1gboL8RuMHfcQUSxbFdwWmUrkiqQ34CnDpxPMPwIlTf0/edit" target="_blank" rel="noopener"><b>Info board archive</b><span class="lock">Private · Doc</span></a></li>
+      <li><a href="../"><b>Full Team hub</b><span>Page</span></a></li>
+      <li><a href="../../"><b>Sharez hub</b><span>Games and demos</span></a></li>
     </ul>
   </section>
 </main>
 
-<footer>
-  <p>Public page: anyone with the link can read it. Private docs open only for people who have access.</p>
-  <p>On a phone, use the browser menu and "Add to Home screen" to keep it one tap away.</p>
-</footer>
+<dialog class="auth" id="auth" aria-labelledby="auth-h">
+  <form id="auth-form">
+    <h2 id="auth-h">Sign in to write</h2>
+    <p>Paste a GitHub token that can read and write issues in this repo. With it you can chat, tick goal steps and move tasks here.</p>
+    <input id="auth-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… or ghp_…" aria-label="GitHub token" required>
+    <label class="keep"><input type="checkbox" id="auth-keep"> Keep me signed in on this device</label>
+    <p class="fine">The token stays in this browser and is sent only to GitHub. Unticked, it is forgotten when you close the tab. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a token</a>: access to this repo only, Issues set to read and write.</p>
+    <p class="err" id="auth-err" role="alert"></p>
+    <div class="row"><button type="button" class="btn" id="auth-cancel">Cancel</button><button class="btn send">Sign in</button></div>
+  </form>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="widget.js?v=1"></script>
+<script type="module" src="widget.js?v=2"></script>
 </body>
 </html>
