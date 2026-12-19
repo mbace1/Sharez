@@ -9,8 +9,22 @@ wand, homing duck. First across wins. The ducks are mines.
 
 Tooberz is a rowdy after-work float trip: six adult regulars, faded life vests,
 coolers drifting through the rapids and a beer in the spare hand. The drinks
-and tipsy poses are visual only. Paddling, items and the physics still decide
-the race. The look carries over to Compatible 3D on phones without WebGL.
+and tipsy poses are visual only. Hard bumps and grabs can spray beer and send cans spinning. Paddling, tussles, items and the river decide the race. The look carries over to Compatible 3D on phones without WebGL.
+
+## Grab, brace, toss
+
+In **Couch Race** and **Float Cup**, hold grab close to a rival. Paddle away
+until the HUD says **Release to toss!** Letting go early just releases your
+grip. A longer brace gives more lift; flick sideways as you release to sweep. If someone grabs you, hop to break free. Grabs are short and don't
+target recently remounted riders. **Daily Rush** keeps its existing rules.
+
+## Impact and recovery
+
+A glancing hit spins a tube; a hard hit can carry through to another rider.
+A pitched landing bites the low rim and throws you sideways. Flat landings
+still skim. You keep steering during a wobble. Grab timing and the direction
+you release affect the throw; the attacker feels the recoil too. These
+changes are in Couch Race and Float Cup only, not Daily Rush.
 
 ## Play
 
@@ -29,6 +43,8 @@ left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
 Choose a course in the lobby with the buttons, C, or the pad's left bumper.
 Use `?course=dam-break` to preselect Dam Break.
+**Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
+
 **Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
 three split times and a personal best stored in this browser. You can retry
 the same course as often as you like. `?seed=N` pins the Couch Race layout.
@@ -42,16 +58,25 @@ speed, while catching the edge of your tube slows you and can tip you.
 | Join | Space | Enter | A | Tap |
 | Paddle | WASD | Arrows | Left stick | Drag on the left |
 | Aim | where you paddle | where you paddle | Right stick | where you paddle |
-| Use weapon (hold to pull back a sling or balloon) | Space | Enter | RT / RB / X | USE |
+| Grab (hold) | E | / | LT | GRAB |
+| Use item (when empty-handed, hold to grab in Couch/Cup) | Space | Enter | RT / RB / X | USE |
 | Hop | Left Shift | Right Shift | A | HOP |
 
 `B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
 `M` mutes.
 
+## Standalone PC build
+
+See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Windows packaging and tests. The standalone app does not load the Sharez hub or require internet access.
+
 ## Test
 
 ```
 node test/core.mjs                              # the rules, bare node
+node test/rowdy.mjs                             # grappling physics and counterplay
+node test/impact.mjs                            # contact chains and impact tuning
+NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
+NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
