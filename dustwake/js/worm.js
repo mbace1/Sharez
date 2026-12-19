@@ -64,7 +64,7 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
     kill(G) {
       this.state = 'dying'; this.t = 0; this.amp = 0; body.visible = true;
       this.E.set(this.x, 0, this.z); this.Ed.set(Math.sin(this.dir), 0, Math.cos(this.dir));
-      fx.burst(this.x, sand.height(this.x, this.z), this.z, 1.6);
+      fx.burst(this.x, sand.height(this.x, this.z), this.z, 2.6); fx.shock(this.x, sand.height(this.x, this.z), this.z, 1.8); G.punch(0.7);
       G.shake(0.8); G.hud.toast('One dredger down.');
       G.stats.kills++;
     },
@@ -75,6 +75,7 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
       this.E.set(x, sand.height(x, z), z);
       this.x = x; this.z = z; this.speed = 0;
       G.sfx.rumbleUp(G.listenerDist(x, z));
+      fx.shock(x, this.E.y, z, 0.7);
       fx.mark(x, this.E.y, z, 5.6, 5.6, 0, 0.6, TELL + 0.6, true);          // the ground darkens where it is coming up
     },
 
@@ -141,14 +142,15 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
         case 'lunge':
           amp = 0.35 + 0.75 * Math.min(1, this.t / TELL);
           if (Math.random() < dt * 40) fx.dust(this.E.x + (Math.random() - 0.5) * 3, this.E.y, this.E.z + (Math.random() - 0.5) * 3, 1, 1.2);
+          fx.column(this.E.x, this.E.y, this.E.z, dt, this.t / TELL);        // the sand lifts off the swell: you can see it from across the valley
           if (this.t >= TELL) {
             this.state = 'breach'; this.t = 0; this.sTip = -1.5; body.visible = true;
-            fx.burst(this.E.x, this.E.y, this.E.z, 1.3);
-            G.shake(pd < 30 ? 0.75 : 0.3); G.sfx.breach(G.listenerDist(this.E.x, this.E.z));
+            fx.burst(this.E.x, this.E.y, this.E.z, 2.4); fx.shock(this.E.x, this.E.y, this.E.z, 1.6); fx.chunks(this.E.x, this.E.y, this.E.z, this.Ed);
+            G.shake(pd < 30 ? 0.9 : 0.3); if (pd < 45) G.punch(pd < 14 ? 1 : 0.5); G.sfx.breach(G.listenerDist(this.E.x, this.E.z));
             G.vibe(this.E.x, this.E.z, 0, 'breach');
             if (!this.showOnly) {
               const safe = pl.rock || pl.cover < 1.2;
-              if (pl.alive && !safe && Math.hypot(pl.x - this.E.x, pl.z - this.E.z) < 2.1) { pl.die('worm'); this.took = true; }
+              if (pl.alive && !safe && Math.hypot(pl.x - this.E.x, pl.z - this.E.z) < 2.1) { pl.die('worm'); this.took = true; if (!pl.alive) G.killer = this; }
               G.swallow(this);
             }
           }
@@ -157,8 +159,9 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
         case 'breach': {
           this.sTip += dt * 20;
           this.layArc();
+          if (this.sTip > 0 && this.sTip < ARC_LEN && Math.random() < dt * 60) { this.arc(this.sTip * Math.random(), tmp); fx.shed(tmp.x, tmp.y, tmp.z); }      // sand pours off its back
           const exit = tmp.copy(this.E).addScaledVector(this.Ed, ARC_SPAN - 1);
-          if (this.sTip > ARC_LEN && this.sTip < ARC_LEN + 1.5 && !this._dove) { this._dove = true; fx.burst(exit.x, sand.height(exit.x, exit.z), exit.z, 1.0); G.shake(0.3); }
+          if (this.sTip > ARC_LEN && this.sTip < ARC_LEN + 1.5 && !this._dove) { this._dove = true; const ey = sand.height(exit.x, exit.z); fx.burst(exit.x, ey, exit.z, 1.7); fx.shock(exit.x, ey, exit.z, 1.1); G.shake(0.4); }
           sand.setBulge(index, this.E.x, this.E.z, 2.6, 0.5 * Math.max(0, 1 - this.t));
           if (this.sTip > ARC_LEN + chain[chain.length - 1].off + 3) {
             this._dove = false; body.visible = false;

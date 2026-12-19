@@ -1,5 +1,32 @@
 # DUSTWAKE — versions
 
+## v2 — 2026-12-19
+
+The picture. Nothing about how the run plays has changed.
+
+- **Late afternoon.** The sun sits low and ahead of you, so every rock, pole and
+  the drifter throw long shadows back toward the lens. A dust band glows along
+  the horizon, with thin cloud streaks lit from underneath.
+- **A finishing pass** (`js/post.js`): bright sand, the sun and blasts glow; rays
+  smear out from the sun; the air shimmers along the horizon; shadows cool and
+  highlights go gold; a little grain. `?post=0` turns it off, and it turns
+  itself off on a machine that cannot hold the frame rate with it.
+- **The dredger is a set piece.** The swell throws a ring of sand along the
+  ground and lifts a column of dust you can see across the valley. The breach
+  throws clods and a second ring, sand pours off its back in the air, and the
+  frame smears for a beat. When it takes you, time slows and the lens leaves you
+  to frame it before the TAKEN card.
+- **Being hunted shows.** The frame closes in, reddens at the edges and the
+  colours split, more the closer it is.
+- **The sand moves.** Pale ribbons of loose sand slide downwind over the dunes,
+  and running kicks up more dust.
+- **A wide window gets a wide picture.** In landscape the game fills the window
+  (58° lens) instead of a phone-shaped column with bars. Portrait is unchanged.
+  The stick and buttons are drawn only for a thumb; a mouse still drags to look.
+- **An opening shot.** The run starts high over the truck and drops in behind
+  you, with letterbox bars.
+- HUD text is a plain sans at a readable size; the title keeps the pixel face.
+
 ## v1 — 2026-12-19
 
 First demo: one run, single player, from the dead truck to the mast at Kelso

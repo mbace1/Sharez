@@ -59,7 +59,7 @@ export function createControls(stage) {
   dragLook(bThrow, () => { tThrow = true; bThrow.classList.add('on'); }, () => { tThrow = false; bThrow.classList.remove('on'); });
   bSneak.addEventListener('pointerdown', (e) => { sneakToggle = !sneakToggle; bSneak.classList.toggle('on', sneakToggle); anyTap = true; e.preventDefault(); });
   bUse.addEventListener('pointerdown', (e) => { tUse = true; anyTap = true; e.preventDefault(); });
-  stage.addEventListener('pointerdown', () => { anyTap = true; });
+  stage.addEventListener('pointerdown', (e) => { anyTap = true; if (e.pointerType === 'touch') touch.classList.remove('desk'); });
   stage.addEventListener('wheel', (e) => { wheel += e.deltaY; e.preventDefault(); }, { passive: false });
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow')) { arrows.add(e.code); e.preventDefault(); } if (!e.repeat) anyKey = true; });
@@ -71,7 +71,8 @@ export function createControls(stage) {
   return {
     input,
     showUse(on) { bUse.classList.toggle('hide', !on); },
-    showTouch(on) { touch.classList.toggle('hide', !on); },
+    // the stick and buttons are drawn only for a thumb: a mouse still drags the open stage to look
+    showTouch(on) { touch.classList.toggle('hide', !on); touch.classList.toggle('desk', lastDevice !== 'touch' && !matchMedia('(pointer: coarse)').matches); },
     /** call once per update step */
     read(dt, aiming) {
       input.update();

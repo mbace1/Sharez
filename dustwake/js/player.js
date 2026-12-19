@@ -112,7 +112,7 @@ export function createPlayer({ scene, assets, world, sand, fx }) {
         if (!g.rock) {
           const side = (before & 1) ? 0.13 : -0.13;
           fx.mark(this.x + Math.cos(this.yaw) * side, this.y, this.z - Math.sin(this.yaw) * side, 0.3, 0.44, this.yaw, 0.5, 9, true);
-          if (run) fx.dust(this.x, this.y, this.z, 2, 0.55);
+          if (run) fx.dust(this.x, this.y, this.z, 5, 0.8);
         }
         this.loud = Math.max(this.loud, s);
       }
