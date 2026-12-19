@@ -1,5 +1,23 @@
 # SANGE — versions
 
+## v6 — Nightfall opening, 2026-12-12
+
+- A live ronin performance opens the game: approach, settle, raise guard, flow from cut to returning sweep, then thrust and recover. Uses the playable rig without delaying or affecting menu input.
+- Windups inherit the previous pose and carry its momentum; the edge speeds through each stroke. Feet finish in-progress landings across state changes. Hit rules and phase clocks are unchanged.
+- Blue-black wood, warm firelight and drifting ankle-height haze. Standard 3D raises internal resolution and cuts vertex jitter; Light 3D stays at 252p. Four Watches retains its four time-of-day looks.
+
+## v5 — Cast and shrine overhaul, 2026-12-12
+
+- **Five combat silhouettes and the restless dead:** modeled faces, stronger layered armor, cloth trim and readable equipment, with character details grouped into fewer draw calls.
+- **Full-body follow-through:** corrected two-hand blade grip, stronger hip and shoulder motion, tighter planted steps and clearer hit recovery. Combat timing and hit tests stay on the original timeline.
+- **The grey wood expanded visually:** a stepped, lantern-lit shrine hall and a bell tower beyond the gates, with shadowed roofs and lit screens under the existing four light phases. The arena layout stays the same.
+
+## v4 — Four Watches candidate, 2026-12-12
+
+- **Four Watches:** a timed four-encounter route from afternoon to dawn, with a ward at each watch and separate solo/band records. Horde and Duel remain.
+- **The grey wood:** shrine approaches, torn paper tags and warmer lanterns in the fog. Low parry catches, directional sidesteps, ready stances and a new finishing flourish, still rendered in the game's low-resolution PS1 style.
+- **Playability:** clearer menus, a lightweight 3D option, recovery from lost graphics without restarting a fight, and a standalone browser build for offline play.
+
 ## v3 — 2026-12-06
 
 Smoother bodies, smoother motion.
