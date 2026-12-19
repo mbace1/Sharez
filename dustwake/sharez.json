@@ -1,0 +1,15 @@
+{
+  "title": "DUSTWAKE",
+  "exe": "DUSTWAKE.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "DESERT SURVIVAL RUN",
+  "blurb": "The truck is dead and Kelso Wells is 430 m north, across sand that listens. Run and the dredgers hear you; rock is safe. Hop the stones, start the old thumper, ride a walking dune onto the ledge, keep out of the quicksand, and drop a rock fin across the trench with dynamite. A first demo: third person, portrait 9:16, on-screen controls.",
+  "keys": [
+    "touch: left thumb moves, drag to look, hold THROW and drag to aim, let go to throw",
+    "WASD move, mouse or arrows look, SHIFT sneak (C toggles), SPACE throw, E use, M sound",
+    "pad: sticks move and look, A (or RT) throw, B sneak, X use, START pause"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}
