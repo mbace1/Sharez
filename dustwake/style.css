@@ -89,3 +89,14 @@ body { font-family: var(--font); color: var(--w); -webkit-user-select: none; use
 .btnRow button:active, .btnRow button:focus-visible { color: var(--k); background: var(--c); outline: none; }
 #dead h1 { text-shadow: 0.06em 0.06em 0 var(--m); }
 @media (prefers-reduced-motion: reduce) { .go { animation: none; } }
+
+/* ── v2: a wide window gets the whole window; the stick and buttons show only for a thumb ── */
+body.wide #stage { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; }
+#touch.desk #stick, #touch.desk .tb { display: none; }
+body.wide .ov > * { max-width: 34em; }
+body.wide #top { top: 1em; left: 9em; }
+body.wide #seisBox { top: 3.7em; left: 9em; }
+body.wide #toast { left: 22%; right: 22%; top: 16%; }
+#obj, #dist, #seisLbl, #toast { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 600; letter-spacing: 0.08em; }
+#obj { font-size: 0.78em; } #dist { font-size: 0.68em; } #seisLbl { font-size: 0.6em; } #toast { font-size: 0.8em; line-height: 1.3; letter-spacing: 0.02em; }
+#dead { background: rgba(0, 0, 0, 0.35); }

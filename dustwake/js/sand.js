@@ -208,6 +208,11 @@ export function createSand({ mobile = false } = {}) {
           float pan = 1.0 - smoothstep(0.02, 0.24, vSand.z);
           c = mix(c, c * vec3(1.07, 1.04, 0.99) + 0.015, pan * 0.7);
           float swirl = sin(vWPos.x * 1.1 + 1.6 * sin(vWPos.z * 0.8 + uTime * 0.25) + uTime * 0.35) * sin(vWPos.z * 1.3 + 1.4 * sin(vWPos.x * 0.7 - uTime * 0.2));
+          // wind streaks: pale ribbons of loose sand sliding over the surface
+          vec2 wdir = vec2(${WIND.x}, ${WIND.z});
+          float along = dot(vWPos.xz, wdir), across = dot(vWPos.xz, vec2(-wdir.y, wdir.x));
+          float rib = sNoise(vec2(across * 0.9, along * 0.07 - uTime * 0.55)) * sNoise(vec2(across * 2.3 + 7.0, along * 0.11 - uTime * 0.8));
+          c += vec3(0.10, 0.08, 0.055) * smoothstep(0.36, 0.66, rib) * (1.0 - qs);
           diffuseColor.rgb = mix(c, c * vec3(0.5, 0.45, 0.4) * (0.92 + 0.12 * swirl), qs);
         }`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
@@ -227,7 +232,7 @@ export function createSand({ mobile = false } = {}) {
           float h = sHash(floor(vWPos.xz * 58.0));
           vec3 V = normalize(vViewPosition);
           float tw = pow(h, 90.0) * (0.5 + 0.5 * sin(dot(V.xy, vec2(37.0, 91.0)) * 4.0 + h * 40.0));
-          totalEmissiveRadiance += vec3(1.0, 0.93, 0.8) * tw * 0.9 * (1.0 - smoothstep(3.0, 16.0, camD)) * (1.0 - smoothstep(0.25, 0.7, vSand.y));
+          totalEmissiveRadiance += vec3(1.0, 0.9, 0.72) * tw * 1.3 * (1.0 - smoothstep(3.0, 20.0, camD)) * (1.0 - smoothstep(0.25, 0.7, vSand.y));
         }`);
   };
   const mesh = new THREE.Mesh(geo, mat);

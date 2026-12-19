@@ -28,6 +28,7 @@ js/world.js             models, the valley, the solid map, thumper, fin, mast
 js/player.js            the drifter         js/worm.js      the dredgers
 js/dynamite.js          the tool            js/fx.js        sky, light, dust, marks
 js/controls.js, hud.js, sfx.js
+js/post.js              the finishing pass: glow, sun rays, heat, grade, danger, punch
 models/*.glb            what the game loads
 models/src/*.sculta     what they are built from: sh models/build.sh
 vendor/three/           three.js r187, unchanged

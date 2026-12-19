@@ -16,7 +16,8 @@ import { run } from '../../lib/loop.js';
 import { createSand } from './sand.js';
 import { paintMask, GOAL, LINES, WORMS } from './level.js';
 import { loadAssets, buildWorld } from './world.js';
-import { createFx } from './fx.js';
+import { createFx, SUN_DIR } from './fx.js';
+import { createPost } from './post.js';
 import { createPlayer } from './player.js';
 import { createWorm } from './worm.js';
 import { createDynamite } from './dynamite.js';
@@ -46,12 +47,19 @@ async function boot() {
   // a portrait frame: a tall field of view so the lens stays wide across the short side
   const camera = new THREE.PerspectiveCamera(76, 9 / 16, 0.3, 2600);
   let dpr = Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2), pixelScale = 600;
+  const post = createPost(renderer, { mobile });
+  post.on = qs.get('post') !== '0';
   function resize() {
+    // a wide window gets a wide picture; a tall one keeps the 9:16 frame the game was built in
+    const wide = innerWidth > innerHeight * 1.05;
+    document.body.classList.toggle('wide', wide);
     const r = stage.getBoundingClientRect();
     if (!r.width) return;
     renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false);
+    camera.fov = wide ? 58 : 76;
     camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    stage.style.fontSize = `${clamp(r.width * 0.044, 11, 30)}px`;
+    post.resize();
+    stage.style.fontSize = `${clamp(Math.min(r.width, r.height * 9 / 16) * 0.044, 11, 30)}px`;
     pixelScale = r.height * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
   addEventListener('resize', resize); resize();
@@ -71,6 +79,8 @@ async function boot() {
   let camYaw = 0, camPitch = 0.34, camDist = 7.6, lookIdle = 0, trauma = 0, noise = 0;
   const focus = new THREE.Vector3(), camPos = new THREE.Vector3(), lookAt = new THREE.Vector3(), cg = {};
   let cp = 0, cpDyn = 0, deadT = 0, winT = 0, frameMs = 16, slow = 0, noStick = 0;
+  let introT = 0, deathCam = 0, punch = 0, danger = 0, bars = 0, fade = 0, realDt = 1 / 60;
+  const INTRO = 3.2, ease = (k) => k * k * (3 - 2 * k);
   const said = new Set();
   const say = (key, secs) => { if (!said.has(key)) { said.add(key); hud.toast(LINES[key], secs); } };
 
@@ -87,6 +97,8 @@ async function boot() {
       }
     },
     listenerDist: (x, z) => Math.hypot(x - player.x, z - player.z),
+    /** the frame smears for a beat: a dredger breaking the surface, a blast */
+    punch(a) { punch = Math.min(1, punch + a); },
     shake(a) { trauma = Math.min(1.3, trauma + a); controls.input.rumble(160, Math.min(1, a), Math.min(1, a * 0.6)); },
     onHunt() { say('hunted', 3.5); sfx.sting(); },
     /** a dredger comes up: any stick lying where it does goes down with it */
@@ -96,7 +108,7 @@ async function boot() {
   function respawn() {
     const c = world.checkpoints[cp];
     player.place(c.x, c.z, 0); player.dyn = cpDyn;
-    camYaw = 0; camPitch = 0.34; trauma = 0; noise = 0;
+    camYaw = 0; camPitch = 0.34; trauma = 0; noise = 0; deathCam = 0; G.killer = null; fade = 0;
     dynamite.clear(); controls.resetSneak();
     worms.forEach((w, i) => { if (!w.dead) { w.x = WORMS[i].x; w.z = WORMS[i].z; w.state = 'patrol'; w.t = 0; w.alert = 0; w.iS = 0; w.amp = 0; } });
     snapCamera();
@@ -110,10 +122,14 @@ async function boot() {
   function cameraGoal() {
     const aim = player.aim;
     focus.set(player.x, player.y + 1.5 - Math.min(player.sink, 1.3), player.z);
-    const fx_ = Math.sin(camYaw), fz = Math.cos(camYaw), cpz = Math.cos(camPitch), spz = Math.sin(camPitch);
+    // the last moment: the lens leaves you and frames what came up
+    const kd = ease(deathCam), ki = introT > 0 ? ease(introT / INTRO) : 0;
+    if (kd > 0 && G.killer) focus.lerp(cg2.set(G.killer.E.x + G.killer.Ed.x * 4, G.killer.E.y + 2.6, G.killer.E.z + G.killer.Ed.z * 4), kd);
+    const pitch = camPitch + (0.16 - camPitch) * kd + (0.9 - camPitch) * ki, yaw = camYaw + 0.6 * kd + 0.7 * ki;
+    const fx_ = Math.sin(yaw), fz = Math.cos(yaw), cpz = Math.cos(pitch), spz = Math.sin(pitch);
     // the boom shortens when a wall or a dune crest comes between the camera and the drifter
     for (const k of [1, 0.8, 0.62, 0.46, 0.32]) {
-      const d = (camDist - 1.4 * aim) * k;
+      const d = (camDist - 1.4 * aim + 4.5 * kd + 30 * ki) * k;
       camPos.set(focus.x - fx_ * d * cpz, focus.y + d * spz, focus.z - fz * d * cpz);
       const clear = camPos.y > world.ground(camPos.x, camPos.z, cg).y + 0.7
         && (camPos.y + focus.y) / 2 > world.ground((camPos.x + focus.x) / 2, (camPos.z + focus.z) / 2, cg).y + 0.3
@@ -122,19 +138,30 @@ async function boot() {
     }
     const gy = world.ground(camPos.x, camPos.z, cg).y + 0.7;
     if (camPos.y < gy) camPos.y = gy;
-    lookAt.set(focus.x + fx_ * 3.4, focus.y + 0.35, focus.z + fz * 3.4);
+    const ahead = 3.4 * (1 - kd) * (1 - ki);
+    lookAt.set(focus.x + fx_ * ahead, focus.y + 0.35, focus.z + fz * ahead);
   }
   function snapCamera() { cameraGoal(); camera.position.copy(camPos); camera.lookAt(lookAt); }
 
+  const cg2 = new THREE.Vector3();
   function step(dt) {
+    realDt = dt;
     const inp = controls.read(dt, player.aim > 0.3);
+    // the world slows while a dredger has you, so you see it happen
+    const taken = G.state === 'dead' && player.cause === 'worm';
+    if (taken && deadT < 2.6) dt *= 0.3;
+    deathCam = clamp(deathCam + (taken ? realDt * 1.4 : -realDt * 3), 0, 1);
+    if (introT > 0) introT = Math.max(0, introT - realDt);
+    punch = Math.max(0, punch - realDt * 1.8);
+    bars += ((introT > 0 || taken || G.state === 'win' ? 0.085 : 0) - bars) * Math.min(1, realDt * 5);
+    fade += ((G.state === 'title' ? 0.86 : 1) - fade) * Math.min(1, realDt * 2.5);
     if (G.auto) { Object.assign(inp, G.auto); G.auto.release = G.auto.use = false; }      // tests drive the game through this
     frameMsCheck();
     if (G.state === 'title') {
       G.time += dt; sand.setTime(G.time); sand.update(dt);
       camYaw = 0.3 * Math.sin(G.time * 0.11); camPitch = 0.3;
       player.pose(dt); world.update(dt, G); fx.update(dt, focus, camera, pixelScale);
-      if (inp.any) { sfx.click(); setState('play'); hud.toast(LINES.start, 5.5); }
+      if (inp.any) { sfx.click(); setState('play'); introT = INTRO; hud.toast(LINES.start, 5.5); }
       return;
     }
     if (G.state === 'pause') { if (inp.pause) setState('play'); return; }
@@ -173,9 +200,10 @@ async function boot() {
       if (!player.alive) { G.stats.deaths++; deadT = 0; sfx.die(); G.state = 'dead'; controls.showTouch(false); }
       else progress(inp);
     } else if (G.state === 'dead') {
-      deadT += dt;
-      if (deadT > 1.3 && hud.el.dead.classList.contains('hide')) hud.dead(player.cause);
-      if ((deadT > 2 && inp.any) || deadT > 6) respawn();
+      deadT += realDt;
+      const wait = player.cause === 'worm' ? 2.9 : 1.3;
+      if (deadT > wait && hud.el.dead.classList.contains('hide')) hud.dead(player.cause);
+      if ((deadT > wait + 0.7 && inp.any) || deadT > wait + 5) respawn();
     }
 
     // what the nearest dredger is up to: the seismograph, the rumble, the arrow
@@ -188,6 +216,7 @@ async function boot() {
     const rum = near && near.state !== 'flee' ? clamp(1 - nd / 42, 0, 1) * (near.state === 'lunge' || near.state === 'breach' ? 1 : clamp(near.speed / 9, 0.12, 1)) : 0;
     sfx.ambience(fx.gust, rum);
     if (rum > 0.45) trauma = Math.max(trauma, 0.16 * rum);
+    danger += ((near && near.hunting && G.state === 'play' ? clamp(1.15 - nd / 55, 0.25, 1) : 0) - danger) * Math.min(1, realDt * 3);
     if (near && near.hunting && nd < 90 && G.state === 'play') hud.threat(-(Math.atan2(near.x - player.x, near.z - player.z) - camYaw)); else hud.threat(null);
     trauma = Math.max(0, trauma - dt * 1.5);
     fx.update(dt, focus, camera, pixelScale);
@@ -229,20 +258,29 @@ async function boot() {
   function restart() { try { sessionStorage.setItem('dustwakeGo', '1'); } catch {} location.reload(); }
 
   // keep the frame rate: if frames run long, render fewer pixels
-  let lastDraw = performance.now();
+  let lastDraw = performance.now(), lastDraw0 = lastDraw;
   function frameMsCheck() {
-    if (frameMs > 26) { if (++slow > 90 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); slow = 0; resize(); } } else slow = Math.max(0, slow - 1);
+    if (frameMs > 26) {
+      if (++slow > 90) {
+        // give up sharpness first, then the finishing pass, then the rest of the sharpness
+        if (dpr > 1.25) { dpr = Math.max(1.25, dpr - 0.25); slow = 0; resize(); }
+        else if (post.on && frameMs > 32 && !qs.has('post')) { post.on = false; slow = 0; }
+        else if (dpr > 1) { dpr = 1; slow = 0; resize(); }
+      }
+    } else slow = Math.max(0, slow - 1);
   }
   function render() {
     const now = performance.now(); frameMs += (Math.min(100, now - lastDraw) - frameMs) * 0.08; lastDraw = now;
     cameraGoal();
-    const k = G.state === 'title' ? 1 : 0.22;
+    const k = G.state === 'title' || introT > 0 ? 1 : 0.22;
     camera.position.lerp(camPos, k);
     const t = trauma * trauma, tt = G.time * 31;
     camera.position.x += t * 0.5 * Math.sin(tt * 1.3); camera.position.y += t * 0.4 * Math.sin(tt * 1.7 + 1); camera.position.z += t * 0.5 * Math.sin(tt * 1.1 + 2);
     camera.lookAt(lookAt);
     camera.rotation.z += t * 0.03 * Math.sin(tt * 0.9);
-    renderer.render(scene, camera);
+    const pu = post.U;
+    pu.uDanger.value = danger; pu.uPunch.value = punch; pu.uBars.value = bars; pu.uFade.value = fade;
+    post.render(scene, camera, Math.min(0.1, (now - lastDraw0) / 1000), SUN_DIR); lastDraw0 = now;
   }
 
   // buttons on the overlays
@@ -268,6 +306,7 @@ async function boot() {
   G.snap = snapCamera;
   G.cam = (yaw, pitch, dist) => { camYaw = yaw; if (pitch !== undefined) camPitch = pitch; if (dist) camDist = dist; snapCamera(); };
   G.info = () => ({ state: G.state, cp, x: +player.x.toFixed(1), y: +player.y.toFixed(2), z: +player.z.toFixed(1), rock: player.rock, cover: +player.cover.toFixed(2), dyn: player.dyn, alive: player.alive, cause: player.cause,
+    post: post.on, wide: document.body.classList.contains('wide'), deathCam: +deathCam.toFixed(2),
     worms: worms.map((w) => ({ s: w.state, x: +w.x.toFixed(0), z: +w.z.toFixed(0), hp: w.hp, alert: +w.alert.toFixed(2) })), fin: world.fin.state, pump: world.pump.on, dpr, frameMs: +frameMs.toFixed(1) });
   window.__dustwake = G;
 
@@ -281,6 +320,7 @@ async function boot() {
   try { go = sessionStorage.getItem('dustwakeGo') === '1'; sessionStorage.removeItem('dustwakeGo'); } catch {}
   setState('title');
   if (go) { setState('play'); hud.toast(LINES.start, 5.5); }
+  G.post = post;
   if (!HOLD) run({ update: step, draw: render });
   G.ready = true;
 }

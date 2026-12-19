@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { WIND } from './sand.js';
 
-export const SUN_DIR = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
-const HAZE = new THREE.Color(0xdcc09a);
+// late afternoon: the sun low and ahead of you, so everything throws a long shadow back toward the lens
+export const SUN_DIR = new THREE.Vector3(-0.50, 0.27, 0.82).normalize();
+const HAZE = new THREE.Color(0xcf9d6c);
 
 function softDisc() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -107,13 +108,13 @@ export function createFx({ scene, sand, mobile }) {
 
   // ── light ──
   scene.fog = new THREE.FogExp2(HAZE.getHex(), 0.0034);
-  const hemi = new THREE.HemisphereLight(0xc4dcff, 0xc9995e, 1.25);
-  const sun = new THREE.DirectionalLight(0xffdfb0, 3.4);
+  const hemi = new THREE.HemisphereLight(0xb9c9f2, 0xc8884e, 1.15);
+  const sun = new THREE.DirectionalLight(0xffc98a, 4.3);
   sun.castShadow = true;
   const sm = mobile ? 1024 : 2048;
   sun.shadow.mapSize.set(sm, sm);
   const sc = sun.shadow.camera;
-  sc.left = -38; sc.right = 38; sc.top = 38; sc.bottom = -38; sc.near = 1; sc.far = 220;
+  sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42; sc.near = 1; sc.far = 260;
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.06;
   const flash = new THREE.PointLight(0xffa24a, 0, 46, 1.4);
   scene.add(hemi, sun, sun.target, flash);
@@ -127,11 +128,16 @@ export function createFx({ scene, sand, mobile }) {
       void main() {
         vec3 d = normalize(vDir);
         float up = max(d.y, 0.0);
-        vec3 zen = vec3(0.13, 0.30, 0.60), mid = vec3(0.42, 0.60, 0.82);
+        vec3 zen = vec3(0.10, 0.22, 0.52), mid = vec3(0.40, 0.52, 0.74);
         vec3 c = mix(mid, zen, smoothstep(0.08, 0.75, up));
-        c = mix(uHaze, c, smoothstep(0.0, 0.26, up));
         float s = max(dot(d, uSun), 0.0);
-        c += vec3(1.0, 0.72, 0.42) * (0.34 * pow(s, 6.0) + 0.5 * pow(s, 60.0)) + vec3(1.0, 0.95, 0.85) * 6.0 * smoothstep(0.9992, 0.9997, s);
+        // a band of dust along the horizon, hot toward the sun and going rose away from it
+        vec3 dustBand = mix(vec3(0.86, 0.60, 0.52), vec3(1.0, 0.70, 0.40), pow(s, 2.0));
+        c = mix(mix(uHaze, dustBand, 0.6), c, smoothstep(0.0, 0.34, up));
+        // thin cloud streaks, lit from underneath
+        float st = sin(d.x * 9.0 / (up + 0.25) + 2.0 * sin(d.z * 5.0)) * sin(d.z * 6.0 / (up + 0.3) + 1.7);
+        c += vec3(1.0, 0.62, 0.42) * smoothstep(0.55, 1.0, st) * smoothstep(0.05, 0.2, up) * (1.0 - smoothstep(0.25, 0.6, up)) * 0.22;
+        c += vec3(1.0, 0.66, 0.34) * (0.3 * pow(s, 6.0) + 0.6 * pow(s, 50.0)) + vec3(1.0, 0.93, 0.8) * 9.0 * smoothstep(0.9988, 0.9996, s);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -196,7 +202,7 @@ export function createFx({ scene, sand, mobile }) {
   const dM = new THREE.Matrix4(), dQ = new THREE.Quaternion(), dP = new THREE.Vector3(), dS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   scene.add(decals);
 
-  let flashT = 0, gust = 0, gustT = 0;
+  let flashT = 0, flashMax = 260, gust = 0, gustT = 0;
 
   return {
     softTexture, sun, hemi,
@@ -230,6 +236,36 @@ export function createFx({ scene, sand, mobile }) {
           1.2 + Math.random() * 1.4, 0.8, 4.5 * scale, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.7, 1.0, 7);
       }
     },
+    /** a ring of sand thrown outward along the ground: the swell before a breach, the slap after */
+    shock(x, y, z, scale = 1) {
+      const n = (mobile ? 22 : 40) * scale;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * 6.283 + rnd(0.1), s = (7 + Math.random() * 4) * scale, k = 0.7 + Math.random() * 0.4;
+        dustP.spawn(x + Math.cos(a) * 1.4, y + 0.15, z + Math.sin(a) * 1.4, Math.cos(a) * s, 0.5 + Math.random() * 1.2, Math.sin(a) * s,
+          0.9 + Math.random() * 0.7, 1.0, 4.2 * scale, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.45, 1.6, 0.6);
+      }
+    },
+    /** dust lifting straight off the swelling ground, taller the nearer the breach */
+    column(x, y, z, dt, k) {
+      if (Math.random() > dt * (mobile ? 26 : 46)) return;
+      const c = 0.7 + Math.random() * 0.45;
+      dustP.spawn(x + rnd(2.2), y + 0.2, z + rnd(2.2), rnd(0.8), 3 + 9 * k + Math.random() * 3, rnd(0.8),
+        1.6 + Math.random() * 1.4, 1.2, 5.5 + 4 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.42, 0.5, -0.4);
+    },
+    /** clods and stones thrown up when it breaks the surface */
+    chunks(x, y, z, dir) {
+      for (let i = 0; i < (mobile ? 26 : 54); i++) {
+        const a = Math.random() * 6.283, s = 3 + Math.random() * 9, k = 0.22 + Math.random() * 0.2;
+        dustP.spawn(x + Math.cos(a) * 1.2, y + 0.4, z + Math.sin(a) * 1.2, Math.cos(a) * s + dir.x * 5, 9 + Math.random() * 14, Math.sin(a) * s + dir.z * 5,
+          1.5 + Math.random() * 1.2, 0.32 + Math.random() * 0.4, 0.2, k * 1.25, k, k * 0.8, 0.95, 0.15, 22);
+      }
+      flash.color.set(0xffd7a0); flash.position.set(x, y + 3, z); flash.intensity = 90; flashT = 0.32; flashMax = 90;
+    },
+    /** sand pouring off a dredger's back while it is in the air */
+    shed(x, y, z) {
+      const k = 0.75 + Math.random() * 0.35;
+      dustP.spawn(x + rnd(0.9), y, z + rnd(0.9), rnd(1.2), -1 - Math.random() * 2, rnd(1.2), 0.9 + Math.random() * 0.6, 0.7, 2.6, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.5, 0.6, 9);
+    },
     /** dynamite */
     blast(x, y, z) {
       for (let i = 0; i < 16; i++) fireP.spawn(x + rnd(0.6), y + 0.5 + Math.random(), z + rnd(0.6), rnd(7), 2 + Math.random() * 8, rnd(7), 0.25 + Math.random() * 0.35, 1.5, 5.5, 1.0, 0.62, 0.22, 0.9, 3, 0);
@@ -241,7 +277,7 @@ export function createFx({ scene, sand, mobile }) {
         const k = 0.16 + Math.random() * 0.12;
         dustP.spawn(x + rnd(1.2), y + 0.8, z + rnd(1.2), rnd(2.5), 2.5 + Math.random() * 4, rnd(2.5), 2.6 + Math.random() * 2, 2, 9, k, k * 0.92, k * 0.85, 0.6, 0.8, -0.5);
       }
-      flash.position.set(x, y + 2.2, z); flash.intensity = 260; flashT = 0.32;
+      flash.color.set(0xffa24a); flash.position.set(x, y + 2.2, z); flash.intensity = 260; flashT = 0.32; flashMax = 260;
       this.mark(x, y + 0.03, z, 6.5, 6.5, Math.random() * 3, 0.8, 30, true);
     },
     /** the burning end of a fuse */
@@ -253,7 +289,7 @@ export function createFx({ scene, sand, mobile }) {
       // gusts come and go; they thicken the haze and the blown grit
       gustT += dt;
       gust = 0.5 + 0.5 * Math.sin(gustT * 0.13) * Math.sin(gustT * 0.047 + 1.3);
-      scene.fog.density = 0.0031 + 0.0013 * gust;
+      scene.fog.density = 0.0030 + 0.0013 * gust;
       const wx = WIND.x * (2.5 + 3 * gust), wz = WIND.z * (2.5 + 3 * gust);
       dustP.mat.uniforms.uScale.value = fireP.mat.uniforms.uScale.value = pixelScale;
       dustP.update(dt, wx, wz); fireP.update(dt, 0, 0);
@@ -278,7 +314,7 @@ export function createFx({ scene, sand, mobile }) {
         } else if (aFade.array[i] !== 0) { aFade.array[i] = 0; }
       }
       decals.instanceMatrix.needsUpdate = true; aFade.needsUpdate = true;
-      if (flashT > 0) { flashT -= dt; flash.intensity = Math.max(0, 260 * (flashT / 0.32) ** 2); }
+      if (flashT > 0) { flashT -= dt; flash.intensity = Math.max(0, flashMax * (flashT / 0.32) ** 2); }
       sun.target.position.set(focus.x, focus.y, focus.z + 6);
       sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 90);
       sky.position.copy(cam.position);
