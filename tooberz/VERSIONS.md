@@ -1,5 +1,21 @@
 # TOOBERZ
 
+## v16 — 2026-12-19
+
+Drunker. A first step toward the Gang Beasts feel the owner asked for.
+
+- **Nobody sits straight.** Every seated rider leans in a slow two-speed loop
+  that differs per rider, more the more they have drunk (each beer thrown adds
+  a little) and much more for a few seconds after a bump, a knock or a flop.
+  Lining up a swing or a shot steadies you for that moment.
+- **Floppier after a knock.** A knocked rider's sit-up spring goes soft while
+  they reel, so a second hit lands on someone already off balance.
+- **Loose arms.** Hands with nothing to do hang off the shoulders and swing.
+- **On screen:** the body lolls on top of the physics lean, with the odd
+  hiccup.
+- The resting lean is kept small on purpose: larger, and paddle bonks at arm's
+  length started missing and the race stats moved (core gate).
+
 ## v15 — 2026-12-19
 
 The picture and the bookends. The race itself is unchanged.
