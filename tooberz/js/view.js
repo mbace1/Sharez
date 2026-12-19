@@ -11,11 +11,11 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=15';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=15';
-import { createPost } from './post.js?v=15';
+import { CLASSIC } from './river.js?v=16';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=16';
+import { createPost } from './post.js?v=16';
 
-import { COLORS, CREW } from './palette.js?v=15';
+import { COLORS, CREW } from './palette.js?v=16';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1587,8 +1587,13 @@ void main(){
       v.squash = Math.max(0, v.squash - dt * 4);
       const sq = 1 - 0.36 * v.squash * Math.cos(v.squash * 9);
       v.bean.scale.set(1.08 / Math.sqrt(sq), 1.13 * sq, 1.07 / Math.sqrt(sq));
-      v.bean.rotation.z = Math.sin(t*2.7 + i*1.9) * (tu.seated ? .11 : .04) + tu.move.x * -.12;
-      v.bean.rotation.x = tu.seated ? -.16 + Math.cos(t*2.3 + i) * .07 : .06;
+      // DRUNK (v16): the body above the hips lolls on top of the physics lean, a slow loop with a
+      // hiccup in it, and after a knock it goes properly floppy for a few seconds
+      const drunk = tu.seated ? .13 + .1 * (tu.buzz ?? .45) + .34 * (tu.wob ?? 0) : .04;
+      const hic = Math.max(0, Math.sin(t * .9 + i * 2.6)) ** 24;
+      v.bean.rotation.z = Math.sin(t*2.1 + i*1.9) * drunk + Math.sin(t*5.3 + i) * .04 * (tu.wob ?? 0) + tu.move.x * -.12;
+      v.bean.rotation.x = tu.seated ? -.16 + Math.cos(t*1.7 + i) * drunk * .7 - hic * .22 : .06;
+      if (hic > .5) v.squash = Math.max(v.squash, .25);
       v.legs.visible = tu.seated || (!this.phone && p.y > sim.water.height(p.x,p.z) + .14);
       if (tu.seated) v.legs.rotation.x = Math.sin(t*3+i*2)*.11;
       else if (v.legs.visible) v.legs.rotation.x = .99 + Math.sin(t*13+i) * (tu.flopT > 0 ? .43 : .18);

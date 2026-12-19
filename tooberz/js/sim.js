@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=15';
-import { Water } from './water.js?v=15';
+import { CLASSIC } from './river.js?v=16';
+import { Water } from './water.js?v=16';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -184,7 +184,7 @@ export class Sim {
       s: s, bestS: s, stallT: 0, dryT: 0,
       item: null, wind: null, fireWas: false, squirting: false, swingT: 0, swingKind: '', soakT: 0, dizzyT: 0, bubbleT: 0,
       grip: null, grippedBy: null, grabHeld: false, grabCool: 0, breakGrab: false,
-      beer: null, beerBack: 0,
+      beer: null, beerBack: 0, buzz: 0.45, wob: 0,      // v16: everybody has had a few, and a knock leaves them reeling
       rank: i + 1, finished: false, place: 0, finishT: 0,
       stats: { dunks: 0, swims: 0, hits: 0, crates: 0, rescues: 0 },
     };
@@ -394,6 +394,7 @@ export class Sim {
     if (!t || t.finished || t.bubbleT > 0) return;
     const k = Math.min(1, Math.hypot(x, z));
     t.flopT = Math.max(t.flopT, .1 + .26*k);
+    t.wob = Math.max(t.wob, .5 + .5*k);
     t.rider.applyTorqueImpulse({x:1.9*z, y:0, z:-1.9*x}, true);
     for (let i = 0; i < 2; i++) {
       const arm = t.arms[i], side = i ? 1 : -1;
@@ -437,6 +438,7 @@ export class Sim {
     const a = t.arms[0].translation(), p = t.rider.translation(), v = t.rider.linvel();
     t.beerBack = 2.4;
     t.beer = { x: a.x, y: Math.max(a.y, p.y) + .4, z: a.z, vx: v.x*.6+x*.25, vy: lift, vz: v.z*.66+z*.25, age: 0 };
+    t.buzz = Math.min(1, t.buzz + .06);
     this.events.push({ t: 'beer', id: t.id, x: a.x, y: t.beer.y, z: a.z });
   }
   _grabbable(t) { return t.seated && !t.finished && t.bubbleT <= 0 && t.safeT <= 0; }
@@ -550,11 +552,20 @@ export class Sim {
     let qd = qaxis(0, 1, 0, Math.atan2(t.aim.x, t.aim.z));
     if (ll > 0.01) qd = qmul(qaxis(lz / ll, 0, -lx / ll, ll), qd);
     const wrestle = t.grip || t.grippedBy;
+    // DRUNK (v16): nobody sits straight. A slow, two-speed lean that is never the same on two
+    // riders, bigger the more they have had and much bigger for a few seconds after a knock.
+    t.wob = Math.max(0, t.wob - DT * .45);
+    if (t.seated && !t.finished) {
+      // a swing or a shot steadies you for the moment it takes: the drink never spoils the aim
+      const busy = t.swingT > 0 || t.charging || t.squirting || t.grip || t.grippedBy ? .3 : 1;
+      const sw = (.05 + .1 * t.buzz + .42 * t.wob) * busy, ph = this.clock * (1.15 + .13 * (t.id % 4)) + t.id * 2.1;
+      qd = qmul(qaxis(1, 0, 0, Math.sin(ph * .73 + 1.3) * sw * .8), qmul(qaxis(0, 0, 1, Math.sin(ph) * sw), qd));
+    }
     if (this.rowdy && t.flopT > 0) {
       t.flopT = Math.max(0, t.flopT - DT);
       if (t.seated) this._orient(t.rider, qd, 0.4, 18, 3);
       if (t.flopT > .07 && !wrestle && !t.charging && !t.wind && !t.squirting && t.swingT <= 0) return;
-    } else if (t.seated) this._orient(t.rider, qd, 0.4, wrestle ? 64 : 140, wrestle ? 8 : 13);       // soft enough to flop, stiff enough to sit up
+    } else if (t.seated) this._orient(t.rider, qd, 0.4, wrestle ? 64 : 140 - 40 * t.wob, wrestle ? 8 : 13 - 4 * t.wob);       // soft enough to flop, stiff enough to sit up
     else if (t.overT > 0.8) this._orient(t.rider, qd, 0.35, 14, 3);
 
     // arms: aim the slingshot, or paddle, or wave for help
@@ -581,6 +592,13 @@ export class Sim {
       for (let k = t.item ? 1 : 2; k--;) {             // the weapon hand does not paddle
         const sg = k ? -1 : 1, ph = t.stroke + k * 3.14, c = Math.cos(ph), sn = Math.sin(ph);
         this._hand(t.arms[k], rp.x + sx * sg * 0.62 + fx * c * 0.45, rp.y - 0.05 + sn * 0.3, rp.z + sz * sg * 0.62 + fz * c * 0.45, 110, 10);
+      }
+    } else if (t.seated && !t.item) {
+      // nothing to do with your hands: they hang off the shoulders and swing with the lean
+      const ph = this.clock * 2.3 + t.id * 1.9;
+      for (let k = t.item ? 1 : 2; k--;) {
+        const sg = k ? -1 : 1;
+        this._hand(t.arms[k], rp.x + sx * sg * (.6 + .12 * Math.sin(ph + k)), rp.y - .05 + .12 * Math.sin(ph * 1.6 + k * 2), rp.z + sz * sg * (.6 + .12 * Math.sin(ph + k)), 26, 3);
       }
     }
     if (t.grip) {
@@ -943,6 +961,7 @@ export class Sim {
       a.bumpT = b.bumpT = this.clock + 0.6;
       if (ram.rider) { vic.hitBy = ram.rider; vic.hitT = this.clock; if (vic.rider) ram.rider.stats.hits++; }
       this.water.splash((pa.x + pb.x) / 2, (pa.z + pb.z) / 2, hard ? 0.35 : 0.18, 4, 1.4);
+      for (const r of [vic.rider, ram.rider]) if (r) r.wob = Math.max(r.wob, hard ? 1 : .55);
       this.events.push({ t: 'bump', hard, id: vic.rider ? vic.rider.id : -1, by: ram.rider ? ram.rider.id : -1, x: (pa.x + pb.x) / 2, y: pa.y, z: (pa.z + pb.z) / 2 });
     }
   }

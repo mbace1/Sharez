@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=15';
-import { ViewCompatible } from './view-lite.js?v=15';
-import { COLORS } from './palette.js?v=15';
-import { Input } from './input.js?v=15';
-import { Audio } from './audio.js?v=15';
-import { CLASSIC, DAM_BREAK } from './river.js?v=15';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=16';
+import { ViewCompatible } from './view-lite.js?v=16';
+import { COLORS } from './palette.js?v=16';
+import { Input } from './input.js?v=16';
+import { Audio } from './audio.js?v=16';
+import { CLASSIC, DAM_BREAK } from './river.js?v=16';
 
-export const VERSION = 15;
+export const VERSION = 16;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -530,7 +530,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=15'),
+      import('./view.js?v=16'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
