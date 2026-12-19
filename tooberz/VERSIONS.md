@@ -1,5 +1,20 @@
 # TOOBERZ
 
+## v15 — 2026-12-19
+
+The picture and the bookends. The race itself is unchanged.
+
+- **A finishing pass** (`js/post.js`, desktop only): sun glints and foam glow,
+  rays come off the sun low over the river, shadows cool and highlights go
+  gold, a little grain and a vignette. Phones keep rendering straight to the
+  screen (v6's memory limit). `?post=0` turns it off, and it turns itself off
+  when frames run long.
+- **The fly-in.** Through the 3-2-1 a crane comes down from high over the bank
+  and settles behind the pack for GO, with letterbox bars. It never goes ahead
+  of the start line, because the water sheet is built from the camera forward.
+- **The win.** The winning line punches the frame, and the winner shot gets the
+  letterbox. Big hits smear the frame for a beat.
+
 ## v14 — Whitewater Wipeout candidate, 2026-12-12
 
 - **Pile-ups:** a hard contact can knock momentum on to the next tube. The existing jointed bodies and arms flail in the hit direction, and a bad landing bites the low rim instead of acting like a clean skim.
