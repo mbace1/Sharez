@@ -1,11 +1,14 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=11';
+import { COLORS, CREW } from './palette.js?v=14';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
 const BOX = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+// Offset a piece in body space so heads, gear and feet actually tumble with
+// the rigid body. Flat face details reuse the box's front surface.
+const FRONT = [[4,5,6,7]];
 const BOX_FACES = [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]];
 const OCT = [[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]];
 const OCT_FACES = [[0,2,1],[0,3,2],[0,4,3],[0,1,4],[5,1,2],[5,2,3],[5,3,4],[5,4,1]];
@@ -61,7 +64,7 @@ export class ViewCompatible {
     const pitch = this.tall ? .39 : .30;
     this.sin = Math.sin(pitch); this.cos = Math.cos(pitch);
     this.sky = this.ctx.createLinearGradient(0,0,0,this.h*.47);
-    this.sky.addColorStop(0,'#52b9ee'); this.sky.addColorStop(.82,'#d7f3ff'); this.sky.addColorStop(1,'#f8e9c6');
+    this.sky.addColorStop(0,'#6da4d7'); this.sky.addColorStop(.66,'#c6def2'); this.sky.addColorStop(1,'#ffdea6');
   }
   setSim(sim) {
     this.sim = sim;
@@ -266,21 +269,49 @@ export class ViewCompatible {
     }
     for(const t of sim.tubers){
       const p=t.rider.translation(), q=t.rider.rotation(), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
-      this.mesh(OCT,OCT_FACES,p.x,p.y+.02,p.z,.48*person.build,.51,.34,person.skin,q);
-      this.mesh(OCT,OCT_FACES,p.x,p.y-.10,p.z,.51,.38,.38,color,q);
-      round(p.x,p.y+.46,p.z,.35,.38,.34,person.skin);
-      round(p.x,p.y+.63,p.z,.35,.19,.33,person.hair);
+      if(!visible(-p.z))continue;
+      const piece=(points, faces, a,b,c, sx,sy,sz,col)=>{
+        const u=2*(q.y*c-q.z*b),v=2*(q.z*a-q.x*c),w=2*(q.x*b-q.y*a);
+        this.mesh(points,faces,p.x+a+q.w*u+q.y*w-q.z*v,p.y+b+q.w*v+q.z*u-q.x*w,
+          p.z+c+q.w*w+q.x*v-q.y*u,sx,sy,sz,col,q);
+      };
+      piece(OCT,OCT_FACES,0,.02,0,.48*person.build,.51,.34,person.skin);
+      piece(OCT,OCT_FACES,0,-.10,0,.51,.38,.38,color);
+      piece(OCT,OCT_FACES,0,.46,0,.35,.38,.34,person.skin);
+      piece(OCT,OCT_FACES,0,.63,0,.35,.19,.33,person.hair);
       if(person.hat==='bucket'||person.hat==='visor'||person.hat==='trucker'){
-        box(p.x,p.y+.63,p.z,.43,.045,.41,person.hat==='bucket'?'#cb9e60':color);
-        if(person.hat!=='visor')round(p.x,p.y+.72,p.z,.34,.18,.33,person.hat==='bucket'?'#e1bd79':'#758797');
+        piece(BOX,BOX_FACES,0,.63,.03,.43,.045,.41,person.hat==='bucket'?'#cb9e60':color);
+        if(person.hat!=='visor')piece(OCT,OCT_FACES,0,.72,0,.34,.18,.33,person.hat==='bucket'?'#e1bd79':'#758797');
+      }
+      if(p.z > camera.z-24) {
+        const glasses=person.hat==='glasses', brow=glasses?'#252c3e':'#f9e9cc';
+        piece(BOX,FRONT,-.12,.49,.25,.081,.052,.006,brow);
+        piece(BOX,FRONT,.12,.49,.25,.081,.052,.006,brow);
+        if(!glasses){
+          piece(BOX,FRONT,-.10,.48,.259,.022,.03,.006,'#2d252a');
+          piece(BOX,FRONT,.10,.48,.259,.022,.03,.006,'#2d252a');
+        }
+        piece(BOX,FRONT,0,.38,.255,t.seated?.09:.075,t.seated?.020:.055,.006,'#743b32');
+      }
+      if (t.beer) {
+        const b=t.beer, a=b.age*9, cup={ x: Math.sin(a/2), y: 0, z: 0, w: Math.cos(a/2) };
+        this.mesh(BOX,BOX_FACES,b.x,b.y,b.z,.10,.17,.10,person.cup,cup);
+        box(b.x,b.y+.08,b.z,.08,.04,.08,'#fff0c1');
+      }
+      const close = p.z>camera.z-24;
+      const flail = Math.min(1,(t.flopT??0)/.32);
+      if (close) for(const side of [-1,1]){
+        const swing=Math.sin(w.t*(t.seated?7:13)+side*1.5+t.id*2);
+        piece(OCT,OCT_FACES,side*(.21+flail*.09),-.28+(t.seated?.05:.18)*swing+flail*swing*.2,
+          t.seated?.35:-.25,.13,.15,t.seated?.32:.30,person.shorts);
       }
       if(t.seated) {
-        this.mesh(BOX,BOX_FACES,p.x,p.y-.31,p.z,.32,.17,.48,person.shorts,q);
+        if(!close)piece(BOX,BOX_FACES,0,-.31,0,.32,.17,.48,person.shorts);
         const a=t.arms[0].translation();
         const sip=Math.max(0,1-Math.abs(((w.t+t.id*2.27)%10)-5.9)*1.32);
         const lift=r.rapid(t.s)<.25&&!t.charging?sip*sip:0;
         const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
-        box(x,y,z,.09,.16,.09,person.cup); box(x,y+.14,z,.095,.03,.095,'#e4e6dc');
+        if(t.beerBack<=0){box(x,y,z,.09,.16,.09,person.cup);box(x,y+.14,z,.095,.03,.095,'#e4e6dc');}
       }
       for(const a of t.arms){
         const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,a.rotation());
@@ -295,9 +326,10 @@ export class ViewCompatible {
     }
   }
   event(e) {
-    if(!['drop','dunk','boom','bump','rescue'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
+    if(e.t==='splash' && !(e.slam>.35 || e.big))return;
+    if(!['drop','dunk','boom','bump','rescue','beer','grab','pileup','splash'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
     if(this.sprays.length>=18)this.sprays.shift();
-    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:1});
+    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:e.t==='pileup'?1.26+(e.power??0)*.62:e.t==='splash'?1.12+(e.slam??0)*.56:1, beer:e.t==='beer', impact:e.t==='pileup'||e.t==='splash'});
   }
   foam(dt) {
     const c=this.ctx;
@@ -306,9 +338,10 @@ export class ViewCompatible {
       if(t>.55){this.sprays.splice(i,1);continue;}
       c.globalAlpha=clamp(1-t/.55,0,1);
       for(let j=0;j<9;j++){
-        const a=j*TAU/9, k=t*6*e.amp, p=this.toScreen(e.x+Math.sin(a)*k,e.y+5*t-10*t*t,e.z+Math.cos(a)*k);
+        const a=j*TAU/9, k=t*6*e.amp, l=e.impact?6.6:5;
+        const p=this.toScreen(e.x+Math.sin(a)*k,e.y+l*t-10*t*t,e.z+Math.cos(a)*k);
         if(!p.on)continue;
-        c.fillStyle='#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
+        c.fillStyle=e.beer?(j%3?'#ffc244':'#fff0c1'):'#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
       }
     }
     c.globalAlpha=1;
