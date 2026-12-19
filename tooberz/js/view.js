@@ -11,10 +11,11 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=14';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=14';
+import { CLASSIC } from './river.js?v=15';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=15';
+import { createPost } from './post.js?v=15';
 
-import { COLORS, CREW } from './palette.js?v=14';
+import { COLORS, CREW } from './palette.js?v=15';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -119,6 +120,10 @@ export class View {
     this.camera.position.set(0, 16, 14);
     this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
+    // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
+    this.post = !phone && new URLSearchParams(location.search).get('post') !== '0' ? createPost(r, { mobile: false }) : null;
+    this.punch = 0; this.bars = 0; this.frameMs = 16; this.slowFrames = 0;
+    this.sunDir = new THREE.Vector3(4, 17, -32).normalize();
 
     // sky: a vertical ramp, pale at the horizon
     const c = document.createElement('canvas'); c.width = 256; c.height = 128;
@@ -164,6 +169,7 @@ export class View {
   resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     this.renderer.setSize(w, h);
+    if (this.post) this.post.resize();
     this.camera.aspect = w / h;
     this.sprayScale.value = h * this.renderer.getPixelRatio();
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
@@ -1503,7 +1509,7 @@ void main(){
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
-      case 'finish': this.burst(e.x, e.y + 1, e.z, 50, 7, 0.16, col(e.id)); this.burst(e.x, e.y + 1, e.z, 30, 5, 0.14, '#ffffff'); break;
+      case 'finish': this.burst(e.x, e.y + 1, e.z, 50, 7, 0.16, col(e.id)); this.burst(e.x, e.y + 1, e.z, 30, 5, 0.14, '#ffffff'); if (e.place === 1) this.punch = 1; break;
       case 'pickup': this.burst(e.x, e.y, e.z, 14, 3.5, 0.12, '#e2a85e'); this.burst(e.x, e.y + 0.6, e.z, 12, 3, 0.1, '#ffe14d'); if (this.riders[e.id]) this.riders[e.id].squash = 0.7; break;
       case 'boom': {
         const y = W.height(e.x, e.z), tint = e.why === 'balloon' ? '#7fdcff' : '#ffffff';
@@ -1777,6 +1783,14 @@ void main(){
       this.shake = Math.max(0, this.shake - dt * 1.6);
       const s2 = this.shake * this.shake;
       this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 5.5 - sp * 0.3);
+      // THE FLY-IN (v15): through the countdown a crane comes down from high over the bank and
+      // settles behind the pack for GO. It never goes ahead of the start line: the water sheet
+      // is built from the camera forward, so a lens out in front would look back at a dry bed.
+      if (sim.phase === 'count' && sim.countT > 0 && sim.countT <= 3.01) {
+        const k0 = Math.min(1, sim.countT / 2.85), k = k0 * k0 * (3 - 2 * k0);
+        this.camera.position.set(this.focus.x + 16 * k, this.focus.y + h + 22 * k, this.focus.z + back * (1 - 0.6 * k));
+        this.camera.lookAt(this.focus.x, this.focus.y, this.focus.z - (5.5 + sp * 0.3) * (1 - k) - 8 * k);
+      }
     }
     this.kick = Math.max(0, this.kick - dt * 3.5);
     const fov = this.fov0 + this.kick * this.kick * 5;
@@ -1797,6 +1811,20 @@ void main(){
     this._updateWater(t);
     this._updateParticles(dt);
     this._updateFx(dt, t);
-    this.renderer.render(this.scene, this.camera);
+    // the frame: hits punch, the fly-in and the winner shot get letterbox bars
+    this.punch = Math.max(0, this.punch - dt * 1.6);
+    const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01) || !!win;
+    this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
+    if (this.post && this.post.on) {
+      const now = performance.now();
+      if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
+      this._last = now;
+      this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
+      if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
+      const U = this.post.U;
+      U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
+      U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1;
+      this.post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
+    } else this.renderer.render(this.scene, this.camera);
   }
 }
