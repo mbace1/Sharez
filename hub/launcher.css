@@ -1,0 +1,193 @@
+/* SHAREZ — the launcher. MS-DOS text mode in CGA palette 1 (black, cyan,
+   magenta, white), seen through an iridescent tube.
+
+   The tube is CSS and nothing else: scanlines, a slow oil-on-glass sheen that
+   drifts cyan → magenta → blue, a vignette that rounds the corners, and a
+   red/blue split on the text. All of it sits in .crt, above everything, with
+   pointer-events off, and F2 turns it off (html.flat). Reduced motion keeps
+   the look and stops it moving. */
+
+:root {
+  --k: #000000;
+  --c: #55ffff;          /* CGA bright cyan */
+  --c-lo: #00aaaa;       /* CGA cyan */
+  --m: #ff55ff;          /* CGA bright magenta */
+  --m-lo: #aa00aa;       /* CGA magenta */
+  --b: #5555ff;          /* CGA bright blue — the selection bar */
+  --b-lo: #0000aa;       /* CGA blue — DOS's own background, used sparingly */
+  --w: #ffffff;
+  --g: #aaaaaa;          /* CGA light grey: body text */
+  --font: 'VT323', 'Perfect DOS VGA 437', 'Lucida Console', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--k); }
+body {
+  color: var(--g);
+  font: 22px/1.15 var(--font);
+  -webkit-font-smoothing: none;
+  overflow-x: hidden;
+}
+
+.tube { position: relative; min-height: 100%; }
+
+.screen {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 18px max(16px, env(safe-area-inset-left));
+  /* the phosphor: a split, then a glow */
+  text-shadow: -1px 0 rgba(255, 85, 255, .42), 1px 0 rgba(85, 255, 255, .42), 0 0 7px rgba(170, 220, 255, .28);
+  animation: hum 7s infinite steps(1);
+}
+@keyframes hum { 0%, 100% { opacity: 1; } 47% { opacity: .965; } 48% { opacity: 1; } 81% { opacity: .98; } 82% { opacity: 1; } }
+
+/* ── the title bar ── */
+.bar {
+  display: flex; justify-content: space-between; gap: 12px;
+  background: var(--c-lo); color: var(--k);
+  padding: 2px 10px; text-shadow: none;
+  letter-spacing: .06em;
+}
+.bar-c { color: var(--w); }
+
+/* ── the logo: a 5×7 bitmap font, banded by row like a 2600 sky, drawn in
+   launcher.js and scaled up nearest-neighbour ── */
+.logo-h { margin: 22px 0 6px; line-height: 0; }
+.logo { width: min(620px, 92%); height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+.prompt { color: var(--w); margin: 10px 0 14px; }
+.prompt .cursor, .cmd .cursor { display: inline-block; width: .55em; height: 1em; background: var(--w); vertical-align: -.12em; animation: blink 1.06s infinite steps(1); }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── the two windows ── */
+.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+
+.win {
+  position: relative;
+  border: 4px double var(--c);
+  padding: 18px 14px 14px;
+  background: rgba(0, 0, 0, .55);
+}
+.win-title {
+  position: absolute; top: -.72em; left: 14px;
+  padding: 0 8px; background: var(--k);
+  font: inherit; color: var(--m);
+  letter-spacing: .1em;
+}
+.win-title::before { content: '╡ '; color: var(--c); }
+.win-title::after { content: ' ╞'; color: var(--c); }
+
+/* the listing: name, ext, size, date — DIR's columns */
+.list { list-style: none; }
+.list li + li { margin-top: 2px; }
+.item {
+  display: grid; grid-template-columns: 9ch 4ch 1fr auto; gap: 8px;
+  width: 100%; min-height: 44px; align-items: center;
+  padding: 4px 8px;
+  font: inherit; color: var(--g); text-align: left;
+  background: transparent; border: 0; cursor: pointer;
+  text-shadow: inherit;
+}
+.item .size { text-align: right; }
+.item:hover { color: var(--w); }
+.item[aria-selected="true"] { background: var(--b); color: var(--w); text-shadow: none; }
+.item:focus-visible { outline: 2px dashed var(--m); outline-offset: 2px; }
+.free { margin-top: 12px; color: var(--c-lo); }
+
+/* the info window */
+.cover-wrap {
+  border: 2px solid var(--m-lo);
+  background: var(--k);
+  line-height: 0;
+}
+.cover {
+  width: 100%; height: auto; aspect-ratio: 16 / 10;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.name { font: inherit; font-size: 1.5em; color: var(--c); margin: 12px 0 2px; letter-spacing: .06em; }
+.meta { color: var(--m); }
+.by { color: var(--c-lo); }
+.blurb { color: var(--w); margin: 10px 0; }
+.keys-list { list-style: none; color: var(--g); }
+.keys-list li::before { content: '» '; color: var(--c-lo); }
+
+.run-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
+.run {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 4px 14px;
+  color: var(--k); background: var(--m); text-decoration: none;
+  font-size: 1.15em; letter-spacing: .1em; text-shadow: none;
+}
+.run:hover, .run:focus-visible { background: var(--w); outline: none; }
+.cmd { color: var(--w); }
+
+/* ── the function-key bar ── */
+.fkeys {
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  margin-top: 18px; padding: 4px 0;
+  border-top: 2px solid var(--c-lo);
+}
+.fkeys button, .fkeys .hint {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  font: inherit; color: var(--g); background: none; border: 0; cursor: pointer;
+  text-shadow: inherit;
+}
+.fkeys b, .help b { color: var(--k); background: var(--c); padding: 0 4px; font-weight: normal; text-shadow: none; }
+.fkeys button:hover { color: var(--w); }
+.fkeys .hint { cursor: default; }
+
+/* ── help ── */
+.help { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .7); padding: 16px; }
+.help[hidden] { display: none; }
+.help-win { max-width: 560px; background: var(--b-lo); color: var(--w); }
+.help-win p + p { margin-top: 10px; }
+.help-close { color: var(--c); }
+
+/* ── boot ── */
+.boot { position: fixed; inset: 0; z-index: 30; background: var(--k); padding: 24px max(16px, env(safe-area-inset-left)); }
+.boot[hidden] { display: none; }
+.boot pre { font: inherit; color: var(--g); white-space: pre-wrap; }
+
+/* ── the tube ── */
+.crt { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.crt > div { position: absolute; inset: 0; }
+/* one dark line every 3px — a scanline per row of a 720-line set, roughly */
+.crt-scan {
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .34) 0 1px, transparent 1px 3px);
+}
+/* the iridescence: oil on glass. A wide gradient drifting under a soft-light
+   blend, so it tints what is lit and leaves black black */
+.crt-sheen {
+  background: linear-gradient(115deg,
+    rgba(85, 255, 255, .0) 0%, rgba(85, 255, 255, .22) 18%, rgba(85, 85, 255, .18) 34%,
+    rgba(255, 85, 255, .24) 52%, rgba(255, 255, 255, .06) 64%, rgba(85, 255, 255, .2) 80%, rgba(255, 85, 255, .0) 100%);
+  background-size: 300% 300%;
+  mix-blend-mode: screen;
+  opacity: .55;
+  animation: oil 22s ease-in-out infinite alternate;
+}
+@keyframes oil {
+  0% { background-position: 0% 30%; filter: hue-rotate(0deg); }
+  100% { background-position: 100% 70%; filter: hue-rotate(50deg); }
+}
+/* the curved glass: dark corners, a lit middle, a faint inner rim */
+.crt-vignette {
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, .55) 92%, rgba(0, 0, 0, .85) 100%);
+  box-shadow: inset 0 0 120px rgba(85, 85, 255, .16), inset 0 0 0 1px rgba(85, 255, 255, .05);
+}
+
+html.flat .crt { display: none; }
+html.flat .screen { text-shadow: none; animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen, .crt-sheen { animation: none; }
+  .prompt .cursor, .cmd .cursor { animation: none; }
+}
+
+/* ── a phone: one column, the info under the list ── */
+@media (max-width: 760px) {
+  body { font-size: 20px; }
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .bar-c { display: none; }
+  .item { grid-template-columns: 9ch 4ch 1fr; }
+  .item .date { display: none; }
+}

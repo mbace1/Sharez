@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>DUSTWAKE — get to Kelso Wells</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js" } }</script>
+</head>
+<body>
+<!-- the whole game lives in a 9:16 stage, so it frames the same on every screen -->
+<div id="stage">
+  <canvas id="c"></canvas>
+
+  <div id="hud" class="hide">
+    <div id="top">
+      <div id="obj"></div>
+      <div id="dist"></div>
+    </div>
+    <div id="sticks" aria-label="dynamite"></div>
+    <div id="seisBox"><canvas id="seis" width="220" height="44"></canvas><span id="seisLbl">QUIET</span></div>
+    <div id="threat"><i></i></div>
+    <div id="toast"></div>
+    <div id="prompt"></div>
+    <button id="pauseBtn" aria-label="Pause">II</button>
+  </div>
+
+  <!-- on-screen controls: stick bottom left, buttons bottom right, drag anywhere else to look -->
+  <div id="touch" class="hide">
+    <div id="look"></div>
+    <div id="stickZone"><div id="stick"><i id="knob"></i></div></div>
+    <button id="btnUse" class="tb hide">USE</button>
+    <button id="btnSneak" class="tb">SNEAK</button>
+    <button id="btnThrow" class="tb big">THROW<small>hold · aim · let go</small></button>
+  </div>
+
+  <div id="title" class="ov">
+    <h1>DUST<span>WAKE</span></h1>
+    <p class="sub">The truck is dead. Kelso Wells is 430 m north.<br>The sand listens.</p>
+    <div class="ctl">
+      <b>TOUCH</b><span>left thumb moves · drag to look · hold THROW, drag to aim, let go</span>
+      <b>KEYS</b><span>WASD move · mouse or arrows look · SHIFT sneak · SPACE throw · E use</span>
+      <b>PAD</b><span>sticks move and look · A throw · B sneak · X use · START pause</span>
+    </div>
+    <p class="rule">Running on sand is loud. Rock is safe. A blast draws them off.</p>
+    <div id="load"><i id="loadBar"></i></div>
+    <div class="go" id="go">LOADING</div>
+  </div>
+
+  <div id="pause" class="ov hide">
+    <h1>PAUSED</h1>
+    <div class="btnRow">
+      <button id="resumeBtn">RESUME</button>
+      <button id="retryBtn">BACK TO CHECKPOINT</button>
+      <button id="restartBtn">START OVER</button>
+      <button id="muteBtn">SOUND: ON</button>
+    </div>
+    <p class="rule">Hold START on a pad to leave for SHAREZ.</p>
+  </div>
+
+  <div id="dead" class="ov hide">
+    <h1 id="deadH">TAKEN</h1>
+    <p class="sub" id="deadS"></p>
+    <div class="go">TAP · ANY KEY</div>
+  </div>
+
+  <div id="win" class="ov hide">
+    <h1>KELSO <span>WELLS</span></h1>
+    <p class="sub">The set hums. Somebody answers.</p>
+    <div class="ctl" id="winStats"></div>
+    <div class="go">TAP · ANY KEY TO RUN IT AGAIN</div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+<!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
+<script type="module" src="../hub/shell.js"></script>
+</body>
+</html>

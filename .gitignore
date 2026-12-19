@@ -1,0 +1,6 @@
+# generated: tools/disk.mjs writes it (serve.mjs, the smoke test and the deploy all run it)
+hub/disk.json
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
