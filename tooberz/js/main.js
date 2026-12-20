@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=16';
-import { ViewCompatible } from './view-lite.js?v=16';
-import { COLORS } from './palette.js?v=16';
-import { Input } from './input.js?v=16';
-import { Audio } from './audio.js?v=16';
-import { CLASSIC, DAM_BREAK } from './river.js?v=16';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=17';
+import { ViewCompatible } from './view-lite.js?v=17';
+import { COLORS } from './palette.js?v=17';
+import { Input } from './input.js?v=17';
+import { Audio } from './audio.js?v=17';
+import { CLASSIC, DAM_BREAK } from './river.js?v=17';
 
-export const VERSION = 16;
+export const VERSION = 17;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -320,7 +320,7 @@ function showResults() {
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', knockout: 'KNOCKED OUT!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -372,7 +372,7 @@ function drain() {
     else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'finish') pop(['1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
-    else if (e.t === 'done') resultsAt = performance.now() + (cup ? 1400 : 2600);
+    else if (e.t === 'done') resultsAt = performance.now() + (cup ? 2600 : 4200);    // long enough to see the podium
   }
   sim.events.length = 0;
 }
@@ -413,7 +413,7 @@ function placeTags() {
     if (!el) return;
     const p = t.rider.translation();
     view.toScreen(p.x, p.y + 1.15, p.z, scr);
-    el.style.display = scr.on ? '' : 'none';
+    el.style.display = scr.on && sim.phase !== 'done' ? '' : 'none';     // on the podium the drawing has left the body behind
     el.style.left = scr.x + 'px'; el.style.top = scr.y + 'px';
   });
 }
@@ -530,7 +530,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=16'),
+      import('./view.js?v=17'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

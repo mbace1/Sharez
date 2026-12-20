@@ -1,5 +1,23 @@
 # TOOBERZ
 
+## v17 — 2026-12-20
+
+Rowdier, and a podium. The Daily Rush keeps the old, fair rules.
+
+- **Knockouts.** A hard hit (or a pile-up) on someone still reeling from the
+  last knock puts them over: KNOCKED OUT! So a second hit straight after the
+  first is the play, and a steady rider shrugs the same hit off.
+- **Drunker in a race with friends.** The lean from v16 is about twice as big
+  in rowdy races and grows more after a knock. After climbing back in you sit
+  straight for a couple of seconds before it comes back.
+- **Grab and throw is the main verb.** Grabs reach 3 m (was 2.5), a released
+  grip is ready again sooner, and a braced throw sends people further.
+- **Swimming drunk.** A rider in the water swims in a wandering line.
+- **The podium.** When the race ends the first three stand on a three-step raft
+  at the finish, bouncing with their arms up under confetti, and the results
+  wait longer so you see it.
+- Tests: a new knockout check (reeling goes over, steady stays in, Daily never).
+
 ## v16 — 2026-12-19
 
 Drunker. A first step toward the Gang Beasts feel the owner asked for.

@@ -16,8 +16,8 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=16';
-import { Water } from './water.js?v=16';
+import { CLASSIC } from './river.js?v=17';
+import { Water } from './water.js?v=17';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -93,6 +93,7 @@ const qmul = (a, b) => ({
   z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
   w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
 });
+const sx0 = t => t.aim.z, sz0 = t => -t.aim.x;       // the rider's left, in world
 const qaxis = (x, y, z, a) => { const s = Math.sin(a / 2); return { x: x * s, y: y * s, z: z * s, w: Math.cos(a / 2) }; };
 const ID = { x: 0, y: 0, z: 0, w: 1 };
 const UP = { x: 0, y: 1, z: 0 };
@@ -216,6 +217,7 @@ export class Sim {
     t.joint = this.world.createImpulseJoint(RAPIER.JointData.spherical(
       { x: 0, y: 0.05, z: 0 }, { x: 0, y: -0.4, z: 0 }), tube.body, t.rider, true);
     t.tube = tube; tube.rider = t; t.seated = true; t.overT = 0;
+    t.swayIn = 0;                          // climbing back in, you sit straight for a moment
   }
 
   _unseat(t, impulse, by, why) {
@@ -412,7 +414,7 @@ export class Sim {
     const sweep = clamp(t.move.z*nx - t.move.x*nz + tangent*.1, -1, 1);
     const power = clamp((brace - .24)/.36, 0, 1);
     const angle = sweep*.72, c = Math.cos(angle), s = Math.sin(angle);
-    const x = nx*c - nz*s, z = nx*s + nz*c, j = 13 + 8*power;
+    const x = nx*c - nz*s, z = nx*s + nz*c, j = 16 + 11*power;
     this._unseat(o, {x:j*x, y:.5 + 3*power, z:j*z}, t, 'toss');
     this._flop(o, x, z);
     // Opposite recoil shared between the torso and the planted ring.
@@ -429,7 +431,7 @@ export class Sim {
     if (t.grip) {
       t.grip.other.grippedBy = null;
       t.grip = null;
-      t.grabCool = Math.max(t.grabCool, .62);
+      t.grabCool = Math.max(t.grabCool, .42);
     }
     if (t.grippedBy) this._clearGrip(t.grippedBy);
   }
@@ -445,7 +447,7 @@ export class Sim {
   _grabTarget(t, aim = true) {
     if (!this._grabbable(t) || t.grip || t.grippedBy || t.grabCool > 0) return null;
     const p = t.rider.translation();
-    let near = null, best = 2.5;
+    let near = null, best = 3;
     for (const o of this.tubers) {
       if (o === t || o.grip || o.grippedBy || !this._grabbable(o)) continue;
       const q = o.rider.translation(), dx = q.x-p.x, dz = q.z-p.z, d = Math.hypot(dx,dz);
@@ -542,7 +544,9 @@ export class Sim {
         this.events.push({ t: 'hop', id: t.id, x: rp.x, y: rp.y, z: rp.z });
       }
     } else {
-      t.rider.applyImpulse({ x: mx * TUNE.swim * DT, y: 0, z: mz * TUNE.swim * DT }, true);
+      // swimming drunk: the stroke wanders
+      const wv = this.rowdy ? Math.sin(this.clock * 1.9 + t.id * 2.3) * 7 : 0;
+      t.rider.applyImpulse({ x: (mx * TUNE.swim + sx0(t) * wv) * DT, y: 0, z: (mz * TUNE.swim + sz0(t) * wv) * DT }, true);
     }
 
     // sit up, face where you aim, lean into the paddle and back off the shot
@@ -555,10 +559,12 @@ export class Sim {
     // DRUNK (v16): nobody sits straight. A slow, two-speed lean that is never the same on two
     // riders, bigger the more they have had and much bigger for a few seconds after a knock.
     t.wob = Math.max(0, t.wob - DT * .45);
+    t.swayIn = Math.min(1, (t.swayIn ?? 1) + DT * .5);
     if (t.seated && !t.finished) {
       // a swing or a shot steadies you for the moment it takes: the drink never spoils the aim
       const busy = t.swingT > 0 || t.charging || t.squirting || t.grip || t.grippedBy ? .3 : 1;
-      const sw = (.05 + .1 * t.buzz + .42 * t.wob) * busy, ph = this.clock * (1.15 + .13 * (t.id % 4)) + t.id * 2.1;
+      // a race with friends (rowdy) is a lot drunker than the Daily Rush, which stays clean and fair
+      const sw = (this.rowdy ? .13 + .2 * t.buzz + .55 * t.wob : .05 + .1 * t.buzz + .42 * t.wob) * busy * t.swayIn, ph = this.clock * (1.15 + .13 * (t.id % 4)) + t.id * 2.1;
       qd = qmul(qaxis(1, 0, 0, Math.sin(ph * .73 + 1.3) * sw * .8), qmul(qaxis(0, 0, 1, Math.sin(ph) * sw), qd));
     }
     if (this.rowdy && t.flopT > 0) {
@@ -924,9 +930,12 @@ export class Sim {
     ram.body.applyTorqueImpulse({x:-.2*z*tip, y:r*drag, z:.2*x*tip}, true);
     vic.body.applyTorqueImpulse({x:z*tip, y:r*drag, z:-x*tip}, true);
     vic.bumpT = this.clock + .6;
+    // GANG BEASTS (v17): hit someone who is still reeling from the last knock and they go over
+    const reeling = vic.rider && vic.rider.seated && vic.rider.safeT <= 0 && vic.rider.wob > .62 && (hard || relay);
     this._flop(vic.rider, x*power, z*power);
     if (hard) this._flop(ram.rider, -.5*x*power, -.5*z*power);
     if (vic.rider && (hard || relay)) this._spill(vic.rider, x*4, z*4, 2.9);
+    if (reeling) this._unseat(vic.rider, { x: x*7, y: 3.2, z: z*7 }, source, 'knockout');
     const p = { x:(pa.x+pb.x)*.5, y:(pa.y+pb.y)*.5, z:(pa.z+pb.z)*.5 };
     this.water.splash(p.x, p.z, .1+.26*power, 4, 1.4);
     this.events.push({ t:relay ? 'pileup' : 'bump', hard, power, depth, id:vic.rider?.id ?? -1, by:source?.id ?? -1, ...p });

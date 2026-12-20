@@ -11,11 +11,11 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=16';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=16';
-import { createPost } from './post.js?v=16';
+import { CLASSIC } from './river.js?v=17';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=17';
+import { createPost } from './post.js?v=17';
 
-import { COLORS, CREW } from './palette.js?v=16';
+import { COLORS, CREW } from './palette.js?v=17';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -164,6 +164,24 @@ export class View {
     this._particles();
     this._fx();
     this.resize();
+  }
+
+  // a raft with three steps, built once where the race finished, facing the camera
+  _podium(sim) {
+    if (this.podium) return this.podium;
+    const R = sim.river, W = sim.water, win = sim.standings()[0].rider.translation();   // the rider: a winner can finish swimming, with no tube
+    const z = Math.min(win.z, -R.LENGTH) - 4, x = R.cx(-z), y = W.height(x, z) + .1;
+    const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 });
+    const raft = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .35, 28), mat('#c98d5a')); raft.position.y = .1; g.add(raft);
+    const steps = [[0, 1.35, '#ffd24a'], [1.75, .95, '#e9eef4'], [-1.75, .65, '#e59a62']], spots = [];     // seen from downstream, +x is on the left: second left, third right
+    for (const [sx, h, c] of steps) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(.82, .9, h, 24), mat(c)); m.position.set(sx, .28 + h / 2, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.84, .07, 8, 28), mat('#ffffff')); rim.rotation.x = Math.PI / 2; rim.position.set(sx, .28 + h, 0); g.add(rim);
+      spots.push(new THREE.Vector3(x + sx, y + .28 + h + .55, z));
+    }
+    g.position.set(x, y, z); this.scene.add(g);
+    const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // a rider's front is downstream: the camera is there
+    return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
   }
 
   resize() {
@@ -1196,6 +1214,7 @@ void main(){
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     this.winT = 0;
+    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
     this.spread = undefined;
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
@@ -1748,16 +1767,38 @@ void main(){
       if (pb) { const p = pb.body.translation(); m.position.set(p.x, p.y, p.z); }
     });
 
+    // THE PODIUM (v17): when it is over, the first three climb onto a raft at the finish and
+    // bounce with their arms up. Only the drawing moves; the bodies stay in the river.
+    const podium = sim.phase === 'done' && !this.lost ? this._podium(sim) : null;
+    if (podium) {
+      sim.standings().filter(tu => tu.finished).slice(0, 3).forEach((tu, k) => {
+        const v = this.riders[tu.id], s = podium.spots[k], hop = Math.abs(Math.sin(t * (5.5 + k) + k * 1.3)) * (k ? .18 : .32);
+        v.g.position.set(s.x, s.y + hop, s.z); v.g.quaternion.copy(podium.face);
+        v.bean.rotation.z = Math.sin(t * 7 + k) * .14; v.bean.rotation.x = -.1;
+        v.legs.visible = true; v.legs.rotation.x = 0;
+        v.mouth.scale.set(1.2, 1.2, .4);
+        for (let a = 0; a < 2; a++) {
+          const sg = a ? 1 : -1, w = Math.sin(t * 9 + a * 2 + k) * .12;
+          v.arms[a].position.set(s.x + sg * (.44 + w), s.y + hop + .78, s.z);
+          v.arms[a].quaternion.setFromEuler(new THREE.Euler(0, 0, sg * (-.35 + w)));
+        }
+        if (k === 0 && (this.podConf = (this.podConf || 0) - dt) < 0) {
+          this.podConf = .22;
+          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * 6 | 0], .4);
+        }
+      });
+    }
     // the race is over: go and look at who won
     const win = sim.phase === 'done' ? sim.standings()[0] : null;
     if (win) {
       this.winT += dt;
-      const p = win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
+      const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
          ck = 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
-      this.camera.position.x += (p.x + Math.sin(a) * 5.2 - this.camera.position.x) * ck;
-      this.camera.position.y += (p.y + 2.8 - this.camera.position.y) * ck;
-      this.camera.position.z += (p.z + Math.cos(a) * 5.2 - this.camera.position.z) * ck;
+      const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
+      this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
+      this.camera.position.y += (p.y + (podium ? 1.2 : 2.8) - this.camera.position.y) * ck;
+      this.camera.position.z += (p.z + Math.cos(aa) * rr - this.camera.position.z) * ck;
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
