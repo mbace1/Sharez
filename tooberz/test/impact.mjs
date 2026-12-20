@@ -71,3 +71,23 @@ const short = toss(17,0), full = toss(40,0), up = toss(40,1), down = toss(40,-1)
 assert(short.power<.2 && full.power===1 && full.height>short.height+.2);
 assert(up.sweep>.7 && down.sweep<-.7 && up.vz>down.vz+5);
 console.log('Brace, directional release and swim recovery passed. Rise:',short.height.toFixed(2),'→',full.height.toFixed(2),'m.');
+
+// v17: a hard hit on someone still reeling from the last knock puts them over;
+// the same hit on a steady rider does not, and the Daily Rush never does it.
+{
+  const knock = (wob, rowdy = true, why = null) => {
+    const s = make(2, rowdy);
+    try {
+      s.step();
+      s.tubers.forEach((t, i) => s.teleport(t, x + (i - .5) * 2.65, z, { x: i ? 0 : 7, y: 0, z: -5 }));
+      s.tubers[1].wob = wob; s.tubers[1].safeT = 0;
+      let out = false;
+      for (let i = 0; i < 60; i++) { s.step(); if (s.events.some(e => e.t === 'dunk' && e.id === 1 && (!why || e.why === why))) out = true; s.events.length = 0; }
+      return out;
+    } finally { s.free(); }
+  };
+  assert(knock(1), 'a reeling rider is knocked out by a hard hit');
+  assert(!knock(0), 'a steady rider takes the same hit and stays in');
+  assert(!knock(1, false, 'knockout'), 'the Daily Rush has no knockouts');
+  console.log('Knockouts: a reeling rider goes over, a steady one stays, Daily is clean.');
+}
