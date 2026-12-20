@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { BEDROCK, BOUNDS } from './level.js';
 
-const N_SEG = 9, ARC_LEN = 16, ARC_SPAN = 9.5, ARC_H = 6.2;
+// v3: a Dune-sized worm. SIZE scales the model and the arc it breaches along together.
+const SIZE = 1.85, N_SEG = 12, ARC_LEN = 16 * SIZE, ARC_SPAN = 9.5 * SIZE, ARC_H = 6.2 * SIZE;
 const TELL = 0.85;                       // seconds the ground swells before it comes up: the time you have to stop or swerve
 const UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -18,13 +19,16 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
   scene.add(body);
   const head = new THREE.Group();
   const copy = (n) => { const m = src.getObjectByName(n).clone(); m.castShadow = true; return m; };
-  for (const n of ['head', 'maw', 'vanes', 'teeth']) head.add(copy(n));
+  for (const n of ['head', 'maw', 'teeth']) head.add(copy(n));
+  // three jaws hinged on the collar: they open like a flower as it comes up, and shut as it dives
+  const jaws = [90, 210, 330].map((a, i) => { const j = copy('jaw_' + i); const r = a * Math.PI / 180; j.userData.axis = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)); head.add(j); return j; });
+  head.scale.setScalar(SIZE);
   const ringA = copy('ring_a'), ringB = copy('ring_b');
   head.add(ringA, ringB);
-  const chain = [{ o: head, off: 2.42 }];
-  for (let i = 0; i < N_SEG; i++) { const s = copy('seg'); s.position.set(0, 0, 0); s.scale.setScalar(1 - 0.035 * i); chain.push({ o: s, off: 3.5 + 1.25 * i }); }
-  const tail = copy('tail'); tail.position.set(0, 0, 0); tail.scale.setScalar(0.72);
-  chain.push({ o: tail, off: 3.5 + 1.25 * N_SEG + 0.1 });
+  const chain = [{ o: head, off: 2.42 * SIZE }];
+  for (let i = 0; i < N_SEG; i++) { const s = copy('seg'); s.position.set(0, 0, 0); s.scale.setScalar(SIZE * (1 - 0.028 * i)); chain.push({ o: s, off: (3.5 + 1.25 * i) * SIZE }); }
+  const tail = copy('tail'); tail.position.set(0, 0, 0); tail.scale.setScalar(0.72 * SIZE);
+  chain.push({ o: tail, off: (3.5 + 1.25 * N_SEG + 0.1) * SIZE });
   for (const c of chain) body.add(c.o);
 
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), g = {};
@@ -76,7 +80,7 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
       this.x = x; this.z = z; this.speed = 0;
       G.sfx.rumbleUp(G.listenerDist(x, z));
       fx.shock(x, this.E.y, z, 0.7);
-      fx.mark(x, this.E.y, z, 5.6, 5.6, 0, 0.6, TELL + 0.6, true);          // the ground darkens where it is coming up
+      fx.mark(x, this.E.y, z, 5.6 * SIZE, 5.6 * SIZE, 0, 0.6, TELL + 0.6, true);          // the ground darkens where it is coming up
     },
 
     update(dt, G) {
@@ -154,7 +158,7 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
               G.swallow(this);
             }
           }
-          sand.setBulge(index, this.E.x, this.E.z, 2.6, amp);
+          sand.setBulge(index, this.E.x, this.E.z, 2.6 * SIZE, amp);
           return;
         case 'breach': {
           this.sTip += dt * 20;
@@ -215,6 +219,9 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
         c.o.quaternion.setFromUnitVectors(UP, tmp);
       }
       ringA.rotation.y += 0.25; ringB.rotation.y -= 0.31;
+      // the jaws: agape on the way up, shut over the top and on the way down
+      const q = clamp(this.sTip / ARC_LEN, 0, 1), open = Math.sin(Math.min(1, q * 1.7) * Math.PI) * 1.2;
+      for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, open);
     },
     // dead on the surface, half out of the sand
     layCarcass(k) {

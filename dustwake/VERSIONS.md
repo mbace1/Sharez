@@ -1,5 +1,19 @@
 # DUSTWAKE — versions
 
+## v3 — 2026-12-20
+
+The dredger, rebuilt (Sculta, `models/src/worm.sculta`).
+
+- **A Dune-sized worm.** About twice the length and nearly twice the girth of
+  v2: an armoured collar, two grinding ridged rings, twelve banded segments
+  with studs, a ringed tail, and a darker, sand-crusted hide. Its breach arc
+  scales with it, so it towers over the drifter.
+- **It has a mouth.** Three armoured jaws, hinged on the collar, open like a
+  flower as it comes up and shut over the top and on the way back down. Behind
+  them is a glowing gullet ringed with three rows of teeth.
+- What it hears, how it hunts and how close it has to be to take you are
+  unchanged.
+
 ## v2 — 2026-12-19
 
 The picture. Nothing about how the run plays has changed.
