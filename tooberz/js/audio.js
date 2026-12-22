@@ -64,6 +64,29 @@ export class Audio {
       this.frothF.frequency.setTargetAtTime(1640 + 1520*r,t,.27);
     }
   }
+  // rain on the river, and nothing at all until there is some: the other rivers never build it
+  setStorm(k) {
+    if (!this.ctx || (!this.rain && !(k > .02))) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!this.rain) {
+      const make = (type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(this.sfx); s.start(t, Math.random()); return g; };
+      this.rain = make('highpass', 3400, .3); this.gust = make('bandpass', 310, .9);
+    }
+    this.rain.gain.setTargetAtTime(.055 * k, t, .6);
+    this.gust.gain.setTargetAtTime(k * (.05 + .045 * Math.sin(t * .7) * Math.sin(t * .23 + 1)), t, .5);
+  }
+  // near 0..1: a far one only rolls, a near one cracks first
+  thunder(near = .5) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), len = 3.4 + 1.4 * (1 - near), vol = .34 + .4 * near;
+    if (near > .7) this.hiss(1900, .28, .16 * near);
+    s.buffer = this.noise; s.loop = true; s.playbackRate.value = .5;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(130 + 260 * near, t); f.frequency.exponentialRampToValueAtTime(55, t + len);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + .06 + .25 * (1 - near));
+    for (let i = 1; i < 6; i++) g.gain.linearRampToValueAtTime(vol * (1 - i / 6) * (i % 2 ? .45 + .2 * Math.random() : 1), t + .1 + len * i / 6);
+    g.gain.linearRampToValueAtTime(0, t + len);
+    s.connect(f).connect(g).connect(this.sfx); s.start(t, Math.random()); s.stop(t + len + .05);
+  }
   tone(type, f0, f1, dur, vol = 0.3, delay = 0) {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();

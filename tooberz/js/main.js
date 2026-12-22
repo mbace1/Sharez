@@ -25,6 +25,7 @@ let acc = 0, last = 0, lastCount = 9;
 let freeze = 0, freezeCool = 0, slow = 0;   // hit-stop and the winner's slow motion: the LOOP's time, never the sim's
 let prevRank = [], rankPopT = [];
 const inputs = [];
+let heard = 0;                            // the last thunder we played
 let pendingAct = '';                     // a tapped menu line, handled on the next frame
 let optFrom = 'lobby';                   // the screen the options go back to
 const sel = { pause: 0, options: 0 };    // the highlighted line of each menu
@@ -574,6 +575,9 @@ function frame(now) {
   }
   if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
   else audio.setRiver(null);
+  // the canyon's weather; view.storm stays 0 everywhere else
+  audio.setStorm(mode === 'play' ? view.storm || 0 : 0);
+  if (view.thunder && view.thunder.n !== heard) { if (mode === 'play' && view.thunder.n > heard) audio.thunder(view.thunder.near); heard = view.thunder.n; }
   // the score runs hotter in rough water and over the last 150 m
   const racing = !$('hud').hidden && sim.phase !== 'done' || mode === 'options' && optFrom === 'pause';
   const heat = racing ? Math.min(1, R.rapid(-view.focus.z) * 0.8 + Math.max(0, 1 - (R.LENGTH - sim.leadS) / 150) * 0.7) : 0;

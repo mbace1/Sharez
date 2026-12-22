@@ -2,6 +2,7 @@
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
 import { COLORS, CREW } from './palette.js?v=18';
+import { daylight } from './daylight.js?v=18';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -109,7 +110,13 @@ export class ViewCompatible {
   }
   landscape() {
     const c=this.ctx, w=this.w, h=this.h;
-    c.fillStyle=this.sky;c.fillRect(0,0,w,h);
+    const canyon=this.sim.river.canyon;
+    if(canyon){                                          // the canyon's hour, as a sky and nothing more
+      const g=c.createLinearGradient(0,0,0,h*.47), d=daylight(-this.focus.z).sky;
+      [0,.55,1].forEach((at,i)=>g.addColorStop(at,`rgb(${d[i].map(v=>Math.round(255*Math.min(1,1.055*v**(1/2.4)-.055))).join(',')})`));
+      c.fillStyle=g;
+    } else c.fillStyle=this.sky;
+    c.fillRect(0,0,w,h);
     const horizon=h*.485-this.focal*this.sin/this.cos;
     for(let layer=0;layer<3;layer++){
       c.fillStyle=['#a7cdd7','#8ab7be','#64968f'][layer];
@@ -139,7 +146,7 @@ export class ViewCompatible {
       for(let j=0;j<slots.length-1;j++){
         const s=a.s, u=(slots[j]+slots[j+1])*.5;
         let color;
-        if(Math.abs(u)>1) color=Math.abs(u)>1.3 ?
+        if(Math.abs(u)>1) color=canyon ? (Math.abs(u)>1.3 ? (u<0 ? (i%2?'#b08a68':'#a9825f') : (i%2?'#85796f':'#7d7269')) : '#5f6650') : Math.abs(u)>1.3 ?
           (dam ? (i%2?'#7ea799':'#87aea3') : (i%2?'#6fac70':'#79b879')) : (dam?'#cdc1a5':'#e3cf9b');
         else {
           const y=(a[j].crest+a[j+1].crest+b[j].crest+b[j+1].crest)*.25;

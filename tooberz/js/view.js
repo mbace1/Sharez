@@ -15,7 +15,8 @@ import { CLASSIC } from './river.js?v=18';
 import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
 import { createPost } from './post.js?v=18';
 import { Face, faceSeen, REST } from './face.js?v=18';
-import { gorgeLight, gorgeGround, buildGorge } from './gorge.js?v=18';
+import { gorgeGround, buildGorge } from './gorge.js?v=18';
+import { Weather } from './weather.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
 export { COLORS };
@@ -55,12 +56,12 @@ const softDot = () => {
   return new THREE.CanvasTexture(c);
 };
 
-// Desktop only: a camera-centred sky with a fixed sun bearing. Draw it
+// A camera-centred sky with a fixed sun bearing; a phone has it in the canyon only. Draw it
 // after solid scenery so the sky shader only shades the exposed skyline.
 // No scene colour capture, post stack or extra render targets.
-function eveningSky(uDay) {
+function eveningSky(sky) {
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uDay },
+    uniforms: sky,
     side: THREE.BackSide, depthWrite: false,
     vertexShader: `
       varying vec3 ray;
@@ -69,10 +70,26 @@ function eveningSky(uDay) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
-      varying vec3 ray; uniform float uDay;
+      varying vec3 ray; uniform float uDay, uPuffK, uT; uniform vec3 uZen, uMid, uHor, uPuff, uSunC, uSunV;
+      float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+vec2(1,1)), f.x), f.y); }
+      // the canyon's sky: the hour's three colours in long soft steps, and torn cloud, lit at its edges
+      vec3 canyon(vec3 dir, float h) {
+        vec3 c = mix(uHor, uMid, smoothstep(-.02,.24,h)); c = mix(c, uZen, smoothstep(.16,.68,h));
+        vec2 a = dir.xz / (h + .30) * vec2(1.5,2.6); a.x += uT * .008;
+        float p = cn(a) * .56 + cn(a * 2.1 + 4.) * .28 + cn(a * 4.7 + 9.) * .16;
+        float cover = .80 - uPuffK * .32, k = smoothstep(cover, cover + .07, p) * smoothstep(.0,.10,h);
+        vec3 body = mix(uPuff, uPuff * .66 + uMid * .2, smoothstep(cover + .06, cover + .20, p));
+        c = mix(c, body, k * .92);
+        float r = distance(dir, uSunV);
+        return c + uSunC * (.010 / (.02 + r*r*3.)) * (1. - .8 * k);
+      }
       void main() {
         vec3 dir = normalize(ray);
         float h = dir.y;
+        if (uDay > .5) { gl_FragColor = vec4(canyon(dir, h), 1.);
+        #include <colorspace_fragment>
+          return; }
         vec3 glow = vec3(1.,.51,.18);
         vec3 sky = mix(glow, vec3(.96,.24,.25), smoothstep(-.04,.125,h));
         sky = mix(sky, vec3(.25,.16,.43), smoothstep(.055,.25,h));
@@ -85,12 +102,7 @@ function eveningSky(uDay) {
         float cloud = smoothstep(.002,.016,streak - .052) * (1.-smoothstep(.068,.073,streak));
         cloud += .55 * smoothstep(.11,.12,streak) * (1.-smoothstep(.12,.125,streak));
         sky = mix(sky, vec3(1.,.67,.38), cloud * smoothstep(.2,.8,sin(dir.x*10.+2.)) * .7);
-        // the canyon's noon: deep blue overhead, bright at the rim, torn white cloud
-        vec3 noon = mix(vec3(.62,.82,.93), vec3(.10,.36,.72), smoothstep(-.02,.62,h));
-        float puff = sin(dir.x*7.+dir.z*2.)*.5 + sin(dir.x*15.-h*21.+1.3)*.28 + sin(dir.z*11.+h*34.)*.22;
-        noon = mix(noon, vec3(1.,.99,.96), smoothstep(.25,.62,puff) * smoothstep(.08,.2,h) * (1.-smoothstep(.38,.62,h)) * .85);
-        noon += vec3(1.,.86,.6) * .012 / (.02 + pow(distance(dir, normalize(vec3(.5,.62,-.6))), 2.) * 3.);
-        gl_FragColor = vec4(mix(sky, noon, uDay), 1.);
+        gl_FragColor = vec4(sky, 1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -124,7 +136,7 @@ export class View {
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
     host.appendChild(r.domElement);
     this.scene = new THREE.Scene();
-    this.uDay = { value: 0 };             // 1 in the canyon: noon light, not sunset
+    this.uDay = { value: 0 };             // 1 in the canyon: the light of the hour, not sunset
     this.yaw = 0;                         // where the solo camera faces; main.js turns the stick by it
     this.wet = 0; this.head = new THREE.Vector3(0, 0, -1);
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
@@ -143,12 +155,14 @@ export class View {
     grad.addColorStop(0, '#68a6ca'); grad.addColorStop(0.42, '#acd0df'); grad.addColorStop(0.6, '#ffe7b6'); grad.addColorStop(1, '#c6bda8');
     g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
     const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
-    this.scene.background = sky;
+    this.scene.background = this.skyTex = sky;
+    const c0 = () => ({ value: new THREE.Color() });
+    this.skyU = { uDay: this.uDay, uZen: c0(), uMid: c0(), uHor: c0(), uPuff: c0(), uSunC: c0(), uPuffK: { value: 0 }, uT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    this.skyDome = eveningSky(this.skyU); this.skyDome.visible = !phone;
+    this.scene.add(this.skyDome);
     this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
     if (!phone) {
-      this.skyDome = eveningSky(this.uDay);
       this.scene.background = null;
-      this.scene.add(this.skyDome);
       // A low-resolution, directional environment for vinyl and wet rock.
       const dusk = g.createLinearGradient(0, 0, 0, c.height);
       dusk.addColorStop(0, '#5064b4'); dusk.addColorStop(.4, '#a399d6');
@@ -170,6 +184,7 @@ export class View {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
     this.scene.add(sun, sun.target);
 
+    this.weather = new Weather(this);
     this.course = new THREE.Group();     // rebuilt per sim
     this.scene.add(this.course);
     this.sprayScale = { value: 1 };
@@ -205,7 +220,7 @@ export class View {
     this.sprayScale.value = h * this.renderer.getPixelRatio();
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
     // Keep the pale sky gradient on the horizon when switching orientation.
-    const sky = this.scene.background;
+    const sky = this.skyTex;
     if (sky) {
       sky.repeat.y = w < h ? 1.24 : 1.46;
       sky.offset.y = 1 - sky.repeat.y;
@@ -649,6 +664,8 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
       this.cShallow.set(dam ? '#73dbc9' : '#58c9ad');
       this.cDeep.set(dam ? '#284d79' : '#1f6475');
+      this.scene.fog.near = 42; this.scene.fog.far = 170; this.renderer.toneMappingExposure = 1.08;
+      this.skyDome.visible = !!R.canyon; this.scene.background = R.canyon ? null : this.skyTex;
     } else {
       this.scene.fog.color.set(dam ? '#f6b6b5' : '#ffba87');
       this.scene.fog.near = 25;
@@ -665,9 +682,10 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       this.sun.color.set('#ffc076'); this.sun.intensity = 3.17;
       this.hemi.color.set('#ccdafe'); this.hemi.groundColor.set('#e7a497'); this.hemi.intensity = 1.31;
       this.sunDir.set(4, 17, -32).normalize();
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMappingExposure = 1.08; this.scene.environmentIntensity = .65;
     }
-    if (canyon) gorgeLight(this);
+    this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
+    this.weather.reset(canyon);                              // the canyon brings its own light, and it starts at dawn
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
     const expired = new Set();
@@ -1913,6 +1931,7 @@ void main(){
       const h = ((this.phone ? 6.4 : 5.45) + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
       const ck = 1 - Math.exp(-dt * 4);
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
+      if (R.canyon) { const s = -this.camera.position.z, w = R.halfW(s); this.camera.position.x = clamp(this.camera.position.x, R.cx(s) - w, R.cx(s) + w); }     // stay over the river, not in the wall beside it
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
       this.camera.position.z += (this.focus.z + back - this.camera.position.z) * ck;
       this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -1934,11 +1953,10 @@ void main(){
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
-    if (this.phone) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
-    else {
-      this.sun.position.copy(this.focus).addScaledVector(this.sunDir, 38);
-      this.skyDome.position.copy(this.camera.position);
-    }
+    this.weather.update(dt, t);
+    this.skyDome.position.copy(this.camera.position);
+    if (this.phone && !R.canyon) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
+    else this.sun.position.copy(this.focus).addScaledVector(this.sunDir, 38);
 
     // nobody else sits between you and your own lens
     sim.tubers.forEach((tu, i) => { this.riders[i].g.visible = !(this.chasing && tu.bot && this._inLens(tu.rider)); for (const a of this.riders[i].arms) a.visible = this.riders[i].g.visible; if (!this.riders[i].g.visible) this.riders[i].cup.visible = false; });
