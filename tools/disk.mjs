@@ -35,7 +35,17 @@ export function folders() {
 }
 
 export function readManifest(dir) {
-  return JSON.parse(readFileSync(path.join(ROOT, dir, 'sharez.json'), 'utf8'));
+  try { return JSON.parse(readFileSync(path.join(ROOT, dir, 'sharez.json'), 'utf8')); } catch (e) { throw new Error(`${dir}/sharez.json: ${e.message}`); }
+}
+
+// Release headings that do not follow the form, newest first in the file. The
+// first one matters most: with it wrong the launcher quietly shows the release
+// before it.
+export function headings(dir, log) {
+  const f = path.join(ROOT, dir, log || 'VERSIONS.md');
+  if (!existsSync(f)) return { newest: null, bad: [] };
+  const all = readFileSync(f, 'utf8').split('\n').filter((l) => /^##\s*v\d/i.test(l)), good = (l) => /^##\s*v[\d.]+\s*[—–-]\s*\d{4}-\d{2}-\d{2}/.test(l);
+  return { newest: all[0] && !good(all[0]) ? all[0] : null, bad: all.slice(1).filter((l) => !good(l)) };
 }
 
 export function version(dir, log) {
@@ -45,15 +55,18 @@ export function version(dir, log) {
   return m ? { v: m[1], date: m[2] } : null;
 }
 
-export function buildDisk() {
-  return folders().map((dir) => {
+// `skip` is for the local server: somebody is always half way through editing
+// one. Everywhere else a broken manifest stops the job.
+export function buildDisk({ skip = null } = {}) {
+  return folders().filter((dir) => { if (!skip) return true; try { readManifest(dir); return true; } catch (e) { skip(e.message); return false; } }).map((dir) => {
     const m = readManifest(dir);
-    return { ...m, id: dir, dir: `${dir}/`, size: du(path.join(ROOT, dir)), version: version(dir, m.log), cover: existsSync(path.join(ROOT, dir, 'cover.js')) };
+    return { ...m, id: dir, dir: `${dir}/`, size: du(path.join(ROOT, dir)), version: version(dir, m.log), cover: existsSync(path.join(ROOT, dir, 'cover.js')),
+      tape: ['tape.mp4', 'tape.jpg'].every((f) => existsSync(path.join(ROOT, dir, f))) };
   });
 }
 
-export function writeDisk() {
-  const disk = buildDisk();
+export function writeDisk(opts) {
+  const disk = buildDisk(opts);
   writeFileSync(path.join(ROOT, 'hub', 'disk.json'), JSON.stringify({ generated: new Date().toISOString(), programs: disk }, null, 2) + '\n');
   return disk;
 }

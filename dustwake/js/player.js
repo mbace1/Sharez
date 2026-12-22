@@ -3,7 +3,6 @@
 // it makes doing so. Poses are procedural: a run, a creep, a throw, a sinking.
 
 import * as THREE from 'three';
-import { BOUNDS } from './level.js';
 
 const RUN = 6.4, SNEAK = 1.9, STEP_UP = 0.62, WALL = 0.95, GRAV = 24, MAX_DYN = 6;
 const lerpAngle = (a, b, k) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
@@ -50,6 +49,7 @@ export function createPlayer({ scene, assets, world, sand, fx }) {
 
     /** move: mx (right +), my (forward +) relative to camYaw; returns nothing, makes noise through G.vibe */
     update(dt, inp, G) {
+      const BOUNDS = world.route.bounds;
       if (!this.alive) { this.deadT += dt; if (this.cause === 'sand') this.sink = Math.min(2.2, this.sink + dt * 0.7); this.pose(dt); return; }
       const cy = inp.camYaw, fx_ = Math.sin(cy), fz = Math.cos(cy);
       let dx = fx_ * inp.my - fz * inp.mx, dz = fz * inp.my + fx_ * inp.mx;
@@ -106,7 +106,7 @@ export function createPlayer({ scene, assets, world, sand, fx }) {
       this.phase += this.speed * dt / stride;
       if (this.onGround && Math.floor(this.phase) !== before && this.speed > 0.3) {
         const run = !this.sneaking && this.speed > 3;
-        const s = g.rock ? (run ? 0.1 : 0.02) : this.quick ? 0.55 : run ? 1 : 0.2;
+        const s = g.rock ? (run ? 0.1 : 0.02) : this.quick ? 0.55 : run ? 1 : world.route.creep;
         G.vibe(this.x, this.z, s, 'step');
         G.sfx.step(g.rock, run ? 1 : 0.45);
         if (!g.rock) {

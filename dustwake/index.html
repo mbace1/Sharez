@@ -23,7 +23,10 @@
       <div id="dist"></div>
     </div>
     <div id="sticks" aria-label="dynamite"></div>
+    <div id="clock" aria-label="time"></div>
+    <div id="split"></div>
     <div id="seisBox"><canvas id="seis" width="220" height="44"></canvas><span id="seisLbl">QUIET</span></div>
+    <div id="hears"></div>
     <div id="threat"><i></i></div>
     <div id="toast"></div>
     <div id="prompt"></div>
@@ -41,13 +44,14 @@
 
   <div id="title" class="ov">
     <h1>DUST<span>WAKE</span></h1>
-    <p class="sub">The truck is dead. Kelso Wells is 430 m north.<br>The sand listens.</p>
+    <p class="sub" id="sub"></p>
+    <div id="routes" role="group" aria-label="Route"></div>
     <div class="ctl">
       <b>TOUCH</b><span>left thumb moves · drag to look · hold THROW, drag to aim, let go</span>
       <b>KEYS</b><span>WASD move · mouse or arrows look · SHIFT sneak · SPACE throw · E use</span>
       <b>PAD</b><span>sticks move and look · A throw · B sneak · X use · START pause</span>
     </div>
-    <p class="rule">Running on sand is loud. Rock is safe. A blast draws them off.</p>
+    <p class="rule" id="rule"></p>
     <div id="load"><i id="loadBar"></i></div>
     <div class="go" id="go">LOADING</div>
   </div>
@@ -58,6 +62,7 @@
       <button id="resumeBtn">RESUME</button>
       <button id="retryBtn">BACK TO CHECKPOINT</button>
       <button id="restartBtn">START OVER</button>
+      <button id="titleBtn">PICK A ROUTE</button>
       <button id="muteBtn">SOUND: ON</button>
     </div>
     <p class="rule">Hold START on a pad to leave for SHAREZ.</p>
@@ -70,10 +75,14 @@
   </div>
 
   <div id="win" class="ov hide">
-    <h1>KELSO <span>WELLS</span></h1>
-    <p class="sub">The set hums. Somebody answers.</p>
+    <h1 id="winH"></h1>
+    <p class="sub" id="winS"></p>
+    <div id="winBest"></div>
     <div class="ctl" id="winStats"></div>
-    <div class="go">TAP · ANY KEY TO RUN IT AGAIN</div>
+    <div class="btnRow">
+      <button id="againBtn">RUN IT AGAIN</button>
+      <button id="routesBtn">PICK A ROUTE</button>
+    </div>
   </div>
 </div>
 

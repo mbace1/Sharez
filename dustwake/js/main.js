@@ -1,28 +1,33 @@
-// DUSTWAKE — get from the dead truck to the mast at Kelso Wells, across sand
-// that listens. This file boots the page, owns the camera and the game states,
-// and wires the parts together through one object, G.
+// DUSTWAKE — get across the desert, over sand that listens. This file boots the
+// page, owns the camera, the run clock and the game states, and wires the parts
+// together through one object, G.
 //
 //   sand.js      the desert floor: walking dunes, quicksand, craters (JS + GLSL twins)
-//   level.js     the run, as data
-//   world.js     models, the valley, the solid map, the thumper, the fin, the mast
+//   level.js     the routes, as data (routes/*.js), and the mask that turns one into sand
+//   world.js     models, the valley, the solid map, the thumpers, the fin, the goal
 //   player.js    the drifter      worm.js   the dredgers      dynamite.js   the tool
-//   fx.js        sky, light, dust, marks      hud.js / controls.js / sfx.js
+//   fx.js        sky, light, dust, marks      times.js  the best run on each route
+//   hud.js / menu.js / controls.js / sfx.js
 //
-// Debug: add ?debug to the address for 1-6 (warp to a checkpoint), G (nothing can
-// kill you) and a state readout. ?hold boots without starting the loop, for tests.
+// ?route=wells or ?route=pumpline picks a route on the title. Debug: add ?debug to
+// the address for 1-6 (warp to a checkpoint) and G (nothing can kill you); a run
+// that used either is not recorded. ?hold boots without starting the loop: a test
+// calls __dustwake.step(n) and .render() itself (test/run.cjs).
 
 import * as THREE from 'three';
 import { run } from '../../lib/loop.js';
 import { createSand } from './sand.js';
-import { paintMask, GOAL, LINES, WORMS } from './level.js';
+import { ROUTES, routeById, paintMask } from './level.js';
 import { loadAssets, buildWorld } from './world.js';
-import { createFx, SUN_DIR } from './fx.js';
+import { createFx } from './fx.js';
 import { createPost } from './post.js';
 import { createPlayer } from './player.js';
 import { createWorm } from './worm.js';
 import { createDynamite } from './dynamite.js';
 import { createControls } from './controls.js';
 import { createHud } from './hud.js';
+import { createMenu } from './menu.js';
+import { loadBest, saveBest } from './times.js';
 import { createSfx } from './sfx.js';
 
 const qs = new URLSearchParams(location.search);
@@ -31,9 +36,27 @@ const mobile = matchMedia('(pointer: coarse)').matches;
 const stage = document.getElementById('stage'), canvas = document.getElementById('c');
 const hud = createHud();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const OBJECTIVES = ['FOLLOW THE WIRE NORTH', 'CROSS THE PAN TO DRY FORK', 'RIDE A DUNE ONTO THE LEDGE', 'BRING DOWN THE FIN', 'THE LAST MILE', 'THROW THE LEVER AT THE MAST'];
+const LAST = 'dustwake-route';            // the route picked last time
 
 function fail(msg) { hud.el.go.textContent = msg; hud.el.go.style.animation = 'none'; hud.el.load.classList.add('hide'); }
+
+// the route: the address says, or what you picked last, or the first one
+let route = routeById(qs.get('route')) || ROUTES[0];
+if (!routeById(qs.get('route'))) try { route = routeById(localStorage.getItem(LAST)) || route; } catch {}
+let onPick = () => {};                    // boot() swaps the valley behind the title when this changes
+function pick(r) {
+  if (!r || r === route) return;
+  route = r; hud.route(r);
+  try { localStorage.setItem(LAST, r.id); } catch {}
+  if (qs.has('route')) { const u = new URL(location.href); u.searchParams.set('route', r.id); history.replaceState(null, '', u); }      // so a reload agrees
+  onPick();
+}
+const cards = hud.cards(ROUTES, loadBest);
+for (const c of cards) {
+  c.addEventListener('pointerdown', (e) => e.stopPropagation());                  // a tap on a card picks it; a tap anywhere else starts
+  for (const ev of ['pointerup', 'focus']) c.addEventListener(ev, () => pick(routeById(c.dataset.route)));
+}
+hud.route(route);
 
 async function boot() {
   const probe = document.createElement('canvas').getContext('webgl2');
@@ -65,13 +88,11 @@ async function boot() {
   addEventListener('resize', resize); resize();
 
   const sand = createSand({ mobile });
-  paintMask(sand);
   scene.add(sand.mesh);
   const fx = createFx({ scene, sand, mobile });
   const assets = await loadAssets((p) => hud.loading(p));
-  const world = buildWorld({ scene, assets, sand, fx });
+  const world = {}, worms = [];           // loadRoute() fills these in; everything else keeps a hold of the same two objects
   const player = createPlayer({ scene, assets, world, sand, fx });
-  const worms = WORMS.map((home, index) => createWorm({ scene, assets, sand, world, fx, index, home }));
   const dynamite = createDynamite({ scene, assets, sand, world, fx });
   const controls = createControls(stage);
   const sfx = createSfx();
@@ -82,11 +103,14 @@ async function boot() {
   let introT = 0, deathCam = 0, punch = 0, danger = 0, bars = 0, fade = 0, realDt = 1 / 60;
   const INTRO = 3.2, ease = (k) => k * k * (3 - 2 * k);
   const said = new Set();
-  const say = (key, secs) => { if (!said.has(key)) { said.add(key); hud.toast(LINES[key], secs); } };
+  const urgent = () => !!route.decoys;    // a relay is all timing: there, a line about this moment goes ahead of the ones waiting
+  const say = (key, secs, now) => { if (!said.has(key) && route.lines[key]) { said.add(key); hud.toast(route.lines[key], secs, { now: now && urgent(), drop: () => said.delete(key) }); } };
+  // the run clock is stats.time. It counts play and nothing else; a debug run stays off the board
+  let clockOn = false, unranked = false, best = null, splits = {};
 
   const G = {
     renderer, scene, camera, sand, fx, world, player, worms, dynamite, controls, hud, sfx,
-    time: 0, state: 'title', stats: { time: 0, thrown: 0, deaths: 0, kills: 0 },
+    time: 0, state: 'title', stats: { time: 0, thrown: 0, deaths: 0, kills: 0, of: 0 },
     /** something shook the ground at (x, z) */
     vibe(x, z, s, kind) {
       for (const w of worms) w.hear(x, z, s, kind);
@@ -96,29 +120,53 @@ async function boot() {
         noise = Math.max(noise, best * 1.3 + s * 0.12);
       }
     },
+    get cp() { return cp; }, get camYaw() { return camYaw; },
     listenerDist: (x, z) => Math.hypot(x - player.x, z - player.z),
     /** the frame smears for a beat: a dredger breaking the surface, a blast */
     punch(a) { punch = Math.min(1, punch + a); },
     shake(a) { trauma = Math.min(1.3, trauma + a); controls.input.rumble(160, Math.min(1, a), Math.min(1, a * 0.6)); },
-    onHunt() { say('hunted', 3.5); sfx.sting(); },
+    onHunt(w) { if (route.decoys && !w.onYou) { if (!hud.talking) say('drawn', 3.5); } else { say('hunted', 3.5, true); sfx.sting(); } },
     /** a dredger comes up: any stick lying where it does goes down with it */
     swallow(w) { for (const s of dynamite.sticks) if (s.rest && s.sand && !s.inside && Math.hypot(s.p.x - w.E.x, s.p.z - w.E.z) < 2.8) { s.inside = w; s.o.visible = false; hud.toast('It took the dynamite down with it.'); } },
   };
+
+  /** put a route's valley up in place of the one that is there */
+  function loadRoute() {
+    if (world.dispose) world.dispose();
+    for (const w of worms) w.dispose();
+    for (const c of sand.craters) c.depth = c.d0 = 0;
+    for (const b of sand.bulges) b.amp = 0;
+    paintMask(sand, route);
+    fx.setLook(route.look); post.setLook(route.look); renderer.toneMappingExposure = route.look.exposure;
+    Object.assign(world, buildWorld({ scene, assets, sand, fx, route }));
+    worms.length = 0;
+    route.worms.forEach((home, index) => worms.push(createWorm({ scene, assets, sand, world, fx, index, home, route })));
+    G.stats.of = worms.length; best = loadBest(route.id);
+    player.place(world.checkpoints[0].x, world.checkpoints[0].z, 0);
+    player.dyn = 0; cp = 0; cpDyn = 0; said.clear();
+    hud.sticks(0, player.maxDyn); hud.objective(route.objective(0, world));
+    snapCamera();
+  }
 
   function respawn() {
     const c = world.checkpoints[cp];
     player.place(c.x, c.z, 0); player.dyn = cpDyn;
     camYaw = 0; camPitch = 0.34; trauma = 0; noise = 0; deathCam = 0; G.killer = null; fade = 0;
     dynamite.clear(); controls.resetSneak();
-    worms.forEach((w, i) => { if (!w.dead) { w.x = WORMS[i].x; w.z = WORMS[i].z; w.state = 'patrol'; w.t = 0; w.alert = 0; w.iS = 0; w.amp = 0; } });
+    if (route.decoys) for (const p of world.pumps) p.stop();
+    worms.forEach((w, i) => { if (!w.dead) { w.x = route.worms[i].x; w.z = route.worms[i].z; w.state = 'patrol'; w.t = 0; w.alert = 0; w.iS = 0; w.amp = 0; } });
     snapCamera();
     setState('play');
   }
   function setState(s) {
     G.state = s;
     hud.overlay(s === 'title' ? 'title' : s === 'pause' ? 'pause' : s === 'dead' ? 'dead' : s === 'win' ? 'win' : null);
-    hud.show(s !== 'title'); controls.showTouch(s === 'play');
+    hud.show(s !== 'title' && s !== 'win'); controls.showTouch(s === 'play');
+    if (s === 'play') controls.swallow();
+    if (s === 'pause') { pauseMenu.reset(); hud.muteLabel(sfx.muted); }
+    if (s === 'win') winMenu.reset();
   }
+  function start() { setState('play'); hud.toast(route.lines.start, 5.5); }
   function cameraGoal() {
     const aim = player.aim;
     focus.set(player.x, player.y + 1.5 - Math.min(player.sink, 1.3), player.z);
@@ -161,14 +209,21 @@ async function boot() {
       G.time += dt; sand.setTime(G.time); sand.update(dt);
       camYaw = 0.3 * Math.sin(G.time * 0.11); camPitch = 0.3;
       player.pose(dt); world.update(dt, G); fx.update(dt, focus, camera, pixelScale);
-      if (inp.any) { sfx.click(); setState('play'); introT = INTRO; hud.toast(LINES.start, 5.5); }
+      const d = inp.navX || inp.navY;
+      if (d) { pick(ROUTES[(ROUTES.indexOf(route) + d + ROUTES.length) % ROUTES.length]); sfx.click(); }
+      else if (inp.go) { sfx.click(); introT = INTRO; start(); }
       return;
     }
-    if (G.state === 'pause') { if (inp.pause) setState('play'); return; }
-    if (G.state === 'win') { winT += dt; G.time += dt; sand.setTime(G.time); world.update(dt, G); fx.update(dt, focus, camera, pixelScale); if (winT > 2 && inp.any) restart(); return; }
-    if (inp.pause) { setState('pause'); hud.muteLabel(sfx.muted); return; }
+    if (G.state === 'pause') { if (!pauseMenu.step(inp) && inp.pause) setState('play'); return; }
+    if (G.state === 'win') { winT += dt; G.time += dt; sand.setTime(G.time); world.update(dt, G); fx.update(dt, focus, camera, pixelScale); if (winT > 1) winMenu.step(inp); return; }
+    if (inp.pause && G.state === 'play') { setState('pause'); return; }         // while you are dead START means go again
 
-    G.time += dt; if (G.state === 'play') G.stats.time += dt;
+    G.time += dt;
+    // the clock starts with your first step, or when the opening shot ends; dying costs you the way back, not the wait
+    if (player.moving || introT <= 0) clockOn = true;
+    if (G.state === 'play' && clockOn) G.stats.time += dt;
+    if (player.god) unranked = true;
+    hud.time(G.stats.time);
     sand.setTime(G.time);
 
     // camera: drag, stick or arrows; it drifts back behind you when you leave it alone
@@ -209,27 +264,48 @@ async function boot() {
     // what the nearest dredger is up to: the seismograph, the rumble, the arrow
     let near = null, nd = 1e9;
     for (const w of worms) { if (w.dead) continue; const d = Math.hypot(w.x - player.x, w.z - player.z); if (d < nd) { nd = d; near = w; } }
-    if (near && nd < 16 && !near.hunting && near.state !== 'flee' && !player.rock && G.state === 'play') say('close', 4.5);
+    if (near && nd < 16 && (!near.hunting || (route.decoys && !near.onYou)) && near.state !== 'flee' && !player.rock && G.state === 'play') say('close', 4.5, true);
     noise = Math.max(0, noise - dt * 1.6);
-    const st = near ? near.state : 'dead';
-    hud.update(dt, Math.max(noise, near && near.hunting ? 0.35 + 0.65 * clamp(1 - nd / 60, 0, 1) : 0), st);
+    // the one that is after you: where noise is the tool, one that is busy with a thumper is not
+    let hunter = near && near.hunting ? near : null, hd = nd;
+    if (route.decoys) {
+      hunter = null; hd = 1e9;
+      for (const w of worms) if (w.onYou) { const d = Math.hypot(w.x - player.x, w.z - player.z); if (d < hd) { hd = d; hunter = w; } }
+      if (hunter && !said.has('hunted')) G.onHunt(hunter);
+      hearing(hunter);
+    }
+    const st = hunter ? hunter.state : near ? (near.hunting ? 'drawn' : near.state) : 'dead';
+    hud.update(dt, Math.max(noise, hunter ? 0.35 + 0.65 * clamp(1 - hd / 60, 0, 1) : 0), st);
     const rum = near && near.state !== 'flee' ? clamp(1 - nd / 42, 0, 1) * (near.state === 'lunge' || near.state === 'breach' ? 1 : clamp(near.speed / 9, 0.12, 1)) : 0;
     sfx.ambience(fx.gust, rum);
     if (rum > 0.45) trauma = Math.max(trauma, 0.16 * rum);
-    danger += ((near && near.hunting && G.state === 'play' ? clamp(1.15 - nd / 55, 0.25, 1) : 0) - danger) * Math.min(1, realDt * 3);
-    if (near && near.hunting && nd < 90 && G.state === 'play') hud.threat(-(Math.atan2(near.x - player.x, near.z - player.z) - camYaw)); else hud.threat(null);
+    danger += ((hunter && G.state === 'play' ? clamp(1.15 - hd / 55, 0.25, 1) : 0) - danger) * Math.min(1, realDt * 3);
+    if (hunter && hd < 90 && G.state === 'play') hud.threat(-(Math.atan2(hunter.x - player.x, hunter.z - player.z) - camYaw)); else hud.threat(null);
     trauma = Math.max(0, trauma - dt * 1.5);
     fx.update(dt, focus, camera, pixelScale);
+  }
+
+  // what they are listening to, and for how long yet: you, the thumper with the most left in it, or the last blast
+  function hearing(hunter) {
+    if (hunter) return hud.hears('THEY HEAR YOU', true);
+    let p = null, hold = 1e9;
+    for (const q of world.pumps) if (q.on && (!p || q.left > p.left)) p = q;
+    if (p) return hud.hears(`THEY HEAR ${p.name} · ${Math.ceil(p.left)} s`);
+    for (const w of worms) if (!w.dead && w.iKind === 'blast') hold = Math.min(hold, (w.iS - 0.9) / 0.35);       // below 0.9 a running step takes over
+    hud.hears(hold < 1e9 && hold > 0 ? `THEY HEAR THE BLAST · ${Math.ceil(hold)} s` : null);
   }
 
   function progress(inp) {
     // checkpoints: the shelves
     for (let i = cp + 1; i < world.checkpoints.length; i++) {
       const c = world.checkpoints[i];
-      if (player.rock && Math.hypot(player.x - c.cx, player.z - c.cz) < c.r) { cp = i; cpDyn = player.dyn; say(c.id, 6); sfx.pick(); }
+      if (player.rock && Math.hypot(player.x - c.cx, player.z - c.cz) < c.r) {
+        cp = i; cpDyn = player.dyn; say(c.id, 6, true); sfx.pick();
+        splits[c.id] = +G.stats.time.toFixed(3); hud.split(c.name, G.stats.time, best ? best.splits[c.id] : undefined);
+      }
     }
-    hud.objective(cp === 3 && world.fin.state === 'down' ? 'CROSS THE FIN' : OBJECTIVES[cp]);
-    hud.distance(Math.hypot(GOAL.x - player.x, GOAL.z - player.z));
+    hud.objective(route.objective(cp, world));
+    hud.distance(Math.hypot(world.goal.x - player.x, world.goal.z - player.z));
     hud.sticks(player.dyn, player.maxDyn);
     if (!player.rock && player.cover > 1.2 && player.moving) say('sand', 5);
     if (player.quick) say('quick', 5);
@@ -238,7 +314,7 @@ async function boot() {
 
     // dynamite crates
     for (const c of world.crates) {
-      if (c.refill && c.left === 0 && player.dyn === 0 && world.fin.state === 'up') c.setLeft(1);
+      if (c.refill && c.left === 0 && player.dyn === 0 && (c.refill === 'empty' || world.fin.state === 'up')) c.setLeft(1);
       if (c.left > 0 && player.dyn < player.maxDyn && Math.hypot(player.x - c.x, player.z - c.z) < 2.0) {
         const n = Math.min(c.left, player.maxDyn - player.dyn);
         player.dyn += n; c.setLeft(c.left - n); cpDyn = Math.max(cpDyn, player.dyn);
@@ -249,13 +325,21 @@ async function boot() {
     // things to use
     const lab = inp.device === 'touch' ? 'USE' : inp.device === 'pad' ? controls.input.glyph('x') : 'E';
     let use = null;
-    if (!world.pump.on && Math.hypot(player.x - world.pump.sw.x, player.z - world.pump.sw.z) < 2.5) use = ['START THE THUMPER', () => { world.pump.start(); sfx.click(); hud.toast(LINES.pump, 5); }];
-    if (Math.hypot(player.x - world.mast.use.x, player.z - world.mast.use.z) < 2.8) use = ['THROW THE LEVER', () => { world.mast.done = true; world.mast.lever.rotation.x = 1.7; sfx.radio(); winT = 0; setState('win'); hud.win(G.stats); }];
+    for (const p of world.pumps) if (!p.on && Math.hypot(player.x - p.sw.x, player.z - p.sw.z) < 2.5) use = ['START THE THUMPER', () => { p.start(); sfx.click(); hud.toast(p.says, 5, { now: urgent() }); }];
+    if (Math.hypot(player.x - world.goal.use.x, player.z - world.goal.use.z) < world.goal.reach) use = [world.goal.label, finish];
     hud.prompt(use ? `${lab}: ${use[0]}` : null); controls.showUse(!!use);
     if (use && inp.use) use[1]();
   }
 
-  function restart() { try { sessionStorage.setItem('dustwakeGo', '1'); } catch {} location.reload(); }
+  /** the end of the run: stop the clock and see whether it goes on the board */
+  function finish() {
+    world.goal.done = true; world.goal.finish(); sfx.radio(); winT = 0;
+    const recorded = !unranked, res = recorded ? saveBest(route.id, { t: G.stats.time, splits, taken: G.stats.deaths }) : { old: best, isBest: false };
+    setState('win'); hud.win(G.stats, { ...res, recorded });
+  }
+
+  // both ways out of a run are a fresh page: straight into the same route, or to the title
+  function restart(go = true) { try { sessionStorage.setItem('dustwakeGo', go ? '1' : ''); } catch {} location.reload(); }
 
   // keep the frame rate: if frames run long, render fewer pixels
   let lastDraw = performance.now(), lastDraw0 = lastDraw;
@@ -280,16 +364,16 @@ async function boot() {
     camera.rotation.z += t * 0.03 * Math.sin(tt * 0.9);
     const pu = post.U;
     pu.uDanger.value = danger; pu.uPunch.value = punch; pu.uBars.value = bars; pu.uFade.value = fade;
-    post.render(scene, camera, Math.min(0.1, (now - lastDraw0) / 1000), SUN_DIR); lastDraw0 = now;
+    post.render(scene, camera, Math.min(0.1, (now - lastDraw0) / 1000), fx.sunDir); lastDraw0 = now;
   }
 
-  // buttons on the overlays
+  // buttons on the overlays: a finger or a mouse presses them, the keys and the pad walk them
+  const mute = () => { sfx.mute(!sfx.muted); hud.muteLabel(sfx.muted); };
+  const pauseMenu = createMenu({ resumeBtn: () => setState('play'), retryBtn: () => respawn(), restartBtn: () => restart(), titleBtn: () => restart(false), muteBtn: mute });
+  const winMenu = createMenu({ againBtn: () => restart(), routesBtn: () => restart(false) });
   const tap = (id, fn) => document.getElementById(id).addEventListener('pointerup', (e) => { e.preventDefault(); sfx.click(); fn(); });
-  tap('pauseBtn', () => { if (G.state === 'play') { setState('pause'); hud.muteLabel(sfx.muted); } });
-  tap('resumeBtn', () => setState('play'));
-  tap('retryBtn', () => respawn());
-  tap('restartBtn', () => restart());
-  tap('muteBtn', () => { sfx.mute(!sfx.muted); hud.muteLabel(sfx.muted); });
+  tap('pauseBtn', () => { if (G.state === 'play') setState('pause'); });
+  for (const m of [pauseMenu, winMenu]) for (const [id, fn] of Object.entries(m.actions)) tap(id, () => { if (m !== winMenu || winT > 0.6) fn(); });
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyM') sfx.mute(!sfx.muted);
     if (!DEBUG) return;
@@ -297,29 +381,27 @@ async function boot() {
     const n = +e.key;
     if (n >= 1 && n <= world.checkpoints.length) G.warp(n - 1);
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') { setState('pause'); hud.muteLabel(sfx.muted); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') setState('pause'); });
 
   // debug and test hooks
-  G.warp = (i) => { cp = i; cpDyn = Math.max(cpDyn, 3); respawn(); };
+  G.warp = (i) => { unranked = true; cp = i; cpDyn = Math.max(cpDyn, 3); respawn(); };
   G.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); };
   G.render = render;
   G.snap = snapCamera;
   G.cam = (yaw, pitch, dist) => { camYaw = yaw; if (pitch !== undefined) camPitch = pitch; if (dist) camDist = dist; snapCamera(); };
   G.info = () => ({ state: G.state, cp, x: +player.x.toFixed(1), y: +player.y.toFixed(2), z: +player.z.toFixed(1), rock: player.rock, cover: +player.cover.toFixed(2), dyn: player.dyn, alive: player.alive, cause: player.cause,
     post: post.on, wide: document.body.classList.contains('wide'), deathCam: +deathCam.toFixed(2),
-    worms: worms.map((w) => ({ s: w.state, x: +w.x.toFixed(0), z: +w.z.toFixed(0), hp: w.hp, alert: +w.alert.toFixed(2) })), fin: world.fin.state, pump: world.pump.on, dpr, frameMs: +frameMs.toFixed(1) });
+    worms: worms.map((w) => ({ s: w.state, x: +w.x.toFixed(0), z: +w.z.toFixed(0), hp: w.hp, alert: +w.alert.toFixed(2) })), fin: world.fin.state, pump: world.pumps.some((p) => p.on), dpr,
+    route: route.id, time: +G.stats.time.toFixed(2), splits: { ...splits }, recorded: !unranked, camYaw, frameMs: +frameMs.toFixed(1) });
   window.__dustwake = G;
 
-  player.place(world.checkpoints[0].x, world.checkpoints[0].z, 0);
-  player.dyn = 0; cpDyn = 0;
-  hud.sticks(0, player.maxDyn); hud.objective(OBJECTIVES[0]);
-  snapCamera();
+  loadRoute(); onPick = loadRoute;
   renderer.compile(scene, camera);
   hud.ready();
   let go = false;
   try { go = sessionStorage.getItem('dustwakeGo') === '1'; sessionStorage.removeItem('dustwakeGo'); } catch {}
   setState('title');
-  if (go) { setState('play'); hud.toast(LINES.start, 5.5); }
+  if (go) start();
   G.post = post;
   if (!HOLD) run({ update: step, draw: render });
   G.ready = true;

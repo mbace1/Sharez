@@ -60,6 +60,8 @@ plasma/
   "author": "yourhandle",
   "year": 2026,
   "genre": "DEMO",
+  "players": "1-4",
+  "line": "One line that makes somebody press RUN.",
   "blurb": "One or two sentences: what it is.",
   "keys": ["arrows move · Z fires", "pad: stick moves · A fires"],
   "log": "VERSIONS.md",
@@ -68,6 +70,11 @@ plasma/
 ```
 
 `exe` is an 8.3 DOS name in capitals and must be unique on the disk.
+`players` is how many can play on one machine: `"1"`, `"2"`, `"1-4"`. Leave it
+out and nothing is shown.
+`line` (90 characters at most) stands under the title on the TV. Without it the
+launcher uses the start of the blurb. The whole blurb and the keys are on the
+INFO card.
 `license` says what others may do with your folder: pick one, e.g. `CC0-1.0`,
 `MIT`, `CC-BY-4.0`, or `All rights reserved`.
 
@@ -82,6 +89,23 @@ export default function cover(g, { W, H, CGA }) {
   g.fillStyle = CGA.m; g.fillRect(20, 40, 120, 20);
 }
 ```
+
+**The tape** (`tape.mp4` and `tape.jpg`): what plays on the launcher's TV when
+somebody stops on your channel: seven to nine silent seconds of your program
+being itself. Without one the TV shows your cover, blown up. Write what to film
+in `tools/tapes/plasma.cjs` (start from `tools/tapes/hello.cjs`), then:
+
+```sh
+NODE_PATH=$(npm root -g) node tools/tape.cjs plasma --draft   # quick and small, to look at
+NODE_PATH=$(npm root -g) node tools/tape.cjs plasma           # writes both files
+```
+
+It needs Playwright and ffmpeg. The page runs on a fake clock, so a slow machine
+films smoothly. Film it again when your program changes how it looks. On a
+desktop the words stand on the left and along the bottom, and a phone shows the
+middle of the picture, so put what matters in the middle or right of it. You can
+also make the two files any way you like: 960×540, 30 frames a second, no sound,
+under 1.5 MB.
 
 ## 4. The shared library (`lib/`)
 
