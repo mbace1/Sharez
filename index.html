@@ -5,75 +5,107 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>SHAREZ</title>
-<meta name="description" content="SHAREZ — a lo-fi launcher for the games on this disk.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
-<link rel="stylesheet" href="hub/launcher.css?v=2">
+<meta name="description" content="SHAREZ: a shared disk of browser games. Flip through the channels, press RUN.">
+<meta property="og:title" content="SHAREZ">
+<meta property="og:description" content="A shared disk of browser games. Flip through the channels, press RUN.">
+<meta property="og:image" content="https://mbace1.github.io/Sharez/hub/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="hub/icon.svg" type="image/svg+xml">
+<link rel="preload" href="hub/font/vt323.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="hub/launcher.css?v=5">
 </head>
 <body>
 <div class="tube">
-  <div class="screen" id="screen">
+  <div class="tv" id="tvbox" aria-hidden="true">
+    <canvas id="tv"></canvas>
+    <div class="deck" id="deck"></div>
+    <div class="shade"></div>
+  </div>
+
+  <div class="screen empty" id="screen">
     <header class="bar">
-      <span class="bar-l">SHAREZ.EXE</span>
-      <span class="bar-c">PROGRAM MANAGER</span>
-      <span class="bar-r" id="clock">--:--</span>
+      <h1 class="logo-h"><canvas class="logo" id="logo" aria-label="SHAREZ" role="img"></canvas></h1>
+      <span class="bar-m" id="free"></span>
+      <span class="bar-r"><span id="pads"></span><span id="clock">--:--</span></span>
     </header>
 
-    <h1 class="logo-h"><canvas class="logo" id="logo" aria-label="SHAREZ" role="img"></canvas></h1>
+    <p class="osd" id="osd" aria-hidden="true"></p>
 
-    <p class="prompt" id="dirline">C:\SHAREZ&gt; DIR /W</p>
-
-    <main class="panes">
-      <section class="win list-win" aria-labelledby="list-title">
-        <h2 class="win-title" id="list-title">PROGRAMS</h2>
-        <ul class="list" id="list" role="listbox" aria-labelledby="list-title"></ul>
-        <p class="free" id="free"></p>
-      </section>
-
-      <section class="win detail" id="detail" aria-live="polite">
-        <h2 class="win-title" id="detail-title">INFO</h2>
-        <div class="cover-wrap"><canvas class="cover" id="cover" width="160" height="100" aria-hidden="true"></canvas></div>
-        <h3 class="name" id="name"></h3>
-        <p class="meta" id="meta"></p>
-        <p class="by" id="by"></p>
-        <p class="blurb" id="blurb"></p>
-        <ul class="keys-list" id="keys"></ul>
-        <div class="run-row">
-          <a class="run" id="run" href="#">[ RUN ]</a>
-          <span class="cmd" id="cmd"></span>
-        </div>
-      </section>
+    <p class="sr" id="say" role="status"></p>
+    <main class="now" id="detail">
+      <p class="tag"><span id="mark" class="mark-now"></span><span id="when"></span></p>
+      <h2 class="name"><canvas id="title" aria-hidden="true"></canvas><span class="sr" id="name"></span></h2>
+      <p class="meta"><span id="meta"></span></p>
+      <p class="blurb"><span id="blurb"></span></p>
+      <div class="run-row">
+        <a class="run" id="run" href="#">RUN</a>
+        <button type="button" class="ghost" id="info">INFO</button>
+        <span class="cmd" id="cmd" aria-hidden="true"></span>
+      </div>
     </main>
+
+    <nav class="strip" id="strip" aria-label="Programs on the disk">
+      <ul class="list" id="list" role="listbox" aria-label="Programs" aria-orientation="horizontal"></ul>
+      <a class="slot" id="slot" href="https://github.com/mbace1/Sharez/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener"><span class="slot-in">INSERT<br>DISK</span><span class="item-name">ADD YOURS</span></a>
+    </nav>
 
     <footer class="fkeys" id="fkeys">
       <button type="button" data-key="F1"><b>F1</b>Help</button>
-      <button type="button" data-key="F2"><b>F2</b>Tube</button>
-      <span class="hint"><b>↑↓</b>Select</span>
-      <span class="hint"><b>⏎</b>Run</span>
+      <button type="button" data-key="F2" aria-pressed="true"><b>F2</b>Glass</button>
+      <button type="button" data-key="F3"><b>F3</b>Info</button>
+      <button type="button" data-key="F4" aria-pressed="false"><b>F4</b>Sound</button>
+      <button type="button" data-key="HOLD" aria-pressed="false" aria-label="Hold the picture"><b>SPACE</b>Hold</button>
+      <span class="hint"><b>←→</b>Channel</span>
+      <span class="hint"><b>ENTER</b>Run</span>
+      <span class="hint pad"><b>A</b>Run</span>
+      <span class="hint pad"><b>◄►</b>Channel</span>
+      <span class="hint pad"><b>Y</b>How to play</span>
+      <span class="hint pad"><b>START</b>in a game, hold it to come back</span>
     </footer>
   </div>
 
-  <div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
-    <div class="win help-win">
+  <div class="over" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title" aria-describedby="help-text">
+    <div class="win" tabindex="-1">
       <h2 class="win-title" id="help-title">HELP</h2>
-      <p>Every program on this disk starts from here.</p>
-      <p><b>↑ ↓</b> or a tap picks one. <b>ENTER</b>, a double click or <b>[ RUN ]</b> starts it.
-        Inside a game, <b>◄ SHAREZ</b> in the top-left corner (or holding START / BACK on a pad) comes back.</p>
-      <p><b>F2</b> switches the tube off and on.</p>
-      <p>A pad works here too: the d-pad or stick picks, <b>A</b> runs.</p>
-      <p class="help-close">Press any key.</p>
+      <button type="button" class="x" data-close aria-label="Close">X</button>
+      <div class="win-text" id="help-text">
+      <p>Every game on this disk is a channel. What you see is the game itself.</p>
+      <p><b>← →</b>, a number, a swipe or a tap changes channel. <b>ENTER</b> or <b>RUN</b> starts it, and so does a tap on the picture.
+        In a game, <b>◄ SHAREZ</b> top left (or holding START on a pad) comes back here.</p>
+      <p>Pad: stick or d-pad changes channel, <b>A</b> runs, <b>Y</b> shows how to play.</p>
+      <p><b>SPACE</b> holds the picture. <b>F2</b> takes the glass off. <b>F4</b> turns this page's sound on.</p>
+      </div>
     </div>
   </div>
 
-  <div class="boot" id="boot" hidden aria-hidden="true"><pre id="boot-text"></pre></div>
-
-  <div class="crt" aria-hidden="true">
-    <div class="crt-scan"></div>
-    <div class="crt-sheen"></div>
-    <div class="crt-vignette"></div>
+  <div class="over" id="card" hidden role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <div class="win" tabindex="-1">
+      <h2 class="win-title" id="card-title">INFO</h2>
+      <button type="button" class="x" id="card-close" data-close aria-label="Close">X</button>
+      <div class="win-text" id="card-text">
+      <h3 class="card-name" id="card-name"></h3>
+      <p class="card-by" id="by"></p>
+      <h4>HOW TO PLAY</h4>
+      <ul class="keys-list" id="keys"></ul>
+      <h4>WHAT IT IS</h4>
+      <p id="card-blurb"></p>
+      <p class="card-fine" id="fine"></p>
+      </div>
+      <div class="run-row">
+        <button type="button" class="run" id="card-run">RUN</button>
+        <button type="button" class="ghost" id="copy">COPY LINK</button>
+      </div>
+    </div>
   </div>
+
+  <div class="boot" id="boot" aria-hidden="true"><pre id="boot-text"></pre></div>
+  <script>
+    // before the first paint: no boot for a second visit, a link to a channel, or somebody who asked for calm
+    try { if (location.hash || sessionStorage.getItem('sharezBooted') || matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('boot').hidden = true; } catch (e) { /* private mode */ }
+  </script>
+  <div class="crt" aria-hidden="true"></div>
 </div>
-<script type="module" src="hub/launcher.js?v=2"></script>
+<noscript><p style="padding:24px;color:#fff">SHAREZ needs JavaScript: it is a launcher for browser games.</p></noscript>
+<script type="module" src="hub/launcher.js?v=5"></script>
 </body>
 </html>

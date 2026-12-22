@@ -22,6 +22,20 @@ the rules.
 - **Covers live in their folder** (`cover.js`, `export default (g, {W, H, CGA})`),
   160×100, the four CGA palette-1 colours only, dither for anything else. The
   smoke test fails a fifth colour. No folder needs to touch `hub/`.
+- **The launcher is a TV** (owner, 2026-12-22: show the games, redesign for the
+  best experience). `hub/tv.js` draws each folder's `tape.mp4` / `tape.jpg`,
+  7-9 s of real play filmed by `tools/tape.cjs` from `tools/tapes/<folder>.cjs`,
+  on curved glass; a folder with no tape shows its cover. **Film it again when a
+  program's look changes.** Everything typed over the picture stands on black, so
+  it reads over any game. RUN must be on the first screen at every size, and the
+  picture must be the program itself, never a render or a mock-up.
+- **The picture never lies:** until a tape or still has arrived the set shows
+  that program's own cover, never the last channel's picture.
+- **SANGE stays as it is** (owner, 2026-12-22: "Don't replace Sange"). A new
+  version of it that is really another game needs a folder of its own.
+- **Order:** newest version date first, `"starter": true` last.
+- **Every `hub/` module is loaded with one `?v=N`**, the same in `index.html` and
+  `launcher.js`; move them together when any of them changes.
 - **Every program loads `../hub/shell.js`** (the ◄ SHAREZ button + hold START
   to leave). `tools/check.mjs` fails a program that does not.
 - **The launcher knows no program.** Everything comes from disk.json.
@@ -29,7 +43,7 @@ the rules.
 ## Rules
 
 - **No build step, no dependencies** in anything that ships. Vanilla ES
-  modules, plain CSS. The only outside request is the VT323 webfont.
+  modules, plain CSS. The launcher makes no outside request (VT323 is in `hub/font/`).
 - **`lib/` is shared API** that other people's programs import. Change it
   backwards-compatibly; never rename or remove an export without moving every
   program that uses it in the same change. Each file's header is its manual.
@@ -49,6 +63,7 @@ the rules.
   `git archive origin/gh-pages toko-drop-2/index.html toko-drop-2/js toko-drop-2/levels toko-drop-2/vendor toko-drop-2/VERSIONS.md toko-drop-2/DESIGN.md | tar -x`
   (keep its `sharez.json` and `cover.js`).
 - 44px minimum on every launcher control, no sideways scroll on a phone, and
-  `prefers-reduced-motion` stops the tube and boot animating.
+  `prefers-reduced-motion` stops the tape, the static, the drift and the boot.
 - **Gates before every push:** `node tools/check.mjs` and
-  `NODE_PATH=$(npm root -g) node test/smoke.cjs`. CI runs both on every PR.
+  `NODE_PATH=$(npm root -g) node test/smoke.cjs` and the same for
+  `test/launcher.cjs` (side by side is fine). CI runs both on every PR.

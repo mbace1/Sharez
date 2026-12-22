@@ -4,7 +4,7 @@
 // fills in its sharez.json, resets its log to v1, and prints what to do next.
 //   node tools/new-game.mjs plasma "Plasma Party" --author vortex
 
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './disk.mjs';
 
@@ -23,6 +23,8 @@ cpSync(path.join(ROOT, 'hello'), dest, { recursive: true });
 const m = JSON.parse(readFileSync(path.join(dest, 'sharez.json'), 'utf8'));
 Object.assign(m, { title: title.toUpperCase(), exe, author, year: new Date().getFullYear(), genre: 'DEMO',
   blurb: `${title}, by ${author}. (Say what it is here.)`, license: 'All rights reserved' });
+delete m.starter;                                        // that one is the starter; this one is a program
+for (const f of ['tape.mp4', 'tape.jpg']) rmSync(path.join(dest, f), { force: true });   // and it needs its own tape
 writeFileSync(path.join(dest, 'sharez.json'), JSON.stringify(m, null, 2) + '\n');
 const today = new Date().toISOString().slice(0, 10);
 writeFileSync(path.join(dest, 'VERSIONS.md'), `# ${title} — versions\n\n## v1 — ${today}\n\nStarted from the SHAREZ starter.\n`);
