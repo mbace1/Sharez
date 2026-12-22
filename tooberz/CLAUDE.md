@@ -26,10 +26,12 @@ first, then the characters, then betrayal. *"Close and fast is a cool base
 feel"*: the low solo camera and the speed are the base every course keeps.
 Style: *"C wilderness, slight poster stylings"*, light that changes along the
 run. Faces: *"Less scared faces. More weird ones, range of subtlety."*
-Next, in order: couch play again (compare split screen, a closer shared camera
-and a mix); *"variety of longer winding environments"*; and later *"fun
-drinking beer and picking fights"*, a loose, clumsy brawl on water. That is a
-FEEL to reach (floppy bodies, grabs, slapstick), not a game to copy.
+Next, in order: the trailer; couch play again (compare split screen, a closer
+shared camera and a mix); *"'Fights' and items first, then the new river
+portions (can be expanded to individual biomes later)"*. The fights are *"fun
+drinking beer and picking fights"*: a loose, clumsy, friendly brawl on water.
+That is a FEEL to reach (floppy bodies, grabs, slapstick), not a game to copy.
+The rivers are *"longer winding environments"*, built in portions.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
