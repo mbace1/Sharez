@@ -6,7 +6,7 @@ import { ViewCompatible } from './view-lite.js?v=18';
 import { COLORS } from './palette.js?v=18';
 import { Input } from './input.js?v=18';
 import { Audio, LEVELS } from './audio.js?v=18';
-import { CLASSIC, DAM_BREAK } from './river.js?v=18';
+import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=18';
 
 export const VERSION = 18;
 const $ = id => document.getElementById(id);
@@ -34,7 +34,8 @@ const scr = { x: 0, y: 0, on: false };
 const today = () => new Date().toISOString().slice(0, 10);
 // Daily Rush stays on the original course and preserves v7 records.
 const dailyKey = 'tooberzDaily:7';
-let couchCourse = qs.get('course') === 'dam-break' ? DAM_BREAK : CLASSIC;
+const COURSES = [WHITEWATER, CLASSIC, DAM_BREAK];
+let couchCourse = COURSES.find(c => c.id === qs.get('course')) || WHITEWATER;
 let R = couchCourse;
 let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
 // A cup keeps the same seats (including CPU ids) across three heats.
@@ -286,6 +287,7 @@ function startRun() {
   $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
   $('leave').textContent = cup ? 'Leave cup and clear points' : 'Back to the lobby';
   lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
+  document.body.classList.toggle('solo', sim.tubers.filter(t => !t.bot).length === 1 && !cup);
   $('cards').innerHTML = sim.tubers.map((t, i) =>
     `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${nameOf(t)}${cup ? ` <span class="cup-score">${cupTotal(i)} pt</span>` : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
   $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot${t.bot ? '' : ' human'}" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
@@ -478,6 +480,8 @@ function advance(steps, edge = true) {
     for (let i = 0; i < sim.tubers.length; i++) {
       const d = devOf[i];
       if (d) input.read(d, inputs[i] || (inputs[i] = noInput()), edge && k === 0);
+      // the solo camera turns with the river: UP on the stick is always away from the lens
+      if (d && view.yaw) { const n = inputs[i], c = Math.cos(view.yaw), q = Math.sin(view.yaw), x = n.mx, a = n.ax; n.mx = x * c - n.mz * q; n.mz = x * q + n.mz * c; n.ax = a * c - n.az * q; n.az = a * q + n.az * c; }
     }
     sim.step(inputs);
     if (trial && mode === 'play') trackRun();

@@ -56,8 +56,9 @@ const softDot = () => {
 // Desktop only: a camera-centred sky with a fixed sun bearing. Draw it
 // after solid scenery so the sky shader only shades the exposed skyline.
 // No scene colour capture, post stack or extra render targets.
-function eveningSky() {
+function eveningSky(uDay) {
   const mat = new THREE.ShaderMaterial({
+    uniforms: { uDay },
     side: THREE.BackSide, depthWrite: false,
     vertexShader: `
       varying vec3 ray;
@@ -66,7 +67,7 @@ function eveningSky() {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
-      varying vec3 ray;
+      varying vec3 ray; uniform float uDay;
       void main() {
         vec3 dir = normalize(ray);
         float h = dir.y;
@@ -82,7 +83,12 @@ function eveningSky() {
         float cloud = smoothstep(.002,.016,streak - .052) * (1.-smoothstep(.068,.073,streak));
         cloud += .55 * smoothstep(.11,.12,streak) * (1.-smoothstep(.12,.125,streak));
         sky = mix(sky, vec3(1.,.67,.38), cloud * smoothstep(.2,.8,sin(dir.x*10.+2.)) * .7);
-        gl_FragColor = vec4(sky, 1.);
+        // the canyon's noon: deep blue overhead, bright at the rim, torn white cloud
+        vec3 noon = mix(vec3(.62,.82,.93), vec3(.10,.36,.72), smoothstep(-.02,.62,h));
+        float puff = sin(dir.x*7.+dir.z*2.)*.5 + sin(dir.x*15.-h*21.+1.3)*.28 + sin(dir.z*11.+h*34.)*.22;
+        noon = mix(noon, vec3(1.,.99,.96), smoothstep(.25,.62,puff) * smoothstep(.08,.2,h) * (1.-smoothstep(.38,.62,h)) * .85);
+        noon += vec3(1.,.86,.6) * .012 / (.02 + pow(distance(dir, normalize(vec3(.5,.62,-.6))), 2.) * 3.);
+        gl_FragColor = vec4(mix(sky, noon, uDay), 1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -116,6 +122,9 @@ export class View {
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
     host.appendChild(r.domElement);
     this.scene = new THREE.Scene();
+    this.uDay = { value: 0 };             // 1 in the canyon: noon light, not sunset
+    this.yaw = 0;                         // where the solo camera faces; main.js turns the stick by it
+    this.wet = 0; this.head = new THREE.Vector3(0, 0, -1);
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
     this.camera.position.set(0, 16, 14);
     this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
@@ -135,7 +144,7 @@ export class View {
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
     if (!phone) {
-      this.skyDome = eveningSky();
+      this.skyDome = eveningSky(this.uDay);
       this.scene.background = null;
       this.scene.add(this.skyDome);
       // A low-resolution, directional environment for vinyl and wet rock.
@@ -149,8 +158,9 @@ export class View {
       this.scene.environment = env; this.scene.environmentIntensity = .65;
     }
 
-    this.scene.add(phone ? new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05)
-      : new THREE.HemisphereLight('#ccdafe', '#e7a497', 1.31));
+    this.hemi = phone ? new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05)
+      : new THREE.HemisphereLight('#ccdafe', '#e7a497', 1.31);
+    this.scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight(phone ? '#ffe3b0' : '#ffc076', phone ? 2.48 : 3.17);
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
@@ -227,13 +237,13 @@ export class View {
       : new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.19, metalness: 0.0 });
     const uTime = this.wTime = { value: 0 };
     if (!this.phone) mat.onBeforeCompile = sh => {
-      sh.uniforms.uTime = uTime;
+      sh.uniforms.uTime = uTime; sh.uniforms.uDay = this.uDay;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aFoam;\nattribute vec2 aFlow;\nvarying float vFoam;\nvarying vec2 vFlow;\nvarying vec3 vWp;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFoam = aFoam; vFlow = aFlow; vWp = position;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform float uTime; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
+uniform float uTime, uDay; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -255,7 +265,7 @@ float wS = flowN(vWp.xz, vFlow, vec2(2.6, mix(.85,.28,wSpeed)));
 // each boundary twice with the moving flow field; avoid a solid foam mask.
 float wPressure = smoothstep(.09,.65,vFoam);
 float wBreak = vFoam * .58 + wN * .61 + wS * .39;
-float wFoam = smoothstep(.765,.844,wBreak);
+float wFoam = smoothstep(.765,mix(.844,.93,uDay),wBreak);
 float wLace = smoothstep(.645,.765,wBreak);
 float wThreads = 1.-smoothstep(.007,.032,abs(wBreak-.711));
 float wBubbles = smoothstep(.42,.66,wS) * wThreads * (.3+.7*wPressure);
@@ -268,17 +278,23 @@ vec3 wWater = diffuseColor.rgb * (.78 + wS * .38);
 wWater += vec3(.01, .16, .14) * smoothstep(.55,.74,wS) * wSpeed;
 wWater += vec3(.025,.19,.22) * wLace + wGlint * .44;
 wWater += vec3(.035,.38,.32) * wPressure + vec3(.28,.65,.71) * wBubbles;
-diffuseColor.rgb = mix(wWater, vec3(.74, .94, 1.), wFoam);
+// Whitewater is not white paint: it is a heap of bubbles, blue in its hollows.
+float wHeap = fbm(vWp.xz * vec2(3.1,2.6) - vFlow * uTime * .12) * .55 + wS * .45;
+vec3 wWhite = mix(vec3(.74, .94, 1.), mix(vec3(.40,.66,.74), vec3(1.), smoothstep(.28,.62,wHeap)), uDay);
+wWater = mix(wWater, wWater * vec3(.62,.86,.72), uDay * (1.-wPressure));
+diffuseColor.rgb = mix(wWater, wWhite, wFoam);
 diffuseColor.a = mix(diffuseColor.a, 1., wFoam);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wFres = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.);
 // Small ripples disturb the specular streak but never move wave geometry.
 normal = normalize(normal + vec3(wS - .5, wN - .5, 0.) * (.32 * (1.-wFoam)));
-vec3 wSky = mix(vec3(.47,.37,.73),vec3(1.,.36,.1),wGold);
+wGold *= 1. - uDay;
+normal = normalize(normal + uDay * wFoam * vec3(dFdx(wHeap), dFdy(wHeap), 0.) * -5.);
+vec3 wSky = mix(mix(vec3(.47,.37,.73),vec3(.50,.74,.90),uDay),vec3(1.,.36,.1),wGold);
 diffuseColor.rgb = mix(diffuseColor.rgb, wSky, wFres * .52 * (1.-wFoam));
 totalEmissiveRadiance += vec3(1.,.41,.10) * wGold * (.035 + wFres * .34 + wSpark * (.86 + wFres)) * (1.-wFoam);
 // Backscatter on crests so foam is still readable in a rider's shadow.
-totalEmissiveRadiance += vec3(.16,.27,.32) * (wFoam + wBubbles * .6);
+totalEmissiveRadiance += vec3(.16,.27,.32) * (wFoam + wBubbles * .6) * (1. - .55 * uDay);
 roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     };
     this.water = new THREE.Mesh(geo, mat);
@@ -289,17 +305,17 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   }
 
   _updateWater(t) {
-    const [W_ROWS, W_COLS, W_STEP] = this.waterGrid;
     const R = this.sim.river;
+    const [W_ROWS, W_COLS] = this.waterGrid, W_STEP = this.waterGrid[2] * (R.canyon ? .7 : 1);   // shorter sight lines, finer water
     const W = this.sim.water;
     const s0 = Math.floor((-this.camera.position.z - 10) / W_STEP) * W_STEP;
     const P = this.wPos, C = this.wCol, N = this.wNor, F = this.wFoam, FL = this.wFlow, sh = this.cShallow, dp = this.cDeep;
     let k = 0, i = 0;
     for (let r = 0; r < W_ROWS; r++) {
-      const s = s0 + r * W_STEP, c0 = R.cx(s), hw = R.halfW(s) + 1.5, rp = R.rapid(s), sl = R.slope(s), base = R.surfY(s), slackScale = R.speed(s) * .45;
+      const s = s0 + r * W_STEP, c0 = R.cx(s), hw = R.halfW(s) + 1.5, rp = R.rapid(s), sl = R.slope(s), base = R.surfY(s), slackScale = R.speed(s) * .45, lean = R.tilt(s);
       for (let c = 0; c < W_COLS; c++, i++, k += 3) {
         const f = c / (W_COLS - 1) * 2 - 1, x = c0 + f * hw, z = -s;
-        const y = W.height(x, z), wv = y - base;
+        const y = W.height(x, z), wv = y - base - lean * f * hw;
         P[k] = x; P[k + 1] = y; P[k + 2] = z;
         W.flow(x, z, _fl);
         FL[i * 2] = _fl.x; FL[i * 2 + 1] = _fl.z;
@@ -394,7 +410,11 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       if (p.life > 0) {
         p.life -= dt; p.vy -= 20 * dt;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        const s = p.life > 0 ? p.size * Math.min(1, p.life * 3) : 0;
+        let s = p.life > 0 ? p.size * Math.min(1, p.life * 3) : 0;
+        if (this.chasing) {                 // with the lens on the water a drop is a drop, not a snowball
+          const c = this.camera.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+          s *= .3 + .7 * clamp((d - 3) / 16, 0, 1); if (d < 1.4) s = 0;
+        }
         const stretch = Math.min(2.1, 1 + Math.abs(p.vy) * .1);
         tmpM.makeScale(s, s * stretch, s).setPosition(p.x, p.y, p.z);
         this.pMesh.setColorAt(live, p.tint);
@@ -569,6 +589,15 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
         if (Math.random() < 0.5) this.puff(x, W.height(x, -s) + 0.1, -s, 1, 0.8, 0.9, 0.22, 0.9);
         else this.fleck(x, -s, 0.25 + Math.random() * 0.4, 1.4);
       }
+      for (const f of this.sideFalls) {                        // where a fall meets the river
+        if (f.s < fs - 15 || f.s > fs + 70) continue;
+        this.puff(f.x, R.surfY(f.s) + .3, -f.s + (Math.random() - .5) * f.w, 1, 1.4, 2, .34, 1.8);
+      }
+      if (R.canyon) for (const f of R.TRAINS) {                // canyon crests are torn off in sheets
+        if (f.s + f.n * f.L < fs - 6 || f.s > fs + 55) continue;
+        const i = Math.random() * f.n | 0, s = f.s + i * f.L + (Math.random() - .5), x = R.cx(s) + f.u + (Math.random() * 2 - 1) * f.w * .8, y = W.height(x, -s);
+        this.burst(x, y + .1, -s, 3, 2.4 + f.A, .085); this.puff(x, y + .2, -s, 1, 1, 1.6, .26, .9);
+      }
       for (const f of R.HOLES) {                              // a hole throws spray off its pile, all the time
         if (f.s < fs - 20 || f.s > fs + 80) continue;
         const u = f.u + (Math.random() * 2 - 1) * f.w * 0.9, s = f.s + 2 + Math.random() * 1.8, x = R.cx(s) + u, y = W.height(x, -s);
@@ -607,6 +636,64 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
   }
 
+  // Banded rock, drawn per pixel so a coarse collider still reads as strata.
+  _sandstone(mat, G, R, col) {
+    for (let i = 0; i < G.dist.length; i++) {
+      const d = G.dist[i], h = G.pos[i * 3 + 1] - R.surfY(-G.pos[i * 3 + 2]);
+      if (d < -.6) tmpC.set('#6d6a52');
+      else if (d > 11 || h > 20) tmpC.set('#7c8a4c'); else tmpC.set('#c67a4b');
+      tmpC.toArray(col, i * 3);
+    }
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRock;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = (modelMatrix * vec4(position, 1.)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vRock;
+float rh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(rh(i), rh(i+vec2(1,0)), f.x), mix(rh(i+vec2(0,1)), rh(i+vec2(1,1)), f.x), f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+float steep = 1. - abs(normalize(cross(dFdx(vRock), dFdy(vRock))).y);
+float wob = rn(vRock.xz * .16) * 2.6 + rn(vRock.xz * .9) * .5;
+float bed = vRock.y * .82 + wob;
+float lay = rn(vec2(floor(bed * 1.7), 3.7)), edge = smoothstep(.0,.16,fract(bed * 1.7)) ;
+vec3 strata = mix(vec3(.45,.17,.09), vec3(.86,.47,.22), lay);
+strata = mix(strata, vec3(.95,.74,.50), step(.86, rn(vec2(floor(bed * .9), 9.1))) * .8);
+strata *= (.55 + .45 * edge) * (.80 + .4 * rn(vec2(vRock.x + vRock.z, vRock.y * .3) * 1.7));
+strata *= .72 + .28 * smoothstep(.25,.7, rn(vec2((vRock.x - vRock.z) * .55, vRock.y * .06)));   // desert varnish, running down
+diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strata, smoothstep(.16,.42,steep));`);
+    };
+  }
+
+  // What makes it a gorge: falls coming off the rim, and stone bridges to go under.
+  _gorge(add, R, fallMat, rock) {
+    this.sideFalls = [];
+    for (const [s, side, w] of [[44, 1, 2.6], [128, -1, 3.4], [240, 1, 4.2], [280, -1, 5], [404, 1, 4], [414, -1, 2.6], [545, 1, 4.5]]) {
+      const pos = [], uv = [], ix = [], hw = R.halfW(s), n = 22;
+      for (let i = 0; i <= n; i++) {
+        const f = i / n, d = 10.4 * (1 - f) ** 1.15 - .9 * f, x = R.cx(s) + side * (hw + d);
+        const y = i === n ? R.surfY(s) - .2 : R.ground(x, -s) + .5 + .3 * Math.sin(f * 9);
+        for (let c = 0; c <= 4; c++) { const u = c / 4; pos.push(x - side * .25, y, -s + (u - .5) * w * (1 + f * .5)); uv.push(u * w / 14, f); }
+      }
+      for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) { const a = i * 5 + c; ix.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+      const mat = fallMat.clone(); mat.uniforms.uTime = this.fallTime; mat.side = THREE.DoubleSide;
+      mat.fragmentShader = mat.fragmentShader.replace(/smoothstep\(0\.,\.04,vUv\.x\).*?;/, '1.;').replace('gl_FragColor.a', 'gl_FragColor.a');
+      const m = add(new THREE.Mesh(g, mat)); m.renderOrder = 2;
+      this.sideFalls.push({ s, x: R.cx(s) + side * (hw - .3), w });
+    }
+    for (const [s, h, t] of [[96, 9.5, 3], [328, 12, 4.4], [470, 10, 3.4]]) {
+      const hw = R.halfW(s) + 4.5, g = new THREE.TorusGeometry(hw, t * .55, 7, 22, Math.PI), p = g.attributes.position;
+      const flat = g.toNonIndexed(), q = flat.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = Math.sin(x * 1.3 + z * 2.1) * .35 + Math.sin(x * .6 + 2) * .5;
+        q.setXYZ(i, x, y * h / hw + k + (y > hw * .8 ? .6 : 0), z * 2.1 + Math.sin(x * .8) * .5);
+      }
+      flat.computeVertexNormals();
+      flat.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(q.count * 3).fill(.5), 3));
+      const m = add(new THREE.Mesh(flat, rock)); m.position.set(R.cx(s), R.surfY(s) + 1, -s); m.rotation.y = -Math.atan(R.dcx(s)); m.castShadow = m.receiveShadow = true;
+    }
+  }
+
   // ── the course: terrain, rocks, trees, arches, mines, crates, tubers ─────
   setSim(sim) {
     const R = sim.river;
@@ -622,6 +709,19 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       this.scene.fog.far = 153;
       this.cShallow.set(dam ? '#49e7de' : '#42ebc6');
       this.cDeep.set(dam ? '#173977' : '#065577');
+    }
+    const canyon = R.canyon;
+    this.uDay.value = canyon ? 1 : 0;
+    if (canyon) {
+      this.scene.fog.color.set('#a9cbdc'); this.scene.fog.near = 45; this.scene.fog.far = 175;
+      this.cShallow.set('#4fd6bb'); this.cDeep.set('#0a5660');
+    }
+    if (!this.phone) {
+      this.sun.color.set(canyon ? '#fff0d4' : '#ffc076'); this.sun.intensity = canyon ? 3.5 : 3.17;
+      this.hemi.color.set(canyon ? '#cfe6ff' : '#ccdafe'); this.hemi.groundColor.set(canyon ? '#c98d63' : '#e7a497');
+      this.hemi.intensity = canyon ? 1.15 : 1.31;
+      this.sunDir.set(...(canyon ? [18, 24, -21] : [4, 17, -32])).normalize();
+      this.renderer.toneMappingExposure = canyon ? .98 : 1.08;
     }
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
@@ -662,7 +762,9 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       }
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const land = add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
+    const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+    if (canyon) this._sandstone(landMat, G, R, col);
+    const land = add(new THREE.Mesh(geo, landMat));
     land.receiveShadow = true;
 
     // rocks
@@ -671,7 +773,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     sim.rocks.forEach((k, i) => {
       tmpQ.setFromEuler(new THREE.Euler(k.spin, k.spin * 2, k.spin * 3));
       rocks.setMatrixAt(i, tmpM.compose(tmp.set(k.x, k.y, k.z), tmpQ, new THREE.Vector3(k.r * 1.04, k.r, k.r * 1.04)));
-      rocks.setColorAt(i, tmpC.setHSL(0.63, 0.14, 0.62 + (k.spin % 1) * 0.16));
+      rocks.setColorAt(i, canyon ? tmpC.setHSL(0.055, 0.30, 0.34 + (k.spin % 1) * 0.14) : tmpC.setHSL(0.63, 0.14, 0.62 + (k.spin % 1) * 0.16));
     });
     rocks.castShadow = rocks.receiveShadow = true;
 
@@ -684,7 +786,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       [new THREE.IcosahedronGeometry(1, 0), '#e0eadc', at(.87, 2.18, .24, .69, .75, .74)],
     ]);
     const spots = [];
-    for (let s = -20; s < R.LENGTH + R.RUNOUT; s += 2.2) {
+    for (let s = -20; s < R.LENGTH + R.RUNOUT && !canyon; s += 2.2) {
       for (const side of [-1, 1]) {
         if (rnd() > 0.55) continue;
         const d = 6 + rnd() * rnd() * 30, x = R.cx(s) + side * (R.halfW(s) + d);
@@ -749,6 +851,14 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     for (let s = -24; s < R.LENGTH + R.RUNOUT; s += 1.1) {
       for (const side of [-1, 1]) {
         const hw = R.halfW(s), c0 = R.cx(s), put = d => { const x = c0 + side * (hw + d); return [x, R.ground(x, -s), -s]; };
+        if (canyon) {
+          // pines along the ledges and the rim, scrub in the cracks, rubble at the waterline
+          if (rnd() < .5) { const [x, y, z] = put(11.5 + rnd() * 30); const sc = 1 + rnd() * 1.5; pines.push([x, y - .15, z, sc, sc * (1 + rnd() * .6), rnd() * 6, ['#2c6b52', '#3b7d55', '#24594c', '#58854c'][rnd() * 4 | 0]]); }
+          if (rnd() < .18) { const [x, y, z] = put(rnd() < .5 ? 3.4 + rnd() * .6 : 6.8 + rnd() * .6); const sc = .5 + rnd() * .7; pines.push([x, y - .1, z, sc, sc * 1.2, rnd() * 6, '#3f7a50']); }
+          if (rnd() < .2) { const [x, y, z] = put(3.2 + rnd() * 5); const sc = .5 + rnd() * .7; bushes.push([x, y - .05, z, sc, sc, rnd() * 6, ['#7f9b4e', '#a3a558', '#5f8a4d'][rnd() * 3 | 0]]); }
+          if (rnd() < .6) { const [x, y, z] = put(-.6 + rnd() * 2); const sc = .3 + rnd() * rnd() * 1.4; stones.push([x, y, z, sc, sc * .8, rnd() * 6, ['#8d5b40', '#a8714c', '#6f4a3a'][rnd() * 3 | 0]]); }
+          continue;
+        }
         if (rnd() < 0.2) { const [x, y, z] = put(6 + rnd() * 34); const sc = 0.8 + rnd() * 1.1; pines.push([x, y - 0.1, z, sc, sc * (0.9 + rnd() * 0.5), rnd() * 6, pineC[rnd() * 4 | 0]]); }
         if (rnd() < 0.22) { const [x, y, z] = put(2.2 + rnd() * 12); const sc = 0.6 + rnd() * 0.9; bushes.push([x, y - 0.05, z, sc, sc, rnd() * 6, bushC[rnd() * 4 | 0]]); }
         if (rnd() < 0.5 && !R.DROPS.some(([d]) => Math.abs(s - d) < 5)) { const [x, y, z] = put(-0.5 + rnd() * 1.0); const sc = 0.7 + rnd() * 0.7; reeds.push([x, Math.max(y, R.surfY(s) - 0.5) - 0.05, z, sc, sc, rnd() * 6]); }
@@ -778,9 +888,9 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       [new THREE.IcosahedronGeometry(1, 1), '#ffffff', at(-1.8, -0.2, -0.1, 1.5, 0.8, 1.1)],
       [new THREE.IcosahedronGeometry(1, 1), '#ffffff', at(0.5, 0.55, 0, 1.3, 0.9, 1.0)],
     ]);
-    this.clouds = [];
+    this.clouds = []; this.sideFalls = [];
     const cMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#cfe6f5', emissiveIntensity: 0.55 });
-    for (let s = -60; s < R.LENGTH + 260; s += 34) {
+    for (let s = -60; s < R.LENGTH + 260 && !canyon; s += 34) {
       const m = add(new THREE.Mesh(cloudGeo, cMat)), sc = 2.5 + rnd() * 3.5;
       m.position.set(R.cx(clamp(s, 0, R.LENGTH)) + (rnd() * 2 - 1) * 90, R.surfY(clamp(s, 0, R.LENGTH)) + 38 + rnd() * 26, -s);
       m.scale.setScalar(sc); m.userData.v = 0.4 + rnd() * 0.8;
@@ -841,7 +951,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
     station.push([new THREE.BoxGeometry(.24,.18,1.5), timber, at(0,5.66,-.62)]);
     const lookout = merge(station);
-    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].filter(s => s < R.LENGTH - 15 && !R.GATES.some(g => Math.abs(g.s - s) < 14)).entries()) {
+    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].filter(s => !canyon && s < R.LENGTH - 15 && !R.GATES.some(g => Math.abs(g.s - s) < 14)).entries()) {
       const side = i % 2 ? 1 : -1;
       const x = R.cx(s) + side * (R.halfW(s) + 2.8);
       const m = add(new THREE.Mesh(lookout, festival));
@@ -873,7 +983,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const signMat=new THREE.MeshBasicMaterial({map:shackLabel});
     const floatSignGeo=new THREE.PlaneGeometry(3.3,.65);
     this.shacks=[];
-    for(const [i,s] of [27,154,281,405,526].filter(s=>s<R.LENGTH-20 && !R.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
+    for(const [i,s] of [27,154,281,405,526].filter(s=> !canyon && s<R.LENGTH-20 && !R.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
       const side=i%2 ? 1 : -1, x=R.cx(s)+side*(R.halfW(s)+4.8);
       const m=add(new THREE.Group()); m.position.set(x,R.ground(x,-s)-.13,-s);m.rotation.y=-side*.58;
       const house=new THREE.Mesh(shack,festival);house.castShadow=true;m.add(house);
@@ -891,7 +1001,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     // bunting across the river, and a warning sign before every drop
     const flagC = ['#ff5fa2', '#ffd23f', '#35b6ff', '#5fe08a', '#b28dff', '#ff9a4d'];
     const wood = new THREE.MeshStandardMaterial({ color: '#b7845a', roughness: 0.8 });
-    for (let s = 60; s < R.LENGTH - 20; s += 75) {
+    for (let s = 60; s < R.LENGTH - 20 && !canyon; s += 75) {
       if (R.DROPS.some(([d]) => Math.abs(s - d) < 10)) continue;
       const hw = R.halfW(s) + 1.8, y0 = R.surfY(s), parts = [];
       for (const side of [-1, 1]) { const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 6, 6), wood)); post.position.set(R.cx(s) + side * hw, y0 + 2.6, -s); post.castShadow = true; }
@@ -1052,7 +1162,8 @@ void main(){
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }));
       ban.position.y = hw + 1.6; grp.add(ban);
     };
-    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : 'LAST CALL FLOAT');
+    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : canyon ? 'GOOD LUCK' : 'LAST CALL FLOAT');
+    if (canyon) this._gorge(add, R, fallMat, landMat);
     arch(R.LENGTH, '#ff5fa2', 'FINISH');
 
     this.sluices = R.GATES.map((gate, i) => {
@@ -1550,6 +1661,43 @@ void main(){
     }
   }
 
+  _inLens(body) {
+    const p = body.translation(), c = this.camera.position, h = this.head, dx = p.x - c.x, dz = p.z - c.z;
+    const along = dx * h.x + dz * h.z;
+    return along < 3 && along > -3 && Math.abs(dx * h.z - dz * h.x) < 1.9 && Math.abs(p.y - c.y) < 3;
+  }
+
+  // ONE PLAYER (v19): sit right behind the tube, on the water, and look where the river goes.
+  // The lens rides the swell a beat late, so a wave ahead stands UP in the frame, and at a lip
+  // it tips over with you.
+  _chase(tu, dt, t) {
+    const R = this.sim.river, W = this.sim.water, p = tu.rider.translation(), v = tu.rider.linvel(), s = -p.z;
+    const first = !this.chasing, e = k => first ? 1 : 1 - Math.exp(-dt * k);
+    this.chasing = true;
+    // heading: the river's own direction a little ahead, pulled toward where you are really going
+    const rx = R.dcx(s + 5), sp = Math.hypot(v.x, v.z), hx = rx + (sp > 2 && v.z < -1 ? clamp(v.x / -v.z - rx, -.5, .5) * .35 : 0);
+    const l = 1 / Math.hypot(hx, 1);
+    this.head.x += (hx * l - this.head.x) * e(2.6); this.head.z += (-l - this.head.z) * e(2.6);
+    this.yaw = Math.atan2(this.head.x, -this.head.z);
+    this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
+    const tall = this.camera.aspect < 1, back = (tall ? 6.4 : 4.7) + this.rush * .5, up = tall ? 3 : 2.15;
+    this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
+    let x = this.focus.x - this.head.x * back, z = this.focus.z - this.head.z * back;
+    const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
+    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up, floor);
+    this.camera.position.x = x; this.camera.position.z = z;
+    this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
+    this.shake = Math.max(0, this.shake - dt * 1.6);
+    const s2 = this.shakeOn ? this.shake * this.shake * .5 : 0, a = 7, ls = s + a;
+    const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35;
+    this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6);
+    this.camera.up.set(this.shakeOn ? Math.sin(this.yaw) * 0 - R.tilt(s) * .8 : 0, 1, 0).normalize();
+    this.camera.lookAt(this.focus.x + this.head.x * a + Math.sin(t * 61) * s2, this.lookY + Math.cos(t * 47) * s2, this.focus.z + this.head.z * a);
+    this.camera.up.set(0, 1, 0);
+    // water on the lens: a hit, a hard landing, or your own head under
+    if (!tu.seated && p.y < W.height(p.x, p.z) - .1) this.wet = Math.min(1, this.wet + dt * 1.6);
+  }
+
   toScreen(x, y, z, out) {
     tmp.set(x, y, z).project(this.camera);
     out.x = (tmp.x * 0.5 + 0.5) * this.renderer.domElement.clientWidth;
@@ -1820,6 +1968,10 @@ void main(){
       const k = 1 - Math.exp(-dt * 3.5);
       this.focus.x += (cx - this.focus.x) * k; this.focus.y += (cy - this.focus.y) * k * 0.6; this.focus.z += (cz - this.focus.z) * k;
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
+      const solo = humansOut ? sim.tubers.filter(framed) : [];
+      if (solo.length === 1 && sim.phase === 'run') { this._chase(solo[0], dt, t); }
+      else {
+      this.yaw = 0; this.chasing = false;
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
       // low and close behind the pack: the river is the picture, the banks are its frame
       const h = ((this.phone ? 6.4 : 5.45) + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
@@ -1838,18 +1990,23 @@ void main(){
         this.camera.position.set(this.focus.x + 16 * k, this.focus.y + h + 22 * k, this.focus.z + back * (1 - 0.6 * k));
         this.camera.lookAt(this.focus.x, this.focus.y, this.focus.z - (5.5 + sp * 0.3) * (1 - k) - 8 * k);
       }
+      }
     }
     this.kick = Math.max(0, this.kick - dt * 3.5);
-    const fov = this.fov0 + this.kick * this.kick * 5;
+    this.fovAt = (this.fovAt ?? this.fov0) + ((this.chasing ? this.fov0 + 17 + this.rush * 9 : this.fov0) - (this.fovAt ?? this.fov0)) * Math.min(1, dt * 3);
+    const fov = this.fovAt + this.kick * this.kick * 5;
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
     if (this.phone) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
     else {
-      this.sun.position.set(this.focus.x + 4, this.focus.y + 17, this.focus.z - 32);
+      this.sun.position.copy(this.focus).addScaledVector(this.sunDir, 38);
       this.skyDome.position.copy(this.camera.position);
     }
 
+    // nobody else sits between you and your own lens
+    sim.tubers.forEach((tu, i) => { this.riders[i].g.visible = !(this.chasing && tu.bot && this._inLens(tu.rider)); for (const a of this.riders[i].arms) a.visible = this.riders[i].g.visible; });
+    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || tb.rider.bot) && this._inLens(tb.body)); });
     for (const { m, s } of this.banks) {
       const dz = s + this.camera.position.z;
       m.visible = dz > -64 && dz < (this.phone ? 140 : 190);
@@ -1870,6 +2027,7 @@ void main(){
       if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
       const U = this.post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
+      this.wet = Math.max(0, this.wet - dt * .5); U.uWet.value = this.chasing && this.shakeOn ? this.wet : 0; U.uDay.value = this.uDay.value;
       U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1;
       this.post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);

@@ -59,6 +59,8 @@ export const TUNE = {
   windup: 0.13,             // seconds between pressing and a paddle or noodle landing
   keelD: 4,                 // and how hard that is damped: at 1.5 the spring itself flipped tubes in waves
   keel: 10,                 // how hard a ridden tube rights itself
+  tippy: 7,                 // canyon: how hard a leaning tube wants to go over
+  highSide: 34,             // canyon: the extra righting a rider's weight gives, thrown at the high side
   slide: 0.8,               // how hard a floating thing slides down a wave face (1 = frictionless)
   heave: 0.75,              // how much of the water's climb up a standing wave it is carried by
 };
@@ -187,7 +189,7 @@ export class Sim {
       grip: null, grippedBy: null, grabHeld: false, grabCool: 0, breakGrab: false,
       beer: null, beerBack: 0, buzz: 0.45, wob: 0,      // v16: everybody has had a few, and a knock leaves them reeling
       rank: i + 1, finished: false, place: 0, finishT: 0,
-      stats: { dunks: 0, swims: 0, hits: 0, crates: 0, rescues: 0 },
+      stats: { dunks: 0, swims: 0, hits: 0, crates: 0, rescues: 0, saves: 0 },
     };
     this.tubers.push(t);
     this._seat(t, tube);
@@ -276,8 +278,27 @@ export class Sim {
     }
     // a tube wants to lie flat (its weight is low); and it should not spin forever
     const up = rot(q, UP, o), w = b.angvel(), I = 3;
-    const kl = tube.rider ? TUNE.keel : 10;             // someone sitting in it is ballast
+    // THIS SPRING TIPS: its sign pushes a leaning tube further over, and the ring's own buoyancy is
+    // what rights it. On the two older rivers that was an accident, and every record there was set
+    // on it, so it stays. In the canyon it is the dial for danger: with no lean about 4 dunks a run
+    // at 8, about 1 for a rider who throws their weight at the high side.
+    const kl = !tube.rider ? 10 : this.river.canyon ? TUNE.tippy : TUNE.keel;
     const kd = tube.rider && tube.bumpT < this.clock ? TUNE.keelD : 1.5;   // a rammed tube is allowed to go over
+    // HIGH SIDE (v19, canyon only): when the river stands a tube on its edge, throw your weight
+    // at the side that is going UP and it comes back down. Lean away, or do nothing, and it goes over.
+    const t = tube.rider;
+    let hs = 0;
+    if (this.river.canyon && t && !still) {
+      const tip = Math.hypot(up.x, up.z);
+      if (tip > .3 && up.y > -.1) hs = clamp(-(t.move.x * up.x + t.move.z * up.z) / tip, 0, 1) * clamp((tip - .3) / .3, 0, 1);
+      t.tip = tip; t.tipX = -up.x / (tip || 1); t.tipZ = -up.z / (tip || 1);
+      if (tip > .62 && up.y > 0) t.hung = Math.max(t.hung || 0, hs * tip);
+      else if (tip < .28) {
+        if (t.hung > .35) { t.stats.saves++; this.events.push({ t: 'highside', id: t.id, x: p.x, y: p.y, z: p.z }); }
+        t.hung = 0;
+      }
+      if (hs) b.applyTorqueImpulse({ x: I * hs * (-TUNE.highSide * up.z - 3 * w.x) * DT, y: 0, z: I * hs * (TUNE.highSide * up.x - 3 * w.z) * DT }, true);
+    }
     b.applyTorqueImpulse({ x: I * (kl * up.z - kd * w.x) * DT, y: 0, z: I * (-kl * up.x - kd * w.z) * DT }, true);
     tube.wet = wet;
     tube.upY = up.y;
@@ -387,6 +408,22 @@ export class Sim {
       }
     }
     this.events.push(event);
+  }
+
+  // In whitewater an empty tube and its swimmer ride the same current: once within arm's reach
+  // they close on each other, so a swim is a few seconds of scramble and not a lost race.
+  _reach(t) {
+    if (t.overT < .7 || t.bubbleT > 0) return;
+    const p = t.rider.translation();
+    let best = null, bd = 5;
+    for (const k of this.tubes) {
+      if (k.rider) continue;
+      const q = k.body.translation(), d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (d < bd) { bd = d; best = q; }
+    }
+    if (!best || bd < .2) return;
+    const f = 26 * DT / bd;
+    t.rider.applyImpulse({ x: (best.x - p.x) * f, y: 0, z: (best.z - p.z) * f }, true);
   }
 
   // Give the existing jointed arms and torso a short free flight. Kicks
@@ -544,6 +581,7 @@ export class Sim {
         this.events.push({ t: 'hop', id: t.id, x: rp.x, y: rp.y, z: rp.z });
       }
     } else {
+      if (this.river.canyon) this._reach(t);
       // swimming drunk: the stroke wanders
       const wv = this.rowdy ? Math.sin(this.clock * 1.9 + t.id * 2.3) * 7 : 0;
       t.rider.applyImpulse({ x: (mx * TUNE.swim + sx0(t) * wv) * DT, y: 0, z: (mz * TUNE.swim + sz0(t) * wv) * DT }, true);
@@ -1203,6 +1241,7 @@ export class Sim {
     inp.mx = clamp((want - u) * 0.6 + this.river.dcx(s), -1, 1);
     inp.mz = -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
+    if (this.river.canyon && t.tip > .4 && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five
     if (this.rowdy && this.phase === 'run') {
       const caught = t.grippedBy?.grip;
       if (caught && caught.age > .28 && Math.sin(this.clock*4+t.id*1.7) > .52) inp.hop = true;

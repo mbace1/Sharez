@@ -29,6 +29,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfeaff; col
 .card .st { color: #b31c60; min-height: 13px; }
 .card .it { font-weight: 800; white-space: nowrap; }
 .card .it.none { opacity: .4; font-weight: 400; }
+/* one player: the river gets the screen; your place is in the corner, the rivals are on the course bar */
+body.solo #cards { justify-content: flex-start; padding-left: max(14px, env(safe-area-inset-left)); }
+body.solo .card.cpu { display: none; }
 .card.cpu { opacity: .85; transform: scale(.88); transform-origin: bottom; }
 .card.lead b::after { content: ' ★'; color: var(--sun); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 .pop.dim { font-size: 16px; opacity: .8; }
