@@ -1,5 +1,4 @@
-# build.py NAME [--game] [--blend] [--out f.glb]   --game: clips in place, cloth bones left at rest, travel and timings in NAME.clips.json
-import bpy, sys, os, json, numpy as np, time
+import bpy, sys, os, numpy as np, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 NAME = next((q for q in sys.argv[1:] if not q.startswith('-') and not q.endswith('.glb')), 'ronin'); import kit as geo, solve as anim, importlib, tempfile; mod = importlib.import_module(NAME); TMP = tempfile.mkdtemp()
 from mathutils import Matrix
@@ -12,12 +11,15 @@ for n, (h, t, p) in J.items():
 bpy.ops.object.mode_set(mode='OBJECT')
 # materials
 tex = geo.textures(512); getattr(mod, 'own_textures', lambda T: None)(tex); mats = {}; mod.build()
+IM = {}
 def image(n, a, data):
-    im = bpy.data.images.new(n, a.shape[1], a.shape[0]); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((*a.shape[:2], 4), np.float32); q[..., :3] = a if data else np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 0, 1) ** (1 / 2.4) - .055); im.pixels.foreach_set(q.ravel()); im.pack(); return im
+    if n in IM: return IM[n]
+    im = bpy.data.images.new(n, a.shape[1], a.shape[0]); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((*a.shape[:2], 4), np.float32); q[..., :3] = a if data else np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 0, 1) ** (1 / 2.4) - .055); im.pixels.foreach_set(q.ravel()); im.pack(); IM[n] = im; return im
 STR = {**dict(lame=2.2, wrap=1.6, straw=1.8, ito=1.8, hair=1.2), **getattr(mod, 'BUMP', {})}
 for m in {p['mat'] for p in geo.PARTS}:
     mt = bpy.data.materials.new(m); mt.use_nodes = True; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']; mt.use_backface_culling = m not in getattr(mod, 'DOUBLE', ('coat', 'scarf', 'lame', 'iron', 'collar')); mats[m] = mt
-    src = 'straw' if m == 'strawin' else m; bs.inputs['Metallic'].default_value = geo.METAL.get(m, 0)
+    own = m; m = m.split('_')[-1]                                      # hat_rust is the rust of the hat: same picture, own switch
+    mt.use_backface_culling = m not in getattr(mod, 'DOUBLE', ('coat', 'scarf', 'lame', 'iron', 'collar')); src = 'straw' if m == 'strawin' else m; bs.inputs['Metallic'].default_value = geo.METAL.get(m, 0)
     if src in tex:
         c, h, r = tex[src]; k = .35 if m == 'strawin' else 1; ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = image(m + '_c', c * k, False); nt.links.new(ti.outputs[0], bs.inputs['Base Color'])
         gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)); gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)); s = STR.get(m, 1.) * 1.5; N = np.dstack([-gx * s, -gy * s, np.ones_like(h)]); N /= np.linalg.norm(N, axis=2, keepdims=True)
@@ -55,32 +57,33 @@ for i, (v, n) in enumerate(zip(VV, N)):
         if r[0] is not None: hit += 1 - r[3] / .22
     ao[i] = 1 - .85 * hit / len(d)
 ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); c4 = np.ones((len(VV), 4), np.float32); c4[:, :3] = (CO * np.clip(ao, .12, 1))[:, None]; ca.data.foreach_set('color', c4.ravel()); me.color_attributes.active_color = ca
+if '--light' in sys.argv:                                                # the game's copy: each material thinned on its own, shading and weights carried over
+    LI = getattr(mod, 'LIGHT', {}); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT'); obs = [o for o in sc.collection.objects if o.type == 'MESH']; tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons); say = {}
+    for o in obs:
+        n = o.data.materials[o.data.polygons[0].material_index].name; k = LI.get(n, LI.get('*', .5)); a = tri(o); k = k if k <= 1 else k / a; bpy.context.view_layer.objects.active = o
+        if k < 1: d = o.modifiers.new('D', 'DECIMATE'); d.ratio = k; d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='D')
+        say[n] = (a, tri(o))
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active; ob.name = 'RoninMesh'; me = ob.data; me.set_sharp_from_angle(angle=np.radians(50)); print('light', sum(b for _, b in say.values()), 'tris', say)
 ob.parent = arm; ob.modifiers.new('Armature', 'ARMATURE').object = arm; print('mesh', len(VV), 'verts', round(time.time() - t0, 1), 's')
 # animation
 RL = {b.name: np.array(b.matrix_local) for b in ad.bones}; IRL = {n: np.linalg.inv(m) for n, m in RL.items()}; names = list(J); arm.animation_data_create()
 for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
 def T4(x, r, n): m = np.eye(4); m[:3, :3] = r; m[:3, 3] = (x - r @ J[n][0]) * SC; return m @ RL[n]
-GAME = '--game' in sys.argv; CLOTH = {b for bs, _ in geo.CHAINS.values() for b in bs}; META = {}; keyed = [n for n in names if not (GAME and n in CLOTH)]
 for clip, pr in zip(CL, sims):
     assert pr.wait() == 0; z = np.load(f'{TMP}/{clip}.npz'); fr = [(dict(zip(names, x)), dict(zip(names, r))) for x, r in zip(z['X'], z['R'])]; act = bpy.data.actions.new(clip); act.use_fake_user = True; slot = act.slots.new('OBJECT', 'Ronin'); ly = act.layers.new('L'); st = ly.strips.new(type='KEYFRAME'); bag = st.channelbag(slot, ensure=True)
-    if GAME:
-        tr_ = np.array([X['root'].copy() for X, _ in fr]); tip = np.array([X['sword'] + R['sword'] @ (geo.GRIP0 * .7) for X, R in fr]); sp = np.linalg.norm(np.gradient(tip, axis=0), axis=1) * anim.FPS; pk = int(sp.argmax()); lo = hi = pk
-        while lo > 0 and sp[lo] > sp[pk] * .45: lo -= 1
-        while hi < len(sp) - 1 and sp[hi] > sp[pk] * .45: hi += 1
-        META[clip] = dict(seconds=round((len(fr) - 1) / anim.FPS, 3), loop=callable(mod.CLIPS[clip]), travel=round(float(-tr_[-1][1]) * SC, 3))
-        if not META[clip]['loop']: META[clip].update(windupEnds=round(lo / anim.FPS, 3), live=[round(lo / anim.FPS, 3), round(hi / anim.FPS, 3)], peak=round(pk / anim.FPS, 3), cancelFrom=round(hi / anim.FPS + .45, 3), forwardAt10fps=[round(float(-v[1]) * SC, 3) for v in tr_[::6]])
-        fr = [({n: X[n] - X['root'] for n in names}, R) for X, R in fr]
     Q = {n: [] for n in names}; L = {n: [] for n in names}
     for X, R in fr:
         W = {n: T4(X[n], R[n], n) for n in names}
-        for n in keyed:
+        for n in names:
             p = J[n][2]; loc = np.linalg.inv(IRL[p] @ RL[n]) @ (np.linalg.inv(W[p]) @ W[n]) if p else IRL[n] @ W[n]; q = Matrix(loc.tolist()).to_quaternion()
             if Q[n] and q.dot(Q[n][-1]) < 0: q.negate()
             Q[n].append(q.copy()); L[n].append(loc[:3, 3])
     f = np.arange(len(fr), dtype=np.float32)
     def curve(path, i, y, grp):
         fc = bag.fcurves.new(path, index=i); fc.keyframe_points.add(len(f)); co = np.empty(2 * len(f), np.float32); co[::2] = f; co[1::2] = y; fc.keyframe_points.foreach_set('co', co); fc.keyframe_points.foreach_set('interpolation', [1] * len(f)); fc.update()
-    for n in keyed:
+    for n in names:
         for i in range(4): curve(f'pose.bones["{n}"].rotation_quaternion', i, [q[i] for q in Q[n]], n)
         l = np.array(L[n])
         if n in ('root', 'hips', 'sword') or np.ptp(l, axis=0).max() > 1e-4 or np.abs(l).max() > 1e-3:
@@ -89,5 +92,4 @@ for clip, pr in zip(CL, sims):
 arm.animation_data.action = None
 if '--blend' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT.replace('.glb', '.blend')))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=False, export_optimize_animation_size=True, export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=82, export_yup=True, export_influence_nb=4, export_tangents=False)
-if GAME: json.dump(META, open(OUT.replace('.glb', '.clips.json'), 'w'), indent=1)
 print(OUT, round(os.path.getsize(OUT) / 1e6, 2), 'MB', round(time.time() - t0, 1), 's')

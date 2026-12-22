@@ -15,17 +15,15 @@ on screen means cheap ones matter more than one perfect one. The next work, in t
   Bushido Blade and Tenchu inspired."
 - Earlier: "Sange is not even close" (motion and combat, the look, feel to play). Phantom Blade Zero was the named target.
 
-They have seen the FIRST ronin (small hat, eyes visible, hand-posed moves). They have NOT yet seen the big hat, the
-captured motion or anything undead. Keep the hero's face a mystery: never model it, never explain it.
+They have seen the big-hatted ronin standing beside the undead (`look-dead.jpg`), not the captured motion. Keep the hero's face a mystery: never model it, never explain it.
 
 ## State
 | piece | state |
 |---|---|
 | `ronin.glb` + `ronin.clips.json` | Ready to try. Big hat over a black void, wrapped hands, broader shoulders. Guard, Cut, Sweep, Thrust, all HAND-POSED |
 | `motion.py` + `bvh.py` | Works. Captured human motion on our skeleton. Four test clips rendered (`look-capture.jpg`); no finished clip set yet |
-| `dead.py`, `bones.py`, `dead.glb` (first undead) | HALF FINISHED snapshot: bare bones only, no armour, rags or moves yet. Still being built in the old session; the finished one will replace it here |
-| `stage.js` (foggy shrine path) | Still being built in the old session. For parts only (fog shader, ground, trees): the game's own fog and light belong to the Horde session |
-| Cheaper version: fewer materials, 12k triangles | Not started |
+| `dead.glb` (`dead.py`, `bones.py`), the undead foot soldier | FINISHED, made for the game: 15.7k triangles with both weapons in it, our 57 bones, no clips except his idle, `Guard`. See "The undead foot soldier" |
+| Cheaper ronin | Not started. `build.py ronin --light` thins any character; give `ronin.py` a `LIGHT` table like the one in `dead.py` |
 | Walk, dodge, parry, hit, death for the hero | Not started; takes picked below |
 
 ## The .glb
@@ -39,9 +37,33 @@ The game starts a player's attack late (Cut 1.22, Sweep 1.32, Thrust 1.24 s), so
 fully loaded by then. The main cost is materials: each one is a draw, twice with its shadow. Merge them first.
 About 80k triangles as three.js counts them WITH the shadow pass, 45 draws. Textures are still inside the file.
 
+## The undead foot soldier
+Picture: `look-dead.jpg`. A wide rusted iron hat hides the skull from the front; from his right and behind you see there is
+only bone under it. Bent at the hips, one half of a breastplate, one shoulder guard, rags, a snapped sword he drags.
+
+One file, parts switched by the start of the material name:
+| prefix | what |
+|---|---|
+| `hat_` | the iron hat and its cord. Off: a bare skull with long hair |
+| `plate_` | the breastplate and its two skirt flaps |
+| `shoulder_` | the guard on his left arm |
+| `rags_` | kimono, sleeves, wraps, skirt |
+| `sword_` / `spear_` | the snapped sword, or a 2.35 m spear held .9 m from the butt. Both are on the `sword` bone: **hide one of them** |
+| no prefix | bones, tendons, hair, sandals, rope, two dim embers in the eye sockets |
+
+27 materials, at most 512 px each, and the parts share their pictures. The skirt is weighted to `tas*`, a trailing rag to
+`slvL*`; his back hair is stuck to his back on purpose (on the hair chain it stood out like whiskers).
+In `Guard` the spear's blade is under the ground: that clip is posed for the short sword, so a spearman needs his own guard.
+Known faults: from dead ahead the dragged sword can read as a walking stick, so trail it behind him when he walks; the two
+rusted skirt flaps hang straight in his stoop and swing out stiffly when he stands upright; deep falls and high overhead
+swings have not been tried on the mesh; the jaw has no bone.
+`build.py dead --light` makes this file; without `--light` you get the 40k one for close-ups. `drag(o, (x, y))` in `dead.py`
+rests the broken tip on the ground at that spot.
+
 ## Rebuild
 ```
 python3 -m venv v && v/bin/pip install bpy scipy pillow        # Python 3.13
+v/bin/python build.py dead --light --out dead.glb                # the undead
 v/bin/python build.py ronin --out ronin.glb                    # ~30 s. Add --game for ronin.clips.json, in place, cloth at rest
 ln -s ../../dustwake/vendor/three three                        # for the viewer
 NODE_PATH=$(npm root -g) node shot.cjs out.jpg 4 420 640 plain m=ronin.glb "Guard,1,24,4.4,1.25,.95"
