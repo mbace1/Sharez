@@ -74,5 +74,5 @@ module.exports = {
     await p.hide('.arcade-home, .sange-boot, .sange-quality, #title, #hud, #card, #msg, #boons, #touch, #tune, #tuneBtn, #over, #pause, #edges, #floaters');
   },
   shots: only ? only.map((i) => shots[i]) : shots,
-  still: 26,
+  still: 98,
 };
