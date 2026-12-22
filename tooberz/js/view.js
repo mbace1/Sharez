@@ -14,6 +14,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { CLASSIC } from './river.js?v=18';
 import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
 import { createPost } from './post.js?v=18';
+import { Face, faceSeen, REST } from './face.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
 export { COLORS };
@@ -537,6 +538,8 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       d.vy *= 1 - dt * 0.8;
       const k = d.life / d.max;
       this.mCol[j * 4 + 3] = d.life > 0 ? d.a * Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
+      // on the water a puff at the lens is a white wall, and it hides everybody's face
+      if (this.chasing) { const c = this.camera.position; this.mCol[j * 4 + 3] *= clamp((Math.hypot(this.mPos[j * 3] - c.x, this.mPos[j * 3 + 2] - c.z) - 4) / 10, .06, 1); }
     }
     this.mist.geometry.attributes.position.needsUpdate = this.mist.geometry.attributes.color.needsUpdate = true;
     let activeFoam = 0;
@@ -1438,22 +1441,19 @@ void main(){
       ...(this.phone ? [flat(0,-.02,-.381,.32,.11,.025,cotton), flat(-.05,-.02,-.398,.13,.024,.015,'#9a583b')] : []),
       oval(.083,0,.29,.357,1,1,1,profile.skin),
     ];
-    for(const side of [-1,1]){
-      actor.push(oval(.075,side*.13,.365,.327,1,1,.4,cotton), oval(.036,side*.13,.366,.36,1,1,.52,ink));
-      actor.push(flat(side*.135,.461,.335,.12,.029,.035,hair));
-    }
+    const hatParts = [];          // comes off in a fall, so it is its own mesh (face.js)
     if(profile.hat==='bucket') {
-      actor.push(disk(.313,.376,.245,0,.682,0,'#e1bd79'),disk(.362,.49,.11,0,.535,0,'#bc974b'),
+      hatParts.push(disk(.313,.376,.245,0,.682,0,'#e1bd79'),disk(.362,.49,.11,0,.535,0,'#bc974b'),
         disk(.372,.39,.066,0,.59,0,'#705a43'),flat(0,.68,-.35,.13,.066,.032,'#eadabc'));
     } else if(profile.hat==='trucker'||profile.hat==='visor') {
-      if(profile.hat==='trucker') actor.push(oval(.36,0,.582,-.025,1,.51,1.07,'#64798b'));
-      actor.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
+      if(profile.hat==='trucker') hatParts.push(oval(.36,0,.582,-.025,1,.51,1.07,'#64798b'));
+      hatParts.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
     } else if(profile.hat==='bandana') {
-      actor.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
+      hatParts.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
     } else if(profile.hat==='braid') {
-      actor.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
+      hatParts.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
     } else {
-      actor.push(flat(-.14,.353,.36,.19,.106,.039,'#465866'),flat(.14,.353,.36,.19,.106,.039,'#465866'),
+      hatParts.push(flat(-.14,.353,.36,.19,.106,.039,'#465866'),flat(.14,.353,.36,.19,.106,.039,'#465866'),
         flat(0,.365,.387,.11,.032,.05,ink));
     }
     if(profile.hat==='trucker'||profile.hat==='bandana') {
@@ -1471,12 +1471,12 @@ void main(){
         actor.push(oval(.049,side*.37,.285,.044,.85,1.08,.41,'#bd645b'));
         actor.push(oval(.046,side*.228,.265,.29,1.14,.55,.44,'#e57964'));
         if (profile.hat === 'glasses') {
-          actor.push(oval(.115,x,.353,.382,1,.72,.26,ink),
+          hatParts.push(oval(.115,x,.353,.382,1,.72,.26,ink),
             oval(.102,x,.353,.393,1,.71,.24,lens),
             [new THREE.BoxGeometry(.032,.096,.008), '#8bebed', at(x-.017,.36,.419,1,1,1,0,-.35)],
             [new THREE.BoxGeometry(.012,.077,.008), '#e8ffff', at(x+.017,.353,.419,1,1,1,0,-.35)],
             flat(x,.424,.393,.165,.016,.018,gold));
-        } else actor.push(oval(.016,side*.13-.011,.379,.379,1,1,.4,'#ffffff'));
+        }
         actor.push(oval(.061,side*.318,.412,.07,.87,1.37,.86,hair));
         // Padded front panels with cream edging and seatbelt buckles.
         actor.push(oval(.13,side*.30,-.113,.202,1.03,1.85,.78,color),
@@ -1493,20 +1493,23 @@ void main(){
         flat(0,-.105,-.431,.236,.024,.014,'#67f6ed'),
         flat(0,-.143,-.43,.176,.018,.014,cotton));
       if (profile.hat==='bucket') {
-        actor.push(hoop(.474,.019,.488,cotton), hoop(.323,.017,.785,'#f3d9a1'),
+        hatParts.push(hoop(.474,.019,.488,cotton), hoop(.323,.017,.785,'#f3d9a1'),
           disk(.372,.377,.079,0,.62,0,'#2d4d60'),
           flat(0,.633,.385,.135,.095,.027,color), flat(0,.633,.401,.076,.026,.008,cotton));
       } else if (profile.hat==='trucker'||profile.hat==='visor') {
-        actor.push(hoop(.386,.012,.516,cotton),oval(.052,0,.758,0,1,.51,1,color),
+        hatParts.push(hoop(.386,.012,.516,cotton),oval(.052,0,.758,0,1,.51,1,color),
           flat(0,.591,.36,.16,.122,.043,cotton),flat(0,.59,.388,.096,.049,.02,color));
       } else if (profile.hat==='bandana') {
-        actor.push(hoop(.39,.012,.493,cotton),oval(.09,.082,.406,-.406,1.22,.54,.87,color));
+        hatParts.push(hoop(.39,.012,.493,cotton),oval(.09,.082,.406,-.406,1.22,.54,.87,color));
       }
     }
-    const body = new THREE.Mesh(merge(actor), this.crewMat);
-    body.castShadow=true; bean.add(body);
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(.055,8,7),new THREE.MeshBasicMaterial({color:'#49242c'}));
-    mouth.position.set(0,.205,.377); mouth.scale.set(1.2,.5,.4); bean.add(mouth);
+    // the head turns and the hat leaves it: anything above the collar is the head's
+    const skull = ([, , m]) => m.elements[13] > .1, head = new THREE.Group(), hat = new THREE.Group();
+    const body = new THREE.Mesh(merge(actor.filter(p => !skull(p))), this.crewMat);
+    const headM = new THREE.Mesh(merge(actor.filter(skull)), this.crewMat), hatM = new THREE.Mesh(merge(hatParts), this.crewMat);
+    body.castShadow=headM.castShadow=hatM.castShadow=true;
+    head.add(headM, hat); hat.add(hatM); bean.add(body, head);
+    const face = new Face(head, hat, profile.hat, { skin: profile.skin, hair, phone: this.phone });
     const legs = new THREE.Mesh(merge([-1,1].flatMap(side=>[
       oval(.2,side*.23,-.46,.32,1,1.05,1.8,shorts),
       oval(.16,side*.245,-.47,.62,.9,1.18,1.5,profile.skin),
@@ -1595,7 +1598,7 @@ void main(){
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { g, bean, mouth, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1765,8 +1768,6 @@ void main(){
       v.legs.visible = tu.seated || (!this.phone && p.y > sim.water.height(p.x,p.z) + .14);
       if (tu.seated) v.legs.rotation.x = Math.sin(t*3+i*2)*.11;
       else if (v.legs.visible) v.legs.rotation.x = .99 + Math.sin(t*13+i) * (tu.flopT > 0 ? .43 : .18);
-      const open = tu.grip || tu.grippedBy ? 2.3 : !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
-      v.mouth.scale.set(1.2, 0.5 * open, 0.4);
       tu.arms.forEach((a, k) => {
         const ap = a.translation(), aq = a.rotation();
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
@@ -1790,6 +1791,7 @@ void main(){
         v.arms[0].position.z += (v.cup.position.z-v.handAt.z)*.58;
         v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
       }
+      v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.camera.position, seen: faceSeen(p, this.camera.position), view: this });
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;
@@ -1925,7 +1927,7 @@ void main(){
         v.g.position.set(s.x, s.y + hop, s.z); v.g.quaternion.copy(podium.face);
         v.bean.rotation.z = Math.sin(t * 7 + k) * .14; v.bean.rotation.x = -.1;
         v.legs.visible = true; v.legs.rotation.x = 0;
-        v.mouth.scale.set(1.2, 1.2, .4);
+        v.face.force = 'relief';          // drawn from the next frame on
         for (let a = 0; a < 2; a++) {
           const sg = a ? 1 : -1, w = Math.sin(t * 9 + a * 2 + k) * .12;
           v.arms[a].position.set(s.x + sg * (.44 + w), s.y + hop + .78, s.z);
@@ -2005,7 +2007,7 @@ void main(){
     }
 
     // nobody else sits between you and your own lens
-    sim.tubers.forEach((tu, i) => { this.riders[i].g.visible = !(this.chasing && tu.bot && this._inLens(tu.rider)); for (const a of this.riders[i].arms) a.visible = this.riders[i].g.visible; });
+    sim.tubers.forEach((tu, i) => { this.riders[i].g.visible = !(this.chasing && tu.bot && this._inLens(tu.rider)); for (const a of this.riders[i].arms) a.visible = this.riders[i].g.visible; if (!this.riders[i].g.visible) this.riders[i].cup.visible = false; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || tb.rider.bot) && this._inLens(tb.body)); });
     for (const { m, s } of this.banks) {
       const dz = s + this.camera.position.z;
