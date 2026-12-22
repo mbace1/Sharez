@@ -25,32 +25,18 @@ function pixels(tex, n, cv, flat) {
   return g.getImageData(0, 0, n, n).data;
 }
 
-export async function loadModel(url, { size = 512, aniso = 4 } = {}) {
-  const gltf = await new GLTFLoader().loadAsync(url), scene = gltf.scene, meshes = [];
-  scene.updateMatrixWorld(true);
-  scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
-  if (!meshes.length) throw Error(`${url} has no skinned mesh`);
-  // ---- the parts of one mesh, each knowing which layer it wears
-  const mats = [], total = meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0), tris = meshes.reduce((n, m) => n + m.geometry.index.count, 0);
-  const put = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), uv: new Float32Array(total * 2), shade: new Float32Array(total), layer: new Float32Array(total), skinIndex: new Uint16Array(total * 4), skinWeight: new Float32Array(total * 4) };
-  const index = new Uint32Array(tris); let v0 = 0, i0 = 0;
-  for (const m of meshes) {
-    let l = mats.indexOf(m.material); if (l < 0) l = mats.push(m.material) - 1;
-    const a = m.geometry.attributes, n = a.position.count;
-    for (let i = 0; i < n; i++) {
-      const j = v0 + i;
-      put.position.set([a.position.getX(i), a.position.getY(i), a.position.getZ(i)], j * 3); put.normal.set([a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)], j * 3);
-      if (a.uv) put.uv.set([a.uv.getX(i), a.uv.getY(i)], j * 2);
-      put.shade[j] = a.color ? a.color.getX(i) : 1; put.layer[j] = l;
-      put.skinIndex.set([a.skinIndex.getX(i), a.skinIndex.getY(i), a.skinIndex.getZ(i), a.skinIndex.getW(i)], j * 4); put.skinWeight.set([a.skinWeight.getX(i), a.skinWeight.getY(i), a.skinWeight.getZ(i), a.skinWeight.getW(i)], j * 4);
-    }
-    const ix = m.geometry.index; for (let i = 0; i < ix.count; i++) index[i0 + i] = ix.getX(i) + v0;
-    v0 += n; i0 += ix.count;
+// a part that has no picture of its own wears another's
+const LIKE = { bonein: 'bone', zori: 'straw', helm: 'iron', neckguard: 'lame', crest: 'gold', club: 'haft', bow: 'haft', stud: 'iron', spike: 'iron' };
+// Several files become one wardrobe: the same layers, the same two pictures on the card,
+// whoever is wearing what. The first file that has a picture for a name gives it.
+export async function loadWardrobe(urls, { size = 512, aniso = 4 } = {}) {
+  const files = await Promise.all(urls.map(async u => (await new GLTFLoader().loadAsync(u)).scene)), mats = [], names = [];
+  const found = files.map(scene => { const l = []; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isSkinnedMesh) l.push(o); }); if (!l.length) throw Error('a body without a skin'); return l; });
+  for (const l of found) for (const { material: m } of l) {
+    if (LIKE[m.name]) continue; const i = names.indexOf(m.name);
+    if (i < 0) { names.push(m.name); mats.push(m); } else if (!mats[i].map && m.map) mats[i] = m;
   }
-  if (mats.length > MAXL) throw Error(`${url} has ${mats.length} materials; ${MAXL} is the most`);
-  const geo = new THREE.BufferGeometry(), sizes = { uv: 2, shade: 1, layer: 1, skinIndex: 4, skinWeight: 4 };
-  for (const k in put) geo.setAttribute(k, new THREE.BufferAttribute(put[k], sizes[k] || 3));
-  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  if (mats.length > MAXL) throw Error(`${mats.length} materials; ${MAXL} is the most`);
   // ---- the layers. colour + metal in one array, slope + roughness in the other
   const n = size, L = mats.length, col = new Uint8Array(n * n * 4 * L), nrm = new Uint8Array(n * n * 4 * L), cv = document.createElement('canvas'); cv.width = cv.height = n;
   mats.forEach((m, l) => {
@@ -60,9 +46,34 @@ export async function loadModel(url, { size = 512, aniso = 4 } = {}) {
       for (let j = 0; j < 3; j++) col[at + i + j] = (C ? C[i + j] : 255) * k[j];
       col[at + i + 3] = m.metalness * 255; nrm[at + i] = N ? N[i] : 128; nrm[at + i + 1] = N ? N[i + 1] : 128; nrm[at + i + 2] = (Q ? Q[i + 1] : 255) * m.roughness; nrm[at + i + 3] = 255;
     }
-    for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.dispose();
   });
+  for (const l of found) for (const { material: m } of l) for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.dispose();
   const tex = (data, srgb) => { const t = new THREE.DataArrayTexture(data, n, n, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const lit = Array.from({ length: MAXL }, (_, i) => mats[i] ? new THREE.Vector3().setFromColor(mats[i].emissive).multiplyScalar(mats[i].emissiveIntensity) : new THREE.Vector3()), shared = { layers: names, lit, col: tex(col, true), nrm: tex(nrm, false) };
+  return files.map((scene, i) => sew(urls[i], scene, found[i], shared));
+}
+export const loadModel = async (url, o) => (await loadWardrobe([url], o))[0];
+// the parts of one file as one mesh, each vertex knowing which layer it wears
+function sew(url, scene, meshes, shared) {
+  const total = meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0), tris = meshes.reduce((n, m) => n + m.geometry.index.count, 0);
+  const put = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), uv: new Float32Array(total * 2), shade: new Float32Array(total), layer: new Float32Array(total), skinIndex: new Uint16Array(total * 4), skinWeight: new Float32Array(total * 4) };
+  const index = new Uint32Array(tris), parts = {}; let v0 = 0, i0 = 0;
+  for (const m of [...meshes].sort((a, b) => a.material.name < b.material.name ? -1 : 1)) {
+    const name = m.material.name, l = shared.layers.indexOf(LIKE[name] || name), a = m.geometry.attributes, n = a.position.count;
+    for (let i = 0; i < n; i++) {
+      const j = v0 + i;
+      put.position.set([a.position.getX(i), a.position.getY(i), a.position.getZ(i)], j * 3); put.normal.set([a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)], j * 3);
+      if (a.uv) put.uv.set([a.uv.getX(i), a.uv.getY(i)], j * 2);
+      put.shade[j] = a.color ? a.color.getX(i) : 1; put.layer[j] = l;
+      put.skinIndex.set([a.skinIndex.getX(i), a.skinIndex.getY(i), a.skinIndex.getZ(i), a.skinIndex.getW(i)], j * 4); put.skinWeight.set([a.skinWeight.getX(i), a.skinWeight.getY(i), a.skinWeight.getZ(i), a.skinWeight.getW(i)], j * 4);
+    }
+    const ix = m.geometry.index; for (let i = 0; i < ix.count; i++) index[i0 + i] = ix.getX(i) + v0;
+    const p = parts[name]; if (p) p[1] = i0 + ix.count - p[0]; else parts[name] = [i0, ix.count];
+    v0 += n; i0 += ix.count;
+  }
+  const geo = new THREE.BufferGeometry(), sizes = { uv: 2, shade: 1, layer: 1, skinIndex: 4, skinWeight: 4 };
+  for (const k in put) geo.setAttribute(k, new THREE.BufferAttribute(put[k], sizes[k] || 3));
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
   // ---- one mesh where there were many
   const first = meshes[0], one = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial());
   one.name = 'body'; one.position.copy(first.position); one.quaternion.copy(first.quaternion); one.scale.copy(first.scale); first.parent.add(one); one.updateMatrixWorld(true); one.bind(first.skeleton, first.bindMatrix);
@@ -75,8 +86,25 @@ export async function loadModel(url, { size = 512, aniso = 4 } = {}) {
     const p = W[up[i]], q = W[i].q.clone(), x = W[i].p.clone(); if (p) { q.premultiply(p.q.clone().invert()); x.sub(p.p).applyQuaternion(p.q.clone().invert()); }
     q.toArray(rest.q, i * 4); x.toArray(rest.p, i * 3);
   });
-  const model = { url, scene, names, at, up, W, rest, layers: mats.map(m => m.name), col: tex(col, true), nrm: tex(nrm, false), tris: tris / 3, tall: W[at.hips].p.y / .97, clips: {} };
-  model.chains = hang(model); return model;
+  const model = { url, scene, names, at, up, W, rest, ...shared, parts, geo, cuts: {}, tris: tris / 3, tall: W[at.hips].p.y / .97, clips: {} };
+  model.chains = hang(model); model.edge = edgeOf(model, put.position); return model;
+}
+// the same vertices with only these parts drawn. Every man who wears the same things shares it
+function outfit(m, wear) {
+  const key = [...wear].sort().join(); return m.cuts[key] ||= (() => {
+    const g = new THREE.BufferGeometry(), all = m.geo.index.array, some = wear.filter(p => m.parts[p]).map(p => m.parts[p]), ix = new Uint32Array(some.reduce((n, p) => n + p[1], 0)); let i = 0;
+    for (const [from, n] of some) { ix.set(all.subarray(from, from + n), i); i += n; }
+    for (const k in m.geo.attributes) g.setAttribute(k, m.geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
+  })();
+}
+// where a blade starts and ends, measured in the sword bone
+function edgeOf(m, P) {
+  const w = m.W[m.at.sword], q = w.q.clone().invert(), out = {};
+  for (const [name, part] of [['blade', 'blade'], ['spear', 'haft'], ['club', 'club']]) {
+    const r = m.parts[part]; if (!r) continue; const v = new THREE.Vector3(), far = new THREE.Vector3(); let best = 0;
+    for (let i = r[0]; i < r[0] + r[1]; i++) { v.fromArray(P, m.geo.index.array[i] * 3).sub(w.p).applyQuaternion(q); if (v.y > best) { best = v.y; far.copy(v); } } out[name] = far;
+  }
+  return out;
 }
 // everything that is not body hangs from it, in chains
 const BODY = new Set(['root', 'hips', 'spine', 'chest', 'neck', 'head', 'sword', ...['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])]);
@@ -117,6 +145,7 @@ export function teach(model, moves, only) {
 }
 
 // ---------- the cloth and steel ----------
+const CLOTH = { coat: 1, hakama: .9, kimono: .6, scarf: .8, collar: .2, wrap: .25, sash: .2 };      // what can be torn, and how far up
 const HIDE = `
   uniform vec3 uDye[${MAXL}]; attribute float layer; varying float vLayer;`;
 function dress(mat, u, solid) {
@@ -126,8 +155,8 @@ function dress(mat, u, solid) {
     sh.vertexShader = HIDE + (solid ? 'attribute float shade; varying float vShade; varying vec2 vU; varying vec3 vRest;\n' : '\n') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vLayer = layer; ${solid ? 'vShade = shade; vU = uv; vRest = position;' : ''}
       if (uDye[int(layer + .5)].x < 0.) transformed = vec3(0., .9, 0.);`);
-    if (!solid) return;
-    sh.fragmentShader = `uniform vec3 uDye[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow; uniform vec4 uRim; uniform float uGone;
+    if (!solid) { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', ''); return; }
+    sh.fragmentShader = `uniform vec3 uDye[${MAXL}], uLit[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow, uRim, uOld; uniform float uGone; uniform vec3 uAsh; uniform float uCloth[${MAXL}];
       varying float vLayer, vShade; varying vec2 vU; varying vec3 vRest; vec4 bCol, bNrm;
       float bh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float bn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -135,9 +164,16 @@ function dress(mat, u, solid) {
           mix(mix(bh(i+vec3(0,0,1)), bh(i+vec3(1,0,1)), f.x), mix(bh(i+vec3(0,1,1)), bh(i+vec3(1,1,1)), f.x), f.y), f.z); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
         float lay = floor(vLayer + .5), eaten = 0.;
-        if (uGone > 0.) { eaten = bn(vRest * 16.) * .75 + bn(vRest * 47.) * .25; if (eaten < uGone) discard; }
+        if (uOld.y > 0. && uCloth[int(lay)] > 0.) {                                         // hems and cuffs hang in strips
+          float hem = max(smoothstep(1.12, .42, vRest.y), smoothstep(.40, .60, abs(vRest.x))) * step(.3, uCloth[int(lay)]) + .16;
+          if (bn(vRest * vec3(30., 5.5, 30.) + uOld.x * 37.) * .72 + bn(vRest * vec3(11., 4., 11.) - uOld.x * 19.) * .28 < uOld.y * hem) discard; }
+        if (uGone > 0.) { eaten = bn(vRest * 21.) * .55 + bn(vRest * 74.) * .45; if (eaten < uGone) discard; }
         bCol = texture(uCol, vec3(vU, lay)); bNrm = texture(uNrm, vec3(vU, lay));
-        diffuseColor.rgb *= bCol.rgb * uDye[int(lay)] * (vShade * .82 + .18);`)
+        diffuseColor.rgb *= bCol.rgb * uDye[int(lay)] * (vShade * .82 + .18);
+        if (uOld.z > 0.) {                                                                  // years in the ground, and what came with them
+          float muck = bn(vRest * 7. + uOld.x * 11.) * .6 + bn(vRest * 23. + uOld.x * 5.) * .4;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.30, .27, .21) + vec3(.012, .011, .007), uOld.z * smoothstep(.30, .72, muck + .16 * (1. - vShade)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .004) + diffuseColor.rgb * vec3(.24, .02, .01), uOld.w * smoothstep(.56, .70, bn(vRest * vec3(6., 3., 6.) - uOld.x * 23.) * .72 + bn(vRest * 31.) * .28)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(.16, bNrm.z);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = bCol.a;')
       .replace('#include <normal_fragment_maps>', `
@@ -147,18 +183,18 @@ function dress(mat, u, solid) {
           normal = normalize(normal * sqrt(max(.05, 1. - dot(s, s))) - (T * s.x + Bt * s.y) * k * faceDirection); }`)
       .replace('#include <emissivemap_fragment>', `
         float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);
-        totalEmissiveRadiance += uRim.rgb * edge * uRim.a * vShade + uGlow.rgb * uGlow.a * (.25 + edge);
-        if (uGone > 0.) totalEmissiveRadiance += vec3(1.6, .55, .62) * smoothstep(uGone + .09, uGone, eaten);`);
+        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * edge * uRim.a * vShade + uGlow.rgb * uGlow.a * (.25 + edge);
+        if (uGone > 0.) totalEmissiveRadiance += uAsh * smoothstep(uGone + .05, uGone, eaten);`);
   };
   return mat;
 }
 
 // ---------- one figure ----------
 export class Body {
-  constructor(model, { dye = {}, off = [], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
-    this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; });
+  constructor(model, { dye = {}, off = [], wear = null, old = [0, 0, 0, 0], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
+    this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; }); if (wear) this.mesh.geometry = outfit(model, wear);
     this.bones = this.mesh.skeleton.bones; this.B = this.bones.length;
-    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 } };
+    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uLit: { value: model.lit }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 }, uAsh: { value: new THREE.Vector3(1.5, .40, .13) }, uOld: { value: new THREE.Vector4(...old) }, uCloth: { value: Array.from({ length: MAXL }, (_, i) => CLOTH[model.layers[i]] || 0) } };
     this.dye(dye); for (const n of off) this.layer(n, null);
     this.mesh.material = dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), u, true);
     this.mesh.customDepthMaterial = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), u, false);

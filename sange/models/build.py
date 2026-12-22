@@ -1,9 +1,10 @@
-# build.py NAME [--game] [--blend] [--out f.glb]   --game: clips in place, cloth bones left at rest, travel and timings in NAME.clips.json
+# build.py NAME [--bare] [--game] [--blend] [--out f.glb]   --bare: the body alone, which is what the game loads (its moves are in moves.bin); --lite: thinned parts, no pictures (crowd.py)
+#   --game: clips in place, cloth bones left at rest, travel and timings in NAME.clips.json
 import bpy, sys, os, json, numpy as np, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 NAME = next((q for q in sys.argv[1:] if not q.startswith('-') and not q.endswith('.glb')), 'ronin'); import kit as geo, solve as anim, importlib, tempfile; mod = importlib.import_module(NAME); TMP = tempfile.mkdtemp()
 from mathutils import Matrix
-t0 = time.time(); import subprocess; HERE = os.path.dirname(os.path.abspath(__file__)); CL = tuple(mod.CLIPS); SC = getattr(mod, 'SCALE', 1.); sims = [subprocess.Popen([sys.executable, HERE + '/solve.py', NAME, c, f'{TMP}/{c}.npz']) for c in CL]; OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else NAME + '.glb'
+t0 = time.time(); import subprocess; HERE = os.path.dirname(os.path.abspath(__file__)); CL = () if '--bare' in sys.argv else tuple(mod.CLIPS); SC = getattr(mod, 'SCALE', 1.); sims = [subprocess.Popen([sys.executable, HERE + '/solve.py', NAME, c, f'{TMP}/{c}.npz']) for c in CL]; OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else NAME + '.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = anim.FPS; J = geo.J
 ad = bpy.data.armatures.new('Ronin'); arm = bpy.data.objects.new('Ronin', ad); sc.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
 for n, (h, t, p) in J.items():
@@ -11,7 +12,7 @@ for n, (h, t, p) in J.items():
     if p: b.parent = ad.edit_bones[p]
 bpy.ops.object.mode_set(mode='OBJECT')
 # materials
-tex = geo.textures(512); getattr(mod, 'own_textures', lambda T: None)(tex); mats = {}; mod.build()
+LITE = '--lite' in sys.argv; tex = {} if LITE else geo.textures(512); LITE or getattr(mod, 'own_textures', lambda T: None)(tex); mats = {}; mod.build()
 def image(n, a, data):
     im = bpy.data.images.new(n, a.shape[1], a.shape[0]); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((*a.shape[:2], 4), np.float32); q[..., :3] = a if data else np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 0, 1) ** (1 / 2.4) - .055); im.pixels.foreach_set(q.ravel()); im.pack(); return im
 STR = {**dict(lame=2.2, wrap=1.6, straw=1.8, ito=1.8, hair=1.2), **getattr(mod, 'BUMP', {})}
@@ -27,7 +28,7 @@ for m in {p['mat'] for p in geo.PARTS}:
             tr = nt.nodes.new('ShaderNodeTexImage'); tr.image = image(m + '_r', np.dstack([r * 0 + 1, r, r * 0 + 1]), True); sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tr.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs['Green'], bs.inputs['Roughness'])
         else: bs.inputs['Roughness'].default_value = float(r.mean())
     else:
-        c, me_, r, *em = geo.PLAIN[m]; bs.inputs['Specular IOR Level'].default_value = 0 if m == 'void' else .5; bs.inputs['Base Color'].default_value = (*c, 1); bs.inputs['Metallic'].default_value = me_; bs.inputs['Roughness'].default_value = r
+        c, me_, r, *em = geo.PLAIN.get(m) or ((.5, .5, .5), 0, .8); bs.inputs['Specular IOR Level'].default_value = 0 if m == 'void' else .5; bs.inputs['Base Color'].default_value = (*c, 1); bs.inputs['Metallic'].default_value = me_; bs.inputs['Roughness'].default_value = r
         if em: bs.inputs['Emission Color'].default_value = (*em[0], 1); bs.inputs['Emission Strength'].default_value = em[1]
 # one mesh
 P = geo.PARTS; order = sorted(mats); off = 0; VV = []; FF = []; UV = []; MI = []; CO = []; WT = {}
@@ -47,7 +48,7 @@ me.set_sharp_from_angle(angle=np.radians(50))
 # soft shadow where parts meet, baked into vertex colour by casting rays from each vertex in the rest pose
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-bv = BVHTree.FromPolygons(VV.tolist(), FF); rg = np.random.default_rng(1); D = geo.nrm(rg.standard_normal((28, 3))); ao = np.ones(len(VV)); N = np.zeros(len(VV) * 3); me.vertices.foreach_get('normal', N); N = N.reshape(-1, 3)
+NS = [order.index(m) for m in getattr(mod, 'NOSHADE', ()) if m in order]; bv = BVHTree.FromPolygons(VV.tolist(), [f for f, m in zip(FF, MI) if m not in NS]); rg = np.random.default_rng(1); D = geo.nrm(rg.standard_normal((28, 3))); ao = np.ones(len(VV)); N = np.zeros(len(VV) * 3); me.vertices.foreach_get('normal', N); N = N.reshape(-1, 3)
 for i, (v, n) in enumerate(zip(VV, N)):
     d = geo.nrm(D + n * 1.02); o = Vector(v + n * .004); hit = 0
     for q in d:
@@ -56,6 +57,14 @@ for i, (v, n) in enumerate(zip(VV, N)):
     ao[i] = 1 - .85 * hit / len(d)
 ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); c4 = np.ones((len(VV), 4), np.float32); c4[:, :3] = (CO * np.clip(ao, .12, 1))[:, None]; ca.data.foreach_set('color', c4.ravel()); me.color_attributes.active_color = ca
 ob.parent = arm; ob.modifiers.new('Armature', 'ARMATURE').object = arm; print('mesh', len(VV), 'verts', round(time.time() - t0, 1), 's')
+if LITE:
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT'); n = {}
+    for o in [o for o in sc.objects if o.type == 'MESH']:
+        m = o.data.materials[o.data.polygons[0].material_index].name if len(o.data.materials) > 1 else o.data.materials[0].name; k = mod.THIN.get(m, 1)
+        if k < 1:
+            d = o.modifiers.new('thin', 'DECIMATE'); d.ratio = k; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_move_to_index(modifier='thin', index=0); bpy.ops.object.modifier_apply(modifier='thin')
+        o.data.calc_loop_triangles(); n[m] = len(o.data.loop_triangles)
+    print(n, sum(n.values()))
 # animation
 RL = {b.name: np.array(b.matrix_local) for b in ad.bones}; IRL = {n: np.linalg.inv(m) for n, m in RL.items()}; names = list(J); arm.animation_data_create()
 for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
@@ -88,6 +97,6 @@ for clip, pr in zip(CL, sims):
     arm.animation_data.action = act; arm.animation_data.action_slot = slot; tr = arm.animation_data.nla_tracks.new(); tr.name = clip; s = tr.strips.new(clip, 0, act); tr.mute = True
 arm.animation_data.action = None
 if '--blend' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT.replace('.glb', '.blend')))
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=False, export_optimize_animation_size=True, export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=82, export_yup=True, export_influence_nb=4, export_tangents=False)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=bool(CL), export_animation_mode='NLA_TRACKS', export_force_sampling=False, export_optimize_animation_size=True, export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=82, export_yup=True, export_influence_nb=4, export_tangents=False)
 if GAME: json.dump(META, open(OUT.replace('.glb', '.clips.json'), 'w'), indent=1)
 print(OUT, round(os.path.getsize(OUT) / 1e6, 2), 'MB', round(time.time() - t0, 1), 's')

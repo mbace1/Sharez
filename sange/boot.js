@@ -87,7 +87,7 @@ timeout = setTimeout(() => {
   if (!loaded && !lost) show('Still entering the wood…', 'The game is taking longer to load.', true);
 }, 8000);
 try {
-  await import('./main.js?v=7');
+  await import('./main.js?v=8');
   loaded = true;
   if (!lost) finish();
 } catch (error) {
