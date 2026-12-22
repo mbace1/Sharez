@@ -4,7 +4,7 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE, ground } from './place.js?v=9';
+import { LIE, few, ground } from './place.js?v=9';
 import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=9';
 import { Stroke } from './ink.js?v=9';
 
@@ -89,7 +89,7 @@ class Nerves {
     const still = clamp(1 - p.speed * 1.4, 0, 1) * (a ? .15 : 1), br = Math.sin(this.air), hold = big ? .7 : 1, lift = .5 + .5 * br, C = v => clamp(v, -.62, .62);
     const sx = still * (.044 * Math.sin(this.ph * .62) + .014 * Math.sin(this.ph * 1.47 + 1)), sz = still * (.030 * Math.sin(this.ph * .47 + 2) + .010 * Math.sin(this.ph * 1.13)), sy = -still * (.006 + .008 * (1 - lift)) * (1 + this.work);
     const hx = clamp(this.hx.x + sx, -.16, .16), hy = clamp(this.hy.x + sy, -.17, .03), hz = clamp(this.hz.x + sz, -.18, .18);
-    if (Math.abs(hx) + Math.abs(hy) + Math.abs(hz) > .003 && p.kind !== 'ghost' && p.kind !== 'gaki' && f.evT <= 0) b.shift(hx, hy, hz);
+    if (Math.abs(hx) + Math.abs(hy) + Math.abs(hz) > (few && !p.hero ? .03 : .003) && p.kind !== 'ghost' && p.kind !== 'gaki' && f.evT <= 0) b.shift(hx, hy, hz);
     const P = C(this.pitch.x) - .030 * br * (1 + 1.6 * this.work) * hold, R = C(this.roll.x) - sx * 1.6 * hold, Y = C(this.twist.x) + still * .03 * Math.sin(this.ph * .39);
     b.bend('spine', P * .45, Y * .4, R * .45); b.bend('chest', P * .55, Y * .6, R * .55); const sh = (.026 + .026 * this.work) * br * hold; b.bend('clavL', 0, 0, sh); b.bend('clavR', 0, 0, -sh);
     b.bend('neck', C(this.nod.x) * .4 + this.droop * .5, C(this.turn.x) * .4, C(this.tip.x) * .4); b.bend('head', C(this.nod.x) * .6 + this.droop * .5 + .012 * br, C(this.turn.x) * .6, C(this.tip.x) * .6);

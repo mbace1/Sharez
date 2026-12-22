@@ -856,7 +856,7 @@ function beginRun(seed) {
 function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
-  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear();
+  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear();
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = [];
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
@@ -1154,7 +1154,7 @@ function say(g, s) {
   const m = $('msg'); $('msgG').textContent = g; $('msgS').textContent = s; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
 }
 let cardT = 0;
-function showCard(n, t, h) { $('cardN').textContent = n; $('cardT').textContent = t; $('cardH').textContent = h; $('card').classList.add('on'); cardT = 2.6; }
+function showCard(n, t, h) { $('cardN').textContent = n; $('cardT').textContent = t; $('cardH').textContent = h; $('card').classList.remove('on'); void $('card').offsetWidth; $('card').classList.add('on'); cardT = 3; }
 function hideCard() { cardT = 0; $('card').classList.remove('on'); }
 
 // ---------- the dragon ----------
@@ -1562,7 +1562,7 @@ function updateHud() {
   else if (run.road) { goal = `<b>${ROADS[t].k}</b> ` + (run.phase !== 'fight' ? ROADS[t].name : t === 'rout' ? `${left} left` : t === 'bell' ? `${Math.ceil(run.bell)}` : t === 'hunt' ? (run.marked ? run.name : 'They are coming') : t === 'boss' ? actOf(run.stage).bossName : ''); loud = t === 'bell' && run.phase === 'fight'; }
   // the count is worth saying at the start, half way, and when there are only a few
   const step = t === 'rout' && run.phase === 'fight' ? left <= 5 ? left : left <= run.quota / 2 ? 'half' : 'all' : t === 'hunt' ? !!run.marked : '';
-  put('goal', goal); quiet('goal', `${run.stage}/${run.phase}/${step}/${gameMode === 'duel' ? kills : ''}`, step === 'all' ? 5 : 2.6, loud || near);
+  put('goal', cardT > 0.6 ? '' : goal); quiet('goal', `${cardT > 0.6}/${run.stage}/${run.phase}/${step}/${gameMode === 'duel' ? kills : ''}`, step === 'all' ? 5 : 2.6, loud || near);
   put('track', gameMode === 'horde' ? Array.from({ length: LENGTH }, (_, i) => `<i class="${i < run.stage ? 'done' : i === run.stage ? 'here' : ''}${isBoss(i) ? ' boss' : ''}"></i>`).join('') : ''); quiet('track', run.stage, 5, near);
   $('chain').classList.toggle('on', combo >= 10); if (combo >= 10) put('chainN', String(combo));
   const b = dragon && !dragon.dead ? { hp: dragon.hp, maxHp: dragon.maxHp } : run.marked && !run.marked.dead ? run.marked : null;

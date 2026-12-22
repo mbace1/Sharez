@@ -328,3 +328,19 @@ body.touch.playing #pauseBtn{opacity:.6}
 #over .ask{max-width:480px;margin-top:16px;font-size:16px;line-height:1.5;color:#d7d0c7}#over .ask b{color:var(--saku);font-size:21px;margin-right:4px}#over .ask:empty{display:none}
 @media(max-width:700px){#bookList{grid-template-columns:1fr;max-height:38vh}#book{margin-top:16px}#book h2{font-size:15px}}
 @media(max-height:560px){#bookList{max-height:30vh}#book{margin-top:10px}}
+
+/* the name of a stage is written down the side, like the title of a film, and leaves the middle to the sun */
+#card{left:auto;right:max(6.5vw,env(safe-area-inset-right));top:17vh;transform:none;text-align:right;width:auto;max-width:min(330px,62vw);opacity:0;transition:opacity .9s}
+#card.on{opacity:1;transition:none}
+#card .n{font-size:clamp(66px,8.5vw,118px);font-weight:500;letter-spacing:.02em;text-shadow:0 1px 26px #0007}
+#card .t{font-size:clamp(17px,1.9vw,23px);font-weight:500;margin-top:14px;letter-spacing:.08em}
+#card .h{font:400 14px/1.5 system-ui,sans-serif;color:#efe4dc;margin-top:5px}
+#card.on .n{animation:brush 1s cubic-bezier(.5,0,.2,1) both}
+#card.on :is(.t,.h){animation:rise .8s .55s ease-out both}
+@keyframes brush{from{clip-path:inset(0 0 100% 0);filter:blur(5px)}to{clip-path:inset(-20% -20% -20% -20%);filter:none}}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:700px){#card{top:15vh;right:max(20px,env(safe-area-inset-right))}#card .n{font-size:70px}}
+@media(max-height:560px){#card{top:9vh}#card .n{font-size:60px}#card .t{margin-top:7px}}
+@media(prefers-reduced-motion:reduce){#card.on .n,#card.on :is(.t,.h){animation:none}}
+/* at dawn the air is lighter than white paint: there it is written in ink */
+body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90}body[data-act="3"] #card .h{color:#3a251b;text-shadow:0 0 12px #ffeccca0}
