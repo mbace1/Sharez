@@ -143,19 +143,21 @@ const SHADE = /* glsl */`
   vec3 r = reflect(-toEye, Nw); r.y = abs(r.y);
   // the river runs in a trench: to the sides it mirrors rock, along it and overhead it mirrors sky
   float open = smoothstep(.3, .85, r.y + .5 * smoothstep(.72, 1., abs(r.z)));
-  vec3 mirrored = mix(uGround * .1 + uHaze * .07, mix(uHaze, sky * 1.25, smoothstep(.1, .9, r.y)), open);
+  // an orange sky half mixed into green water is mud: the river keeps most of its own colour, and gold is left to the glints
+  vec3 haze = mix(uHaze, dot(uHaze, vec3(.3, .55, .15)) * normalize(uShallow + .12) * 1.75, .62);
+  vec3 mirrored = mix(uGround * .1 + haze * .1, mix(haze, sky * 1.25, smoothstep(.1, .9, r.y)), open);
   float up = smoothstep(.12, .95, crest);
   float green = clamp(.16 + .5 * up + (1. - depth) * .3 + .22 * (wide.g - .5) + .12 * smoothstep(3., 11., speed), 0., 1.);
-  vec3 body = mix(uDeep * .62, uShallow * .62, green) * (1. - .4 * smoothstep(0., -.5, crest));
+  vec3 body = mix(uDeep * .9, uShallow * .84, green) * (1. - .4 * smoothstep(0., -.5, crest));
   body *= sun * (.3 + .6 * max(dot(N, uSunDir), 0.)) + sky * 1.05;
   body = mix(body, uShallow * (sun * .42 + sky * .75), .5 * milk);
   // light through the top of a wave, where it is thin
   float through = .3 + .7 * pow(clamp(dot(-toEye, uSunDir) * .5 + .5, 0., 1.), 3.);
   body += uShallow * sun * up * through * (.35 + .65 * smoothstep(.98, .75, N.y)) * .75;
   body *= mix(.45, 1., depth) * shade;                      // it blackens against wet rock and under a tube
-  vec3 water = mix(body, mirrored, mirror);
+  vec3 water = body * (1. - .75 * mirror) + mirrored * mirror;
   float glint = pow(max(dot(Nw, normalize(uSunDir + toEye)), 0.), mix(190., 40., blurred));
-  water += sun * glint * mix(2.6, .6, blurred);
+  water += sun * glint * mix(3.2, .9, blurred);
 
   // ── foam: white in the sun and still white out of it, with its own hollows
   float heap = mix(M.g * .6 + fine * .4, .5, .7 * blurred), hollow = smoothstep(.25, .72, heap);
