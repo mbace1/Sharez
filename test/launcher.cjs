@@ -126,7 +126,7 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
     ok('a tap of START runs it', !home(p), p.url());
     await p.waitForSelector('.arcade-home'); await p.evaluate(() => dispatchEvent(new Event('gamepadconnected')));
-    await p.evaluate(() => { __p[2].down = [9]; }); await p.waitForURL((u) => u.pathname === '/', { timeout: 6000 }).catch(() => {});
+    await p.evaluate(() => { __p[2].down = [9]; }); await p.waitForURL((u) => u.pathname === '/', { timeout: 25000 }).catch(() => {});      // with no graphics card a big program can take this long to draw its first frames
     ok('player 3 can hold START to go home', home(p), p.url());
     await done(p);
     const q = await open({ pads: 1, hash: '#hello', init: (x) => x.addInitScript(() => { window.__p[0].x = 1; window.__p[0].down = [0]; }) });
