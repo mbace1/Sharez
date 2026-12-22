@@ -6,14 +6,17 @@ import { ViewCompatible } from './view-lite.js?v=18';
 import { COLORS } from './palette.js?v=18';
 import { Input } from './input.js?v=18';
 import { Audio, LEVELS } from './audio.js?v=18';
+import { Fear } from './fear.js?v=18';
+import { Voices } from './voice.js?v=18';
 import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=18';
 
 export const VERSION = 18;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
-const input = new Input(), audio = new Audio();
+const input = new Input(), audio = new Audio(), voices = new Voices(audio);
 let view, sim = null, mode = 'boot';     // lobby | play | pause | results
+let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
 let bots = 2;                            // CPU tubers filling the river
 let lobbyT = 0, seedN = +(qs.get('seed') || 0) || (Date.now() % 9973) + 1;
@@ -210,6 +213,7 @@ function newSim(players, countdown, seed = seedN) {
   if (sim) sim.free();
   sim = new Sim({ seed, players, countdown, river: R, rowdy: raceType !== 'daily' });
   $('tgrab').hidden = !sim.rowdy;
+  fear = view.fear = new Fear(sim);
   try { view.setSim(sim); }
   catch (error) {
     if (view.compatible) throw error;
@@ -407,6 +411,7 @@ const nameOf = t => t.name + (t.bot ? ' ' + (t.id + 1 - seats.length) : '');
 function drain() {
   for (const e of sim.events) {
     view.event(e);
+    fear.event(e);
     if (mode === 'lobby') continue;        // the attract river is silent
     audio.event(e);
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
@@ -488,6 +493,7 @@ function advance(steps, edge = true) {
     sim.step(inputs);
     if (trial && mode === 'play') trackRun();
     drain();
+    fear.step(DT);
   }
 }
 
@@ -573,6 +579,7 @@ function frame(now) {
   const heat = racing ? Math.min(1, R.rapid(-view.focus.z) * 0.8 + Math.max(0, 1 - (R.LENGTH - sim.leadS) / 150) * 0.7) : 0;
   audio.music(racing ? 'race' : sim.phase === 'done' ? 'done' : 'lobby', heat);
   placeTags();
+  voices.update(fear, sim, view, i => !!devOf[i], mode === 'play');
   try { view.update(mode === 'pause' ? 0 : vdt); }
   catch (error) {
     if (view.compatible) throw error;
@@ -586,7 +593,7 @@ function frame(now) {
 function compatibleGraphics() {
   const prior = view;
   const fallback = new ViewCompatible($('world'));
-  if (sim) { fallback.setSim(sim); fallback.update(.016); }
+  if (sim) { fallback.fear = fear; fallback.setSim(sim); fallback.update(.016); }
   view = fallback;
   applyPrefs();
   if (prior?.renderer) prior.renderer.dispose();
@@ -651,7 +658,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // tested at four frames a second.
 window.__tz = {
   VERSION, get R() { return R; }, COLORS, input, audio,
-  get sim() { return sim; }, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; },
+  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; },
   debug: {
     start(humans = ['kb1'], nBots = 2) { seats = humans.slice(); bots = nBots; startRun(); },
     advance(n) { advance(n, false); },
