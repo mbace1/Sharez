@@ -73,11 +73,16 @@ See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Window
 
 ```
 node test/core.mjs                              # the rules, bare node
+node test/pinned.mjs                            # Original River and Dam Break still replay v18 exactly
+node test/canyon.mjs                            # the canyon: course, light, water, whole races
+node test/canyon-ride.mjs                       # nothing traps you, and leaning keeps you in the tube
+node test/fear.mjs                              # faces and voices
 node test/rowdy.mjs                             # grappling physics and counterplay
 node test/impact.mjs                            # contact chains and impact tuning
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
 NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
-NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
+NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk phone] runs half
+NODE_PATH=$(npm root -g) node test/canyon.cjs   # course picker, solo camera, lost pad, phone, Compatible 3D
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
 

@@ -344,7 +344,9 @@ export class Surge {
         brk[c] = br;
         const f = (foam[c] + (br > .12 ? (br - .12) * (1 - foam[c]) * rag[c + stir & 4095] * 4.5 * dt : 0)) * fade;
         foam[c] = f > 1 ? 1 : f > 0 ? f : 0;
-        phi[c] += (visc + steep * .012) * lap[c];
+        // An eddy running back up a wall can feed one corner without end (one seed in eight grew a
+        // spike taller than the canyon). Past any height a real wave reaches, the push leaks away.
+        phi[c] += (visc + steep * .012 + (y > .6 || y < -.6 ? .07 : 0)) * lap[c];
         eta[c] = y * (y > .8 || y < -.8 ? .9 : dampE - steep * .03) * (edge < 1 ? .9 + .1 * edge : 1);
         h[c] = (eta[c] + stand[c] * sv[n]) * edge;
         back[c] = pull[c] * hv[n] * edge;

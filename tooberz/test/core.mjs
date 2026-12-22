@@ -1,10 +1,7 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=14';
-import { Water } from '../js/water.js?v=14';
-import * as R from '../js/river.js?v=14';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS, Water, River as R, notes, LOOP } from './_game.mjs';
 import { readFileSync } from 'node:fs';
-import { notes, LOOP } from '../js/music.js?v=18';
 
 let fails = 0, n = 0;
 const ok = (c, msg) => { n++; if (!c) { fails++; console.log('  FAIL ' + msg); } };

@@ -2,6 +2,7 @@
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
 import { COLORS, CREW } from './palette.js?v=18';
+import { chase, river, walls, trees, rain } from './lite-canyon.js?v=18';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -59,23 +60,30 @@ export class ViewCompatible {
     this.canvas.width = Math.max(1, Math.round(this.w*dpr));
     this.canvas.height = Math.max(1, Math.round(this.h*dpr));
     this.ctx.setTransform(this.canvas.width/this.w,0,0,this.canvas.height/this.h,0,0);
-    this.focal = Math.min(this.h*.92, this.w*.98);
     this.tall = this.w < this.h;
-    const pitch = this.tall ? .39 : .30;
-    this.sin = Math.sin(pitch); this.cos = Math.cos(pitch);
+    this.aim(0, this.tall ? .39 : .30, .92);
     this.sky = this.ctx.createLinearGradient(0,0,0,this.h*.47);
     this.sky.addColorStop(0,'#6da4d7'); this.sky.addColorStop(.66,'#c6def2'); this.sky.addColorStop(1,'#ffdea6');
+  }
+  // where the lens points: round from straight down the course, down from level, and how tight
+  aim(yaw, pitch, tight) {
+    this.yaw = yaw; this.sy = Math.sin(yaw); this.cy = Math.cos(yaw);
+    this.sin = Math.sin(pitch); this.cos = Math.cos(pitch);
+    this.focal = Math.min(this.h*tight, this.w*(this.chasing ? 1.25 : .98));
   }
   setSim(sim) {
     this.sim = sim;
     const s = sim.river.START_S + 1;
     Object.assign(this.focus,{x:sim.river.cx(s),y:sim.river.surfY(s),z:-s});
     this.sprays.length=0;
+    this.chasing=false;
     this.moveCamera(0);
   }
   moveCamera(dt) {
     const sim=this.sim, f=this.focus;
     const players = sim.tubers.filter(t=>!t.finished && !t.bot);
+    if (sim.river.canyon && players.length===1 && sim.phase==='run') return chase(this,players[0],dt);
+    if (this.chasing || this.yaw) { this.chasing=false; this.aim(0,this.tall ? .39 : .30,.92); }
     const pack = players.length ? players : sim.tubers.filter(t=>!t.finished);
     const view = pack.length ? pack : sim.tubers;
     let x=0,y=0,z=0;
@@ -90,10 +98,10 @@ export class ViewCompatible {
     cam.z=f.z+(this.tall ? 13 : 11.5);
   }
   toScreen(x,y,z,out={}) {
-    const dy = y-this.camera.y, dz = this.camera.z-z;
+    const dy = y-this.camera.y, dx = x-this.camera.x, ez = this.camera.z-z, dz = dx*this.sy+ez*this.cy;
     const depth = dz*this.cos-dy*this.sin, up = dy*this.cos+dz*this.sin;
     const k = this.focal / Math.max(1.25,depth);
-    out.x=this.w*.5+(x-this.camera.x)*k; out.y=this.h*.485-up*k; out.depth=depth;
+    out.x=this.w*.5+(dx*this.cy-ez*this.sy)*k; out.y=this.h*.485-up*k; out.depth=depth;
     out.on=depth>1.25 && depth<135 && out.x>-40 && out.x<this.w+40 && out.y>-40 && out.y<this.h+40;
     return out;
   }
@@ -108,6 +116,7 @@ export class ViewCompatible {
     if(seal){c.lineWidth=.85;c.strokeStyle=color;c.stroke();}
   }
   landscape() {
+    if(this.sim.river.canyon) return river(this);
     const c=this.ctx, w=this.w, h=this.h;
     c.fillStyle=this.sky;c.fillRect(0,0,w,h);
     const horizon=h*.485-this.focal*this.sin/this.cos;
@@ -166,7 +175,8 @@ export class ViewCompatible {
     }
   }
   mesh(points, faces, x,y,z,sx,sy,sz,color,q=null,material=null) {
-    if(z>this.camera.z-1 || z<this.camera.z-120) return;
+    const ahead=(this.camera.z-z)*this.cy+(x-this.camera.x)*this.sy;
+    if(ahead<1 || ahead>120) return;
     const p=points.map(([a,b,c])=>{
       a*=sx;b*=sy;c*=sz;
       if(q){
@@ -190,7 +200,11 @@ export class ViewCompatible {
     const visible=s=>s>s0&&s<s1;
     const box=(x,y,z,sx,sy,sz,col)=>this.mesh(BOX,BOX_FACES,x,y,z,sx,sy,sz,col);
     const round=(x,y,z,sx,sy,sz,col)=>this.mesh(OCT,OCT_FACES,x,y,z,sx,sy,sz,col);
-    for(let s=Math.ceil(s0/4.7)*4.7;s<s1;s+=4.7){
+    const canyon=r.canyon, stone=canyon?'#5d5450':'#8e9da9';
+    // nobody else sits between you and your own lens
+    const inLens=t=>this.chasing&&t?.bot&&this.toScreen(t.rider.translation().x,t.rider.translation().y,t.rider.translation().z).depth<3.2;
+    if(canyon){walls(this);trees(this,box,round);}
+    for(let s=Math.ceil(s0/4.7)*4.7;s<s1&&!canyon;s+=4.7){
       for(const side of [-1,1]){
         const gen=Math.sin(s*128.7+side*71);
         const z=-s,x=r.cx(s)+side*(r.halfW(s)+4+gen*2), y=r.ground(x,z);
@@ -200,7 +214,7 @@ export class ViewCompatible {
         if(gen>.32) round(x+.67,y+3.2,z-.47,a*.56,a*.65,a*.59,'#a4bf6c');
       }
     }
-    for(const [i,s] of [27,154,281,405,526].filter(s=>s<r.LENGTH-20 && !r.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
+    for(const [i,s] of [27,154,281,405,526].filter(s=>!canyon && s<r.LENGTH-20 && !r.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
       if(!visible(s))continue;
       const side=i%2?1:-1,z=-s,x=r.cx(s)+side*(r.halfW(s)+4.8), y=r.ground(x,z);
       box(x,y+.9,z,3.2,.17,2,'#80583d');
@@ -234,8 +248,8 @@ export class ViewCompatible {
       for(let j=-Math.floor(hw);j<hw;j+=2)box(x+j,y+6.94,z+.6,.41,.42,.09,'#fef4ef');
     }
     for(const a of sim.rocks) if(visible(a.s)) {
-      round(a.x,a.y,a.z,a.r,a.r,a.r,'#8e9da9');
-      round(a.x-a.r*.26,a.y-.06,a.z+.17,a.r*.75,a.r*.77,a.r*.77,'#8796a2');
+      round(a.x,a.y,a.z,a.r,a.r,a.r,stone);
+      round(a.x-a.r*.26,a.y-.06,a.z+.17,a.r*.75,a.r*.77,a.r*.77,canyon?'#6a5c50':'#8796a2');
     }
     for(const a of sim.crates) if(visible(a.s)&&a.respawn<=0) {
       const y=w.height(a.x,a.z)+.24;
@@ -264,12 +278,13 @@ export class ViewCompatible {
       const v=p.body.translation();round(v.x,v.y,v.z,.16,.15,.17,'#e9edf0');
     }
     for(const t of sim.tubes){
+      if(inLens(t.rider))continue;
       const p=t.body.translation(), q=t.body.rotation(), color=COLORS[(t.rider?.color??t.id)%COLORS.length];
       this.mesh(ring,ringFaces,p.x,p.y,p.z,1,1,1,color,q,i=>shade((i/V|0)%3===1?'#fff5dc':color,[6,7,5,3,2][i%V]));
     }
     for(const t of sim.tubers){
       const p=t.rider.translation(), q=t.rider.rotation(), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
-      if(!visible(-p.z))continue;
+      if(!visible(-p.z)||inLens(t))continue;
       const piece=(points, faces, a,b,c, sx,sy,sz,col)=>{
         const u=2*(q.y*c-q.z*b),v=2*(q.z*a-q.x*c),w=2*(q.x*b-q.y*a);
         this.mesh(points,faces,p.x+a+q.w*u+q.y*w-q.z*v,p.y+b+q.w*v+q.z*u-q.x*w,
@@ -351,5 +366,6 @@ export class ViewCompatible {
     this.moveCamera(dt);
     this.faces ||= [];this.labels ||= [];
     this.landscape();this.actors();this.foam(dt);
+    if(this.sim.river.canyon)rain(this);
   }
 }

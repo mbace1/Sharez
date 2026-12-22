@@ -82,9 +82,10 @@ const { chromium } = require('playwright');
     assert.deepEqual(await p.locator('#res-table td:last-child').allTextContents(), ['24', '15', '12', '0']);
     assert.equal(await p.locator('#res-table tr:last-child td.current').textContent(), 'DNF');
     assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime')), null);
+    assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime:canyon')), null);
     await press('KeyQ'); await mode('lobby');
     await p.locator('[data-act=classic]').tap();
-    await p.waitForFunction(() => __tz.R.id === 'classic');
+    await p.waitForFunction(() => __tz.R.id === 'canyon');    // back to the couch, and to the river the couch had picked
     await p.locator('#count').tap(); await mode('play');
     assert.equal(await p.locator('.cup-score').count(), 0);
     assert.deepEqual(errors, []);
