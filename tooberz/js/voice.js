@@ -1,6 +1,7 @@
 // VOICES — six people with no words. Synthesised: a buzz for the throat, three
 // filters for the mouth, a little breath. fear.js says what is worth a noise;
-// this decides who gets to make it.
+// this decides who gets to make it. Screams are the rare thing; the small odd noises
+// go with the small odd faces.
 //
 // It has to stay funny for a whole race, so it is mostly a list of reasons not to
 // speak: three voices at once at the most, the player first, and nobody tells
@@ -72,6 +73,40 @@ export function utter(ctx, out, noise, who, kind, t0, { big = 0, bend = 1 } = {}
     airG.gain.setValueAtTime(1.5, t0); airG.gain.linearRampToValueAtTime(1.9, t0 + .3); airG.gain.linearRampToValueAtTime(0, t0 + .42);
     airF.frequency.setValueAtTime(700 * C.size, t0); airF.frequency.exponentialRampToValueAtTime(3100 * C.size, t0 + .36);
     throat.gain.setValueAtTime(0, t0); throat.gain.setValueAtTime(.55, t0 + .1); say('a', t0); note(f * 1.5, t0); note(f * 2.7, t0 + .1, .3); puff(t0, .05, .46, .55); end = t0 + .5;
+  } else if (kind === 'hum') {
+    // a little tune with the mouth shut, for no reason anybody can see
+    held = true; dark.frequency.value = 900 * C.size; say('u', t0); let t = t0;
+    [1, 1.19, 1.5, 1.33, 1.19, 1, 1].forEach((k, i) => { const len = i > 4 ? .5 : .28; note(f * k * 1.12, t); note(f * k * 1.15, t, .05); puff(t, .05, len * .94, C.wave === 'triangle' ? .2 : .4); t += len; });
+    depth.gain.value = C.vib * .4; end = t;
+  } else if (kind === 'hm') {
+    // a question, through the nose
+    dark.frequency.value = 1100 * C.size; say('uh', t0); note(f * .92, t0); note(f * .9, t0, .1); note(f * 1.55, t0 + .1, .22); puff(t0, .03, .34, .85); end = t0 + .36;
+  } else if (kind === 'squeak') {
+    // tiny, and far too long: it wavers, nearly stops, and thinks better of it
+    held = true; end = t0 + 1.7; osc.type = 'triangle'; say('e', t0);
+    const hz = Math.min(1150, f * 4.6); note(hz, t0); note(hz * 1.09, t0, .5); note(hz * .97, t0 + .5, .5); note(hz * 1.3, t0 + 1.05, .6);
+    depth.gain.setValueAtTime(12, t0); depth.gain.linearRampToValueAtTime(75, end); lfo.frequency.value = C.rate * 1.7;
+    const q = f < 140 ? .4 : 1;                                  // a low voice squeaks right where the mouth rings
+    for (const [v, at] of [[.5, .04], [.32, .9], [.06, 1.02], [.45, 1.15], [.0001, 1.7]]) amp.gain.linearRampToValueAtTime(v * q, t0 + at);
+  } else if (kind === 'flap') {
+    // lips let go of: a horse, more or less
+    say('u', t0); note(f * .8, t0); note(f * .55, t0, .6); dark.frequency.value = 1700; airF.frequency.value = 700; airG.gain.value = 1.1;
+    for (let i = 0, t = t0; i < 13; i++) { const len = .038 + i * .0021; puff(t, .006, len * .8, .85 * (1 - i / 17)); t += len; end = t; }
+  } else if (kind === 'grunt') {
+    say('uh', t0); note(f * .86, t0); note(f * .62, t0, .16); puff(t0, .012, .19, .85); dark.frequency.value = 1500; airG.gain.value = .15; end = t0 + .22;
+  } else if (kind === 'whistle') {
+    // not a voice at all, so the throat stays out of it
+    held = true; osc.type = 'sine'; body.gain.value = 0; mouth.forEach(b => b.disconnect()); throat.connect(amp); airF.frequency.value = 1900; airF.Q.value = 3; airG.gain.value = .16; depth.gain.value = 14;
+    const hz = 760 + f * 1.6; let t = t0;
+    [[1, .16], [1.26, .16], [1.5, .34], [1.26, .16], [1.5, .16], [1.68, .5], [1, .3]].forEach(([k, len]) => { note(hz * k * .93, t); note(hz * k, t, .045); puff(t, .02, len * .92, .3); t += len; }); end = t;
+  } else if (kind === 'smack') {
+    // tasting it. twice, then thinking about it
+    airF.frequency.value = 1700 * C.size; airF.Q.value = 2.5; airG.gain.value = 2.2; throat.gain.value = .35; say('u', t0); note(f * .9, t0);
+    for (const q of [0, .7]) { puff(t0 + q, .004, .035, .8); note(f * 1.3, t0 + q, .03); }
+    airG.gain.setValueAtTime(0, t0 + 1.15); throat.gain.setValueAtTime(1, t0 + 1.15); say('uh', t0 + 1.2); note(f * 1.05, t0 + 1.2); note(f * .85, t0 + 1.2, .3); puff(t0 + 1.2, .04, .34, .6); end = t0 + 1.56;
+  } else if (kind === 'yawn') {
+    held = true; end = t0 + 1.9; say('uh', t0); say('a', t0, .6); note(f * .95, t0); note(f * 1.5, t0, .55); say('o', t0 + 1.1, .6); note(f * .7, t0 + .7, 1.1);
+    airG.gain.value = .3; amp.gain.linearRampToValueAtTime(.25, t0 + .3); amp.gain.linearRampToValueAtTime(.55, t0 + .8); amp.gain.linearRampToValueAtTime(.0001, end);
   } else {
     // laughs are the same syllable falling downstairs
     const smug = kind === 'chuckle', n = smug ? 4 : big ? 8 : 5, gap = smug ? .15 : .125;
@@ -98,12 +133,15 @@ export function utter(ctx, out, noise, who, kind, t0, { big = 0, bend = 1 } = {}
 
 // seconds before the same person may do the same thing again: [you, them].
 // A scream off a wave waits nearly three times as long as one off a real drop.
-const AGAIN = { uhoh: [9, 14], yelp: [2.2, 5], scream: [2.5, 6], gargle: [3, 7], gasp: [3, 7], laugh: [8, 13], chuckle: [9, 13] };
-const LOUD = { uhoh: 1.1, yelp: .85, scream: 1, gargle: 1, gasp: .6, laugh: 1.3, chuckle: 1.25 };   // the player's scream sits about 11 dB over the rapids
+const AGAIN = { uhoh: [9, 14], yelp: [2.2, 5], scream: [2.5, 6], gargle: [3, 7], gasp: [3, 7], laugh: [8, 13], chuckle: [9, 13],
+  hum: [14, 20], hm: [7, 11], squeak: [9, 14], flap: [9, 14], grunt: [7, 12], whistle: [12, 18], smack: [10, 14], yawn: [14, 18] };
+const LOUD = { uhoh: 1.1, yelp: .85, scream: 1, gargle: 1, gasp: .6, laugh: 1.3, chuckle: 1.25,
+  hum: 1, hm: 1.1, squeak: .5, flap: .9, grunt: 1.15, whistle: .55, smack: .9, yawn: .95 };   // the player's scream sits about 11 dB over the rapids
+const ODD = new Set(['hum', 'hm', 'squeak', 'flap', 'grunt', 'whistle', 'smack', 'yawn']), ODDGAP = 2.4;   // small noises need room: one at a time, and only from close by
 const HEAR = 30, MAX = 3;
 
 export class Voices {
-  constructor(audio) { this.audio = audio; this.on = []; this.last = {}; this.rival = -9; this.nth = 0; }
+  constructor(audio) { this.audio = audio; this.on = []; this.last = {}; this.rival = this.odd = -9; this.nth = 0; }
   quiet() { const c = this.audio.ctx; if (c) for (const o of this.on) o.h.stop(c.currentTime); this.on.length = 0; }
 
   // once a frame. `mine(id)` says whose rider is on this couch; `live` is false in menus.
@@ -127,6 +165,7 @@ export class Voices {
     else if (q.k === 'gasp' && !me) return;
     else if (now - (this.last[key] ?? -99) < wait) return;
     if (!me && (at.d > HEAR || now - this.rival < .55)) return;
+    if (ODD.has(q.k)) { if (now - this.odd < ODDGAP || !me && at.d > 13 || this.on.length > 1) return; this.odd = now; }
     if (this.on.length >= MAX) {
       const far = this.on.filter(o => !o.me && o.h.until > now + .1).sort((a, b) => b.d - a.d)[0];
       if (!far || !me && far.d < at.d) return;
