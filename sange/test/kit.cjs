@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const SEAM = `
-window.__place = await import('./place.js?v=8');
+window.__place = await import('./place.js?v=9');
 { const R = __place.renderer, real = R.render.bind(R); window.blind = false; R.render = (s, c) => { if (!blind || s !== __place.scene && !c.isOrthographicCamera) real(s, c); }; }
 window.tick = (n, ms = 1000 / 30, act) => { blind = true; try { for (let i = 0; i < n; i++) { if (act) act(); frame(last + ms); } } finally { blind = false; } };
 window.paint = () => { const i = __place.renderer.info; i.autoReset = false; i.reset(); frame(last + 1); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r; };

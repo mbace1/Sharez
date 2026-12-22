@@ -296,3 +296,35 @@ body.touch #pause .go{display:none}
 #edges i.r{left:auto;right:3px;border-radius:100% 0 0 100%}
 #edges i.on{opacity:.55}
 #edges i.hot{opacity:1;width:15px;height:56px;margin-top:-28px;background:#e0283a;box-shadow:0 0 12px #e0283a}
+
+/* ---- the glass is for the picture: things are written when they change, and go ---- */
+#party,#goal,#track{transition:opacity .35s}
+#hud .quiet{opacity:0;transition:opacity 1.2s}
+#party{gap:7px}.petals i{width:13px;height:13px}
+#boss i{height:3px;margin-top:10px;background:#0b0c1088;box-shadow:none}#boss u{background:#c9322a}
+#chain b{font-size:34px;font-weight:500}#chain small{font-size:11px;color:var(--ink);opacity:.7}
+#goal{font-weight:500}#goal b{color:var(--ink)}
+#prompt{letter-spacing:.02em;bottom:max(12px,env(safe-area-inset-bottom));font-size:14px}#prompt b{background:none;color:#fff;border:1px solid #ffffffa0;border-radius:4px;margin-right:5px}
+body.playing .arcade-home{opacity:.42;transition:opacity 1.2s}body.playing .arcade-home:is(:hover,:focus-visible){opacity:1}
+body.touch.playing #pauseBtn{opacity:.6}
+#btns button{background:#0e0f1326;border-color:#ebe5dd3d;text-shadow:0 1px 4px #000c}
+#btns button small{opacity:.72}
+#btns [data-a=cut]{border-color:#ebe5dd66}
+#stick{border-color:#ebe5dd2e;background:#14141620}#knob{background:#ebe5dd26;border-color:#ebe5dd55}
+#btns button.want{border-color:#fff;background:#e7aebd3d;box-shadow:0 0 0 3px #e7aebd66;animation:want 1.1s ease-in-out infinite}
+@keyframes want{50%{box-shadow:0 0 0 9px #e7aebd1c}}
+@media(prefers-reduced-motion:reduce){#btns button.want{animation:none}}
+
+/* what you know of them */
+#book{width:min(680px,92vw);margin-top:22px;text-align:left}
+#book h2{font-size:16px;font-weight:700;display:flex;justify-content:space-between;border-bottom:1px solid #ebe5dd2e;padding-bottom:7px}
+#book h2 i{font:500 13px/1.6 system-ui,sans-serif;color:var(--dim)}
+#bookList{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 26px;max-height:34vh;overflow:auto;padding-top:8px;touch-action:pan-y}
+#bookList li{display:grid;grid-template-columns:34px 1fr;gap:0 8px;align-items:center;padding:6px 0}
+#bookList b{grid-row:1/3;font-size:25px;line-height:1;color:#8d8781}
+#bookList span{font-size:14px;font-weight:700;color:#cfc8bf}
+#bookList small{font:400 13px/1.35 system-ui,sans-serif;color:#aaa39b;font-style:italic}
+#bookList .read b{color:var(--saku)}#bookList .read small{color:var(--ink);font-style:normal}
+#over .ask{max-width:480px;margin-top:16px;font-size:16px;line-height:1.5;color:#d7d0c7}#over .ask b{color:var(--saku);font-size:21px;margin-right:4px}#over .ask:empty{display:none}
+@media(max-width:700px){#bookList{grid-template-columns:1fr;max-height:38vh}#book{margin-top:16px}#book h2{font-size:15px}}
+@media(max-height:560px){#bookList{max-height:30vh}#book{margin-top:10px}}

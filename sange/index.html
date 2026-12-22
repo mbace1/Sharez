@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
-<link rel="stylesheet" href="style.css?v=8">
-<link rel="stylesheet" href="boot.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="boot.css?v=9">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -39,7 +39,7 @@
     <b>Co-op</b><span>up to four on one screen: press A or Enter to join, at any time</span>
     <b>Esc · M</b><span>pause · sound</span>
   </div>
-  <p class="rule">Red on the ground is where a blow will land. Five petals are your life. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
+  <p class="rule">Ink on the ground is where a blow will land, and it lands when the red has filled it. The blossoms at your feet are your life. Each kind of the dead has one thing it has no answer to; nobody will tell you what. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
   <p class="rule dim">The dead move the way people once did. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</p></details>
   <div class="modes" role="group" aria-label="Game mode">
     <button class="modeBtn on" data-m="horde" aria-pressed="true">始<small>Begin the night</small><span>One to four blades, twelve stages</span></button>
@@ -59,6 +59,7 @@
   </div>
   <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button><button id="soundBtn">Sound on</button></div>
   <div class="go">Esc or START resumes · hold START to leave for SHAREZ</div>
+  <div id="book" hidden><h2>What you know of them <i id="bookN"></i></h2><ul id="bookList"></ul></div>
   <div class="seed" id="pauseSeed"></div>
   <div class="seed" id="pausePic"></div>
 </div>
@@ -67,6 +68,7 @@
   <h1>散<span>華</span></h1>
   <div class="stat" id="overStat"></div>
   <div class="stat2" id="overStat2"></div>
+  <div class="ask" id="overAsk"></div>
   <div class="tally" id="overTally"></div>
   <div id="watchSplits" hidden aria-label="Times by watch"></div>
   <div class="btnRow"><button id="againBtn">Play again</button><button id="overTitleBtn">Title</button></div>
@@ -94,7 +96,7 @@
   <button data-a="pause" id="pauseBtn" aria-label="Pause">間</button>
 </div>
 
-<script type="module" src="boot.js?v=8"></script>
+<script type="module" src="boot.js?v=9"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
 </body>

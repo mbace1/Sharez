@@ -1,0 +1,115 @@
+// Three things drawn over the wood, all with the same brush: the ground a blow is
+// about to land on, the path of a blade, and a life. Nothing here decides anything.
+import * as THREE from './vendor/three.module.min.js';
+import { LIE } from './place.js?v=9';
+
+const V3 = THREE.Vector3;
+const BRUSH = `
+  float bH(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float bN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(bH(i), bH(i + vec2(1, 0)), f.x), mix(bH(i + vec2(0, 1)), bH(i + vec2(1, 1)), f.x), f.y); }`;
+const flat = o => ({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...o });
+
+// ---------- where a blow will land ----------
+// Ink soaks into the ground in the shape of the blow, inside one thin red line. The red
+// runs out from whoever is striking, and when it reaches the line, that is the moment.
+const fans = {}, fan = arc => fans[arc.toFixed(2)] ||= new THREE.RingGeometry(0, 1, 28, 8, Math.PI / 2 - arc, arc * 2).rotateX(-Math.PI / 2).scale(1, 1, -1);
+const strip = new THREE.PlaneGeometry(1, 1, 2, 18).rotateX(-Math.PI / 2).translate(0, 0, .5);
+const MARK = {
+  vertexShader: LIE + 'uniform vec2 size; varying vec2 p; void main(){ p = position.xz * size; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .045); }',
+  fragmentShader: `uniform vec2 size; uniform float arc, t, now; varying vec2 p; ${BRUSH}
+    void main(){
+      float r = length(p), run, e;                                       // how far along the blow, and how far inside its edge, in metres
+      if (arc < 0.) { run = p.y / size.y; e = min(size.x * .5 - abs(p.x), min(p.y + .02, size.y - p.y)); }
+      else { run = r / size.x; e = size.x - r; if (arc < 3.) e = min(e, (arc - abs(atan(p.x, p.y))) * r); }
+      // hairs of the brush run away from whoever strikes
+      float across = arc < 0. ? p.x : atan(p.x, p.y) * 2.2, along = arc < 0. ? p.y : r;
+      float hair = bN(vec2(across * 16., along * 1.3)) * .6 + bN(vec2(across * 41., along * 3.)) * .4, blot = bN(p * 2.6) * .6 + bN(p * 9.) * .4;
+      float soak = smoothstep(-.01, .05, e - .15 * blot * hair) * (.66 + .34 * hair), pool = smoothstep(.34, .03, e) * .22;
+      float lead = t + (hair - .5) * (.20 * (1. - t)) , d = (lead - run) * (arc < 0. ? size.y : size.x);          // metres behind the front of the red
+      float red = smoothstep(0., .05, d) * (.42 + .58 * smoothstep(.95, 0., d)) * (.45 + .55 * hair);
+      float thick = .012 + .034 * bN(p * 1.7 + 9.), line = smoothstep(.004, .014, e) * smoothstep(thick + .012, thick, e) * smoothstep(.16, .42, bN(vec2(across * 7., along * 7.)) + .25 * t);
+      float near = smoothstep(.55, 1., t);
+      float a = soak * (mix(.30, .46, t) + pool); vec3 c = vec3(.014, .008, .012);
+      float w = soak * clamp(red * (.34 + .40 * t) + now * .30, 0., 1.); c = mix(c, vec3(.52, .018, .014) * (1. + .5 * near + .5 * now), w); a = max(a, w);
+      float l = line * mix(.55, 1., near); c = mix(c, vec3(.80, .035, .025) * (1. + .35 * near + .4 * now), l); a = max(a, l);
+      gl_FragColor = vec4(c, a * smoothstep(0., .08, t + now)); }`,
+};
+export class Marks {
+  constructor(scene, n = 12) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 } } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
+  begin() { this.i = 0; }
+  // a fan `arc` either side of `yaw` and `r` long; or, with no arc, a lane `wide` across
+  put(x, z, yaw, r, arc, t, now = 0, wide = .85) {
+    const m = this.all[this.i++]; if (!m) return; const lane = arc === undefined, u = m.material.uniforms;
+    m.visible = true; m.geometry = lane ? strip : fan(arc); m.position.set(x, 0, z); m.rotation.y = yaw; m.scale.set(lane ? wide : r, 1, r); u.size.value.set(lane ? wide : r, r); u.arc.value = lane ? -1 : arc; u.t.value = t; u.now.value = now;
+  }
+  end() { for (let i = this.i; i < this.all.length; i++) this.all[i].visible = false; }
+}
+
+// ---------- the path of a blade ----------
+// One pull of a wide brush: full where the steel is, broken into hairs where it has been.
+// A strike can be over in three pictures, so the path between them is drawn as the arc it
+// was, around the man, and not as the straight line between two places the tip was seen.
+const HIST = 12, SUB = 6, ROWS = (HIST - 1) * SUB + 1, COLS = [0, .3, .62, .9, 1], K = COLS.length;
+export class Stroke {
+  constructor(scene, mine) {
+    const g = this.g = new THREE.BufferGeometry(), idx = [], n = ROWS * K; this.scene = scene;
+    this.P = new Float32Array(n * 3); this.A = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.A, 3));
+    for (let i = 0; i < ROWS - 1; i++) for (let j = 0; j < K - 1; j++) { const a = i * K + j; idx.push(a, a + 1, a + K, a + 1, a + K + 1, a + K); } g.setIndex(idx);
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ink: { value: mine ? new V3(.95, .80, .80) : new V3(.42, .27, .21) }, edge: { value: mine ? new V3(2.3, 1.9, 1.85) : new V3(.85, .5, .36) }, body: { value: mine ? .62 : .42 }, seed: { value: Math.random() * 50 } },
+      vertexShader: 'attribute vec3 a; varying vec3 v; void main(){ v = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform vec3 ink, edge; uniform float body, seed; varying vec3 v; ${BRUSH}
+        void main(){ float u = v.x, w = v.y; float hair = bN(vec2(w * 30. + seed, u * 2.2)) * .65 + bN(vec2(w * 70., u * 5. + seed)) * .35;
+          float wet = smoothstep(u * 1.25 - .30, u * 1.25 + .06, hair) * smoothstep(1., .55, u), far = smoothstep(.0, .75, w) * smoothstep(1., .965, w);
+          float rim = smoothstep(.86, .95, w) * smoothstep(1., .97, w) * smoothstep(.75, .1, u); vec3 c = mix(ink, edge, rim);
+          gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
+    this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;
+  }
+  step(dt, base, tip, want, cx, cz) {
+    this.on += (want - this.on) * (1 - Math.exp(-(want ? 70 : 13) * dt)); if (this.on < .01 && !want) { this.m.visible = false; this.fresh = true; return; }
+    const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
+    if (dt > 0) { const p = h.pop(); p.a.copy(base); p.b.copy(tip); p.v = want; h.unshift(p); }
+    // round him: angle, distance, height, and the angle never jumps the long way about
+    const Q = [], turns = [0, 0]; for (let i = 0; i < HIST; i++) { const q = []; ['a', 'b'].forEach((k, j) => { const s = h[i][k], x = s.x - cx, z = s.z - cz; let an = Math.atan2(x, z); if (i) { const was = turns[j]; while (an - was > Math.PI) an -= Math.PI * 2; while (an - was < -Math.PI) an += Math.PI * 2; } turns[j] = an; q.push(an, Math.hypot(x, z), s.y); }); Q.push(q); }
+    const P = this.P, A = this.A, v6 = [0, 0, 0, 0, 0, 0];
+    for (let r = 0; r < ROWS; r++) {
+      const x = r / SUB, i = Math.min(HIST - 2, x | 0), t = x - i, t2 = t * t, t3 = t2 * t, w = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2], q = [Q[Math.max(0, i - 1)], Q[i], Q[i + 1], Q[Math.min(HIST - 1, i + 2)]];
+      for (let c = 0; c < 6; c++) v6[c] = w[0] * q[0][c] + w[1] * q[1][c] + w[2] * q[2][c] + w[3] * q[3][c];
+      const ax = cx + Math.sin(v6[0]) * v6[1], az = cz + Math.cos(v6[0]) * v6[1], bx = cx + Math.sin(v6[3]) * v6[4], bz = cz + Math.cos(v6[3]) * v6[4], u = r / (ROWS - 1), live = this.on * (h[i].v + (h[i + 1].v - h[i].v) * t);
+      for (let c = 0; c < K; c++) { const o = (r * K + c) * 3, k = COLS[c]; P[o] = ax + (bx - ax) * k; P[o + 1] = v6[2] + (v6[5] - v6[2]) * k; P[o + 2] = az + (bz - az) * k; A[o] = u; A[o + 1] = k; A[o + 2] = live; }
+    }
+    this.g.attributes.position.needsUpdate = this.g.attributes.a.needsUpdate = true; this.m.visible = true;
+  }
+  free() { this.scene.remove(this.m); this.g.dispose(); this.m.material.dispose(); }
+}
+
+// ---------- a life ----------
+// A twig lies on the ground at your feet, on the side you look from. Each blossom on it is
+// a blow you can take; the bark lights from one end as the kiai comes, and burns when it is there.
+const twig = (() => { const g = new THREE.PlaneGeometry(1, 1, 40, 3); return g; })();
+export class Twig {
+  constructor(scene, color) {
+    this.scene = scene; this.lost = 9; this.hp = -1; this.bark = 0;
+    this.m = new THREE.Mesh(twig, new THREE.ShaderMaterial(flat({ uniforms: { n: { value: 5 }, most: { value: 5 }, ki: { value: 0 }, full: { value: 0 }, gone: { value: 9 }, back: { value: 0 }, see: { value: 1 }, tint: { value: new THREE.Color(color) } },
+      vertexShader: LIE + 'varying vec2 q; void main(){ q = vec2(position.x * 2., position.y * 2.); float a = q.x * 1.18, r = .66 + q.y * .17; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(sin(a) * r, 0., cos(a) * r, 1.), .05); }',
+      fragmentShader: `uniform float n, most, ki, full, gone, back, see; uniform vec3 tint; varying vec2 q; ${BRUSH}
+        float five(vec2 p, float s){ float a = atan(p.y, p.x), r = length(p) / s, k = abs(cos(a * 2.5)); return smoothstep(1., .86, r / (.52 + .48 * sqrt(k)) ); }
+        void main(){
+          vec2 p = vec2(q.x * .78, q.y * .17);                                // metres along the twig, and across it
+          float y = p.y - .012 * sin(q.x * 7.) - .008 * sin(q.x * 17.), w = mix(.0045, .010, bN(vec2(q.x * 9., 1.)));
+          float bark = smoothstep(w + .004, w, abs(y)) * smoothstep(1., .93, abs(q.x)) * smoothstep(.12, .4, bN(vec2(q.x * 26., q.y * 5.)) + .25);
+          float lit = step(q.x * .5 + .5, ki); vec3 c = mix(vec3(.035, .025, .025), tint * (1. + 1.8 * full), lit); float al = bark * mix(.55, .95, lit);
+          for (float i = 0.; i < 9.; i++) { if (i >= most) break;
+            float on = step(i, n - .5), x = ((i + .5) / most * 2. - 1.) * .80, s = .062; if (abs(i - n) < .5) s *= mix(1., 1.9, clamp(gone * 2.2, 0., 1.)); if (on > .5 && abs(i - n + 1.) < .5) s *= 1. + .5 * exp(-back * 5.) ;
+            vec2 d = p - vec2(x, (mod(i, 2.) - .5) * .045); float an = i * 1.7; d = mat2(cos(an), -sin(an), sin(an), cos(an)) * d;
+            float f = five(d, s), eye = smoothstep(.014, .006, length(d)), going = abs(i - n) < .5 ? clamp(1. - gone * 2.2, 0., 1.) : 0., k = max(on, going);
+            vec3 pet = mix(vec3(1.35, .74, .86), vec3(1.7, 1.25, 1.3), smoothstep(.0, s, length(d))); pet = mix(pet, vec3(.55, .05, .07), eye); if (on < .5) pet = mix(vec3(1.6, .1, .08), pet, going * .3);
+            c = mix(c, pet, f * k); al = max(al, f * k); float bud = smoothstep(.013, .009, length(d)) * (1. - k); c = mix(c, vec3(.05, .03, .035), bud); al = max(al, bud * .8); }
+          gl_FragColor = vec4(c, al * see); }` }))); this.m.frustumCulled = false; this.m.renderOrder = 2; scene.add(this.m);
+  }
+  update(dt, f, max, yaw, show) {
+    const u = this.m.material.uniforms, hp = Math.max(0, f.hp); if (hp < this.hp) this.lost = 0; else if (hp > this.hp) this.back = 0; this.hp = hp; this.lost += dt; this.back = (this.back || 0) + dt; this.bark += (f.ki / 100 - this.bark) * (1 - Math.exp(-8 * dt));
+    this.m.visible = show; if (!show) return; this.m.position.set(f.pos.x, 0, f.pos.z); this.m.rotation.y = yaw + Math.PI;
+    u.n.value = hp; u.most.value = max; u.gone.value = this.lost; u.back.value = this.back; u.ki.value = this.bark; u.full.value = f.ki >= 100 ? 1 : 0;
+  }
+  free() { this.scene.remove(this.m); this.m.material.dispose(); }
+}

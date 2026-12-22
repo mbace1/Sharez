@@ -192,6 +192,16 @@ function dress(mat, u, solid) {
   return mat;
 }
 
+// ---------- leaving one move for another ----------
+// the turn from T to A, the short way
+const _d = [0, 0, 0, 1];
+function apart(A, T, o) { const x = -T[o], y = -T[o + 1], z = -T[o + 2], w = T[o + 3], X = A[o], Y = A[o + 1], Z = A[o + 2], W = A[o + 3], k = X * T[o] + Y * T[o + 1] + Z * T[o + 2] + W * w < 0 ? -1 : 1; _d[0] = k * (W * x + X * w + Y * z - Z * y); _d[1] = k * (W * y - X * z + Y * w + Z * x); _d[2] = k * (W * z + X * y - Y * x + Z * w); _d[3] = k * (W * w - X * x - Y * y - Z * z); return [..._d]; }
+// a curve from `x0`, moving at `v0`, that comes to rest at nothing after `t` (a fifth-degree one: place, speed and push all end at zero)
+function dying(C, i, x0, v0, t) {
+  v0 = Math.min(0, v0); if (v0 < 0) t = Math.min(t, -5 * x0 / v0); if (t < 1e-3) return 0; const t2 = t * t, t3 = t2 * t, a0 = Math.max(0, (-8 * v0 * t - 20 * x0) / t2);
+  C[i] = -(a0 * t2 + 6 * v0 * t + 12 * x0) / (2 * t2 * t3); C[i + 1] = (3 * a0 * t2 + 16 * v0 * t + 30 * x0) / (2 * t2 * t2); C[i + 2] = -(3 * a0 * t2 + 12 * v0 * t + 20 * x0) / (2 * t3); C[i + 3] = a0 / 2; C[i + 4] = v0; C[i + 5] = x0; return t; }
+const left = (C, i, t) => Math.max(0, ((((C[i] * t + C[i + 1]) * t + C[i + 2]) * t + C[i + 3]) * t + C[i + 4]) * t + C[i + 5]);
+
 // ---------- one figure ----------
 export class Body {
   constructor(model, { dye = {}, off = [], wear = null, old = [0, 0, 0, 0], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
@@ -203,7 +213,7 @@ export class Body {
     this.mesh.customDepthMaterial = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), u, false);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 2.1);
-    const B = this.B; this.q = new Float32Array(B * 4); this.p = new Float32Array(B * 3); this.fq = new Float32Array(B * 4); this.fp = new Float32Array(B * 3); this.tq = new Float32Array(B * 4); this.tp = new Float32Array(B * 3);
+    const B = this.B; this.q = new Float32Array(B * 4); this.p = new Float32Array(B * 3); this.tq = new Float32Array(B * 4); this.tp = new Float32Array(B * 3);
     this.q.set(model.rest.q); this.p.set(model.rest.p); this.tq.set(model.rest.q); this.tp.set(model.rest.p); this.bones.forEach((b, j) => { b.quaternion.fromArray(model.rest.q, j * 4); b.position.fromArray(model.rest.p, j * 3); }); this.moving = model.names.map((n, j) => j).filter(j => BODY.has(model.names[j]) && model.names[j] !== 'root');
     this.wet = null; this.was = new THREE.Vector3(); this.ph = Math.random() * 9; this.key = null; this.u0 = 1; this.fade = 0.12;
     this.i = model.at; this.legs = ['L', 'R'].map(s => ({ thigh: this.bone('thigh' + s), shin: this.bone('shin' + s), foot: this.bone('foot' + s) }));
@@ -226,17 +236,27 @@ export class Body {
     }
     for (const [src, id] of [[c.hip, this.i.hips], [c.sword, this.i.sword]]) { if (only && !only.has(id)) continue; for (let n = 0; n < 3; n++) { const v = src[f * 3 + n] * (1 - k) + src[f * 3 + 3 + n] * k, r = id * 3 + n; X[r] = w < 1 ? X[r] * (1 - w) + v * w : v; } }
   }
-  // `key` names what is being done. When it changes, the body leaves from exactly where it is
+  // `key` names what is being done. When it changes, the new move is shown at once, with
+  // the difference to where the body just was laid over it; that difference dies away along
+  // a curve which starts at the speed the limb already had. Nothing stops in order to start
   settle(dt, key, fade) {
-    if (key !== this.key) { this.fq.set(this.q); this.fp.set(this.p); this.u0 = this.key === null ? 1 : 0; this.fade = fade; this.key = key; }
-    this.u0 = Math.min(1, this.u0 + dt / Math.max(1e-3, this.fade));
-    const k = ease(this.u0), q = this.q, p = this.p, F = this.fq;
+    const q = this.q, p = this.p, T = this.tq, X = this.tp, O = this.off ||= { ax: new Float32Array(this.B * 3), c: new Float32Array(this.B * 6), t: new Float32Array(this.B), pa: new Float32Array(6), pc: new Float32Array(12), pt: new Float32Array(2) }, Q = this.qWas ||= new Float32Array(q), P = this.pWas ||= new Float32Array(p), two = [this.i.hips, this.i.sword];
+    if (key !== this.key) {
+      const first = this.key === null, h = Math.max(this.dtWas || .016, .004); this.key = key; this.u0 = 0;
+      for (const j of this.moving) {
+        const o = j * 4; O.t[j] = 0; if (first) continue;
+        const [x, y, z, w] = apart(q, T, o), n = Math.hypot(x, y, z); if (n < 1e-4) continue; const ax = x / n, ay = y / n, az = z / n, x0 = 2 * Math.atan2(n, w), [a, b, c, d] = apart(Q, T, o);
+        O.ax[j * 3] = ax; O.ax[j * 3 + 1] = ay; O.ax[j * 3 + 2] = az; O.t[j] = dying(O.c, j * 6, x0, (x0 - 2 * Math.atan2(a * ax + b * ay + c * az, d)) / h, fade);
+      }
+      two.forEach((id, k) => { const i = id * 3; O.pt[k] = 0; if (first) return; const x = p[i] - X[i], y = p[i + 1] - X[i + 1], z = p[i + 2] - X[i + 2], n = Math.hypot(x, y, z); if (n < 1e-5) return; O.pa.set([x / n, y / n, z / n], k * 3); O.pt[k] = dying(O.pc, k * 6, n, (n - ((P[i] - X[i]) * x + (P[i + 1] - X[i + 1]) * y + (P[i + 2] - X[i + 2]) * z) / n) / h, fade); });
+    }
+    this.u0 += dt; if (dt > 0) { Q.set(q); P.set(p); this.dtWas = dt; }
     for (const j of this.moving) {
-      const o = j * 4; let x = this.tq[o], y = this.tq[o + 1], z = this.tq[o + 2], w = this.tq[o + 3];
-      if (k < 1) { const s = x * F[o] + y * F[o + 1] + z * F[o + 2] + w * F[o + 3] < 0 ? -k : k; x = F[o] * (1 - k) + x * s; y = F[o + 1] * (1 - k) + y * s; z = F[o + 2] * (1 - k) + z * s; w = F[o + 3] * (1 - k) + w * s; const l = 1 / Math.hypot(x, y, z, w); x *= l; y *= l; z *= l; w *= l; }
+      const o = j * 4; let x = T[o], y = T[o + 1], z = T[o + 2], w = T[o + 3];
+      if (this.u0 < O.t[j]) { const a = left(O.c, j * 6, this.u0) / 2, s = Math.sin(a), dw = Math.cos(a), dx = O.ax[j * 3] * s, dy = O.ax[j * 3 + 1] * s, dz = O.ax[j * 3 + 2] * s, X1 = x, Y1 = y, Z1 = z, W1 = w; x = dw * X1 + dx * W1 + dy * Z1 - dz * Y1; y = dw * Y1 - dx * Z1 + dy * W1 + dz * X1; z = dw * Z1 + dx * Y1 - dy * X1 + dz * W1; w = dw * W1 - dx * X1 - dy * Y1 - dz * Z1; const l = 1 / Math.hypot(x, y, z, w); x *= l; y *= l; z *= l; w *= l; }
       q[o] = x; q[o + 1] = y; q[o + 2] = z; q[o + 3] = w; this.bones[j].quaternion.set(x, y, z, w);
     }
-    for (const j of [this.i.hips, this.i.sword]) { const i = j * 3; for (let n = 0; n < 3; n++) p[i + n] = k < 1 ? this.fp[i + n] * (1 - k) + this.tp[i + n] * k : this.tp[i + n]; this.bones[j].position.set(p[i], p[i + 1], p[i + 2]); }
+    two.forEach((id, k) => { const i = id * 3, r = this.u0 < O.pt[k] ? left(O.pc, k * 6, this.u0) : 0; for (let n = 0; n < 3; n++) p[i + n] = X[i + n] + O.pa[k * 3 + n] * r; this.bones[id].position.set(p[i], p[i + 1], p[i + 2]); });
   }
   // turn a bone about an axis given in the figure's own frame (x his left, y up, z forward)
   bend(name, x, y, z) {
@@ -254,6 +274,18 @@ export class Body {
     L.foot.getWorldPosition(_v[2]); L.shin.getWorldPosition(_v[1]); this.aim(L.shin, _v[7].subVectors(_v[2], _v[1]).normalize(), _v[8].subVectors(e, _v[1]).normalize());
     // the sole: level, pointing where the step points
     const f = L.foot; _q.setFromAxisAngle(UP, yaw); _q3.setFromAxisAngle(_v[9].set(1, 0, 0), pitch); _q.multiply(_q3).multiply(this.sole(i)); f.parent.getWorldQuaternion(_q2); f.quaternion.copy(_q2.invert().multiply(_q)); f.updateMatrixWorld(true);
+  }
+  // the hips go `x` (his left), `y`, `z` (ahead) from where the move has them, and the feet do not
+  shift(x, y, z) {
+    const h = this.bone('hips'), keep = this.kept ||= this.legs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.root.updateMatrixWorld(true);
+    this.legs.forEach((L, i) => { keep[i].p.setFromMatrixPosition(L.foot.matrixWorld); _q.setFromRotationMatrix(_m.extractRotation(L.foot.matrixWorld)); keep[i].q.copy(_q); });
+    this.root.getWorldQuaternion(_q); const d = _v[0].set(x, y, z).applyQuaternion(_q).multiplyScalar(this.root.scale.x); h.parent.getWorldQuaternion(_q2); h.position.add(d.applyQuaternion(_q2.invert()).divideScalar(this.root.scale.x)); h.updateMatrixWorld(true);
+    this.legs.forEach((L, i) => {
+      const a = _v[0].setFromMatrixPosition(L.thigh.matrixWorld), k = _v[1].setFromMatrixPosition(L.shin.matrixWorld), e = _v[2].setFromMatrixPosition(L.foot.matrixWorld), l1 = a.distanceTo(k), l2 = k.distanceTo(e), t = _v[3].subVectors(keep[i].p, a), D = clamp(t.length(), .2, (l1 + l2) * .999); t.normalize();
+      const pole = _v[4].subVectors(k, a); pole.addScaledVector(t, -pole.dot(t)); if (pole.lengthSq() < 1e-6) return; pole.normalize(); const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), v = Math.sqrt(Math.max(1e-6, l1 * l1 - u * u)), knee = _v[5].copy(a).addScaledVector(t, u).addScaledVector(pole, v);
+      this.aim(L.thigh, _v[7].subVectors(k, a).normalize(), _v[8].subVectors(knee, a).normalize()); k.setFromMatrixPosition(L.shin.matrixWorld); e.setFromMatrixPosition(L.foot.matrixWorld); this.aim(L.shin, _v[7].subVectors(e, k).normalize(), _v[8].copy(a).addScaledVector(t, D).sub(k).normalize());
+      L.foot.parent.getWorldQuaternion(_q2); L.foot.quaternion.copy(_q2.invert().multiply(keep[i].q)); L.foot.updateMatrixWorld(true);
+    });
   }
   aim(b, from, to) { _q.setFromUnitVectors(from, to); b.getWorldQuaternion(_q2); _q.multiply(_q2); b.parent.getWorldQuaternion(_q2); b.quaternion.copy(_q2.invert().multiply(_q)); b.updateMatrixWorld(true); }
   sole(i) { return this.model.W[this.i[i ? 'footR' : 'footL']].q; }

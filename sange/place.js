@@ -6,7 +6,7 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=8';
+import { LOOK } from './looks.js?v=9';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -22,6 +22,7 @@ export const RING = 13.4;                                   // the edge of the c
 
 // ---------- the air ----------
 // Plain objects on purpose: three.js copies vectors per material and shares these
+const HOLES = new Float32Array(16);                          // where the low mist has been cut open: x, z, how wide, how much
 const AIR = { sun: { x: 0, y: .4, z: -1 }, glow: { x: .5, y: .3, z: .2 }, low: { x: 1.5, y: .7, z: 0 }, cut: { x: 0, y: 0, z: 0 } };
 const NOISE = `
   float aH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -35,7 +36,8 @@ const LAND = `
 // anything drawn flat on the ground goes through this, and follows it
 export const LIE = LAND + ' vec4 lie(vec4 w, float up){ w.y = land(w.xz) + up; return w; }';
 export function lying(m, up = .03) { m.onBeforeCompile = sh => { sh.vertexShader = LIE + '\n' + sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = viewMatrix * lie(modelMatrix * vec4(transformed, 1.), ${up.toFixed(3)}); gl_Position = projectionMatrix * mvPosition;`); }; m.customProgramCacheKey = () => 'lying' + up; return m; }
-const AIRF = `uniform vec3 airSun, airGlow, airLow, airCut; ${NOISE} ${LAND}
+const AIRF = `uniform vec3 airSun, airGlow, airLow, airCut; uniform vec4 airHole[4]; ${NOISE} ${LAND}
+  float shut(vec2 p){ float k = 1.; for (int i = 0; i < 4; i++) { vec2 d = p - airHole[i].xy; k *= 1. - airHole[i].w * exp(-dot(d, d) / (airHole[i].z * airHole[i].z + .01)); } return k; }
   vec3 airColor(vec3 base, vec3 dir){ float s = max(dot(dir, airSun), 0.); return base * (1. - .16 * smoothstep(-.1, .5, dir.y)) + airGlow * (pow(s, 3.) * .30 + pow(s, 14.) * .42); }`;
 const C = THREE.ShaderChunk;
 C.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogW;\n#endif';
@@ -47,10 +49,23 @@ C.fog_fragment = `#ifdef USE_FOG
   { vec3 fd = vFogW - cameraPosition; float fl = length(fd); fd /= fl;
     float wall = 1. - exp(-pow(max(fl - fogNear, 0.) / (fogFar - fogNear) * 2.05, 1.5));
     float roll = aN(vec3(vFogW.x * .34 + airLow.z * .22, vFogW.y * .5 - airLow.z * .05, vFogW.z * .34 - airLow.z * .09)) * .7 + aN(vec3(vFogW.xz * .95 - airLow.z * .16, airLow.z * .11)) * .3;
-    float low = exp(-max(vFogW.y, 0.) * airLow.x) * airLow.y * smoothstep(.30, .72, roll) * smoothstep(fogNear * .55, fogNear * 1.35, fl);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(fogColor, fd), 1. - (1. - wall) * (1. - low)); }
+    float low = exp(-max(vFogW.y, 0.) * airLow.x) * airLow.y * smoothstep(.30, .72, roll) * smoothstep(fogNear * .55, fogNear * 1.35, fl) * shut(vFogW.xz);
+    float mist = 1. - (1. - wall) * (1. - low); gl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(fogColor, fd), mist);
+    #ifdef OPAQUE
+    gl_FragColor.a = mist;                              // read back by the lens: shafts of light stand in the mist, not on whoever is near
+    #endif
+  }
 #endif`;
-for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) Object.assign(u, { airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut } }); }
+for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) Object.assign(u, { airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airHole: { value: HOLES } }); }
+
+// a blow, a leap, a shout: the mist is pushed off the ground there, and comes back slowly
+let hole = 0;
+export const mist = { part(x, z, r, k = .9) { const i = hole++ % 4 * 4; HOLES[i] = x; HOLES[i + 1] = z; HOLES[i + 2] = r; HOLES[i + 3] = k; }, update(dt) { for (let i = 0; i < 16; i += 4) if (HOLES[i + 3] > .004) { HOLES[i + 3] *= Math.exp(-.9 * dt); HOLES[i + 2] += .55 * dt * HOLES[i + 3]; } else HOLES[i + 3] = 0; } };
+export const sky = AIR.sun;
+// for anything drawn with its own shader that still stands in the mist. `W` is where it is
+export const veil = ({ vertexShader, fragment, ...o }) => new THREE.ShaderMaterial({ ...o, uniforms: { fogColor: { value: scene.fog.color }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airHole: { value: HOLES }, near: nearU, far: farU }, vertexShader,
+  fragmentShader: `uniform vec3 fogColor; uniform float near, far; varying vec3 W; ${AIRF} void main(){ ${fragment} vec3 v = W - cameraPosition; float l = length(v), wall = 1. - exp(-pow(max(l - near, 0.) / (far - near) * 2.05, 1.5)); gl_FragColor = vec4(mix(c, airColor(fogColor, v / l), wall), wall); }` });
+const nearU = { value: 6 }, farU = { value: 20 };
 
 // ---------- renderer and lens ----------
 export const canvas = $('c');
@@ -67,13 +82,19 @@ const downM = pass(`uniform sampler2D t; uniform vec2 px; uniform float first; v
   for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec3 c = min(texture2D(t, u + (vec2(x, y) * 2. - 1.) * px).rgb, 24.); float k = first > .5 ? 1. / (1. + max(c.r, max(c.g, c.b))) : 1.; s += c * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
 const upM = pass(`uniform sampler2D t, o; uniform vec2 px; void main(){ vec3 s = texture2D(t, u).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 d = i < 2 ? vec2(i == 0 ? 1. : -1., 0.) : vec2(0., i == 2 ? 1. : -1.); s += texture2D(t, u + d * px).rgb * 2.; }
   s += texture2D(t, u + px).rgb + texture2D(t, u - px).rgb + texture2D(t, u + px * vec2(1., -1.)).rgb + texture2D(t, u + px * vec2(-1., 1.)).rgb; gl_FragColor = vec4(mix(texture2D(o, u).rgb, s / 16., .62), 1.); }`, { t: { value: null }, o: { value: null }, px: { value: new THREE.Vector2() } });
+// light coming through the mist between things: the bright part of the picture, drawn out
+// away from where the sun or the moon stands. Whoever is in front of it throws a dark one
+const ray = light3D ? null : target(), rayM = pass(`uniform sampler2D t; uniform vec2 c; uniform float jog, wide; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void main(){ vec2 d = (c - u) * ${(.92 / (few ? 12 : 20)).toFixed(4)}, p = u + d * h(gl_FragCoord.xy + jog); vec3 s = vec3(0.); float w = 1., n = 0.; for (int i = 0; i < ${few ? 12 : 20}; i++) { vec3 k = min(texture2D(t, p).rgb, 6.); float l = max(k.r, max(k.g, k.b)); s += k * smoothstep(.85, 1.9, l) * w * (1. - smoothstep(.16, .36, length((p - c) * vec2(wide, 1.)))); n += w; w *= .955; p += d; } gl_FragColor = vec4(s / n, 1.); }`, { t: { value: null }, c: { value: new THREE.Vector2() }, jog: { value: 0 }, wide: { value: 1 } }); let shafts = 0;
+const _p = new V3();
 export const lens = { flash: 0, drama: 0, bars: 0 };
-const lensM = pass(`uniform sampler2D t, b; uniform float time, drama, flash, bars, bloom, exposure; uniform vec3 tint; uniform vec2 res;
+const lensM = pass(`uniform sampler2D t, b, y; uniform float rays, time, drama, flash, bars, bloom, exposure; uniform vec3 tint; uniform vec2 res;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec3 aces(vec3 v){ v = mat3(.59719,.076,.0284, .35458,.90834,.13383, .04823,.01566,.83777) * v; vec3 a = v * (v + .0245786) - .000090537, c = v * (.983729 * v + .432951) + .238081; return clamp(mat3(1.60475,-.10208,-.00327, -.53108,1.10813,-.07276, -.07367,-.00605,1.07602) * (a / c), 0., 1.); }
   void main(){
     vec2 d = u - .5; float ca = drama * .006; vec3 c = drama > .02 ? vec3(texture2D(t, u + d * ca).r, texture2D(t, u).g, texture2D(t, u - d * ca).b) : texture2D(t, u).rgb;
     if (bloom > 0.) c = mix(c, texture2D(b, u).rgb, bloom);
+    if (rays > 0.) { vec3 s = vec3(0.); for (int i = 0; i < 4; i++) s += texture2D(y, u + (vec2(i & 1, i >> 1) - .5) * 5. / res).rgb; c += s * .25 * rays * mix(.16, 1., clamp(texture2D(t, u).a, 0., 1.)); }
     c = aces(c * exposure * tint); float l = dot(c, vec3(.2126, .7152, .0722));
     float red = clamp((c.r - max(c.g, c.b)) * 4., 0., 1.); c = mix(vec3(l), c, mix(.90, 1.12, red) * (1. - drama * .7 * (1. - red)));                       // red survives everything
     c = mix(c, c * c * (3. - 2. * c), .30 + drama * .3); c *= mix(vec3(.90, .97, 1.07), vec3(1.), smoothstep(0., .5, l));
@@ -84,14 +105,14 @@ const lensM = pass(`uniform sampler2D t, b; uniform float time, drama, flash, ba
     c *= 1. - (.42 + drama * .3) * smoothstep(.30, .92, length(d * vec2(1.05, .92)));
     c = mix(c, vec3(1., .95, .92), flash); c = mix(c * 12.92, 1.055 * pow(max(c, .0031308), vec3(1. / 2.4)) - .055, step(.0031308, c));
     c += (h(gl_FragCoord.xy + fract(time) * 91.7) - .5) * .020 * (1.2 - l); if (u.y < bars || u.y > 1. - bars) c = vec3(.012);
-    gl_FragColor = vec4(c, 1.); }`, { t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, time: { value: 0 }, drama: { value: 0 }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
+    gl_FragColor = vec4(c, 1.); }`, { t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, y: { value: ray ? ray.texture : null }, rays: { value: 0 }, time: { value: 0 }, drama: { value: 0 }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
 // how fine the picture is. It starts sharp and gives ground if the machine cannot keep up;
 // on a phone it is also held to a steady 60, whatever the glass can do
 export const pacer = createPacer({ name: 'sange', onScale: () => resize() });
 export function resize() {
   const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);
-  down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2)));
+  down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); if (ray) ray.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
   cam.aspect = w / h; slideUp(raised, true);
 }
 // two thumbs cover the foot of an upright phone, so the picture is slid up the glass: the
@@ -114,6 +135,7 @@ export function shoot(now) {
     let from = main; down.forEach((t, i) => { downM.uniforms.t.value = from.texture; downM.uniforms.px.value.set((i ? .5 : 1) / from.width, (i ? .5 : 1) / from.height); downM.uniforms.first.value = i ? 0 : 1; blit(downM, t); from = t; });
     for (let i = 2; i >= 0; i--) { upM.uniforms.t.value = from.texture; upM.uniforms.o.value = down[i].texture; upM.uniforms.px.value.set(1 / from.width, 1 / from.height); blit(upM, up[i]); from = up[i]; }
   }
+  if (ray) { _p.set(AIR.sun.x, AIR.sun.y, AIR.sun.z).multiplyScalar(50).add(cam.position).project(cam); const off = Math.max(Math.abs(_p.x), Math.abs(_p.y)), k = _p.z < 1 ? shafts * Math.max(0, Math.min(1, (1.7 - off) / .7)) : 0; u.rays.value = k; if (k > .01) { rayM.uniforms.t.value = down[0].texture; rayM.uniforms.c.value.set(_p.x * .5 + .5, _p.y * .5 + .5); rayM.uniforms.wide.value = cam.aspect; rayM.uniforms.jog.value = (now * 60 % 64) | 0; blit(rayM, ray); } }
   blit(lensM, null); renderer.shadowMap.autoUpdate = auto;
 }
 
@@ -164,16 +186,19 @@ sun.castShadow = true; sun.shadow.mapSize.setScalar(few ? 1024 : 2048); Object.a
 const lamps = [0, 1].map(() => { const l = new THREE.PointLight(0xff9448, 0, 9, 1.8); scene.add(l); return l; });
 // The hours. Fog, the glow in it, sky, ground, key light, its height, how thick the low layer lies
 const PHASES = [
-  { fog: 0xb2b4ba, glow: [.40, .38, .37], sky: 0xc6cfdc, gnd: 0x5c5450, hemi: 1.35, sun: 0xfff0e2, sunI: 2.9, el: .60, az: .8, rim: 0xb8ccec, rimI: 1.0, low: .60, near: 6.8, far: 24, exp: .96, tint: [1, 1, 1], lamp: 4 },
-  { fog: 0xa48f97, glow: [.92, .50, .34], sky: 0xb4a4bc, gnd: 0x54403e, hemi: 1.25, sun: 0xffb27a, sunI: 4.8, el: .40, az: .72, rim: 0xa8b6ec, rimI: 1.4, low: .66, near: 6.2, far: 23, exp: 1.0, tint: [1.01, .99, .99], lamp: 11 },
-  { fog: 0x46505f, glow: [.26, .33, .46], sky: 0x8296b8, gnd: 0x2c2e36, hemi: 1.15, sun: 0xc8d6f4, sunI: 3.7, el: .72, az: .62, rim: 0x90a8f0, rimI: 1.6, low: .70, near: 6.0, far: 21.5, exp: 1.16, tint: [.98, 1, 1.02], lamp: 24 },
-  { fog: 0xc8aeb2, glow: [1.0, .62, .48], sky: 0xd2c0d0, gnd: 0x5e4a4a, hemi: 1.35, sun: 0xffcf9e, sunI: 4.3, el: .34, az: .66, rim: 0xc4caf4, rimI: 1.3, low: .70, near: 6.0, far: 22, exp: .94, tint: [1.02, .99, .99], lamp: 7 },
+  { fog: 0xb2b4ba, glow: [.40, .38, .37], sky: 0xc6cfdc, gnd: 0x5c5450, hemi: 1.35, sun: 0xfff0e2, sunI: 2.9, el: .60, az: .8, rim: 0xb8ccec, rimI: 1.0, low: .60, near: 6.8, far: 24, exp: .96, tint: [1, 1, 1], lamp: 4, disc: [2.1, 2.0, 1.9], size: .050, high: [.08, .08], ray: .3 },
+  { fog: 0xa48f97, glow: [.92, .50, .34], sky: 0xb4a4bc, gnd: 0x54403e, hemi: 1.25, sun: 0xffb27a, sunI: 4.8, el: .40, az: .72, rim: 0xa8b6ec, rimI: 1.4, low: .66, near: 6.2, far: 23, exp: 1.0, tint: [1.01, .99, .99], lamp: 11, disc: [2.0, .21, .11], size: .070, high: [.075, .005], ray: 1.05 },
+  { fog: 0x46505f, glow: [.26, .33, .46], sky: 0x8296b8, gnd: 0x2c2e36, hemi: 1.15, sun: 0xc8d6f4, sunI: 3.7, el: .72, az: .62, rim: 0x90a8f0, rimI: 1.6, low: .70, near: 6.0, far: 21.5, exp: 1.16, tint: [.98, 1, 1.02], lamp: 24, disc: [1.75, 1.95, 2.25], size: .058, high: [.020, .085], ray: .75 },
+{ fog: 0xc9ab8c, glow: [1.35, .80, .40], sky: 0xdcc8b4, gnd: 0x66503e, hemi: 1.2, sun: 0xffc27a, sunI: 6.0, el: .30, az: .56, rim: 0xb8c8f4, rimI: 1.5, low: .60, near: 6.6, far: 25, exp: .92, tint: [1.02, 1, .97], lamp: 5, disc: [7.5, 4.9, 2.5], size: .078, high: [-.005, .070], ray: 1.15 },
 ].map(p => ({ ...p, ...LOOK.air }));
-const now = {}, col = k => now[k] ||= new THREE.Color(); let hour = 1, snap = true;
+const now = {}, col = k => now[k] ||= new THREE.Color(); let hour = 1, snap = true, high = .35;
 export const VIEW = { yaw: Math.PI };
 const VIEWS = [Math.PI, 0, 1.07, -2.33];                    // the gates, the hall, the graves, the bamboo
-export function setPhase(i, instant) { hour = i; if (instant) snap = true; }
-export function setView(i) { VIEW.yaw = VIEWS[i % 4]; snap = true; }
+// `along` is how much of the act is behind you: the red sun goes down through the first, the
+// moon climbs through the second, and in the third it gets light
+export function setPhase(i, instant, along = .35) { hour = i; high = along; if (instant) snap = true; }
+const BESIDE = [.03, .42, .10, .16]; let view = 0;           // so that it is never quite behind the roof
+export function setView(i) { view = i % 4; VIEW.yaw = VIEWS[view]; snap = true; }
 // something for steel and wet stone to look at: the fog, and the light in it
 let pm = null, envRT = null, envFor = ''; const envS = new THREE.Scene(), envM = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { f: { value: new THREE.Color() }, s: { value: new V3() }, g: { value: new V3() } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; uniform vec3 f, s, g; void main(){ vec3 d = normalize(p); float k = max(dot(d, normalize(s)), 0.); gl_FragColor = vec4(mix(f * .16, f * mix(1.15, .55, smoothstep(0., .9, d.y)), smoothstep(-.10, .06, d.y)) + g * (pow(k, 5.) * 1.3 + pow(k, 60.) * 9.), 1.); }' }); envS.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), envM));
 function relight() {
@@ -182,8 +207,15 @@ function relight() {
 }
 
 // ---------- the sky is the same fog ----------
-const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { fogColor: { value: scene.fog.color }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut } },
-  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform vec3 fogColor; varying vec3 p; ${AIRF} void main(){ vec3 d = normalize(p); vec3 c = airColor(fogColor, d); c *= .94 + .12 * aN(vec3(d.xz * 3.2 / (.35 + abs(d.y)) + airLow.z * .05, airLow.z * .03)); gl_FragColor = vec4(c, 1.); }` })); sky.renderOrder = -5; sky.frustumCulled = false; scene.add(sky);
+const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { fogColor: { value: scene.fog.color }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, disc: { value: new V3() }, size: { value: .06 }, moon: { value: 0 } },
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform vec3 fogColor, disc; uniform float size, moon; varying vec3 p; ${AIRF}
+  void main(){ vec3 d = normalize(p); vec3 c = airColor(fogColor, d); c *= .94 + .12 * aN(vec3(d.xz * 3.2 / (.35 + abs(d.y)) + airLow.z * .05, airLow.z * .03));
+    // what hangs in it: one flat disc, with the mist lying across it in bands
+    vec3 e = normalize(cross(vec3(0., 1., 0.), airSun)), n = cross(airSun, e); vec2 q = vec2(dot(d, e), dot(d, n)) / size; float l = dot(d, airSun) > 0. ? length(q) : 99.;
+    float band = aN(vec3(d.x * 5. + airLow.z * .02, d.y * 34. - airLow.z * .015, d.z * 5.)) * .6 + aN(vec3(d.xz * 13., d.y * 80. + airLow.z * .03)) * .4;
+    float thin = smoothstep(.22, .66, band + q.y * .16 + .10) * smoothstep(-.035, .055, d.y);
+    vec3 face = disc * mix(1., .72 + .42 * smoothstep(.35, .62, aN(vec3(q * 1.7 + 4., 2.)) * .65 + aN(vec3(q * 4.1, 7.)) * .35), moon) * (1. - .16 * l * l);
+    c += disc * (.050 * exp(-l * .55) + .10 * exp(-l * 1.6)) * (1. - .5 * moon); c = mix(c, face, smoothstep(1.02, .97, l) * mix(.12, 1., thin)); gl_FragColor = vec4(c, 1.); }` })); dome.renderOrder = -5; dome.frustumCulled = false; scene.add(dome);
 
 // ---------- the lie of the land ----------
 // One small formula, written twice: here for whoever stands on it, and in the shaders
@@ -433,9 +465,9 @@ export const petals = { burst(x, y, z, n) { for (let i = 0; i < n * .55; i++) fl
   stir(x, z, n, vx = 0, vz = 0) { for (let i = 0; i < n; i++) flakes.throw(x + rand(-.4, .4), .04, z + rand(-.4, .4), vx * rand(.1, .4) + rand(-.6, .6), rand(.6, 1.9), vz * rand(.1, .4) + rand(-.6, .6), rand(2, 4.5), rand(.016, .028)); } };
 // ---- banks of fog that move through, in front of some and behind others
 const banks = (() => { const n = light3D ? 14 : phone ? 22 : 34, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([rnd(), rnd(), rnd(), rnd()], i * 4); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { fogColor: { value: scene.fog.color }, at: { value: new V3() }, amt: { value: 1 }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut } },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { airHole: { value: HOLES }, fogColor: { value: scene.fog.color }, at: { value: new V3() }, amt: { value: 1 }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut } },
     vertexShader: 'attribute vec4 a; uniform vec3 at, airLow; varying vec2 q; varying vec3 W; varying float s; void main(){ q = position.xy; s = a.w; vec2 p = (fract(a.xy + airLow.z * vec2(.011 + a.z * .010, .004 * (a.w - .5)) - at.xz / 34.) - .5) * 34. + at.xz; vec3 c = vec3(p.x, .55 + a.z * 1.0, p.y); vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); W = c + r * q.x * (3.4 + a.w * 2.6) + vec3(0., q.y * (.9 + a.z * .8), 0.); gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.); }',
-    fragmentShader: `uniform vec3 fogColor; uniform float amt; varying vec2 q; varying vec3 W; varying float s; ${AIRF} void main(){ float d = length(q); if (d > 1.) discard; vec3 v = W - cameraPosition; float l = length(v), n = aN(vec3(W.xy * .8 + s * 30., airLow.z * .16 + W.z * .3)) * .65 + aN(vec3(W.xy * 2.1 - airLow.z * .1, s * 20.)) * .35; float k = pow(1. - d, 1.3) * smoothstep(.28, .78, n) * smoothstep(3.2, 7.5, l) * smoothstep(0., .5, W.y); gl_FragColor = vec4(airColor(fogColor, v / l) * 1.06, k * .62 * amt); }` })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; })();
+    fragmentShader: `uniform vec3 fogColor; uniform float amt; varying vec2 q; varying vec3 W; varying float s; ${AIRF} void main(){ float d = length(q); if (d > 1.) discard; vec3 v = W - cameraPosition; float l = length(v), n = aN(vec3(W.xy * .8 + s * 30., airLow.z * .16 + W.z * .3)) * .65 + aN(vec3(W.xy * 2.1 - airLow.z * .1, s * 20.)) * .35; float k = pow(1. - d, 1.3) * smoothstep(.28, .78, n) * smoothstep(3.2, 7.5, l) * smoothstep(0., .5, W.y) * shut(W.xz); gl_FragColor = vec4(airColor(fogColor, v / l) * 1.06, k * .62 * amt); }` })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; })();
 // ---- rain: every drop is a line that falls, and starts again somewhere else
 const rain = !LOOK.rain ? null : (() => { const n = few ? 700 : 1700, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { at: { value: new V3() }, t: { value: 0 }, lit: { value: lit } }, vertexShader: 'attribute vec4 a; uniform vec3 at; uniform float t; varying float k; void main(){ vec2 w = vec2(-.16, .07); vec2 p = (fract(a.xy - at.xz / 18.) - .5) * 18. + at.xz; float y = 7. * (1. - fract(a.z + t * (1.5 + a.w * .5))); vec3 c = vec3(p.x + w.x * (7. - y), y, p.y + w.y * (7. - y)) + vec3(-w.x, 1., -w.y) * position.y * (.34 + a.w * .3); vec4 mv = viewMatrix * vec4(c, 1.); k = (.25 + .5 * a.w) * smoothstep(.8, 2.5, -mv.z) * (1. - position.y * .7); mv.x += position.x * (.0028 - mv.z * .00042); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying float k; uniform vec3 lit; void main(){ gl_FragColor = vec4(lit * .9, k * .55); }' })); m.frustumCulled = false; m.renderOrder = 3; scene.add(m); return m; })();
@@ -452,13 +484,16 @@ export function breathe(rdt, dt, t, at, far, title) {
   F.color.copy(hue('fog', P.fog)); hemi.color.copy(hue('sky', P.sky)); hemi.groundColor.copy(hue('gnd', P.gnd)); hemi.intensity = mix('hemi', P.hemi); sun.color.copy(hue('sunC', P.sun)); sun.intensity = mix('sunI', P.sunI); rim.color.copy(hue('rimC', P.rim)); rim.intensity = mix('rimI', P.rimI);
   P.glow.forEach((v, i) => { AIR.glow['xyz'[i]] = mix('g' + i, v); }); P.tint.forEach((v, i) => lensM.uniforms.tint.value.setComponent(i, mix('t' + i, v))); lensM.uniforms.exposure.value = mix('exp', P.exp);
   // the light always comes over their shoulders and into your eyes: that is what makes a shape in fog
-  const a = VIEW.yaw + mix('az', P.az), e = mix('el', P.el); AIR.sun.x = Math.sin(a) * Math.cos(e); AIR.sun.y = Math.sin(e); AIR.sun.z = Math.cos(a) * Math.cos(e); _v.set(AIR.sun.x, AIR.sun.y, AIR.sun.z);
+  const a = VIEW.yaw + mix('az', P.az), e = mix('el', P.el); _v.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  // and what you see hanging there is lower than the light that comes from it, so that it is in the picture
+  const D = P.disc, da = VIEW.yaw - (title ? .10 : BESIDE[view]), de = mix('de', P.high[0] + (P.high[1] - P.high[0]) * high) + (title ? .035 : 0), su = dome.material.uniforms; AIR.sun.x = Math.sin(da) * Math.cos(de); AIR.sun.y = Math.sin(de); AIR.sun.z = Math.cos(da) * Math.cos(de);
+  su.disc.value.set(mix('d0', D[0]), mix('d1', D[1]), mix('d2', D[2])); su.size.value = mix('ds', P.size); su.moon.value = mix('dm', hour === 2 ? 1 : 0); shafts = mix('ray', P.ray);
   const g = 22 / (few ? 1024 : 2048) * 8, sx = Math.round(at.x / g) * g, sz = Math.round(at.z / g) * g; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(_v, 22); rim.target.position.copy(at); rim.position.set(at.x + Math.sin(VIEW.yaw - .9) * 6, 4.2, at.z + Math.cos(VIEW.yaw - .9) * 6);
-  F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; sway.value = air * (reduceMotion.matches ? .3 : 1); banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78;
+  F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78;
   lit.set(F.color.r + sun.color.r * .5, F.color.g + sun.color.g * .5, F.color.b + sun.color.b * .5).multiplyScalar(1.15);
   const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar(.5 + burn * .045);
   const near = homes.map(h => [h, h.distanceToSquared(at)]).sort((x, y) => x[1] - y[1]); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = burn * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
   if (rain) { rain.material.uniforms.at.value.copy(at); rain.material.uniforms.t.value = air; }
-  relight(); snap = false; wind.update(dt, at, t); petals.update(dt, at, t); for (const m of all) m.update(dt); sky.position.copy(cam.position);
+  relight(); snap = false; wind.update(dt, at, t); petals.update(dt, at, t); for (const m of all) m.update(dt); dome.position.copy(cam.position);
 }
 addEventListener('resize', resize); resize();

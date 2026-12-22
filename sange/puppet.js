@@ -4,8 +4,9 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE, ground } from './place.js?v=8';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=8';
+import { LIE, ground } from './place.js?v=9';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=9';
+import { Stroke } from './ink.js?v=9';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -63,32 +64,36 @@ const OWN = {
 const WALKS = ['Shamble1', 'Shamble2', 'Shamble3'];
 const FELL = { back: ['DieBack'], front: ['DieFront', 'DieKnees'], sweep: ['DieKnees', 'DieFront', 'DieBack'] };
 
-// ---------- the light a blade leaves ----------
-const HIST = 12, SUB = 4, ROWS = (HIST - 1) * SUB + 1;
-class Trail {
-  constructor(scene, mine) {
-    const n = ROWS * 3, g = this.g = new THREE.BufferGeometry(), idx = []; this.scene = scene; this.mine = mine;
-    this.P = new Float32Array(n * 3); this.C = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.C, 3));
-    for (let i = 0; i < ROWS - 1; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } g.setIndex(idx);
-    this.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
-    this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;
+// ---------- what goes on under the moves ----------
+// The moves are what he means to do. This is what happens to him anyway: he breathes, his
+// weight goes from one foot to the other, a blow goes through him and he sways after it,
+// and in the dead something now and then pulls the wrong string.
+const spring = (s, dt, w, z, to = 0) => { const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n; for (let i = 0; i < n; i++) { s.v += ((to - s.x) * w * w - 2 * z * w * s.v) * h; s.x += s.v * h; } return s.x; };
+class Nerves {
+  constructor(p) { this.p = p; for (const k of ['pitch', 'roll', 'twist', 'nod', 'tip', 'turn', 'hx', 'hy', 'hz']) this[k] = { x: 0, v: 0 }; this.ph = rand(0, 9); this.air = rand(0, 6); this.work = 0; this.next = rand(1, 6); this.was = 0; this.phase = ''; this.acc = new V3(); this.v0 = new V3(); this.tilt = p.hero || p.own.big ? 0 : rand(-.24, .24); this.droop = p.hero || p.own.big ? 0 : rand(0, .16); }
+  // struck: `x`, `z` is which way, in his own frame
+  struck(x, z, k) { this.pitch.v += z * 7.5 * k; this.roll.v -= x * 6.5 * k; this.twist.v += (Math.abs(x) > .3 ? Math.sign(x) : pick([-1, 1])) * 3.2 * k; this.nod.v -= z * 9 * k; this.tip.v += x * 7 * k; this.turn.v += rand(-3, 3) * k; this.hx.v += x * 1.15 * k; this.hz.v += z * 1.15 * k; this.hy.v -= 1.25 * k; }
+  update(dt) {
+    const p = this.p, f = p.f, b = p.body, big = p.own.big, a = f.atk; if (dt <= 0 && !this.on) return; const on = !f.dead && !f.down && f.state !== 'rise' && f.state !== 'lurk'; this.on = on; const s = Math.sin(f.yaw), c = Math.cos(f.yaw);
+    // a blow arrives
+    if (f.flinch > this.was + .25) { const l = Math.hypot(f.kv.x, f.kv.z) || 1, x = f.kv.x / l, z = f.kv.z / l; this.struck(x * c - z * s, x * s + z * c, (big ? .42 : f.isPlayer ? 1.75 : 1.1) * Math.min(1, f.flinch) * (l > .4 ? 1 : .6)); } this.was = f.flinch;
+    // and one is given: the arms stop, and the rest of him has not yet
+    const ph = a ? a.phase : ''; if (ph !== this.phase) { if (ph === 'r' && this.phase === 'a') { const k = big ? .5 : 1; if (a.type === 'sweep' || a.type === 'reap' || a.type === 'swipe') { this.twist.v += 2.2 * k; this.hx.v -= .30 * k; } else this.pitch.v += (a.type === 'thrust' || a.type === 'pike' ? 1.1 : 2.4) * k; this.hy.v -= .55 * k; this.nod.v += 1.2 * k; this.work = Math.min(1, this.work + .3); } this.phase = ph; }
+    this.work *= Math.exp(-.16 * dt); this.air += dt * (1.7 + 3.4 * this.work); this.ph += dt;
+    // starting, stopping, turning on the spot: the body is late
+    if (dt > 0) { _a.subVectors(p.vel, this.v0).divideScalar(dt); this.v0.copy(p.vel); this.acc.lerp(_a, 1 - Math.exp(-11 * dt)); } const ax = clamp((this.acc.x * c - this.acc.z * s) * .0105, -.2, .2), az = clamp((this.acc.x * s + this.acc.z * c) * .0105, -.24, .24), free = !a && f.evT <= 0 ? 1 : .25;
+    // the dead: a head that snaps over, a shoulder that jumps
+    if (!p.hero && !big && p.kind !== 'ghost' && on && (this.next -= dt) <= 0) { this.next = rand(1.2, 6.5) * (some(.3) ? .12 : 1); const k = rand(.5, 1.2) * pick([-1, 1]); if (some(.65)) { this.tip.v += 11 * k; this.turn.v += rand(-5, 5); } else { this.twist.v += 4.5 * k; this.roll.v += 3 * k; } }
+    const w = big ? 8.5 : 14.5, z = big ? .5 : .34; spring(this.pitch, dt, w, z, az * free); spring(this.roll, dt, w, z, -ax * free); spring(this.twist, dt, w, z); spring(this.nod, dt, w * .8, .3, -this.pitch.x * .55); spring(this.tip, dt, w * .8, .3, this.tilt - this.roll.x * .5); spring(this.turn, dt, w * .8, .4); spring(this.hx, dt, 11, .55); spring(this.hy, dt, 12, .6); spring(this.hz, dt, 11, .55);
+    if (!on) return;
+    const still = clamp(1 - p.speed * 1.4, 0, 1) * (a ? .15 : 1), br = Math.sin(this.air), hold = big ? .7 : 1, lift = .5 + .5 * br, C = v => clamp(v, -.62, .62);
+    const sx = still * (.044 * Math.sin(this.ph * .62) + .014 * Math.sin(this.ph * 1.47 + 1)), sz = still * (.030 * Math.sin(this.ph * .47 + 2) + .010 * Math.sin(this.ph * 1.13)), sy = -still * (.006 + .008 * (1 - lift)) * (1 + this.work);
+    const hx = clamp(this.hx.x + sx, -.16, .16), hy = clamp(this.hy.x + sy, -.17, .03), hz = clamp(this.hz.x + sz, -.18, .18);
+    if (Math.abs(hx) + Math.abs(hy) + Math.abs(hz) > .003 && p.kind !== 'ghost' && p.kind !== 'gaki' && f.evT <= 0) b.shift(hx, hy, hz);
+    const P = C(this.pitch.x) - .030 * br * (1 + 1.6 * this.work) * hold, R = C(this.roll.x) - sx * 1.6 * hold, Y = C(this.twist.x) + still * .03 * Math.sin(this.ph * .39);
+    b.bend('spine', P * .45, Y * .4, R * .45); b.bend('chest', P * .55, Y * .6, R * .55); const sh = (.026 + .026 * this.work) * br * hold; b.bend('clavL', 0, 0, sh); b.bend('clavR', 0, 0, -sh);
+    b.bend('neck', C(this.nod.x) * .4 + this.droop * .5, C(this.turn.x) * .4, C(this.tip.x) * .4); b.bend('head', C(this.nod.x) * .6 + this.droop * .5 + .012 * br, C(this.turn.x) * .6, C(this.tip.x) * .6);
   }
-  step(dt, base, tip, want) {
-    this.on += (want - this.on) * (1 - Math.exp(-(want ? 70 : 20) * dt)); if (this.on < .01 && !want) { this.m.visible = false; this.fresh = true; return; }
-    const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; }
-    if (dt > 0) { const p = h.pop(); p.a.copy(base); p.b.copy(tip); p.v = want; h.unshift(p); }
-    const tone = this.mine ? [[.10, .015, .02], [1.5, 1.15, 1.05]] : [[.04, .02, .015], [.62, .44, .34]], P = this.P, C = this.C;
-    for (let r = 0; r < ROWS; r++) {
-      const x = r / SUB, i = Math.min(HIST - 2, x | 0), t = x - i, q = [h[Math.max(0, i - 1)], h[i], h[i + 1], h[Math.min(HIST - 1, i + 2)]], t2 = t * t, t3 = t2 * t, w = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2];
-      const o = r * 9, v = this.on * (1 - r / (ROWS - 1)) ** 1.7 * lerp(q[1].v, q[2].v, t);
-      for (let c = 0; c < 3; c++) {
-        const k = 'xyz'[c], a = w[0] * q[0].a[k] + w[1] * q[1].a[k] + w[2] * q[2].a[k] + w[3] * q[3].a[k], b = w[0] * q[0].b[k] + w[1] * q[1].b[k] + w[2] * q[2].b[k] + w[3] * q[3].b[k];
-        P[o + c] = a; P[o + 3 + c] = lerp(a, b, .84); P[o + 6 + c] = b; C[o + c] = 0; C[o + 3 + c] = v * tone[0][c]; C[o + 6 + c] = v * tone[1][c];
-      }
-    }
-    this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = true; this.m.visible = true;
-  }
-  free() { this.scene.remove(this.m); this.g.dispose(); this.m.material.dispose(); }
 }
 
 // ---------- one puppet ----------
@@ -104,9 +109,9 @@ export class Puppet {
     const tip = b.model.edge[w] || new V3(0, 1, 0); this.tip = tip.clone(); this.base = tip.clone().multiplyScalar(w === 'spear' ? .84 : w === 'glaive' ? .74 : .36);
     this.high = new Set([...Array(b.B).keys()].filter(j => !b.low.has(j)));
     this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
-    this.trail = ['zombie', 'archer', 'monk', 'ghost', 'gaki'].includes(kind) ? null : new Trail(scene, f.isPlayer || f.display);
+    this.trail = ['zombie', 'archer', 'monk', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
     this.walk = pick(WALKS); this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
-    if (kind === 'archer') this.string = this.strung();
+    if (kind === 'archer') this.string = this.strung(); this.nerves = new Nerves(this);
   }
   strung() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xb8ae9a, transparent: true, opacity: .8 })); l.frustumCulled = false; this.scene.add(l); return l; }
   bone(n) { return this.body.bone(n); }
@@ -127,7 +132,7 @@ export class Puppet {
     if (f.state === 'rise') { const c = C[this.rise]; go('rise', 0); return say(this.rise, c.T * (1 - clamp(f.riseT / (f.riseN ||= f.riseT), 0, 1)) ** .9); }
     if (a) {
       if (a !== this.a) { this.a = a; this.n++; }
-      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, clip = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .075 : .18);
+      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, clip = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
       const from = f.isPlayer ? c.load - .04 : a.ch ? Math.max(0, c.load - .35) : Math.min(.12, c.load); let t;
       if (a.phase === 'w') { const u = clamp(a.t / a.dw, 0, 1); t = f.isPlayer ? lerp(from, c.live[0], u * u * .4 + u * .6) : u < .8 ? lerp(from, c.load, ease(u / .8)) : lerp(c.load, c.live[0], (u - .8) / .2); }     // the dead raise it, hold it there a moment, and then
       else if (a.phase === 'a') t = lerp(c.live[0], c.live[1], clamp(a.t / a.da, 0, 1));
@@ -135,10 +140,10 @@ export class Puppet {
       return say(clip, t);
     }
     if (f.evT > 0 || this.evA < .5) {
-      const back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .06); return say(back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
+      const back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
     }
-    if (f.stagger > 0) { const clip = hero ? 'Hit' : own.hit || 'DHit', t = go('h' + this.hits, .05); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
-    if (f.riposteT > .75 && f.isPlayer) return say('Parry', go('parry', .04) + .1);
+    if (f.stagger > 0) { const clip = hero ? 'Hit' : own.hit || 'DHit', t = go('h' + this.hits, .10); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
+    if (f.riposteT > .75 && f.isPlayer) return say('Parry', go('parry', .08) + .1);
     if (f.state === 'busy' && f.busyKeys) return say('Flick', go('flick', .2, 1.25));
     if (f.drawT > 0) return say('Draw', (go('draw', .2), f.drawT)); if (this.key === 'draw' && this.T < .7) return say('Draw', 1.15 + (this.T += dt));
     if (f.ringT > 0) return say('Ring', (go('ring', .2), f.ringT));
@@ -146,11 +151,11 @@ export class Puppet {
     if (guard && f.guardT < (own.caught ? .5 : .28)) return own.caught ? say(own.caught, go('bh' + f.guardP.toFixed(2), .03)) : say('BlockHit', go('bh' + f.guardP.toFixed(2), .03));
     if (sp > (guard ? .12 : .22)) {
       const run = hero ? sp > 2.5 && !guard : sp > (own.from || 2.7), clip = hero ? run ? 'Run' : 'Walk' : run ? own.run || 'Lope' : own.walk || this.walk, c = C[clip], rev = Math.abs(this.hip) > 1.9 || this.backwards ? -1 : 1;
-      this.step += dt * (c.speed ? clamp(sp / (c.speed * S), .45, hero ? 2.3 : 2.6) : 1) * rev; go(clip + (guard ? 'g' : ''), run ? .16 : .24);
+      this.step += dt * (c.speed ? clamp(sp / (c.speed * S), .45, hero ? 2.3 : 2.6) : 1) * rev; go(clip + (guard ? 'g' : ''), run ? .26 : .36);
       return say(clip, this.step + this.off, { top: guard ? own.block || 'Block' : own.walk || run && own.run ? null : stand, moving: !own.walk || own.big });
     }
     if (guard && !own.block) return say('Block', go('block', hero ? .07 : .22)); this.step = 0;
-    return say(hero ? 'Guard' : stand || 'Sway', go('stay', .3) + this.off);
+    return say(hero ? 'Guard' : stand || 'Sway', go('stay', .42) + this.off);
   }
   update(dt, wind) {
     const f = this.f, b = this.body, S = f.S; if (this.still) return;
@@ -176,11 +181,11 @@ export class Puppet {
     if (Math.abs(this.lean) > .01) b.bend('spine', 0, 0, this.lean);
     const o = calm ? f.lock : null; let look = 0; if (o && !o.dead) { look = angDiff(Math.atan2(o.pos.x - f.pos.x, o.pos.z - f.pos.z), yaw); look = Math.abs(look) > 1.9 ? 0 : clamp(look, -.75, .75); }
     this.look += (look - this.look) * (1 - Math.exp(-5 * dt)); if (Math.abs(this.look) > .03) { b.bend('neck', 0, this.look * .45, 0); b.bend('head', 0, this.look * .45, 0); }
-    if (f.flinch > .05 && !f.dead) b.bend('chest', -.28 * f.flinch, .22 * f.flinch * f.stagSide, 0);
+    this.nerves.update(dt);
     this.clock += dt; b.swing(dt, wind);
     // ---- steel
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
-    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 ? .5 : 0);
+    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
     if (this.string) this.draw();
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise';
     // ---- light from inside: a blow, the kiai, the last few in the row

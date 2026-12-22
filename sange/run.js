@@ -32,6 +32,7 @@ export const ACTS = [
 export const STEPS = 4;                              // stages an act, the last a boss
 export const LENGTH = ACTS.length * STEPS;
 export const actOf = (stage) => ACTS[Math.min(ACTS.length - 1, Math.floor(stage / STEPS))];
+export const actAlong = (stage) => stage % STEPS / (STEPS - 1);            // 0 at an act's first stage, 1 at its last
 export const isBoss = (stage) => stage % STEPS === STEPS - 1;
 
 export const ROADS = {
