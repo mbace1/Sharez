@@ -1,5 +1,19 @@
 # TOOBERZ
 
+## v18 — 2026-12-22
+
+Music, options, and menus you can walk with a controller. The race is unchanged.
+
+- **Music** (`js/music.js`): a steel-pan groove in F. Pads and bass in the
+  lobby; kick, shaker and clap in a race; the tune arrives in rough water and
+  over the last 150 m, with a doubled kick when it is hottest. Synthesised, and
+  scheduled ahead on the audio clock so a slow frame does not make it stumble.
+- **Options**, from the lobby or the pause screen (O / SELECT / tap): music and
+  sound-effect volume, all sound, screen effects, camera shake. Remembered.
+- **Menus take a controller**: d-pad, stick or arrows move the highlight, A or
+  ENTER picks. In the pause menu **B now goes back to the race**; it used to
+  leave for the lobby, which threw the race (or the whole cup) away.
+
 ## v17 — 2026-12-20
 
 Rowdier, and a podium. The Daily Rush keeps the old, fair rules.

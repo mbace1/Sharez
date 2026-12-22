@@ -15,7 +15,7 @@ const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 export class Input {
   constructor() {
     this.down = new Set(); this.hit = new Set();
-    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.pads = [null, null, null, null];
+    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.pads = [null, null, null, null];
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if ((e.code === 'Space' || e.code === 'Enter') && e.target?.matches?.('button[data-act]')) return;
@@ -90,9 +90,18 @@ export class Input {
       const p = list[i] && list[i].connected ? list[i] : null;
       this.pads[i] = p;
       const now = {}, hit = {};
-      if (p) for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      if (p) for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      // the stick is a d-pad in menus: one step a push, re-armed near the centre
+      const y = p ? p.axes[1] || 0 : 0, was = this.stickY[i], to = Math.abs(y) > 0.6 ? Math.sign(y) : Math.abs(y) < 0.3 ? 0 : was;
+      if (to && to !== was) hit[to < 0 ? 12 : 13] = true;
+      this.stickY[i] = to;
       this.padPrev[i] = now; this.padHit[i] = hit;
     }
+  }
+  // a step up (-1) or down (1) a menu, from any key or pad
+  navStep() {
+    const k = (...c) => c.some(x => this.hit.has(x)), b = n => this.padHit.some(h => h[n]);
+    return k('ArrowUp', 'KeyW') || b(12) ? -1 : k('ArrowDown', 'KeyS') || b(13) ? 1 : 0;
   }
   endFrame() { this.hit.clear(); const T = this.touch; T.tap = T.hop = T.pause = false; }
   devices() { const d = ['kb1', 'kb2']; this.pads.forEach((p, i) => p && d.push('pad' + i)); if (this.touch.seen) d.push('touch'); return d; }

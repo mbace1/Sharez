@@ -70,6 +70,13 @@ train by itself, and a STRONGER spring makes that worse.
 The view PINCHES wave crests (vertices lean uphill) for looks only — the sim
 floats on `water.height()`, never on the drawn mesh.
 
+**Music and menus (v18).** `js/music.js`: `notes(step, mood, heat)` is the score
+as data, tested in bare node; `Score` schedules it 0.2 s ahead. Every effect
+goes to `audio.sfx`, music to `audio.mus`, never straight to the master. A menu
+line is a `.item` button with a `data-act`; the highlighted one holds real focus
+and `show()` blurs it, because `input.js` ignores Space and Enter on a focused
+button and Space is fire. `STEAM_PARITY.md` is the list of what is left.
+
 **Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
 scale the time fed to the accumulator). The sim never knows; do not put either
 inside `sim.step`.
@@ -96,6 +103,7 @@ the sling and pause. Run both gates before a commit that touches `js/`:
 ```
 node test/core.mjs
 NODE_PATH=$(npm root -g) node test/smoke.cjs
+NODE_PATH=$(npm root -g) node test/menu.cjs     # options, keyboard and pad
 ```
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
