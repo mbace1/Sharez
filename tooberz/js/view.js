@@ -15,6 +15,7 @@ import { CLASSIC } from './river.js?v=18';
 import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
 import { createPost } from './post.js?v=18';
 import { Face, faceSeen, REST } from './face.js?v=18';
+import { gorgeLight, gorgeGround, buildGorge } from './gorge.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
 export { COLORS };
@@ -639,64 +640,6 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
   }
 
-  // Banded rock, drawn per pixel so a coarse collider still reads as strata.
-  _sandstone(mat, G, R, col) {
-    for (let i = 0; i < G.dist.length; i++) {
-      const d = G.dist[i], h = G.pos[i * 3 + 1] - R.surfY(-G.pos[i * 3 + 2]);
-      if (d < -.6) tmpC.set('#6d6a52');
-      else if (d > 11 || h > 20) tmpC.set('#7c8a4c'); else tmpC.set('#c67a4b');
-      tmpC.toArray(col, i * 3);
-    }
-    mat.onBeforeCompile = sh => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRock;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = (modelMatrix * vec4(position, 1.)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vRock;
-float rh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(rh(i), rh(i+vec2(1,0)), f.x), mix(rh(i+vec2(0,1)), rh(i+vec2(1,1)), f.x), f.y); }`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-float steep = 1. - abs(normalize(cross(dFdx(vRock), dFdy(vRock))).y);
-float wob = rn(vRock.xz * .16) * 2.6 + rn(vRock.xz * .9) * .5;
-float bed = vRock.y * .82 + wob;
-float lay = rn(vec2(floor(bed * 1.7), 3.7)), edge = smoothstep(.0,.16,fract(bed * 1.7)) ;
-vec3 strata = mix(vec3(.45,.17,.09), vec3(.86,.47,.22), lay);
-strata = mix(strata, vec3(.95,.74,.50), step(.86, rn(vec2(floor(bed * .9), 9.1))) * .8);
-strata *= (.55 + .45 * edge) * (.80 + .4 * rn(vec2(vRock.x + vRock.z, vRock.y * .3) * 1.7));
-strata *= .72 + .28 * smoothstep(.25,.7, rn(vec2((vRock.x - vRock.z) * .55, vRock.y * .06)));   // desert varnish, running down
-diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strata, smoothstep(.16,.42,steep));`);
-    };
-  }
-
-  // What makes it a gorge: falls coming off the rim, and stone bridges to go under.
-  _gorge(add, R, fallMat, rock) {
-    this.sideFalls = [];
-    for (const [s, side, w] of [[44, 1, 2.6], [128, -1, 3.4], [240, 1, 4.2], [280, -1, 5], [404, 1, 4], [414, -1, 2.6], [545, 1, 4.5]]) {
-      const pos = [], uv = [], ix = [], hw = R.halfW(s), n = 22;
-      for (let i = 0; i <= n; i++) {
-        const f = i / n, d = 10.4 * (1 - f) ** 1.15 - .9 * f, x = R.cx(s) + side * (hw + d);
-        const y = i === n ? R.surfY(s) - .2 : R.ground(x, -s) + .5 + .3 * Math.sin(f * 9);
-        for (let c = 0; c <= 4; c++) { const u = c / 4; pos.push(x - side * .25, y, -s + (u - .5) * w * (1 + f * .5)); uv.push(u * w / 14, f); }
-      }
-      for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) { const a = i * 5 + c; ix.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
-      const mat = fallMat.clone(); mat.uniforms.uTime = this.fallTime; mat.side = THREE.DoubleSide;
-      mat.fragmentShader = mat.fragmentShader.replace(/smoothstep\(0\.,\.04,vUv\.x\).*?;/, '1.;').replace('gl_FragColor.a', 'gl_FragColor.a');
-      const m = add(new THREE.Mesh(g, mat)); m.renderOrder = 2;
-      this.sideFalls.push({ s, x: R.cx(s) + side * (hw - .3), w });
-    }
-    for (const [s, h, t] of [[96, 9.5, 3], [328, 12, 4.4], [470, 10, 3.4]]) {
-      const hw = R.halfW(s) + 4.5, g = new THREE.TorusGeometry(hw, t * .55, 7, 22, Math.PI), p = g.attributes.position;
-      const flat = g.toNonIndexed(), q = flat.attributes.position;
-      for (let i = 0; i < q.count; i++) {
-        const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = Math.sin(x * 1.3 + z * 2.1) * .35 + Math.sin(x * .6 + 2) * .5;
-        q.setXYZ(i, x, y * h / hw + k + (y > hw * .8 ? .6 : 0), z * 2.1 + Math.sin(x * .8) * .5);
-      }
-      flat.computeVertexNormals();
-      flat.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(q.count * 3).fill(.5), 3));
-      const m = add(new THREE.Mesh(flat, rock)); m.position.set(R.cx(s), R.surfY(s) + 1, -s); m.rotation.y = -Math.atan(R.dcx(s)); m.castShadow = m.receiveShadow = true;
-    }
-  }
-
   // ── the course: terrain, rocks, trees, arches, mines, crates, tubers ─────
   setSim(sim) {
     const R = sim.river;
@@ -715,17 +658,16 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strat
     }
     const canyon = R.canyon;
     this.uDay.value = canyon ? 1 : 0;
-    if (canyon) {
-      this.scene.fog.color.set('#a9cbdc'); this.scene.fog.near = 45; this.scene.fog.far = 175;
-      this.cShallow.set('#4fd6bb'); this.cDeep.set('#0a5660');
+    if (this.phone) {
+      this.sun.color.set('#ffe3b0'); this.sun.intensity = 2.48;
+      this.hemi.color.set('#e2eaf5'); this.hemi.groundColor.set('#d2a787'); this.hemi.intensity = 1.05;
+    } else {
+      this.sun.color.set('#ffc076'); this.sun.intensity = 3.17;
+      this.hemi.color.set('#ccdafe'); this.hemi.groundColor.set('#e7a497'); this.hemi.intensity = 1.31;
+      this.sunDir.set(4, 17, -32).normalize();
+      this.renderer.toneMappingExposure = 1.08;
     }
-    if (!this.phone) {
-      this.sun.color.set(canyon ? '#fff0d4' : '#ffc076'); this.sun.intensity = canyon ? 3.5 : 3.17;
-      this.hemi.color.set(canyon ? '#cfe6ff' : '#ccdafe'); this.hemi.groundColor.set(canyon ? '#c98d63' : '#e7a497');
-      this.hemi.intensity = canyon ? 1.15 : 1.31;
-      this.sunDir.set(...(canyon ? [18, 24, -21] : [4, 17, -32])).normalize();
-      this.renderer.toneMappingExposure = canyon ? .98 : 1.08;
-    }
+    if (canyon) gorgeLight(this);
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
     const expired = new Set();
@@ -766,7 +708,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strat
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
-    if (canyon) this._sandstone(landMat, G, R, col);
+    if (canyon) gorgeGround(landMat, geo, G, R, col, this.phone);
     const land = add(new THREE.Mesh(geo, landMat));
     land.receiveShadow = true;
 
@@ -776,9 +718,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strat
     sim.rocks.forEach((k, i) => {
       tmpQ.setFromEuler(new THREE.Euler(k.spin, k.spin * 2, k.spin * 3));
       rocks.setMatrixAt(i, tmpM.compose(tmp.set(k.x, k.y, k.z), tmpQ, new THREE.Vector3(k.r * 1.04, k.r, k.r * 1.04)));
-      rocks.setColorAt(i, canyon ? tmpC.setHSL(0.055, 0.30, 0.34 + (k.spin % 1) * 0.14) : tmpC.setHSL(0.63, 0.14, 0.62 + (k.spin % 1) * 0.16));
+      rocks.setColorAt(i, tmpC.setHSL(0.63, 0.14, 0.62 + (k.spin % 1) * 0.16));
     });
-    rocks.castShadow = rocks.receiveShadow = true;
+    rocks.castShadow = rocks.receiveShadow = true; rocks.visible = !canyon;   // gorge.js cuts its own
 
     // lollipop trees along both banks
     const rnd = R.mulberry(sim.seed + 5);
@@ -851,17 +793,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strat
     ]);
     const pines = [], bushes = [], reeds = [], flowers = [], stones = [];
     const pineC = ['#2fa878', '#3dbb86', '#249a7a', '#4cc98f'], bushC = ['#6fd67a', '#8fe37c', '#58c98a', '#ff9ec4'], flC = ['#ff7ab0', '#ffd23f', '#ffffff', '#b28dff', '#ff9a4d', '#7ad7ff'];
-    for (let s = -24; s < R.LENGTH + R.RUNOUT; s += 1.1) {
+    for (let s = -24; s < R.LENGTH + R.RUNOUT && !canyon; s += 1.1) {
       for (const side of [-1, 1]) {
         const hw = R.halfW(s), c0 = R.cx(s), put = d => { const x = c0 + side * (hw + d); return [x, R.ground(x, -s), -s]; };
-        if (canyon) {
-          // pines along the ledges and the rim, scrub in the cracks, rubble at the waterline
-          if (rnd() < .5) { const [x, y, z] = put(11.5 + rnd() * 30); const sc = 1 + rnd() * 1.5; pines.push([x, y - .15, z, sc, sc * (1 + rnd() * .6), rnd() * 6, ['#2c6b52', '#3b7d55', '#24594c', '#58854c'][rnd() * 4 | 0]]); }
-          if (rnd() < .18) { const [x, y, z] = put(rnd() < .5 ? 3.4 + rnd() * .6 : 6.8 + rnd() * .6); const sc = .5 + rnd() * .7; pines.push([x, y - .1, z, sc, sc * 1.2, rnd() * 6, '#3f7a50']); }
-          if (rnd() < .2) { const [x, y, z] = put(3.2 + rnd() * 5); const sc = .5 + rnd() * .7; bushes.push([x, y - .05, z, sc, sc, rnd() * 6, ['#7f9b4e', '#a3a558', '#5f8a4d'][rnd() * 3 | 0]]); }
-          if (rnd() < .6) { const [x, y, z] = put(-.6 + rnd() * 2); const sc = .3 + rnd() * rnd() * 1.4; stones.push([x, y, z, sc, sc * .8, rnd() * 6, ['#8d5b40', '#a8714c', '#6f4a3a'][rnd() * 3 | 0]]); }
-          continue;
-        }
         if (rnd() < 0.2) { const [x, y, z] = put(6 + rnd() * 34); const sc = 0.8 + rnd() * 1.1; pines.push([x, y - 0.1, z, sc, sc * (0.9 + rnd() * 0.5), rnd() * 6, pineC[rnd() * 4 | 0]]); }
         if (rnd() < 0.22) { const [x, y, z] = put(2.2 + rnd() * 12); const sc = 0.6 + rnd() * 0.9; bushes.push([x, y - 0.05, z, sc, sc, rnd() * 6, bushC[rnd() * 4 | 0]]); }
         if (rnd() < 0.5 && !R.DROPS.some(([d]) => Math.abs(s - d) < 5)) { const [x, y, z] = put(-0.5 + rnd() * 1.0); const sc = 0.7 + rnd() * 0.7; reeds.push([x, Math.max(y, R.surfY(s) - 0.5) - 0.05, z, sc, sc, rnd() * 6]); }
@@ -880,7 +814,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strat
       [new THREE.IcosahedronGeometry(.55, 0), '#478e9a', at(0, 0, .28)],
     ]);
     const peaks = [], peakC = ['#f3f5ff', '#edd6ff', '#b8f5ff', '#ffffff'];
-    for (let s = -80; s < R.LENGTH + 220; s += 26) for (const side of [-1, 1]) {
+    for (let s = -80; s < R.LENGTH + 220 && !canyon; s += 26) for (const side of [-1, 1]) {
       const d = 64 + rnd() * 26, h = 16 + rnd() * 20, x = R.cx(clamp(s, 0, R.LENGTH)) + side * d;
       peaks.push([x, R.surfY(clamp(s, 0, R.LENGTH + 50)) - 6, -s, 18 + rnd() * 12, h, rnd() * 6, peakC[rnd() * 4 | 0]]);
     }
@@ -923,7 +857,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (.75 + .5 * rn(vRock.xz * 1.3)), strat
       const m = add(new THREE.Mesh(balloons[i % 3], festival));
       // A low basket directly over the surge sign can hide the chosen lane.
       const clearGate = !this.phone && R.GATES.some(g => Math.abs(g.s - s) < 14);
-      const y = R.surfY(s) + (clearGate ? 14 : 6.85) + (i % 3) * .5;
+      const y = R.surfY(s) + (canyon ? 30 : clearGate ? 14 : 6.85) + (i % 3) * .5;
       m.position.set(R.cx(s) + (i % 2 ? -1 : 1) * (9 + i % 4), y, -s);
       m.userData.y = y;
       m.scale.setScalar(1.19);
@@ -1166,7 +1100,7 @@ void main(){
       ban.position.y = hw + 1.6; grp.add(ban);
     };
     arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : canyon ? 'GOOD LUCK' : 'LAST CALL FLOAT');
-    if (canyon) this._gorge(add, R, fallMat, landMat);
+    if (canyon) buildGorge(this, add, R);
     arch(R.LENGTH, '#ff5fa2', 'FINISH');
 
     this.sluices = R.GATES.map((gate, i) => {
@@ -2009,9 +1943,9 @@ void main(){
     // nobody else sits between you and your own lens
     sim.tubers.forEach((tu, i) => { this.riders[i].g.visible = !(this.chasing && tu.bot && this._inLens(tu.rider)); for (const a of this.riders[i].arms) a.visible = this.riders[i].g.visible; if (!this.riders[i].g.visible) this.riders[i].cup.visible = false; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || tb.rider.bot) && this._inLens(tb.body)); });
-    for (const { m, s } of this.banks) {
+    for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
       const dz = s + this.camera.position.z;
-      m.visible = dz > -64 && dz < (this.phone ? 140 : 190);
+      m.visible = dz > near && dz < far;
     }
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
     this._updateWater(t);
