@@ -17,6 +17,7 @@ import { createPost } from './post.js?v=18';
 import { Face, faceSeen, REST } from './face.js?v=18';
 import { gorgeGround, buildGorge } from './gorge.js?v=18';
 import { Weather } from './weather.js?v=18';
+import { Whitewater } from './whitewater.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
 export { COLORS };
@@ -321,7 +322,8 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     this.cShallow = new THREE.Color('#32ecca'); this.cDeep = new THREE.Color('#0461af');
   }
 
-  _updateWater(t) {
+  _updateWater(t, dt = 0) {
+    if (this.white) { this.white.update(t, dt); return; }       // the canyon draws its own
     const R = this.sim.river;
     const [W_ROWS, W_COLS] = this.waterGrid, W_STEP = this.waterGrid[2] * (R.canyon ? .7 : 1);   // shorter sight lines, finer water
     const W = this.sim.water;
@@ -408,6 +410,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   }
   burst(x, y, z, n, speed, size, color = '#ffffff', up = 1) {
     tmpC.set(color);
+    if (this.white && Math.min(tmpC.r, tmpC.g, tmpC.b) > .4) { this.white.burst(x, y, z, n, speed * Math.sqrt(up)); return; }
     n = this.phone ? Math.max(1, Math.ceil(n * .58)) : n;
     for (let i = 0; i < n; i++) {
       const j = this.pNext = (this.pNext + 1) % this.pN, p = this.pData[j];
@@ -432,6 +435,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
           const c = this.camera.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
           s *= .3 + .7 * clamp((d - 3) / 16, 0, 1); if (d < 1.4) s = 0;
         }
+        if (this.white) s *= .6;
         const stretch = Math.min(2.1, 1 + Math.abs(p.vy) * .1);
         tmpM.makeScale(s, s * stretch, s).setPosition(p.x, p.y, p.z);
         this.pMesh.setColorAt(live, p.tint);
@@ -519,6 +523,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     this.emitT = 0;
   }
   puff(x, y, z, n, spread, rise, alpha = 0.5, life = 1.2) {
+    if (this.white) { for (let i = 0; i < n; i += 3) this.white.mist(x + (Math.random() - .5) * spread, y, z + (Math.random() - .5) * spread, spread * (.7 + .5 * Math.random()), alpha * .3, 0, rise * .4, 0, life * 1.4); return; }
     for (let i = 0; i < n; i++) {
       const j = this.mNext = (this.mNext + 1) % this.mN, d = this.mData[j];
       this.mPos[j * 3] = x + (Math.random() - 0.5) * spread; this.mPos[j * 3 + 1] = y + Math.random() * 0.4; this.mPos[j * 3 + 2] = z + (Math.random() - 0.5) * spread;
@@ -527,15 +532,18 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
   }
   fleck(x, z, size, life = 1.1, vx = 0, vz = 0) {
+    if (this.white) return;                                     // the sim's own foam is already there
     const j = this.fNext = (this.fNext + 1) % this.fN, d = this.fData[j];
     d.x = x; d.z = z; d.vx = vx; d.vz = vz; d.size = size; d.life = d.max = life;
   }
   ring(x, y, z, r, life = 0.6, color = '#ffffff') {
+    if (this.white && color === '#ffffff') { this.white.ring(x, z, r, life); return; }
     const m = this.rings[this.rNext = (this.rNext + 1) % this.rings.length];
     m.position.set(x, y, z); m.material.color.set(color); m.visible = true;
     m.userData.life = m.userData.max = life; m.userData.r = r;
   }
   _crown(x, z, power) {
+    if (this.white && power >= .15 && Math.abs(z - this.focus.z) < 38) { this.white.crown(x, z, power); return; }
     if (!this.crowns.length || power < .15 || Math.abs(z-this.focus.z)>38) return;
     const m = this.crowns[this.crownIndex++ % this.crowns.length];
     m.position.set(x, this.sim.water.height(x,z), z);
@@ -589,6 +597,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       m.scale.set(r, .12 + Math.sin(Math.PI * Math.sqrt(k)) * (1.2 + d.power), r);
       m.material.opacity = .94 * (1-k*k);
     }
+    if (this.white) { this.white.updateAir(dt); return; }
     // standing spray: the foot of every drop, and the white water of a rapid
     this.emitT += dt;
     while (this.emitT > 0.033) {
@@ -686,6 +695,11 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.weather.reset(canyon);                              // the canyon brings its own light, and it starts at dawn
+    // the canyon's live water has a sheet and spray of its own; the old rivers keep theirs
+    this.white = canyon ? this.whitewater ||= new Whitewater(this) : null;
+    if (this.whitewater) this.whitewater.group.visible = canyon;
+    this.white?.begin(sim);
+    this.water.visible = this.mist.visible = this.foam.visible = !canyon;
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
     const expired = new Set();
@@ -1041,7 +1055,8 @@ void main(){
   #endif
 }`,
     });
-    for (const [d, h] of R.DROPS) {
+    // the canyon's own water breaks over its drops, and takes the light this sheet does not
+    for (const [d, h] of canyon ? [] : R.DROPS) {
       const rows = 26, cols = 9, pos = [], uv = [], ix = [];
       for (let r = 0; r <= rows; r++) {
         const f = r / rows, sx = d - 2.4 + f * (5.4 + h * 0.5), hw = R.halfW(sx) + 0.9;
@@ -1053,7 +1068,7 @@ void main(){
       const m = add(new THREE.Mesh(g, fallMat)); m.renderOrder = 2;
     }
 
-    if (!this.phone) {
+    if (!this.phone && !canyon) {
       // A single draw of ballistic droplets across the active waterfall.
       // The per-drop launch samples are immutable; the vertex stage loops
       // their trajectories, so there's no per-frame sample or upload cost.
@@ -1690,11 +1705,11 @@ void main(){
         const a = Math.random() * 6.28;
         this.fleck(p.x + Math.cos(a) * 0.8, p.z + Math.sin(a) * 0.8, 0.22 + Math.min(0.5, rel * 0.1) + Math.random() * 0.15, 1.1 + Math.random() * 0.6);
       }
-      this._wake(v.wake, tb.wakeLine, t);
+      if (this.white) v.wake.visible = false; else this._wake(v.wake, tb.wakeLine, t);      // the canyon draws wakes into the water itself
       const surf = tb.rider?.wakeSurf || 0;
       v.rip.material.color.setRGB(1, 1, 1 - surf);
-      v.rip.material.opacity = .44 + surf * .56;
-      v.rip.visible = tb.wet > 0;
+      v.rip.material.opacity = this.white ? surf * .8 : .44 + surf * .56;
+      v.rip.visible = tb.wet > 0 && v.rip.material.opacity > .02;
       v.rip.position.set(p.x, wy + 0.04, p.z);
       const pulse = 1 + 0.06 * Math.sin(t * 5 + i) + .21 * surf;
       v.rip.scale.set(pulse, pulse, 1);
@@ -1966,7 +1981,7 @@ void main(){
       m.visible = dz > near && dz < far;
     }
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
-    this._updateWater(t);
+    this._updateWater(t, dt);
     this._updateParticles(dt);
     this._updateFx(dt, t);
     // the frame: hits punch, the fly-in and the winner shot get letterbox bars
