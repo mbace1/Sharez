@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=17">
+<link rel="stylesheet" href="./style.css?v=18">
 </head>
 <body>
 <div id="world"></div>
@@ -59,7 +59,7 @@
   <p class="keys" id="grip-help">Grab close with <b>E</b> / <b>/</b> / <b>LT</b>, or hold <b>USE</b> without an item. Paddle away and release to toss. Hop to break free.</p>
   <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
   <div id="seats"></div>
-  <button id="bots" class="line" data-act="bots"></button>
+  <div class="lobby-row"><button id="bots" class="line" data-act="bots"></button><button id="open-options" class="line" data-act="options">Options <small>O / SELECT</small></button></div>
   <p id="daily-best" class="line" hidden></p>
   <button id="count" data-act="join"></button>
   <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course</p>
@@ -68,10 +68,22 @@
 
 <section id="pause" class="panel" hidden>
   <h2>PAUSED</h2>
-  <p class="line" data-act="resume">ESC / START — back to the river</p>
-  <p class="line" data-act="restart">R / Y — restart the race</p>
-  <p class="line" id="leave" data-act="lobby">Q / B — back to the lobby</p>
-  <p class="line" data-act="mute">M — sound <span id="mute"></span></p>
+  <button class="item" data-act="resume">Back to the river <small>ESC / START</small></button>
+  <button class="item" data-act="restart">Restart the race <small>R / Y</small></button>
+  <button class="item" data-act="options">Options <small>O / SELECT</small></button>
+  <button class="item" data-act="lobby"><span id="leave">Back to the lobby</span> <small>Q</small></button>
+  <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to pick</p>
+</section>
+
+<section id="options" class="panel" hidden>
+  <h2>OPTIONS</h2>
+  <button class="item" data-act="o-music">Music <b id="o-music"></b></button>
+  <button class="item" data-act="o-sfx">Sound effects <b id="o-sfx"></b></button>
+  <button class="item" data-act="o-mute">All sound <b id="mute"></b></button>
+  <button class="item" data-act="o-post">Screen effects <b id="o-post"></b></button>
+  <button class="item" data-act="o-shake">Camera shake <b id="o-shake"></b></button>
+  <button class="item" data-act="o-back">Done <small>ESC / B</small></button>
+  <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to change</p>
 </section>
 
 <section id="results" class="panel" hidden>
@@ -88,7 +100,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=17"></script>
+<script type="module" src="./js/boot.js?v=18"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

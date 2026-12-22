@@ -132,7 +132,17 @@ body.touch .card .st:empty { display: none; }
 #lobby .keys { line-height: 1.8; }
 #lobby-touch, body.touch #lobby-keys, body.touch #bots small { display: none; }
 body.touch #lobby-touch { display: block; }
-#pause .line { padding: 12px; border-radius: 12px; background: #e6f4ff; }
+/* v18: menus you can walk. The highlighted line is the focused one. */
+.panel .item { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; margin: 8px 0 0; background: #e6f4ff; font-size: 17px; font-weight: 700; text-align: left; }
+.item[hidden] { display: none; }
+.item small { font-size: 12px; font-weight: 600; color: #52607d; }
+.panel .item.sel { background: var(--ink); color: #fff; box-shadow: 0 3px 0 var(--pink); outline: none; }
+.item.sel small { color: #cfdcf2; }
+.menu-help { margin: 12px 0 0; }
+body.touch .menu-help, body.touch .item small, body.touch #open-options small { display: none; }
+.lobby-row { display: flex; justify-content: center; flex-wrap: wrap; }
+#open-options { background: transparent; border: none; box-shadow: none; font-size: 14px; margin: 8px 0 0; }
+#open-options small { color: #52607d; margin-left: 6px; }
 #recap { display: flex; gap: 6px; margin-top: 12px; font-variant-numeric: tabular-nums; }
 #recap div { flex: 1; padding: 6px 2px; background: #e6f4ff; border-radius: 12px; font-size: 12px; }
 #recap b { display: block; font-size: 18px; }
@@ -266,3 +276,6 @@ body.touch #lobby-touch { display: block; }
 
 #grip-help { margin: .4rem 0; }
 @media (max-width: 760px), (max-height: 480px) { #tgrab { width: 54px; height: 54px; right: 12px; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 100px); font-size: 11px; border-width: 4px; } }
+.lobby-row { align-items: center; margin-top: 4px; }
+#lobby .lobby-row .line { margin: 0; }
+@media (pointer: coarse) { .item small, #open-options small, .menu-help { display: none; } }

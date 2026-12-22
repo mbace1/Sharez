@@ -4,6 +4,7 @@ import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/
 import { Water } from '../js/water.js?v=14';
 import * as R from '../js/river.js?v=14';
 import { readFileSync } from 'node:fs';
+import { notes, LOOP } from '../js/music.js?v=18';
 
 let fails = 0, n = 0;
 const ok = (c, msg) => { n++; if (!c) { fails++; console.log('  FAIL ' + msg); } };
@@ -441,6 +442,17 @@ for (const seed of [1, 2, 3]) {
     ok(result.sane && result.times.every(t => t > 35 && t < 180), 'Dam Break seed ' + seed + ': all four CPU racers finish');
   }
   ok(JSON.stringify(go(2)) === JSON.stringify(go(2)), 'spillway races replay deterministically with the same seed and countdown');
+}
+
+// ── the score, as data ─────────────────────────────────────────────────────
+{
+  const voices = (mood, heat) => { const v = new Set(); for (let i = 0; i < LOOP; i++) for (const x of notes(i, mood, heat)) v.add(x[0]); return v; };
+  const lobby = voices('lobby', 0), calm = voices('race', 0), hot = voices('race', 1);
+  ok(lobby.has('pad') && !lobby.has('kick'), 'the lobby has pads and no drums');
+  ok(calm.has('kick') && !calm.has('lead') && hot.has('lead'), 'a race has drums, and the tune waits for rough water');
+  let inKey = true;
+  for (let i = 0; i < LOOP; i++) for (const [v, n] of notes(i, 'race', 1)) if (n && ![0, 2, 4, 5, 7, 9, 10].includes(n % 12)) inKey = false;
+  ok(inKey, 'every pitched note is in F major');
 }
 
 // ── one version, everywhere it is written ──────────────────────────────────

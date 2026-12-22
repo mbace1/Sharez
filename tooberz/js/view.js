@@ -11,11 +11,11 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=17';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=17';
-import { createPost } from './post.js?v=17';
+import { CLASSIC } from './river.js?v=18';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
+import { createPost } from './post.js?v=18';
 
-import { COLORS, CREW } from './palette.js?v=17';
+import { COLORS, CREW } from './palette.js?v=18';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -119,6 +119,7 @@ export class View {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
     this.camera.position.set(0, 16, 14);
     this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
+    this.shakeOn = true;                  // the player's, from the options (v18)
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
     // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
     this.post = !phone && new URLSearchParams(location.search).get('post') !== '0' ? createPost(r, { mobile: false }) : null;
@@ -1827,7 +1828,7 @@ void main(){
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
       this.camera.position.z += (this.focus.z + back - this.camera.position.z) * ck;
       this.shake = Math.max(0, this.shake - dt * 1.6);
-      const s2 = this.shake * this.shake;
+      const s2 = this.shakeOn ? this.shake * this.shake : 0;
       this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 5.5 - sp * 0.3);
       // THE FLY-IN (v15): through the countdown a crane comes down from high over the bank and
       // settles behind the pack for GO. It never goes ahead of the start line: the water sheet
@@ -1858,7 +1859,7 @@ void main(){
     this._updateParticles(dt);
     this._updateFx(dt, t);
     // the frame: hits punch, the fly-in and the winner shot get letterbox bars
-    this.punch = Math.max(0, this.punch - dt * 1.6);
+    this.punch = this.shakeOn ? Math.max(0, this.punch - dt * 1.6) : 0;
     const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
     if (this.post && this.post.on) {
@@ -1868,7 +1869,7 @@ void main(){
       this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
       if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
       const U = this.post.U;
-      U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
+      U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
       U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1;
       this.post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);

@@ -1,14 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=17';
-import { ViewCompatible } from './view-lite.js?v=17';
-import { COLORS } from './palette.js?v=17';
-import { Input } from './input.js?v=17';
-import { Audio } from './audio.js?v=17';
-import { CLASSIC, DAM_BREAK } from './river.js?v=17';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=18';
+import { ViewCompatible } from './view-lite.js?v=18';
+import { COLORS } from './palette.js?v=18';
+import { Input } from './input.js?v=18';
+import { Audio, LEVELS } from './audio.js?v=18';
+import { CLASSIC, DAM_BREAK } from './river.js?v=18';
 
-export const VERSION = 17;
+export const VERSION = 18;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -23,6 +23,10 @@ let freeze = 0, freezeCool = 0, slow = 0;   // hit-stop and the winner's slow mo
 let prevRank = [], rankPopT = [];
 const inputs = [];
 let pendingAct = '';                     // a tapped menu line, handled on the next frame
+let optFrom = 'lobby';                   // the screen the options go back to
+const sel = { pause: 0, options: 0 };    // the highlighted line of each menu
+const pref = { post: true, shake: true };
+for (const k in pref) try { pref[k] = localStorage.getItem('tooberz:' + k) !== '0'; } catch { /* defaults */ }
 const scr = { x: 0, y: 0, on: false };
 
 // Daily Rush uses the same fixed-step race as couch play. Save one coarse
@@ -136,6 +140,10 @@ function show(m) {
   $('lobby').hidden = m !== 'lobby';
   $('pause').hidden = m !== 'pause';
   $('results').hidden = m !== 'results';
+  $('options').hidden = m !== 'options';
+  // a line left focused would swallow the next Space, and Space is fire
+  if (document.activeElement?.classList.contains('item')) document.activeElement.blur();
+  if (m === 'pause' || m === 'options') { sel[m] = 0; drawMenu(m); }
   $('hud').hidden = $('cards').hidden = !(m === 'play' || m === 'pause');
   if (m !== 'play') {
     $('big').textContent = '';
@@ -144,6 +152,52 @@ function show(m) {
   }
   $('touch').hidden = !(m === 'play' && seats.includes('touch'));
   document.body.classList.toggle('touch', input.touch.seen);
+}
+
+// ── menus (v18): a line is a tap, a click, a key and a pad press ───────────
+const lines = m => [...$(m).querySelectorAll('.item')].filter(el => !el.hidden);
+const pct = v => v ? Math.round(v * 100) + '%' : 'OFF';
+const onOff = v => v ? 'ON' : 'OFF';
+function drawMenu(m = mode) {
+  $('o-music').textContent = pct(audio.musicVol);
+  $('o-sfx').textContent = pct(audio.sfxVol);
+  $('mute').textContent = onOff(!audio.muted);
+  $('o-post').textContent = onOff(view.post?.on);
+  $('o-shake').textContent = onOff(pref.shake);
+  // phones and Compatible 3D have no finishing pass, and Compatible 3D never shakes
+  $('o-post').parentElement.hidden = !view.post;
+  $('o-shake').parentElement.hidden = !!view.compatible;
+  if (!(m in sel)) return;
+  const items = lines(m);
+  sel[m] = Math.min(sel[m], items.length - 1);
+  items.forEach((el, i) => el.classList.toggle('sel', i === sel[m]));
+  items[sel[m]].focus({ preventScroll: false });
+}
+// what was picked this frame, if anything. Enter and Space on the focused line arrive as a click.
+function menu(m, act) {
+  const items = lines(m), step = input.navStep();
+  if (step) { sel[m] = (sel[m] + step + items.length) % items.length; drawMenu(m); audio.event({ t: 'plop' }); }
+  if (!act && (input.hit.has('Enter') || input.hit.has('Space') || input.padHit.some(h => h[0]))) act = items[sel[m]].dataset.act;
+  const i = items.findIndex(el => el.dataset.act === act);
+  if (i >= 0) sel[m] = i;
+  return i >= 0 ? act : '';
+}
+const wantsOptions = act => act === 'options' || input.hit.has('KeyO') || input.padHit.some(h => h[8]);
+function openOptions() { optFrom = mode; show('options'); }
+function setPref(k, v) { pref[k] = v; try { localStorage.setItem('tooberz:' + k, v ? '1' : '0'); } catch { /* session only */ } applyPrefs(); }
+function applyPrefs() {
+  view.shakeOn = pref.shake;
+}
+function option(act) {
+  const next = v => LEVELS[(LEVELS.indexOf(v) + 1) % LEVELS.length];
+  if (act === 'o-back') { show(optFrom); if (optFrom === 'lobby') lobbyT = 4; return; }
+  if (act === 'o-music') audio.setMusic(next(audio.musicVol));
+  else if (act === 'o-sfx') { audio.setSfx(next(audio.sfxVol)); audio.event({ t: 'pickup' }); }
+  else if (act === 'o-mute') audio.toggle();
+  // turned on by hand, it gets a fresh chance before the slow-frame guard judges it again
+  else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; }
+  else if (act === 'o-shake') setPref('shake', !pref.shake);
+  drawMenu('options');
 }
 
 function newSim(players, countdown, seed = seedN) {
@@ -230,7 +284,7 @@ function startRun() {
   const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
   newSim(players, 3, seed);
   $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
-  $('leave').textContent = cup ? 'Q / B — leave cup and clear points' : 'Q / B — back to the lobby';
+  $('leave').textContent = cup ? 'Leave cup and clear points' : 'Back to the lobby';
   lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
   $('cards').innerHTML = sim.tubers.map((t, i) =>
     `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${nameOf(t)}${cup ? ` <span class="cup-score">${cupTotal(i)} pt</span>` : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
@@ -439,10 +493,11 @@ function frame(now) {
   if (view.lost) { input.endFrame(); pendingAct = ''; return; }
   let vdt = dt;
   if (input.hit.size || input.padHit.some(h => Object.values(h).some(Boolean))) audio.wake();
-  if (input.hit.has('KeyM')) $('mute').textContent = audio.toggle() ? 'OFF' : 'ON';
+  if (input.hit.has('KeyM')) { audio.toggle(); drawMenu(); }
 
   const act = pendingAct; pendingAct = '';
-  if (mode === 'lobby') {
+  if ((mode === 'lobby' || mode === 'pause') && wantsOptions(act)) openOptions();
+  else if (mode === 'lobby') {
     let changed = false;
     const before = R;
     if (raceType === 'classic' && (act === 'river' || act === 'dam' || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
@@ -476,13 +531,16 @@ function frame(now) {
   } else if (mode === 'play') {
     if (resultsAt && performance.now() >= resultsAt) showResults();
     else if (input.anyPressed('pause')) show('pause');
-  } else if (mode === 'pause' && act) {
-    if (act === 'resume') show('play'); else if (act === 'restart') startRun(); else if (act === 'lobby') toLobby();
-    else if (act === 'mute') $('mute').textContent = audio.toggle() ? 'OFF' : 'ON';
   } else if (mode === 'pause') {
-    if (input.anyPressed('pause') || input.padHit.some(h => h[0])) show('play');
-    else if (input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
-    else if (input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
+    const pick = menu('pause', act);
+    if (pick === 'options') openOptions();
+    else if (pick === 'resume' || input.anyPressed('pause') || input.padHit.some(h => h[1])) show('play');
+    else if (pick === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
+    else if (pick === 'lobby' || input.hit.has('KeyQ')) toLobby();
+  } else if (mode === 'options') {
+    const pick = menu('options', act);
+    if (pick) option(pick);
+    else if (input.anyPressed('pause') || input.hit.has('Backspace') || input.padHit.some(h => h[1] || h[8])) option('o-back');
   } else if (mode === 'results') {
     const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]);
     if (cup) {
@@ -504,6 +562,10 @@ function frame(now) {
   }
   if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
   else audio.setRiver(null);
+  // the score runs hotter in rough water and over the last 150 m
+  const racing = !$('hud').hidden && sim.phase !== 'done' || mode === 'options' && optFrom === 'pause';
+  const heat = racing ? Math.min(1, R.rapid(-view.focus.z) * 0.8 + Math.max(0, 1 - (R.LENGTH - sim.leadS) / 150) * 0.7) : 0;
+  audio.music(racing ? 'race' : sim.phase === 'done' ? 'done' : 'lobby', heat);
   placeTags();
   try { view.update(mode === 'pause' ? 0 : vdt); }
   catch (error) {
@@ -520,6 +582,7 @@ function compatibleGraphics() {
   const fallback = new ViewCompatible($('world'));
   if (sim) { fallback.setSim(sim); fallback.update(.016); }
   view = fallback;
+  applyPrefs();
   if (prior?.renderer) prior.renderer.dispose();
   $('graphics-mode').hidden = false;
   $('recovery').hidden = true;
@@ -530,7 +593,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=17'),
+      import('./view.js?v=18'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -570,7 +633,9 @@ document.addEventListener('click', e => {
   audio.wake();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('pause'); });
-$('mute').textContent = audio.muted ? 'OFF' : 'ON';
+applyPrefs();
+if (view.post) view.post.on = pref.post;
+drawMenu();
 toLobby();
 if (qs.has('auto')) { bots = Math.max(1, Math.min(6, +qs.get('auto') || 4)); seats = []; devOf = []; }
 requestAnimationFrame(t => { last = t; frame(t); });

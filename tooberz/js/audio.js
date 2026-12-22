@@ -1,9 +1,18 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
+import { Score } from './music.js?v=18';
+
+// v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
+const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
+export const LEVELS = [1, 0.6, 0.3, 0];
+const stored = k => { try { const v = parseFloat(localStorage.getItem(k)); return LEVELS.includes(v) ? v : 1; } catch { return 1; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* session only */ } };
+
 export class Audio {
   constructor() {
     this.ctx = this.river = null;
+    this.musicVol = stored('tooberzMusic'); this.sfxVol = stored('tooberzSfx');
     try { this.muted = localStorage.getItem('tooberzMute') === '1'; } catch { this.muted = false; }
   }
   wake() {
@@ -17,6 +26,8 @@ export class Audio {
     limiter.threshold.value = -13; limiter.ratio.value = 6;
     limiter.attack.value = .008; limiter.release.value = .14;
     this.master.connect(limiter).connect(c.destination);
+    this.sfx = c.createGain(); this.sfx.gain.value = this.sfxVol; this.sfx.connect(this.master);
+    this.mus = c.createGain(); this.mus.gain.value = this.musicVol * MUSIC; this.mus.connect(this.master);
     // one second of noise, reused by every splash and by the river bed
     const buf = this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -26,8 +37,15 @@ export class Audio {
     const froth = this.froth = c.createGain(); froth.gain.value = 0;
     const white = this.frothF = c.createBiquadFilter(); white.type = 'bandpass';
     white.frequency.value = 2050; white.Q.value = .73;
-    src.connect(f).connect(g).connect(this.master);
-    src.connect(white).connect(froth).connect(this.master); src.start();
+    src.connect(f).connect(g).connect(this.sfx);
+    src.connect(white).connect(froth).connect(this.sfx); src.start();
+  }
+  setMusic(v) { this.musicVol = v; keep('tooberzMusic', v); if (this.mus) this.mus.gain.setTargetAtTime(v * MUSIC, this.ctx.currentTime, 0.05); }
+  setSfx(v) { this.sfxVol = v; keep('tooberzSfx', v); if (this.sfx) this.sfx.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  // once a frame: 'lobby' | 'race' | 'done', and how hot the river is (0..1)
+  music(mood, heat) {
+    if (!this.ctx || this.muted || !this.musicVol) { if (this.score) this.score.on = false; return; }
+    (this.score ||= new Score(this.ctx, this.mus, this.noise)).update(mood, heat);
   }
   toggle() {
     this.muted = !this.muted;
@@ -51,14 +69,14 @@ export class Audio {
     const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + dur + 0.02);
   }
   hiss(freq, dur, vol = 0.3, delay = 0) {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.35, t + dur); f.Q.value = 0.8;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+    s.connect(f).connect(g).connect(this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
   event(e) {
     switch (e.t) {
