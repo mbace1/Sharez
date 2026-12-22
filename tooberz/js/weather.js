@@ -64,7 +64,6 @@ void main(){ float v = 17. + 9. * aS.w; vec3 wind = vec3(-.17, -1., .05), p = aS
     if (this.rumble > 0 && (this.rumble -= dt) <= 0) v.thunder.n++;
     const calm = !v.shakeOn || (this.calm ??= still()), f = this.flashT, flash = this.flash = calm ? 0 : (f < .09 ? f / .09 : Math.exp(-(f - .09) * 3.4)) * (.35 + .4 * v.thunder.near) * storm;
     gorgeLight(v, L, flash);
-    if (v.cShallow && L.w1) { v.cShallow.setRGB(...L.w1); v.cDeep.setRGB(...L.w2); }   // the water is the hour's too
     const K = v.skyU, put = (u, c, k = 1) => u.value.setRGB(c[0] * k, c[1] * k, c[2] * k);
     put(K.uZen, L.sky[0], 1 + flash); put(K.uMid, L.sky[1], 1 + flash); put(K.uHor, L.sky[2], 1 + flash * .6); put(K.uPuff, L.cloud, 1 + flash * 1.6); put(K.uSunC, L.sun);
     K.uPuffK.value = L.puff; K.uSunV.value.copy(v.sunDir); K.uT.value = t;
