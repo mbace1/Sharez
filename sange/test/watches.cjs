@@ -1,42 +1,15 @@
 // node test/watches.cjs — keyboard, touch and all Four Watches via Sange's
 // existing state seam. Draw the first scene; step the rest without GPU waits.
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const fs = require('node:fs');
-const { chromium } = require('playwright');
+const { launch, open } = require('./kit.cjs');
 
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_BINARY, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await launch();
   try {
-    const p = await b.newPage({ viewport: { width: 1100, height: 720 } });
-    const errors = [];
-    p.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
-    const root = path.resolve(__dirname, '../..');
-    await p.route('**/*', route => {
-      const url = new URL(route.request().url()), prefix = '/Sharez/';
-      const file = path.resolve(root, url.pathname.slice(prefix.length));
-      if (!url.pathname.startsWith(prefix) || !file.startsWith(root + path.sep)) return route.abort();
-      if (file !== path.join(root, 'sange/main.js')) return route.fulfill({ path: file });
-      const step = `
-        window.tick = (n, paint = false) => {
-          const draw = renderer.render;
-          renderer.render = () => {};
-          try { for (let i = 0; i < n; i++) frame(last + 50); }
-          finally { renderer.render = draw; }
-          if (paint) frame(last + 1);
-        };`;
-      return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file, 'utf8') + step });
-    });
-    await p.addInitScript(() => {
-      const raf = window.requestAnimationFrame.bind(window);
-      window.requestAnimationFrame = cb => cb.name === 'frame' ? 1 : raf(cb);
-    });
-    const url = 'http://localhost/Sharez/sange/index.html';
-    const load = async () => {
-      await p.goto(url);
-      await p.waitForFunction(() => window.__sange && window.tick, null, { polling: 100 });
-      await p.evaluate(() => tick(1, true));
-    };
+    const p = await open(b, { w: 1100, h: 720, query: '?modes=all&graphics=compatible' }), errors = p.errors;
+    // these two are resting (?modes=all wakes them), but they must still work when woken
+    await p.evaluate(() => { const t = window.tick; window.tick = n => t(n, 50); tick(1); paint(); });
+    const load = async () => { await p.goto('http://localhost/Sharez/sange/index.html?modes=all&graphics=compatible'); await p.waitForFunction(() => window.__sange && window.paint, null, { polling: 50 }); await p.evaluate(() => { const t = window.tick; window.tick = n => t(n, 50); tick(1); paint(); }); };
     const mode = () => p.evaluate(() => __sange.s.mode);
     const gm = () => p.evaluate(() => __sange.s.gameMode);
     const stage = async kinds => {
@@ -52,7 +25,6 @@ const { chromium } = require('playwright');
       for (const e of [...s.enemies]) die(e, s.players[0], e.pos.clone(), new V3(0, 0, 1));
       tick(1);
     });
-    await load();
     await p.keyboard.press('w'); await p.keyboard.press('Enter');
     assert.equal(await gm(), 'watches');
     await stage(['zombie', 'zombie']);

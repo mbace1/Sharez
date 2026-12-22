@@ -136,7 +136,7 @@ const KIND = {
   ghost: { hp: 2, run: 1.7, turn: 5, ring: 4.4, reach: 2.3, wind: 1, rest: [1.8, 3.0], atk: ['wail'], ki: 10 },
   troll: { club: true, hp: 16, run: 1.5, turn: 2.1, ring: 0, reach: 3.5, wind: 1.55, rest: [0.9, 1.7], atk: ['smash', 'smash', 'swipe'], poise: 7, ki: 30 },
   oni: { club: true, hp: 7, run: 1.35, turn: 2.6, ring: 0, reach: 2.75, wind: 1.25, rest: [0.9, 1.6], atk: ['smash', 'smash', 'swipe'], poise: 5, ki: 20 },
-  lord: { club: true, hp: 56, run: 1.7, rush: 2.6, turn: 2.8, ring: 0, reach: 3.3, wind: 1.5, rest: [1.0, 1.8], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
+  lord: { club: true, hp: 48, run: 1.7, rush: 2.6, turn: 2.6, ring: 0, reach: 3.3, wind: 1.65, rest: [1.2, 2.0], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
   marked: { hp: 14, run: 1.7, rush: 3.9, turn: 8, ring: 2.8, reach: 2.2, wind: 2.0, rest: [0.8, 1.6], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 6, ki: 20 },
   master: { hp: 104, run: 2.0, rush: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.9, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
 };
@@ -317,7 +317,7 @@ class Fighter {
     if (e.kind === 'master' && may && d > 3.6 && d < 7 && e.cd <= 0 && Math.random() < 1.6 * dt) return e.lungeAt(d);
     if (e.kind === 'shinobi' && may && d > 3 && d < 4.8 && e.cd <= 0 && Math.random() < 2 * dt) { e.attack('leap'); e.wantStep = true; e.cd = rand(...K.rest) * e.rush; return; }
     if (e.kind === 'troll' && d > 5.2 && d < 13 && e.cd <= 0 && Math.random() < 0.9 * dt && licence(e)) { e.attack('hurl'); SFX.roar(0.25); e.cd = rand(2.4, 3.6); return; }
-    const near = may || !K.ring ? reach * 0.82 : K.ring, radial = d > near + 0.3 ? 1 : d < near - 0.6 ? -0.65 : 0;
+    const near = may || !K.ring ? reach * 0.82 : K.ring, radial = d > (may || !K.ring ? Math.min(near + 0.3, reach * 0.94) : near + 0.3) ? 1 : d < near - 0.6 ? -0.65 : 0;
     // let go, it covers the last few metres at a run
     e.rushing = may && !!K.rush && radial > 0 && (e.rushing || d > reach + 0.9);
     const pace = (e.rushing ? K.rush : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? 0.1 : 0.7);

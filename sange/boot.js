@@ -6,7 +6,7 @@ overlay.className = 'sange-boot';
 overlay.setAttribute('aria-live', 'polite');
 overlay.innerHTML = `<div class="sange-boot-panel">
   <p aria-hidden="true">散<span>華</span></p>
-  <h2 tabindex="-1">Entering the grey wood…</h2>
+  <h2 tabindex="-1">entering the wood…</h2>
   <div class="sange-boot-detail">Preparing the clearing.</div>
   <div class="sange-boot-actions" hidden>
     <a class="sange-boot-retry">Retry</a><a class="sange-boot-light">Try lighter 3D</a>

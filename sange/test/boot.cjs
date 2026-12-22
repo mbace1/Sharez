@@ -64,12 +64,11 @@ const server=http.createServer((req,res)=>{
    await p.route(/^https?:/,r=>r.abort());
    await p.goto('file://'+path.resolve(offline)+(light?'?graphics=compatible':''));
    await p.waitForFunction(()=>window.__sange?.s.mode==='title'&&document.querySelector('.sange-boot').hidden);
-   const selected = light ? 'watches' : 'duel';
-   if(light)await p.locator('[data-m=watches]').tap();else await p.locator('[data-m=duel]').click();
+   if(light)await p.locator('[data-m=horde]').tap();else await p.locator('[data-m=horde]').click();
    await p.waitForFunction(()=>__sange.s.mode==='play');
-   assert.equal(await p.evaluate(()=>__sange.s.gameMode),selected);
+   assert.equal(await p.evaluate(()=>__sange.s.gameMode),'horde');
    assert.deepEqual(req,[]);assert.deepEqual(errors,[]);
-   console.log(light?'Offline file: portrait touch launches Four Watches in lighter 3D.':'Offline file: desktop Duel launches with network blocked.');
+   console.log(light?'Offline file: the night begins on a phone held upright, in lighter 3D.':'Offline file: the night begins on a desktop with the network blocked.');
    await p.close();
   }
  }finally{await b.close();server.close()}

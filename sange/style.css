@@ -271,3 +271,5 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
 #title .modes.solo .modeBtn[hidden], .modeBtn[hidden] {display:none !important}
 #title .modes.solo .modeBtn small {grid-column:2; font-size:16px; margin:0; align-self:end}
 #title .modes.solo .modeBtn span {grid-column:2; font-size:13px; align-self:start}
+#title .titleControls[open] .rule {display:block !important}
+@media (min-width:731px) {#title:has(details[open]) {padding-top:76px}}
