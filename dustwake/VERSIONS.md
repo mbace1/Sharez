@@ -1,5 +1,34 @@
 # DUSTWAKE — versions
 
+## v4 — 2026-12-22
+
+A second route, a clock on both, and a test. Kelso Wells plays as it did.
+
+- **PUMP LINE.** 380 m, at night, back to a truck that answered. There is
+  hardly any rock and creeping is loud on cold sand, so going quietly does not
+  work: you make a louder noise somewhere else. Three thumpers stand along the
+  line and four dredgers go to whichever is pounding. Start one, run while they
+  listen, and have the next going before it runs dry. At the tank there is no
+  thumper, only dynamite. The line under the seismograph says what they hear
+  and for how much longer.
+- **Pick a route** on the title: left and right on keys or a pad, a tap on a
+  card on a phone. The game remembers the last one; `?route=pumpline` in the
+  address picks it too.
+- **BEST TIME**, one for each route, kept in your browser. The clock counts
+  play only: not the title, the opening shot or a pause. Being taken costs you
+  the way back from the checkpoint and the clock runs on. Each checkpoint shows
+  how far ahead or behind your best run you are.
+- **An end screen that says how it went:** the time, the best, times taken,
+  sticks thrown, dredgers killed; then run it again or pick a route.
+- Anything from `?debug` (a warp, unkillable) keeps that run off the board.
+- The pause menu and the end screen work from the keyboard and a pad.
+- Fixed: START or ENTER on the TAKEN card paused behind it and counted the
+  death twice; it now takes you back to the checkpoint. The glitter on the sand
+  no longer breaks into dashed lines far up the valley.
+- Fixed: pausing while aiming no longer throws the stick when you come back.
+- `test/run.cjs` plays both routes to the end with real key presses and checks
+  the rules around them, in about half a minute.
+
 ## v3 — 2026-12-20
 
 The dredger, rebuilt (Sculta, `models/src/worm.sculta`).

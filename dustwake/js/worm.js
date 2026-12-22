@@ -4,7 +4,6 @@
 // and the wake; they come up to take what made the noise.
 
 import * as THREE from 'three';
-import { BEDROCK, BOUNDS } from './level.js';
 
 // v3: a Dune-sized worm. SIZE scales the model and the arc it breaches along together.
 const SIZE = 1.85, N_SEG = 12, ARC_LEN = 16 * SIZE, ARC_SPAN = 9.5 * SIZE, ARC_H = 6.2 * SIZE;
@@ -12,7 +11,8 @@ const TELL = 0.85;                       // seconds the ground swells before it 
 const UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-export function createWorm({ scene, assets, sand, world, fx, index, home }) {
+export function createWorm({ scene, assets, sand, world, fx, index, home, route }) {
+  const { bedrock: BEDROCK, bounds: BOUNDS } = route;
   // ── the body: head (with its collars), nine segments, a tail ──
   const src = assets.worm;
   const body = new THREE.Group(); body.name = 'dredger' + index; body.visible = false;
@@ -38,6 +38,9 @@ export function createWorm({ scene, assets, sand, world, fx, index, home }) {
     wpx: home.x, wpz: home.z, amp: 0, travelled: 0, wakeT: 0,
     E: new THREE.Vector3(), Ed: new THREE.Vector3(1, 0, 0), sTip: 0, took: false, showOnly: false, fleeT: 0, sinceLunge: 9,
     get dead() { return this.state === 'dead' || this.state === 'dying'; },
+    /** it is after the player, not after a machine or a blast */
+    get onYou() { return (this.iKind === 'step' || this.iKind === 'land') && this.hunting && !this.showOnly; },
+    dispose() { scene.remove(body); },
     get hunting() { return this.state === 'hunt' || this.state === 'lunge' || this.state === 'breach'; },
 
     /** a vibration at (x, z): strength s (a running step is 1, dynamite 6) */

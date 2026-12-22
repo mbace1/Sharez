@@ -4,7 +4,6 @@
 // bad day for anything within a few metres.
 
 import * as THREE from 'three';
-import { FIN } from './level.js';
 
 const GRAV = 20, FUSE = 2.6, ANGLE = 0.72, MIN_R = 6, MAX_R = 32;
 
@@ -92,7 +91,7 @@ export function createDynamite({ scene, assets, sand, world, fx }) {
       G.sfx.boom(d); G.shake(Math.max(0.15, 1.1 - d / 40));
       G.vibe(x, z, 6, 'blast');
       for (const w of G.worms) w.blast(x, z, G);
-      if (Math.hypot(x - FIN.x, z - FIN.z) < 5.5) world.fin.blast(G);
+      if (Math.hypot(x - world.fin.x, z - world.fin.z) < 5.5) world.fin.blast(G);
       if (G.player.alive && d < 4.4) G.player.die('blast');
     },
   };

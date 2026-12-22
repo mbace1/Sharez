@@ -1,11 +1,10 @@
 // world.js — loads the Sculta-built models and sets the valley: cliffs, shelves,
 // rocks, huts, the thumper, the fin, the mast. It also keeps the SOLID MAP: every
 // rock and floor rasterised into a 25 cm height grid, so "what am I standing on"
-// is one lookup and anything placed in level.js is walkable without more code.
+// is one lookup and anything a route places is walkable without more code.
 
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import { SHELVES, LEDGE, FIN, ROCKS, PROPS, CRATES, DECOR, POLES, GOAL } from './level.js';
 
 const FILES = ['rocks', 'props', 'player', 'worm', 'truck', 'pump', 'mast', 'hut_adobe', 'hut_shack', 'water_tower'];
 
@@ -96,7 +95,9 @@ function createSolidMap() {
   };
 }
 
-export function buildWorld({ scene, assets, sand, fx }) {
+/** build one route's valley. dispose() takes it down again, so the title can swap routes in place */
+export function buildWorld({ scene, assets, sand, fx, route }) {
+  const { shelves: SHELVES, ledge: LEDGE, fin: FIN, rocks: ROCKS, props: PROPS, crates: CRATES, decor: DECOR, poles: POLES, goal: GOAL } = route;
   const solid = createSolidMap();
   const colliders = [];                 // { x, z, r }: thin things you walk round
   const camBlock = [];                  // { x, z, r }: roofs the camera must not end up under
@@ -135,14 +136,15 @@ export function buildWorld({ scene, assets, sand, fx }) {
     rock('mesa', s.x, y, s.z, s.rot, s.sx, 0.3, s.sz);
     shelfTop[s.id] = y + 0.96;
   }
-  rock('mesa', LEDGE.x, base(LEDGE.x, LEDGE.z) - 0.05, LEDGE.z, LEDGE.rot, LEDGE.sx, LEDGE.sy, LEDGE.sz);
-  const ledgeTop = base(LEDGE.x, LEDGE.z) - 0.05 + 3.2 * LEDGE.sy;
+  if (LEDGE) rock('mesa', LEDGE.x, base(LEDGE.x, LEDGE.z) - 0.05, LEDGE.z, LEDGE.rot, LEDGE.sx, LEDGE.sy, LEDGE.sz);
+  const ledgeTop = LEDGE ? base(LEDGE.x, LEDGE.z) - 0.05 + 3.2 * LEDGE.sy : Infinity;
 
   for (const r of ROCKS) {
     const s = Array.isArray(r.s) ? r.s : [r.s || 1, r.s || 1, r.s || 1];
     rock(r.m, r.x, base(r.x, r.z) + (r.y || 0), r.z, r.rot || 0, s[0], s[1], s[2], true);
+    if (r.id) shelfTop[r.id] = solid.at(r.x, r.z);
   }
-  rock('fin_stump', FIN.x, base(FIN.x, FIN.z) - 0.1, FIN.z + 0.15, 0.1, 1, 1, 1);
+  if (FIN) rock('fin_stump', FIN.x, base(FIN.x, FIN.z) - 0.1, FIN.z + 0.15, 0.1, 1, 1, 1);
 
   for (const [m, list] of batches) {
     const p = proto('rocks', m);
@@ -158,6 +160,7 @@ export function buildWorld({ scene, assets, sand, fx }) {
   const placed = {};
   for (const p of PROPS) {
     const g = assets[p.m].clone(true);
+    for (const n of p.hide || []) g.getObjectByName(n).visible = false;
     g.position.set(p.x, groundY(p), p.z); g.rotation.y = p.rot || 0;
     shadow(g); root.add(g); g.updateMatrixWorld(true);
     (placed[p.m] ||= []).push(g);
@@ -220,14 +223,28 @@ export function buildWorld({ scene, assets, sand, fx }) {
     return { ...c, y: g.position.y, left: c.n, group: g, setLeft(n) { this.left = n; tnt.visible = n > 0; } };
   });
 
-  // ── the thumper ──
-  const pumpG = placed.pump[0], pumpP = PROPS.find((p) => p.m === 'pump');
-  const pump = {
-    x: pumpP.x, z: pumpP.z, on: false, t: 0, left: 0, beat: 0,
+  // a light you can steer by: seen through the haze, blinking or steady
+  function lamp(x, y, z, color, size, map = fx.glowTexture) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    s.position.set(x, y, z); s.scale.setScalar(size); root.add(s);
+    return s;
+  }
+
+  // ── the thumpers ──
+  const makePump = (pumpP, pumpG) => ({
+    x: pumpP.x, z: pumpP.z, name: pumpP.name || 'THE THUMPER', says: pumpP.says || route.lines.pump, on: false, used: false, t: 0, left: 0, beat: 0,
+    lamp: route.look.lamps ? lamp(pumpP.x, groundY(pumpP) + 4.3, pumpP.z, 0xffa648, 5) : null,
     beam: pumpG.getObjectByName('beam'), crank: pumpG.getObjectByName('crank'), lever: pumpG.getObjectByName('lever'),
     sw: P.set(1.2, 0, 1.55).applyAxisAngle(UP, pumpP.rot).add(new THREE.Vector3(pumpP.x, 0, pumpP.z)).clone(),
-    start() { this.on = true; this.left = 42; this.lever.rotation.z = -1.9; },
+    start() { this.on = this.used = true; this.left = pumpP.run; this.lever.rotation.z = -1.9; },
+    stop() { this.on = this.used = false; this.left = 0; this.lever.rotation.z = 0; },
     update(dt, G) {
+      if (this.lamp) {                                                  // idle it winks; pounding it burns, and gutters as the fuel goes
+        const low = this.on && this.left < 6 && (this.left * 3) % 1 < 0.4;
+        this.lamp.material.opacity = this.on ? (low ? 0.25 : 1) : (G.time + this.x) % 2.4 < 0.35 ? 0.75 : 0.10;
+        this.lamp.scale.setScalar(this.on ? 11 : 6);
+        if (this.on) fx.lamp(this.x, base(this.x, this.z) + 4.3, this.z, 0xffa648, low ? 25 : 70);
+      }
       if (!this.on) return;
       this.left -= dt; this.t += dt * 5;
       this.crank.rotation.z = -this.t; this.beam.rotation.z = 0.2 * Math.sin(this.t);
@@ -238,60 +255,85 @@ export function buildWorld({ scene, assets, sand, fx }) {
         G.sfx.thump(G.listenerDist(this.x, this.z));
         fx.dust(this.x + 1.6, base(this.x, this.z) + 0.2, this.z + 1.2, 5, 0.9);
       }
-      if (this.left <= 0) { this.on = false; this.lever.rotation.z = 0; G.hud.toast('The thumper has run dry.'); }
+      if (this.left <= 0) { this.on = false; this.lever.rotation.z = 0; if (!route.decoys || !G.hud.talking) G.hud.toast(`${pumpP.name || 'The thumper'} has run dry.`); }
     },
-  };
+  });
+  const pumps = PROPS.filter((p) => p.m === 'pump').map((p, i) => makePump(p, placed.pump[i]));
 
-  // ── the fin ──
-  const finMesh = proto('rocks', 'fin').clone();
-  finMesh.position.set(0, 0, 0); finMesh.castShadow = finMesh.receiveShadow = true;
-  const finG = new THREE.Group();
-  const finY = base(FIN.x, FIN.z);
-  finG.position.set(FIN.x, finY - 0.3, FIN.z); finG.rotation.x = 0.07; finG.add(finMesh); root.add(finG);
-  const finCol = [{ x: FIN.x - 0.9, z: FIN.z, r: 1.0 }, { x: FIN.x + 0.9, z: FIN.z, r: 1.0 }];
-  colliders.push(...finCol);
-  const fin = {
-    x: FIN.x, z: FIN.z, state: 'up', t: 0,
-    blast(G) { if (this.state !== 'up') return; this.state = 'falling'; this.t = 0; for (const c of finCol) colliders.splice(colliders.indexOf(c), 1); G.hud.toast('The fin is going over.'); },
-    update(dt, G) {
-      if (this.state !== 'falling') return;
-      this.t += dt;
-      const k = Math.min(1, this.t / 1.7), e = k * k * k;
-      finG.rotation.x = 0.07 + (Math.PI / 2 - 0.07) * e;
-      finG.position.y = finY - 0.3 + 0.2 * e;
-      if (k >= 1) {
-        this.state = 'down';
-        finG.updateMatrixWorld(true);
-        solid.add(finMesh.geometry, finMesh.matrixWorld);
-        for (const c of sand.craters) if (Math.hypot(c.x - FIN.x, c.z - FIN.z - 5) < 12) c.depth = c.d0 = 0;      // the rubble fills the blast hole
-        for (let i = 0; i < 9; i++) fx.dust(FIN.x + (Math.random() - 0.5) * 3, finY, FIN.z + 1 + i * 1.3, 8, 1.6);
-        G.shake(1.0); G.sfx.boom(G.listenerDist(FIN.x, FIN.z + 6), 0.7);
-        G.vibe(FIN.x, FIN.z + 6, 7, 'fall');
-        G.hud.toast('It went over. That is a bridge.');
-      }
-    },
-  };
+  // ── the fin ── (a route without one gets a stand-in that is nowhere and never moves)
+  const fin = FIN ? makeFin() : { x: 1e6, z: 1e6, state: 'none', blast() {}, update() {} };
+  function makeFin() {
+    const finMesh = proto('rocks', 'fin').clone();
+    finMesh.position.set(0, 0, 0); finMesh.castShadow = finMesh.receiveShadow = true;
+    const finG = new THREE.Group();
+    const finY = base(FIN.x, FIN.z);
+    finG.position.set(FIN.x, finY - 0.3, FIN.z); finG.rotation.x = 0.07; finG.add(finMesh); root.add(finG);
+    const finCol = [{ x: FIN.x - 0.9, z: FIN.z, r: 1.0 }, { x: FIN.x + 0.9, z: FIN.z, r: 1.0 }];
+    colliders.push(...finCol);
+    return {
+      x: FIN.x, z: FIN.z, state: 'up', t: 0,
+      blast(G) { if (this.state !== 'up') return; this.state = 'falling'; this.t = 0; for (const c of finCol) colliders.splice(colliders.indexOf(c), 1); G.hud.toast('The fin is going over.'); },
+      update(dt, G) {
+        if (this.state !== 'falling') return;
+        this.t += dt;
+        const k = Math.min(1, this.t / 1.7), e = k * k * k;
+        finG.rotation.x = 0.07 + (Math.PI / 2 - 0.07) * e;
+        finG.position.y = finY - 0.3 + 0.2 * e;
+        if (k >= 1) {
+          this.state = 'down';
+          finG.updateMatrixWorld(true);
+          solid.add(finMesh.geometry, finMesh.matrixWorld);
+          for (const c of sand.craters) if (Math.hypot(c.x - FIN.x, c.z - FIN.z - 5) < 12) c.depth = c.d0 = 0;      // the rubble fills the blast hole
+          for (let i = 0; i < 9; i++) fx.dust(FIN.x + (Math.random() - 0.5) * 3, finY, FIN.z + 1 + i * 1.3, 8, 1.6);
+          G.shake(1.0); G.sfx.boom(G.listenerDist(FIN.x, FIN.z + 6), 0.7);
+          G.vibe(FIN.x, FIN.z + 6, 7, 'fall');
+          G.hud.toast('It went over. That is a bridge.');
+        }
+      },
+    };
+  }
 
-  // ── the mast: a beacon to steer by, and the lever that ends the run ──
-  const mastG = placed.mast[0];
+  // ── the mast: a beacon to steer by ──
+  const mastG = placed.mast[0], mastP = PROPS.find((p) => p.m === 'mast');
   const beaconMat = mastG.getObjectByName('beacon').material;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: fx.softTexture, color: 0xff3018, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-  glow.position.set(GOAL.x, mastG.position.y + 15.6, GOAL.z + 2.2); glow.scale.setScalar(9);
-  root.add(glow);
-  const mast = {
-    lever: mastG.getObjectByName('lever'), done: false,
-    use: P.set(0.52, 0, 2.6).applyAxisAngle(UP, Math.PI).add(new THREE.Vector3(GOAL.x, 0, GOAL.z + 2.2)).clone(),
-    update(t) {
-      const on = (t % 1.6) < 0.5 || this.done;
-      beaconMat.emissiveIntensity = on ? 3.2 : 0.15;
-      glow.material.opacity = on ? 0.9 : 0.08;
-    },
-  };
+  const glow = lamp(mastP.x, mastG.position.y + 15.6, mastP.z, 0xff3018, 9, fx.softTexture);
+  const beacon = (on) => { beaconMat.emissiveIntensity = on ? 3.2 : 0.15; glow.material.opacity = on ? 0.9 : 0.08; };
 
-  const checkpoints = SHELVES.filter((s) => s.cp).map((s) => ({ id: s.id, name: s.name, x: s.cp[0], z: s.cp[1], y: shelfTop[s.id], r: 9 * Math.max(s.sx, s.sz) , cx: s.x, cz: s.z }));
+  // ── the goal: the thing you use to end the run. The lever on the mast, or the door of a truck with its lights on ──
+  const goal = { ...GOAL, done: false };
+  if (GOAL.kind === 'mast') {
+    const lever = mastG.getObjectByName('lever');
+    goal.use = P.set(0.52, 0, 2.6).applyAxisAngle(UP, Math.PI).add(new THREE.Vector3(mastP.x, 0, mastP.z)).clone();
+    goal.reach = 2.8;
+    goal.finish = () => { lever.rotation.x = 1.7; };
+    goal.update = () => {};
+  } else {
+    const p = PROPS.find((q) => q.m === 'truck'), y = groundY(p) + 0.95;
+    const at = (lx, lz) => P.set(lx, 0, lz).applyAxisAngle(UP, p.rot).add(new THREE.Vector3(p.x, y, p.z)).clone();
+    goal.use = at(0, 0); goal.reach = 4.4;
+    goal.finish = () => {};
+    const eyes = [-0.62, 0.62].map((sx) => { const q = at(sx, 2.7); return lamp(q.x, q.y, q.z, 0xfff0cc, 7); });
+    // the beam lies on the haze, pointing back down the line at you
+    const shaft = new THREE.Mesh(new THREE.ConeGeometry(5.5, 46, 20, 1, true).translate(0, -23, 0).rotateX(-Math.PI / 2 - 0.02), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying float vK; varying vec3 vN; varying vec3 vV; void main() { vK = 1.0 - uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float vK; varying vec3 vN; varying vec3 vV; void main() { float e = pow(abs(dot(normalize(vN), normalize(vV))), 1.5); gl_FragColor = vec4(vec3(1.0, 0.90, 0.70) * 0.20 * e * pow(1.0 - vK, 2.0), 1.0); }',
+    }));
+    const nose = at(0, 2.6); shaft.position.copy(nose); shaft.rotation.y = p.rot; shaft.frustumCulled = false; root.add(shaft);
+    const pool = at(0, 9);
+    goal.update = (t) => {
+      const k = 0.92 + 0.08 * Math.sin(t * 31) * Math.sin(t * 7.3);              // a rough idle
+      for (const e of eyes) e.material.opacity = k;
+      fx.lamp(pool.x, y + 1.6, pool.z, 0xfff0cc, 60 * k);
+    };
+  }
+
+  const checkpoints = [...SHELVES, ...ROCKS].filter((s) => s.cp)
+    .map((s) => ({ id: s.id, name: s.name, x: s.cp[0], z: s.cp[1], y: shelfTop[s.id], r: s.m ? 6 : 9 * Math.max(s.sx, s.sz), cx: s.x, cz: s.z }))
+    .sort((a, b) => a.cz - b.cz);
 
   return {
-    root, solid, colliders, camBlock, crates, pump, fin, mast, checkpoints, shelfTop, ledgeTop,
+    route, root, solid, colliders, camBlock, crates, pumps, fin, goal, checkpoints, shelfTop, ledgeTop,
     /** what is underfoot at (x, z): y, whether it is rock, and how deep the sand lies over rock */
     ground(x, z, out = {}) {
       const s = sand.height(x, z), r = solid.at(x, z);
@@ -301,6 +343,14 @@ export function buildWorld({ scene, assets, sand, fx }) {
       out.cover = out.rock ? 0 : s - r;           // metres of sand over rock (huge on open sand)
       return out;
     },
-    update(dt, G) { pump.update(dt, G); fin.update(dt, G); mast.update(G.time); },
+    update(dt, G) {
+      for (const p of pumps) p.update(dt, G);
+      fin.update(dt, G);
+      beacon((G.time % 1.6) < 0.5 || goal.done); goal.update(G.time);
+    },
+    dispose() {
+      scene.remove(root);
+      root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isSprite) o.material.dispose(); if (o.isLineSegments) { o.geometry.dispose(); o.material.dispose(); } });
+    },
   };
 }
