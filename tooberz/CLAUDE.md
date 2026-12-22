@@ -20,6 +20,17 @@ at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
 `VERSION` in `js/main.js` equal to it (the core gate checks).
 
+**Owner's direction, 2026-12-22 (newest wins).** *"Real 3d rafting type river
+with whitewater feel"*; one great single run, bots as rivals; the river wins
+first, then the characters, then betrayal. *"Close and fast is a cool base
+feel"*: the low solo camera and the speed are the base every course keeps.
+Style: *"C wilderness, slight poster stylings"*, light that changes along the
+run. Faces: *"Less scared faces. More weird ones, range of subtlety."*
+Next, in order: couch play again (compare split screen, a closer shared camera
+and a mix); *"variety of longer winding environments"*; and later *"fun
+drinking beer and picking fights"*, a loose, clumsy brawl on water. That is a
+FEEL to reach (floppy bodies, grabs, slapstick), not a game to copy.
+
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
 cache token — use ONE token per module everywhere it is imported, or the
