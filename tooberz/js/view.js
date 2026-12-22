@@ -1391,8 +1391,7 @@ void main(){
         flat(0,.365,.387,.11,.032,.05,ink));
     }
     if(profile.hat==='trucker'||profile.hat==='bandana') {
-      actor.push(oval(.108,-.079,.224,.34,1,.34,.33,hair),oval(.108,.079,.224,.34,1,.34,.33,hair),
-        oval(.16,0,.137,.3,1,.65,.64,hair));
+      actor.push(oval(.16,0,.137,.3,1,.65,.64,hair));          // the moustache acts, so face.js has it
     }
     if (!this.phone) {
       const gold = '#ffae36', lens = '#245780';
@@ -1708,7 +1707,7 @@ void main(){
       });
       // A sip here is a visual beat on slow water, never a physics penalty.
       const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
-      const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip : 0;
+      const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip*(1-v.face.busy) : 0;
       v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
       if (tu.beer) {
         const b=tu.beer;

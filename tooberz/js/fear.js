@@ -63,15 +63,16 @@ const ANY = ['slowblink', 'browcreep', 'slide', 'lipbite', 'twitch', 'swallow', 
 // like: what their face does when left alone. after: they lived. back: the look into
 // the lens. nerve: how often a really big fall gets a real scream. slow: how late.
 export const TEMPER = [
-  { bad: ['toowide', 'holdin', 'flash', 'jelly'], like: ['toowide', 'lipbite', 'holdin', 'browcreep'], after: ['relief', 'toowide', 'flash'], back: ['toowide', 'stare', 'browcreep', 'flash', 'slowblink'], nerve: .6, slow: .2 },     // Deckhand: delighted
-  { bad: ['yawn', 'flat', 'slowblink', 'whistle'], like: ['flat', 'slowblink', 'whistle', 'yawn', 'sneer'], after: ['flat', 'slowblink', 'yawn'], back: ['flat', 'slowblink', 'sneer'], nerve: .35, slow: .7 },   // Mustache: bored
-  { bad: ['serene', 'whistle', 'peer'], like: ['whistle', 'peer', 'slide', 'cheek'], after: ['peer', 'serene', 'smug'], back: ['peer', 'serene', 'browcreep'], nerve: .3, slow: .4 },                          // Aviator: at peace
-  { bad: ['squint', 'sneer', 'taste', 'twitch'], like: ['squint', 'taste', 'slide', 'sneer'], after: ['taste', 'squint', 'drip'], back: ['squint', 'browcreep', 'sneer'], nerve: .5, slow: .3 },               // Sunburn: does not trust the water
-  { bad: ['tongue', 'cheek', 'lipbite', 'jelly'], like: ['tongue', 'cheek', 'lipbite', 'swallow'], after: ['relief', 'vacant', 'drip'], back: ['vacant', 'swallow', 'toowide'], nerve: .7, slow: .25 },        // Dad Bod: working very hard
-  { bad: ['stare', 'browcreep', 'vacant', 'apart'], like: ['browcreep', 'stare', 'vacant', 'twitch'], after: ['stare', 'slowblink', 'apart'], back: ['stare', 'browcreep', 'slowblink'], nerve: .3, slow: .5 }, // After Hours: looks at you
+  { bad: ['toowide', 'holdin', 'flash', 'jelly'], like: ['toowide', 'lipbite', 'holdin', 'browcreep'], after: ['relief', 'toowide', 'flash'], back: ['toowide', 'flash', 'browcreep', 'slowblink', 'sneer', 'lipbite'], nerve: .6, slow: .2 },     // Deckhand: delighted
+  { bad: ['yawn', 'flat', 'slowblink', 'whistle'], like: ['flat', 'slowblink', 'whistle', 'yawn', 'sneer'], after: ['flat', 'slowblink', 'yawn'], back: ['flat', 'slowblink', 'sneer', 'toowide'], nerve: .35, slow: .7 },   // Mustache: bored
+  { bad: ['serene', 'whistle', 'peer'], like: ['whistle', 'peer', 'slide', 'cheek'], after: ['peer', 'serene', 'smug'], back: ['peer', 'serene', 'browcreep', 'flash'], nerve: .3, slow: .4 },                          // Aviator: at peace
+  { bad: ['squint', 'sneer', 'taste', 'twitch'], like: ['squint', 'taste', 'slide', 'sneer'], after: ['taste', 'squint', 'drip'], back: ['squint', 'browcreep', 'sneer', 'toowide'], nerve: .5, slow: .3 },               // Sunburn: does not trust the water
+  { bad: ['tongue', 'cheek', 'lipbite', 'jelly'], like: ['tongue', 'cheek', 'lipbite', 'swallow'], after: ['relief', 'vacant', 'drip'], back: ['vacant', 'tongue', 'toowide', 'swallow', 'flash'], nerve: .7, slow: .25 },        // Dad Bod: working very hard
+  { bad: ['stare', 'browcreep', 'vacant', 'apart'], like: ['browcreep', 'stare', 'vacant', 'twitch'], after: ['stare', 'slowblink', 'apart'], back: ['stare', 'browcreep', 'slowblink', 'flash'], nerve: .3, slow: .5 }, // After Hours: looks at you
 ];
 
 const SEE = 2.1;                 // seconds ahead a rider worries about
+const PUFFY = ['holdin', 'puffer'];
 const LENS = 8;                  // the least time between two looks into the lens, for the player
 
 export class Fear {
@@ -92,7 +93,7 @@ export class Fear {
       spent: [0, 4, 0, 0], recent: [], danger: false, dangerT: 0, due: -1, wetT: 0, sunk: 0, gasped: false, screams: 0, flying: false, noted: false,
       fallT: 0, falling: false, threat: null, eta: 9, menace: -1,
       rank: tu.rank, rankT: 0, smugT: 0, smugAt: -1, smugCool: 6, afterT: 0, afterCool: 0, big: 0, screaming: false,
-      look: { k: 'ahead', id: -1, x: 0, y: 0, z: 0 }, glT: 0, glCool: tu.bot ? 2 + tu.id * .9 : 0, gl: 'lens', glId: -1, turn: 0,
+      look: { k: 'ahead', id: -1, x: 0, y: 0, z: 0 }, glT: 0, glCool: tu.bot ? 2 + tu.id * .9 : 0, gl: 'lens', glId: -1, turn: 0, shown: [],
     }));
     const top = Math.max(0, ...R.DROPS.map(d => d[1])); this.huge = top > 4.5 ? 4.5 : Math.max(2.5, top);
     this.cues = [];
@@ -225,6 +226,7 @@ export class Fear {
       : tu.dizzyT > .1 ? 'dazed' : '';
     if (must) { if (must === 'gasp') r.gasped = true; if (must !== r.mood) this._put(r, must); return; }
     if (r.mood === 'gargle' || r.mood === 'puffer') return r.sunk > .2 ? undefined : this._pick(r, r.own.like, .8);
+    if (r.glT > 0 && !tu.bot && r.mood !== 'terror') return;               // the player is showing you this one
     if (r.mood === 'terror' || r.mood === 'dazed') r.hold = Math.min(r.hold, r.age + .25);
 
     if (r.smugT > 0 && r.smugAt >= 0) { r.smugT = 0; if (this.rnd() < .3) return this._put(r, 'smug'); }
@@ -278,12 +280,18 @@ export class Fear {
       let go = 0, k = 'lens', id = -1;
       if (human) {
         // the look before the fall, the plea from the water, and any face too good to waste
-        if (r.age > SHORT && f && f.k === 'drop' && f.h > 2.4 && r.eta > .3 && r.eta < 1.05) go = 1;
-        else if (r.mood === 'gasp' && r.age > .25) go = .9;
-        else if (T > 1 && r.age > .2 && r.mood !== 'terror' && r.mood !== 'gargle' && r.mood !== 'uhoh') go = 1.5;
+        if (r.age > SHORT && f && f.k === 'drop' && f.h > 2.4 && r.eta > .3 && r.eta < 1.05) go = 1.2;
+        else if (r.mood === 'gasp' && r.age > .25 && !r.shown.slice(-3).includes('gasp')) go = .9;
+        else if (T > 1 && r.age > .2 && r.age < .9 && !BODY.includes(r.mood) && r.mood !== 'uhoh') go = 1.7;
         if (go) {
           r.glCool = LENS;
-          if (T < 2) { this._pick(r, r.own.back, 1); r.hold = Math.max(r.hold, go + .5); }
+          // the same face twice running is a broken toy, and blown cheeks are soon old
+          if (r.mood !== 'gasp' && (T < 2 || r.mood === r.shown[r.shown.length - 1] || PUFFY.includes(r.mood) && r.shown.slice(-4).some(m => PUFFY.includes(m)))) {
+            const own = r.own.back.filter(m => !r.shown.slice(-2).includes(m)); this._put(r, own[Math.floor(this.rnd() * own.length)]);
+          }
+          if (r.mood === 'flash') go = 1.9;                  // stay for the part where it is gone
+          if (r.mood !== 'gasp') r.hold = Math.max(r.hold, r.age + go + .3);
+          r.shown.push(r.mood); if (r.shown.length > 4) r.shown.shift();
         }
       } else if (lead) {
         // a rival turns round when there is something on the face to see
