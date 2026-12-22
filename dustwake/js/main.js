@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import { run } from '../../lib/loop.js';
+import { goFull, keepAwake, buzz, createPacer } from '../../lib/phone.js';
 import { createSand } from './sand.js';
 import { ROUTES, routeById, paintMask } from './level.js';
 import { loadAssets, buildWorld } from './world.js';
@@ -33,6 +34,7 @@ import { createSfx } from './sfx.js';
 const qs = new URLSearchParams(location.search);
 const HOLD = qs.has('hold'), DEBUG = qs.has('debug');
 const mobile = matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('thumb', mobile);
 const stage = document.getElementById('stage'), canvas = document.getElementById('c');
 const hud = createHud();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -69,18 +71,21 @@ async function boot() {
   const scene = new THREE.Scene();
   // a portrait frame: a tall field of view so the lens stays wide across the short side
   const camera = new THREE.PerspectiveCamera(76, 9 / 16, 0.3, 2600);
-  let dpr = Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2), pixelScale = 600;
+  // how sharp: a phone starts at 1.75 pixels to a point and settles where it can hold 60
+  const sharp = Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2), pacer = createPacer({ name: 'dustwake', min: 0.57, onScale: (s) => { if (mobile) { dpr = sharp * s; resize(); } } });
+  let dpr = mobile ? sharp * pacer.scale : sharp, pixelScale = 600;
   const post = createPost(renderer, { mobile });
   post.on = qs.get('post') !== '0';
   function resize() {
-    // a wide window gets a wide picture; a tall one keeps the 9:16 frame the game was built in
+    // a wide window gets a wide picture; a tall one gets 9:16, and a phone taller than that is filled to the ends
     const wide = innerWidth > innerHeight * 1.05;
     document.body.classList.toggle('wide', wide);
     const r = stage.getBoundingClientRect();
     if (!r.width) return;
     renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false);
-    camera.fov = wide ? 58 : 76;
-    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+    camera.aspect = r.width / r.height;
+    camera.fov = wide ? 58 : Math.min(84, 2 * Math.atan(Math.tan(38 * Math.PI / 180) * (9 / 16) / camera.aspect) * 180 / Math.PI);      // as wide across the short side as at 9:16
+    camera.updateProjectionMatrix();
     post.resize();
     stage.style.fontSize = `${clamp(Math.min(r.width, r.height * 9 / 16) * 0.044, 11, 30)}px`;
     pixelScale = r.height * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
@@ -95,6 +100,7 @@ async function boot() {
   const player = createPlayer({ scene, assets, world, sand, fx });
   const dynamite = createDynamite({ scene, assets, sand, world, fx });
   const controls = createControls(stage);
+  if (mobile) stage.addEventListener('pointerup', () => goFull());      // the first tap takes the whole screen; a browser only allows it from a tap
   const sfx = createSfx();
 
   let camYaw = 0, camPitch = 0.34, camDist = 7.6, lookIdle = 0, trauma = 0, noise = 0;
@@ -124,7 +130,7 @@ async function boot() {
     listenerDist: (x, z) => Math.hypot(x - player.x, z - player.z),
     /** the frame smears for a beat: a dredger breaking the surface, a blast */
     punch(a) { punch = Math.min(1, punch + a); },
-    shake(a) { trauma = Math.min(1.3, trauma + a); controls.input.rumble(160, Math.min(1, a), Math.min(1, a * 0.6)); },
+    shake(a) { trauma = Math.min(1.3, trauma + a); controls.input.rumble(160, Math.min(1, a), Math.min(1, a * 0.6)); if (controls.thumb && a > 0.18) buzz(Math.round(8 + 34 * Math.min(1, a))); },
     onHunt(w) { if (route.decoys && !w.onYou) { if (!hud.talking) say('drawn', 3.5); } else { say('hunted', 3.5, true); sfx.sting(); } },
     /** a dredger comes up: any stick lying where it does goes down with it */
     swallow(w) { for (const s of dynamite.sticks) if (s.rest && s.sand && !s.inside && Math.hypot(s.p.x - w.E.x, s.p.z - w.E.z) < 2.8) { s.inside = w; s.o.visible = false; hud.toast('It took the dynamite down with it.'); } },
@@ -159,11 +165,11 @@ async function boot() {
     setState('play');
   }
   function setState(s) {
-    G.state = s;
+    G.state = s; keepAwake(s === 'play');
     hud.overlay(s === 'title' ? 'title' : s === 'pause' ? 'pause' : s === 'dead' ? 'dead' : s === 'win' ? 'win' : null);
     hud.show(s !== 'title' && s !== 'win'); controls.showTouch(s === 'play');
     if (s === 'play') controls.swallow();
-    if (s === 'pause') { pauseMenu.reset(); hud.muteLabel(sfx.muted); }
+    if (s === 'pause') { if (mobile) document.querySelector('#pause .rule').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second`; pauseMenu.reset(); hud.muteLabel(sfx.muted); }
     if (s === 'win') winMenu.reset();
   }
   function start() { setState('play'); hud.toast(route.lines.start, 5.5); }
@@ -344,6 +350,7 @@ async function boot() {
   // keep the frame rate: if frames run long, render fewer pixels
   let lastDraw = performance.now(), lastDraw0 = lastDraw;
   function frameMsCheck() {
+    if (mobile) { if (post.on && !qs.has('post') && pacer.scale < 0.6 && pacer.fps < 44) post.on = false; return; }      // the pacer does the rest
     if (frameMs > 26) {
       if (++slow > 90) {
         // give up sharpness first, then the finishing pass, then the rest of the sharpness
@@ -391,7 +398,7 @@ async function boot() {
   G.cam = (yaw, pitch, dist) => { camYaw = yaw; if (pitch !== undefined) camPitch = pitch; if (dist) camDist = dist; snapCamera(); };
   G.info = () => ({ state: G.state, cp, x: +player.x.toFixed(1), y: +player.y.toFixed(2), z: +player.z.toFixed(1), rock: player.rock, cover: +player.cover.toFixed(2), dyn: player.dyn, alive: player.alive, cause: player.cause,
     post: post.on, wide: document.body.classList.contains('wide'), deathCam: +deathCam.toFixed(2),
-    worms: worms.map((w) => ({ s: w.state, x: +w.x.toFixed(0), z: +w.z.toFixed(0), hp: w.hp, alert: +w.alert.toFixed(2) })), fin: world.fin.state, pump: world.pumps.some((p) => p.on), dpr,
+    worms: worms.map((w) => ({ s: w.state, x: +w.x.toFixed(0), z: +w.z.toFixed(0), hp: w.hp, alert: +w.alert.toFixed(2) })), fin: world.fin.state, pump: world.pumps.some((p) => p.on), dpr, fps: pacer.fps,
     route: route.id, time: +G.stats.time.toFixed(2), splits: { ...splits }, recorded: !unranked, camYaw, frameMs: +frameMs.toFixed(1) });
   window.__dustwake = G;
 
@@ -403,7 +410,7 @@ async function boot() {
   setState('title');
   if (go) start();
   G.post = post;
-  if (!HOLD) run({ update: step, draw: render });
+  if (!HOLD) run({ update: step, draw: render }, { due: pacer.due });
   G.ready = true;
 }
 

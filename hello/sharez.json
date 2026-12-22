@@ -11,7 +11,7 @@
   "keys": [
     "arrows / WASD or the left stick fly the ship",
     "A (Z / SPACE) fires a blip and a rumble · B (X) toggles sound",
-    "touch: left half is a stick, buttons bottom right"
+    "touch: left thumb is a stick, FIRE and SND under the right one"
   ],
   "log": "VERSIONS.md",
   "license": "CC0-1.0"

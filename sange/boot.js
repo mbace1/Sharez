@@ -6,7 +6,7 @@ overlay.className = 'sange-boot';
 overlay.setAttribute('aria-live', 'polite');
 overlay.innerHTML = `<div class="sange-boot-panel">
   <p aria-hidden="true">散<span>華</span></p>
-  <h2 tabindex="-1">Entering the grey wood…</h2>
+  <h2 tabindex="-1">entering the wood…</h2>
   <div class="sange-boot-detail">Preparing the clearing.</div>
   <div class="sange-boot-actions" hidden>
     <a class="sange-boot-retry">Retry</a><a class="sange-boot-light">Try lighter 3D</a>
@@ -87,7 +87,7 @@ timeout = setTimeout(() => {
   if (!loaded && !lost) show('Still entering the wood…', 'The game is taking longer to load.', true);
 }, 8000);
 try {
-  await import('./main.js?v=6');
+  await import('./main.js?v=8');
   loaded = true;
   if (!lost) finish();
 } catch (error) {
