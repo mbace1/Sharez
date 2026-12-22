@@ -75,6 +75,9 @@ const SFX = {
   boon: () => { tone(523, 1.4, 0.06); tone(784, 1.6, 0.05, 'sine', 0.12); tone(1046, 1.8, 0.035, 'sine', 0.24); },
   // the dead, somewhere in the fog
   moan: (v = 1) => { const f = rand(62, 96), d = rand(1.1, 2.1); tone(f, d, 0.05 * v, 'sawtooth', 0, f * rand(0.7, 1.15)); nz(d, 'bandpass', rand(380, 620), rand(260, 420), 7, 0.16 * v); },
+  sigh: () => { nz(1.3, 'bandpass', 900, 380, 9, 0.22); tone(466, 1.2, 0.03, 'sine', 0, 330); },
+  wail: () => { tone(520, 1.0, 0.07, 'sine', 0, 840); tone(531, 1.0, 0.05, 'sine', 0.03, 822); nz(0.9, 'bandpass', 1300, 2400, 11, 0.2); },
+  ring: (v = 1) => { for (let i = 0; i < 6; i++) tone(rand(2300, 4600), rand(0.3, 0.9), 0.035 * v, 'triangle', i * 0.035); },
   rattle: () => { for (let i = 0; i < 7; i++) nz(0.035, 'bandpass', rand(1500, 3200), 1100, 5, rand(0.05, 0.16), i * rand(0.02, 0.05)); },
   bone: () => { nz(0.05, 'bandpass', 2300, 900, 3, 0.5); tone(rand(300, 420), 0.09, 0.14, 'triangle', 0.01, 170); SFX.rattle(); },
   thud: (v = 1) => { nz(0.16, 'lowpass', 320, 60, 0.7, 0.35 * v); tone(58, 0.22, 0.22 * v, 'sine', 0, 32); },
@@ -122,7 +125,15 @@ const KIND = {
   ronin: { hp: 2, run: 1.3, rush: 3.5, turn: 6, ring: 3.0, reach: 2.05, wind: 2.25, rest: [1.2, 2.2], atk: ['cut', 'cut', 'sweep'], guards: true, ki: 7 },
   spear: { hp: 2, run: 1.3, rush: 3.0, turn: 5, ring: 4.0, reach: 3.35, wind: 1.3, rest: [1.4, 2.4], atk: ['pike'], ki: 7 },
   archer: { hp: 1, run: 1.3, turn: 5, ring: 8, reach: 14, wind: 1, rest: [2.4, 4.0], atk: [], ki: 6 },
-  shinobi: { hp: 1, run: 3.4, rush: 4.8, turn: 11, ring: 4, reach: 1.9, wind: 1.9, rest: [1.2, 2.2], atk: ['cut', 'sweep'], ki: 8 },
+  shinobi: { hp: 1, run: 3.4, rush: 4.8, turn: 11, ring: 4, reach: 1.9, wind: 1.5, rest: [1.2, 2.2], atk: ['saix', 'stab'], guards: true, wrist: 0.6, ki: 8 },
+  // catches the first cut in the sai and answers from behind; the second goes through
+  // (his row is above) and the rest are what the wood itself sent
+  glaive: { hp: 2, run: 1.3, rush: 3.0, turn: 5, ring: 4.0, reach: 3.0, wind: 1.35, rest: [1.4, 2.4], atk: ['reap', 'reap', 'pike'], ki: 8 },
+  gaki: { hp: 1, run: 2.5, rush: 4.2, turn: 7, ring: 3.6, reach: 2.9, wind: 1.15, rest: [1.0, 2.4], atk: ['pounce'], ki: 5, mid: 0.5 },
+  headless: { hp: 6, run: 0.95, rush: 1.9, turn: 1.7, ring: 0, reach: 3.1, wind: 1, rest: [0.9, 1.7], atk: ['nodsweep', 'nodsweep', 'nodcut'], poise: 3, ki: 14 },
+  monk: { hp: 3, run: 1.3, turn: 4, ring: 7, reach: 0, wind: 1, rest: [3.2, 5.0], atk: [], ki: 12 },
+  ghost: { hp: 2, run: 1.7, turn: 5, ring: 4.4, reach: 2.3, wind: 1, rest: [1.8, 3.0], atk: ['wail'], ki: 10 },
+  troll: { club: true, hp: 16, run: 1.5, turn: 2.1, ring: 0, reach: 3.5, wind: 1.55, rest: [0.9, 1.7], atk: ['smash', 'smash', 'swipe'], poise: 7, ki: 30 },
   oni: { club: true, hp: 7, run: 1.35, turn: 2.6, ring: 0, reach: 2.75, wind: 1.25, rest: [0.9, 1.6], atk: ['smash', 'smash', 'swipe'], poise: 5, ki: 20 },
   lord: { club: true, hp: 56, run: 1.7, rush: 2.6, turn: 2.8, ring: 0, reach: 3.3, wind: 1.5, rest: [1.0, 1.8], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
   marked: { hp: 14, run: 1.7, rush: 3.9, turn: 8, ring: 2.8, reach: 2.2, wind: 2.0, rest: [0.8, 1.6], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 6, ki: 20 },
@@ -140,20 +151,29 @@ const ATK = {
   swipe: { w: 0.72, a: 0.2, r: 0.85, reach: 2.45, arc: 1.5, lunge: 0.3 },
   kiai: { w: 0.34, a: 0.24, r: 0.55, reach: 3.3, arc: 4, lunge: 0 },
   pike: { w: 0.62, a: 0.12, r: 0.75, reach: 3.45, arc: 0.2, lunge: 0.55 },
+  saix: { w: 0.32, a: 0.12, r: 0.5, reach: 1.75, arc: 0.7, lunge: 0.6 },
+  stab: { w: 0.32, a: 0.2, r: 0.55, reach: 1.9, arc: 0.3, lunge: 1.0, lane: true },
+  leap: { w: 0.42, a: 0.24, r: 0.8, reach: 1.7, arc: 0.45, lunge: 2.6, lane: true },
+  pounce: { w: 0.62, a: 0.2, r: 0.8, reach: 1.15, arc: 0.6, lunge: 2.1, lane: true },
+  reap: { w: 0.70, a: 0.22, r: 0.9, reach: 3.0, arc: 1.3, lunge: 0.35, heavy: true },
+  nodsweep: { w: 1.10, a: 0.28, r: 1.15, reach: 3.0, arc: 1.75, lunge: 0.4, heavy: true },
+  nodcut: { w: 1.20, a: 0.14, r: 1.25, reach: 3.2, arc: 0.24, lunge: 0.6, heavy: true, lane: true, hurt: 2 },
+  wail: { w: 0.80, a: 0.18, r: 1.0, reach: 1.7, arc: 0.7, lunge: 1.1 },
+  hurl: { w: 1.10, a: 0.12, r: 1.3, reach: 0, arc: 0, lunge: 0 },
 };
 class Fighter {
   constructor(o) {
     const kind = o.kind || 'ronin', K = KIND[kind] || KIND.ronin;
     Object.assign(this, { isPlayer: !!o.isPlayer, display: !!o.display, slot: o.slot || 0, name: o.name || '', blade: o.blade || 1, pos: new V3(o.x || 0, 0, o.z || 0), yaw: o.yaw || 0, kind, K, S: o.S || 1,
       state: 'fight', atk: null, dead: false, deadT: 0, parryT: 9, stagger: 0, stagSide: 1, flinch: 0, speedNow: 0, buffer: null, bowT: 0, running: false, bound: !!o.isPlayer,
-      hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, guards: !o.isPlayer && !!K.guards, guarding: false, guardP: 1, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), vel: new V3(),
+      hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, guards: !o.isPlayer && !!K.guards, guarding: false, guardP: K.wrist || 1, fade: 0, ringT: 0, raised: null, rock: null, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), vel: new V3(),
       cd: 1, think: 0, strafe: 0, tok: false, tokT: 0, plan: [], quick: 1, seenAtk: null, wantStep: false, dashT: 0, onDone: null, busyKeys: null, busyT: 0,
       riseT: 0, riseN: 0, evT: 0, evCD: 0, evDir: 'back', evV: new V3(), evHit: null, evTot: 0.3, chain: 0, chainT: 9, spin: 0, riposteT: 0, drawT: 0,
       down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, hitsN: 0, burnT: 0, mail: 0, fall: 'front', lie: 4.5, tread: 0 });
     this.pup = new Puppet(scene, this);
   }
   remove() {
-    if (this.gone) return; this.gone = true; this.pup.free();
+    if (this.gone) return; this.gone = true; this.pup.free(); if (this.rock) { scene.remove(this.rock); this.rock = null; }
     for (const o of [this.ring, this.tag, this.sign]) if (o) scene.remove(o);
   }
   // A dodge goes where it is pushed. `dir` picks the pose; foes only know left, right and back.
@@ -212,7 +232,7 @@ class Fighter {
     if (this.dead) { this.deadT += dt; return; }
     this.parryT += dt; this.guardT += dt; this.chainT += dt; this.busyT += dt;
     if (this.riposteT > 0) this.riposteT -= dt; if (this.stagger > 0) this.stagger -= dt; if (this.mercy > 0) this.mercy -= dt; if (this.evCD > 0) this.evCD -= dt;
-    if (this.guardT > 0.9) this.guardP = Math.min(1, this.guardP + dt * (this.guarding ? 0.25 : 0.6));
+    if (this.guardT > 0.9) this.guardP = Math.min(this.isPlayer ? 1 : this.K.wrist || 1, this.guardP + dt * (this.guarding ? 0.25 : 0.6));
     if (this.down) { this.downT -= dt; this.speedNow = 0; if (this.downT <= 0) bleedOut(this); return; }
     if (this.evT > 0) {
       this.evT -= dt;
@@ -229,6 +249,7 @@ class Fighter {
     if (a.phase === 'w' && a.t >= a.dw) {
       a.phase = 'a'; a.t = 0; if (!this.display) SFX.swing(this.isPlayer ? 1 : 0.5);
       if (this.isPlayer && a.ch === 2 && lvl('crescent')) throwCrescent(this, this.yaw, lvl('crescent'), true);
+      if (a.type === 'hurl') throwRock(this, a);
       if (a.moon) for (const k of [-0.42, 0, 0.42]) throwCrescent(this, this.yaw + k, 1, false);
     }
     else if (a.phase === 'a') {
@@ -244,7 +265,8 @@ class Fighter {
   }
   again() { const b = this.buffer; this.buffer = null; this.attack(b.type, this.isPlayer ? aimFor(this, b.type) : undefined); }
   visual(dt) {
-    this.flinch *= Math.exp(-5 * dt); this.pup.update(dt, WIND);
+    this.flinch *= Math.exp(-5 * dt); if (this.fade > 0 && !this.gone2 && !this.coming) this.fade = Math.max(0, this.fade - dt * 3.4); this.pup.update(dt, WIND);
+    if (this.kind === 'troll') carryRock(this);
     if (this.dead) return;
     if (this.isPlayer) { if (this.speedNow > 2.5 && (this.tread += this.speedNow * dt) > 1.25) { this.tread = 0; petals.stir(this.pos.x, this.pos.z, 2, this.go.x * 3, this.go.z * 3); } return; }
     // the heavy ones are heard before they are seen
@@ -285,11 +307,15 @@ class Fighter {
     if (e.think <= 0) { e.think = rand(0.5, 1.3); e.strafe = Math.random() < 0.25 ? 0 : Math.random() < 0.5 ? -1 : 1; }
     if (e.tok && (e.tokT -= dt) <= 0) { e.tok = false; e.cd = Math.max(e.cd, 0.6); }
     if (e.kind === 'archer') return e.archerAI(dt, p, d, fx, fz);
+    if (e.kind === 'monk') return e.monkAI(dt, d, fx, fz);
+    if (e.kind === 'ghost' && e.ghostAI(dt, p, d)) return;
     if (e.kind === 'shinobi' && e.slip(p, d)) return;
     const K = e.K, reach = K.reach, may = e.tok || (e.cd <= 0 && d < reach + 4.5 && licence(e));
     e.guarding = e.guards && !may && d < 5 && e.guardP > 0.05;
     if (may && d < reach && Math.abs(angDiff(face, e.yaw)) < 0.45) return e.choose(d);
     if (e.kind === 'master' && may && d > 3.6 && d < 7 && e.cd <= 0 && Math.random() < 1.6 * dt) return e.lungeAt(d);
+    if (e.kind === 'shinobi' && may && d > 3 && d < 4.8 && e.cd <= 0 && Math.random() < 2 * dt) { e.attack('leap'); e.wantStep = true; e.cd = rand(...K.rest) * e.rush; return; }
+    if (e.kind === 'troll' && d > 5.2 && d < 13 && e.cd <= 0 && Math.random() < 0.9 * dt && licence(e)) { e.attack('hurl'); SFX.roar(0.25); e.cd = rand(2.4, 3.6); return; }
     const near = may || !K.ring ? reach * 0.82 : K.ring, radial = d > near + 0.3 ? 1 : d < near - 0.6 ? -0.65 : 0;
     // let go, it covers the last few metres at a run
     e.rushing = may && !!K.rush && radial > 0 && (e.rushing || d > reach + 0.9);
@@ -304,7 +330,7 @@ class Fighter {
     if (e.kind === 'shinobi') e.wantStep = true;
     let t = K.atk[Math.random() * K.atk.length | 0];
     if ((e.kind === 'master' || e.kind === 'marked') && Math.random() < 0.5) { e.plan = e.kind === 'master' ? ['sweep', 'cut'] : ['cut']; t = 'cut'; }
-    if (e.kind === 'lord' || e.kind === 'oni') SFX.roar(0.3);
+    if (K.club) SFX.roar(0.3); else if (e.kind === 'gaki') SFX.rattle(); else if (e.kind === 'ghost') SFX.wail();
     e.attack(t);
     e.cd = e.plan.length ? 0 : rand(...K.rest) * e.rush;
     if (e.kind === 'master' && e.hp < e.maxHp * 0.55 && t === 'sweep') e.atk.moon = true;
@@ -322,6 +348,34 @@ class Fighter {
       dust.emit(_w[0].set(e.pos.x, 0.6, e.pos.z), 12, 1.1, null, 0.5); SFX.smoke(); return true;
     }
     if (p.atk && p.atk !== e.seenAtk && d < 3) { e.seenAtk = p.atk; if (p.atk.type !== 'kiai' && !p.atk.rip && Math.random() < 0.3 && e.evade(Math.random() < 0.5 ? 'left' : 'right')) return true; }
+    return false;
+  }
+  // The monk never lifts a hand to you. He rings, twice, and at the second the ground opens:
+  // reach him in between, or cut him down after, and what he called goes with him
+  monkAI(dt, d, fx, fz) {
+    const e = this; e.raised = (e.raised || []).filter(z => !z.dead);
+    if (e.ringT > 0) {
+      const was = e.ringT; e.ringT += dt; e.speedNow = 0;
+      if (was < 0.66 && e.ringT >= 0.66) { SFX.ring(0.6); wave(e.pos.x, e.pos.z, 2.2, 0x9fc4ff); }
+      if (was < 1.42 && e.ringT >= 1.42) { SFX.ring(1); SFX.toll(); wave(e.pos.x, e.pos.z, 5, 0x9fc4ff); for (let i = 0; i < 3; i++) { const an = e.yaw + (i - 1) * 0.8, r = rand(1.7, 2.8); e.raised.push(spawnZombie(e.pos.x + Math.sin(an) * r, e.pos.z + Math.cos(an) * r)); } }
+      if (e.ringT > 2.3) { e.ringT = 0; e.cd = rand(...e.K.rest) * e.rush; }
+      return;
+    }
+    if (e.cd <= 0 && e.bound && d < 12 && !e.raised.length && enemies.length < 18) { e.ringT = 0.001; return; }
+    const radial = !e.bound || d > 8.5 ? 1 : d < 5.5 ? -1 : 0, sp = e.K.run * (radial < 0 ? 1.15 : 0.8) * TUNE.foeSpeed, side = e.strafe * 0.4;
+    const vx = (fx * radial - fz * side) * sp, vz = (fz * radial + fx * side) * sp; e.move(vx * dt, vz * dt); e.speedNow = radial || side ? Math.hypot(vx, vz) : 0;
+  }
+  // She is only there when she wants something. Gone, nothing touches her; when she comes
+  // back it is beside you, with her arms already going up, and that is the moment to cut
+  ghostAI(dt, p, d) {
+    const e = this;
+    if (e.gone2 > 0) {
+      e.gone2 -= dt; e.speedNow = 0; e.fade = Math.min(1, e.fade + dt * 2.4);
+      if (e.gone2 <= 0) { const an = p.yaw + pick([-1, 1]) * rand(1.1, 2.4), r = 2.5; e.pos.set(p.pos.x + Math.sin(an) * r, 0, p.pos.z + Math.cos(an) * r); e.move(0, 0); e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); e.coming = true; SFX.wail(); petals.stir(e.pos.x, e.pos.z, 24, 0, 0); }
+      return true;
+    }
+    if (e.coming) { e.fade = Math.max(0, e.fade - dt * 3.4); e.speedNow = 0; if (e.fade < 0.35) { e.coming = false; e.attack('wail'); e.cd = rand(...e.K.rest) * e.rush; } return true; }
+    if (e.cd <= 0 && d < 9 && e.bound && licence(e)) { e.tokT = 4; e.gone2 = rand(0.9, 1.5); SFX.sigh(); return true; }
     return false;
   }
   // the archer holds a range and draws for a long breath. Two may draw at once
@@ -363,7 +417,7 @@ function aimFor(p, type) {
     if (d > look * more || off > (push ? 0.95 : d < 2.4 ? 3.2 : 1.7)) return;
     const s = d + off * (push ? 2.2 : 1); if (s < bs) { bs = s; best = { yaw: Math.atan2(dx, dz), d, o }; }
   };
-  for (const e of enemies) if (!e.dead && !(e.state === 'rise' && e.riseT > 0.6)) see(e.pos.x, e.pos.z, (e.S - 1) * 0.6, e);
+  for (const e of enemies) if (!e.dead && e.fade < 0.5 && !(e.state === 'rise' && e.riseT > 0.6)) see(e.pos.x, e.pos.z, (e.S - 1) * 0.6, e);
   if (dragon && !dragon.dead && dragon.head.position.y < 3) see(dragon.head.position.x, dragon.head.position.z, 0.7, dragon);
   if (!best) return { yaw: want, step: ATK[type].lunge + (push ? (type === 'thrust' ? 2.2 : 0.35) : 0) };
   // a thrust goes through; the others stop at arm's length
@@ -381,7 +435,7 @@ function checkHit(att, a) {
   const me = att.isPlayer, reach = (a.spec.reach + a.reachB + (att.S - 1) * 0.6 + Math.max(0, me ? 0 : att.blade - 1) * 0.6) * TUNE.reach * (me ? 1 + 0.12 * lvl('reach') : 1);
   if (me && dragon && !dragon.dead && !a.dragonHit) dragon.tryHit(att, a, reach);
   for (const def of me ? [...enemies] : [...players]) {
-    if (def.dead || def.down || a.done.has(def) || (def.state === 'rise' && def.riseT > 0.6)) continue;
+    if (def.dead || def.down || a.done.has(def) || def.fade > 0.5 || (def.state === 'rise' && def.riseT > 0.6)) continue;
     const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, d = Math.hypot(dx, dz);
     if (d > reach + (def.S - 1) * 0.6 || (d > 0.75 && Math.abs(angDiff(Math.atan2(dx, dz), att.yaw)) > a.arc)) continue;
     a.done.add(def);
@@ -392,13 +446,15 @@ function checkHit(att, a) {
 // a player's strike arrives at a foe
 function struck(att, a, def) {
   if (def.evT > 0) return;
-  const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, l = Math.hypot(dx, dz) || 1, dirv = new V3(dx / l, 0, dz / l), mid = new V3(def.pos.x - dirv.x * 0.25, 1.15 * def.S, def.pos.z - dirv.z * 0.25);
+  const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, l = Math.hypot(dx, dz) || 1, dirv = new V3(dx / l, 0, dz / l), mid = new V3(def.pos.x - dirv.x * 0.25, (def.K.mid || 1.15) * def.S, def.pos.z - dirv.z * 0.25);
   const front = Math.abs(angDiff(Math.atan2(-dx, -dz), def.yaw)) < 1.2;
   if (def.guarding && front && !a.rip && !a.spin) {
     def.guardP -= a.type === 'sweep' ? 2 : 0.5; def.guardT = 0;
     if (def.guardP > 0) {
       sparks.emit(mid, 14, 1.8, null, 0.8); SFX.block(); hitStop = Math.max(hitStop, 0.04); shake = Math.max(shake, 0.05);
-      def.kick(0, -0.9, -1.4); def.kv.addScaledVector(dirv, 1.6); att.kick(0, 0.8, -1.2); return;
+      def.kick(0, -0.9, -1.4); def.kv.addScaledVector(dirv, 1.6); att.kick(0, 0.8, -1.2);
+      if (def.kind === 'shinobi') { word(def, '釵'); def.cd = 0.45; after(0.34, () => { if (!def.dead && def.stagger <= 0 && !def.atk) def.wantStep = true; }); }
+      return;
     }
     def.guarding = false; def.guardT = -1.6; def.stagger = 1.1; def.stagSide = Math.random() < 0.5 ? 1 : -1; def.kv.addScaledVector(dirv, 2);
     sparks.emit(mid, 34, 2.8, null, 1.4); SFX.clash(); word(def, '崩'); hitStop = Math.max(hitStop, 0.07);
@@ -431,6 +487,7 @@ function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   // the big ones shrug a cut off until their balance goes, and then not again for a while
   if (def.K.poise) { if (time < def.steady) return; def.poise -= n; if (def.poise > 0) return; def.poise = def.K.poise; def.steady = time + 6; def.stagger = 1.6; word(def, '崩'); }
   else def.stagger = Math.max(def.stagger, 0.45);
+  if (def.ringT > 0) { def.ringT = 0; def.cd = Math.max(def.cd, 1.6); }
   def.atk = null; def.drawT = 0; def.tok = false; def.guarding = false; def.plan.length = 0;
 }
 function burn(e, dt) {
@@ -492,8 +549,8 @@ function blow(att, a, p) {
   if (p.evT > 0) { gainKi(p, 3); return; }
   if (turned(p, att.pos, att)) return;
   // two strikes at once: yours is the one that counts
-  if (p.atk && p.atk.phase === 'a' && a.type !== 'swipe') { sparks.emit(new V3((att.pos.x + p.pos.x) / 2, 1.2, (att.pos.z + p.pos.z) / 2), 20, 2.2, null, 1); SFX.clash(); att.atk = null; att.tok = false; att.stagger = Math.max(att.stagger, 0.35); return; }
-  harm(p, a.type, att.pos);
+  if (p.atk && p.atk.phase === 'a' && a.type !== 'swipe' && !a.spec.heavy) { sparks.emit(new V3((att.pos.x + p.pos.x) / 2, 1.2, (att.pos.z + p.pos.z) / 2), 20, 2.2, null, 1); SFX.clash(); att.atk = null; att.tok = false; att.stagger = Math.max(att.stagger, 0.35); return; }
+  harm(p, a.type, att.pos, a.spec.hurt);
 }
 // the club lands on a place, not a person: get out of the place, or turn it with a parry
 function smash(att, a) {
@@ -569,11 +626,15 @@ function die(def, att, mid, dirv, a, final) {
     return;
   }
   removeEnemy(def); corpses.push(def); kills++; felled++;
-  const last = !enemies.some(o => !o.dead) && !(gameMode === 'horde' && run.queue.length), big = def.K.poise && def.kind !== 'oni';
+  const last = !enemies.some(o => !o.dead) && !(gameMode === 'horde' && run.queue.length), big = ['lord', 'marked', 'master', 'troll'].includes(def.kind);
   if (big || (last && gameMode !== 'watches') || gameMode === 'duel') { slowT = big ? 1.1 : 0.45; punch = 1; hitStop = 0.1; SFX.kill(); shake = Math.max(shake, 0.2); } else SFX.fell();
   if (def.burnT > 0 && lvl('ember')) for (const e of enemies) if (!e.dead && e.pos.distanceTo(def.pos) < 2.4) { e.burnT = 2.2; e.burnBy = def.burnBy; }
   if (att && att.isPlayer) { att.killsN++; gainKi(att, def.K.ki); }
   if (lvl('dew') && felled % (32 - 7 * lvl('dew')) === 0) for (const p of players) if (alive(p)) heal(p, 1);
+  if (def.raised) for (const z of def.raised) if (!z.dead) after(rand(0.1, 0.7), () => { if (!z.dead) die(z, null, new V3(z.pos.x, 1, z.pos.z), new V3(0, 0, 1), { type: 'kiai' }); });
+  if (def.rock) { scene.remove(def.rock); def.rock = null; }
+  if (def.kind === 'ghost') { def.lie = 0.35; SFX.sigh(); }
+  if (def.K.club) after(0.75, () => { SFX.slam(); shake = Math.max(shake, 0.12 * def.S); dust.emit(new V3(def.pos.x, 0.2, def.pos.z), 20, 1.6, null, 0.4); petals.stir(def.pos.x, def.pos.z, 60, 0, 0); });
   fellIn(def);
 }
 // the fallen lie where they fell a while, and then go to petals and ash. That also keeps the clearing clear
@@ -626,12 +687,13 @@ function drawMarks() {
     if (e.dead) continue;
     const a = e.atk;
     if (e.drawT > 0.25) { put(lane, e.pos.x, e.pos.z, e.yaw, 0.22, 13, clamp(e.drawT / 1.15, 0, 1)); continue; }
-    if (!a || a.phase === 'r') continue;
+    if (!a || a.phase === 'r' || a.type === 'hurl') continue;
     const u = a.phase === 'a' ? 1 : clamp(a.t / a.dw, 0, 1), reach = a.spec.reach + (e.S - 1) * 0.6 + Math.max(0, e.blade - 1) * 0.6 + a.lunge;
     if (a.type === 'smash') { const [ox, r] = smashSpot(e); put(fan(1, Math.PI), e.pos.x + Math.sin(e.yaw) * ox, e.pos.z + Math.cos(e.yaw) * ox, e.yaw, r, r, u); }
-    else if (a.type === 'pike' || a.type === 'thrust') put(lane, e.pos.x, e.pos.z, e.yaw, 1, a.long || reach, u);
+    else if (a.type === 'pike' || a.type === 'thrust' || a.spec.lane) put(lane, e.pos.x, e.pos.z, e.yaw, 1, a.long || reach, u);
     else put(fan(1, a.arc), e.pos.x, e.pos.z, e.yaw, reach, reach, u);
   }
+  for (const r of rocks) put(fan(1, Math.PI), r.to.x, r.to.z, 0, ROCK_R, ROCK_R, clamp(r.t / r.T, 0, 1));
   if (dragon && !dragon.dead && dragon.state === 'swoop' && dragon.aim && dragon.leg === 0) { // the dive comes down this road
     const h = dragon.head.position, dx = dragon.exit.x - h.x, dz = dragon.exit.z - h.z, l = Math.hypot(dx, dz) || 1; put(lane, h.x, h.z, Math.atan2(dx, dz), 3.2, l, clamp(1 - h.distanceTo(dragon.aim) / 14, 0, 1));
   }
@@ -696,13 +758,19 @@ const spawnBandit = (x, z) => enlist({ ...at(x, z), kind: 'bandit', name: 'a han
 const spawnRonin = (x, z) => enlist({ ...at(x, z), kind: 'ronin', name: pick(TITLES) }, { quick: quickness() });
 const spawnArcher = (x, z) => enlist({ ...at(x, z, 9.5, 12.5), kind: 'archer', name: 'a bowman' }, { quick: quickness(), cd: rand(1.2, 2.6) });
 const spawnSpear = (x, z) => enlist({ ...at(x, z), kind: 'spear', blade: 1.75, name: 'a spearman' }, { quick: quickness() });
-function spawnShinobi(x, z) { const e = enlist({ ...at(x, z, 7, 10), kind: 'shinobi', S: 0.94, blade: 0.72, name: 'a shadow' }, { quick: quickness(), riseT: rand(0.2, 0.6) }); SFX.smoke(); return e; }
+const spawnGlaive = (x, z) => enlist({ ...at(x, z), kind: 'glaive', name: 'a gatekeeper' }, { quick: quickness() });
+const spawnGaki = (x, z) => enlist({ ...at(x, z, 7.5, 11), kind: 'gaki', S: rand(0.86, 1.02), name: 'a hungry ghost' }, { quick: quickness() * rand(0.9, 1.1), riseT: rand(0.2, 1.2) });
+const spawnHeadless = (x, z) => enlist({ ...at(x, z), kind: 'headless', S: 1.16, name: 'a man without his head' }, { quick: 1 + (quickness() - 1) * 0.5 });
+const spawnMonk = (x, z) => enlist({ ...at(x, z, 9, 12), kind: 'monk', S: 1.04, name: 'a begging monk' }, { quick: quickness(), cd: rand(0.8, 1.8) });
+function spawnGhost(x, z) { const e = enlist({ ...at(x, z, 6, 9), kind: 'ghost', name: 'a drowned woman' }, { quick: quickness(), riseT: rand(0.4, 1.2) }); SFX.sigh(); return e; }
+function spawnTroll(x, z) { const e = enlist({ ...at(x, z, 10, 12.5), kind: 'troll', S: 1.85, name: 'the old man of the mountain' }, { cd: 1.2, riseT: 0.3 }); e.hp = e.maxHp = Math.round(e.hp * (1 + 0.4 * (players.length - 1))); SFX.roar(0.8); shake = Math.max(shake, 0.25); return e; }
+function spawnShinobi(x, z) { const e = enlist({ ...at(x, z, 7, 10), kind: 'shinobi', S: 0.94, name: 'a shadow' }, { quick: quickness(), riseT: rand(0.2, 0.6) }); SFX.smoke(); return e; }
 const signOver = e => { e.sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyph('仇', '#ff6a52'), transparent: true, depthTest: false, depthWrite: false, fog: false })); e.sign.scale.setScalar(0.5); e.sign.renderOrder = 6; scene.add(e.sign); return e; };
 const spawnMarked = (name, hp) => signOver(enlist({ ...at(), kind: 'marked', S: 1.08, blade: 1.12, name }, { quick: quickness(), hp }));
 const spawnMaster = () => enlist({ ...at(undefined, undefined, 9, 10), kind: 'master', S: 1.14, blade: 1.4, name: 'The Last Swordsman' }, { hp: Math.round(KIND.master.hp * (1 + 0.55 * (players.length - 1))), cd: 1.4 });
 function spawnOni(x, z, boss) {
   const co = 1 + (boss ? 0.55 : 0.3) * (players.length - 1);
-  const e = enlist({ ...at(x, z, 9, boss ? 10 : 12), kind: boss ? 'lord' : 'oni', S: boss ? 1.75 : 1.32, name: boss ? 'The Gate Oni' : 'an oni' }, { hp: Math.round(KIND[boss ? 'lord' : 'oni'].hp * co), cd: boss ? 2 : 1 });
+  const e = enlist({ ...at(x, z, 9, boss ? 10 : 12), kind: boss ? 'lord' : 'oni', S: boss ? 2.15 : 1.5, name: boss ? 'The Gate Oni' : 'an oni' }, { hp: Math.round(KIND[boss ? 'lord' : 'oni'].hp * co), cd: boss ? 2 : 1 });
   SFX.roar(boss ? 1 : 0.5); shake = Math.max(shake, 0.2); return e;
 }
 function spawnZombie(x, z) {
@@ -713,7 +781,7 @@ function spawnZombie(x, z) {
   const c = centroid(), e = enlist({ x, z, yaw: Math.atan2(c.x - x, c.z - z) + rand(-1, 1), kind: 'zombie', name: 'the restless dead' }, { quick: quickness() * rand(0.85, 1.5), bound: true, state: 'rise', riseT: rand(1.7, 2.3), cd: rand(0.2, 0.9) });
   dust.emit(new V3(x, 0.1, z), 9, 0.7, null, 0.25); chips.emit(new V3(x, 0.05, z), 8, 1, null, 1.6); SFX.rise(); return e;
 }
-const SPAWN = { zombie: spawnZombie, bandit: spawnBandit, ronin: spawnRonin, spear: spawnSpear, archer: spawnArcher, shinobi: spawnShinobi, oni: spawnOni };
+const SPAWN = { zombie: spawnZombie, bandit: spawnBandit, ronin: spawnRonin, spear: spawnSpear, archer: spawnArcher, shinobi: spawnShinobi, oni: spawnOni, glaive: spawnGlaive, gaki: spawnGaki, headless: spawnHeadless, monk: spawnMonk, ghost: spawnGhost, troll: spawnTroll };
 
 // ---------- the run: twelve stages from dusk to dawn ----------
 // phase: travel (between places) → fight → won (a breath) → bless → road → travel …
@@ -727,7 +795,7 @@ function enterStage(road) {
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 0.9, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
   run.quota = run.queue.length; setPhase(act.phase, true); setView(road.view);
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = [];
-  for (const a of [...arrows]) scene.remove(a.m); arrows.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
+  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
     const u = i - (players.length - 1) / 2; p.pos.set(-Math.sin(VIEW.yaw) * 3 + Math.cos(VIEW.yaw) * u * 1.5, 0, -Math.cos(VIEW.yaw) * 3 - Math.sin(VIEW.yaw) * u * 1.5);
     p.yaw = VIEW.yaw; p.kv.set(0, 0, 0); p.mail = lvl('mail'); p.mercy = Math.max(p.mercy, 1.2); p.atk = null; p.evT = 0; p.stagger = 0;
@@ -862,19 +930,19 @@ function fellIn(e) {
 let titleF = null, roster = [], openT = 0, openN = 0;
 // The title is the game standing still: one man on the path, the lanterns behind
 // him, and what is coming up it. Same bodies, same place, no film
-const CROWD = [['ronin', -1.5, -7.6], ['bandit', 0.55, -8.6], ['spear', 2.5, -8.0], ['zombie', -3.1, -9.2], ['bandit', 3.7, -9.6], ['oni', -0.6, -11.2], ['zombie', 1.7, -11.0]];
+// they stand in the fog and look at him. Nobody comes: that is the whole of it
+const CROWD = [['headless', -1.6, -7.4], ['bandit', 0.35, -8.8], ['shinobi', 2.3, -6.9], ['zombie', -3.3, -8.6], ['monk', 3.9, -9.2], ['troll', -0.9, -12.2], ['ghost', 1.7, -9.6], ['gaki', -0.2, -6.6]], SIZE = { troll: 1.85, headless: 1.16, shinobi: 0.94, monk: 1.04 };
 const OPENING = [[3.4, f => busy(f, 2.1, null, true)], [9.6, f => f.attack('cut')], [10.5, f => f.attack('sweep')], [14.2, f => busy(f, 2.1, null, true)]];
 function opening(dt) {
   if (!titleF) {
-    const hero = new Fighter({ display: true, x: 0.55, z: -3.4, yaw: 0.5 }); hero.crowd = CROWD.map(([kind, x, z]) => new Fighter({ kind, x, z, yaw: rand(-0.3, 0.3), S: kind === 'oni' ? 1.5 : 1 }));
+    const hero = new Fighter({ display: true, x: 0.55, z: -3.4, yaw: 0.5 }); hero.crowd = CROWD.map(([kind, x, z]) => new Fighter({ kind, x, z, yaw: Math.atan2(0.55 - x, -3.4 - z) + rand(-0.2, 0.2), S: SIZE[kind] || 1 }));
     titleF = hero; openT = openN = 0; hero.done = () => { for (const f of [hero, ...hero.crowd]) f.remove(); titleF = null; };
   }
   const f = titleF, still = reduceMotion.matches; dt = still ? 0 : dt; openT += dt;
   while (openN < OPENING.length && OPENING[openN][0] <= openT) OPENING[openN++][1](f);
   if (openT > 18) { openT = 0; openN = 0; f.chainT = 9; }
   f.tick(dt); if (f.state === 'busy' && f.busyT > 2.1) f.state = 'fight'; f.visual(dt); f.yaw = turn(f.yaw, 0.5, 2 * dt);
-  // they come a step at a time, and are never seen to arrive
-  f.crowd.forEach((e, i) => { const [, x, z] = CROWD[i], u = (openT * 0.05 + i * 0.17) % 1; e.speedNow = still ? 0 : 0.42; e.pos.set(x * (1 - 0.1 * u), 0, z + u * 2.2); e.pup.veil = Math.max(0, 1 - Math.min(u, 1 - u) * 9); e.visual(dt); });
+  f.crowd.forEach(e => { e.speedNow = 0; e.pup.veil = 0; e.lock = f; e.visual(dt); });
   const gy = ground(0.5, -3.4), drift = still ? 0 : Math.sin(openT / 18 * Math.PI * 2 - 1.2), wide = innerWidth > 730;
   camPos.set((wide ? -0.35 : 0.5) + 0.22 * drift, 1.02 + gy + 0.06 * drift, 0.25 + 0.14 * drift); camLook.set(wide ? -0.45 : 0.5, (wide ? 1.40 : 0.75) + gy, -3.4);
 }
@@ -946,7 +1014,7 @@ function watchUpdate(dt, rdt) {
   }
   w.elapsed += dt;
   if (enemies.length) return;
-  for (const a of arrows) scene.remove(a.m); arrows.length = 0;     // nothing in the air crosses a rest
+  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0;     // nothing in the air crosses a rest
   w.splits.push(w.elapsed);
   if (w.splits.length === WATCHES.length) { SFX.bell(); w.wait = 1.3; }
   else { watchN++; prepareWatch(); }
@@ -974,7 +1042,7 @@ function renderBest() {
 function clearField() {
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null;
   if (dragon) { dragon.remove(); dragon = null; }
-  for (const a of arrows) scene.remove(a.m); arrows.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
+  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   timers.length = 0; clearHeld(); drawMarks();
 }
 function start(input, gm) {
@@ -1019,6 +1087,29 @@ function hideCard() { cardT = 0; $('card').classList.remove('on'); }
 
 // ---------- the dragon ----------
 let dragon = null; const DS = 1.8;
+// ---- what the troll picks up. Where it will come down is marked from the moment it leaves his hand
+const rocks = [], ROCK_R = 1.75, rockGeo = (() => { const g = new THREE.IcosahedronGeometry(0.42, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.86 + 0.24 * Math.abs(Math.sin(x * 7 + y * 5) * Math.cos(z * 6 - y * 3)); p.setXYZ(i, x * k * 1.1, y * k * 0.85, z * k); } g.computeVertexNormals(); return g; })(), rockMat = new THREE.MeshStandardMaterial({ color: 0x5d5a55, roughness: 0.95, flatShading: true });
+function carryRock(e) {
+  const a = e.atk; if (!a || a.type !== 'hurl') { if (e.rock) { scene.remove(e.rock); e.rock = null; } return; }
+  if (a.phase !== 'w' || a.t < a.dw * 0.45) return;
+  if (!e.rock) { e.rock = new THREE.Mesh(rockGeo, rockMat); e.rock.castShadow = true; e.rock.scale.setScalar(e.S * 0.62); scene.add(e.rock); dust.emit(_w[0].set(e.pos.x + Math.sin(e.yaw), 0.2, e.pos.z + Math.cos(e.yaw)), 10, 0.8, null, 0.3); SFX.thud(1); }
+  e.pup.bone('handL').getWorldPosition(e.rock.position); e.rock.position.x += Math.sin(e.yaw) * 0.28; e.rock.position.z += Math.cos(e.yaw) * 0.28;
+}
+function throwRock(e, a) {
+  const m = e.rock || new THREE.Mesh(rockGeo, rockMat); if (!e.rock) { m.scale.setScalar(e.S * 0.62); m.position.set(e.pos.x, 2.6, e.pos.z); scene.add(m); } e.rock = null;
+  const p = foeOf(e), to = new V3(e.pos.x + Math.sin(e.yaw) * 7, 0, e.pos.z + Math.cos(e.yaw) * 7); if (p) { to.copy(p.pos).addScaledVector(p.go, p.speedNow * 0.35); const l = Math.hypot(to.x, to.z); if (l > RING) { to.x *= RING / l; to.z *= RING / l; } }
+  const o = m.position.clone(), T = clamp(Math.hypot(to.x - o.x, to.z - o.z) / 9, 0.85, 1.25); rocks.push({ m, o, to, T, t: 0, by: e }); SFX.loose();
+}
+function updateRocks(dt) {
+  for (let i = rocks.length - 1; i >= 0; i--) {
+    const r = rocks[i]; r.t += dt; const u = Math.min(1, r.t / r.T), gy = ground(r.to.x, r.to.z); r.m.position.set(r.o.x + (r.to.x - r.o.x) * u, r.o.y + (gy + 0.2 - r.o.y) * u + 4 * 2.1 * u * (1 - u), r.o.z + (r.to.z - r.o.z) * u); r.m.rotation.x += 5 * dt; r.m.rotation.z += 3 * dt;
+    if (u < 1) continue;
+    const at = new V3(r.to.x, 0.15, r.to.z); dust.emit(at, 24, 2, null, 0.5); chips.emit(at, 30, 3, null, 2.6); SFX.slam(); shake = Math.max(shake, 0.28); wave(at.x, at.z, ROCK_R + 0.4, 0xd8c8b0); petals.stir(at.x, at.z, 50, 0, 0); scene.remove(r.m); rocks.splice(i, 1);
+    for (const p of players) { if (!alive(p) || p.evT > 0 || Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > ROCK_R) continue; if (harm(p, 'rock', at, 1)) p.kv.set(p.pos.x - at.x, 0, p.pos.z - at.z).normalize().multiplyScalar(5); }
+    // it does not care whose heads it lands on
+    for (const e of [...enemies]) if (!e.dead && e !== r.by && e.fade < 0.5 && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < ROCK_R) wound(e, 2, null, { mid: new V3(e.pos.x, 1, e.pos.z), dirv: new V3(e.pos.x - at.x, 0, e.pos.z - at.z).normalize(), push: 5 });
+  }
+}
 const arrows = [], arrowGeo = mergeGeometries([new THREE.CylinderGeometry(0.006, 0.006, 0.82, 5).rotateX(Math.PI / 2), new THREE.ConeGeometry(0.016, 0.07, 4).rotateX(Math.PI / 2).translate(0, 0, 0.44), ...[0, 1, 2].map(i => new THREE.PlaneGeometry(0.045, 0.15).rotateX(Math.PI / 2).translate(0.022, 0, -0.33).rotateZ(i * 2.09))]), arrowMat = new THREE.MeshStandardMaterial({ color: 0xcfc4ae, emissive: 0x241a12, roughness: 0.8, side: THREE.DoubleSide });
 function loose(e, p) {
   const o = e.pup.bone('handL').getWorldPosition(new V3()), v = new V3(Math.sin(e.yaw), 0, Math.cos(e.yaw)), m = new THREE.Mesh(arrowGeo, arrowMat);
@@ -1408,7 +1499,7 @@ function frame(now) {
     for (const e of [...enemies]) e.ai(dt);
     for (const f of [...players, ...enemies]) f.tick(dt);
     if (dragon) dragon.update(dt);
-    updateArrows(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
+    updateArrows(dt); updateRocks(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
     raising(dt); separate();
     for (const f of [...players, ...enemies]) f.visual(dt);
     updateCorpses(dt);

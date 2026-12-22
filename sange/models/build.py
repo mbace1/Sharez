@@ -12,7 +12,7 @@ for n, (h, t, p) in J.items():
     if p: b.parent = ad.edit_bones[p]
 bpy.ops.object.mode_set(mode='OBJECT')
 # materials
-LITE = '--lite' in sys.argv; tex = {} if LITE else geo.textures(512); LITE or getattr(mod, 'own_textures', lambda T: None)(tex); mats = {}; mod.build()
+LITE = '--lite' in sys.argv; tex = {} if LITE else geo.textures(512); (not LITE or hasattr(mod, 'PICTURES')) and getattr(mod, 'own_textures', lambda T: None)(tex); mats = {}; mod.build()
 def image(n, a, data):
     im = bpy.data.images.new(n, a.shape[1], a.shape[0]); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; q = np.ones((*a.shape[:2], 4), np.float32); q[..., :3] = a if data else np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 0, 1) ** (1 / 2.4) - .055); im.pixels.foreach_set(q.ravel()); im.pack(); return im
 STR = {**dict(lame=2.2, wrap=1.6, straw=1.8, ito=1.8, hair=1.2), **getattr(mod, 'BUMP', {})}

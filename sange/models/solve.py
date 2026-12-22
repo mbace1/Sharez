@@ -12,12 +12,13 @@ def frame(d, ref): x = nrm(d); y = nrm(ref - x * (ref @ x)); return np.stack([x,
 # a pose: pel (x,y,z), hip (yaw,pitch,roll), tr trunk relative to hips, hd head yaw/pitch in the world,
 # fL/fR ball of foot (x,y,z) yaw heel-lift, g right-hand grip, b blade direction, e edge direction
 G0 = {}                                               # the character's guard; set by use()
-DEF = dict(root=(0,), lo=(-.165,), lh=None, ld=(0, 1, 0))
+DEF = dict(root=(0,), lo=(-.165,), lh=None, ld=(0, 1, 0), lb=None)
 #   lo: where the LEFT hand holds the weapon, metres along the blade from the right hand (minus = toward the pommel)
 #   lh: set it (x,y,z) and the left hand lets go and reaches there instead; ld: which way the free hand points
+#   lb: with lh, the way a second weapon in that hand points; the wrist then finds itself, as the right one does
 def use(guard): G0.clear(); G0.update({**DEF, **guard})
 def P(t, **k): d = {**G0, **k}; return t, d
-KEYS = ('pel', 'hip', 'tr', 'hd', 'fR', 'fL', 'g', 'b', 'e', 'root', 'lo', 'lh', 'ld')
+KEYS = ('pel', 'hip', 'tr', 'hd', 'fR', 'fL', 'g', 'b', 'e', 'root', 'lo', 'lh', 'ld', 'lb')
 LEAD = dict(pel=.05, hip=.07, tr=.035, hd=.05, root=.05)                       # seconds each layer runs ahead of the blade
 def pchip(t, y, x):
     t = np.asarray(t, float); y = np.asarray(y, float); h = np.diff(t)[:, None]; d = np.diff(y, axis=0) / h; m = np.zeros_like(y)
@@ -59,14 +60,15 @@ def solve(o):
         d1 = nrm(d0 + reach * amt); follow(cl, 'chest', frame(d1, ch[:, 2]) @ frame(d0, ch[:, 2]).T @ ch); a = X[cl] + R[cl] @ (J['arm' + s][0] - J[cl][0])
         pole = ch @ nrm(V(.50 * sx, .26, -.90)); 
         if reach[2] > .1: pole = nrm(pole + ch @ V(.35 * sx, -.45, .35) * min(1, reach[2] * 1.6))
+        own = free and o['lb'] is not None; bl = nrm(M @ o['lb']) if own else blade
         if free: hdv = nrm(M @ o['ld'])
         else: hdv = -edge
-        for _ in range(0 if free else 5):
-            w = c - hdv * lh; el, w2 = two(a, w, l1, l2, pole, 'arm' + s); f = nrm(w2 - el); k = np.clip(f @ blade, -.55, .55); pr = nrm(f - blade * (f @ blade)); hdv = nrm(pr * np.sqrt(1 - k * k) + blade * k)
+        for _ in range(0 if free and not own else 5):
+            w = c - hdv * lh; el, w2 = two(a, w, l1, l2, pole, 'arm' + s); f = nrm(w2 - el); k = np.clip(f @ bl, -.55, .55); pr = nrm(f - bl * (f @ bl)); hdv = nrm(pr * np.sqrt(1 - k * k) + bl * k)
         el, w2 = two(a, c - hdv * lh, l1, l2, pole, 'arm' + s)
         rest = nrm(V(0, 1, -.35)); fa = lambda b, d, ref: put(b[0], b[1], frame(d, ref) @ frame(J[b[0]][1] - J[b[0]][0], rest).T)
         pl = nrm(el - (a + w2) / 2); fa(('arm' + s, a), el - a, pl); 
-        hf0 = frame(J['hand' + s][1] - J['hand' + s][0], nrm(np.cross(nrm(J['hand' + s][1] - J['hand' + s][0]), V(0, 1, 0))) * (1 if np.cross(nrm(J['hand' + s][1] - J['hand' + s][0]), V(0, 1, 0))[2] > 0 else -1)); hR = (frame(hdv, nrm(np.cross(hdv, V(sx, 0, .3)))) if free else frame(hdv, blade)) @ hf0.T
+        hf0 = frame(J['hand' + s][1] - J['hand' + s][0], nrm(np.cross(nrm(J['hand' + s][1] - J['hand' + s][0]), V(0, 1, 0))) * (1 if np.cross(nrm(J['hand' + s][1] - J['hand' + s][0]), V(0, 1, 0))[2] > 0 else -1)); hR = (frame(hdv, nrm(np.cross(hdv, V(sx, 0, .3)))) if free and not own else frame(hdv, bl)) @ hf0.T
         fR = frame(w2 - el, pl) @ frame(J['fore' + s][1] - J['fore' + s][0], rest).T
         # let the forearm share the twist of the hand
         fd = nrm(w2 - el); rl = fR.T @ hR; ax = nrm(J['fore' + s][1] - J['fore' + s][0]); q = np.array([rl[2, 1] - rl[1, 2], rl[0, 2] - rl[2, 0], rl[1, 0] - rl[0, 1]]) / 2; tw = np.degrees(np.arctan2(q @ ax, (np.trace(rl) - ax @ rl @ ax) / 2)); put('fore' + s, el, fR @ rot(ax, tw * .5)); put('hand' + s, w2, hR)

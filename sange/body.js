@@ -13,7 +13,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
 
-const MAXL = 32;
+const MAXL = 40;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _v = Array.from({ length: 10 }, () => new THREE.Vector3()), UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u);
@@ -26,7 +26,10 @@ function pixels(tex, n, cv, flat) {
 }
 
 // a part that has no picture of its own wears another's
-const LIKE = { bonein: 'bone', zori: 'straw', helm: 'iron', neckguard: 'lame', crest: 'gold', club: 'haft', bow: 'haft', stud: 'iron', spike: 'iron' };
+const LIKE = { bonein: 'bone', zori: 'straw', helm: 'iron', neckguard: 'lame', crest: 'gold', club: 'haft', bow: 'haft', stud: 'iron', spike: 'iron',
+  skull: 'bone', jaw: 'sinew', sai: 'iron', saiwrap: 'ito', cowl: 'tabi', basket: 'straw', basketin: 'strawin', staff: 'haft', rings: 'gold', beads: 'haft', nodachi: 'blade', longito: 'ito', tsuba: 'iron', glaive: 'blade',
+  trophy: 'bone', trophyeye: 'ember', trophyvoid: 'void', trophyhair: 'hair', longhair: 'hair', gskin: 'hide', shroud: 'sash', shroudbelt: 'collar',
+  tusk: 'bone', horn: 'haft', log: 'haft', kanabo: 'iron', kstud: 'iron', kgrip: 'leather', skirt: 'straw', rope: 'straw', twig: 'haft', stuck: 'blade', mane: 'hair' };
 // Several files become one wardrobe: the same layers, the same two pictures on the card,
 // whoever is wearing what. The first file that has a picture for a name gives it.
 export async function loadWardrobe(urls, { size = 512, aniso = 4 } = {}) {
@@ -100,9 +103,9 @@ function outfit(m, wear) {
 // where a blade starts and ends, measured in the sword bone
 function edgeOf(m, P) {
   const w = m.W[m.at.sword], q = w.q.clone().invert(), out = {};
-  for (const [name, part] of [['blade', 'blade'], ['spear', 'haft'], ['club', 'club']]) {
+  for (const [name, part] of [['blade', 'blade'], ['spear', 'haft'], ['club', 'club'], ['nodachi', 'nodachi'], ['glaive', 'glaive'], ['sai', 'sai'], ['staff', 'staff'], ['log', 'log'], ['kanabo', 'kanabo']]) {
     const r = m.parts[part]; if (!r) continue; const v = new THREE.Vector3(), far = new THREE.Vector3(); let best = 0;
-    for (let i = r[0]; i < r[0] + r[1]; i++) { v.fromArray(P, m.geo.index.array[i] * 3).sub(w.p).applyQuaternion(q); if (v.y > best) { best = v.y; far.copy(v); } } out[name] = far;
+    for (let i = r[0]; i < r[0] + r[1]; i++) { v.fromArray(P, m.geo.index.array[i] * 3).sub(w.p).applyQuaternion(q); if (v.y > best && Math.hypot(v.x, v.z) < .45) { best = v.y; far.copy(v); } } out[name] = far;
   }
   return out;
 }

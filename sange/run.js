@@ -43,18 +43,22 @@ export const ROADS = {
 };
 // Who is on the road. Weights, plus the first act each may turn up in.
 export const HOSTS = [
-  { id: 'dead', name: 'the restless dead', act: 0, w: { zombie: 8, bandit: 1 }, crowd: 1.25 },
-  { id: 'bandits', name: 'bandits', act: 0, w: { bandit: 6, archer: 1 }, crowd: 1 },
-  { id: 'gate', name: 'the gate guard', act: 0, w: { bandit: 3, ronin: 3, spear: 1 }, crowd: 0.9 },
+  { id: 'dead', name: 'the restless dead', act: 0, w: { zombie: 7, gaki: 2, bandit: 1 }, crowd: 1.25 },
+  { id: 'bandits', name: 'hanged men', act: 0, w: { bandit: 6, gaki: 1, archer: 1 }, crowd: 1 },
+  { id: 'gate', name: 'the fallen gate guard', act: 0, w: { bandit: 3, ronin: 3, spear: 1, glaive: 1 }, crowd: 0.9 },
+  { id: 'hungry', name: 'the hungry ones', act: 0, w: { gaki: 6, zombie: 3 }, lead: ['monk'], crowd: 1.1 },
+  { id: 'mountain', name: 'something off the mountain', act: 0, w: { zombie: 4, gaki: 4 }, lead: ['troll'], crowd: 0.85 },
+  { id: 'funeral', name: 'a funeral nobody left', act: 1, w: { zombie: 6, ghost: 2 }, lead: ['monk', 'monk'], crowd: 1 },
+  { id: 'block', name: 'the execution ground', act: 1, w: { bandit: 5, ghost: 1, zombie: 1 }, lead: ['headless', 'headless'], crowd: 0.9 },
   { id: 'archers', name: 'archers in the trees', act: 1, w: { archer: 3, bandit: 4, zombie: 1 }, crowd: 0.9 },
-  { id: 'spears', name: 'a wall of spears', act: 1, w: { spear: 4, ronin: 2, bandit: 2 }, crowd: 0.85 },
-  { id: 'shadows', name: 'shadows', act: 1, w: { shinobi: 4, zombie: 4 }, crowd: 0.9 },
-  { id: 'war', name: 'a war band', act: 2, w: { ronin: 4, spear: 2, archer: 2, shinobi: 1, oni: 1 }, crowd: 0.9 },
-  { id: 'hell', name: 'what follows the oni', act: 2, w: { zombie: 6, oni: 1.4, shinobi: 1 }, crowd: 1.1 },
+  { id: 'spears', name: 'a wall of spears', act: 1, w: { spear: 3, glaive: 2, ronin: 2, bandit: 2 }, crowd: 0.85 },
+  { id: 'shadows', name: 'shadows', act: 1, w: { shinobi: 4, zombie: 3, ghost: 1 }, crowd: 0.9 },
+  { id: 'war', name: 'a war band', act: 2, w: { ronin: 4, spear: 1, glaive: 2, archer: 2, shinobi: 1 }, lead: ['headless', 'oni'], crowd: 0.9 },
+  { id: 'hell', name: 'what follows the oni', act: 2, w: { zombie: 5, gaki: 3, shinobi: 1, ghost: 1 }, lead: ['oni', 'troll'], crowd: 1.1 },
 ];
 // The same people, harder to put down, as the night goes on: extra life by act.
 // This is what the blessings that do 1 more are for.
-export const TOUGH = { bandit: [0, 0, 1], ronin: [0, 1, 2], spear: [0, 1, 2], shinobi: [0, 1, 1], archer: [0, 0, 1], zombie: [0, 0, 1], oni: [0, 4, 8] };
+export const TOUGH = { bandit: [0, 0, 1], ronin: [0, 1, 2], spear: [0, 1, 2], shinobi: [0, 1, 1], archer: [0, 0, 1], zombie: [0, 0, 1], oni: [0, 4, 8], troll: [0, 5, 10], headless: [0, 0, 2], glaive: [0, 1, 2], monk: [0, 1, 2], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
 // How many may be striking at once. This, more than the head count, is the difficulty.
 export const strikers = (stage, players = 1) => Math.min(8, 2 + Math.floor((stage + 1) / 2) + Math.floor((players - 1) * 1.2));
@@ -71,12 +75,9 @@ export function muster(seed, stage, road, players = 1) {
   const rng = rngFrom(`${seed}/muster/${stage}/${road.type}/${road.host}`), host = HOSTS.find((h) => h.id === road.host) || HOSTS[0];
   const base = (24 + stage * 3) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : 1);
   const n = Math.round(base * (1 + 0.5 * (players - 1)));
-  const out = []; let oni = 0;
-  for (let i = 0; i < n; i++) {
-    let k = draw(rng, host.w);
-    if (k === 'oni' && ++oni > 2) k = 'ronin';
-    out.push(k);
-  }
+  const out = []; for (let i = 0; i < n; i++) out.push(draw(rng, host.w));
+  // whoever the rest walk behind. One to a wave, spread through it, never first
+  (host.lead || []).forEach((k, i, all) => { out[Math.min(n - 1, Math.floor(n * (0.3 + 0.55 * i / Math.max(1, all.length))))] = k; });
   if (stage === 0) for (let i = 0; i < 4 && i < n; i++) out[i] = 'zombie';   // the first four teach the cut
   return out;
 }
