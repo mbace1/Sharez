@@ -115,12 +115,14 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
 
   console.log('\npads');
   {
+    // until the page has seen it: a slow machine may draw only a few frames a second
+    const lit = (p, i, on) => p.waitForFunction(([i, on]) => document.getElementById('pads').children[i].classList.contains('lit') === on, [i, on], { timeout: 8000 });
     const p = await open({ pads: 4 }), first = await sel(p);
     ok('four pads, four lamps', (await p.locator('#pads').textContent()) === 'P1P2P3P4');
-    await p.evaluate(() => { __p[2].x = 1; }); await p.waitForTimeout(150); await p.evaluate(() => { __p[2].x = 0; }); await p.waitForTimeout(100);
+    await p.evaluate(() => { __p[2].x = 1; }); await p.waitForFunction((n) => __sharez.sel !== n, first, { timeout: 8000 }).catch(() => {}); await p.evaluate(() => { __p[2].x = 0; }); await p.waitForTimeout(100);
     ok('anybody can change the channel', await sel(p) === first + 1);
     ok('and the bottom line now speaks pad', await p.evaluate(() => getComputedStyle(document.querySelector('.fkeys .pad')).display !== 'none'));
-    await p.evaluate(() => { __p[3].down = [9]; }); await p.waitForTimeout(150); await p.evaluate(() => { __p[3].down = []; });
+    await p.evaluate(() => { __p[3].down = [9]; }); await lit(p, 3, true); await p.evaluate(() => { __p[3].down = []; });
     await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
     ok('a tap of START runs it', !home(p), p.url());
     await p.waitForSelector('.arcade-home'); await p.evaluate(() => dispatchEvent(new Event('gamepadconnected')));

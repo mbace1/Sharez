@@ -13,10 +13,7 @@ function player() {
       const F = window.__film, h = w.hero, gels = w.gels.filter((g) => g.alive && g.state === 'active');
       w.pk.bounty = { arm: false, id: null, t: 0 };   // no BOUNTY tag: words over the floor are noise at this size
       const near = gels.slice().sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - a.r - (Math.hypot(b.x - h.x, b.z - h.z) - b.r));
-      const boss = F.boss && gels.find((g) => g.isBoss), aimAt = near.find((g) => g !== boss) ?? near[0];   // (a boss under fire flashes white all the time: shoot its court)
-      let want = F.want ?? { x: 0, z: 0 };
-      if (F.circle) { const a = F.circle.a += 0.09; want = { x: F.circle.x + Math.cos(a) * 5.5, z: F.circle.z + Math.sin(a) * 4.5 }; }
-      if (boss) { const l = Math.hypot(h.x - boss.x, h.z - boss.z) || 1; want = { x: boss.x + (h.x - boss.x) / l * 3.8, z: boss.z + (h.z - boss.z) / l * 3.8 }; }
+      const aimAt = near[0], want = F.want ?? { x: 0, z: 0 };
       let best = null, bs = -1e9;
       for (let i = 0; i < 17; i++) {
         const a = i / 16 * Math.PI * 2, k = i === 16 ? 0 : 1, mx = Math.cos(a) * k, mz = Math.sin(a) * k;
@@ -39,10 +36,10 @@ function player() {
         for (let i = 0; i < 48; i++) {
           const a = i / 48 * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), ex = h.x + x * 5.2, ez = h.z + z * 5.2;
           let c = Math.abs(ex) > w.hx - 1 || Math.abs(ez) > w.hz - 1 ? -2 : 0;
-          for (const g of gels) { const u = (g.x - h.x) * x + (g.z - h.z) * z, v = Math.abs((g.z - h.z) * x - (g.x - h.x) * z); if (u > 0 && u < 5.4 && v < g.r + 0.5) c += g.isBoss ? 6 : 1; }
+          for (const g of gels) { const u = (g.x - h.x) * x + (g.z - h.z) * z, v = Math.abs((g.z - h.z) * x - (g.x - h.x) * z); if (u > 0 && u < 5.4 && v < g.r + 0.5) c++; }
           if (c > bc) { bc = c; bx = x; bz = z; }
         }
-        if (bc >= (F.boss ? 6 : 3) || F.n >= F.dash[0] + 14) { mx = bx; mz = bz; dash = true; F.log.push(`dash@${F.n} through ${bc}`); F.dash.shift(); F.dashed = F.n; F.quiet = false; }
+        if (bc >= 3 || F.n >= F.dash[0] + 14) { mx = bx; mz = bz; dash = true; F.log.push(`dash@${F.n} through ${bc}`); F.dash.shift(); F.quiet = false; }
       }
       if (F.hits !== undefined && w.hits > F.hits) F.log.push(`HIT@${F.n}`);
       F.hits = w.hits; F.n++;
@@ -68,7 +65,7 @@ const open = (o) => async (p) => {
     const B = o.near && w.gels.find((g) => g.isBoss);
     if (B) { h.x = h.px = B.x + o.near[0]; h.z = h.pz = B.z + o.near[1]; }
     h.fireCd = 0; h.grace = o.grace ?? 0;
-    Object.assign(F, { n: 0, dash: [...(o.dash ?? [])], want: o.want ? { x: o.want[0], z: o.want[1] } : null, boss: !!o.boss, last: null, log: [], hits: undefined, dashed: -99, circle: null, quiet: !!o.hush });
+    Object.assign(F, { n: 0, dash: [...(o.dash ?? [])], want: o.want ? { x: o.want[0], z: o.want[1] } : null, last: null, log: [], hits: undefined, quiet: !!o.hush });
     // closer than a run is played from, and the hero right of the middle: the launcher's words are on the left
     d.camera.zoom = o.zoom ?? 1.35;
     d.camera.setViewOffset(innerWidth, innerHeight, -(o.right ?? 90), 0, innerWidth, innerHeight);
@@ -86,30 +83,31 @@ const shots = [
   // boss is outlasted, so its clock is run out as the dash lands. Its own two
   // seconds of dying are cut to half of one, and lit steadily in its own colour:
   // the game strobes it white faster and faster, which full screen is unpleasant.
-  { frames: 86, async setup(p) {
-    await open({ world: 5, boss: true, seed: 3, gather: 5, gun: 'spread', hush: 1, near: [-4.2, -1.6], grace: 3, dash: [], pre: 200, zoom: 1.45, right: -60 })(p);
+  { frames: 76, async setup(p) {
+    await open({ world: 5, boss: true, seed: 3, gather: 5, gun: 'spread', hush: 1, near: [-2.9, 1.3], grace: 3, dash: [], pre: 200, zoom: 1.45, right: -60 })(p);
     await p.eval(async () => {
       const { TUNING: T } = await import('./js/tuning.js?v=188'), F = window.__film, w = window.__toko.world, h = w.hero, b = w.gels.find((g) => g.isBoss);
-      Object.assign(T.bossDeath, { dur: 0.5, flash: [0.7, 0.7], whiten: 0, crackEvery: 0.05, crackLen: 2.4, cracks: 9, crackGoo: { rad: 0.12, vol: 0.02 }, pops: [0.1, 0.22, 0.32, 0.4, 0.46] });
-      T.death.jelly.max = 9;
-      F.n = 0; F.boss = false; F.gone = false; F.weave = F.think;
+      Object.assign(T.bossDeath, { dur: 0.5, flash: [0.7, 0.7], whiten: 0, final: 2.1, crackEvery: 0.05, crackLen: 2.4, cracks: 9, crackGoo: { rad: 0.12, vol: 0.02 }, pops: [0.1, 0.22, 0.32, 0.4, 0.46] });
+      T.death.whiten = 0.1; Object.assign(T.juice.flash, { alpha: 0.3, white: 0.2 });
+      F.n = 0;
       const l = Math.hypot(b.x - h.x, b.z - h.z), away = [(b.x - h.x) / l, (b.z - h.z) / l];
       F.think = (w) => {   // stand off, through the middle, and on out the far side
         const h = w.hero, b = w.gels.find((g) => g.isBoss), n = F.n++;
-        if (n === 0) window.__toko.world.pk.bounty = { arm: false, id: null, t: 0 };
+        w.pk.bounty = { arm: false, id: null, t: 0 };
         if (b) { const d = Math.hypot(b.x - h.x, b.z - h.z) || 1, x = (b.x - h.x) / d, z = (b.z - h.z) / d;
-          if (n < 10) { const k = n < 6 ? 0.55 : -0.5; return { mx: -z * k, mz: x * k, ax: x, az: z, aim: true, fire: false, dash: false }; }
+          if (n < 10) { const k = n < 6 ? 0.4 : -0.4; return { mx: x * 0.8 - z * k, mz: z * 0.8 + x * k, ax: x, az: z, aim: true, fire: false, dash: false }; }
           if (n === 10) { away[0] = x; away[1] = z; F.log.push(`dash@${n} d ${d.toFixed(1)}`); return { mx: x, mz: z, ax: x, az: z, aim: true, fire: false, dash: true }; }
-          b.flash = Math.min(b.flash, 0.05); }
-        const run = n < 34 ? 1 : 0.35;
+          b.flash = Math.min(b.flash, 0.05); }   // the dash's white hit, three frames of it
+        const run = n < 62 ? 1 : 0.4;
         return { mx: away[0] * run, mz: away[1] * run, ax: away[0], az: away[1], aim: true, fire: false, dash: false };
       };
       window.__toko.capPlay(F.think);
     });
   }, async frame(p, i) {
-    await p.eval((i) => { const F = window.__film, w = window.__toko.world, B = w.fight; if (i === 14 && B) { B.t = B.hold; F.log.push(`end@${F.n}`); } if (i % 6 === 0) { const b = w.gels.find((g) => g.isBoss); F.log.push([w.hero.x, w.hero.z, b?.x, b?.z, w.hx, w.hz].map((v) => +(v ?? 0).toFixed(1)).join()); } for (const t of window.__toko.actors.throes) t.v.mat.emissiveIntensity = 0.3; }, i);
-    this.speed = i > 28 && i < 56 ? 0.6 : 1;
-    await tell(86)(p, i);
+    await p.eval((i) => { const F = window.__film, w = window.__toko.world, B = w.fight; if (i === 14 && B) { B.t = B.hold; F.log.push(`end@${F.n}`); } for (const t of window.__toko.actors.throes) t.v.mat.emissiveIntensity = 0.3; for (const v of window.__toko.actors.dying) if (v.mat?.emissive) v.mat.emissiveIntensity = 0.12; }, i);
+    // a little slow while the goo flies
+    this.speed = i > 37 && i < 60 ? 0.55 : 1;
+    await tell(76)(p, i);
   } },
 ];
 module.exports = {
@@ -120,6 +118,6 @@ module.exports = {
     await p.eval(() => localStorage.setItem('toko2.gateUsed', '1'));   // no DASH THROUGH! tag
     await p.eval(player);
   },
-  shots: process.env.ONLY ? [shots[process.env.ONLY]] : shots,
+  shots,
   still: 88,   // the ice crowd just burst, the hero in the middle of it
 };

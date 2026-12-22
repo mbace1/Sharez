@@ -50,10 +50,9 @@ const shots = {
     async frame(p, i) { await stick(p, i > 6 ? -0.25 : 0, i > 6 ? 1 : -1, { rx: i > 33 && i < 46 ? 0.35 : 0 }); await log(p, i); },
   },
   // off the end of the ledge, into the sun: a stick is burning down there already, he throws the next, and
-  // the dredger comes up between them. The shot starts as the stick leaves his hand (no aiming marks) and is
-  // cut on the open jaws, a moment before the first stick goes off inside it
+  // the dredger comes up between them. It starts as the stick leaves his hand (no aiming marks)
   boom: {
-    frames: 39,
+    frames: 27,
     async setup(p) {
       await p.eval(() => { const G = __dustwake; stand(2, -0.5, 243.6, -0.35, [-0.35, 0.17, 8]); G.player.dyn = 3; G.dynamite.range = 11; G.step(2); });
       await stick(p, 0, 0, { a: 1 }); await p.eval(() => __dustwake.step(24));
@@ -68,9 +67,13 @@ const shots = {
     },
     async frame(p, i) { await log(p, i); },
   },
-  // PUMP LINE, by the moon: it has gone to the thumper, and he has not waited
+  // the same take, half speed while the jaws come up past the sun. It ends with them whole in the frame, a
+  // moment before the first stick goes off inside it: dead, a dredger is suddenly a hump in the sand
+  jaws: { frames: 17, speed: 0.5 },
+  // PUMP LINE, by the moon: it has gone to the thumper, and he has not waited. Once it is over
+  // he bears off to our right, which keeps a telegraph pole out of the near left; past frame 90 bones come in
   night: {
-    frames: 101,
+    frames: 90,
     async setup(p) {
       await p.page.goto(p.page.url().replace('wells', 'pumpline'), { waitUntil: 'load' });
       await p.hide('.arcade-home'); await ready(p); await p.hold(); await enter(p);
@@ -82,7 +85,7 @@ const shots = {
       });
       await stick(p, 0, 1); await p.eval(() => { __dustwake.step(50); __dustwake.snap(); });
     },
-    async frame(p, i) { await stick(p, i > 40 ? 0.45 : 0, 1, { rx: i > 42 && i < 66 ? 0.25 : 0 }); await log(p, i); },
+    async frame(p, i) { await stick(p, i > 34 ? 0.66 : 0, i > 34 ? 0.75 : 1); await log(p, i); },
   },
 };
 async function enter(p) { await p.pad({}); await p.eval(() => __dustwake.step(10)); await p.press('Enter', 100); await p.eval(() => __dustwake.step(260)); }

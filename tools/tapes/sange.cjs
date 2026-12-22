@@ -78,11 +78,16 @@ const shots = [
     },
   },
   { // dawn again: surrounded, and the kiai, one cut that goes all the way round
-    frames: 46, speed: 1,
+    frames: 44, speed: 1,
     async setup(p) {
-      await stage(p, { watch: 3, x: 0, z: 1, yaw: Math.PI / 4, seed: 5, flash: 2, colour: true, foes: [['ronin', .3, 1.9], ['ronin', .2, -1.9], ['spear', 1.7, 1.2], ['ronin', 1.8, -1], ['archer', -.9, 1.9], ['ronin', 2.5, .55]].map((e) => [...e, { cd: 3 }]) });
+      await stage(p, { watch: 3, x: 0, z: 1, yaw: Math.PI / 4, seed: 5, flash: 2, colour: true, foes: [['ronin', .3, 1.9], ['ronin', .2, -1.9], ['spear', 1.7, 1.2], ['ronin', 1.8, -1], ['archer', .9, 2.3], ['ronin', 2.2, .4]].map((e) => [...e, { cd: 3 }]) });
       await p.eval(() => { T.players[0].ki = 100; });
       await quiet(p, 330); await tap(p, 'KeyG'); await quiet(p, 90); this.end = 0;
+      await p.eval(() => {                                  // they circle while they wait: back to their marks, or the ring is different every time
+        const q = T.players[0], marks = [[.3, 1.9], [.2, -1.9], [1.7, 1.2], [1.8, -1], [.9, 2.3], [2.2, .4]];
+        [q.pos.x, q.pos.z] = at(0, 0);
+        foes.forEach((e, i) => { [e.pos.x, e.pos.z] = at(...marks[i]); e.yaw = aim(e, q); e.kv.set(0, 0, 0); e.evT = 0; e.atk = null; e.lastPos = null; e.feetInit = false; });
+      });
     },
     async frame(p, i) {
       await lens(p, i / 40, [-3.4, -.05, 1, 0, .05, 1.1], [-3.05, .4, .85, 0, .2, 1]);

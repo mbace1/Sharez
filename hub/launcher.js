@@ -416,7 +416,7 @@ function pollPad(t) {
     padRepeat = t + (padPrev.dir === s.dir ? 170 : 420);
   }
   if (hit('st')) padStart = t;
-  if (!s.st && padPrev.st) { if (padStart > 0 && t - padStart < 500 && !open) run(); padStart = 0; }
+  if (!s.st && padPrev.st) { if (padStart > 0 && t - padStart < 1200 && !open) run(); padStart = 0; }
   if (hit('a')) { if (open === $('help')) close(); else { close(); run(); } }
   if (hit('b')) { if (running) { window.stop(); stay(); } else close(); }
   if (hit('y')) press('F3');
