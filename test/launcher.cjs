@@ -75,6 +75,10 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     const want = await p.evaluate(() => sessionStorage.getItem('sharezLast'));
     ok('RUN as it flips runs the one you were looking at', new URL(p.url()).pathname === `/${want}/` && want === (await (await fetch(base + 'hub/disk.json')).json()).programs.map((g) => g).sort((a, b) => (!!a.starter - !!b.starter) || (b.version?.date || '').localeCompare(a.version?.date || '') || a.title.localeCompare(b.title))[0].id, p.url());
     await done(p);
+    const q = await open();
+    const picked = await q.evaluate(() => { __sharez.select(0); __sharez.drift(); __sharez.select(3); const id = __sharez.GAMES[3].id; __sharez.run(); return id; }); await q.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
+    ok('...unless you have picked another one since', new URL(q.url()).pathname === `/${picked}/`, q.url());
+    await done(q);
   }
 
   console.log('\nthumbs');
@@ -137,6 +141,9 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
       ok('letting go of a drag over the button does not leave the game', !home(p)); }
       await p.locator('.arcade-home').click(); await p.waitForURL((u) => u.pathname === '/', { timeout: 6000 }); await ready(p); }
     ok('two games later there is one step of history, not four', await p.evaluate(() => history.length) <= n + 1, `${n} -> ${await p.evaluate(() => history.length)}`);
+    await p.goForward(); await p.waitForSelector('.arcade-home', { timeout: 8000 }); await p.waitForTimeout(900);
+    ok('the browser\'s Forward goes back into the game, and stays there', !home(p), p.url());
+    await p.goBack(); await p.waitForURL((u) => u.pathname === '/', { timeout: 6000 }); await ready(p);
     ok('and RUN is ready again', await p.evaluate(() => document.getElementById('run').textContent === 'RUN' && !document.body.classList.contains('leaving')));
     await done(p);
   }

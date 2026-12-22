@@ -212,6 +212,11 @@ function init(seed) {
     const p = await page.evaluate(async () => { const t = G.stats.time; await new Promise((r) => setTimeout(r, 600)); return [G.state, G.stats.time - t]; });
     check(p[0] === 'pause' && p[1] === 0, 'phone: II pauses, and the clock stands');
     check(await L.fits() === '', 'phone: the pause menu fits', await L.fits());
+    await page.locator('#titleBtn').focus();                     // by TAB, say
+    const aimed = await page.evaluate(() => [...document.querySelectorAll('.sel')].map((e) => e.id).filter((id) => id !== 'againBtn').join());
+    await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__dustwake?.state === 'title', null, { timeout: 9000 }).catch(() => {});
+    const went = await page.evaluate(() => window.__dustwake?.state);
+    check(aimed === 'titleBtn' && went === 'title', 'the button that has the focus is the one ENTER presses', `${aimed} -> ${went}`);
   }
 
   await Promise.all([wells, pumpline, rules, phone].map((f) => f().catch((e) => check(false, `${f.name} ran to its end`, e.message.split('\n')[0]))));

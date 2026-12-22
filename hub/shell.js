@@ -48,16 +48,19 @@ a.setAttribute('aria-label', 'Back to SHAREZ');
 a.innerHTML = '<i class="fill"></i><span>◄ SHAREZ</span>';
 const fill = a.querySelector('.fill');
 
-let gone = false;
+let gone = false, fallback = 0;
 function go(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
   if (gone) return;
   gone = true;
   let via = false;
   try { via = sessionStorage.getItem('sharezVia') === location.pathname; sessionStorage.removeItem('sharezVia'); } catch { /* private mode */ }
-  if (via && history.length > 1) { history.back(); setTimeout(() => location.replace(HOME), 500); } else location.href = HOME;
+  if (via && history.length > 1) { history.back(); fallback = setTimeout(() => location.replace(HOME), 500); } else location.href = HOME;
 }
-addEventListener('pageshow', () => { gone = false; });          // the browser's Forward can bring this page back as it was
+// The browser's Forward can bring this page back exactly as it was, timers
+// and all, so the fallback must not still be waiting to send you home.
+addEventListener('pagehide', () => clearTimeout(fallback));
+addEventListener('pageshow', () => { clearTimeout(fallback); gone = false; });
 let armed = false;
 a.addEventListener('pointerdown', (e) => { armed = e.button === 0; });
 addEventListener('pointerup', () => setTimeout(() => { armed = false; }), true);

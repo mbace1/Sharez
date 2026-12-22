@@ -82,10 +82,34 @@ const tell = (n) => async (p, i) => { if (i === n - 1) console.log(await p.eval(
 const shots = [
   { frames: 58, setup: open({ world: 1, wave: 5, seed: 17, gather: 20, gun: 'spread', want: [2, 0], dash: [10, 40], pre: 330, grace: 1.4 }), frame: tell(58) },
   { frames: 66, setup: open({ world: 7, wave: 51, seed: 48, gather: 16, gun: 'spread', hush: 1, grace: 2.3, want: [2, 0], dash: [12, 40] }), frame: tell(66) },
-  { frames: 87, setup: open({ world: 5, boss: true, seed: 3, gather: 5, gun: 'spread', hush: 1, near: [-5, -1.5], grace: 0.5, dash: [17], pre: 200, zoom: 1.45, right: -60 }), async frame(p, i) {
-    // an ENDURANCE boss is outlasted: its clock runs out as the dash goes through it
-    await p.eval(() => { const F = window.__film, B = window.__toko.world.fight; if (F.boss && F.dashed > 0 && F.n - F.dashed >= 4) { B.t = B.hold; F.boss = false; const w = window.__toko.world, g = w.gels.find((g) => g.isBoss); F.circle = { x: g.x, z: g.z, a: Math.atan2(w.hero.z - g.z, w.hero.x - g.x) }; F.log.push(`boss@${F.n}`); } });
-    await tell(87)(p, i);
+  // The boss: one dash through the middle of it, and it goes up. An ENDURANCE
+  // boss is outlasted, so its clock is run out as the dash lands. Its own two
+  // seconds of dying are cut to half of one, and lit steadily in its own colour:
+  // the game strobes it white faster and faster, which full screen is unpleasant.
+  { frames: 86, async setup(p) {
+    await open({ world: 5, boss: true, seed: 3, gather: 5, gun: 'spread', hush: 1, near: [-4.2, -1.6], grace: 3, dash: [], pre: 200, zoom: 1.45, right: -60 })(p);
+    await p.eval(async () => {
+      const { TUNING: T } = await import('./js/tuning.js?v=188'), F = window.__film, w = window.__toko.world, h = w.hero, b = w.gels.find((g) => g.isBoss);
+      Object.assign(T.bossDeath, { dur: 0.5, flash: [0.7, 0.7], whiten: 0, crackEvery: 0.05, crackLen: 2.4, cracks: 9, crackGoo: { rad: 0.12, vol: 0.02 }, pops: [0.1, 0.22, 0.32, 0.4, 0.46] });
+      T.death.jelly.max = 9;
+      F.n = 0; F.boss = false; F.gone = false; F.weave = F.think;
+      const l = Math.hypot(b.x - h.x, b.z - h.z), away = [(b.x - h.x) / l, (b.z - h.z) / l];
+      F.think = (w) => {   // stand off, through the middle, and on out the far side
+        const h = w.hero, b = w.gels.find((g) => g.isBoss), n = F.n++;
+        if (n === 0) window.__toko.world.pk.bounty = { arm: false, id: null, t: 0 };
+        if (b) { const d = Math.hypot(b.x - h.x, b.z - h.z) || 1, x = (b.x - h.x) / d, z = (b.z - h.z) / d;
+          if (n < 10) { const k = n < 6 ? 0.55 : -0.5; return { mx: -z * k, mz: x * k, ax: x, az: z, aim: true, fire: false, dash: false }; }
+          if (n === 10) { away[0] = x; away[1] = z; F.log.push(`dash@${n} d ${d.toFixed(1)}`); return { mx: x, mz: z, ax: x, az: z, aim: true, fire: false, dash: true }; }
+          b.flash = Math.min(b.flash, 0.05); }
+        const run = n < 34 ? 1 : 0.35;
+        return { mx: away[0] * run, mz: away[1] * run, ax: away[0], az: away[1], aim: true, fire: false, dash: false };
+      };
+      window.__toko.capPlay(F.think);
+    });
+  }, async frame(p, i) {
+    await p.eval((i) => { const F = window.__film, w = window.__toko.world, B = w.fight; if (i === 14 && B) { B.t = B.hold; F.log.push(`end@${F.n}`); } if (i % 6 === 0) { const b = w.gels.find((g) => g.isBoss); F.log.push([w.hero.x, w.hero.z, b?.x, b?.z, w.hx, w.hz].map((v) => +(v ?? 0).toFixed(1)).join()); } for (const t of window.__toko.actors.throes) t.v.mat.emissiveIntensity = 0.3; }, i);
+    this.speed = i > 28 && i < 56 ? 0.6 : 1;
+    await tell(86)(p, i);
   } },
 ];
 module.exports = {
@@ -96,6 +120,6 @@ module.exports = {
     await p.eval(() => localStorage.setItem('toko2.gateUsed', '1'));   // no DASH THROUGH! tag
     await p.eval(player);
   },
-  shots,
+  shots: process.env.ONLY ? [shots[process.env.ONLY]] : shots,
   still: 88,   // the ice crowd just burst, the hero in the middle of it
 };

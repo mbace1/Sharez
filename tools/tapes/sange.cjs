@@ -1,7 +1,9 @@
-// SANGE on the TV: dawn, the grey wood after dark, the dragon, the kiai. Every
+// SANGE on the TV: dawn, the grey wood after dark, the dragon, the kiai at dawn. Every
 // blow is a real key press; the fights are set up through the game's own
 // spawners and handles appended to main.js as it is served (nothing on disk
-// changes), and filmed through its own camera seam, window.__camO.
+// changes), and filmed through its own camera seam, window.__camO. Two of the
+// game's own effects are held back for the lens: a kill's white flash is
+// thinner and lasts T.flash frames, and T.colour keeps the slow motion from draining the picture.
 const fs = require('node:fs'), path = require('node:path');
 const MAIN = path.resolve(__dirname, '../../sange/main.js');
 const only = process.env.SHOT ? process.env.SHOT.split(',').map(Number) : null;
@@ -9,7 +11,7 @@ const only = process.env.SHOT ? process.env.SHOT.split(',').map(Number) : null;
 // a mode and its light, the player at (x, z), and a view that looks along yaw.
 // at(f, r) is then f metres away from the camera and r to its right.
 const stage = (p, o) => p.eval((o) => {
-  T.stage(o.watch); __reseed(o.seed);
+  T.stage(o.watch); __reseed(o.seed); T.flash = o.flash || 99; T.colour = !!o.colour;
   const q = T.players[0], s = Math.sin(o.yaw), c = Math.cos(o.yaw);
   window.__camO = null;
   window.at = (f, r) => [o.x + s * f - c * r, o.z + c * f + s * r];
@@ -32,7 +34,7 @@ const shots = [
   { // dawn, the last watch: the oni's club is turned, and the answer ends him
     frames: 62, speed: 1,
     async setup(p) {
-      await stage(p, { watch: 3, x: 0, z: 1, yaw: 0, seed: 5, foes: [['oni', .3, 2.3, { cd: 9 }]] });
+      await stage(p, { watch: 3, x: 0, z: 1, yaw: 0, seed: 5, flash: 3, foes: [['oni', .3, 2.3, { cd: 9 }]] });
       await quiet(p, 700);
       await p.eval(() => { const e = foes[0]; [e.pos.x, e.pos.z] = at(.2, 2.35); e.hp = 2; e.cd = 0; });
       await quiet(p, 330); this.did = 0; this.speed = 1;
@@ -56,9 +58,9 @@ const shots = [
     async frame(p, i) { await lens(p, i / 58, [-3.2, .1, .85, 0, .8, 1.2], [-2.9, .8, .85, 0, 1.2, 1.15]); await play(p, i, [[1, 'KeyK'], [17, 'KeyK'], [31, 'KeyK']]); },
   },
   { // the dragon dives, and is cut down out of the air
-    frames: 50, speed: 1,
+    frames: 48, speed: 1,
     async setup(p) {
-      await stage(p, { x: 2.5, z: 0, yaw: 0, seed: 5 });
+      await stage(p, { x: 2.5, z: 0, yaw: 0, seed: 5, flash: 2, colour: true });
       await p.eval(() => { T.spawnDragon(); T.hush(true); T.players[0].yaw = -Math.PI / 2; });
       for (let i = 0; i < 900; i++) {
         await p.run(33);
@@ -72,31 +74,43 @@ const shots = [
       const [d, dead] = await p.eval(() => [T.dragon.head.position.distanceTo(T.players[0].pos), T.dragon.dead]);
       if (!this.did && d < 6.4) { this.did = 1; await tap(p, 'KeyJ'); }
       if (dead && !this.end) this.end = i;
-      if (this.end && i > this.end + 12) this.speed = 1.6;
+      if (this.end && i > this.end + 8) { await p.eval(() => T.slow(0)); this.speed = 1.5; }    // the slow motion holds the cut, then the body comes down
     },
   },
-  { // a band of two, surrounded, and the kiai
+  { // dawn again: surrounded, and the kiai, one cut that goes all the way round
     frames: 46, speed: 1,
     async setup(p) {
-      await stage(p, { x: 0, z: 1, yaw: 0, seed: 5, foes: [['ronin', 1.7, .8], ['spear', 2, 3.2], ['ronin', .3, -1.9], ['zombie', 1.5, -1.2], ['zombie', 1.9, 1.9], ['shinobi', 2.5, -.2], ['ronin', .1, 4], ['spear', 3.6, .7], ['zombie', 2.6, -2.2], ['archer', 3.8, 2.8], ['zombie', 1.6, 4.3], ['zombie', 3.2, -1.2]].map((e) => [...e, { cd: 3 }]) });
-      await p.eval(() => T.hush(true)); await p.pad({ a: 1 }); await p.run(33); await p.pad({}); await p.run(33);
-      await p.eval(() => { const [a, b] = T.players; [b.pos.x, b.pos.z] = at(.2, 2.2); b.yaw = aim(b, foes[6]); b.mercy = 9; a.ki = 100; });
-      await quiet(p, 330);
+      await stage(p, { watch: 3, x: 0, z: 1, yaw: Math.PI / 4, seed: 5, flash: 2, colour: true, foes: [['ronin', .3, 1.9], ['ronin', .2, -1.9], ['spear', 1.7, 1.2], ['ronin', 1.8, -1], ['archer', -.9, 1.9], ['ronin', 2.5, .55]].map((e) => [...e, { cd: 3 }]) });
+      await p.eval(() => { T.players[0].ki = 100; });
+      await quiet(p, 330); await tap(p, 'KeyG'); await quiet(p, 90); this.end = 0;
     },
-    async frame(p, i) { await lens(p, i / 42, [-5.2, .1, 1.5, 0, .7, 1.05], [-5, .9, 1.4, 0, .7, .9]); await play(p, i, [[3, 'KeyG']]); if (i === 1) await p.pad({ b: 0, x: 1 }); if (i === 4) await p.pad({}); if (i === 45) await p.pad(null); this.speed = i > 22 ? 2 : 1; },
+    async frame(p, i) {
+      await lens(p, i / 40, [-3.4, -.05, 1, 0, .05, 1.1], [-3.05, .4, .85, 0, .2, 1]);
+      if (!this.end && await p.eval(() => foes.some((e) => e.dead))) this.end = i;
+      if (this.end && i > this.end + 8) await p.eval(() => T.slow(0));
+    },
   },
 ];
 
 module.exports = {
   async ready(p) {
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
-      postMat.uniforms.time = { get value() { return 0; }, set value(v) {} };   // film grain that changes every frame costs a third of the file
+      postMat.uniforms.time = { get value() { return 0; }, set value(v) { if (T.colour) drama = 0; clearLens(); } };   // film grain that changes every frame costs a third of the file
+      { let f = 0, n = 0; postMat.uniforms.flash = { get value() { return f; }, set value(v) { n = v > .02 ? n + 1 : 0; f = n > T.flash ? 0 : Math.min(v, .36); } }; }
+      const fall = scene.children.find((o) => o.isInstancedMesh && o.count === 650), petal = new THREE.Matrix4(), petalAt = new V3();
+      function clearLens() {                                                     // a petal right by the lens is a flat pink square: fold away the ones within two metres
+        for (let i = 0; i < 650; i++) {
+          fall.getMatrixAt(i, petal); const k = Math.min(1, Math.max(0, petalAt.setFromMatrixPosition(petal).distanceTo(cam.position) - 1.8) / .8);
+          if (k < 1) { petal.scale(new V3(k, k, k)); fall.setMatrixAt(i, petal); }
+        }
+      }
       { const draw = renderer.render.bind(renderer);
         items.push = (it) => { it.g.visible = false; return Array.prototype.push.call(items, it); };   // what a kill drops glows like a lamp this close
         const tag = players => { for (const q of players) if (q.tag) q.tag.layers.set(31); };          // and so do the numbers over a band's heads
         const SPAWN = { zombie: spawnZombie, oni: spawnOni, archer: spawnArcher, spear: spawnSpear, shinobi: spawnShinobi,
           ronin(x, z) { const o = roninOpts(4, x, z, 0), e = new Fighter(o); e.opts = o; skill(e, 4); e.skill *= .7; enemies.push(e); return e; } };   // spawnHordeOne's swordsman
         window.T = {
+          flash: 99, colour: false, slow(s) { slowT = Math.min(slowT, s); },
           get players() { return players; }, get dragon() { return dragon; }, spawnDragon,
           foe: (kind, x, z) => SPAWN[kind](x, z),
           stage(watch) {

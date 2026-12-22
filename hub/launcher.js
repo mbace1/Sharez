@@ -216,6 +216,7 @@ function short(text, max) {
 
 function select(i, { focus = false, quiet = false } = {}) {
   if (!GAMES.length || running) return;
+  if (!quiet) turned.at = -1e9;                 // a person chose this one
   const was = sel, first = !items.some((b) => b.getAttribute('aria-selected') === 'true');
   sel = (i + GAMES.length) % GAMES.length;
   const g = GAMES[sel], ver = versions[g.id], onList = document.activeElement && document.activeElement.closest('.item');
