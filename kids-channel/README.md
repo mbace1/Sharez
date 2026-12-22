@@ -1,9 +1,17 @@
-# Time Machine Club / Aikakoneklubi: studio (draft)
+# Time Machine Club / Aikakoneklubi / タイムマシンクラブ: studio
 
-Code-driven pipeline for the kids' history channel (ages 8-12): 9:16, 60 fps, English channel **Time Machine Club** and Finnish channel **Aikakoneklubi**, built from the same art, 3D and animation with separate voice and captions.
+Code-driven pipeline for the kids' history channel (ages 8-12): 9:16, 60 fps, English channel **Time Machine Club**, Finnish channel **Aikakoneklubi**, and Japanese channel **タイムマシンクラブ**, built from the same art, 3D and animation with separate voice and captions.
+
+## Live YouTube Channels
+
+- **Time Machine Club** (EN): `https://www.youtube.com/@TimeMachineClub` (Blue `#1149a6`, Made for Kids)
+- **Aikakoneklubi** (FI): `https://www.youtube.com/@Aikakoneklubi` (Green `#12783a`, Made for Kids)
+- **タイムマシンクラブ** (JP): `https://www.youtube.com/@TimeMachineClubJP` (Magenta `#f0027f`, Made for Kids)
 The host, **kid Toko** (a time-travelling boy, he), appears only in short beats; the story is carried by real places, museum objects and paintings.
 
 ```
+branding/         Kid Toko avatars, banners, and EN/FI/JP channel descriptions (`descriptions.json`)
+episodes/         per-episode scripts (EN/FI/JP), posting copy, credits, specs, and QA contact sheets
 scenes/*.json     one file per episode and language: script sentences, shot list, host beats, end card
 pipeline/prep.py  voice (TTS or the narrator's WAV) -> word timings (faster-whisper) -> real music + recorded SFX mix (sidechain duck, EQ, scene reverb) at -14 LUFS, true peak <= -1 dBTP -> studio/public/<lang>/data.json
 studio/           Remotion project (React): Toko rig, shots, captions, transitions, Three.js temple stage

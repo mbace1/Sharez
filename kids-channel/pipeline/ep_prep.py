@@ -22,7 +22,7 @@ if not NOW:
     m = WhisperModel("small", device="cpu", compute_type="int8")
 GAP = float(S.get("gap", 0.42)); pos = float(S.get("lead", 0.9)); words = []; sent = []
 for i, (s, y) in enumerate(zip(S["sentences"], clips)):
-    d = len(y) / SR; sw = s.split(); heard = []
+    d = len(y) / SR; sw = S["chunks"][i] if "chunks" in S else s.split(); heard = []
     if not NOW:
         segs, _ = m.transcribe(rd(f"{W}/s{i}.wav", 16000), language=L, word_timestamps=True, initial_prompt=s); heard = [(w.start, w.end) for sg in segs for w in sg.words]
     if len(heard) != len(sw):

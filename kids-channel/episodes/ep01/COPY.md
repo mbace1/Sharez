@@ -61,3 +61,33 @@ Muumion tekemiseen meni noin 70 päivää: 40 päivää natronsuolassa, sitten s
 
 **Bluesky** (226/300 characters)
 Muumion tekemiseen meni noin 70 päivää! 🏺 40 päivää kuivumista natronsuolassa, sydän jätettiin paikalleen ja muut osat pantiin ruukkuihin. Sitten satoja metrejä pellavaa. Lähde: si.edu/spotlight/ancient-egypt/mummies #historia
+
+## 日本語
+**Title:** 古代エジプトのミイラ作り（なんと70日！）🏺
+Alternatives: ミイラの作り方70日間のひみつ / 指まで一本ずつ巻いたって本当？
+
+**Caption (with source):** 古代エジプトのミイラ作りには約70日かかりました。ナトロンという塩で40日間乾かし、心臓は残して、何百メートルもの亜麻布とお守りで包みました。出典：スミソニアン博物館 https://www.si.edu/spotlight/ancient-egypt/mummies
+
+**Hashtags:** #歴史 #古代エジプト #ミイラ #子ども向け #タイムマシンクラブ
+
+**YouTube Shorts** (title + description; mark as Made for Kids)
+古代エジプト人がミイラを作るのには、なんと約70日もかかりました！🏺 まずナトロンという塩の粉で40日間乾かし、心臓は体の中に残して、ほかの部分は特別なつぼへ。そして神官たちが何百メートルもの亜麻布と「ウジャトの目」などのお守りでていねいに包みました。
+出典：スミソニアン博物館 https://www.si.edu/spotlight/ancient-egypt/mummies · 大英博物館 https://www.britishmuseum.org/learn/schools/ages-7-11/ancient-egypt/mummification
+つぼ：Cleveland Museum of Art (CC0)。絵画・お守り：The Met (CC0)。音楽：オリジナル（タイムマシンクラブ）。
+#歴史 #古代エジプト #ミイラ #子ども向け #タイムマシンクラブ
+
+**Instagram Reels**
+ミイラ作りには約70日🏺 そのうち40日間は塩で乾かす時間！
+心臓は体の中に残し、ほかの部分は特別なつぼに入れられました。
+出典：スミソニアン博物館 si.edu/spotlight/ancient-egypt/mummies
+#タイムマシンクラブ #歴史 #古代エジプト #雑学
+
+**TikTok**
+ミイラ作りには約70日もかかった！🏺 #歴史 #古代エジプト #ミイラ #タイムマシンクラブ
+出典：si.edu/spotlight/ancient-egypt/mummies
+
+**X**
+古代エジプトのミイラ作りには約70日：ナトロン塩で40日間乾かし、何百メートルもの亜麻布とお守りで包みました🏺 出典：https://www.si.edu/spotlight/ancient-egypt/mummies
+
+**Bluesky**
+古代エジプトのミイラ作りには約70日！🏺 塩で40日間乾かし、心臓は残して、ほかの部分はつぼへ。そして何百メートルもの亜麻布で包みました。出典：si.edu/spotlight/ancient-egypt/mummies #歴史 #タイムマシンクラブ

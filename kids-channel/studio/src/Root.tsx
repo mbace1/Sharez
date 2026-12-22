@@ -25,6 +25,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="ep01-fi" component={Ep1 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep01_fi') as any} />
     <Composition id="ep02-en" component={Ep2 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep02_en') as any} />
     <Composition id="ep02-fi" component={Ep2 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep02_fi') as any} />
+    <Composition id="ep01-ja" component={Ep1 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep01_ja') as any} />
+    <Composition id="ep02-ja" component={Ep2 as any} width={1080} height={1920} fps={60} durationInFrames={600} defaultProps={{tl: null}} calculateMetadata={calcEp('ep02_ja') as any} />
     <Still id="jar-cut" component={JarOnly} width={600} height={900} />
     <Still id="kid-sheet" component={ModelSheet} width={2000} height={1560} />
     <Still id="kid-sheet-blue" component={ModelSheet} defaultProps={{carrier: "blue"}} width={2000} height={1560} />

@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compose as cp
 SR = 48000; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ID = sys.argv[1]; EP = ID[:4]; PUB = os.path.join(ROOT, "hh-video", "public", ID); W = os.path.join(ROOT, "work", ID)
-tl = json.load(open(f"{PUB}/timeline.json")); FI = tl["lang"] == "fi"; TOTAL = tl["total"]; N = int((TOTAL + 1) * SR)
+tl = json.load(open(f"{PUB}/timeline.json")); FI = tl["lang"] == "fi"; JA = tl["lang"] == "ja"; TOTAL = tl["total"]; N = int((TOTAL + 1) * SR)
 S = [x["s"] for x in tl["sentences"]]
 def wt(sent, st):
     for w in tl["words"]:
@@ -57,7 +57,7 @@ def react(t0, jump=True):  # the brief kid beats: land, (jump), leave
     if jump: sig.add(cp.hit("LogDrumLo_MedM", 1), t0 + 0.5, 0.45); put(fx, step(), t0 + 0.5, 0.7)
     put(fx, step(), t0 + 1.3, 0.35, 0.5)
 if EP == "ep01":
-    aft = wt(1, "tuonpuoleise" if FI else "afterlife"); forty = wt(4, "neljäkymmentä" if FI else "forty"); jars = wt(7, "purkkeihin" if FI else "jars")
+    aft = wt(1, "tuonpuoleise" if FI else "あの世" if JA else "afterlife"); forty = wt(4, "neljäkymmentä" if FI else "40日間" if JA else "forty"); jars = wt(7, "purkkeihin" if FI else "つぼ" if JA else "jars")
     put(fx, step(), aft - 0.75, 0.6); put(fx, step(), aft + 1.2, 0.35, 0.5)
     for i, m in enumerate([69, 74]): sig.add(cp.play_pitched(cp.HARP, m, 0.2, 0.8, release=0.8), aft + 0.05 + i * 0.12, 0.5)
     put(fx, grains(S[5] - S[3], 2500, 9000, 700), S[3] - 0.2, 0.7)                  # salt pouring on screen
@@ -77,10 +77,10 @@ if EP == "ep01":
     cC = S[14] - 0.3; put(fx, scrape(0.5), cC + 0.4, 0.8); sig.add(cp.hit("Tumba-HitN", 0), cC + 0.78, 0.8); sig.add(cp.hit("LogDrumLo_MedM", 0), cC + 0.78, 0.6)
     sig.add(cp.hit("Quinto-HitN", 2), cC + 0.95, 0.4); put(fx, step(), cC + 1.25, 0.6); put(fx, step(), cC + 3.2, 0.3, -0.6)
 else:
-    pud = wt(5, "lätäk" if FI else "puddles"); yrs = wt(9, "21"); earl = wt(11, "aiemmin" if FI else "earlier"); jump = wt(12, "hyppäät" if FI else "jump")
+    pud = wt(5, "lätäk" if FI else "水たまり" if JA else "puddles"); yrs = wt(9, "約2万1千" if JA else "21"); earl = wt(11, "aiemmin" if FI else "早く" if JA else "earlier"); jump = wt(12, "hyppäät" if FI else "ジャンプ" if JA else "jump")
     react(pud); put(fx, splash(), pud + 0.5, 0.9)
     react(S[7] + 0.6, jump=False)
-    for i, w in enumerate(["siemen" if FI else "seeds", "siitepöly" if FI else "pollen", "mutaa" if FI else "mud"]): sig.add(cp.play_pitched(cp.HARP, [69, 73, 76][i], 0.2, 0.7, release=0.7), wt(8, w) + 0.05, 0.4)
+    for i, w in enumerate(["siemen" if FI else "種" if JA else "seeds", "siitepöly" if FI else "花粉" if JA else "pollen", "mutaa" if FI else "どろ" if JA else "mud"]): sig.add(cp.play_pitched(cp.HARP, [69, 73, 76][i], 0.2, 0.7, release=0.7), wt(8, w) + 0.05, 0.4)
     react(yrs + 0.2)
     react(earl, jump=False); sig.add(cp.hit("Triangle6-Hit", 0, 0.7), earl + 0.05, 0.2)
     react(jump + 0.1); put(fx, splash(), jump + 0.6, 0.6)

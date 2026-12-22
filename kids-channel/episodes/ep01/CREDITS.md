@@ -16,5 +16,5 @@ Every asset in the EP01 cuts, with its licence. No NC, editorial-only or ShareAl
 | Kid Toko (3D body, face = traced canon master on a Blue #1149A6 disc) | Toko Midori brand canon (mbace1/Suds-Jack, toko/BRAND.md, toko/master), code rig in studio/src/reel | Our own | Host beats |
 | Music and signature (motif A, time-jump, bed, ticks) | Our own composition (pipeline/compose.py) played on VSCO 2 Community Edition samples, https://github.com/sgossner/VSCO-2-CE | CC0 1.0 | Score |
 | Foley (steps, salt, linen, stone, splash, taps) | Our own: synthesised in pipeline/ep_audio.py or played on VSCO 2 CE percussion (CC0). No Freesound previews are used any more | Our own / CC0 | On-screen sounds only |
-| Fonts: Lilita One, Atkinson Hyperlegible | Google Fonts | SIL Open Font License | Captions, cards |
-| Placeholder narration (review cuts only) | edge-tts: en-US-JennyNeural, fi-FI-NooraNeural (-6%) | Not for publishing | Replaced by Toko's recording |
+| Fonts: Lilita One, Atkinson Hyperlegible, Noto Sans CJK JP | Google Fonts / Google Noto | SIL Open Font License 1.1 | Captions, cards (EN/FI/JP) |
+| Placeholder narration (review cuts only) | edge-tts: en-US-JennyNeural, fi-FI-NooraNeural (-6%), ja-JP-NanamiNeural (+10%) | Not for publishing | Replaced by Toko's recording |
