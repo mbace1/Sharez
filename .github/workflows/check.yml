@@ -40,3 +40,6 @@ jobs:
 
       - name: Every program on a phone held upright
         run: node test/phone.cjs
+
+      - name: The launcher under real hands and bad luck
+        run: node test/launcher.cjs

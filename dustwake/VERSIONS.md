@@ -28,6 +28,8 @@ A second route, a clock on both, and a test. Kelso Wells plays as it did.
 - **Pick a route** on the title: left and right on keys or a pad, a tap on a
   card on a phone. The game remembers the last one; `?route=pumpline` in the
   address picks it too.
+- **Menus:** TAB moves the highlight too, so ENTER always presses the button
+  that has the focus.
 - **BEST TIME**, one for each route, kept in your browser. The clock counts
   play only: not the title, the opening shot or a pause. Being taken costs you
   the way back from the checkpoint and the clock runs on. Each checkpoint shows
