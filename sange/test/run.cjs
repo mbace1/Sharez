@@ -7,10 +7,7 @@
 // The ruler: `node sange/test/run.cjs --measure 8 good` plays 8 nights with no
 // help and prints how far each one got. Skills: new, ok, good.
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const fs = require('node:fs');
-const { chromium } = require('playwright');
-const root = path.resolve(__dirname, '../..');
+const { launch, open } = require('./kit.cjs');
 
 // ---- in the page: the bot sees what a player sees, and presses keys ----
 function bot(skill, assist) {
@@ -44,12 +41,13 @@ function bot(skill, assist) {
       if (a.by || along <= 0 || along >= 4 || Math.abs(hx * a.v.z - hz * a.v.x) > .7 || seen.has(a)) continue;
       if (notices(a)) return roll(-a.v.z, a.v.x);
     }
+    for (const r of s.rocks) if (r.at && !seen.has(r) && Math.hypot(r.at.x - p.pos.x, r.at.z - p.pos.z) < 2.3 && notices(r)) return walk(p.pos.x - r.at.x || 1, p.pos.z - r.at.z);
     for (const o of foes) { // a red shape on the ground that covers it, late in its wind-up
       const a = o.e.atk; if (!a || a.phase === 'r' || !a.dw || (a.phase === 'w' && a.t / a.dw < S.late) || !notices(a)) continue;
-      const reach = a.type === 'smash' ? 4.2 * (o.e.S * .55 + .45) : a.spec.reach + a.lunge + o.e.S - .3, off = Math.abs(((Math.atan2(p.pos.x - o.x, p.pos.z - o.z) - o.e.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const reach = ['smash', 'wail'].includes(a.type) ? 4.2 * (o.e.S * .55 + .45) : a.spec.reach + a.lunge + o.e.S - .3, off = Math.abs(((Math.atan2(p.pos.x - o.x, p.pos.z - o.z) - o.e.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       if (o.d > reach || off > Math.max(.5, a.arc + .25)) continue;
       const left = a.phase === 'a' ? 0 : a.dw - a.t, bx = p.pos.x - o.x, bz = p.pos.z - o.z;
-      if (a.type !== 'smash' && left && left < .12 && Math.random() < S.parry) return tap('Space');
+      if (!['smash', 'wail'].includes(a.type) && left && left < .12 && Math.random() < S.parry) return tap('Space');
       if (left < .2) return Math.hypot(p.pos.x, p.pos.z) > 10 ? roll(bz * .8 - p.pos.x, -bx * .8 - p.pos.z) : roll(bz + bx * .6, bz * .6 - bx);
       break;
     }
@@ -77,25 +75,11 @@ async function endings(p) {
 }
 
 async function night(seed, skill, assist, limit = 240000) {
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_BINARY, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await launch();
   try {
-    const p = await b.newPage({ viewport: { width: 480, height: 270 } }), errors = [], log = [];
-    p.on('pageerror', e => errors.push(e.message));
-    await p.route('**/*', route => {
-      const url = new URL(route.request().url()), file = path.resolve(root, url.pathname.slice('/Sharez/'.length));
-      if (!url.pathname.startsWith('/Sharez/') || !file.startsWith(root + path.sep)) return route.abort();
-      if (file !== path.join(root, 'sange/main.js')) return route.fulfill({ path: file });
-      return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file, 'utf8') + `
-        window.panels = { bless: 0, road: 0 }; window.T = { enterStage, die, V3, run, timers };
-        window.play = (n, act) => { const draw = renderer.render; renderer.render = () => {}; try { for (let i = 0; i < n && __sange.s.mode === 'play'; i++) { act(); frame(last + 1000 / 30); const k = __sange.s.panel; if (k && k !== window.seenPanel) panels[k.kind]++; window.seenPanel = k; } } finally { renderer.render = draw; } };` });
-    });
-    await p.addInitScript(seed => {
-      const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => cb.name === 'frame' ? 1 : raf(cb);
-      let a = [...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;      // the same night every time
-      Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    }, seed);
-    await p.goto(`http://localhost/Sharez/sange/index.html?seed=${seed}&graphics=compatible`);
-    await p.waitForFunction(() => window.__sange && window.play, null, { polling: 50 });
+    const log = [], p = await open(b, { w: 480, h: 270, seed, query: `?seed=${seed}&graphics=compatible`, seam: `
+      window.panels = { bless: 0, road: 0 }; window.T = { enterStage, die, V3, run, timers };
+      window.play = (n, act) => { for (let i = 0; i < n && __sange.s.mode === 'play'; i++) { tick(1, 1000 / 30, act); const k = __sange.s.panel; if (k && k !== window.seenPanel) panels[k.kind]++; window.seenPanel = k; } };` }), errors = p.errors;
     await p.keyboard.press('Enter');
     if (skill === 'endings') return { ...await endings(p), errors };
     await p.evaluate(`window.act = (${bot})(${JSON.stringify(skill)}, ${assist})`);
@@ -115,7 +99,7 @@ async function night(seed, skill, assist, limit = 240000) {
   const m = process.argv.indexOf('--measure');
   if (m > 0) {
     const count = +process.argv[m + 1] || 8, skill = process.argv[m + 2] || 'good', left = Array.from({ length: count }, (_, i) => 'M' + (i + 1)), got = [];
-    await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) { const r = await night(left.shift(), skill, false); got.push(r); console.log(`${r.seed} ${r.won ? 'DAWN' : 'fell'} · ${Math.round(r.time)}s · ${r.kills} felled · ${r.log.join(', ')}`); } }));
+    await Promise.all(Array.from({ length: +process.env.LANES || 4 }).map(async () => { while (left.length) { const r = await night(left.shift(), skill, false); got.push(r); console.log(`${r.seed} ${r.won ? 'DAWN' : 'fell'} · ${Math.round(r.time)}s · ${r.kills} felled · ${r.log.join(', ')}`); } }));
     const far = got.map(r => r.won ? 13 : r.stage + 1).sort((a, b) => a - b);
     return console.log(`${skill}: ${got.filter(r => r.won).length} of ${count} saw dawn · stages reached ${far.join(' ')}`);
   }

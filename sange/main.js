@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=8';
-import { COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, pace, petals, reduceMotion, scene, setPhase, setView, shoot, sparks } from './place.js?v=8';
+import { COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, pace, petals, reduceMotion, scene, setPhase, setView, shoot, sparks, wind } from './place.js?v=8';
 import { Puppet, loadPuppets } from './puppet.js?v=8';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D);
@@ -75,6 +75,7 @@ const SFX = {
   boon: () => { tone(523, 1.4, 0.06); tone(784, 1.6, 0.05, 'sine', 0.12); tone(1046, 1.8, 0.035, 'sine', 0.24); },
   // the dead, somewhere in the fog
   moan: (v = 1) => { const f = rand(62, 96), d = rand(1.1, 2.1); tone(f, d, 0.05 * v, 'sawtooth', 0, f * rand(0.7, 1.15)); nz(d, 'bandpass', rand(380, 620), rand(260, 420), 7, 0.16 * v); },
+  wind: (v = 1) => { nz(2.6, 'bandpass', 260, 620, 0.9, 0.30 * v); nz(2.0, 'bandpass', 900, 1700, 3, 0.07 * v, 0.35); },
   sigh: () => { nz(1.3, 'bandpass', 900, 380, 9, 0.22); tone(466, 1.2, 0.03, 'sine', 0, 330); },
   wail: () => { tone(520, 1.0, 0.07, 'sine', 0, 840); tone(531, 1.0, 0.05, 'sine', 0.03, 822); nz(0.9, 'bandpass', 1300, 2400, 11, 0.2); },
   ring: (v = 1) => { for (let i = 0; i < 6; i++) tone(rand(2300, 4600), rand(0.3, 0.9), 0.035 * v, 'triangle', i * 0.035); },
@@ -140,7 +141,7 @@ const KIND = {
   master: { hp: 104, run: 2.0, rush: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.9, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
 };
 
-const WIND = new V3(0.5, 0, 0.2);
+const WIND = wind.now;
 // ---------- fighters ----------
 const ATK = {
   cut: { w: 0.26, a: 0.11, r: 0.36, reach: 2.0, arc: 0.6, lunge: 0.45 },
@@ -740,7 +741,7 @@ let BEST = Object.assign({ kills: 0 }, store('sange-best')), NIGHT = Object.assi
 function spawnPos(near = 8.6, far = 12) {
   const c = centroid(); let best = null, bs = -1;
   for (let i = 0; i < 9; i++) {
-    const a = VIEW.yaw + rand(-1.55, 1.55), r = rand(near, far); let x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; const l = Math.hypot(x, z), m = RING + 0.4; if (l > m) { x *= m / l; z *= m / l; }
+    const a = run.from !== null && i < 7 ? run.from + rand(-0.5, 0.5) : VIEW.yaw + rand(-1.55, 1.55), r = rand(near, far); let x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; const l = Math.hypot(x, z), m = RING + 0.4; if (l > m) { x *= m / l; z *= m / l; }
     let d = 1e9; for (const p of players) if (!p.dead) d = Math.min(d, Math.hypot(p.pos.x - x, p.pos.z - z)); for (const e of enemies) if (Math.hypot(e.pos.x - x, e.pos.z - z) < 1.3) d *= 0.6;
     const s = Math.min(d, near) + rand(0, 0.8); if (s > bs) { bs = s; best = [x, z]; }
   }
@@ -785,14 +786,14 @@ const SPAWN = { zombie: spawnZombie, bandit: spawnBandit, ronin: spawnRonin, spe
 
 // ---------- the run: twelve stages from dusk to dawn ----------
 // phase: travel (between places) → fight → won (a breath) → bless → road → travel …
-const run = { seed: '', stage: 0, road: null, phase: '', t: 0, queue: [], pulse: 0, quota: 0, time: 0, marked: null, adds: 0, fade: 0, next: null, took: [] };
+const run = { seed: '', stage: 0, road: null, phase: '', t: 0, queue: [], pulse: 0, quota: 0, time: 0, marked: null, adds: 0, fade: 0, next: null, took: [], from: null, told: false, still: 0 };
 function beginRun(seed) {
   Object.assign(run, { seed: seed || newSeed(), stage: 0, road: null, queue: [], time: 0, marked: null, fade: 0, next: null, took: [] });
   enterStage(roadsFor(run.seed, 0)[0]);
 }
 function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
-  Object.assign(run, { road, phase: 'fight', t: 0, pulse: 0.9, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
+  Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
   run.quota = run.queue.length; setPhase(act.phase, true); setView(road.view);
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = [];
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
@@ -830,11 +831,18 @@ function runUpdate(dt) {
     if (run.bell <= 0) { run.bell = 0; run.queue.length = 0; scatter(); }
   }
   // They come in handfuls: a new one as the last thins out, so there is always a next thing
-  run.pulse -= dt; if (enemies.length < 3) run.pulse = Math.min(run.pulse, 0.35);
+  // The wind comes first, from the side they will come from. And when there are only one
+  // or two left and nobody can see them, it blows toward the nearest
+  run.pulse -= dt; if (enemies.length < 3) run.pulse = Math.min(run.pulse, run.told ? 0.9 : 1.1);
+  if (!run.told && run.pulse <= 1.1 && run.queue.length && enemies.length < cap) { run.told = true; run.from = VIEW.yaw + rand(-1.3, 1.3); wind.gale(run.from + Math.PI, 1); SFX.wind(); }
+  if (!run.queue.length && enemies.length && enemies.length < 3) {
+    const c = centroid(), q = enemies.reduce((a, b) => a.pos.distanceTo(c) < b.pos.distanceTo(c) ? a : b); run.still += dt;
+    if (run.still > 4 && q.pos.distanceTo(c) > 5.5) { run.still = -3; wind.gale(Math.atan2(q.pos.x - c.x, q.pos.z - c.z), 0.8); SFX.wind(0.7); }
+  } else run.still = 0;
   if (run.pulse <= 0 && run.queue.length && enemies.length < cap) {
     const n = Math.min(run.queue.length, cap - enemies.length, 4 + Math.floor(run.stage / 3) + players.length - 1);
     for (let i = 0; i < n; i++) after(0.05 + i * 0.16, () => { if (run.phase === 'fight' && run.queue.length) SPAWN[run.queue.shift()](); });
-    run.pulse = rand(2.6, 3.8);
+    run.pulse = rand(2.6, 3.8); run.told = false;
   }
   if (type === 'bell' && !run.queue.length && run.bell > 1) run.queue = muster(run.seed, run.stage, run.road, players.length);
   if (type === 'hunt') {
@@ -1289,7 +1297,10 @@ $('titleBtn').addEventListener('click', toTitle);
 $('againBtn').addEventListener('click', () => start(null, gameMode));
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', () => setSound(!soundOn));
+const EVERY = new URLSearchParams(location.search).get('modes') === 'all';      // the horde is the game; the other two are resting
+if (EVERY) document.querySelectorAll('.modeBtn').forEach(b => { b.hidden = false; }); else document.querySelector('.modes').classList.add('solo');
 function pickMode(m) {
+  if (!EVERY) m = 'horde';
   selMode = m;
   document.querySelectorAll('.modeBtn').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); });
   renderBest();
@@ -1488,7 +1499,6 @@ function frame(now) {
   if (paused) { pollPads(); shoot(now / 1000); return; }
   let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; }
   const dt = rdt * ts; time += dt; drums();
-  WIND.set(0.45 + Math.sin(time * 0.5) * 0.3 + Math.sin(time * 1.9) * 0.16, 0, 0.18 + Math.cos(time * 0.37) * 0.25);
   pollPads();
   if (mode === 'title') { cut.x = 0; setFov(innerWidth > 730 ? 40 : 56); opening(dt); }
   else {
@@ -1529,4 +1539,4 @@ setPhase(1, true); setView(0);
 renderBest(); setSound(soundOn);
 requestAnimationFrame(frame);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
-window.__sange = { get s() { return { mode, gameMode, paused, players, enemies, corpses, run, panel, held, watchRun, kills, combo, won, arrows, crescents, dragon, view: VIEW }; }, start, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };
+window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, held, watchRun, kills, combo, won, arrows, crescents, dragon, view: VIEW }; }, start, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };

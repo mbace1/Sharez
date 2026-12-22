@@ -74,10 +74,10 @@ function draw(rng, w) {
 export function muster(seed, stage, road, players = 1) {
   const rng = rngFrom(`${seed}/muster/${stage}/${road.type}/${road.host}`), host = HOSTS.find((h) => h.id === road.host) || HOSTS[0];
   const base = (24 + stage * 3) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : 1);
-  const n = Math.round(base * (1 + 0.5 * (players - 1)));
+  const n = Math.round(base * (1 + 0.5 * (players - 1))), one = Math.round(base);
   const out = []; for (let i = 0; i < n; i++) out.push(draw(rng, host.w));
   // whoever the rest walk behind. One to a wave, spread through it, never first
-  (host.lead || []).forEach((k, i, all) => { out[Math.min(n - 1, Math.floor(n * (0.3 + 0.55 * i / Math.max(1, all.length))))] = k; });
+  (host.lead || []).forEach((k, i, all) => { out[Math.floor(one * (0.3 + 0.55 * i / all.length))] = k; });
   if (stage === 0) for (let i = 0; i < 4 && i < n; i++) out[i] = 'zombie';   // the first four teach the cut
   return out;
 }

@@ -24,9 +24,9 @@
 
 <div id="title" class="ov">
   <h1>散<span>華</span></h1>
-  <p class="eyebrow">THE GREY WOOD · 夜</p>
+  <p class="eyebrow">THE BLOSSOM WOOD · 夜</p>
   <div class="sub">Sange</div>
-  <p class="openingLine">Dusk to dawn, twelve stages.<br>Bring up to three friends.</p>
+  <p class="openingLine">Everyone in this wood is dead but you.<br>Bring up to three friends.</p>
   <div class="best" id="best"></div>
   <details class="titleControls"><summary>How to play</summary><div class="ctl">
     <b>W A S D</b><span>move. A strike goes where you push, and finds whoever is there</span>
@@ -39,11 +39,13 @@
     <b>Co-op</b><span>up to four on one screen: press A or Enter to join, at any time</span>
     <b>Esc · M</b><span>pause · sound</span>
   </div>
-  <p class="rule">Red on the ground is where a blow will land. Five petals are your life. If a friend falls, stand beside them.</p></details>
+  <p class="rule">Red on the ground is where a blow will land. Five petals are your life. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
+  <p class="rule dim">The dead move the way people once did. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</p></details>
   <div class="modes" role="group" aria-label="Game mode">
-    <button class="modeBtn on" data-m="horde" aria-pressed="true">群れ<small>The night · H / Y</small><span>One night, twelve stages</span></button>
-    <button class="modeBtn" data-m="duel" aria-pressed="false">一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
-    <button class="modeBtn" data-m="watches" aria-pressed="false">四刻<small>Four Watches</small><span>Timed gauntlet · W / B</span></button>
+    <button class="modeBtn on" data-m="horde" aria-pressed="true">始<small>Begin the night</small><span>One to four blades, twelve stages</span></button>
+    <!-- resting, for now: ?modes=all brings these two back -->
+    <button class="modeBtn" data-m="duel" aria-pressed="false" hidden>一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
+    <button class="modeBtn" data-m="watches" aria-pressed="false" hidden>四刻<small>Four Watches</small><span>Timed gauntlet · W / B</span></button>
   </div>
   <div class="go">Enter or pad A to begin</div>
 </div>

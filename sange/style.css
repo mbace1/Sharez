@@ -264,3 +264,10 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
 #over.won{background:radial-gradient(ellipse at 50% 40%,rgba(92,48,58,.62),rgba(26,14,20,.9) 80%)}
 #over.won .stat{color:#ffe6d8}
 #pause{background:rgba(9,10,12,.72)}
+
+/* one way in: a single wide button */
+#title .modes.solo {display:block; width:min(300px,100%)}
+#title .modes.solo .modeBtn {width:100%; display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; min-height:64px; padding:10px 18px}
+#title .modes.solo .modeBtn[hidden], .modeBtn[hidden] {display:none !important}
+#title .modes.solo .modeBtn small {grid-column:2; font-size:16px; margin:0; align-self:end}
+#title .modes.solo .modeBtn span {grid-column:2; font-size:13px; align-self:start}
