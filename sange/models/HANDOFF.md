@@ -2,6 +2,12 @@
 
 Written 22 Dec 2026 for whoever builds the game next. Nothing here is wired into the game.
 
+**Horde only.** The owner told the "Samurai coop horde" session at 21:36: no duel, Horde mode only for now. Several undead
+on screen means cheap ones matter more than one perfect one. The next work, in that session's order:
+1. One basic undead: walk, one or two attacks, a hit, two or three deaths, getting up off the ground.
+2. The hero: walk four ways, run, dodge back/left/right, block, parry, hit, fall, rise.
+3. A second undead with a spear or a guard.
+
 ## What the owner has asked for, in their words
 - "Bigger hat. No need to see face. Assume it's a skeleton samurai face but we don't know."
 - "All enemies are undead. Lots of foggy atmosphere."
@@ -17,23 +23,26 @@ captured motion or anything undead. Keep the hero's face a mystery: never model 
 |---|---|
 | `ronin.glb` + `ronin.clips.json` | Ready to try. Big hat over a black void, wrapped hands, broader shoulders. Guard, Cut, Sweep, Thrust, all HAND-POSED |
 | `motion.py` + `bvh.py` | Works. Captured human motion on our skeleton. Four test clips rendered (`look-capture.jpg`); no finished clip set yet |
-| `dead.py`, `bones.py` (first undead) | Being built in the old session; will be pushed to this branch when done |
-| `stage.js` (foggy shrine path) | Same |
-| 12k-triangle version, separate textures | Not started |
+| `dead.py`, `bones.py`, `dead.glb` (first undead) | HALF FINISHED snapshot: bare bones only, no armour, rags or moves yet. Still being built in the old session; the finished one will replace it here |
+| `stage.js` (foggy shrine path) | Still being built in the old session. For parts only (fog shader, ground, trees): the game's own fog and light belong to the Horde session |
+| Cheaper version: fewer materials, 12k triangles | Not started |
 | Walk, dodge, parry, hit, death for the hero | Not started; takes picked below |
 
 ## The .glb
-glTF Y up, facing +Z, metres, origin on the ground between the feet, 57 bones. `sword` is the grip, the blade runs along
-it. Clips are in place, 60 fps, and leave the cloth bones alone (cA-cF coat, hair, scL/scR scarf, slvL/slvR, tas*): run
-those as springs. `solve.py` class `Cloth` is a working spring model to port, including the leg and torso capsules.
+glTF Y up, facing +Z, metres, origin on the ground between the feet, 57 bones, 60 fps. `sword` is the grip, the blade
+runs along it. Cloth is baked into the clips and the step forward is on the `root` bone, because the Horde session tested
+the first ronin in the game's own three.js and found that works: cutting Cut short into Guard makes nothing jump. This
+bigger-hatted file has not been tried in the game. `build.py --game` still makes the other kind (in place, cloth at rest).
 `ronin.clips.json` gives, per attack: wind-up end, blade live from/to, peak, earliest cancel, metres forward, and the
 forward curve at 10 fps. Live times are measured from blade speed; `cancelFrom` is only live end + 0.45 s, so tune it.
+The game starts a player's attack late (Cut 1.22, Sweep 1.32, Thrust 1.24 s), so any re-timed clip must have the blade
+fully loaded by then. The main cost is materials: each one is a draw, twice with its shadow. Merge them first.
 About 80k triangles as three.js counts them WITH the shadow pass, 45 draws. Textures are still inside the file.
 
 ## Rebuild
 ```
 python3 -m venv v && v/bin/pip install bpy scipy pillow        # Python 3.13
-v/bin/python build.py ronin --game --out ronin.glb             # ~30 s. Without --game: cloth and travel baked, for films
+v/bin/python build.py ronin --out ronin.glb                    # ~30 s. Add --game for ronin.clips.json, in place, cloth at rest
 ln -s ../../dustwake/vendor/three three                        # for the viewer
 NODE_PATH=$(npm root -g) node shot.cjs out.jpg 4 420 640 plain m=ronin.glb "Guard,1,24,4.4,1.25,.95"
 ```
@@ -60,9 +69,9 @@ Known faults:
 
 ## My advice
 1. Time cuts with `warp`: over a second of wind-up, a hold, about 0.15 s of blade, then a long still finish.
-2. One hit kills, both ways. Stillness is the atmosphere: fog, breath, a hat that dips. Nobody bounces.
+2. Stillness is the atmosphere, even with a crowd: fog, breath, a hat that dips. Most of the dead stand and wait.
 3. Silhouettes first. At 6-9 m in fog only the hat, the red and the sword read, and red belongs to the hero alone.
 
 ## Credit that must ship with the game if captures are used
 "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
-EIA-0196217." CMU allows commercial use.
+EIA-0196217." CMU allows commercial use. Full text in `LICENSES.md`.
