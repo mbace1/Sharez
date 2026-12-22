@@ -19,6 +19,33 @@
     Never `--no-verify`.
 -->
 
+## v188 — 2026-12-22
+**A world's big swarms hold its own species**
+- A balance change, asked for (owner, 18 Nov: "a world's own species take a bigger share of its swarm waves, with the rest of the roster still in them"; 22 Dec: go, behind a switch).
+- **The biggest waves were the same three gels in every world.** A swarm in worlds 2-9 held 0% of that world's own species (300 seeds a wave): 1.x's swarm draws bodies of cost 2 or less, and every world's own costs 3. v163's extra copies never reached it.
+- **Now a swarm opens on a pack of the world's own kind and about a quarter of it is that kind** (HOPPA, BUBBLA, STEAMA, SALMA, SKATA, GLOWA, MIRRA), with GLOBBO, YELA and SLUDGE still in it. They cost more, so the wave has about a quarter fewer bodies. `TUNING.waves.signature`; `on: false` with `worlds: {}` is the swarm as it was (`sim/director/arcade.js` `schedule`).
+- **The sewer keeps its swarm**: it was two thirds SLUDGE already, its favoured kind, and one or two WORMA in it cost the average bot half a life a wave where the swarm cost 0.08.
+- **As hard as they were, measured** (`scripts/swarms.mjs`, new: a bot put straight at each swarm; mean lives lost a wave). ARCADE, average bot, before then after: driveway 0.05 and 0.00 then 0.10 and 0.11; cistern 0.29, 0.16; boiler 0.15 and 0.14, 0.14 and 0.15; river 0.25, 0.23; ice 0.20, 0.11; deep 0.20 and 0.21, 0.19 and 0.17; core 0.28, 0.36 (each give or take 0.05). The driveway's rise is real and small. HARDCADE: level with before or under it from world 4 on, once a pack was made to take the room of three entries (four in the core) and a swarm held to eight of its own; without that the core's swarm cost twice the lives.
+- ARCADE, HARDCADE and DAILY draw these waves the same way, so a DAILY's swarms differ from v187's on the same day. World 1, every wave that is not a swarm, SURVIVAL and the campaign are drawn exactly as before. No score, mode or unlock changes. No new strings.
+- `test/worlds.mjs`: 7 more (44); the heavy bodies' share is read over twenty seeds, not six. `scripts/curve.mjs --signature off` plays the swarms as they were.
+- Not tried by a person. The itch file is not rebuilt (v177's stands).
+- Cache tokens `?v=187` → `?v=188`; HUD label → `2.0 · v188`
+
+---
+
+## v187 — 2026-12-22
+**No dark rim on the ice, and no gel left standing white as a run ends**
+- The eighth round on the game in play (owner, 18 Dec; "yes continue to 187", 22 Dec).
+- **The hero's dark rim on the ice is gone** (owner, 22 Dec, on seeing it before and after in the trailer: "Actually, no dark rim"). v184 drew it; its mesh, its colours (`worlds.light.ice.heroRim`) and its switch (`heroLook.rim`) are taken out, so the hero on the ice is v183's again.
+- **A gel hit on the very last step of a run stood solid white until the results**, 1.4 s after a death and 2.8 s after a win. A step is what counts a hit flash down (`sim/world.js`), and a run that is over is not stepped. The view now counts the rest of it (`render/actors.js`), in the one place every species' own look reads. Seen in the footage for the trailer.
+- Measured and left alone, for the owner: how the hero stands out from the floor in each world (the body's brightness against the floor round it, WCAG contrast, six spots a world). Lowest on the ice (1.02–1.17), then the cistern (1.26–1.85), the boiler room (1.57–2.28 where the hero is not behind a post), the river (1.66–1.90) and the deep (1.45–2.33); the grid is 6–7. In the cistern and the boiler room the hero is a dull grey on a grey or a brown floor.
+- No rule, score, mode or unlock changes. No new strings.
+- `test/itch.cjs`: `--says` still has 21: the rim's check is replaced by one on the white gel (it fails on v186).
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- Cache tokens `?v=186` → `?v=187`; HUD label → `2.0 · v187`
+
+---
+
 ## v186 — 2026-12-21
 **A tag over the floor stays whole on the screen**
 - The seventh round on the game in play (owner, 18 Dec; "Keep going", 21 Dec).
