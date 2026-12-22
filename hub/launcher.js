@@ -34,6 +34,26 @@ async function loadDisk() {
   }
 }
 
+// ── what moved since you were last here ──
+// Kept in this browser only. The comparison is fixed when a tab opens, so the
+// marks are still there when you come back out of a program; running one clears
+// its mark. A first visit marks nothing: everything would be new.
+const marks = {};
+function markNew() {
+  const now = Object.fromEntries(GAMES.map((g) => [g.id, g.version ? g.version.v : '']));
+  let since = store.sget('sharezSince');
+  if (since === null) { since = store.get('sharezSeen') || ''; store.sset('sharezSince', since); }
+  if (GAMES.length) store.set('sharezSeen', JSON.stringify(now));
+  let old = null; try { old = JSON.parse(since); } catch { /* first visit */ }
+  if (old) for (const g of GAMES) if (!(g.id in old)) marks[g.id] = 'NEW'; else if (old[g.id] !== now[g.id]) marks[g.id] = 'UPDATED';
+}
+function unmark(g) {
+  if (!marks[g.id]) return;
+  delete marks[g.id];
+  try { store.sset('sharezSince', JSON.stringify({ ...JSON.parse(store.sget('sharezSince')), [g.id]: g.version ? g.version.v : '' })); } catch { /* private mode */ }
+}
+const seats = (p) => (!p ? '' : p === '1' ? '1 player' : `${p.replace('-', '–')} players`);
+
 // ── the listing ──
 let sel = 0;
 const items = [];
@@ -50,8 +70,8 @@ function renderList() {
     b.setAttribute('role', 'option');
     const [name, ext] = g.exe.split('.');
     const ver = versions[g.id];
-    b.innerHTML = `<span>${esc(name)}</span><span>${esc(ext || '')}</span><span class="size">${bytes(g.size)}</span><span class="date">${ver ? ver.date : ''}</span>`;
-    b.setAttribute('aria-label', `${g.title}${ver ? `, version ${ver.v}` : ''}`);
+    b.innerHTML = `<span>${esc(name)}</span><span>${esc(ext || '')}</span><span class="mark">${marks[g.id] || ''}</span><span class="size">${bytes(g.size)}</span><span class="date">${ver ? ver.date : ''}</span>`;
+    b.setAttribute('aria-label', `${g.title}${ver ? `, version ${ver.v}` : ''}${marks[g.id] ? `, ${marks[g.id].toLowerCase()} since your last visit` : ''}`);
     b.addEventListener('click', () => { select(i); if (matchMedia('(max-width: 760px)').matches) $('detail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); });
     b.addEventListener('dblclick', () => run(i));
     li.appendChild(b);
@@ -73,7 +93,7 @@ function select(i, { focus = false } = {}) {
   const ver = versions[g.id];
   $('detail-title').textContent = g.exe;
   $('name').textContent = g.title;
-  $('meta').textContent = [ver && `v${ver.v}`, ver && ver.iso, g.genre, g.year].filter(Boolean).join(' · ');
+  $('meta').textContent = [ver && `v${ver.v}`, ver && ver.iso, g.genre, seats(g.players), g.year].filter(Boolean).join(' · ');
   $('blurb').textContent = g.blurb;
   $('by').textContent = g.author ? `by ${g.author}` : '';
   const keys = $('keys');
@@ -90,6 +110,7 @@ function run(i = sel) {
   if (running || !GAMES.length) return;
   running = true;
   const g = GAMES[i];
+  unmark(g);
   if (calm) { location.href = g.dir; return; }
   const cmd = $('cmd');
   cmd.innerHTML = `C:\\SHAREZ&gt; ${g.exe.split('.')[0]}<br>Loading ${g.exe}...<span class="cursor"></span>`;
@@ -230,6 +251,7 @@ const hash = location.hash;                 // read BEFORE select() writes its o
 window.__sharez = { get GAMES() { return GAMES; }, select: (i, o) => select(i, o), run: (i) => run(i), versions, setTube, ready: null };
 window.__sharez.ready = (async () => {
   await loadDisk();
+  markNew();
   renderList();
   const linked = GAMES.findIndex((g) => hash === `#${g.id}`);
   if (GAMES.length) select(Math.max(0, linked));

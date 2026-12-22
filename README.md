@@ -8,7 +8,7 @@ minute later.
 
 **On the disk:** `HELLO.EXE`, the starter and pad test; `TODROP2.EXE`,
 Toko Drop 2.0, copied from `mbace1/Suds-Jack`; `SANGE.EXE`, a
-four-player co-op samurai horde; and `TOOBERZ.EXE`, a couch tube race down a
+co-op samurai horde for one to four, dusk to dawn; and `TOOBERZ.EXE`, a couch tube race down a
 river of rapids with real water physics.
 
 **Adding yours: read [CONTRIBUTING.md](CONTRIBUTING.md).** The short version:
@@ -24,7 +24,9 @@ node tools/check.mjs mydemo               # then push a branch, open a PR
 **↑ ↓** pick, **ENTER** (or double click, or `[ RUN ]`) starts, **F1** help,
 **F2** switches the tube off and on. On a pad: d-pad or stick picks, **A** runs.
 Inside a program, **◄ SHAREZ** top-left (or holding START on a pad) comes home.
-`/#hello` opens the launcher with a program selected.
+`/#hello` opens the launcher with a program selected. A program that is new, or
+has a new version, since your last visit says so in the list; that is kept in
+your browser and goes nowhere.
 
 ## What is where
 

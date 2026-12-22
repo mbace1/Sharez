@@ -60,6 +60,7 @@ plasma/
   "author": "yourhandle",
   "year": 2026,
   "genre": "DEMO",
+  "players": "1-4",
   "blurb": "One or two sentences: what it is.",
   "keys": ["arrows move · Z fires", "pad: stick moves · A fires"],
   "log": "VERSIONS.md",
@@ -68,6 +69,8 @@ plasma/
 ```
 
 `exe` is an 8.3 DOS name in capitals and must be unique on the disk.
+`players` is how many can play on one machine: `"1"`, `"2"`, `"1-4"`. Leave it
+out and nothing is shown.
 `license` says what others may do with your folder: pick one, e.g. `CC0-1.0`,
 `MIT`, `CC-BY-4.0`, or `All rights reserved`.
 

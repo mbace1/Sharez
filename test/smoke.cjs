@@ -94,6 +94,31 @@ const CGA4 = ['#000000', '#55ffff', '#ff55ff', '#ffffff'];
   ok('every control is a 44px target', small === 0, `${small} small`);
   await phone.close();
 
+  console.log('\nnew since your last visit');
+  const back = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const visit = await back.newPage();
+  await visit.addInitScript(() => { try { sessionStorage.setItem('sharezBooted', '1'); } catch {} });
+  const arrive = async (p) => { await p.goto(base, { waitUntil: 'load' }); await p.waitForFunction(() => window.__sharez && window.__sharez.ready); await p.evaluate(() => __sharez.ready); };
+  const marked = (p) => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.item')].map((b) => [b.id.slice(5), b.querySelector('.mark').textContent]).filter((x) => x[1])));
+  await arrive(visit);
+  ok('a first visit marks nothing', Object.keys(await marked(visit)).length === 0, JSON.stringify(await marked(visit)));
+  // the next visit is a new tab, with one program it never saw and one that has moved on
+  const [fresh, moved2] = [games[0].id, games[1].id];
+  await visit.evaluate(([a, b]) => { const s = JSON.parse(localStorage.getItem('sharezSeen')); delete s[a]; s[b] = '0'; localStorage.setItem('sharezSeen', JSON.stringify(s)); }, [fresh, moved2]);
+  const again = await back.newPage();
+  await again.addInitScript(() => { try { sessionStorage.setItem('sharezBooted', '1'); } catch {} });
+  await arrive(again);
+  const m1 = await marked(again);
+  ok('the next one marks what is NEW and what is UPDATED, and nothing else', m1[fresh] === 'NEW' && m1[moved2] === 'UPDATED' && Object.keys(m1).length === 2, JSON.stringify(m1));
+  await again.evaluate(() => __sharez.run(0));
+  await again.waitForURL(new RegExp(games[0].dir.replace(/\//g, '\\/') + '$'), { timeout: 5000 }).catch(() => {});
+  await arrive(again);
+  const m2 = await marked(again);
+  ok('running one clears its mark and leaves the other', !m2[fresh] && m2[moved2] === 'UPDATED', JSON.stringify(m2));
+  const many = games.findIndex((g) => g.players === '1-4');
+  if (many >= 0) { await again.evaluate((i) => __sharez.select(i), many); ok('the info window says how many can play', /1–4 players/.test(await again.locator('#meta').textContent()), await again.locator('#meta').textContent()); }
+  await back.close();
+
   console.log('\nlib/input.js reads a gamepad (through hello/)');
   if (games.some((g) => g.id === 'hello')) {
     const pad = await browser.newPage({ viewport: { width: 960, height: 600 } });

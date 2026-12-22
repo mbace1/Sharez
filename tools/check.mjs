@@ -11,7 +11,7 @@
 
 import { readdirSync, readFileSync, statSync, lstatSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, folders, readManifest, version } from './disk.mjs';
+import { ROOT, folders, readManifest, version, headings } from './disk.mjs';
 
 const only = process.argv[2] && process.argv[2].replace(/\/$/, '');
 const errors = [], warns = [];
@@ -48,6 +48,12 @@ for (const d of list) {
   if (!m.keys || !m.keys.length) warn(d, 'no "keys": say how to play, including on a pad');
   if (!m.license) warn(d, 'no "license": say what others may do with it (e.g. "CC0-1.0", "MIT", "All rights reserved")');
   if (m.log && !version(d, m.log)) warn(d, `"log" ${m.log} has no "## vN — YYYY-MM-DD" heading, so no version shows`);
+  if (m.log) {
+    const h = headings(d, m.log);
+    if (h.newest) err(d, `the newest heading in ${m.log} is "${h.newest.trim()}"; it must be "## vN — YYYY-MM-DD" (put a name on the next line), or the launcher shows the release before it`);
+    if (h.bad.length) warn(d, `${h.bad.length} older heading(s) in ${m.log} are not "## vN — YYYY-MM-DD", starting with "${h.bad[0].trim()}"`);
+  }
+  if (m.players !== undefined && !/^[1-9]\d?(-[1-9]\d?)?$/.test(m.players)) err(d, `"players" is a string like "1" or "1-4" (got ${JSON.stringify(m.players)})`);
 
   const idx = path.join(ROOT, d, 'index.html');
   if (!existsSync(idx)) err(d, 'no index.html');

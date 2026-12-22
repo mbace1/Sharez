@@ -38,6 +38,16 @@ export function readManifest(dir) {
   return JSON.parse(readFileSync(path.join(ROOT, dir, 'sharez.json'), 'utf8'));
 }
 
+// Release headings that do not follow the form, newest first in the file. The
+// first one matters most: with it wrong the launcher quietly shows the release
+// before it.
+export function headings(dir, log) {
+  const f = path.join(ROOT, dir, log || 'VERSIONS.md');
+  if (!existsSync(f)) return { newest: null, bad: [] };
+  const all = readFileSync(f, 'utf8').split('\n').filter((l) => /^##\s*v\d/i.test(l)), good = (l) => /^##\s*v[\d.]+\s*[—–-]\s*\d{4}-\d{2}-\d{2}/.test(l);
+  return { newest: all[0] && !good(all[0]) ? all[0] : null, bad: all.slice(1).filter((l) => !good(l)) };
+}
+
 export function version(dir, log) {
   const f = path.join(ROOT, dir, log || 'VERSIONS.md');
   if (!existsSync(f)) return null;
