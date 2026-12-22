@@ -50,12 +50,13 @@ export function createPost(renderer, { mobile }) {
   const U = {
     tScene: { value: null }, tGlow: { value: null }, uTime: { value: 0 }, uAspect: { value: 1 },
     uSun: { value: new THREE.Vector3(0.5, 0.7, 0) },          // where the sun is on screen (0..1), and how much of it shows
+    uLo: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uRays: { value: 1 },       // the grade: see routes/looks.js
     uHorizon: { value: 0.6 }, uDanger: { value: 0 }, uPunch: { value: 0 }, uFade: { value: 1 }, uBars: { value: 0 },
   };
   const final = new THREE.ShaderMaterial({
     uniforms: U, vertexShader: VERT, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`
-      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uDanger, uPunch, uFade, uBars; uniform vec3 uSun; varying vec2 vUv;
+      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uDanger, uPunch, uFade, uBars; uniform vec3 uSun, uLo, uHi; uniform float uRays; varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 uv = vUv;
@@ -78,10 +79,10 @@ export function createPost(renderer, { mobile }) {
         vec3 rays = vec3(0.0);
         vec2 d = (uSun.xy - uv) / 14.0; vec2 q = uv; float w = 1.0;
         for (int i = 0; i < 14; i++) { q += d; rays += texture2D(tGlow, q).rgb * w; w *= 0.9; }
-        col += glow * 0.32 + rays * 0.036 * uSun.z;
-        // grade: cool shadows, gold highlights, a little more bite
+        col += glow * 0.32 + rays * 0.036 * uSun.z * uRays;
+        // grade: shadows one way, highlights the other, a little more bite
         float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(col * vec3(0.90, 0.97, 1.10), col * vec3(1.09, 1.0, 0.86), smoothstep(0.05, 0.9, l));
+        col = mix(col * uLo, col * uHi, smoothstep(0.05, 0.9, l));
         col = mix(vec3(l), col, 1.12);
         col *= 1.0 + 0.08 * (smoothstep(0.0, 1.2, l) - 0.5);
         // the frame closes in: always a little, more when hunted, and it pulses
@@ -104,6 +105,7 @@ export function createPost(renderer, { mobile }) {
   return {
     U,
     get on() { return on; }, set on(x) { on = x; },
+    setLook(L) { U.uLo.value.set(...L.grade[0]); U.uHi.value.set(...L.grade[1]); U.uRays.value = L.rays; },
     resize() {
       renderer.getDrawingBufferSize(size);
       rtScene.setSize(size.x, size.y);

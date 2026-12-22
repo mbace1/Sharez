@@ -21,7 +21,8 @@ export function createControls(stage) {
   let lookX = 0, lookY = 0;               // pixels dragged since the last frame
   let tStick = { x: 0, y: 0 }, tThrow = false, tUse = false, sneakToggle = false, anyTap = false, wheel = 0;
   const arrows = new Set();
-  let lastDevice = 'keyboard', anyKey = false, padAny = false;
+  let lastDevice = 'keyboard', anyKey = false, padAny = false, goKey = false, enter = false, navX = 0, navY = 0, held = false;
+  const NOT_GO = /^(Arrow|Key[WASDM]$|Shift|Control|Alt|Meta|Tab|CapsLock|Escape|F\d)/;        // keys that pick, or mean something else
 
   // ── the stick: it centres where the thumb lands ──
   let sid = null, ox = 0, oy = 0;
@@ -62,17 +63,20 @@ export function createControls(stage) {
   stage.addEventListener('pointerdown', (e) => { anyTap = true; if (e.pointerType === 'touch') touch.classList.remove('desk'); });
   stage.addEventListener('wheel', (e) => { wheel += e.deltaY; e.preventDefault(); }, { passive: false });
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow')) { arrows.add(e.code); e.preventDefault(); } if (!e.repeat) anyKey = true; });
+  addEventListener('keydown', (e) => { if (e.code.startsWith('Arrow')) { arrows.add(e.code); e.preventDefault(); } if (!e.repeat) { anyKey = true; if (e.code === 'Enter') enter = true; if (!NOT_GO.test(e.code)) goKey = true; } });
   addEventListener('keyup', (e) => arrows.delete(e.code));
   addEventListener('blur', () => arrows.clear());
 
-  const out = { mx: 0, my: 0, yaw: 0, pitch: 0, range: 0, sneak: false, aim: false, release: false, use: false, pause: false, any: false, device: 'keyboard' };
+  const out = { mx: 0, my: 0, yaw: 0, pitch: 0, range: 0, sneak: false, aim: false, release: false, use: false, pause: false, any: false,
+    go: false, ok: false, navX: 0, navY: 0, device: 'keyboard' };         // menus: start, press, and one step per push of a direction
   let wasAim = false;
   return {
     input,
     showUse(on) { bUse.classList.toggle('hide', !on); },
     // the stick and buttons are drawn only for a thumb: a mouse still drags the open stage to look
     showTouch(on) { touch.classList.toggle('hide', !on); touch.classList.toggle('desk', lastDevice !== 'touch' && !matchMedia('(pointer: coarse)').matches); },
+    /** ignore the throw button until it is let go: the press that closed a menu is not a throw */
+    swallow() { held = true; },
     /** call once per update step */
     read(dt, aiming) {
       input.update();
@@ -93,13 +97,19 @@ export function createControls(stage) {
       if (input.pressed('b') && input.device === 'pad') { sneakToggle = !sneakToggle; bSneak.classList.toggle('on', sneakToggle); }
       if (input.pressed('y')) { sneakToggle = !sneakToggle; bSneak.classList.toggle('on', sneakToggle); }
       out.sneak = sneakToggle || (input.device === 'keyboard' && input.down('b'));
-      const aim = tThrow || input.down('a') || input.down('rt');
+      const throwing = tThrow || input.down('a') || input.down('rt');
+      if (!throwing) held = false;
+      const aim = throwing && !held;
       out.aim = aim; out.release = wasAim && !aim; wasAim = aim;
       out.use = tUse || input.pressed('x');
       out.pause = input.pressed('start');
       padAny = input.device === 'pad' && (input.pressed('a') || input.pressed('start'));
       out.any = anyTap || anyKey || padAny;
-      tUse = false; anyTap = false; anyKey = false;
+      out.go = anyTap || goKey || padAny;
+      out.ok = enter || input.pressed('a');
+      const nx = Math.sign(Math.round(s.x) || ax), ny = Math.sign(Math.round(s.y) || ay);
+      out.navX = nx !== navX ? nx : 0; out.navY = ny !== navY ? ny : 0; navX = nx; navY = ny;
+      tUse = false; anyTap = false; anyKey = false; goKey = false; enter = false;
       out.device = input.device === 'pad' ? 'pad' : lastDevice === 'touch' ? 'touch' : 'keyboard';
       if (input.device === 'keyboard' && (mx || my)) lastDevice = 'keyboard';
       return out;

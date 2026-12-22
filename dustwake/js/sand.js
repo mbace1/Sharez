@@ -78,7 +78,7 @@ float sHeight(vec2 p, vec3 m, out float crest) {
 }`;
 
 const GLSL_FRAG_PARS = /* glsl */`
-uniform float uTime;
+uniform float uTime, uGlint;
 varying vec3 vSand;
 varying vec3 vWPos;
 float sHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -101,7 +101,7 @@ export function createSand({ mobile = false } = {}) {
   for (let i = 0; i < N_CRATER; i++) craters.push({ x: 0, z: 0, r: 1, depth: 0, d0: 0, age: 0 });
   for (let i = 0; i < N_BULGE; i++) bulges.push({ x: 0, z: 0, r: 1, amp: 0 });
   const uniforms = {
-    uTime: { value: 0 },
+    uTime: { value: 0 }, uGlint: { value: 1.3 },            // uGlint: how hard the grains catch the light
     uMask: { value: tex },
     uCraters: { value: craters.map(() => new THREE.Vector4(0, 0, 1, 0)) },
     uBulges: { value: bulges.map(() => new THREE.Vector4(0, 0, 1, 0)) },
@@ -229,10 +229,10 @@ export function createSand({ mobile = false } = {}) {
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
         {
           float camD = length(vViewPosition);
-          float h = sHash(floor(vWPos.xz * 58.0));
+          float h = sHash(mod(floor(vWPos.xz * 58.0), 512.0));       // wrapped: far up the valley the hash ran out of digits and drew lines
           vec3 V = normalize(vViewPosition);
           float tw = pow(h, 90.0) * (0.5 + 0.5 * sin(dot(V.xy, vec2(37.0, 91.0)) * 4.0 + h * 40.0));
-          totalEmissiveRadiance += vec3(1.0, 0.9, 0.72) * tw * 1.3 * (1.0 - smoothstep(3.0, 20.0, camD)) * (1.0 - smoothstep(0.25, 0.7, vSand.y));
+          totalEmissiveRadiance += vec3(1.0, 0.9, 0.72) * tw * uGlint * (1.0 - smoothstep(3.0, 20.0, camD)) * (1.0 - smoothstep(0.25, 0.7, vSand.y));
         }`);
   };
   const mesh = new THREE.Mesh(geo, mat);
