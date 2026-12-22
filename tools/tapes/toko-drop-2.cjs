@@ -88,7 +88,7 @@ const shots = [
     await p.eval(async () => {
       const { TUNING: T } = await import('./js/tuning.js?v=188'), F = window.__film, w = window.__toko.world, h = w.hero, b = w.gels.find((g) => g.isBoss);
       Object.assign(T.bossDeath, { dur: 0.5, flash: [0.7, 0.7], whiten: 0, final: 2.1, crackEvery: 0.05, crackLen: 2.4, cracks: 9, crackGoo: { rad: 0.12, vol: 0.02 }, pops: [0.1, 0.22, 0.32, 0.4, 0.46] });
-      T.death.whiten = 0.1; Object.assign(T.juice.flash, { alpha: 0.3, white: 0.2 });
+      T.death.whiten = 0.1;
       F.n = 0;
       const l = Math.hypot(b.x - h.x, b.z - h.z), away = [(b.x - h.x) / l, (b.z - h.z) / l];
       F.think = (w) => {   // stand off, through the middle, and on out the far side
@@ -104,7 +104,7 @@ const shots = [
       window.__toko.capPlay(F.think);
     });
   }, async frame(p, i) {
-    await p.eval((i) => { const F = window.__film, w = window.__toko.world, B = w.fight; if (i === 14 && B) { B.t = B.hold; F.log.push(`end@${F.n}`); } for (const t of window.__toko.actors.throes) t.v.mat.emissiveIntensity = 0.3; for (const v of window.__toko.actors.dying) if (v.mat?.emissive) v.mat.emissiveIntensity = 0.12; }, i);
+    await p.eval((i) => { const F = window.__film, w = window.__toko.world, B = w.fight; if (i === 14 && B) { B.t = B.hold; F.log.push(`end@${F.n}`); } for (const t of window.__toko.actors.throes) { t.v.mat.emissiveIntensity = 0.3; t.v.mat.gel.sssColor.value.setRGB(0.55, 0.12, 0.02); } for (const v of window.__toko.actors.dying) if (v.mat?.emissive) v.mat.emissiveIntensity = 0.12; }, i);
     // a little slow while the goo flies
     this.speed = i > 37 && i < 60 ? 0.55 : 1;
     await tell(76)(p, i);
