@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import {Sim, initPhysics, noInput} from '../js/sim.js?v=14';
-import {CLASSIC} from '../js/river.js?v=14';
+import {Sim, initPhysics, noInput, CLASSIC} from './_game.mjs';
 
 await initPhysics();
 const control=(values={})=>({...noInput(),...values});

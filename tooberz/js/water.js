@@ -156,7 +156,9 @@ export class Water {
       }
     }
     const hole = this._hole(s, x - this.river.cx(s));
-    if (hole > 0) out.z *= 1 - 1.15 * hole;                   // past 0: the surface runs back upstream
+    // Past 0 the surface runs back upstream. Not in the canyon: BIG NOPE's reaches from wall to wall
+    // in slow water, and it kept anybody who was not paddling for half a minute.
+    if (hole > 0) out.z *= 1 - (this.surge ? .88 : 1.15) * hole;
     for (const r of this.ripples) {
       const dx = x - r.x, dz = z - r.z, d2 = dx * dx + dz * dz;
       if (d2 > r.outer2 || d2 < r.inner2 || d2 < 0.05 * 0.05) continue;

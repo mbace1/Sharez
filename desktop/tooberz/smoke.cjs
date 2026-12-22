@@ -25,7 +25,9 @@ const {_electron} = require('playwright');
     if (forceCompatible) assert(await p.evaluate(() => __tz.view.compatible));
     assert.equal(await p.evaluate(() => typeof require), 'undefined');
     assert.equal(await p.evaluate(async () => (await fetch('/does-not-exist.js')).status), 404);
+    assert.equal(await p.evaluate(() => __tz.R.id), 'canyon');   // the river the couch gets unless it asks
     await p.locator('[data-act=dam]').click();
+    await p.waitForFunction(() => __tz.R.id === 'dam-break');
     await p.keyboard.press('Space'); // keyboard player joins
     if (await p.locator('#lobby').isVisible()) await p.keyboard.press('Space');
     if (await p.locator('#lobby').isVisible()) await p.locator('#count').click();
