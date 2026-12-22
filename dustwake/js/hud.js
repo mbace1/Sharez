@@ -18,7 +18,7 @@ export function createHud() {
     el,
     show(on) { el.hud.classList.toggle('hide', !on); },
     loading(p) { el.loadBar.style.width = `${Math.round(p * 100)}%`; },
-    ready() { el.load.classList.add('hide'); el.go.textContent = 'TAP · ENTER · A'; },
+    ready() { el.load.classList.add('hide'); el.go.textContent = document.body.classList.contains('thumb') ? 'TAP TO START' : 'TAP · ENTER · A'; },
     overlay(name) { for (const n of ['title', 'pause', 'dead', 'win']) el[n].classList.toggle('hide', n !== name); },
     objective(text) { if (text !== lastObj) { lastObj = text; el.obj.textContent = text; } },
     distance(m) { const d = Math.max(0, Math.round(m)); if (d !== lastDist) { lastDist = d; el.dist.textContent = `${goalName} ${d} m`; } },

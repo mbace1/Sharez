@@ -76,7 +76,7 @@ function renderList() {
     const ver = versions[g.id];
     b.innerHTML = `<span>${esc(name)}</span><span>${esc(ext || '')}</span><span class="mark">${marks[g.id] || ''}</span><span class="size">${bytes(g.size)}</span><span class="date">${ver ? ver.date : ''}</span>`;
     b.setAttribute('aria-label', label(g));
-    b.addEventListener('click', () => { select(i); if (matchMedia('(max-width: 760px)').matches) $('detail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); });
+    b.addEventListener('click', () => { select(i); if (matchMedia('(max-width: 760px)').matches && $('name').getBoundingClientRect().bottom > innerHeight - 90) $('detail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); });
     b.addEventListener('dblclick', () => run(i));
     li.appendChild(b);
     list.appendChild(li);

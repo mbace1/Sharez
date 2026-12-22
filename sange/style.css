@@ -227,8 +227,15 @@ body.touch #title .go {display:none}
 #stickZone{position:fixed;left:0;bottom:0;width:46vw;height:62vh;touch-action:none}
 #stick{position:absolute;left:92px;top:calc(100% - 96px);width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:1px solid #ebe5dd4a;background:#14141640}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#ebe5dd44;border:1px solid #ebe5dd77}
-#btns{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:9px}
-#btns button{width:64px;height:64px;border-radius:50%;border:1px solid #ebe5dd66;background:#14141680;color:var(--ink);font:800 23px/1 serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+/* six buttons where a right thumb swings: the cut is the big one it rests on */
+#btns{--b:clamp(56px,16.5vmin,72px);position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);width:0;height:0}
+#btns button{position:absolute;right:calc(var(--b)*var(--x));bottom:calc(var(--b)*var(--y));width:var(--b);height:var(--b);border-radius:50%;border:1px solid #ebe5dd66;background:#14141680;color:var(--ink);font:800 23px/1 serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+#btns [data-a=cut]{--x:0;--y:.35;width:calc(var(--b)*1.34);height:calc(var(--b)*1.34);font-size:32px;border-color:#e7aebdaa}
+#btns [data-a=dodge]{--x:1.44;--y:-.05}
+#btns [data-a=guard]{--x:1.66;--y:1.02}
+#btns [data-a=sweep]{--x:1.05;--y:1.92}
+#btns [data-a=thrust]{--x:0;--y:1.86}
+#btns [data-a=kiai]{--x:.42;--y:2.92}
 #btns button small{font:600 10px/1 system-ui,sans-serif;color:#d6cfc6}
 #btns button.on{background:#e7aebd66}
 #pauseBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;border:1px solid #ebe5dd55;background:#14141680;color:var(--ink);font:800 18px/1 serif;touch-action:none}
@@ -254,7 +261,6 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
 @media(max-height:500px){
   #boons{padding:52px 14px 8px;gap:10px}
   #boonList button{min-height:150px;padding:10px 8px;gap:4px}#boonList b{font-size:38px}#boonList small{font-size:12.5px}
-  #btns{grid-template-columns:repeat(3,58px);gap:7px}#btns button{width:58px;height:58px}
   #chain{top:24vh}#chain b{font-size:34px}
 }
 @media(prefers-reduced-motion:reduce){.who.full .ki s{animation:none}}
@@ -273,3 +279,20 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
 #title .modes.solo .modeBtn span {grid-column:2; font-size:13px; align-self:start}
 #title .titleControls[open] .rule {display:block !important}
 @media (min-width:731px) {#title:has(details[open]) {padding-top:76px}}
+
+/* ---- an upright phone: one row for the way home, the stages and pause, clear of the camera hole; the words above the thumbs ---- */
+@media (max-width:530px) and (orientation:portrait) {
+  body.touch #mid{top:calc(max(10px,env(safe-area-inset-top)) + 5px);width:calc(100vw - 132px)}
+  body.touch #party{top:calc(max(10px,env(safe-area-inset-top)) + 58px)}
+  body.touch #held{top:calc(max(10px,env(safe-area-inset-top)) + 104px)}
+  body.touch #prompt{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 96px)}
+  body.touch #chain{top:30vh}
+  body.touch #stickZone{width:50vw;height:52vh}
+  body.touch #stick{top:calc(100% - 96px - env(safe-area-inset-bottom))}
+  #pause .btnRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(320px,84vw)}#pause .btnRow button{min-height:52px}
+}
+body.touch #pause .go{display:none}
+#edges i{position:fixed;left:3px;width:9px;height:30px;margin-top:-15px;border-radius:0 100% 100% 0;background:var(--saku);opacity:0;transition:opacity .15s;pointer-events:none}
+#edges i.r{left:auto;right:3px;border-radius:100% 0 0 100%}
+#edges i.on{opacity:.55}
+#edges i.hot{opacity:1;width:15px;height:56px;margin-top:-28px;background:#e0283a;box-shadow:0 0 12px #e0283a}

@@ -1,7 +1,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=8';
-import { COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, pace, petals, reduceMotion, scene, setPhase, setView, shoot, sparks, wind } from './place.js?v=8';
+import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
+import { COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, pacer, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=8';
 import { Puppet, loadPuppets } from './puppet.js?v=8';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D);
@@ -528,7 +529,7 @@ function turned(p, from, att) {
   if (p.stagger > 0 || p.state !== 'fight' || !front) return false;
   if (p.parryT < TUNE.parryWin * (1 + 0.25 * lvl('wrist'))) {
     sparks.emit(at, 36, 2.8, null, 1.3); SFX.clash(); hitStop = Math.max(hitStop, 0.09); shake = Math.max(shake, 0.12); p.kick(1.2, 0.6, 0.8);
-    p.riposteT = 1.3; p.parryT = 9; p.mercy = Math.max(p.mercy, 0.3); p.guardP = 1; gainKi(p, 9); word(p, '弾'); taught('guard');
+    feel(p, [14, 30, 22]); p.riposteT = 1.3; p.parryT = 9; p.mercy = Math.max(p.mercy, 0.3); p.guardP = 1; gainKi(p, 9); word(p, '弾'); taught('guard');
     if (att && att.stagger !== undefined && !att.dead) { att.atk = null; att.plan.length = 0; att.tok = false; att.guardP = 0; att.guardT = -1; att.guarding = false; att.stagger = att.K.poise ? 1.5 : 1.25; att.stagSide = 1; att.kick(-2.5, 2.4, -2); }
     if (lvl('echo')) {
       wave(p.pos.x, p.pos.z, 3.6, 0xffe9b8); SFX.bell();
@@ -568,7 +569,7 @@ function smash(att, a) {
 const smashSpot = att => [1.9 * (0.5 + att.S * 0.4), 1.7 * (0.55 + att.S * 0.35)];
 // kiai: one drawn-out cut that goes all the way round
 function kiaiBurst(att, a) {
-  a.hit = true; att.ki = 0; att.mercy = Math.max(att.mercy, 0.6);
+  feel(att, 60); a.hit = true; att.ki = 0; att.mercy = Math.max(att.mercy, 0.6);
   petals.burst(att.pos.x, 1.2, att.pos.z, 160); sparks.emit(new V3(att.pos.x, 1.1, att.pos.z), 40, 4, null, 1); SFX.kiai(); shake = 0.4; hitStop = 0.1; slowT = Math.max(slowT, 0.35); wave(att.pos.x, att.pos.z, 5.6, 0xffd2de); punch = 1;
   if (dragon && !dragon.dead && dragon.head.position.y < 3 && dragon.head.position.distanceTo(att.pos) < 6) dragon.hurt(6, att);
   for (const e of [...enemies]) {
@@ -582,12 +583,14 @@ function turnedByMail(p, mid) {
   if (p.mail <= 0) return false;
   p.mail--; p.mercy = 0.9; p.stagger = 0.2; p.atk = null; p.kick(0, -1, -2); sparks.emit(mid, 26, 2.2, null, 1); SFX.block(); shake = Math.max(shake, 0.15); word(p, '鎧'); return true;
 }
+// what the thumbs feel: a phone in the hand is only ever held by the one who plays by touch
+const feel = (p, ms) => { if (device === 'touch' && p.isPlayer && p.input.kind !== 'pad') buzz(ms); };
 // a player loses `n` petals. True if the blow counted at all
 function harm(p, kind, from, n = 1) {
   if (!alive(p) || p.mercy > 0) return false;
   const mid = new V3(p.pos.x, 1.15, p.pos.z), dirv = new V3(p.pos.x - from.x, 0, p.pos.z - from.z).normalize();
   if (turnedByMail(p, mid)) return true;
-  p.hp = Math.max(0, p.hp - n); p.mercy = 1.1; p.stagger = 0.32; p.atk = null; p.buffer = null; p.spin = 0; p.guarding = false; p.flinch = 1; p.stagSide = Math.random() < 0.5 ? 1 : -1;
+  feel(p, 45); p.hp = Math.max(0, p.hp - n); p.mercy = 1.1; p.stagger = 0.32; p.atk = null; p.buffer = null; p.spin = 0; p.guarding = false; p.flinch = 1; p.stagSide = Math.random() < 0.5 ? 1 : -1;
   if (p.state === 'busy') { p.state = 'fight'; p.onDone = null; }
   p.kv.addScaledVector(dirv, 4); combo = 0; petals.burst(mid.x, mid.y, mid.z, 40); blood.emit(mid, 24, 1.4, dirv, 1.2); SFX.hurt(); shake = Math.max(shake, 0.26); flash = 0.3; hitStop = Math.max(hitStop, 0.07);
   if (p.hp <= 0) die(p, { pos: from.clone() }, mid, dirv);
@@ -699,6 +702,20 @@ function drawMarks() {
     const h = dragon.head.position, dx = dragon.exit.x - h.x, dz = dragon.exit.z - h.z, l = Math.hypot(dx, dz) || 1; put(lane, h.x, h.z, Math.atan2(dx, dz), 3.2, l, clamp(1 - h.distanceTo(dragon.aim) / 14, 0, 1));
   }
   for (; i < marks.length; i++) for (const m of marks[i]) m.visible = false;
+}
+// somebody outside the picture: a petal at the edge they will come from, and a red one,
+// longer, once they have begun to swing. A narrow phone sees less than half of the clearing
+const edges = Array.from({ length: 6 }, () => { const i = document.createElement('i'); $('edges').append(i); return i; }), side = new V3();
+function drawEdges() {
+  let n = 0;
+  if (mode === 'play') for (const e of enemies) {
+    if (n >= edges.length) break; if (e.dead || e.state === 'lurk' || e.state === 'rise') continue;
+    const hot = e.atk && e.atk.phase !== 'r' || e.drawT > 0.25; side.set(e.pos.x, ground(e.pos.x, e.pos.z) + 1.1, e.pos.z).applyMatrix4(cam.matrixWorldInverse); const back = side.z > -0.3, right = side.x > 0; let y = 0.8;
+    if (!back) { side.applyMatrix4(cam.projectionMatrix); if (Math.abs(side.x) < 1.02 && side.y > -1.02) continue; y = clamp(0.5 - side.y / 2, 0.22, 0.8); }
+    const d = players.reduce((m, p) => alive(p) ? Math.min(m, p.pos.distanceTo(e.pos)) : m, 99); if (d > (hot ? 14 : 7)) continue;
+    const i = edges[n++]; i.className = `on${right ? ' r' : ''}${hot ? ' hot' : ''}`; i.style.top = (y * 100).toFixed(1) + '%';
+  }
+  for (; n < edges.length; n++) if (edges[n].className) edges[n].className = '';
 }
 function updateMarks(dt) {
   for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
@@ -1066,7 +1083,7 @@ function start(input, gm) {
   player = players[0]; mode = 'play'; spawnT = gameMode === 'duel' ? 1 : 0;
   if (gameMode === 'horde') beginRun(askedSeed);
   if (watchRun) prepareWatch();
-  $('title').classList.add('hide'); $('over').classList.add('hide'); $('hud').classList.add('on'); $('touch').classList.remove('title-hide'); snapCamera();
+  $('title').classList.add('hide'); $('over').classList.add('hide'); $('hud').classList.add('on'); $('touch').classList.remove('title-hide'); keepAwake(); snapCamera();
 }
 function gameOver() {
   mode = 'over'; overT = 0; setPause(false); closePanel(); hideCard(); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
@@ -1283,7 +1300,7 @@ let selMode = 'horde';
 function setPause(on) {
   if (on && mode !== 'play') return;
   if (!on && document.activeElement?.closest('button')) document.activeElement.blur();
-  paused = on; $('pause').classList.toggle('hide', !on);
+  paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second`;
   if (on) { $('pauseSeed').textContent = gameMode === 'horde' ? `seed ${run.seed}` : ''; keys.clear(); inp.tx = inp.tz = 0; inp.guard = inp.mouse = false; $('knob').style.transform = ''; }
   $('touch').classList.toggle('title-hide', on || mode !== 'play');
 }
@@ -1346,12 +1363,19 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   zone.addEventListener('pointermove', mv);
   const up = e => { if (e.pointerId !== id) return; id = null; inp.tx = inp.tz = 0; kb.style.transform = ''; };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
-  for (const b of document.querySelectorAll('#touch button')) {
-    const a = b.dataset.a;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); device = 'touch'; if (a === 'pause') return setPause(!paused); if (mode !== 'play' || paused) return; b.classList.add('on'); if (a === 'guard') inp.guard = true; actions.push(a); });
-    const off = () => { b.classList.remove('on'); if (a === 'guard') inp.guard = false; };
-    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+  // each finger holds one button, and takes the next when it slides onto it: cut, roll the thumb up, sweep
+  const arc = [...document.querySelectorAll('#btns button')], held = new Map();
+  const press = b => { const a = b.dataset.a; if (mode !== 'play' || paused) return; b.classList.add('on'); if (a === 'guard') inp.guard = true; actions.push(a); buzz(8); };
+  const let_go = (id, to) => { const b = held.get(id); held.delete(id); if (to) held.set(id, to); if (b && ![...held.values()].includes(b)) { b.classList.remove('on'); if (b.dataset.a === 'guard') inp.guard = false; } };
+  const over = e => arc.find(b => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .55; });
+  for (const b of arc) {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); device = 'touch'; b.setPointerCapture(e.pointerId); held.set(e.pointerId, b); press(b); });
+    b.addEventListener('pointermove', e => { const was = held.get(e.pointerId); if (!was) return; const n = over(e); if (n && n !== was) { let_go(e.pointerId, n); press(n); } });
+    const off = e => let_go(e.pointerId); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
   }
+  $('pauseBtn').addEventListener('pointerdown', e => { e.preventDefault(); device = 'touch'; setPause(!paused); });
+  // a browser gives the whole glass only to a finished tap
+  if (touch) addEventListener('pointerup', () => goFull());
 }
 const padPrev = {}, PADMAP = { 0: 'dodge', 2: 'cut', 3: 'sweep', 1: 'thrust', 4: 'guard', 6: 'guard', 5: 'kiai', 7: 'kiai' };
 function pollPads() {
@@ -1450,13 +1474,13 @@ function snapCamera() { camFollow(0, true); }
 function camFollow(dt, snap) {
   const live = players.filter(p => !p.dead), g = live.length ? live : players, c = centroid(); if (!g.length) return;
   let R = 0; for (const p of g) R = Math.max(R, Math.hypot(p.pos.x - c.x, p.pos.z - c.z));
-  const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 56 : 42; setFov(fov);
+  const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 62 : 42; setFov(fov); slideUp(tall && document.body.classList.contains('touch') ? 0.15 : 0);
   // lean a little toward whatever is close, and give ground as they close in
   let lx = 0, lz = 0, n = 0, behind = 0; for (const e of enemies) { if (e.dead) continue; const dx = e.pos.x - c.x, dz = e.pos.z - c.z, d = Math.hypot(dx, dz); if (d < 7) { lx += dx; lz += dz; n++; if (dx * fx + dz * fz < -0.5) behind++; } }
-  if (n) { lx = clamp(lx / n * 0.3, -1.4, 1.4); lz = clamp(lz / n * 0.3, -1.4, 1.4); }
+  if (n) { const m = tall ? 0.7 : 1.4; lx = clamp(lx / n * 0.3, -m, m); lz = clamp(lz / n * 0.3, -1.4, 1.4); }
   const big = run.marked && !run.marked.dead && run.marked.K.club && gameMode === 'horde' ? 1 : 0, wyrm = dragon && !dragon.dead && dragon.state !== 'arrive' ? 1 : 0, high = wyrm ? clamp((dragon.head.position.y - 1.5) / 4, 0, 1) : 0;
   if (wyrm) { const h = dragon.head.position; lx = clamp((h.x - c.x) * 0.34, -3, 3); lz = clamp((h.z - c.z) * 0.34, -3, 3); }
-  const half = (tall ? 2.7 : 3.4) + R, wide = Math.tan(fov * Math.PI / 360) * cam.aspect, near = Math.min(1.5, n * 0.14 + behind * 0.22);
+  const half = (tall ? 2.9 : 3.4) + R, wide = Math.tan(fov * Math.PI / 360) * cam.aspect, near = Math.min(1.5, n * 0.14 + behind * 0.22);
   const dist = Math.max(6.7 + near + R * 1.2 + big * 1.4 + wyrm * 3.2 + high * 1.6, half / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.52 : 0.285) + near * 0.03 + big * 0.03 - high * 0.16;
   look.set(c.x + lx + fx * 1.0, 1.38 + big * 0.25 + high * 1.3 + ground(c.x, c.z), c.z + lz + fz * 1.0);
   if (snap) camLook.copy(look); else camLook.lerp(look, 1 - Math.exp(-5.5 * dt));
@@ -1488,19 +1512,19 @@ function updateHud() {
   else if (gameMode === 'horde' && run.stage < 2 && run.phase === 'fight') hint = Object.entries(LESSON).filter(([a]) => !known.has(a)).slice(0, 3).map(([a, k]) => `<b>${k[device === 'pad' ? 1 : device === 'touch' ? 2 : 0]}</b> ${a}`).join(' &nbsp; ');
   if (!hint && player && player.ki >= 100 && !known.has('kiai')) hint = `<b>${device === 'pad' ? 'RB' : device === 'touch' ? '気' : 'G'}</b> kiai: clears everything around you`;
   if (!hint && players.length < 4 && mode === 'play' && !panel && (pads > players.filter(q => q.input.kind === 'pad').length || !kbPlayer())) hint = kbPlayer() ? '<b>A</b> to join' : '<b>A</b> or <b>Enter</b> to join';
-  put('prompt', panel ? '' : hint);
+  put('prompt', panel || cardT > 0 ? '' : hint);
 }
 
 let last = performance.now();
-let wall = 0;
+let idle = 0;
+function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) frame(now); }
 function frame(now) {
-  requestAnimationFrame(frame);
-  const rdt = Math.min(0.05, (now - last) / 1000), real = performance.now(); last = now; pace(real - wall); wall = real;
-  if (paused) { pollPads(); shoot(now / 1000); return; }
+  const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (paused) { pollPads(); if (!(idle++ % 6)) shoot(now / 1000); return; }          // nothing is moving: let the machine cool
   let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; }
   const dt = rdt * ts; time += dt; drums();
   pollPads();
-  if (mode === 'title') { cut.x = 0; setFov(innerWidth > 730 ? 40 : 56); opening(dt); }
+  if (mode === 'title') { cut.x = 0; slideUp(0); setFov(innerWidth > 730 ? 40 : 56); opening(dt); }
   else {
     if (mode === 'over') overT += rdt;
     runTimers(dt); if (panel && panel.lock > 0) panel.lock -= rdt;
@@ -1525,7 +1549,7 @@ function frame(now) {
       else if (watchRun) watchUpdate(dt, rdt);
       else runUpdate(dt);
     }
-    drawMarks(); camFollow(dt); updateMarks(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
+    drawMarks(); drawEdges(); camFollow(dt); updateMarks(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
   }
   shake *= Math.exp(-9 * rdt); flash *= Math.exp(-7 * rdt); punch *= Math.exp(-(slowT > 0 ? 0.8 : 3) * rdt);
   drama += ((slowT > 0 || (players.length && players.every(p => p.dead)) ? 1 : 0) - drama) * (1 - Math.exp(-4 * rdt));
@@ -1537,6 +1561,6 @@ function frame(now) {
 }
 setPhase(1, true); setView(0);
 renderBest(); setSound(soundOn);
-requestAnimationFrame(frame);
+requestAnimationFrame(loop);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
 window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, held, watchRun, kills, combo, won, arrows, crescents, dragon, view: VIEW }; }, start, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };

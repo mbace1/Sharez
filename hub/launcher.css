@@ -191,4 +191,8 @@ html.flat .screen { text-shadow: none; animation: none; }
   .bar-c { display: none; }
   .item { grid-template-columns: 9ch 4ch auto 1fr; }
   .item .date { display: none; }
+  /* RUN stays under the thumb however long the text above it is */
+  .run-row { position: sticky; bottom: 0; z-index: 5; flex-wrap: nowrap; margin: 14px -14px -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--k); border-top: 2px solid var(--m-lo); }
+  .run { min-height: 56px; padding: 4px 22px; white-space: nowrap; }
+  .cmd { min-width: 0; font-size: .85em; line-height: 1.05; }
 }

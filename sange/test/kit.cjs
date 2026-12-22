@@ -23,7 +23,7 @@ async function open(b, { w = 640, h = 360, query = '', phone = false, seam = '',
     return route.fulfill({ contentType, body: fs.readFileSync(file, 'utf8') + SEAM + seam });
   });
   await p.addInitScript(seed => {
-    const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => cb.name === 'frame' ? 1 : raf(cb); if (!seed) return;
+    const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => cb.name === 'loop' ? 1 : raf(cb); if (!seed) return;
     let a = [...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;      // the same dice every time
     Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }, seed);

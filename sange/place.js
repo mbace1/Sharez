@@ -7,12 +7,16 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { LOOK } from './looks.js?v=8';
+import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
 const V3 = THREE.Vector3, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + (b - a) * Math.random();
 let seed = 41; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, R = (a = 0, b = 1) => a + (b - a) * rnd();   // the place is the same place every night
 export const light3D = new URLSearchParams(location.search).get('graphics') === 'compatible';
+// a phone keeps the standard look (the bloom, the smooth edges, the full crowd) and pays for it
+// with what a small glass cannot show: half the grass, a smaller shadow map, fewer pixels
+export const phone = touch && !light3D, few = light3D || phone;
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const RING = 13.4;                                   // the edge of the clearing you may stand on
 
@@ -51,7 +55,7 @@ for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u 
 // ---------- renderer and lens ----------
 export const canvas = $('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = light3D ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = few ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 export const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x8f8b96, 6, 20);
 export const cam = new THREE.PerspectiveCamera(42, 16 / 9, .1, 90);
 const HDR = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
@@ -81,18 +85,19 @@ const lensM = pass(`uniform sampler2D t, b; uniform float time, drama, flash, ba
     c = mix(c, vec3(1., .95, .92), flash); c = mix(c * 12.92, 1.055 * pow(max(c, .0031308), vec3(1. / 2.4)) - .055, step(.0031308, c));
     c += (h(gl_FragCoord.xy + fract(time) * 91.7) - .5) * .020 * (1.2 - l); if (u.y < bars || u.y > 1. - bars) c = vec3(.012);
     gl_FragColor = vec4(c, 1.); }`, { t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, time: { value: 0 }, drama: { value: 0 }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
-// how fine the picture is. It starts sharp and gives ground if the machine cannot keep up
-let scale = 1, slow = 0, seen = 0, fast = 0;
+// how fine the picture is. It starts sharp and gives ground if the machine cannot keep up;
+// on a phone it is also held to a steady 60, whatever the glass can do
+export const pacer = createPacer({ name: 'sange', onScale: () => resize() });
 export function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * scale;
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);
   down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2)));
-  cam.aspect = w / h; cam.updateProjectionMatrix();
+  cam.aspect = w / h; slideUp(raised, true);
 }
-export function pace(ms) {
-  if (ms > 200 || document.hidden) return; seen++; slow += (ms - slow) * .04; if (seen < 90) return;
-  if (slow > 24 && scale > .5) { scale = Math.max(.5, scale * .84); seen = 0; resize(); } else if (slow < 13 && scale < 1 && ++fast > 600) { fast = 0; seen = 0; scale = Math.min(1, scale * 1.12); resize(); }
-}
+// two thumbs cover the foot of an upright phone, so the picture is slid up the glass: the
+// fight stands above the buttons, and what is under them is only ground
+let raised = 0;
+export function slideUp(k, again) { if (k === raised && !again) return; raised = k; const w = innerWidth, h = innerHeight; if (k && h > w * 1.2) cam.setViewOffset(w, h, 0, Math.round(h * k), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 const blit = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(flatS, flat); };
 // a second picture, from under the water looking up. Only when the water is over everything
 const mirror = LOOK.flood === null ? null : { of: null, rt: target({ depthBuffer: true }), cam: new THREE.PerspectiveCamera(), u: { seen: { value: null }, seenM: { value: new THREE.Matrix4() } } }; if (mirror) mirror.u.seen.value = mirror.rt.texture;
@@ -155,7 +160,7 @@ const plain = (o, more) => ofPlace(new THREE.MeshStandardMaterial({ roughness: .
 
 // ---------- light ----------
 export const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1), sun = new THREE.DirectionalLight(0xffffff, 3), rim = new THREE.DirectionalLight(0xffffff, 1); scene.add(hemi, sun, sun.target, rim, rim.target);
-sun.castShadow = true; sun.shadow.mapSize.setScalar(light3D ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 44 }); sun.shadow.bias = -.0007; sun.shadow.normalBias = .025; sun.shadow.radius = 2.2;
+sun.castShadow = true; sun.shadow.mapSize.setScalar(few ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 44 }); sun.shadow.bias = -.0007; sun.shadow.normalBias = .025; sun.shadow.radius = 2.2;
 const lamps = [0, 1].map(() => { const l = new THREE.PointLight(0xff9448, 0, 9, 1.8); scene.add(l); return l; });
 // The hours. Fog, the glow in it, sky, ground, key light, its height, how thick the low layer lies
 const PHASES = [
@@ -209,7 +214,7 @@ function limb(P, rad, n = 6, k = .5) {
 const stone = mat('stone', 26), wood = mat('wood', 20), old = mat('wood', 20, { color: 0xc4574a }), bark = mat('bark', 26, { color: 0xd8c8c4 }), flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 2.3, .75), fog: false }), paper = plain({ color: 0xb9b2a4, side: THREE.DoubleSide }), straw = mat('wood', 20, { color: 0xffe2a8 }), steel = plain({ color: 0x6d6a68, metalness: .8, roughness: .5 }), rag = plain({ color: 0x5a1613, side: THREE.DoubleSide });
 
 { // ---- the ground: earth, moss where it is damp, water where it dips, and petals over all of it
-  const rings = [], n = light3D ? 96 : 144; for (let r = 0; r < 16; r += light3D ? .42 : .28) rings.push(r); for (let r = 16; r < 60; r *= 1.07) rings.push(r);
+  const rings = [], n = few ? 96 : 144; for (let r = 0; r < 16; r += few ? .42 : .28) rings.push(r); for (let r = 16; r < 60; r *= 1.07) rings.push(r);
   const pos = [], uv = [], idx = [], at = (r, a) => { const x = Math.sin(a) * r, z = Math.cos(a) * r, lump = (Math.sin(x * 3.1 + z * 1.7) * Math.sin(z * 2.7 - x * 1.3) * .022 + Math.sin(x * 6.3) * Math.sin(z * 5.7) * .010); pos.push(x, ground(x, z) + lump - .012, z); uv.push(x / 5.2, z / 5.2); };
   rings.forEach((r, i) => { for (let j = 0; j < n; j++) at(r, (j + (i % 2) * .5) / n * Math.PI * 2); if (i) for (let j = 0; j < n; j++) { const a = (i - 1) * n + j, b = (i - 1) * n + (j + 1) % n, c = i * n + j, d = i * n + (j + 1) % n; if (i % 2) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); { const N = g.attributes.normal; if (N.getY(5000) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); } }
@@ -307,9 +312,9 @@ function sakura(x, z, s, weep = 0, lean = .5) {
   const puff = (p, n, spread) => { for (let i = 0; i < n; i++) { const q = new V3(p.x + R(-1, 1) * spread, p.y + R(-.7, .7) * spread, p.z + R(-1, 1) * spread); bloom.push([q.x, q.y, q.z, R(.17, .33) * Math.min(1.15, s), top.x, top.y - .8, top.z]); } };
   const grow = (p, d, len, r, depth) => {
     const P = [p.clone()], rad = [r], n = depth ? 5 : 6, q = d.clone(), at = p.clone(); let bend = R(-.5, .5);
-    for (let i = 1; i <= n; i++) { const u = i / n; q.x += R(-.16, .16) + Math.cos(home) * bend * .12; q.z += R(-.16, .16) - Math.sin(home) * bend * .12; q.y += depth === 0 ? .10 : depth === 1 ? -.05 : -.09 - weep * .10; q.normalize(); at.addScaledVector(q, len / n); P.push(at.clone()); rad.push(r * (1 - (depth === 0 ? .38 : .58) * u)); if (depth >= 2 && (i > 1 || depth === 3)) puff(at, light3D ? 2 : depth === 3 ? 6 : 4, .30 * s); }
+    for (let i = 1; i <= n; i++) { const u = i / n; q.x += R(-.16, .16) + Math.cos(home) * bend * .12; q.z += R(-.16, .16) - Math.sin(home) * bend * .12; q.y += depth === 0 ? .10 : depth === 1 ? -.05 : -.09 - weep * .10; q.normalize(); at.addScaledVector(q, len / n); P.push(at.clone()); rad.push(r * (1 - (depth === 0 ? .38 : .58) * u)); if (depth >= 2 && (i > 1 || depth === 3)) puff(at, few ? 2 : depth === 3 ? 6 : 4, .30 * s); }
     place(bark, limb(P, rad, depth === 0 ? 10 : depth === 1 ? 7 : 5)); const end = P[n];
-    if (depth === 3 || depth === 2 && weep) { if (weep && depth >= 2) for (let k = 0; k < (light3D ? 2 : 4); k++) { const a = P[1 + (rnd() * n | 0)], L = Math.min(R(1.1, 3.0) * s, a.y - ground(a.x, a.z) - .7), w = R(0, 6); for (let j = 0; j < L / .19; j++) { const y = j * .19; bloom.push([a.x + Math.sin(w + y) * .06 * y, a.y - y, a.z + Math.cos(w + y * .8) * .06 * y, R(.10, .17), top.x, top.y - 1.5, top.z]); } } if (depth === 3) return; }
+    if (depth === 3 || depth === 2 && weep) { if (weep && depth >= 2) for (let k = 0; k < (few ? 2 : 4); k++) { const a = P[1 + (rnd() * n | 0)], L = Math.min(R(1.1, 3.0) * s, a.y - ground(a.x, a.z) - .7), w = R(0, 6); for (let j = 0; j < L / .19; j++) { const y = j * .19; bloom.push([a.x + Math.sin(w + y) * .06 * y, a.y - y, a.z + Math.cos(w + y * .8) * .06 * y, R(.10, .17), top.x, top.y - 1.5, top.z]); } } if (depth === 3) return; }
     const kids = depth === 0 ? 4 : 3; for (let k = 0; k < kids; k++) { const a = depth === 0 ? home + (k - 1.5) * 1.35 + R(-.3, .3) : Math.atan2(q.x, q.z) + (k - 1) * R(.5, .95) + R(-.2, .2), rise = depth === 0 ? R(.55, 1.0) : depth === 1 ? R(.05, .5) : R(-.25, .35), from = P[Math.max(2, n - (k % 2 ? 1 : 0) - (depth ? (k === 1 ? 0 : 1) : 0))], toward = depth === 0 ? 1 + .45 * Math.cos(a - home) : 1; grow(from, new V3(Math.sin(a), rise, Math.cos(a)).normalize(), [0, 2.0, 1.6, 1.0][depth + 1] * s * toward * R(.85, 1.15), rad[n] * (depth === 0 ? .66 : .62), depth + 1); }
   };
   grow(base, new V3(Math.sin(home) * lean * .5 + R(-.2, .2), 1, Math.cos(home) * lean * .5 + R(-.2, .2)).normalize(), 1.75 * s, .30 * s, 0);
@@ -336,9 +341,9 @@ const sway = { value: 0 };
 }
 { // ---- cedars behind them, only ever half seen
   const g = pole(.62, .30, 15, 12, .32, 8, .07), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), f = 1 + Math.exp(-y * 1.7) * (.55 + .5 * Math.abs(Math.sin(a * 2.5))); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); } g.computeVertexNormals();
-  const spots = []; many(g, mat('bark', 30, { color: 0xb8b0a8 }), light3D ? 60 : 100, d => { for (let t = 0; t < 20; t++) { const a = R(0, 6.283), r = 19.5 + 20 * rnd() ** 1.25, x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 4.5 || z > 12 && Math.abs(x) < 9.5 || ground(x, z) < 0 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.1)) continue; spots.push([x, z]); const s = R(.62, 1.25); d.position.set(x, ground(x, z) - .15, z); d.rotation.set(R(-.03, .03), R(0, 6), R(-.03, .03)); d.scale.set(s, 1, s); return; } return false; });
+  const spots = []; many(g, mat('bark', 30, { color: 0xb8b0a8 }), few ? 60 : 100, d => { for (let t = 0; t < 20; t++) { const a = R(0, 6.283), r = 19.5 + 20 * rnd() ** 1.25, x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 4.5 || z > 12 && Math.abs(x) < 9.5 || ground(x, z) < 0 || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.1)) continue; spots.push([x, z]); const s = R(.62, 1.25); d.position.set(x, ground(x, z) - .15, z); d.rotation.set(R(-.03, .03), R(0, 6), R(-.03, .03)); d.scale.set(s, 1, s); return; } return false; });
   const b = pole(.052, .036, 8.5, 7, 1, 18), q = b.attributes.position; for (let i = 0; i < q.count; i++) if (Math.round(q.getY(i) / 8.5 * 18) % 2) { q.setX(i, q.getX(i) * 1.16); q.setZ(i, q.getZ(i) * 1.16); } b.computeVertexNormals();
-  many(b, plain({ color: 0x4c5638, roughness: .55 }), light3D ? 90 : 190, d => { const a = -2.33 + R(-.5, .5), r = R(23.5, 32), x = Math.sin(a) * r, z = Math.cos(a) * r; d.position.set(x, ground(x, z) - .05, z); d.rotation.set(R(-.07, .07), R(0, 6), R(-.07, .07)); const s = R(.8, 1.5); d.scale.set(s, R(.8, 1.1), s); }, false);
+  many(b, plain({ color: 0x4c5638, roughness: .55 }), few ? 90 : 190, d => { const a = -2.33 + R(-.5, .5), r = R(23.5, 32), x = Math.sin(a) * r, z = Math.cos(a) * r; d.position.set(x, ground(x, z) - .05, z); d.rotation.set(R(-.07, .07), R(0, 6), R(-.07, .07)); const s = R(.8, 1.5); d.scale.set(s, R(.8, 1.1), s); }, false);
 }
 // The wind. It is always there a little; a gale() is a front that crosses the clearing in
 // about three seconds, and everything that can bend bends as it goes by
@@ -351,7 +356,7 @@ const blow = blowing(1.9);
   const v = [], c = [], n = []; for (let i = 0; i < 11; i++) { const a = R(0, 6.3), r = R(0, .12), h = R(.16, .46), w = R(.006, .012), l = R(.05, .20), x = Math.sin(a) * r, z = Math.cos(a) * r, dx = Math.cos(a) * w, dz = -Math.sin(a) * w, tx = x + Math.sin(a) * l, tz = z + Math.cos(a) * l, mx = x + Math.sin(a) * l * .3, mz = z + Math.cos(a) * l * .3, k = R(.7, 1.3), at = (X, Y, Z, s) => { v.push(X, Y, Z); c.push(.13 * k * s * LOOK.grass[0], .155 * k * s * LOOK.grass[1], .075 * s * LOOK.grass[2]); n.push(Math.sin(a) * .3, 1, Math.cos(a) * .3); };
     at(x - dx, 0, z - dz, .3); at(x + dx, 0, z + dz, .3); at(mx + dx * .8, h * .6, mz + dz * .8, .8); at(x - dx, 0, z - dz, .3); at(mx + dx * .8, h * .6, mz + dz * .8, .8); at(mx - dx * .8, h * .6, mz - dz * .8, .8); at(mx - dx * .8, h * .6, mz - dz * .8, .8); at(mx + dx * .8, h * .6, mz + dz * .8, .8); at(tx, h, tz, 1.5); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }, blow), light3D ? 1800 : 6500, d => { const a = R(0, 6.283), r = 24 * Math.sqrt(rnd()), x = Math.sin(a) * r, z = Math.cos(a) * r, y = ground(x, z), bare = Math.max(1 - Math.max(0, Math.abs(x + Math.sin(z * .16) * .7) - 1.7) / 1.4, 1 - Math.max(0, r - 3.5) / 5); if (y < WATER - .12 || rnd() < bare * 1.05 || Math.sin(x * .9) * Math.cos(z * .8) < R(-.9, .5) && r < 14) return false; const s = R(.6, 1.35) * (r > 13.6 ? 1.6 : 1) * (y < -.12 ? 1.7 : 1); d.position.set(x, y - .02, z); d.rotation.y = R(0, 6.3); d.scale.set(s * 1.3, s, s * 1.3); }, false);
+  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }, blow), few ? 1800 : 6500, d => { const a = R(0, 6.283), r = 24 * Math.sqrt(rnd()), x = Math.sin(a) * r, z = Math.cos(a) * r, y = ground(x, z), bare = Math.max(1 - Math.max(0, Math.abs(x + Math.sin(z * .16) * .7) - 1.7) / 1.4, 1 - Math.max(0, r - 3.5) / 5); if (y < WATER - .12 || rnd() < bare * 1.05 || Math.sin(x * .9) * Math.cos(z * .8) < R(-.9, .5) && r < 14) return false; const s = R(.6, 1.35) * (r > 13.6 ? 1.6 : 1) * (y < -.12 ? 1.7 : 1); d.position.set(x, y - .02, z); d.rotation.y = R(0, 6.3); d.scale.set(s * 1.3, s, s * 1.3); }, false);
 }
 
 { // ---- susuki: the pale plumes that stand round the edge of everything, and take the light
@@ -364,7 +369,7 @@ const blow = blowing(1.9);
   }
   const g = new THREE.BufferGeometry(); for (const [k, q] of [['position', v], ['color', c], ['normal', n]]) g.setAttribute(k, new THREE.Float32BufferAttribute(q, 3));
   // it grows in beds, not everywhere: a pale bank here and there for somebody to be standing in
-  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }, blowing(.20, ['.30', '.12', '1.1'])), light3D ? 800 : 2400, d => { const a = R(0, 6.283), r = 9.5 + 15 * rnd() ** 1.1, x = Math.sin(a) * r, z = Math.cos(a) * r, y = ground(x, z); if (y < WATER - .02 || Math.abs(x + Math.sin(z * .16) * .7) < 2.6 || Math.sin(x * .42 + 1.3) * Math.cos(z * .38 - .6) + .22 * Math.sin(x * 1.3 + z) < R(.12, .42)) return false; const s = R(.72, 1.15); d.position.set(x, y - .03, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(s); }, false);
+  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }, blowing(.20, ['.30', '.12', '1.1'])), few ? 800 : 2400, d => { const a = R(0, 6.283), r = 9.5 + 15 * rnd() ** 1.1, x = Math.sin(a) * r, z = Math.cos(a) * r, y = ground(x, z); if (y < WATER - .02 || Math.abs(x + Math.sin(z * .16) * .7) < 2.6 || Math.sin(x * .42 + 1.3) * Math.cos(z * .38 - .6) + .22 * Math.sin(x * 1.3 + z) < R(.12, .42)) return false; const s = R(.72, 1.15); d.position.set(x, y - .03, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(s); }, false);
 }
 { // ---- the red ones that come up where somebody is buried
   const v = [], c = [], n = [], tri = (A, B, C, k) => { v.push(...A, ...B, ...C); for (const q of k) c.push(...q); for (let i = 0; i < 3; i++) n.push(0, 1, .2); }, red = [.62, .020, .016], hot = [.95, .07, .04], stem = [.05, .07, .03];
@@ -375,7 +380,7 @@ const blow = blowing(1.9);
   }
   const g = new THREE.BufferGeometry(); for (const [k, q] of [['position', v], ['color', c], ['normal', n]]) g.setAttribute(k, new THREE.Float32BufferAttribute(q, 3));
   const beds = [[Math.sin(1.07) * 14.5, Math.cos(1.07) * 14.5, 4.2], [-6.9, -6.3, 1.5], [6.6, -7.2, 1.4], [-7.4, 5.4, 1.4], [7.9, 2.0, 1.3], [5.4, 7.6, 1.3]];
-  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .7 }, blowing(1.1, ['.16', '.10', '.55'])), light3D ? 170 : 420, (d, i) => { const [bx, bz, w] = beds[i % 12 < 7 ? 0 : i % 12 - 6], a = R(0, 6.3), r = w * Math.sqrt(rnd()), x = bx + Math.sin(a) * r, z = bz + Math.cos(a) * r, y = ground(x, z); if (y < WATER || Math.hypot(x, z) < 6.5) return false; d.position.set(x, y - .02, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(R(.95, 1.45)); }, false);
+  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .7 }, blowing(1.1, ['.16', '.10', '.55'])), few ? 170 : 420, (d, i) => { const [bx, bz, w] = beds[i % 12 < 7 ? 0 : i % 12 - 6], a = R(0, 6.3), r = w * Math.sqrt(rnd()), x = bx + Math.sin(a) * r, z = bz + Math.cos(a) * r, y = ground(x, z); if (y < WATER || Math.hypot(x, z) < 6.5) return false; d.position.set(x, y - .02, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(R(.95, 1.45)); }, false);
 }
 
 // ---------- things in the air ----------
@@ -411,7 +416,7 @@ export const chips = new Motes(260, { size: .014, color: [.30, .27, .22], grav: 
 export const sparks = new Motes(220, { size: .009, color: [9, 5.2, 2.2], add: true, grav: 7, drag: 2.2, life: .5, streak: .05 });
 export const fire = new Motes(320, { size: .22, color: [3.4, 1.1, .28], add: true, grav: -1.4, drag: 2, life: .7, grow: 1.2, alpha: .5 });
 export const dust = new Motes(160, { size: .34, color: [.30, .27, .25], grav: -.05, drag: 2.6, life: 1.7, grow: 1.8, alpha: .20, lit: 1 });
-const flakes = new Motes(light3D ? 500 : 1100, { size: .024, color: LOOK.flake.color, grav: LOOK.flake.grav, drag: 2.4, life: 7, leaf: 1, soft: 0, lit: 1 });
+const flakes = new Motes(light3D ? 500 : phone ? 850 : 1100, { size: .024, color: LOOK.flake.color, grav: LOOK.flake.grav, drag: 2.4, life: 7, leaf: 1, soft: 0, lit: 1 });
 let drift = 0;
 // `yaw` is the way it blows. Whoever calls it is saying something: see runUpdate in main.js
 export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2),
@@ -421,18 +426,18 @@ export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2),
     gale.value.set(this.x, this.z, this.s, this.s < 24 ? this.hard : 0); this.now.set(.45 + Math.sin(t * .5) * .3 + Math.sin(t * 1.9) * .16 + this.x * here * 5.5, 0, .18 + Math.cos(t * .37) * .25 + this.z * here * 5.5); return here; } };
 export const petals = { burst(x, y, z, n) { for (let i = 0; i < n * .55; i++) flakes.throw(x + rand(-.15, .15), y + rand(-.2, .2), z + rand(-.15, .15), rand(-2.6, 2.6), rand(.4, 3.4), rand(-2.6, 2.6), rand(3, 7), rand(.018, .034)); },
   // they come down all the time, and now and then the wind takes a tree at once
-  update(dt, focus, t) { const gust = Math.max(0, Math.sin(t * .23) * Math.sin(t * .61 + 1)) ** 2; drift += dt * (reduceMotion.matches ? 5 : (light3D ? 22 : 48) * LOOK.flake.rate * (1 + 2.2 * gust)); for (; drift > 1; drift--) flakes.throw(focus.x + rand(-13, 9), rand(2.2, 5.5), focus.z + rand(-11, 9), rand(-.3, .7) + gust * 2, rand(-.2, .1), rand(-.3, .4) + gust, rand(6, 10), rand(.016, .030) * LOOK.flake.size); },
+  update(dt, focus, t) { const gust = Math.max(0, Math.sin(t * .23) * Math.sin(t * .61 + 1)) ** 2; drift += dt * (reduceMotion.matches ? 5 : (few ? 22 : 48) * LOOK.flake.rate * (1 + 2.2 * gust)); for (; drift > 1; drift--) flakes.throw(focus.x + rand(-13, 9), rand(2.2, 5.5), focus.z + rand(-11, 9), rand(-.3, .7) + gust * 2, rand(-.2, .1), rand(-.3, .4) + gust, rand(6, 10), rand(.016, .030) * LOOK.flake.size); },
   // the front of a gale: petals off the ground and out of the trees, all going one way
-  sweep(at, dt) { const w = wind, n = (light3D ? 60 : 150) * dt * w.hard + rnd(); for (let i = 0; i < n; i++) { const s = rand(-10, 10), k = w.s + rand(-1.6, .4), x = w.x * k - w.z * s, z = w.z * k + w.x * s; if (Math.hypot(x - at.x, z - at.z) > 13) continue; const v = rand(9, 17) * w.hard; flakes.throw(x, rand(.02, 1) ** 2 * 2.4, z, w.x * v + rand(-1, 1), rand(.2, 2.2), w.z * v + rand(-1, 1), rand(2.2, 4.5), rand(.016, .030)); } },
+  sweep(at, dt) { const w = wind, n = (few ? 60 : 150) * dt * w.hard + rnd(); for (let i = 0; i < n; i++) { const s = rand(-10, 10), k = w.s + rand(-1.6, .4), x = w.x * k - w.z * s, z = w.z * k + w.x * s; if (Math.hypot(x - at.x, z - at.z) > 13) continue; const v = rand(9, 17) * w.hard; flakes.throw(x, rand(.02, 1) ** 2 * 2.4, z, w.x * v + rand(-1, 1), rand(.2, 2.2), w.z * v + rand(-1, 1), rand(2.2, 4.5), rand(.016, .030)); } },
   // what lies there lifts again when somebody comes through it
   stir(x, z, n, vx = 0, vz = 0) { for (let i = 0; i < n; i++) flakes.throw(x + rand(-.4, .4), .04, z + rand(-.4, .4), vx * rand(.1, .4) + rand(-.6, .6), rand(.6, 1.9), vz * rand(.1, .4) + rand(-.6, .6), rand(2, 4.5), rand(.016, .028)); } };
 // ---- banks of fog that move through, in front of some and behind others
-const banks = (() => { const n = light3D ? 14 : 34, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([rnd(), rnd(), rnd(), rnd()], i * 4); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
+const banks = (() => { const n = light3D ? 14 : phone ? 22 : 34, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([rnd(), rnd(), rnd(), rnd()], i * 4); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { fogColor: { value: scene.fog.color }, at: { value: new V3() }, amt: { value: 1 }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut } },
     vertexShader: 'attribute vec4 a; uniform vec3 at, airLow; varying vec2 q; varying vec3 W; varying float s; void main(){ q = position.xy; s = a.w; vec2 p = (fract(a.xy + airLow.z * vec2(.011 + a.z * .010, .004 * (a.w - .5)) - at.xz / 34.) - .5) * 34. + at.xz; vec3 c = vec3(p.x, .55 + a.z * 1.0, p.y); vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); W = c + r * q.x * (3.4 + a.w * 2.6) + vec3(0., q.y * (.9 + a.z * .8), 0.); gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.); }',
     fragmentShader: `uniform vec3 fogColor; uniform float amt; varying vec2 q; varying vec3 W; varying float s; ${AIRF} void main(){ float d = length(q); if (d > 1.) discard; vec3 v = W - cameraPosition; float l = length(v), n = aN(vec3(W.xy * .8 + s * 30., airLow.z * .16 + W.z * .3)) * .65 + aN(vec3(W.xy * 2.1 - airLow.z * .1, s * 20.)) * .35; float k = pow(1. - d, 1.3) * smoothstep(.28, .78, n) * smoothstep(3.2, 7.5, l) * smoothstep(0., .5, W.y); gl_FragColor = vec4(airColor(fogColor, v / l) * 1.06, k * .62 * amt); }` })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; })();
 // ---- rain: every drop is a line that falls, and starts again somewhere else
-const rain = !LOOK.rain ? null : (() => { const n = light3D ? 700 : 1700, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
+const rain = !LOOK.rain ? null : (() => { const n = few ? 700 : 1700, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { at: { value: new V3() }, t: { value: 0 }, lit: { value: lit } }, vertexShader: 'attribute vec4 a; uniform vec3 at; uniform float t; varying float k; void main(){ vec2 w = vec2(-.16, .07); vec2 p = (fract(a.xy - at.xz / 18.) - .5) * 18. + at.xz; float y = 7. * (1. - fract(a.z + t * (1.5 + a.w * .5))); vec3 c = vec3(p.x + w.x * (7. - y), y, p.y + w.y * (7. - y)) + vec3(-w.x, 1., -w.y) * position.y * (.34 + a.w * .3); vec4 mv = viewMatrix * vec4(c, 1.); k = (.25 + .5 * a.w) * smoothstep(.8, 2.5, -mv.z) * (1. - position.y * .7); mv.x += position.x * (.0028 - mv.z * .00042); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying float k; uniform vec3 lit; void main(){ gl_FragColor = vec4(lit * .9, k * .55); }' })); m.frustumCulled = false; m.renderOrder = 3; scene.add(m); return m; })();
 // ---- the glow round a flame, seen through fog
 const halos = (() => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = homes.length; g.setAttribute('a', new THREE.InstancedBufferAttribute(new Float32Array(homes.flatMap(h => [h.x, h.y, h.z])), 3));
@@ -448,7 +453,7 @@ export function breathe(rdt, dt, t, at, far, title) {
   P.glow.forEach((v, i) => { AIR.glow['xyz'[i]] = mix('g' + i, v); }); P.tint.forEach((v, i) => lensM.uniforms.tint.value.setComponent(i, mix('t' + i, v))); lensM.uniforms.exposure.value = mix('exp', P.exp);
   // the light always comes over their shoulders and into your eyes: that is what makes a shape in fog
   const a = VIEW.yaw + mix('az', P.az), e = mix('el', P.el); AIR.sun.x = Math.sin(a) * Math.cos(e); AIR.sun.y = Math.sin(e); AIR.sun.z = Math.cos(a) * Math.cos(e); _v.set(AIR.sun.x, AIR.sun.y, AIR.sun.z);
-  const g = 22 / (light3D ? 1024 : 2048) * 8, sx = Math.round(at.x / g) * g, sz = Math.round(at.z / g) * g; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(_v, 22); rim.target.position.copy(at); rim.position.set(at.x + Math.sin(VIEW.yaw - .9) * 6, 4.2, at.z + Math.cos(VIEW.yaw - .9) * 6);
+  const g = 22 / (few ? 1024 : 2048) * 8, sx = Math.round(at.x / g) * g, sz = Math.round(at.z / g) * g; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(_v, 22); rim.target.position.copy(at); rim.position.set(at.x + Math.sin(VIEW.yaw - .9) * 6, 4.2, at.z + Math.cos(VIEW.yaw - .9) * 6);
   F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; sway.value = air * (reduceMotion.matches ? .3 : 1); banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78;
   lit.set(F.color.r + sun.color.r * .5, F.color.g + sun.color.g * .5, F.color.b + sun.color.b * .5).multiplyScalar(1.15);
   const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar(.5 + burn * .045);
