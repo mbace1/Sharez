@@ -1,5 +1,19 @@
 # DUSTWAKE — versions
 
+## v5 — 2026-12-22
+
+The whole phone.
+
+- An upright phone is filled from end to end; it used to be a 9:16 picture with
+  black above and below. The picture is as wide as it was, with more sky and sand.
+- One row at the top for the way out, the dynamite and pause, clear of the camera
+  hole. SNEAK no longer sits under THROW.
+- The title says only what a thumb needs. The first tap takes the whole screen,
+  and the screen stays lit while you run.
+- The phone shakes when the ground does.
+- Held to a steady 60 frames a second on a fast screen, giving up sharpness when
+  it cannot; the pause screen says where it settled.
+
 ## v4 — 2026-12-22
 
 A second route, a clock on both, and a test. Kelso Wells plays as it did.

@@ -12,8 +12,8 @@ window.tick = (n, ms = 1000 / 30, act) => { blind = true; try { for (let i = 0; 
 window.paint = () => { const i = __place.renderer.info; i.autoReset = false; i.reset(); frame(last + 1); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r; };
 `;
 const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_BINARY, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function open(b, { w = 640, h = 360, query = '', phone = false, seam = '', seed = '' } = {}) {
-  const p = await b.newPage(phone ? { viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } }); p.errors = [];
+async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, seam = '', seed = '' } = {}) {
+  const p = await b.newPage(phone ? { viewport: { width: w < 500 ? w : 410, height: w < 500 ? h : 914 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } }); p.errors = [];
   p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) p.errors.push(m.text()); });
   await p.route('**/*', route => {
     const url = new URL(route.request().url()), file = path.resolve(root, url.pathname.slice('/Sharez/'.length));

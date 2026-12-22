@@ -11,73 +11,55 @@ The owner, 19 December 2026, on v6: *"Sange is not even close."* Asked to what:
 **Phantom Blade Zero**. That is a bar for motion, light and presence, not a
 game to copy: the names, the story, the moves and the rules here are our own.
 
-v7 answered part of the third one (movement, reading a blow, a night that ends).
-It did not answer the first two. It still draws block figures, moves them with
-code and hides them behind a low-resolution ink filter. v8 is about that.
+What they have said since, 22 December, in order:
 
-**On 22 December, after seeing the ronin:** *"Bigger hat. No need to see face.
-Assume it's a skeleton samurai face but we don't know. All enemies are undead.
-Lots of foggy atmosphere."*
+- *"Bigger hat. No need to see face. Assume it's a skeleton samurai face but we
+  don't know. All enemies are undead. Lots of foggy atmosphere."*
+- *"Animations need a huge over haul, should be central to atmosphere too. Look can
+  come slightly more from the Bushido blade and Tenchu inspired."*
+- *"No duel. Horde mode only for now."*
+- *"Sakura blossoms in the mist feel. Some more landscape changes, floor is too
+  flat and plain."*
+- *"Variety of enemies. Mountain troll, ninja with dual Sai, different shapes and
+  weapons, all undead or similar."*
+- *"Keep pitching variation visuals for direction and gameplay ideas."*
+- *"Mobile 9:16 version needed with onscreen controls and pixel 10 pro
+  optimization."*
 
-**In one line: faceless swordsmen, side by side, against the dead in the fog.**
-
-How this plan reads that:
+**In one line: faceless swordsmen, side by side, against the dead, in falling
+blossom and mist.**
 
 - **Nobody sees under the hat.** Not in a cut scene, not on the cover, not at the
   end. The game never answers it.
-- **Every foe is dead**, bosses too. So they do not get tired, call out or run
-  away; they stand still in the fog until you are near. v7's bandits, archers and
-  swordsmen become the dead of the same trades: the outline and the attack stay,
-  the living body goes. Petals still stand in for blood, and suit them better.
-- **Fog is the place.** It is what you see first and what the foes come out of.
+- **Every foe is dead**, bosses too. They stand still in the mist until you are near.
+- **Red belongs to the living.** The dead are bone, rust and indigo gone grey.
+- **The place tells you things.** From *Ghost of Yōtei*: wind and grass point the
+  way instead of an arrow on the screen. Ours points at whoever is coming.
 
-## What we learned from the ronin
+## What v8 taught
 
-A real one exists: `sange/art-src/ronin/` on the branch `claude/sange-ronin`,
-built by script in Blender. One skinned mesh, 57 bones, a guard and three sword
-moves, 4.9 MB. Tried in SANGE's own scene and its own three.js on 22 December:
+1. **A filter was hiding the figures.** At 360 lines only the hat read. At full
+   resolution the same model carries the frame.
+2. **One clip does two jobs.** A foe plays the whole wind-up, and that is the
+   warning; a player comes in late, and that is the speed.
+3. **Captured people beat posed ones.** The free Carnegie Mellon library, put on
+   our skeleton and edited for weapons, is where the weight comes from.
+4. **One wardrobe, many dead.** All bodies share a skeleton and one set of
+   textures, and a foe is a choice of parts. About 75 draws for a full fight.
+5. **Fog and ground do more than figures.** The wood looked cheap until the floor
+   had stones, wet and mounds in it.
 
-1. **The filter has to go first.** Through v7's picture (360 lines, camera 8.7 m
-   away) he is about 80 pixels tall and only the hat reads. At full resolution
-   from 5 to 7 m, the same model carries the frame.
-2. **His moves already fit the game's clock.** The blade is live from 1.42 s into
-   a 3.7 s cut, which is far too slow for a button. Entered at 1.22 s, with the
-   blade already raised, it lands 0.20 s after the press (v7's cut: 0.26 s) and
-   can be cancelled at 1.95 s. So one clip does two jobs: **a foe plays the whole
-   wind-up, and that is the warning; a player comes in late, and that is the
-   speed.**
-3. **Cutting a clip short is safe.** Entering late and leaving early moved the
-   baked coat, scarf and hair no faster than playing the clip through.
-4. **Bones are cheap, draws are not.** Moving one figure costs 0.04 ms on the
-   test machine. But he is 37,000 triangles in 22 materials, so 22 draws, and as
-   many again for his shadow.
-5. **Once he is in it, the wood is the weak part**: flat-sided blossom, a blocky
-   floor. **Fog fixes most of that.** In thick fog (clear to 3.4 m, gone by 17 m)
-   the same wood holds up, and figures standing back in it are the best thing in
-   the frame. What is left to make is the floor and whatever stands within 8 m.
+## An upright phone
 
-Nothing here has run on a phone or a real graphics card yet.
+Measured on nothing real yet: this machine has no graphics card. What is known is
+the work asked of one: about 77 draws, 0.7 million triangles and 1.25 million
+pixels a frame. The pause screen prints how sharp the picture is and how many
+frames a second it holds, so one look at it on the phone answers the question.
 
-## What changes in v8
-
-| | v7 | v8 |
-|---|---|---|
-| picture | 360 lines, ink outline | full resolution, real shadows, thick fog with one low warm light in it |
-| camera | 8.7 m, high | 5 to 7 m, lower; pulls back only as far as the band spreads |
-| bodies | blocks, moved by code | Blender models, moved by hand-posed clips |
-| foes | the living and the dead | the dead, all of them |
-| a fight | a crowd, one blow each | three to five at a time, each worth fighting; more of them standing back in the fog, waiting |
-| a kill | a fall and petals | the last cut is its own move: a held frame, then petals |
-
-**What stays:** the stick is the camera; five petals; cut, sweep, thrust, guard,
-parry, dodge; the shape on the ground (fainter, because the body now says it);
-the twelve stages, roads, bosses, blessings and seeds; one to four players on
-one screen; every test in `test/`.
-
-**Two new rules.** Nobody strikes from off the screen: a close camera is only
-fair if whoever is about to hit you is in the picture. And **nobody strikes out of
-the fog**: anyone who may attack has first walked to where you can see them
-clearly. The fog hides who is coming, never what is about to happen.
+The rules: the fight sits above the thumbs (the picture is slid 15% up the glass);
+the camera is wider and further than on a desk because the glass is narrow, and
+whoever is outside it shows as a petal at the edge; nothing important within 44
+points of the top, where the camera hole is.
 
 ## Why v7 replaced v1 to v6
 
@@ -134,64 +116,28 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 
 ## Order of work
 
-Each step ends with something the owner can look at or play. **No cast is built
-before step 2 has a yes**: a wrong direction should cost one character, not ten.
+| | what | done when |
+|---|---|---|
+| 1 | v8 live | the owner says merge |
+| 2 | Played on a phone, and by two people on one sofa | we know what is slow, unclear or dull |
+| 3 | A look for each act, from the pitch board | the owner has picked |
+| 4 | One new idea from the board, built and measured | it is fun with the plain dead, before any boss uses it |
+| 5 | Four heroes told apart by hat, cloth and weapon, then by how they play | both players always know which is theirs |
+| 6 | A second place to fight | |
 
-| | what | done when | who |
-|---|---|---|---|
-| 0 | v7 live: it is better than the v6 that is up now, and the night in it is what v8 keeps | PR #73 merged | owner |
-| 1 | The ronin, with the bigger hat and no face, and **one** of the dead for him to fight | the owner says both look and move right | Blender session, under way |
-| 2 | **The slice**: him against that one, one minute, in the fog. New picture, close camera, clips, one finishing cut. Real controls, one or two players | the owner plays it and says yes. Also the first run on a real phone | game here, clips in Blender |
-| 3 | Three more of the dead (a crawler or shambler, a spear, a heavy) and the first boss, on the same skeleton and sharing its clips | a stage of the night plays with no block figure in it | both |
-| 4 | The wood: the floor, and the trunks, lanterns and gate you come close to; fog and light for dusk, night and dawn | every part of the arena is as good as the slice | both |
-| 5 | The night: twelve stages retuned for small fights, measured with the bot | `test/run.cjs` reaches dawn, and the three skills spread as they do today | here |
-| 6 | The band: four faceless heroes told apart by hat, cloth and weapon; camera for four | four pads on one sofa | both |
-| 7 | The other bosses, and v7's code figures removed | nothing is drawn the old way | both |
+Pitches go on a board first, staged in the game itself, before anything is built.
+Not planned: co-op across the internet, which needs a server the disk does not have.
 
-After that: four heroes that *play* differently, then a second arena. Playing
-with other people starts at step 2 and never stops. Not planned: co-op across
-the internet, which needs a server the disk does not have.
+**One session owns `sange/`**, models and scripts included, since 22 December.
+`models/HANDOFF.md` says how the bodies and the moves are made.
 
-**If step 2 gets a no**, stop and ask what is wrong before drawing anything
-else. The likely reasons, and what each would mean: *he moves like a puppet* (hand
-posing has reached its limit; motion capture needs buying or a licence); *it is
-slow* (enter the clips later, shorten the holds); *I could not see* (less fog, or
-more light in it); *too plain* (step 4 comes forward).
-
-## Two sessions, one game
-
-- **Blender** owns `sange/art-src/**`: the scripts, the skeleton, the clips.
-- **This one** owns everything else in `sange/`, and copies finished models to
-  `sange/models/`, which is what the game loads.
-- One skeleton for everybody. Bone names do not change.
-
-**What a model file must be.** As the ronin is now: glTF, Y up, facing +Z, in
-metres, standing on the origin; the step forward on the `root` bone only, which
-the game takes off and applies itself; cloth baked. Plus:
-
-- the times each strike needs, in a small JSON beside it: `load` (blade back, a
-  player comes in here), `live` from and to, `cancel` (earliest way out), `travel`;
-- as few materials as the look allows: 22 draws a figure is too many for six;
-- a second size near 12,000 triangles for phones and for four players.
-
-| ronin | load | live | cancel | travel |
-|---|---|---|---|---|
-| Cut | 1.22 | 1.42 to 1.58 | 1.95 | 0.46 m |
-| Sweep | 1.32 | 1.53 to 1.80 | 2.08 | 0.43 m |
-| Thrust | 1.24 | 1.43 to 1.66 | 2.00 | 0.57 m |
-
-**Clips the slice still needs, in this order:** walk in four directions and run;
-dodge back and to each side; block and parry; hit and fall; the finishing cut and
-the one who takes it. Fourteen in all. Everybody shares them.
-
-## v7's numbers, and how to move them
+## The numbers, and how to move them
 
 `node sange/test/run.cjs --measure 8 good` plays eight nights through the real
 keys and prints how far each got. Skills are `new` (hardly ever dodges), `ok`
-and `good`. At v7, on four to six nights each: `new` falls at
-the first boss every time, `ok` reached the last stage in three of four and won
-one, `good` won three of four. Those are a bot's nights on a handful of seeds:
-use them to see which way a change pushed, not to say the game is fair.
+and `good`. @@NUMBERS@@ Those are a
+bot's nights on a handful of seeds: use them to see which way a change pushed, not
+to say the game is fair.
 
 The levers, in the order to reach for them: `strikers` in `run.js` (how many may
 strike at once), `quickness` (how fast hands get as the night goes on), `KIND`

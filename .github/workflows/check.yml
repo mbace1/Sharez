@@ -37,3 +37,6 @@ jobs:
 
       - name: Smoke test (launcher, covers, pad, phone, run and back)
         run: node test/smoke.cjs
+
+      - name: Every program on a phone held upright
+        run: node test/phone.cjs

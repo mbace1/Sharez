@@ -1,5 +1,36 @@
 # SANGE — versions
 
+## v8 — 2026-12-22
+
+The living against the dead, in a cherry wood. `PLAN.md` says why.
+
+- **Everybody in the wood is dead but you.** Modelled figures with cloth that
+  swings, moved by captured human motion, in place of the block people. The
+  swordsman wears a hat so wide that nobody sees what is under it.
+- **Thirteen kinds of dead**, told apart by outline: bones, bandits, swordsmen,
+  spears, archers, a ninja with two sai who steps behind you, a crawling hungry
+  ghost, a headless man swinging his own head, a drowned woman who comes and goes,
+  a monk who raises others, a glaive, the oni, and a mountain troll with a tree
+  growing out of him who throws rocks.
+- **Blossom in the mist.** Mounds, stones, a wet path, pampas grass, red spider
+  lilies by the graves, petals lying where they fell.
+- **The wind tells you.** Before a band arrives it blows from their side: watch
+  the grass and the petals. When two are left and hiding it leans towards them.
+- **Horde only.** Duel and Four Watches rest for now; `?modes=all` wakes them.
+- **An upright phone is a first-class way to play.** The fight stands above your
+  thumbs; one big CUT button with the others in an arc round it, and a thumb can
+  roll from one to the next. A petal at the edge of the glass shows somebody
+  outside the picture, a red one that they have begun to swing. The phone shakes
+  on a parry and on a hit. It takes the whole screen on the first tap, stays lit,
+  holds 60 frames a second and draws only as many pixels as it can keep up with;
+  the pause screen says how many that is.
+- The Gate Oni is slower to swing and easier to fell. The plain dead can now
+  reach somebody who stands still: they used to stop six centimetres short.
+- Six seasons to look at behind `?look=`: `blossom`, `maple`, `snow`, `moon`,
+  `storm`, `ink`. Not chosen yet; blossom is the game.
+- The movement data came from mocap.cs.cmu.edu, created with funding from NSF
+  EIA-0196217.
+
 ## v7 — 2026-12-22
 
 A new game under the same name. `PLAN.md` says why.

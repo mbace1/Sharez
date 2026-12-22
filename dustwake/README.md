@@ -32,7 +32,7 @@ splits (`localStorage`, `dustwake-best-<route>`).
 ## Where things are
 
 ```
-index.html, style.css   the 9:16 stage, the HUD, the on-screen controls
+index.html, style.css   the stage (9:16 to 9:21 upright, the whole window when wide), the HUD, the on-screen controls
 js/main.js              boot, camera, game states: start here
 js/sand.js              the desert floor: one height function, in JS and in GLSL
 js/routes/*.js          the routes, as data: shelves, rocks, quicksand, crates, lines

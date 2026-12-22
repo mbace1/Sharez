@@ -48,7 +48,13 @@ the rules.
   from Suds-Jack:
   `git archive origin/gh-pages toko-drop-2/index.html toko-drop-2/js toko-drop-2/levels toko-drop-2/vendor toko-drop-2/VERSIONS.md toko-drop-2/DESIGN.md | tar -x`
   (keep its `sharez.json` and `cover.js`).
+- **Every program plays on a phone held upright** (owner, 2026-12-22: *"Mobile
+  9:16 version needed (for all games in Sharez) with onscreen controls and pixel
+  10 pro optimization"*). 9:16 at least, 9:20 on a Pixel 10 Pro; fill the glass,
+  keep the play above the thumbs, stay clear of `env(safe-area-inset-*)`. The kit
+  is `lib/phone.js` and `input.touchControls()`; `test/phone.cjs` is the gate.
 - 44px minimum on every launcher control, no sideways scroll on a phone, and
   `prefers-reduced-motion` stops the tube and boot animating.
-- **Gates before every push:** `node tools/check.mjs` and
-  `NODE_PATH=$(npm root -g) node test/smoke.cjs`. CI runs both on every PR.
+- **Gates before every push:** `node tools/check.mjs`, and with
+  `NODE_PATH=$(npm root -g)`: `node test/smoke.cjs` and `node test/phone.cjs`. CI runs all three
+  on every PR.

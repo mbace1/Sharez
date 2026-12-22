@@ -62,7 +62,9 @@ const GLASS = [[410, 914, 44, 20], [410, 780, 0, 0], [360, 640, 0, 0]];
     const x0 = await p.evaluate(() => __hello.ship.x), L = [1, 90, 780]; await touch('touchStart', L); await touch('touchMove', [1, 140, 780]); await touch('touchStart', [1, 140, 780], [2, fire.x, fire.y]); await p.waitForTimeout(250);
     const both = await p.evaluate(() => ({ x: __hello.ship.x, shots: __hello.shots.length, dev: __hello.input.device })); ok('the left thumb flies while the right one fires', both.x > x0 + 4 && both.shots >= 1 && both.dev === 'touch', JSON.stringify([x0, both]));
     await touch('touchMove', [1, 140, 780], [2, snd.x, snd.y]); await p.waitForTimeout(120); const slid = await p.evaluate(() => [__hello.input.down('a'), __hello.input.down('b')]); ok('a thumb slides from FIRE to SND', !slid[0] && slid[1], String(slid));
-    await touch('touchEnd'); await p.waitForTimeout(120); const up = await p.evaluate(() => [__hello.input.down('b'), __hello.input.stick().x]); ok('and lifting both lets go of everything', !up[0] && up[1] === 0, String(up)); ok('no errors', !p.errors.length, p.errors.join()); await p.context().close();
+    await touch('touchEnd'); await p.waitForTimeout(120); const up = await p.evaluate(() => [__hello.input.down('b'), __hello.input.stick().x]); ok('and lifting both lets go of everything', !up[0] && up[1] === 0, String(up)); ok('no errors', !p.errors.length, p.errors.join());
+    const full = () => p.evaluate(() => !!document.fullscreenElement); ok('a tap takes the whole screen', await full());
+    await p.evaluate(() => document.exitFullscreen()); await p.waitForTimeout(700); await p.touchscreen.tap(200, 300); await p.waitForTimeout(300); ok('and leaving it is not argued with', !(await full())); await p.context().close();
   }
   if (!only) {
     console.log('the launcher'); const p = await phone(GLASS[0], ''); await p.waitForFunction(() => window.__sharez && window.__sharez.ready); await p.evaluate(() => __sharez.ready); await p.waitForTimeout(300);

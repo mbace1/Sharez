@@ -95,18 +95,33 @@ Use what you like; nothing is required.
 | `lib/input.js` | keyboard + any gamepad + touch as ONE virtual pad: `pressed('a')`, `down('left')`, `stick()`, `trigger('rt')`, `rumble()`, `glyph('a')` (✕ on a PlayStation pad), on-screen touch controls |
 | `lib/screen.js` | a low-res canvas scaled by whole pixels, CGA colours, a 5×7 bitmap font |
 | `lib/loop.js` | a fixed-step 60 Hz loop, so a game plays the same at 60 and 144 Hz |
+| `lib/phone.js` | whole screen on a tap, a screen that stays lit, a tick under the thumb, and a pacer that holds a heavy game at a steady 60 |
 | `lib/audio.js` | synthesised blips and noise through one master gain, unlocked on first input, mute remembered |
 
-Each file's header is its manual. `hello/main.js` uses all four.
+Each file's header is its manual. `hello/main.js` uses all five.
 
 **Pad rules everyone shares:** a tap of START is yours (pause, menu); a
 **hold** of START (¾ s) goes home, so do not use a long hold for anything else.
 Test with a pad if you have one; `hello/` shows every button live.
 
+**Every program plays on a phone held upright.** That is 9:16 at the least and
+9:20 on the phone most of us carry (a Pixel 10 Pro: about 410 × 914 points, three
+pixels to a point). What the test asks of each one:
+
+- it fills the glass, edge to edge, and never scrolls sideways;
+- `viewport-fit=cover` in the viewport tag, and `env(safe-area-inset-top)` on
+  whatever is at the top: the camera is a hole in the picture;
+- the top-left 44 × 44 is ◄, the way home. It folds to that after four seconds.
+
+And what it cannot test: everything can be reached by two thumbs, the fight is not
+under them, and no words on the screen talk about keys. `lib/input.js` gives you a
+stick and up to four buttons; `hello/` shows the lot.
+
 ## 5. Check, push, pull request
 
 ```sh
 node tools/check.mjs plasma          # what breaks other people's evening
+node test/phone.cjs plasma           # on an upright phone, at three sizes
 git switch -c yourhandle/plasma
 git add plasma
 git commit -m "PLASMA.EXE v1: first build"

@@ -9,6 +9,7 @@ const { launch, open } = require('./kit.cjs');
     const p = await open(b, { w: 1100, h: 720, query: '?modes=all&graphics=compatible' }), errors = p.errors;
     // these two are resting (?modes=all wakes them), but they must still work when woken
     await p.evaluate(() => { const t = window.tick; window.tick = n => t(n, 50); tick(1); paint(); });
+    await p.evaluate(() => sessionStorage.setItem('sharezNoFull', '1'));      // this test changes the window's size, which a full screen will not have
     const load = async () => { await p.goto('http://localhost/Sharez/sange/index.html?modes=all&graphics=compatible'); await p.waitForFunction(() => window.__sange && window.paint, null, { polling: 50 }); await p.evaluate(() => { const t = window.tick; window.tick = n => t(n, 50); tick(1); paint(); }); };
     const mode = () => p.evaluate(() => __sange.s.mode);
     const gm = () => p.evaluate(() => __sange.s.gameMode);
