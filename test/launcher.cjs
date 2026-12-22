@@ -69,7 +69,7 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     ok('a link pasted into the open tab changes the channel', await sel(p) === 2);
     await p.evaluate(() => { document.getElementById('item-' + __sharez.GAMES[2].id).focus(); __sharez.drift(); });
     ok('when it flips by itself the focus goes along', await p.evaluate(() => document.activeElement.id === 'item-' + __sharez.GAMES[__sharez.sel].id && __sharez.auto));
-    await p.evaluate(() => { __sharez.select(0); }); await p.mouse.move(900, 300); await p.mouse.wheel(0, 120); await p.waitForTimeout(100);
+    await p.evaluate(() => { __sharez.select(0); }); await p.mouse.move(900, 300); await p.mouse.wheel(0, 120); await p.waitForFunction(() => __sharez.sel !== 0, null, { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(150);
     ok('one notch of the wheel is one channel', await sel(p) === 1, String(await sel(p)));
     await p.evaluate(() => { __sharez.select(0); __sharez.drift(); __sharez.run(); }); await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
     const want = await p.evaluate(() => sessionStorage.getItem('sharezLast'));
