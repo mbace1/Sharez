@@ -33,15 +33,19 @@
 // world, because only it knows where the camera is. `dash` is false, true
 // (a button: 1.x's own dash) or a flick's gesture { kind: 'flick', sL, sV,
 // dirX, dirY }, its direction in screen axes too.
-import { TUNING } from './tuning.js?v=165';
-import { analyseTouch } from './flick.js?v=165';
+import { TUNING } from './tuning.js?v=186';
+import { analyseTouch } from './flick.js?v=186';
 
 const I = TUNING.input;
 // the standard Gamepad mapping, bound as 1.x bound it (input.js:135-150)
 const PAD_DASH = [0, 5, 7];        // A / Cross, RB / R1, RT / R2, one edge for the three
 const PAD_PAUSE = 9;               // Start / Options
+const PAD_UP = 12, PAD_DOWN = 13, PAD_LEFT = 14, PAD_RIGHT = 15;   // the d-pad, in the standard mapping
 
 export class Input {
+  // v171: has this device a touch screen (the thumb sticks' settings are for one), and what it starts on
+  static hasTouch() { return typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0; }
+  static startsOn() { return !Input.hasTouch() && typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 'keys' : 'touch'; }
   constructor(target) {
     this.left = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, hist: [], wander: 0 };
     this.right = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, hist: [], wander: 0 };
@@ -51,7 +55,11 @@ export class Input {
     this.keys = new Set();
     this.mouse = { x: 0, y: 0, down: false, seen: false };
     this.pad = { mx: 0, my: 0, ax: 0, ay: 0 };
-    this.source = 'touch';
+    // v171: what is in the player's hands before they have touched anything. A device with no touch screen and a
+    // mouse starts on the keys (it started on 'touch' everywhere, so a desktop's title, itch.io's included, said
+    // "LEFT THUMB MOVES" until the first key or mouse move, and only then on its next redraw). A touch, a key, the
+    // mouse or a pad still moves it, as before
+    this.source = Input.startsOn();
     // v86 (OPTIONS): the stick's size and the dead zones, and LEFT-HANDED, which
     // swaps the halves — a touch on the left half aims, one on the right moves
     this.stickRadius = I.stickRadius; this.aimDead = I.aimDeadzone; this.padDead = I.padDeadzone; this.swap = false;
@@ -72,8 +80,14 @@ export class Input {
     target.addEventListener('touchend', (e) => { if (ui(e)) return; e.preventDefault(); this._touch(e, 'end'); }, opt);
     target.addEventListener('touchcancel', (e) => { if (ui(e)) return; e.preventDefault(); this._touch(e, 'cancel'); }, opt);
 
+    // v169: the keys the game plays with never scroll the page it is framed in. On itch.io the game is a frame on
+    // a longer page, and a run steered with the arrow keys scrolled that page 40 px a press (only Space was kept
+    // back; a menu keeps its own arrows, ui.js). Page Up/Down, Home and End scroll it too, so in a run they do
+    // nothing; in a menu they stay the browser's, as a player may be reading the page under the frame
+    const OURS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), PAGE = new Set(['PageUp', 'PageDown', 'Home', 'End']);
     addEventListener('keydown', (e) => {
-      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && this.enabled) this._space = true; }
+      if (OURS.has(e.code) || (this.enabled && PAGE.has(e.code))) e.preventDefault();
+      if (e.code === 'Space') { if (!e.repeat && this.enabled) this._space = true; }
       if (e.repeat) return;
       this.keys.add(e.code); this.source = 'keys';
       // in a menu the menu has Esc (ui.js); here it only pauses a run in play
@@ -98,6 +112,9 @@ export class Input {
     // any button fires (1.x input.js:51-52)
     target.addEventListener('mousedown', (e) => { if (ui(e) || fromTouch(e)) return; this.mouse.down = true; this.mouse.seen = true; this.source = 'keys'; });
     addEventListener('mouseup', () => { this.mouse.down = false; });
+    // v169: and in a run the wheel does not scroll the page the game is framed in (a mouse that aims and fires is
+    // a finger's width from its wheel). In a menu the wheel is the browser's: it scrolls a long panel, then the page
+    addEventListener('wheel', (e) => { if (this.enabled) e.preventDefault(); }, { passive: false });
     target.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });   // the right button is a trigger in play
   }
 
@@ -231,6 +248,12 @@ export class Input {
     if (Math.hypot(lx, ly) > dz) { P.mx = lx; P.my = ly; }
     if (Math.hypot(rx, ry) > dz) { P.ax = rx; P.ay = ry; }
     const btn = (i) => !!p.buttons[i]?.pressed;
+    // v182: the d-pad walks too, at full speed in its eight directions, when the left stick is at rest (a pad
+    // with no sticks, a fight stick wired as one, a hand that would rather): it only moved the menus
+    if (!P.mx && !P.my) {
+      const dx = (btn(PAD_RIGHT) ? 1 : 0) - (btn(PAD_LEFT) ? 1 : 0), dy = (btn(PAD_DOWN) ? 1 : 0) - (btn(PAD_UP) ? 1 : 0);
+      if (dx || dy) { const n = Math.hypot(dx, dy); P.mx = dx / n; P.my = dy / n; }
+    }
     const dash = PAD_DASH.some(btn), pause = btn(PAD_PAUSE);
     if (dash && !this._padDash) this._dash = true;
     if (pause && !this._padPause) this._pause = true;
@@ -242,12 +265,30 @@ export class Input {
   // for main.js to hand the sim's events to: a short one for a hit, a
   // shaped one for the last.
   feel(e) {
-    if (!this.haptics || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (!this.haptics) return;
+    const hit = e.type === 'hurt' && e.lives > 0, over = e.type === 'over';
+    if (!hit && !over) return;
+    // v181: a pad in the hands rumbles for the same two moments (a phone's buzz reaches no pad, and a pad-only
+    // player never got one: see below)
+    if (this.source === 'pad') { const R = TUNING.heroLook.rumble; if (R.on) this.rumble(over ? R.death : R.hit); return; }
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
     // Chrome refuses (and logs) a buzz before the page has had a tap or a
     // click; a pad press is not one, so a pad-only player never gets here
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     const V = TUNING.heroLook.haptics;
-    if (e.type === 'hurt' && e.lives > 0) navigator.vibrate(V.hit);
-    else if (e.type === 'over') navigator.vibrate(V.death);
+    navigator.vibrate(over ? V.death : V.hit);
+  }
+  // v181: the first connected pad that can rumble, or null (Gamepad.vibrationActuator: Chrome, Edge, Safari)
+  static rumblePad() {
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const p of pads) if (p && p.connected && typeof p.vibrationActuator?.playEffect === 'function') return p;
+    return null;
+  }
+  // a rumble [ms, strong 0–1, weak 0–1]; a pad that cannot, or a page not in front, is left alone
+  rumble([ms, strong, weak]) {
+    const p = Input.rumblePad();
+    if (!p) return false;
+    try { Promise.resolve(p.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: strong, weakMagnitude: weak })).catch(() => {}); } catch { return false; }
+    return true;
   }
 }

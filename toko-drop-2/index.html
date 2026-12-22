@@ -55,6 +55,7 @@
     @keyframes heat-pop { 0% { transform: scale(1.9); } 100% { transform: scale(1); } }
     @keyframes heat-cold { 0% { color: #8fd8ff; transform: scale(1.4); text-shadow: 0 0 12px #6cf; } 100% { transform: scale(1); } }
     @media (prefers-reduced-motion: reduce) { #mult.pop, #mult.cold { animation: none; } }
+    html.calm #mult.pop, html.calm #mult.cold { animation: none; }   /* v180: the game's own REDUCE MOTION, as the device's */
     #heat { width: 92px; height: 3px; margin: 3px 0 2px; background: rgba(255,255,255,.12); box-shadow: 0 0 0 1px rgba(0,0,0,.28); }
     #heat > i { display: block; height: 100%; width: 0; background: var(--amber); }
     #heat[data-m="5"] > i, #heat[data-m="6"] > i { background: #ff6a3a; }
@@ -64,6 +65,11 @@
     #lives { display: flex; gap: 6px; margin-top: 6px; }
     /* v121: a dark ring round each life, so the three read on the ice's snow as well as on the night */
     #lives i { width: 10px; height: 10px; border-radius: 50%; background: #f2efe6; box-shadow: 0 0 0 1.5px rgba(10, 10, 20, .55), 0 0 6px rgba(242, 239, 230, .5), 0 1px 2px rgba(0, 0, 0, .6); }
+    /* v180: the last life (ui.js): its dot red, beating once a second; still, and red, under REDUCE MOTION */
+    #lives.last i { background: #ff5a4a; box-shadow: 0 0 0 1.5px rgba(10, 10, 20, .55), 0 0 8px rgba(255, 90, 74, .8), 0 1px 2px rgba(0, 0, 0, .6); animation: last-life 1s ease-in-out infinite; }
+    @keyframes last-life { 0%, 100% { transform: scale(1); } 18% { transform: scale(1.55); } 36% { transform: scale(1); } }
+    html.calm #lives.last i { animation: none; }
+    @media (prefers-reduced-motion: reduce) { #lives.last i { animation: none; } }
     #fx { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; max-width: min(48vw, 420px); font-size: 11px; letter-spacing: .08em; }
     #fx span { white-space: nowrap; text-shadow: 0 0 1px rgba(0,0,0,.95), 0 0 6px currentColor, 0 1px 2px rgba(0,0,0,.75); }
     /* MENU sits where 1.x had it, over the clock, top right; the clock under it (owner, 2026-10-24). v121: the clock and
@@ -89,6 +95,7 @@
     #vignette.on { animation: vig .32s linear forwards; }
     @keyframes vig { from { opacity: 1; } to { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { #vignette.on { animation: none; } }
+    html.calm #vignette.on { animation: none; }   /* v180 */
     /* the banner sits in the band under the HUD, clear of the pause button and
        of the floor — never over the middle of the fight (owner, 2026-10-24) */
     #banner { position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(12px, env(safe-area-inset-top)) + 84px); width: max-content; max-width: min(64vw, 720px);
@@ -96,6 +103,8 @@
       background: rgba(8, 8, 16, .55); border-radius: 3px; pointer-events: none; z-index: 5; text-shadow: 0 0 10px rgba(255, 180, 104, .35); }
     #banner[hidden] { display: none; }
     #banner.pop { animation: pop .5s ease-out; }
+    html.calm #banner.pop { animation: none; }   /* v180: under REDUCE MOTION a banner is there, not dropped in */
+    @media (prefers-reduced-motion: reduce) { #banner.pop { animation: none; } }
     /* v109: a card — a boss's name in the banner's band as it comes in, WORLD CLEAR in the middle once the fight is
        over (owner: "finished world 1 quite abruptly"); big letters, the banner's amber, a dark plate, no glow */
     #card { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(86vw, 820px); padding: 8px 22px 9px;
@@ -125,16 +134,35 @@
     @media (prefers-reduced-motion: reduce) { #card.side.pop { animation: none; } }
     html.calm #card.pop, html.calm #card.side.pop { animation: none; }
     @keyframes pop { from { transform: translateX(-50%) translateY(-6px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
-    #menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(92vw, 460px); max-height: 92vh; overflow-y: auto;
+    /* v176: A BIG SCREEN. Everything written — the HUD, a banner, a card, the menus, the version — was the size a
+       phone needs on a screen of any size: on a 1920 x 1080 monitor (itch.io's fullscreen button, a desktop's
+       window) the score was 22 px high in a corner and the title a 460 px column. `--big` is how much larger it all
+       is drawn there, chosen so that a screen is laid out as one about 1280 x 720 would be: the menus are known to
+       fit from 650 px tall (test/itch.cjs's laptop), and each step leaves them at least 667. A phone and a tablet
+       are under the first step (an iPad Pro held sideways is 1366 wide). Lengths in vh inside a zoomed box are
+       zoomed too, so the two that hold a menu to the screen's height divide by --big */
+    /* v177: the mouse aims at the floor under it (main.js toWorld), and what marked that point was the arrow, whose
+       point is its top left corner. In a run it is a crosshair; over the MENU button and in every menu, the arrow */
+    html[data-state="play"] body { cursor: crosshair; }
+    html[data-state="play"] #pausebtn { cursor: pointer; }
+    :root { --big: 1; }
+    @media (min-width: 1400px) and (min-height: 880px) { :root { --big: 1.3; } }
+    @media (min-width: 1800px) and (min-height: 1000px) { :root { --big: 1.5; } }
+    @media (min-width: 2400px) and (min-height: 1350px) { :root { --big: 2; } }
+    @media (min-width: 3600px) and (min-height: 2000px) { :root { --big: 3; } }
+    #hud, #banner, #card, #menu, #ver, #loading { zoom: var(--big); }
+    #menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(92vw, 460px); max-height: calc(92vh / var(--big)); overflow-y: auto;
       padding: 18px 18px 14px; background: rgba(5, 5, 6, .82); border: 1px solid var(--line); text-align: center; touch-action: pan-y; }
     #menu[hidden] { display: none; }
     /* v89: the title wears the logo the icon wears (1.x's brushed mark, scripts/itch-logo-1x.png, inlined below as
        --logo so no file travels with it); "no need for 2.0" (owner), so no numeral under it */
-    #menu .logo { width: min(62vw, 300px); aspect-ratio: 684 / 416; margin: 2px auto 12px; background: var(--logo) center / contain no-repeat;
+    /* v168: and it gives way to a short window — a 1366 x 768 laptop's is ~650 px tall, where the title (615 px
+       with the logo at 300, 630 in Finnish) scrolled by a line: 452 is the title without its logo */
+    #menu .logo { width: min(62vw, 300px, max(120px, calc((92vh / var(--big) - 452px) * 1.644))); aspect-ratio: 684 / 416; margin: 2px auto 12px; background: var(--logo) center / contain no-repeat;
       filter: drop-shadow(0 2px 10px rgba(0,0,0,.55)); }
     #menu h2 { font-size: 20px; letter-spacing: .25em; margin: 4px 0 10px; font-weight: 700; }
     #menu h2.win { color: var(--amber); }
-    #menu .mode { color: var(--dim); letter-spacing: .3em; margin-bottom: 10px; }
+    #menu .mode { color: var(--dim); letter-spacing: .3em; margin-bottom: 10px; text-wrap: balance; }   /* v170: two even lines, not one long and a last word alone */
     #menu .item { display: block; width: 100%; min-height: 48px; margin: 8px 0; padding: 10px 12px; background: none; color: var(--ink);
       border: 1px solid var(--line); font: inherit; text-align: left; cursor: pointer; }
     #menu .item .label { display: block; font-size: 17px; letter-spacing: .2em; }
@@ -167,18 +195,40 @@
     #menu .best { margin: 4px 0 6px; letter-spacing: .1em; font-size: 12px; }
     #menu .item.go .label { font-size: 22px; letter-spacing: .3em; }
     #menu .item.focus { outline: 2px solid var(--gold); outline-offset: 2px; border-color: var(--gold); }
+    /* v172: the gold ring is the focus, Tab's too (ui.js moves it with the browser's): the browser's own ring would be a second */
+    #menu button:focus-visible { outline: none; }
     #menu .item.focus .label { color: var(--gold); }
     /* v156: SETTINGS as a list (owner, 19 Nov: "a neat list of toggles or options"): name left, value right, a hairline
        between rows, small headings for the groups. Still buttons, so the focus ring and the pad walk them */
     #menu .list { text-align: left; margin: 0 0 10px; }
     #menu .list .group { margin: 14px 12px 2px; font-size: 11px; letter-spacing: .3em; color: var(--dim); }
     #menu .list .group:first-child { margin-top: 2px; }
+    /* v171: SETTINGS' CONTROLS on a desktop: how the keys and a pad play, as two short paragraphs */
+    #menu .list .keys { margin: 6px 12px 8px; font-size: 11px; font-weight: 400; line-height: 1.55; letter-spacing: .06em; color: var(--ink); opacity: .8; }
+    /* v168: SETTINGS is two lists (side by side on a short screen); upright they stand as the one list they were */
+    #menu .list.set.a { margin-bottom: 0; }
+    #menu .list.set.b .group:first-child { margin-top: 14px; }
     #menu .item.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 0 12px;
       border: 0; border-bottom: 1px solid rgba(255,255,255,.12); text-align: left; }
     #menu .item.setting .label { font-size: 14px; letter-spacing: .14em; }
     #menu .item.setting .val { font-size: 14px; letter-spacing: .1em; font-weight: 700; color: var(--gold); white-space: nowrap; }
     #menu .item.setting.focus { outline-offset: -2px; }
     #menu .item.off { opacity: .45; cursor: default; }
+    /* v179: RECORDS' CALENDAR — seven days and the week's grade to a row */
+    #menu .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1fr); gap: 3px; margin: 2px auto 8px; max-width: 420px; }
+    #menu .cal .wd { font-size: 10px; color: var(--dim); letter-spacing: .08em; padding-bottom: 1px; }
+    #menu .cal .day, #menu .cal .wk { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.13); }
+    #menu .cal .day.out { border-color: transparent; }
+    #menu .cal .day .n { position: absolute; left: 3px; top: 1px; font-size: 9px; font-weight: 400; color: var(--dim); }
+    #menu .cal .day .g { font-size: 17px; font-weight: 800; line-height: 1; }
+    #menu .cal .day.on { border-color: rgba(255,255,255,.42); background: rgba(255,255,255,.05); }
+    #menu .cal .day.now { border-color: var(--gold); }
+    #menu .cal .day.ahead { opacity: .4; }
+    #menu .cal .day .up { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+    #menu .cal .wk, #menu .cal .wkh { margin-left: 5px; }
+    #menu .cal .wk { border-style: dashed; font-size: 15px; font-weight: 800; }
+    #menu .cal .wk.on { border-style: solid; border-color: rgba(255,255,255,.42); }
+    #menu .mode.month { color: var(--ink); letter-spacing: .22em; margin-bottom: 6px; }
     #menu .row { display: flex; gap: 8px; }
     #menu .row .item { flex: 1 1 0; min-width: 0; }
     #menu .row .item .label { font-size: 14px; letter-spacing: .12em; }
@@ -190,6 +240,11 @@
     /* v156: the title is one family — the modes full-width boxes with one short line, HARD and START AT rows like
        SETTINGS' (name left, switch or value right), SETTINGS a row last; a phone held sideways keeps two columns */
     #menu .item.mode .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* v170: a row with two lines under its name (TODAY's three rows, the week's NEXT): `name` is what it is (the
+       room and its twist), brighter; `wrap` may take a second line where a phone is narrow, and is never cut off */
+    #menu .item.mode .sub.wrap { white-space: normal; overflow: visible; }
+    #menu .item.mode .sub.name { color: var(--ink); opacity: .82; font-size: 12px; letter-spacing: .1em; }
+    #menu .item.mode .sub + .sub { margin-top: 3px; }
     #menu .side .item.mode { min-height: 64px; padding: 10px 16px; margin: 6px 0; }
     #menu .side .item.big { min-height: 84px; padding: 14px 16px; margin: 6px 0; }
     #menu .side .item.big .label { font-size: 19px; letter-spacing: .16em; white-space: nowrap; }
@@ -236,8 +291,11 @@
     #menu .item.go.hard-go { border-color: rgba(255,106,90,.6); }
     @media (prefers-reduced-motion: reduce) { #menu .item .switch, #menu .item .switch .knob { transition: none; animation: none !important; } }
     /* a phone held sideways is ~400 px tall: two columns, so the whole title
-       (the test switches included) shows without scrolling */
-    @media (orientation: landscape) and (max-height: 520px) {
+       (the test switches included) shows without scrolling.
+       v168: the SHORT TIER is 640 px and under (was 520): itch.io's frame is 960 x 540 (itch/README.md) and stood
+       between the two layouts, on the tall one, so the title, SETTINGS, the campaign and a room's result were each
+       cut off at the bottom of the frame. js/ui.js's SHORT is the same number. */
+    @media (orientation: landscape) and (max-height: 640px) {
       #menu { width: min(94vw, 820px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-content: start; }
       #menu > .logo, #menu > .hint, #menu > h2, #menu > .mode, #menu > .stats, #menu > .world, #menu > .played, #menu > .gelcard, #menu > .grid, #menu > .route-wrap, #menu > .goal, #menu > canvas.chart, #menu > .teaches, #menu > .skills, #menu > .tiers, #menu > .best, #menu > .hardtag { grid-column: 1 / -1; }
       /* v89: on a phone held sideways the stack takes the left column and CONTINUE, FROM WORLD and MENU the right, so nothing scrolls */
@@ -252,7 +310,9 @@
       #menu > .hint { grid-row: 6; }
       #menu .stack .item.big { min-height: 64px; padding: 10px 14px; margin: 4px 0; }
       #menu .stack .item.big .label { font-size: 19px; letter-spacing: .18em; }
-      #menu .logo { width: min(29vw, 158px); margin: 0 auto 0; }   /* v156: 176 → 158, so the tidied title fits a phone held sideways */
+      /* v156: 176 → 158, so the tidied title fits a phone held sideways. v168: and it grows with the height above a
+         phone's 390, to 278 px in itch's frame, where 158 left the title half empty */
+      #menu .logo { width: min(29vw, max(158px, calc(158px + (100vh - 390px) * .9))); margin: 0 auto 0; }
       #menu .item { margin: 4px 0; }
       #menu .hint { margin-top: 4px; }
       /* the campaign's six rows fit a phone held sideways without scrolling */
@@ -261,6 +321,62 @@
       #menu h2 { margin: 0 0 4px; }
       #menu .tile { min-height: 0; }
       #menu > .mode { margin-bottom: 4px; }
+      /* v168: SETTINGS — SOUND on the left, CONTROLS and GENERAL on the right, RECORDS and BACK under them. It was
+         one list down the left and BACK stretched into a box the height of the panel on the right */
+      #menu > .list.set { align-self: start; margin-bottom: 2px; }
+      #menu > .list.set.b .group:first-child { margin-top: 2px; }
+      #menu > .list { align-self: start; }
+      #menu[data-screen="options"] > .item, #menu[data-screen="records"] > .item { align-self: start; }
+      #menu[data-screen="records"] > .item.tocal { grid-column: 1 / -1; }
+      /* v179: the CALENDAR on a short screen — the month's page on the left; its name, the months to turn to, what
+         the marks mean and BACK on the right. Its cells are as tall as six weeks leave room for, not square */
+      #menu[data-screen="calendar"] { grid-template-rows: auto auto auto auto 1fr; }
+      #menu[data-screen="calendar"] > .cal { grid-column: 1; grid-row: 2 / span 4; margin: 0; align-self: start; }
+      #menu[data-screen="calendar"] > .mode, #menu[data-screen="calendar"] > .row, #menu[data-screen="calendar"] > .hint, #menu[data-screen="calendar"] > .item { grid-column: 2; grid-row: auto; align-self: start; }
+      #menu[data-screen="calendar"] .cal .day, #menu[data-screen="calendar"] .cal .wk { aspect-ratio: auto; height: clamp(30px, calc((92vh / var(--big) - 96px) / 6), 44px); }
+    }
+    /* v168: a RESULT on any screen wide enough for it (a short one, or 860 px and wider: a desktop window, itch's
+       frame, an iPad sideways) — the words on the left (the gel that got you over the numbers and the grade lines),
+       the buttons on the right, RETRY first. On a short screen it was one column cut in two by auto-placement: RETRY
+       beside an empty half, and SHARE, TODAY and SETTINGS under the fold; on a laptop's window a room you died in
+       ran 85 px past the card. Upright on a phone it is one column, as it was */
+    @media (orientation: landscape) and (max-height: 640px), (min-width: 860px) {
+      #menu[data-screen="results"] { width: min(94vw, 820px); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 12px; align-content: start; }
+      #menu[data-screen="results"] > h2, #menu[data-screen="results"] > .mode { grid-column: 1 / -1; }
+      #menu[data-screen="results"] > .mode { margin-bottom: 6px; }
+      #menu > .info { grid-column: 1; grid-row: 3 / span 2; }
+      /* with the gel that got you on the card, the numbers and the grade lines share a row under it */
+      #menu > .info.got { display: grid; grid-template-columns: auto auto; gap: 0 18px; justify-content: center; align-items: start; align-content: start; }
+      #menu > .info.got > .gelcard, #menu > .info.got > .stats.five, #menu > .info.got > .stats:last-child { grid-column: 1 / -1; }
+      /* v170: on the week's result the grade lines stand beside the numbers, and the five rooms under both */
+      #menu > .info.got > .tiers { order: 1; }
+      #menu > .info.got > .stats.five { order: 2; }
+      #menu > .info > .stats.five { margin: 4px auto 2px; }
+      #menu > .info > .stats { margin: 4px 0 6px; gap: 4px 14px; }
+      #menu > .info > .tiers { margin: 2px 0 4px; }
+      #menu > .info > .gelcard { margin: 2px 0 8px; }
+      #menu > .acts { grid-column: 2; align-self: start; }
+      #menu > .acts.top { grid-row: 3; }
+      #menu > .acts:not(.top) { grid-row: 4; }
+      #menu > .acts.only { grid-row: 3 / span 2; }
+      #menu > .acts .item { margin: 4px 0; }
+      #menu > .acts .item:first-child { margin-top: 0; }
+    }
+    /* v168: a phone held sideways (440 px and under) — the CAMPAIGN's grid on the left, whole, its tiles 44 px (they
+       were 42), and the route's chart, the room just played and BACK on the right. One column needed 438 px of the
+       357 a phone gives, so the sixth world and BACK were under the fold */
+    @media (orientation: landscape) and (max-height: 440px) {
+      #menu { padding: 12px 18px 10px; }
+      #menu[data-screen="rooms"] { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 16px; }
+      #menu[data-screen="rooms"] > .grid { grid-column: 1; grid-row: 2 / span 3; grid-template-columns: minmax(56px, auto) repeat(var(--cols, 6), 44px); margin: 0; }
+      #menu[data-screen="rooms"] > .route-wrap { grid-column: 2; grid-row: 2; margin: 0 0 6px; }
+      #menu[data-screen="rooms"] > .played { grid-column: 2; grid-row: 3; align-self: start; font-size: 12px; }
+      #menu[data-screen="rooms"] > .item { grid-column: 2; grid-row: 4; align-self: end; margin: 0; }
+      /* v170: the week's result here — the gel that got you is its picture and its name, without the sentence */
+      #menu > .info.week > .gelcard { padding: 5px 8px; margin: 0 0 4px; }
+      #menu > .info.week > .gelcard .specimen { width: 60px; height: 46px; }
+      #menu > .info.week > .gelcard .line { display: none; }
+      #menu > .info.week > .stats.five { gap: 2px 14px; }
     }
     #menu .hint { margin-top: 12px; font-size: 10px; font-weight: 400; line-height: 1.5; color: var(--dim); letter-spacing: .06em; }
     #menu .stats { display: grid; grid-template-columns: auto auto; gap: 6px 16px; justify-content: center; margin: 4px 0 12px; text-align: left; }
@@ -276,6 +392,10 @@
     #menu .gelcard .name { margin: 2px 0 4px; font-size: 17px; letter-spacing: .14em; color: var(--gel, var(--ink)); font-weight: 700; }
     #menu .gelcard .line { margin: 0; font-size: 11px; line-height: 1.45; color: var(--ink); opacity: .8; }
     #menu .stats dd { letter-spacing: .06em; }
+    /* v170: the week's five rooms on a result — a room and its score on one line, the score at the right */
+    #menu .stats.five { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; gap: 3px 14px; width: 100%; max-width: 380px; margin: 2px auto 10px; font-size: 12px; }
+    #menu .stats.five dt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .08em; }
+    #menu .stats.five dd { margin: 0; text-align: right; }
     /* v121: RECORDS' values are long ("123,456 · reached WORLD 9"): on a phone held upright each row stacks, its name over
        its value, where two columns wrapped the value a word at a time */
     @media (max-width: 520px) {
@@ -291,6 +411,18 @@
       user-select: text; -webkit-user-select: text; touch-action: pan-y; z-index: 10;
     }
     #fault[hidden] { display: none; }
+    /* v174: three dots while the game's files arrive. Before it there was the dark page and the version in its corner,
+       for as long as a phone's network took (the itch.io file is 2.3 MB). In the page itself, so it is there before
+       any script; not shown in the first 0.4 s, so a game that comes up at once never flashes it; main.js takes it
+       away with the first frame, and a fault hides it (the box says what went wrong) */
+    #loading { position: fixed; left: 50%; top: 50%; display: flex; gap: 12px; transform: translate(-50%, -50%); z-index: 4; pointer-events: none; animation: loadin .3s .4s both; }
+    #loading[hidden] { display: none; }
+    #loading i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); animation: loaddot 1.2s ease-in-out infinite; }
+    #loading i:nth-child(2) { animation-delay: .15s; }
+    #loading i:nth-child(3) { animation-delay: .3s; }
+    @keyframes loadin { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes loaddot { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-8px); } }
+    @media (prefers-reduced-motion: reduce) { #loading i { animation: none; opacity: .7; } }
   </style>
   <!-- three.js r186, vendored (vendor/README.md). One renderer path: the WebGPU
        build. 'three' and 'three/webgpu' are the SAME URL, so three loads once. -->
@@ -306,6 +438,7 @@
 </head>
 <body>
   <div id="stage"></div>
+  <div id="loading" role="status" aria-label="loading"><i></i><i></i><i></i></div>
   <canvas id="sticks"></canvas>
   <div id="hud" hidden>
     <div id="scorebox"><span id="score">0</span><span id="mult"></span><span id="pot"></span><div id="heat" hidden><i></i></div><div id="lives"></div><div id="fx"></div></div>
@@ -316,7 +449,7 @@
   <div id="card" hidden><div class="t"></div><div class="s"></div><div class="n"></div></div>
   <div id="vignette" aria-hidden="true"></div>
   <div id="menu" class="menu" hidden></div>
-  <div id="ver">2.0 · v165<span id="backend"></span></div>
+  <div id="ver">2.0 · v186<span id="backend"></span></div>
   <pre id="fault" hidden></pre>
   <script>
     // A failure must be visible on the phone: there is no console there.
@@ -329,13 +462,15 @@
       var box = document.getElementById('fault'), seen = Object.create(null), lines = [], status = '', button = null;
       function render() {
         box.hidden = !lines.length && !status;
+        var dots = document.getElementById('loading'); if (dots && !box.hidden) dots.hidden = true;   // v174: the box speaks now, not the dots
         box.textContent = lines.join('\n') + (status ? (lines.length ? '\n' : '') + status : '');
         if (button) box.appendChild(button);
       }
-      function fault(msg) {
+      function fault(msg, reload) {   // v182: `reload` puts the RELOAD button under it (the graphics lost, main.js)
         msg = String(msg);
         if (seen[msg] || lines.length >= 40) return;
         seen[msg] = true; lines.push(msg); render();
+        if (reload && !button) offerReload();
       }
       function say(msg) { status = msg; render(); }
       window.__fault = fault;
@@ -361,6 +496,7 @@
         button.style.cssText = 'display:block;margin-top:10px;min-height:44px;padding:0 18px;font:inherit;letter-spacing:.14em;color:inherit;background:none;border:1px solid currentColor';
         button.onclick = function () { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); };
         render();
+        try { button.focus(); } catch (e) {}   // v185: Enter and Space press it, for hands on the keys
       }
       // (main.js clears the count once the game is up)
       function check(src) {
@@ -436,6 +572,6 @@
       document.head.appendChild(shell);
     }
   </script>
-  <script type="module" src="js/main.js?v=165"></script>
+  <script type="module" src="js/main.js?v=186"></script>
 </body>
 </html>

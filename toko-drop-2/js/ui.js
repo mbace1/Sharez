@@ -2,28 +2,29 @@
 // crisp vector type on near-black (DIRECTION). Menus are pad-first — a d-pad
 // or arrow keys move a gold focus ring (1.x v134), A / Enter picks, B / Esc
 // backs out — and a tap or click works on every button just the same.
-import { TUNING } from './tuning.js?v=165';
-import { GEL_LINES } from './gels-said.js?v=165';
-import { goalOf, modsOf, speciesOf } from './sim/challenge.js?v=165';
-import { mult as heatMult } from './sim/heat.js?v=165';
-import { tiersFor, onCourse } from './sim/director/campaign.js?v=165';
-import { onCourse as fightCourse } from './sim/bossfight.js?v=165';
-import { roomChart, routeChart, goalGlyph, GRADE_COLORS } from './chart.js?v=165';
+import { TUNING } from './tuning.js?v=186';
+import { GEL_LINES, RUN_LINES, ROOM_LINES } from './gels-said.js?v=186';
+import { goalOf, modsOf, speciesOf } from './sim/challenge.js?v=186';
+import { TWISTS } from './sim/daily.js?v=186';
+import { mult as heatMult } from './sim/heat.js?v=186';
+import { tiersFor, onCourse } from './sim/director/campaign.js?v=186';
+import { onCourse as fightCourse } from './sim/bossfight.js?v=186';
+import { roomChart, routeChart, goalGlyph, GRADE_COLORS } from './chart.js?v=186';
 
 const STR = {
   en: {
     intro: 'INTRO', introSub: 'watch it begin, then play',
     dash: 'DASH', push: 'PUSH', pushSub: 'shoves gels away', cut: 'CUT', cutSub: 'through them, and it hurts', gelHp: 'GEL HP', gelHpSub: 'tougher gels, same score',
     pass: 'PASS', passSub: '1.x\'s: straight through them, untouched', dashBy: 'DASH BY', lift: 'LIFT', liftSub: '1.x\'s: lift the right thumb, dash where you walk', flick: 'FLICK', flickSub: 'flick the right thumb: as far as the flick, where it points',
-    arcade: 'Nine worlds of waves: three lives, every kill pays × your heat.', hardcade: 'Arcade, steeper: biters\' corpses shoot back, and a life comes back each world.', survival: 'Endless. It only gets worse.', campaign: 'rooms with their own clock — cleared opens the next', goalSurvive: 'SURVIVE', goalQuota: 'KILL', goalFlawless: 'NO HITS', bossDown: 'DOWN', holdOut: 'HOLD OUT', kEndure: 'OUTLAST IT', kRead: 'FIND THE OPENING', shift_breathe: 'THE BANKS BREATHE', shift_floe: 'THE ICE BREAKS UP', shift_twins: 'THE FLOOR SPLITS IN TWO', menuBtn: 'MENU', menuSub: 'settings, sound, language', trial: 'CHALLENGE', trial_gates: 'DASH THE GATES', trial_hold: 'HOLD THE RING', trial_collect: 'COLLECT THE ORBS', trial_combo: 'KEEP A STREAK', trial_protect: 'PROTECT THE HEART', trialMet: 'CHALLENGE MET', trialMissed: 'CHALLENGE MISSED', skills: 'asks for', sk_position: 'positioning', sk_priority: 'target priority', sk_aim: 'aim economy', sk_movement: 'movement', sk_risk: 'risk', whyDied: 'you went down', whyHit: 'a hit in a no-hits room', whyHeart: 'the heart was lost', whyClock: 'the clock ran out first', yours: 'yours', noGraphics: 'This browser cannot draw the game: it has neither WebGPU nor WebGL 2. Try a current Chrome, Edge, Firefox or Safari, or turn on hardware acceleration in the browser\'s settings.', start: 'START', tierC: 'getting through', tierD: 'through the room', tierF: 'dying, or the clock', hitCost: 'each hit costs a grade', endParts: '{play} play + {time} for {cut} s off its clock − {lost} for {hits} hits', downShare: 'put down', yourBest: 'your best', notPlayed: 'not played yet', gDodge: 'DODGE', gClear: 'CLEAR ALL', gGates: 'GATES', gHold: 'HOLD THE RING', gProtect: 'PROTECT THE HEART', gOrder: 'IN ORDER', gHunt: 'HUNT', gStreak: 'STREAK', gCollect: 'COLLECT', gBoss: 'BOSS', gGauntlet: 'GAUNTLET', gEscort: 'ESCORT THE HEART', gHills: 'HOLD THE RINGS', whyOrbs: 'too many orbs went out', mNoGun: 'NO GUN', mDash: 'DASH ONLY', mAmmo: 'AMMO', mFaster: 'FASTER', mMoving: 'MOVING FLOOR', hits: 'hits', timeUp: 'TIME', timeUpSub: 'the clock ran out', teaches: 'teaches', roomLocked: 'LOCKED', grade: 'GRADE', rooms: 'ROOMS', worldLocked: 'clear the world before it', tierFScore: 'under C, dying, or the clock', whyScore: 'through, but under the C line', pts: 'pts', mBank: 'BANK — points wait in a pot until your heat cools; a hit loses the pot', mCold: 'COLD GUN — every shot cools your heat', mWhite: 'WHITE HEAT — the heat climbs past ×8 to ×16; keep killing, never get hit', record: 'PLAY RECORD', recordSub: 'copies your rooms and runs, to paste into a message', recordCopied: 'COPIED — paste it into a message', recordShared: 'SHARED', recordSaved: 'SAVED AS A FILE', recordEmpty: 'nothing yet: play a room or a run first', recordPhone: 'last run: {hz} Hz · {late}% frames late', recordSlow: ' · game at {sim}×', heatHint: 'kill close and fast to heat the ×; a hit cools it', banked: 'BANKED', potLost: 'POT LOST', livesBack: 'LIVES BACK', lifeBack: 'A LIFE BACK', campDone: 'CAMPAIGN CLEAR', hardDone: 'HARD PAIN CLEAR', campDoneSub: 'all thirty-six rooms through', hardDoneSub: 'all thirty-six, and every corpse shot back', campDoneNext: 'next, HARD PAIN: the same rooms, and every corpse shoots back', allS: 'every room an S', sToGo: 'rooms still short of S', total: 'total', daily: 'DAILY', dailySub: 'the same waves for everyone today', dailyBest: 'TODAY\'S BEST', tries: 'TRIES', share: 'SHARE', shareSub: 'today\'s score, to paste into a message', preview: 'PREVIEW — what clearing every room brings',
+    arcade: 'Nine worlds of waves: three lives, every kill pays × your heat.', hardcade: 'Arcade, steeper: biters\' corpses shoot back, and a life comes back each world.', survival: 'Endless. It only gets worse.', campaign: 'rooms with their own clock — cleared opens the next', goalSurvive: 'SURVIVE', goalQuota: 'KILL', goalFlawless: 'NO HITS', bossDown: 'DOWN', holdOut: 'HOLD OUT', kEndure: 'OUTLAST IT', kRead: 'FIND THE OPENING', shift_breathe: 'THE BANKS BREATHE', shift_floe: 'THE ICE BREAKS UP', shift_twins: 'THE FLOOR SPLITS IN TWO', menuBtn: 'MENU', menuSub: 'settings, sound, language', trial: 'CHALLENGE', trial_gates: 'DASH THE GATES', trial_hold: 'HOLD THE RING', trial_collect: 'COLLECT THE ORBS', trial_combo: 'KEEP A STREAK', trial_protect: 'PROTECT THE HEART', trialMet: 'CHALLENGE MET', trialMissed: 'CHALLENGE MISSED', skills: 'asks for', sk_position: 'positioning', sk_priority: 'target priority', sk_aim: 'aim economy', sk_movement: 'movement', sk_risk: 'risk', whyDied: 'you went down', whyHit: 'a hit in a no-hits room', whyHeart: 'the heart was lost', whyClock: 'the clock ran out first', yours: 'yours', graphicsLost: 'The browser stopped drawing the game: it took the graphics back. Reload to play on.', noGraphics: 'This browser cannot draw the game: it has neither WebGPU nor WebGL 2. Try a current Chrome, Edge, Firefox or Safari, or turn on hardware acceleration in the browser\'s settings.', today: 'TODAY', todayRun: 'TODAY\'S RUN', todayRoom: 'TODAY\'S ROOM', todayShort: 'a run and a room, new every day', newIn: 'new in {t}', todayNone: 'no room today: the run only', tw_current: 'THE CURRENT', tw_sweep: 'THE SWEEP', tw_dark: 'THE DARK', tw_slip: 'THE SLIP', tw_updraft: 'THE UPDRAFT', tw_bank: 'BANK', tw_coldgun: 'COLD GUN', tw_white: 'WHITE HEAT', thisWeek: 'THIS WEEK', calendar: 'CALENDAR', calendarSub: 'every day played, a month to a page', calWeek: 'WK', calSaid: 'A LETTER: THAT DAY\'S ROOM · A DOT: YOU BEAT YOUR OWN RUN THAT DAY · WK: THE WEEK\'S FIVE ROOMS', weekSub: 'five rooms on three hits', weekRoom: 'ROOM {n} OF {of}', weekNext: 'NEXT', weekLeft: '{d} d {h} h left', weekLeftH: '{h} h left', livesLeft: 'HITS LEFT', weekRoomScore: 'THIS ROOM', through: 'THROUGH', weekThrough: 'ALL FIVE THROUGH', weekUp: 'up next', tierDWeek: 'through all five', shareWeekSub: 'this week\'s score, to paste into a message', start: 'START', tierC: 'getting through', tierD: 'through the room', tierF: 'dying, or the clock', hitCost: 'each hit costs a grade', endParts: '{play} play + {time} for {cut} s off its clock − {lost} for {hits} hits', downShare: 'put down', yourBest: 'your best', notPlayed: 'not played yet', gDodge: 'DODGE', gClear: 'CLEAR ALL', gGates: 'GATES', gHold: 'HOLD THE RING', gProtect: 'PROTECT THE HEART', gOrder: 'IN ORDER', gHunt: 'HUNT', gStreak: 'STREAK', gCollect: 'COLLECT', gBoss: 'BOSS', gGauntlet: 'GAUNTLET', gEscort: 'ESCORT THE HEART', gHills: 'HOLD THE RINGS', whyOrbs: 'too many orbs went out', mNoGun: 'NO GUN', mDash: 'DASH ONLY', mAmmo: 'AMMO', mFaster: 'FASTER', mMoving: 'MOVING FLOOR', hits: 'hits', timeUp: 'TIME', timeUpSub: 'the clock ran out', teaches: 'teaches', roomLocked: 'LOCKED', grade: 'GRADE', rooms: 'ROOMS', worldLocked: 'clear the world before it', tierFScore: 'under C, dying, or the clock', whyScore: 'through, but under the C line', pts: 'pts', mBank: 'BANK — points wait in a pot until your heat cools; a hit loses the pot', mCold: 'COLD GUN — every shot cools your heat', mWhite: 'WHITE HEAT — the heat climbs past ×8 to ×16; keep killing, never get hit', record: 'PLAY RECORD', recordSub: 'copies your rooms and runs, to paste into a message', recordCopied: 'COPIED — paste it into a message', recordShared: 'SHARED', recordSaved: 'SAVED AS A FILE', recordEmpty: 'nothing yet: play a room or a run first', recordPhone: 'last run: {hz} Hz · {late}% frames late', recordSlow: ' · game at {sim}×', heatHint: 'close, fast kills heat the ×', grazeHint: 'a near miss pays', rule_current: 'everything rides the current', rule_sweep: 'find the gap in the line', rule_dark: 'the dark closes in and opens', rule_slip: 'the floor is slick', rule_updraft: 'the floor shoves outward', banked: 'BANKED', potLost: 'POT LOST', livesBack: 'LIVES BACK', lifeBack: 'A LIFE BACK', campDone: 'CAMPAIGN CLEAR', hardDone: 'HARD PAIN CLEAR', campDoneSub: 'all thirty-six rooms through', hardDoneSub: 'all thirty-six, and every corpse shot back', campDoneNext: 'next, HARD PAIN: the same rooms, and every corpse shoots back', allS: 'every room an S', sToGo: 'rooms still short of S', total: 'total', daily: 'DAILY', dailySub: 'the same waves for everyone today', dailyBest: 'TODAY\'S BEST', tries: 'TRIES', share: 'SHARE', shareSub: 'today\'s score, to paste into a message', preview: 'PREVIEW — what clearing every room brings',
     best: 'BEST', hard: 'HARD', on: 'ON', off: 'OFF', hardSub: 'ARCADE becomes HARDCADE and CAMPAIGN becomes HARD PAIN: corpses shoot back', campaignHard: 'the same rooms, and every corpse shoots back — clear a room to open it here', hardTag: 'HARD', options: 'SETTINGS', restart: 'RESTART', optionsSub: 'dash, gels, worlds, sound, language', back: 'BACK', nextRun: 'from the next run', resume: 'RESUME', quit: 'QUIT', again: 'AGAIN', retry: 'RETRY', toNext: '+{n} for {g}', menu: 'MENU', paused: 'PAUSED',
     over: 'GAME OVER', gotyou: 'GOT YOU', lastHit: 'LAST HIT BY', lastShot: 'ITS LAST SHOT', itsStrand: 'ITS STRAND', itsSlam: 'ITS SLAM', by_curtain: 'THE CURTAIN', by_sweep: 'A SWEEPING LINE', time: 'TIME', newbest: 'NEW BEST', soon: 'SOON',
-    wave: 'WAVE', clear: 'CLEAR', curtain: 'CURTAIN!', pod: 'POD', podUp: 'POD LV2!', podDown: 'POD KNOCKED DOWN TO LV1', soundOn: 'SOUND ON', volume: 'VOLUME', music: 'MUSIC', annOn: 'ANNOUNCER ON', annOff: 'ANNOUNCER OFF', arcadeShort: 'Nine worlds, three lives', hardcadeShort: 'Nine worlds, and corpses shoot back', campShort: '36 rooms, each on its own clock', campHardShort: 'The same rooms, and corpses shoot back', startAt: 'START AT', dailyShort: 'Today\'s waves, the same for everyone', setAnn: 'ANNOUNCER', setIntro: 'INTRO VOICE', setMotion: 'REDUCE MOTION', setHand: 'MOVE WITH', handL: 'RIGHT THUMB', handR: 'LEFT THUMB', setStick: 'STICK SIZE', setLang: 'LANGUAGE', langVal: 'ENGLISH', grpSound: 'SOUND', grpControls: 'CONTROLS', grpGeneral: 'GENERAL', introOn: 'INTRO VOICE ON', introOff: 'INTRO VOICE OFF', annVol: 'ANNOUNCER VOL.', motionOn: 'REDUCE MOTION ON', motionOff: 'REDUCE MOTION OFF', motionOnH: 'no camera shake', motionOffH: 'full screen-shake', cont: 'CONTINUE', contSub: 'from the door of', fromWorld: 'FROM WORLD', fromStart: 'from the start', fromSub: 'scores kept apart from the real best', bestHere: 'best from here', handLeft: 'LEFT-HANDED', handRight: 'RIGHT-HANDED', handH: 'the left thumb aims, the right moves', handHR: 'the left thumb moves, the right aims', stick: 'STICK', dead: 'DEAD ZONE', szSmall: 'SMALL', szNormal: 'NORMAL', szLarge: 'LARGE', stickH: 'how far the thumb travels for full speed', deadH: 'how far the aim thumb moves before it fires', autoOn: 'AUTO QUALITY ON', autoOff: 'AUTO QUALITY OFF', autoH: 'a slow phone gets a smaller picture · now {q}', records: 'RECORDS', recordsSub: 'your bests and your last runs', recBests: 'BESTS', recRuns: 'LAST RUNS', recRooms: 'rooms cleared', recNone: 'nothing yet: play a room or a run first', recWon: 'WON', recQuit: 'quit', recWorld: 'W', recReached: 'reached', langName: 'LANGUAGE · ENGLISH', gooOn: 'SPLATTER ON', gooOff: 'SPLATTER OFF', soundOff: 'SOUND OFF', score: 'SCORE', kills: 'KILLS', grazes: 'GRAZES',
+    wave: 'WAVE', clear: 'CLEAR', curtain: 'CURTAIN!', pod: 'POD', podUp: 'POD LV2!', podDown: 'POD KNOCKED DOWN TO LV1', curtain_wall: 'WALL CURTAIN!', curtain_diag: 'DIAG CURTAIN!', curtain_cross: 'CROSS CURTAIN!', fam_spread: 'SPREAD', fam_burst: 'BURST', fam_laser: 'LASER', fam_rapid: 'RAPID', fam_shotgun: 'SHOTGUN', podJoin: ' ', soundOn: 'SOUND ON', volume: 'VOLUME', music: 'MUSIC', annOn: 'ANNOUNCER ON', annOff: 'ANNOUNCER OFF', arcadeShort: 'Nine worlds, three lives', hardcadeShort: 'Nine worlds, and corpses shoot back', campShort: '36 rooms, each on its own clock', campHardShort: 'The same rooms, and corpses shoot back', startAt: 'START AT', dailyShort: 'Today\'s waves, the same for everyone', setAnn: 'ANNOUNCER', setIntro: 'INTRO VOICE', setMotion: 'REDUCE MOTION', setHand: 'MOVE WITH', handL: 'RIGHT THUMB', handR: 'LEFT THUMB', setStick: 'STICK SIZE', setBuzz: 'VIBRATION', setLang: 'LANGUAGE', langVal: 'ENGLISH', grpSound: 'SOUND', grpControls: 'CONTROLS', grpGeneral: 'GENERAL', introOn: 'INTRO VOICE ON', introOff: 'INTRO VOICE OFF', annVol: 'ANNOUNCER VOL.', motionOn: 'REDUCE MOTION ON', motionOff: 'REDUCE MOTION OFF', motionOnH: 'no camera shake', motionOffH: 'full screen-shake', cont: 'CONTINUE', contSub: 'from the door of', fromWorld: 'FROM WORLD', fromStart: 'from the start', fromSub: 'scores kept apart from the real best', bestHere: 'best from here', handLeft: 'LEFT-HANDED', handRight: 'RIGHT-HANDED', handH: 'the left thumb aims, the right moves', handHR: 'the left thumb moves, the right aims', stick: 'STICK', dead: 'DEAD ZONE', szSmall: 'SMALL', szNormal: 'NORMAL', szLarge: 'LARGE', stickH: 'how far the thumb travels for full speed', deadH: 'how far the aim thumb moves before it fires', autoOn: 'AUTO QUALITY ON', autoOff: 'AUTO QUALITY OFF', autoH: 'a slow phone gets a smaller picture · now {q}', records: 'RECORDS', recordsSub: 'your bests and your last runs', recBests: 'BESTS', recRuns: 'LAST RUNS', recRooms: 'rooms cleared', recNone: 'nothing yet: play a room or a run first', recWon: 'WON', recQuit: 'quit', recWorld: 'W', recReached: 'reached', langName: 'LANGUAGE · ENGLISH', gooOn: 'SPLATTER ON', gooOff: 'SPLATTER OFF', soundOff: 'SOUND OFF', score: 'SCORE', kills: 'KILLS', grazes: 'GRAZES',
     greenRush: 'GREEN RUSH! DOUBLE PRIZE', threaded: 'THREADED! ALL THREE', fuseBurst: 'FUSE!', dud: 'DUD! GREEN MEANS GO', dashThrough: 'DASH THROUGH!', stepOut: 'STEP OUT!', clearLane: 'CLEAR THE LANE!', gateChain: 'GATE CHAIN', bounty: 'BOUNTY',
     world1: 'WORLD 1 · THE GRID', worldClear: 'WORLD CLEAR', nextWorld: 'NEXT', bossOf: 'BOSS', world2: 'WORLD 2 · THE DRIVEWAY', world3: 'WORLD 3 · THE SEWER', world4: 'WORLD 4 · THE CISTERN', world5: 'WORLD 5 · THE BOILER ROOM', world6: 'WORLD 6 · THE RIVER', world7: 'WORLD 7 · THE ICE SHEET', world8: 'WORLD 8 · THE DEEP', world9: 'WORLD 9 · THE CORE', won: 'RUN COMPLETE', wonSub: 'all nine worlds',
     dashUp: 'DASH UP', dashDown: 'DASH KNOCKED DOWN TO LV1', fxInv: 'INVINCIBLE', fxRapid: 'RAPID FIRE', fxMult: 'SCORE', fxDash: 'DASH',
     hintTouch: 'LEFT THUMB MOVES · RIGHT THUMB AIMS AND FIRES · LIFT IT TO DASH', hintTouchFlick: 'LEFT THUMB MOVES · RIGHT THUMB AIMS AND FIRES · FLICK TO DASH',
-    hintKeys: 'WASD MOVES · MOUSE AIMS · HOLD CLICK TO FIRE · SPACE DASHES · ESC PAUSES',
+    hintKeys: 'WASD OR ARROWS MOVE · MOUSE AIMS · HOLD CLICK TO FIRE · SPACE DASHES · ESC PAUSES',
     hintPad: 'LEFT STICK MOVES · RIGHT STICK AIMS AND FIRES · A DASHES · START PAUSES',
     gels: 'GELS', worlds: 'WORLDS', street: 'STREET', neon: 'NEON', streetSub: 'driveway, then sewer', neonSub: 'abstract hex, then tide', classic: 'CLASSIC', sdf: 'SDF', classicSub: 'mesh gels, as they are', sdfSub: 'ray-marched fields',
     style: 'STYLE', physical: 'PHYSICAL', cel: 'CEL-SHADED', watercolor: 'WATERCOLOR', physicalSub: 'jelly that bends light', celSub: 'flat tones and an ink line', watercolorSub: 'pigment, dark at the edges',
@@ -33,15 +34,15 @@ const STR = {
     intro: 'イントロ', introSub: '始まりを見てからプレイ',
     dash: 'ダッシュ', push: '押す', pushSub: 'ゼリーを押しのける', cut: '貫く', cutSub: '貫いてダメージ', gelHp: 'ゼリー耐久', gelHpSub: '硬いゼリー、スコアは同じ',
     pass: '通過', passSub: '1.x と同じ：触れずにすり抜ける', dashBy: 'ダッシュ操作', lift: '離す', liftSub: '1.x と同じ：右の親指を離すと、歩く方向へダッシュ', flick: 'フリック', flickSub: '右の親指をはじく：はじいた方向へ、はじいた長さだけ',
-    arcade: '9つのワールドのウェーブ：ライフ3つ、撃破はヒートの×で加点。', hardcade: 'より険しいアーケード：残骸が撃ち返し、ワールドごとにライフが1つ戻る。', survival: '終わりなし。ひたすら厳しくなる。', campaign: 'それぞれの制限時間を持つ部屋 — クリアで次が開く', goalSurvive: '生き残れ', goalQuota: '撃破', goalFlawless: 'ノーダメージ', bossDown: '撃破', holdOut: '耐えろ', kEndure: '耐え抜け', kRead: '隙を突け', shift_breathe: '岸が呼吸する', shift_floe: '氷が割れる', shift_twins: '床がふたつに割れる', menuBtn: 'メニュー', menuSub: '設定・サウンド・言語', trial: 'チャレンジ', trial_gates: 'ゲートを抜けろ', trial_hold: '輪に留まれ', trial_collect: 'オーブを集めろ', trial_combo: '連鎖を保て', trial_protect: '心臓を守れ', trialMet: 'チャレンジ達成', trialMissed: 'チャレンジ失敗', skills: '求めるもの', sk_position: '位置取り', sk_priority: '優先順位', sk_aim: '照準の節約', sk_movement: '機動', sk_risk: 'リスク', whyDied: '倒れた', whyHit: 'ノーダメージの部屋で被弾', whyHeart: '心臓を失った', whyClock: '先に時間切れ', yours: 'あなた', noGraphics: 'このブラウザではゲームを描画できません（WebGPUもWebGL 2も使えません）。最新のChrome、Edge、Firefox、Safariを試すか、ブラウザの設定でハードウェアアクセラレーションをオンにしてください。', start: 'スタート', tierC: 'クリア', tierD: '部屋を突破', tierF: '倒れるか時間切れ', hitCost: '被弾ごとに1段階下がる', endParts: 'プレイ {play} + 時計を{cut}秒縮めて {time} − 被弾{hits}回で {lost}', downShare: '撃破', yourBest: '自己ベスト', notPlayed: '未プレイ', gDodge: '避けろ', gClear: '全滅させろ', gGates: 'ゲート', gHold: '輪に留まれ', gProtect: '心臓を守れ', gOrder: '順番に', gHunt: '狩れ', gStreak: '連鎖', gCollect: '集めろ', gBoss: 'ボス', gGauntlet: '試練', gEscort: '心臓を送り届けろ', gHills: '輪を順に守れ', whyOrbs: 'オーブを逃しすぎた', mNoGun: '銃なし', mDash: 'ダッシュのみ', mAmmo: '弾', mFaster: '加速', mMoving: '動く床', hits: '被弾', timeUp: '時間切れ', timeUpSub: '時計が尽きた', teaches: '教える', roomLocked: 'ロック中', grade: '評価', rooms: '部屋', worldLocked: '前のワールドをクリア', tierFScore: 'C未満、倒れるか時間切れ', whyScore: 'クリアしたがCライン未満', pts: '点', mBank: 'バンク — 点数はヒートが冷めるまでポットに貯まる。被弾でポットを失う', mCold: 'コールドガン — 撃つたびにヒートが下がる', mWhite: '白熱 — ヒートは×8を超えて×16まで上がる。倒し続け、被弾するな', record: 'プレイ記録', recordSub: '部屋とランの記録をコピーして、メッセージに貼り付け', recordCopied: 'コピーしました — メッセージに貼り付けて', recordShared: '共有しました', recordSaved: 'ファイルに保存しました', recordEmpty: 'まだ記録なし：まず部屋かランを遊んで', recordPhone: '前回：{hz} Hz・遅延フレーム {late}%', recordSlow: '・速度 {sim}倍', heatHint: '近くで素早く倒すと×が上がる。被弾で冷める', banked: 'バンク', potLost: 'ポット喪失', livesBack: 'ライフ回復', lifeBack: 'ライフ回復', campDone: 'キャンペーン制覇', hardDone: 'HARD PAIN 制覇', campDoneSub: '36部屋すべて突破', hardDoneSub: '36部屋すべて、残骸が撃ち返す中を突破', campDoneNext: '次はHARD PAIN：同じ部屋で、倒した敵がすべて撃ち返す', allS: 'すべての部屋でS', sToGo: 'まだSに届かない部屋', total: '合計', daily: 'デイリー', dailySub: '今日は誰でも同じウェーブ', dailyBest: '今日のベスト', tries: '挑戦回数', share: '共有', shareSub: '今日のスコアをメッセージに貼り付け', preview: 'プレビュー — 36部屋すべてを突破すると表示される画面',
+    arcade: '9つのワールドのウェーブ：ライフ3つ、撃破はヒートの×で加点。', hardcade: 'より険しいアーケード：残骸が撃ち返し、ワールドごとにライフが1つ戻る。', survival: '終わりなし。ひたすら厳しくなる。', campaign: 'それぞれの制限時間を持つ部屋 — クリアで次が開く', goalSurvive: '生き残れ', goalQuota: '撃破', goalFlawless: 'ノーダメージ', bossDown: '撃破', holdOut: '耐えろ', kEndure: '耐え抜け', kRead: '隙を突け', shift_breathe: '岸が呼吸する', shift_floe: '氷が割れる', shift_twins: '床がふたつに割れる', menuBtn: 'メニュー', menuSub: '設定・サウンド・言語', trial: 'チャレンジ', trial_gates: 'ゲートを抜けろ', trial_hold: '輪に留まれ', trial_collect: 'オーブを集めろ', trial_combo: '連鎖を保て', trial_protect: '心臓を守れ', trialMet: 'チャレンジ達成', trialMissed: 'チャレンジ失敗', skills: '求めるもの', sk_position: '位置取り', sk_priority: '優先順位', sk_aim: '照準の節約', sk_movement: '機動', sk_risk: 'リスク', whyDied: '倒れた', whyHit: 'ノーダメージの部屋で被弾', whyHeart: '心臓を失った', whyClock: '先に時間切れ', yours: 'あなた', graphicsLost: 'ブラウザがゲームの描画を止めました（グラフィックスが取り上げられました）。再読み込みで続けられます。', noGraphics: 'このブラウザではゲームを描画できません（WebGPUもWebGL 2も使えません）。最新のChrome、Edge、Firefox、Safariを試すか、ブラウザの設定でハードウェアアクセラレーションをオンにしてください。', today: 'きょう', todayRun: 'きょうのラン', todayRoom: 'きょうの部屋', todayShort: '毎日新しいランと部屋', newIn: '更新まで {t}', todayNone: 'きょうの部屋はなし：ランのみ', tw_current: '流れ', tw_sweep: '掃射', tw_dark: '闇', tw_slip: '滑る床', tw_updraft: '上昇気流', tw_bank: 'バンク', tw_coldgun: 'コールドガン', tw_white: '白熱', thisWeek: '今週', calendar: 'カレンダー', calendarSub: '遊んだ日の記録を、ひと月ずつ', calWeek: '週', calSaid: '文字: その日の部屋 · 点: その日のランを自己更新 · 週: その週の5部屋', weekSub: '5部屋をヒット3回で', weekRoom: '部屋 {n}/{of}', weekNext: '次へ', weekLeft: '残り {d}日{h}時間', weekLeftH: '残り {h}時間', livesLeft: '残りヒット', weekRoomScore: 'この部屋', through: '突破', weekThrough: '5部屋すべて突破', weekUp: '次は', tierDWeek: '5部屋すべて突破', shareWeekSub: '今週のスコアをメッセージに貼り付け', start: 'スタート', tierC: 'クリア', tierD: '部屋を突破', tierF: '倒れるか時間切れ', hitCost: '被弾ごとに1段階下がる', endParts: 'プレイ {play} + 時計を{cut}秒縮めて {time} − 被弾{hits}回で {lost}', downShare: '撃破', yourBest: '自己ベスト', notPlayed: '未プレイ', gDodge: '避けろ', gClear: '全滅させろ', gGates: 'ゲート', gHold: '輪に留まれ', gProtect: '心臓を守れ', gOrder: '順番に', gHunt: '狩れ', gStreak: '連鎖', gCollect: '集めろ', gBoss: 'ボス', gGauntlet: '試練', gEscort: '心臓を送り届けろ', gHills: '輪を順に守れ', whyOrbs: 'オーブを逃しすぎた', mNoGun: '銃なし', mDash: 'ダッシュのみ', mAmmo: '弾', mFaster: '加速', mMoving: '動く床', hits: '被弾', timeUp: '時間切れ', timeUpSub: '時計が尽きた', teaches: '教える', roomLocked: 'ロック中', grade: '評価', rooms: '部屋', worldLocked: '前のワールドをクリア', tierFScore: 'C未満、倒れるか時間切れ', whyScore: 'クリアしたがCライン未満', pts: '点', mBank: 'バンク — 点数はヒートが冷めるまでポットに貯まる。被弾でポットを失う', mCold: 'コールドガン — 撃つたびにヒートが下がる', mWhite: '白熱 — ヒートは×8を超えて×16まで上がる。倒し続け、被弾するな', record: 'プレイ記録', recordSub: '部屋とランの記録をコピーして、メッセージに貼り付け', recordCopied: 'コピーしました — メッセージに貼り付けて', recordShared: '共有しました', recordSaved: 'ファイルに保存しました', recordEmpty: 'まだ記録なし：まず部屋かランを遊んで', recordPhone: '前回：{hz} Hz・遅延フレーム {late}%', recordSlow: '・速度 {sim}倍', heatHint: '近くで素早く倒すと×が上がる', grazeHint: 'カスリで得点', rule_current: 'すべてが流れに乗る', rule_sweep: '弾の列のすき間を抜けろ', rule_dark: '闇が迫り、また開く', rule_slip: '床が滑る', rule_updraft: '床が外へ押し出す', banked: 'バンク', potLost: 'ポット喪失', livesBack: 'ライフ回復', lifeBack: 'ライフ回復', campDone: 'キャンペーン制覇', hardDone: 'HARD PAIN 制覇', campDoneSub: '36部屋すべて突破', hardDoneSub: '36部屋すべて、残骸が撃ち返す中を突破', campDoneNext: '次はHARD PAIN：同じ部屋で、倒した敵がすべて撃ち返す', allS: 'すべての部屋でS', sToGo: 'まだSに届かない部屋', total: '合計', daily: 'デイリー', dailySub: '今日は誰でも同じウェーブ', dailyBest: '今日のベスト', tries: '挑戦回数', share: '共有', shareSub: '今日のスコアをメッセージに貼り付け', preview: 'プレビュー — 36部屋すべてを突破すると表示される画面',
     best: 'ベスト', hard: 'ハード', on: 'オン', off: 'オフ', hardSub: 'アーケードはHARDCADEに、キャンペーンはHARD PAINに：残骸が撃ち返す', campaignHard: '同じ部屋で、倒した敵がすべて撃ち返す — 通常でクリアした部屋がここで開く', hardTag: 'ハード', options: '設定', restart: 'リスタート', optionsSub: 'ダッシュ・ゼリー・ワールド・サウンド・言語', back: '戻る', nextRun: '次のプレイから', resume: '再開', quit: 'やめる', again: 'もう一度', retry: 'リトライ', toNext: '{g}まであと{n}点', menu: 'メニュー', paused: '一時停止',
     over: 'ゲームオーバー', gotyou: 'やられた相手', lastHit: '最後に当てた相手', lastShot: '最後の一発', itsStrand: 'その糸', itsSlam: 'その叩きつけ', by_curtain: 'カーテン', by_sweep: 'なぎ払いの列', time: 'タイム', newbest: '新記録', soon: '近日',
-    wave: 'ウェーブ', clear: 'クリア', curtain: 'カーテン！', pod: 'ポッド', podUp: 'ポッド LV2！', podDown: 'ポッドが LV1 に', soundOn: 'サウンド オン', volume: '音量', music: '音楽', annOn: 'アナウンサー オン', annOff: 'アナウンサー オフ', arcadeShort: '9つのワールド、ライフ3つ', hardcadeShort: '9つのワールド、残骸が撃ち返す', campShort: '36の部屋、それぞれに制限時間', campHardShort: '同じ部屋、残骸が撃ち返す', startAt: '開始ワールド', dailyShort: '今日のウェーブ、誰でも同じ', setAnn: 'アナウンサー', setIntro: 'イントロボイス', setMotion: '手ぶれ軽減', setHand: '移動', handL: '右の親指', handR: '左の親指', setStick: 'スティックの大きさ', setLang: '言語', langVal: '日本語', grpSound: 'サウンド', grpControls: '操作', grpGeneral: '一般', introOn: 'イントロボイス オン', introOff: 'イントロボイス オフ', annVol: 'アナウンサー音量', motionOn: '手ぶれ軽減 オン', motionOff: '手ぶれ軽減 オフ', motionOnH: 'カメラ揺れなし', motionOffH: '画面揺れ演出あり', cont: 'つづきから', contSub: '入口から再開：', fromWorld: 'ワールドから開始', fromStart: '最初から', fromSub: 'スコアは通常のベストとは別に記録', bestHere: 'ここからのベスト', handLeft: '左利き', handRight: '右利き', handH: '左の親指で狙い、右で移動', handHR: '左の親指で移動、右で狙う', stick: 'スティック', dead: 'デッドゾーン', szSmall: '小', szNormal: '標準', szLarge: '大', stickH: '全速になるまでの親指の移動量', deadH: '撃ち始めるまでの親指の移動量', autoOn: '自動画質 オン', autoOff: '自動画質 オフ', autoH: '遅い端末では画面を小さく描く・現在 {q}', records: '記録', recordsSub: 'ベストと最近のプレイ', recBests: 'ベスト', recRuns: '最近のプレイ', recRooms: '部屋クリア', recNone: 'まだ記録なし：まず部屋かランを遊んで', recWon: '完走', recQuit: '中断', recWorld: 'W', recReached: '到達', langName: '言語 · 日本語', gooOn: 'しぶき オン', gooOff: 'しぶき オフ', soundOff: 'サウンド オフ', score: 'スコア', kills: '撃破', grazes: 'グレイズ',
+    wave: 'ウェーブ', clear: 'クリア', curtain: 'カーテン！', pod: 'ポッド', podUp: 'ポッド LV2！', podDown: 'ポッドが LV1 に', curtain_wall: '壁のカーテン！', curtain_diag: '斜めのカーテン！', curtain_cross: '十字のカーテン！', fam_spread: 'スプレッド', fam_burst: 'バースト', fam_laser: 'レーザー', fam_rapid: 'ラピッド', fam_shotgun: 'ショットガン', podJoin: '', soundOn: 'サウンド オン', volume: '音量', music: '音楽', annOn: 'アナウンサー オン', annOff: 'アナウンサー オフ', arcadeShort: '9つのワールド、ライフ3つ', hardcadeShort: '9つのワールド、残骸が撃ち返す', campShort: '36の部屋、それぞれに制限時間', campHardShort: '同じ部屋、残骸が撃ち返す', startAt: '開始ワールド', dailyShort: '今日のウェーブ、誰でも同じ', setAnn: 'アナウンサー', setIntro: 'イントロボイス', setMotion: '手ぶれ軽減', setHand: '移動', handL: '右の親指', handR: '左の親指', setStick: 'スティックの大きさ', setBuzz: '振動', setLang: '言語', langVal: '日本語', grpSound: 'サウンド', grpControls: '操作', grpGeneral: '一般', introOn: 'イントロボイス オン', introOff: 'イントロボイス オフ', annVol: 'アナウンサー音量', motionOn: '手ぶれ軽減 オン', motionOff: '手ぶれ軽減 オフ', motionOnH: 'カメラ揺れなし', motionOffH: '画面揺れ演出あり', cont: 'つづきから', contSub: '入口から再開：', fromWorld: 'ワールドから開始', fromStart: '最初から', fromSub: 'スコアは通常のベストとは別に記録', bestHere: 'ここからのベスト', handLeft: '左利き', handRight: '右利き', handH: '左の親指で狙い、右で移動', handHR: '左の親指で移動、右で狙う', stick: 'スティック', dead: 'デッドゾーン', szSmall: '小', szNormal: '標準', szLarge: '大', stickH: '全速になるまでの親指の移動量', deadH: '撃ち始めるまでの親指の移動量', autoOn: '自動画質 オン', autoOff: '自動画質 オフ', autoH: '遅い端末では画面を小さく描く・現在 {q}', records: '記録', recordsSub: 'ベストと最近のプレイ', recBests: 'ベスト', recRuns: '最近のプレイ', recRooms: '部屋クリア', recNone: 'まだ記録なし：まず部屋かランを遊んで', recWon: '完走', recQuit: '中断', recWorld: 'W', recReached: '到達', langName: '言語 · 日本語', gooOn: 'しぶき オン', gooOff: 'しぶき オフ', soundOff: 'サウンド オフ', score: 'スコア', kills: '撃破', grazes: 'グレイズ',
     greenRush: 'グリーンラッシュ！賞品2倍', threaded: '三つ抜け！', fuseBurst: 'ヒューズ！', dud: 'ハズレ！緑で行け', dashThrough: 'ダッシュで抜けろ！', stepOut: '輪から出ろ！', clearLane: 'レーンから離れろ！', gateChain: 'ゲートチェーン', bounty: '賞金首',
     world1: 'ワールド1 · グリッド', worldClear: 'ワールドクリア', nextWorld: '次', bossOf: 'ボス', world2: 'ワールド2 · ドライブウェイ', world3: 'ワールド3 · 下水道', world4: 'ワールド4 · 貯水槽', world5: 'ワールド5 · ボイラー室', world6: 'ワールド6 · 川', world7: 'ワールド7 · 氷原', world8: 'ワールド8 · 深淵', world9: 'ワールド9 · コア', won: 'ラン完走', wonSub: '9ワールドすべて',
     dashUp: 'ダッシュ強化', dashDown: 'ダッシュが LV1 に', fxInv: '無敵', fxRapid: '連射', fxMult: 'スコア', fxDash: 'ダッシュ',
     hintTouch: '左手で移動 · 右手でエイムと射撃 · 離してダッシュ', hintTouchFlick: '左手で移動 · 右手でエイムと射撃 · はじいてダッシュ',
-    hintKeys: 'WASDで移動 · マウスでエイム · クリック長押しで射撃 · スペースでダッシュ · ESCで一時停止',
+    hintKeys: 'WASDか矢印キーで移動 · マウスでエイム · クリック長押しで射撃 · スペースでダッシュ · ESCで一時停止',
     hintPad: '左スティックで移動 · 右スティックでエイムと射撃 · Aでダッシュ · STARTで一時停止',
     gels: 'ゼリー', worlds: 'ワールド', street: 'ストリート', neon: 'ネオン', streetSub: 'ドライブウェイ、そして下水道', neonSub: '抽象の六角、そして潮流', classic: 'クラシック', sdf: 'SDF', classicSub: 'いつものメッシュ', sdfSub: 'レイマーチの距離場',
     style: 'スタイル', physical: 'フィジカル', cel: 'セルシェード', watercolor: '水彩', physicalSub: '光を曲げるゼリー', celSub: 'フラットな階調と輪郭線', watercolorSub: '顔料、縁は濃く',
@@ -51,15 +52,15 @@ const STR = {
     intro: 'INTRO', introSub: 'katso alku, sitten pelaa',
     dash: 'SYÖKSY', push: 'TÖNÄISY', pushSub: 'tönäisee geelit sivuun', cut: 'VIILTO', cutSub: 'läpi, ja se satuttaa', gelHp: 'GEELIN KESTO', gelHpSub: 'sitkeämmät geelit, samat pisteet',
     pass: 'LÄPI', passSub: '1.x:n tapa: suoraan niiden läpi, koskematta', dashBy: 'SYÖKSYN LAUKAISU', lift: 'NOSTO', liftSub: '1.x:n tapa: nosta oikea peukalo, syöksyt kulkusuuntaan', flick: 'SIPAISU', flickSub: 'sipaise oikealla peukalolla: sipaisun suuntaan, sen mitan verran',
-    arcade: 'Yhdeksän maailman aallot: kolme elämää, jokainen kaato maksaa lämpösi × verran.', hardcade: 'Jyrkempi arcade: purijoiden raadot ampuvat, ja joka maailmasta palaa yksi elämä.', survival: 'Loputon. Pahenee vain.', campaign: 'huoneita omalla kellollaan — läpäisy avaa seuraavan', goalSurvive: 'SELVIYDY', goalQuota: 'KAADA', goalFlawless: 'EI OSUMIA', bossDown: 'KAATUI', holdOut: 'KESTÄ', kEndure: 'KESTÄ LOPPUUN', kRead: 'ETSI AUKKO', shift_breathe: 'RANNAT HENGITTÄVÄT', shift_floe: 'JÄÄ LOHKEAA', shift_twins: 'LATTIA HALKEAA KAHTIA', menuBtn: 'VALIKKO', menuSub: 'asetukset, ääni, kieli', trial: 'HAASTE', trial_gates: 'SYÖKSY PORTEISTA', trial_hold: 'PIDÄ RENGAS', trial_collect: 'KERÄÄ PALLOT', trial_combo: 'PIDÄ PUTKI', trial_protect: 'SUOJAA SYDÄN', trialMet: 'HAASTE SUORITETTU', trialMissed: 'HAASTE JÄI', skills: 'vaatii', sk_position: 'sijoittuminen', sk_priority: 'kohteiden järjestys', sk_aim: 'tähtäyksen säästö', sk_movement: 'liike', sk_risk: 'riski', whyDied: 'kaaduit', whyHit: 'osuma huoneessa ilman osumia', whyHeart: 'sydän menetettiin', whyClock: 'kello loppui ensin', yours: 'sinun', noGraphics: 'Tämä selain ei pysty piirtämään peliä: siinä ei ole WebGPU:ta eikä WebGL 2:ta. Kokeile uutta Chromea, Edgeä, Firefoxia tai Safaria, tai laita laitteistokiihdytys päälle selaimen asetuksista.', start: 'ALOITA', tierC: 'läpäisy', tierD: 'huoneen läpi', tierF: 'kuolema tai kello', hitCost: 'jokainen osuma vie arvosanan', endParts: '{play} peli + {time} kellon {cut} s lyhennyksestä − {lost} {hits} osumasta', downShare: 'kaadettu', yourBest: 'paras', notPlayed: 'ei vielä pelattu', gDodge: 'VÄISTÄ', gClear: 'KAADA KAIKKI', gGates: 'PORTIT', gHold: 'PIDÄ RENGAS', gProtect: 'SUOJAA SYDÄN', gOrder: 'JÄRJESTYKSESSÄ', gHunt: 'METSÄSTÄ', gStreak: 'PUTKI', gCollect: 'KERÄÄ', gBoss: 'POMO', gGauntlet: 'KUJANJUOKSU', gEscort: 'SAATA SYDÄN', gHills: 'PIDÄ RENKAAT', whyOrbs: 'liian moni pallo sammui', mNoGun: 'EI ASETTA', mDash: 'VAIN SYÖKSY', mAmmo: 'AMMUKSET', mFaster: 'KIIHTYY', mMoving: 'LIIKKUVA LATTIA', hits: 'osumaa', timeUp: 'AIKA', timeUpSub: 'kello loppui', teaches: 'opettaa', roomLocked: 'LUKITTU', grade: 'ARVOSANA', rooms: 'HUONEET', worldLocked: 'läpäise edellinen maailma', tierFScore: 'alle C, kuolema tai kello', whyScore: 'läpi, mutta alle C-rajan', pts: 'p', mBank: 'PANKKI — pisteet odottavat potissa, kunnes lämpö laskee; osuma vie potin', mCold: 'KYLMÄ ASE — jokainen laukaus viilentää lämpöä', mWhite: 'VALKOHEHKU — lämpö nousee yli ×8:n ×16:een asti; kaada koko ajan, älä ota osumaa', record: 'PELIHISTORIA', recordSub: 'kopioi huoneesi ja pelisi viestiin liitettäväksi', recordCopied: 'KOPIOITU — liitä se viestiin', recordShared: 'JAETTU', recordSaved: 'TALLENNETTU TIEDOSTOKSI', recordEmpty: 'ei vielä mitään: pelaa ensin huone tai kierros', recordPhone: 'viime peli: {hz} Hz · {late} % ruuduista myöhässä', recordSlow: ' · peli {sim}×', heatHint: 'kaada läheltä ja nopeasti, niin × lämpenee; osuma viilentää', banked: 'PANKKIIN', potLost: 'POTTI MENI', livesBack: 'ELÄMÄT TAKAISIN', lifeBack: 'ELÄMÄ TAKAISIN', campDone: 'KAMPANJA LÄPI', hardDone: 'HARD PAIN LÄPI', campDoneSub: 'kaikki kolmekymmentäkuusi huonetta läpi', hardDoneSub: 'kaikki kolmekymmentäkuusi, ja jokainen raato ampui takaisin', campDoneNext: 'seuraavaksi HARD PAIN: samat huoneet, ja jokainen raato ampuu takaisin', allS: 'jokainen huone S', sToGo: 'huonetta vielä alle S:n', total: 'yhteensä', daily: 'PÄIVÄN HAASTE', dailySub: 'samat aallot kaikille tänään', dailyBest: 'PÄIVÄN PARAS', tries: 'YRITYKSET', share: 'JAA', shareSub: 'päivän pisteet viestiin liitettäväksi', preview: 'ESIKATSELU — tämän näet, kun kaikki huoneet on läpi',
+    arcade: 'Yhdeksän maailman aallot: kolme elämää, jokainen kaato maksaa lämpösi × verran.', hardcade: 'Jyrkempi arcade: purijoiden raadot ampuvat, ja joka maailmasta palaa yksi elämä.', survival: 'Loputon. Pahenee vain.', campaign: 'huoneita omalla kellollaan — läpäisy avaa seuraavan', goalSurvive: 'SELVIYDY', goalQuota: 'KAADA', goalFlawless: 'EI OSUMIA', bossDown: 'KAATUI', holdOut: 'KESTÄ', kEndure: 'KESTÄ LOPPUUN', kRead: 'ETSI AUKKO', shift_breathe: 'RANNAT HENGITTÄVÄT', shift_floe: 'JÄÄ LOHKEAA', shift_twins: 'LATTIA HALKEAA KAHTIA', menuBtn: 'VALIKKO', menuSub: 'asetukset, ääni, kieli', trial: 'HAASTE', trial_gates: 'SYÖKSY PORTEISTA', trial_hold: 'PIDÄ RENGAS', trial_collect: 'KERÄÄ PALLOT', trial_combo: 'PIDÄ PUTKI', trial_protect: 'SUOJAA SYDÄN', trialMet: 'HAASTE SUORITETTU', trialMissed: 'HAASTE JÄI', skills: 'vaatii', sk_position: 'sijoittuminen', sk_priority: 'kohteiden järjestys', sk_aim: 'tähtäyksen säästö', sk_movement: 'liike', sk_risk: 'riski', whyDied: 'kaaduit', whyHit: 'osuma huoneessa ilman osumia', whyHeart: 'sydän menetettiin', whyClock: 'kello loppui ensin', yours: 'sinun', graphicsLost: 'Selain lopetti pelin piirtämisen: se otti grafiikan pois. Lataa sivu uudelleen, niin peli jatkuu.', noGraphics: 'Tämä selain ei pysty piirtämään peliä: siinä ei ole WebGPU:ta eikä WebGL 2:ta. Kokeile uutta Chromea, Edgeä, Firefoxia tai Safaria, tai laita laitteistokiihdytys päälle selaimen asetuksista.', today: 'TÄNÄÄN', todayRun: 'PÄIVÄN PELI', todayRoom: 'PÄIVÄN HUONE', todayShort: 'peli ja huone, uudet joka päivä', newIn: 'uusi {t} päästä', todayNone: 'ei huonetta tänään: vain peli', tw_current: 'VIRTA', tw_sweep: 'PYYHKÄISY', tw_dark: 'PIMEÄ', tw_slip: 'LIUKAS', tw_updraft: 'NOSTE', tw_bank: 'PANKKI', tw_coldgun: 'KYLMÄ ASE', tw_white: 'VALKOHEHKU', thisWeek: 'TÄMÄ VIIKKO', calendar: 'KALENTERI', calendarSub: 'jokainen pelattu päivä, kuukausi sivullaan', calWeek: 'VK', calSaid: 'KIRJAIN: PÄIVÄN HUONE · PISTE: PARANSIT PÄIVÄN PELIÄSI · VK: VIIKON VIISI HUONETTA', weekSub: 'viisi huonetta kolmella osumalla', weekRoom: 'HUONE {n}/{of}', weekNext: 'SEURAAVA', weekLeft: '{d} pv {h} t jäljellä', weekLeftH: '{h} t jäljellä', livesLeft: 'OSUMIA JÄLJELLÄ', weekRoomScore: 'TÄMÄ HUONE', through: 'LÄPI', weekThrough: 'KAIKKI VIISI LÄPI', weekUp: 'seuraavaksi', tierDWeek: 'kaikki viisi läpi', shareWeekSub: 'viikon pisteet viestiin liitettäväksi', start: 'ALOITA', tierC: 'läpäisy', tierD: 'huoneen läpi', tierF: 'kuolema tai kello', hitCost: 'jokainen osuma vie arvosanan', endParts: '{play} peli + {time} kellon {cut} s lyhennyksestä − {lost} {hits} osumasta', downShare: 'kaadettu', yourBest: 'paras', notPlayed: 'ei vielä pelattu', gDodge: 'VÄISTÄ', gClear: 'KAADA KAIKKI', gGates: 'PORTIT', gHold: 'PIDÄ RENGAS', gProtect: 'SUOJAA SYDÄN', gOrder: 'JÄRJESTYKSESSÄ', gHunt: 'METSÄSTÄ', gStreak: 'PUTKI', gCollect: 'KERÄÄ', gBoss: 'POMO', gGauntlet: 'KUJANJUOKSU', gEscort: 'SAATA SYDÄN', gHills: 'PIDÄ RENKAAT', whyOrbs: 'liian moni pallo sammui', mNoGun: 'EI ASETTA', mDash: 'VAIN SYÖKSY', mAmmo: 'AMMUKSET', mFaster: 'KIIHTYY', mMoving: 'LIIKKUVA LATTIA', hits: 'osumaa', timeUp: 'AIKA', timeUpSub: 'kello loppui', teaches: 'opettaa', roomLocked: 'LUKITTU', grade: 'ARVOSANA', rooms: 'HUONEET', worldLocked: 'läpäise edellinen maailma', tierFScore: 'alle C, kuolema tai kello', whyScore: 'läpi, mutta alle C-rajan', pts: 'p', mBank: 'PANKKI — pisteet odottavat potissa, kunnes lämpö laskee; osuma vie potin', mCold: 'KYLMÄ ASE — jokainen laukaus viilentää lämpöä', mWhite: 'VALKOHEHKU — lämpö nousee yli ×8:n ×16:een asti; kaada koko ajan, älä ota osumaa', record: 'PELIHISTORIA', recordSub: 'kopioi huoneesi ja pelisi viestiin liitettäväksi', recordCopied: 'KOPIOITU — liitä se viestiin', recordShared: 'JAETTU', recordSaved: 'TALLENNETTU TIEDOSTOKSI', recordEmpty: 'ei vielä mitään: pelaa ensin huone tai kierros', recordPhone: 'viime peli: {hz} Hz · {late} % ruuduista myöhässä', recordSlow: ' · peli {sim}×', heatHint: 'läheltä ja nopeasti: × nousee', grazeHint: 'täpärä ohitus maksaa', rule_current: 'kaikki kulkee virran mukana', rule_sweep: 'etsi aukko rivistä', rule_dark: 'pimeys sulkeutuu ja avautuu', rule_slip: 'lattia on liukas', rule_updraft: 'lattia työntää ulospäin', banked: 'PANKKIIN', potLost: 'POTTI MENI', livesBack: 'ELÄMÄT TAKAISIN', lifeBack: 'ELÄMÄ TAKAISIN', campDone: 'KAMPANJA LÄPI', hardDone: 'HARD PAIN LÄPI', campDoneSub: 'kaikki kolmekymmentäkuusi huonetta läpi', hardDoneSub: 'kaikki kolmekymmentäkuusi, ja jokainen raato ampui takaisin', campDoneNext: 'seuraavaksi HARD PAIN: samat huoneet, ja jokainen raato ampuu takaisin', allS: 'jokainen huone S', sToGo: 'huonetta vielä alle S:n', total: 'yhteensä', daily: 'PÄIVÄN HAASTE', dailySub: 'samat aallot kaikille tänään', dailyBest: 'PÄIVÄN PARAS', tries: 'YRITYKSET', share: 'JAA', shareSub: 'päivän pisteet viestiin liitettäväksi', preview: 'ESIKATSELU — tämän näet, kun kaikki huoneet on läpi',
     best: 'ENNÄTYS', hard: 'VAIKEA', on: 'PÄÄLLÄ', off: 'POIS', hardSub: 'arcadesta tulee HARDCADE ja kampanjasta HARD PAIN: raadot ampuvat takaisin', campaignHard: 'samat huoneet, ja jokainen raato ampuu takaisin — läpäise huone ensin tavallisena', hardTag: 'VAIKEA', options: 'ASETUKSET', restart: 'ALOITA ALUSTA', optionsSub: 'syöksy, geelit, maailmat, ääni, kieli', back: 'TAKAISIN', nextRun: 'seuraavasta pelistä', resume: 'JATKA', quit: 'LOPETA', again: 'UUDESTAAN', retry: 'YRITÄ UUDESTAAN', toNext: '+{n} → {g}', menu: 'VALIKKO', paused: 'TAUKO',
     over: 'PELI OHI', gotyou: 'KAATAJA', lastHit: 'VIIMEKSI OSUI', lastShot: 'SEN VIIMEINEN LAUKAUS', itsStrand: 'SEN SÄIE', itsSlam: 'SEN ISKU', by_curtain: 'VERHO', by_sweep: 'PYYHKÄISEVÄ RIVI', time: 'AIKA', newbest: 'UUSI ENNÄTYS', soon: 'TULOSSA',
-    wave: 'AALTO', clear: 'TYHJÄ', curtain: 'VERHO!', pod: 'KAPSELI', podUp: 'KAPSELI LV2!', podDown: 'KAPSELI PUTOSI LV1:EEN', soundOn: 'ÄÄNI PÄÄLLÄ', volume: 'ÄÄNENVOIMAKKUUS', music: 'MUSIIKKI', annOn: 'SELOSTAJA PÄÄLLÄ', annOff: 'SELOSTAJA POIS', arcadeShort: 'Yhdeksän maailmaa, kolme elämää', hardcadeShort: 'Yhdeksän maailmaa, raadot ampuvat', campShort: '36 huonetta, jokaisella oma kello', campHardShort: 'Samat huoneet, raadot ampuvat', startAt: 'ALOITUS', dailyShort: 'Päivän aallot, samat kaikille', setAnn: 'SELOSTAJA', setIntro: 'ALKUHUUTO', setMotion: 'VÄHENNÄ LIIKETTÄ', setHand: 'LIIKKUMINEN', handL: 'OIKEA PEUKALO', handR: 'VASEN PEUKALO', setStick: 'TATIN KOKO', setLang: 'KIELI', langVal: 'SUOMI', grpSound: 'ÄÄNI', grpControls: 'OHJAUS', grpGeneral: 'YLEISET', introOn: 'ALKUHUUTO PÄÄLLÄ', introOff: 'ALKUHUUTO POIS', annVol: 'SELOSTAJAN ÄÄNI', motionOn: 'VÄHENNÄ LIIKETTÄ PÄÄLLÄ', motionOff: 'VÄHENNÄ LIIKETTÄ POIS', motionOnH: 'ei kameran tärinää', motionOffH: 'täysi ruudun tärinä', cont: 'JATKA', contSub: 'ovelta:', fromWorld: 'MAAILMASTA', fromStart: 'alusta', fromSub: 'pisteet pidetään erillään oikeasta ennätyksestä', bestHere: 'ennätys täältä', handLeft: 'VASENKÄTINEN', handRight: 'OIKEAKÄTINEN', handH: 'vasen peukalo tähtää, oikea liikkuu', handHR: 'vasen peukalo liikkuu, oikea tähtää', stick: 'TATTI', dead: 'KUOLLUT ALUE', szSmall: 'PIENI', szNormal: 'TAVALLINEN', szLarge: 'SUURI', stickH: 'kuinka pitkälle peukalo liikkuu täyteen vauhtiin', deadH: 'kuinka pitkälle tähtäyspeukalo liikkuu ennen kuin se ampuu', autoOn: 'AUTOMAATTINEN LAATU PÄÄLLÄ', autoOff: 'AUTOMAATTINEN LAATU POIS', autoH: 'hidas puhelin saa pienemmän kuvan · nyt {q}', records: 'ENNÄTYKSET', recordsSub: 'ennätyksesi ja viime pelisi', recBests: 'ENNÄTYKSET', recRuns: 'VIIME PELIT', recRooms: 'huonetta läpi', recNone: 'ei vielä mitään: pelaa ensin huone tai kierros', recWon: 'LÄPI', recQuit: 'kesken', recWorld: 'M', recReached: 'saavutettu', langName: 'KIELI · SUOMI', gooOn: 'ROISKEET PÄÄLLÄ', gooOff: 'ROISKEET POIS', soundOff: 'ÄÄNI POIS', score: 'PISTEET', kills: 'KAATOJA', grazes: 'HIPAISUJA',
+    wave: 'AALTO', clear: 'TYHJÄ', curtain: 'VERHO!', pod: 'KAPSELI', podUp: 'KAPSELI LV2!', podDown: 'KAPSELI PUTOSI LV1:EEN', curtain_wall: 'SEINÄVERHO!', curtain_diag: 'VINOVERHO!', curtain_cross: 'RISTIVERHO!', fam_spread: 'HAJA', fam_burst: 'SARJA', fam_laser: 'LASER', fam_rapid: 'PIKA', fam_shotgun: 'HAULIKKO', podJoin: '', soundOn: 'ÄÄNI PÄÄLLÄ', volume: 'ÄÄNENVOIMAKKUUS', music: 'MUSIIKKI', annOn: 'SELOSTAJA PÄÄLLÄ', annOff: 'SELOSTAJA POIS', arcadeShort: 'Yhdeksän maailmaa, kolme elämää', hardcadeShort: 'Yhdeksän maailmaa, raadot ampuvat', campShort: '36 huonetta, jokaisella oma kello', campHardShort: 'Samat huoneet, raadot ampuvat', startAt: 'ALOITUS', dailyShort: 'Päivän aallot, samat kaikille', setAnn: 'SELOSTAJA', setIntro: 'ALKUHUUTO', setMotion: 'VÄHENNÄ LIIKETTÄ', setHand: 'LIIKKUMINEN', handL: 'OIKEA PEUKALO', handR: 'VASEN PEUKALO', setStick: 'TATIN KOKO', setBuzz: 'VÄRINÄ', setLang: 'KIELI', langVal: 'SUOMI', grpSound: 'ÄÄNI', grpControls: 'OHJAUS', grpGeneral: 'YLEISET', introOn: 'ALKUHUUTO PÄÄLLÄ', introOff: 'ALKUHUUTO POIS', annVol: 'SELOSTAJAN ÄÄNI', motionOn: 'VÄHENNÄ LIIKETTÄ PÄÄLLÄ', motionOff: 'VÄHENNÄ LIIKETTÄ POIS', motionOnH: 'ei kameran tärinää', motionOffH: 'täysi ruudun tärinä', cont: 'JATKA', contSub: 'ovelta:', fromWorld: 'MAAILMASTA', fromStart: 'alusta', fromSub: 'pisteet pidetään erillään oikeasta ennätyksestä', bestHere: 'ennätys täältä', handLeft: 'VASENKÄTINEN', handRight: 'OIKEAKÄTINEN', handH: 'vasen peukalo tähtää, oikea liikkuu', handHR: 'vasen peukalo liikkuu, oikea tähtää', stick: 'TATTI', dead: 'KUOLLUT ALUE', szSmall: 'PIENI', szNormal: 'TAVALLINEN', szLarge: 'SUURI', stickH: 'kuinka pitkälle peukalo liikkuu täyteen vauhtiin', deadH: 'kuinka pitkälle tähtäyspeukalo liikkuu ennen kuin se ampuu', autoOn: 'AUTOMAATTINEN LAATU PÄÄLLÄ', autoOff: 'AUTOMAATTINEN LAATU POIS', autoH: 'hidas puhelin saa pienemmän kuvan · nyt {q}', records: 'ENNÄTYKSET', recordsSub: 'ennätyksesi ja viime pelisi', recBests: 'ENNÄTYKSET', recRuns: 'VIIME PELIT', recRooms: 'huonetta läpi', recNone: 'ei vielä mitään: pelaa ensin huone tai kierros', recWon: 'LÄPI', recQuit: 'kesken', recWorld: 'M', recReached: 'saavutettu', langName: 'KIELI · SUOMI', gooOn: 'ROISKEET PÄÄLLÄ', gooOff: 'ROISKEET POIS', soundOff: 'ÄÄNI POIS', score: 'PISTEET', kills: 'KAATOJA', grazes: 'HIPAISUJA',
     greenRush: 'VIHREÄ RYNTÄYS! TUPLAPALKINTO', threaded: 'PUJOTETTU! KAIKKI KOLME', fuseBurst: 'SYTYTIN!', dud: 'SUUTARI! VIHREÄLLÄ MENNÄÄN', dashThrough: 'SYÖKSY LÄPI!', stepOut: 'ULOS RENKAASTA!', clearLane: 'POIS KAISTALTA!', gateChain: 'PORTTIKETJU', bounty: 'PALKKIO',
     world1: 'MAAILMA 1 · RUUDUKKO', worldClear: 'MAAILMA LÄPI', nextWorld: 'SEURAAVA', bossOf: 'POMO', world2: 'MAAILMA 2 · PIHATIE', world3: 'MAAILMA 3 · VIEMÄRI', world4: 'MAAILMA 4 · VESISÄILIÖ', world5: 'MAAILMA 5 · KATTILAHUONE', world6: 'MAAILMA 6 · JOKI', world7: 'MAAILMA 7 · JÄÄKENTTÄ', world8: 'MAAILMA 8 · SYVYYS', world9: 'MAAILMA 9 · YDIN', won: 'LÄPI PELATTU', wonSub: 'kaikki yhdeksän maailmaa',
     dashUp: 'SYÖKSY PARANI', dashDown: 'SYÖKSY PUTOSI LV1:EEN', fxInv: 'KUOLEMATON', fxRapid: 'PIKATULI', fxMult: 'PISTEET', fxDash: 'SYÖKSY',
     hintTouch: 'VASEN PEUKALO LIIKKUU · OIKEA TÄHTÄÄ JA AMPUU · NOSTA SE SYÖKSYÄKSESI', hintTouchFlick: 'VASEN PEUKALO LIIKKUU · OIKEA TÄHTÄÄ JA AMPUU · SIPAISE SYÖKSYÄKSESI',
-    hintKeys: 'WASD LIIKKUU · HIIRI TÄHTÄÄ · PIDÄ PAINIKE POHJASSA AMPUAKSESI · VÄLILYÖNTI SYÖKSYY · ESC TAUKO',
+    hintKeys: 'WASD TAI NUOLET LIIKUTTAVAT · HIIRI TÄHTÄÄ · PIDÄ PAINIKE POHJASSA AMPUAKSESI · VÄLILYÖNTI SYÖKSYY · ESC TAUKO',
     hintPad: 'VASEN TATTI LIIKKUU · OIKEA TÄHTÄÄ JA AMPUU · A SYÖKSYY · START TAUKO',
     gels: 'GEELIT', worlds: 'MAAILMAT', street: 'KATU', neon: 'NEON', streetSub: 'pihatie, sitten viemäri', neonSub: 'abstrakti kenno, sitten virta', classic: 'KLASSINEN', sdf: 'SDF', classicSub: 'tavalliset verkkogeelit', sdfSub: 'säteenmarssatut kentät',
     style: 'TYYLI', physical: 'FYSIKAALINEN', cel: 'CEL-VARJOSTUS', watercolor: 'AKVARELLI', physicalSub: 'valoa taittava hyytelö', celSub: 'tasaiset sävyt ja tussiviiva', watercolorSub: 'pigmenttiä, tummat reunat',
@@ -74,6 +75,8 @@ let lang = pickLang();
 export const getLang = () => lang;
 export function setLang(l) { if (!STR[l]) return; lang = l; try { localStorage.setItem('toko2.lang', l); } catch { /* private mode */ } document.documentElement.lang = l; }
 export const t = (k) => STR[lang][k] ?? STR.en[k] ?? k;
+// v175: a banner line out of the game's data (a boss's act, SWARM, HEAVY), in the language played in; the English is the fallback
+export const said = (s) => RUN_LINES[lang]?.[s] ?? s;
 // what a campaign room asks, in the words the list and the HUD use (1.x goalLabel)
 // (sim/challenge.js): the goal, then what the room takes away. `r` carries its level when there is one.
 export function goalText(r) {
@@ -89,6 +92,10 @@ export function goalText(r) {
     m.escalate && t('mFaster'), (L?.arena?.shapes ?? []).some((p) => p.orbit || p.pulse) && t('mMoving')].filter(Boolean);
   return [head.trim(), ...tail].join(' · ');
 }
+// v166: TODAY'S ROOM's twist, in the player's language: a rule or a mutator (a mod twist is in goalText already)
+export const twistText = (r) => (r?.twist && TWISTS[r.twist] && !TWISTS[r.twist].mods ? t(`tw_${r.twist}`) : '');
+// v167: any twist by name, a mod's too (FASTER, NO HITS), for a line that shows no goal beside it (the week's rooms)
+const twistName = (r) => twistText(r) || (TWISTS[r?.twist]?.mods?.escalate ? t('mFaster') : TWISTS[r?.twist]?.mods?.flawless ? t('goalFlawless') : '');
 // the room's progress, for the HUD: the goal's count and what is left
 export function goalProgress(w) {
   const ch = w.ch, g = ch?.goal;
@@ -140,6 +147,9 @@ export function timeText(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+const PAD_DIRS = [['down', 0, 1], ['up', 0, -1], ['right', 1, 0], ['left', -1, 0]];   // v172: the pad's four directions in a menu
+const SIDE = 440;    // v168: and this tall or less (a phone held sideways), the campaign's chart stands beside its grid
+const SHORT = 640;   // v168: a screen this tall or less is the short tier (index.html: `max-height: 640px`), was 520
 export class UI {
   constructor(handlers) {
     this.h = handlers;
@@ -166,6 +176,9 @@ export class UI {
     this._padPrev = {};
     this._bannerT = 0;
     addEventListener('keydown', (e) => this._menuKey(e));
+    // v172: Tab moves the browser's own focus, and the gold ring goes with it — there were two rings, the browser's
+    // on one button and the gold one, which Enter presses, on another
+    this.menuEl.addEventListener('focusin', (e) => { const i = (this.buttons || []).indexOf(e.target.closest?.('button')); if (i >= 0 && i !== this.focusIndex) { this.focusIndex = i; this._focus(); } });
   }
 
   // HEAT (v52): the × pops as it climbs a level; a hit that throws it away flashes it cold
@@ -200,9 +213,14 @@ export class UI {
     if (this._mult !== mt) { this._mult = mt; this.multEl.textContent = mt; this.multEl.dataset.m = dm; }
     if (this.heatEl) { this.heatEl.hidden = !(w.heat > 0); this.heatEl.firstElementChild.style.width = `${(into * 100).toFixed(0)}%`; this.heatEl.dataset.m = dm; }
     if (this.potEl) { const pt = w.pot > 0 ? `+${pts(w.pot)}` : ''; if (this.potEl.textContent !== pt) this.potEl.textContent = pt; }
+    if (this._livesOf !== w) { this._livesOf = w; this._livesTop = 0; this._lives = null; }   // v180: a new run counts its lives afresh
     if (this._lives !== w.hero.lives) {
       this._lives = w.hero.lives;
       this.livesEl.replaceChildren(...Array.from({ length: Math.max(0, w.hero.lives) }, () => el('i')));
+      // v180: the last life says so (TUNING.hudSays.lastLife): its dot red and beating, in a run that began with more
+      // than one (a room played on one life is not on its last: it only ever had the one)
+      this._livesTop = Math.max(this._livesTop, w.hero.lives);
+      this.livesEl.classList.toggle('last', !!TUNING.hudSays.lastLife && w.hero.lives === 1 && this._livesTop > 1);
     }
     // a campaign room's clock is its goal and the seconds it has left (1.x v265)
     if (w.room && w.dir) {
@@ -269,6 +287,9 @@ export class UI {
     this.fxEl.replaceChildren(...chips.map(([text, hex]) => { const e = el('span', null, text); e.style.color = '#' + hex.toString(16).padStart(6, '0'); return e; }));
   }
 
+  // v182: what the banner says now ('' when it says nothing), and whether its band is free (no banner, no card in it)
+  get bannerNow() { return this.bannerEl.hidden ? '' : this.bannerEl.textContent; }
+  get bandFree() { return this.bannerEl.hidden && !(this.cardEl && !this.cardEl.hidden && this.cardEl.classList.contains('band')); }
   banner(text, seconds = 1.6) {
     // v121: the newer word wins: a banner takes the band from a card there, as a card in the band takes it from a banner
     if (this.cardEl && !this.cardEl.hidden && this.cardEl.classList.contains('band')) { this.cardEl.hidden = true; this._cardT = 0; }
@@ -308,28 +329,46 @@ export class UI {
     this._focus();
   }
   // v125 (the state audit): `screen` — which panel is up ('title', 'rooms', 'room', 'options', 'records', 'pause',
-  // 'results', 'ending', 'none'), set by each panel as it draws. What main.js redraws on a switch, what Start and P
+  // 'results', 'ending', 'today', 'weekStep', 'calendar', 'none'), set by each panel as it draws. What main.js redraws on a switch, what Start and P
   // do in a pause, and what a test or an agent reads (`__toko.machines.screen`) instead of a heading's English text
+  // v168: the panel carries the screen's name (`data-screen`), so the layout can tell a result from SETTINGS
+  get screen() { return this._screen; }
+  set screen(v) { this._screen = v; if (this.menuEl) this.menuEl.dataset.screen = v; }
   hide() { this.menuEl.hidden = true; this.buttons = []; this.hudEl?.classList.remove('under'); this.screen = 'none'; }
   _button(label, sub, fn, disabled = false) {
     const b = el('button', 'item');
     if (disabled) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     b.append(el('span', 'label', label));
     if (sub) b.append(el('span', 'sub', sub));
-    b.addEventListener('click', () => { if (!disabled) fn(); });
+    b.addEventListener('click', () => { if (!disabled) { this.h.onUi?.(label === t('back') ? 'back' : 'pick'); fn(); } });   // v173: and a note for it
     b.addEventListener('pointerenter', () => { this.focusIndex = this.buttons.indexOf(b); this._focus(); });
     return b;
   }
+  // v170: a second line under a button's first (`cls`: `wrap` may break where a phone is narrow)
+  _more(b, cls, txt) { if (b && txt) b.append(el('span', `sub ${cls}`, txt)); return b; }
   _focus() {
     (this.buttons || []).forEach((b, i) => b.classList.toggle('focus', i === this.focusIndex));
-    this.buttons?.[this.focusIndex]?.scrollIntoView?.({ block: 'nearest' });
+    const b = this.buttons?.[this.focusIndex];
+    b?.scrollIntoView?.({ block: 'nearest' });
+    // v172: where Tab has put the browser's focus in the menu, it follows the ring (never taken from outside the
+    // menu: a click on the page around the game must stay there)
+    const a = document.activeElement;
+    if (b && a && a !== b && this.menuEl.contains(a)) b.focus({ preventScroll: true });
   }
 
+  // v171: the title's last line is how to play with what is in the player's hands, and it follows them: a pad picked
+  // up, a key pressed or the screen touched changes it at once (main.js's loop), not on the title's next redraw
+  titleHint(source, test) {
+    this.hintSrc = source;
+    if (!this.hintEl) return;
+    this.hintEl.textContent = t(source === 'pad' ? 'hintPad' : source === 'keys' ? 'hintKeys' : test?.by === 'flick' ? 'hintTouchFlick' : 'hintTouch');
+    this.hintEl.dataset.src = source;
+  }
   // `keep` holds the focus where it was (on OPTIONS, coming back from it).
   title(best, sound, source, test = { dash: 'pass', hp: 1, by: 'lift' }, keep = false) {
     const prev = this.focusIndex;
     const logo = el('div', 'logo'); logo.setAttribute('role', 'img'); logo.setAttribute('aria-label', 'TOKO DROP');   // v89: the icon's logo (index.html --logo), no numeral
-    const hint = el('p', 'hint', t(source === 'pad' ? 'hintPad' : source === 'keys' ? 'hintKeys' : test?.by === 'flick' ? 'hintTouchFlick' : 'hintTouch'));
+    const hint = el('p', 'hint'); this.hintEl = hint; this.titleHint(source, test);
     const fmt = (v) => (v ? `${t('best')} ${v.toLocaleString('en-US')}` : '');
     // the start screen (owner, 2026-10-27): two big buttons, ARCADE and
     // CAMPAIGN, a small HARD switch between them, and a small MENU under them.
@@ -356,7 +395,8 @@ export class UI {
     const worldName = (n) => t(`world${n}`).split(' · ')[0];
     const startBtn = sa.reached > 1 ? this._setting(t('startAt'), worldName(sa.at), () => this.h.onStartAt?.()) : null;
     const line = (txt, b) => [txt, b].filter(Boolean).join(' · ');
-    const arcadeBtn = this._button(m.toUpperCase(), line(t(`${m}Short`), sa.at > 1 ? fmt(sa.bestFrom) : fmt(best[m])), () => this.h.onStart(m));
+    // v170: ARCADE's best on a line of its own (one line held both, and Finnish's was cut off upright: "… · ENNÄTY…")
+    const arcadeBtn = this._more(this._button(m.toUpperCase(), t(`${m}Short`), () => this.h.onStart(m)), 'wrap', sa.at > 1 ? fmt(sa.bestFrom) : fmt(best[m]));
     const campBtn = this._button(hard ? 'HARD PAIN' : 'CAMPAIGN', t(hard ? 'campHardShort' : 'campShort'), () => this.h.onCampaign?.());
     arcadeBtn.classList.add('big', 'mode'); campBtn.classList.add('big', 'mode');
     const rows = el('div', 'list mods'); rows.append(hardBtn, ...(startBtn ? [startBtn] : []));
@@ -366,7 +406,9 @@ export class UI {
     const contBtn = c ? this._button(t('cont'), line(worldName(c.world), c.score.toLocaleString('en-US')), () => this.h.onContinue?.()) : null;
     // v118: DAILY — the day's waves, the same for everyone (the HARD switch makes it HARDCADE's); its best today
     const dy = this.h.dailyInfo?.();
-    const dailyBtn = dy ? this._button(t('daily'), line(t('dailyShort'), dy.best ? fmt(dy.best) : ''), () => this.h.onDaily?.()) : null;
+    // v166: DAILY became TODAY (owner, 2 Dec 2026): a card with the day's RUN and the day's ROOM; its line names the room
+    const dyRoom = dy?.room ? [dy.room.level.name, twistText(dy.room)].filter(Boolean).join(' + ') : '';
+    const dailyBtn = dy ? this._button(t('today'), line(dyRoom || t('todayShort'), dy.roomBest?.grade ? `${dy.roomBest.grade}` : ''), () => this.h.onToday?.()) : null;
     for (const b of [contBtn, dailyBtn]) if (b) b.classList.add('mode');
     if (dailyBtn) dailyBtn.classList.add('daily');
     const menuBtn = this._setting(t('options'), '›', () => this.openOptions(() => { this.h.onTitle?.(); this._focusOn(t('options')); }, { records: true }));   // v156: SETTINGS, and the title's settings carry RECORDS
@@ -397,7 +439,11 @@ export class UI {
     const at = played?.focus ?? played?.next ?? flat.find((r) => r.open && !r.grade)?.id ?? flat[0]?.id;
     // the route: every room, how hard each is, and what you have paid on it
     const route = el('div', 'route-wrap');
-    route.append(routeChart(flat, { width: Math.min(560, Math.max(260, (window.innerWidth || 600) - 80)), height: (window.innerHeight || 800) < 520 ? 36 : 54, focus: at }));
+    // v168: on a phone held sideways the chart stands beside the grid (index.html, 440 px and under), in what the
+    // grid leaves of the panel, and taller for it
+    const vw = window.innerWidth || 600, vh = window.innerHeight || 800, beside = vw > vh && vh <= SIDE;
+    route.append(routeChart(flat, beside ? { width: Math.max(180, Math.min(380, Math.round(Math.min(vw * 0.94, 820) - 36 - 16 - (96 + 6 * 48)))), height: 96, focus: at }
+      : { width: Math.min(560, Math.max(260, vw - 80)), height: vh <= SHORT ? 36 : 54, focus: at }));
     items.push(route);
     if (played?.grade) {
       // the room just cleared: its grade, its number, and the S line when it is not an S yet
@@ -424,7 +470,7 @@ export class UI {
         if (!r.open) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
         b.append(el('span', 'num', String(r.index + 1)), goalGlyph(goalOf(r).type, { size: 26, color: wd.rail, locked: !r.open }));
         if (r.grade) { const g = el('span', 'grade', r.grade); g.style.color = GC[r.grade]; b.append(g); b.style.borderColor = GC[r.grade]; }
-        b.addEventListener('click', () => { if (r.open) this.roomCard(r, wd); });
+        b.addEventListener('click', () => { if (r.open) { this.h.onUi?.('pick'); this.roomCard(r, wd); } });
         b.addEventListener('pointerenter', () => { this.focusIndex = this.buttons.indexOf(b); this._focus(); });
         grid.append(b);
       });
@@ -464,7 +510,7 @@ export class UI {
     const tag = r.hard ? [el('p', 'hardtag', 'HARD PAIN')] : [];
     if (r.hard) startBtn.classList.add('hard-go');
     this._panel([...tag, el('h2', r.hard ? 'card hard' : 'card', r.name), head, el('p', 'goal', goalText(r)), ...(chart ? [chart] : []),
-      ...(L?.plan?.teaches ? [el('p', 'teaches', `${t('teaches')}: ${L.plan.teaches}`)] : []),
+      ...(L?.plan?.teaches ? [el('p', 'teaches', `${t('teaches')}: ${ROOM_LINES[lang]?.[L.plan.teaches] ?? L.plan.teaches}`)] : []),   // v181: in the language played in
       ...(L?.plan?.strategy?.length ? [el('p', 'skills', `${t('skills')}: ${L.plan.strategy.map((k) => t(`sk_${k}`)).join(' · ')}`)] : []),
       rows, ...(L?.score?.mutators ?? []).map((k) => el('p', 'mutator', t(MUTATOR_KEY[k] ?? 'mBank'))), bestEl,
       startBtn, this._button(t('back'), null, () => this.closeOptions())]);
@@ -498,6 +544,50 @@ export class UI {
   // one page from OPTIONS — the bests (the real one per mode, each from-world
   // best, how far a run has reached), the campaigns' rooms cleared and S
   // grades, the last dozen rooms and runs, and how the phone ran the last run
+  // v166: TODAY (owner, 2 Dec 2026; docs/CHALLENGES_AND_PROGRESSION.md §3): the day's RUN (v118's DAILY, the HARD switch
+  // making it HARDCADE's) and the day's ROOM (js/sim/daily.js), each with today's best, and how long the day has left
+  // (UTC: the same day for everyone)
+  today(d) {
+    this.optBack = null;
+    const fmt = (v) => (v ? v.toLocaleString('en-US') : ''), line = (...a) => a.filter(Boolean).join(' · ');
+    const h = Math.floor(d.left / 3.6e6), m = Math.floor((d.left % 3.6e6) / 6e4);
+    // v170: each row is its name, then two short lines — what it is, and how you stand on it. The room's name and
+    // twist were in the label ("TODAY'S ROOM · NEEDLE + THE UPDRAFT"), which broke over two lines in every language,
+    // and one line under it held everything else and was cut off with "…" upright in Finnish
+    const more = (b, cls, txt) => this._more(b, cls, txt);
+    const run = more(this._button(d.mode === 'hardcade' ? `${t('todayRun')} · HARD` : t('todayRun'), t('dailyShort'), () => this.h.onDaily?.()), 'wrap', line(d.run.best ? `${t('best')} ${fmt(d.run.best)}` : '', d.run.tries ? `${t('tries')} ${d.run.tries}` : ''));
+    const r = d.room, b = d.roomBest;
+    const room = r ? more(this._button(t('todayRoom'), [r.level.name, twistText(r)].filter(Boolean).join(' + '), () => this.h.onTodayRoom?.()), 'wrap', line(goalText(r), b.tries ? `${b.grade} · ${fmt(b.best) || '0'} · ${t('tries')} ${b.tries}` : t('notPlayed'))) : null;
+    room?.querySelector('.sub')?.classList.add('name');
+    // v167: THE WEEK'S GAUNTLET (js/sim/weekly.js): five rooms, its best and tries this week, and how long it has left
+    const W = d.week, wb = W?.best, wl = W ? Math.max(0, W.left) : 0, wd = Math.floor(wl / 864e5), wh = Math.floor((wl % 864e5) / 3.6e6);
+    // v170: THIS WEEK, not "THIS WEEK · 5 ROOMS" (its first line says five rooms; and Finnish read "5 HUONEET" where a
+    // number takes "huonetta"). Once played, the first line is how you stand; the time it has left is the second
+    const week = W?.info ? more(this._button(t('thisWeek'), wb.tries ? `${wb.grade} · ${fmt(wb.best) || '0'} · ${t('tries')} ${wb.tries}` : t('weekSub'), () => this.h.onWeek?.()), 'wrap', t(wd ? 'weekLeft' : 'weekLeftH').replace('{d}', wd).replace('{h}', wh)) : null;
+    for (const x of [run, room, week]) if (x) x.classList.add('mode');
+    this._panel([el('h2', null, t('today')), el('p', 'mode', `${d.day} · ${t('newIn').replace('{t}', `${h} h ${m} m`)}`), ...(room ? [room] : []), run, ...(week ? [week] : []),
+      ...(room ? [] : [el('p', 'hint', t('todayNone'))]), this._button(t('back'), null, () => this.h.onTitle?.())]);
+    this.screen = 'today';
+  }
+
+  // v167: between two of the week's rooms — the room got through, what it scored, the total so far, the hits left
+  // for the rest, and the next room. NEXT comes first and is focused; TODAY gives the chain up (no try is counted)
+  weekStep(s) {
+    this.optBack = null;
+    this.screen = 'weekStep';
+    const rows = el('dl', 'stats');
+    const row = (k, v) => rows.append(el('dt', null, k), el('dd', null, v));
+    row(t('weekRoomScore'), `${pts(s.score)}  ${s.grade}`);
+    row(t('total').toUpperCase(), pts(s.total));
+    row(t('livesLeft'), '●'.repeat(Math.max(0, s.lives)) + '○'.repeat(Math.max(0, TUNING.hero.lives - s.lives)));
+    // v170: the next room on two lines that wrap — which room, then what it asks. One line held both and was cut
+    // off after the goal's first word ("… · SURVIVE · MO…") in every language
+    const next = s.next, nx = this._button(t('weekNext'), `${t('weekUp')} · ${t('weekRoom').replace('{n}', s.n + 1).replace('{of}', s.of)} · ${[next.level.name, twistText(next)].filter(Boolean).join(' + ')}`, () => this.h.onWeekNext?.());
+    nx.classList.add('mode'); nx.querySelector('.sub').classList.add('name', 'wrap'); nx.append(el('span', 'sub wrap', goalText(next)));
+    this._panel([el('h2', null, t('through')), el('p', 'mode', `${t('thisWeek')} · ${t('weekRoom').replace('{n}', s.n).replace('{of}', s.of)} · ${[s.room.level.name, twistName(s.room)].filter(Boolean).join(' + ')}`), nx, rows,
+      this._button(t('today'), null, () => this.h.onToday?.())]);
+  }
+
   records(d) {
     const fmt = (v) => (v ? v.toLocaleString('en-US') : '—'), mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     // v121: `recs`: on a phone each row stands its name over its value (the values are long, and wrapped a word at a time)
@@ -508,6 +598,8 @@ export class UI {
     }
     for (const [tag, c] of [['CAMPAIGN', d.campaign], ['HARD PAIN', d.hard]]) if (c.played) row(bests, tag, `${c.cleared}/${c.total} ${t('recRooms')} · ${c.s} S`);
     for (const m of ['arcade', 'hardcade']) { const g = d.daily?.[m]; if (g?.tries) row(bests, `${t('daily')} ${d.daily.day}${m === 'hardcade' ? ' · HARD' : ''}`, `${fmt(g.best)} · ${t('tries')} ${g.tries}`); }   // v118
+    { const g = d.daily?.room; if (g?.tries) row(bests, `${t('todayRoom')} ${d.daily.day}`, `${g.grade} · ${fmt(g.best)} · ${t('tries')} ${g.tries}`); }   // v166
+    { const g = d.daily?.weekBest; if (g?.tries) row(bests, `${t('thisWeek')} ${d.daily.week}`, `${g.grade} · ${fmt(g.best)} · ${t('tries')} ${g.tries}`); }   // v167
     const runs = el('dl', 'stats recs');
     for (const e of d.recent) {
       const when = (e.at ?? '').slice(5, 16), who = e.k === 'r' ? e.id : `${e.dy ? `${t('daily')} · ` : ''}${e.k === 'h' ? 'HARDCADE' : 'ARCADE'}`;
@@ -515,14 +607,55 @@ export class UI {
       row(runs, `${when} ${who}`, what);
     }
     const num = (x) => (lang === 'fi' ? String(x).replace('.', ',') : String(x)), f = d.phone;
-    this._panel([el('h2', 'opt', t('records')), el('p', 'mode', t('recBests')), bests, el('p', 'mode', t('recRuns')), d.recent.length ? runs : el('p', 'hint', t('recNone')),
+    const cal = this._button(t('calendar'), t('calendarSub'), () => this.h.onCalendar?.()); cal.classList.add('tocal');   // v179
+    this._panel([el('h2', 'opt', t('records')), cal, el('p', 'mode', t('recBests')), bests, el('p', 'mode', t('recRuns')), d.recent.length ? runs : el('p', 'hint', t('recNone')),
       ...(f ? [el('p', 'hint', t('recordPhone').replace('{hz}', f[3]).replace('{late}', num(f[2])) + (f[4] < 0.98 ? t('recordSlow').replace('{sim}', num(f[4])) : ''))] : []),
       this._button(t('back'), null, () => this.closeOptions())]);
     // v125: one way back, whichever way it is asked — BACK opened OPTIONS, while Esc and B skipped past OPTIONS to
     // wherever OPTIONS had been opened from (one back slot, inherited); OPTIONS' own way back is kept for it
     const toOptions = this.optBack;
+    this.recUnder = toOptions;   // v179: kept for the CALENDAR, which comes back here by drawing RECORDS again
     this.optBack = () => { this.optBack = toOptions; this.openOptions(); this._focusOn(t('records')); };
     this.screen = 'records';
+  }
+  // v179: RECORDS' CALENDAR (the plan's §5.3; js/sim/stamps.js). A month to a page, Monday first: on each day played
+  // the grade kept for that day's room (a dash when only the run was played) and a gold dot when the day's run beat
+  // the best it had that day; at the end of each week its gauntlet's grade. Only a record: no streak, nothing to
+  // lose. `d` is main.js calendarData: { month, today, weeks: [{ week, grade, cells: [{ day, n, stamp } | null] }],
+  // prev, next }. The days are not buttons; the buttons are the months to turn to, when there are any, and BACK
+  calendar(d) {
+    const GC = GRADE_COLORS, fmt = (o) => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...o });
+    const first = (mo) => { const [y, m] = mo.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)); };
+    const name = (mo) => fmt({ month: 'long' }).format(first(mo)).toUpperCase();
+    const grid = el('div', 'cal');
+    for (let i = 0; i < 7; i++) grid.append(el('span', 'wd', fmt({ weekday: 'narrow' }).format(new Date(Date.UTC(2024, 0, 1 + i))).toUpperCase()));   // 1 January 2024 was a Monday
+    grid.append(el('span', 'wd wkh', t('calWeek')));
+    for (const w of d.weeks) {
+      for (const c of w.cells) {
+        const cell = el('span', `day${c ? '' : ' out'}${c?.stamp ? ' on' : ''}${c?.day === d.today ? ' now' : ''}${c && c.day > d.today ? ' ahead' : ''}`);
+        if (c) {
+          cell.dataset.day = c.day;
+          cell.append(el('span', 'n', String(c.n)));
+          if (c.stamp) { const g = el('span', 'g', c.stamp.grade ?? '–'); if (c.stamp.grade) g.style.color = GC[c.stamp.grade]; cell.append(g); }
+          if (c.stamp?.up) cell.append(el('span', 'up'));
+        }
+        grid.append(cell);
+      }
+      const wk = el('span', `wk${w.grade ? ' on' : ''}`, w.grade ?? ''); wk.dataset.week = w.week;
+      if (w.grade) wk.style.color = GC[w.grade];
+      grid.append(wk);
+    }
+    const turn = el('div', 'row turn'), was = this.screen === 'calendar' ? this.buttons?.[this.focusIndex]?.dataset.turn : null;
+    for (const [mo, label, k] of [[d.prev, d.prev && `◄ ${name(d.prev)}`, 'prev'], [d.next, d.next && `${name(d.next)} ►`, 'next']]) {
+      if (!mo) continue;
+      const b = this._button(label, null, () => this.h.onCalendar?.(mo, d.today)); b.dataset.turn = k; turn.append(b);   // (the page's own today goes with it: a page turned is the same calendar)
+    }
+    this._panel([el('h2', 'opt', t('calendar')), el('p', 'mode month', fmt({ month: 'long', year: 'numeric' }).format(first(d.month)).toUpperCase()), grid,
+      ...(turn.children.length ? [turn] : []), el('p', 'hint', t('calSaid')), this._button(t('back'), null, () => this.closeOptions())]);
+    // the ring stays on the way it was turning, while there is a month left that way
+    if (was) { const i = this.buttons.findIndex((b) => b.dataset.turn === was); if (i >= 0) { this.focusIndex = i; this._focus(); } }
+    this.optBack = () => { this.optBack = this.recUnder; this.h.onRecords?.(); this._focusOn(t('calendar')); };
+    this.screen = 'calendar';
   }
   closeOptions() { const b = this.optBack; this.optBack = null; b?.(); }
   get inOptions() { return this.screen === 'options'; }   // v125: the screen up, not a back-target (true on the grid, and through a room)
@@ -534,7 +667,7 @@ export class UI {
   _setting(label, value, fn) {
     const b = el('button', 'item setting');
     b.append(el('span', 'label', label), el('span', 'val', value));
-    b.addEventListener('click', () => fn());
+    b.addEventListener('click', () => { this.h.onUi?.('pick'); fn(); });
     b.addEventListener('pointerenter', () => { this.focusIndex = this.buttons.indexOf(b); this._focus(); });
     return b;
   }
@@ -543,20 +676,31 @@ export class UI {
   // reduce motion and the language (1.x). One list, three small headings
   _playerRows(o) {
     const pct = (v) => `${Math.round((v ?? 1) * 100)}%`, sz = (k) => t(`sz${k[0].toUpperCase()}${k.slice(1)}`), onOff = (v) => t(v ? 'on' : 'off');
-    const list = el('div', 'list');
+    // v168: two lists, SOUND and the rest: one under the other upright (as one list was), side by side on a short
+    // screen (index.html, the short tier), where one list in one column left BACK a box the height of the panel
+    const list = el('div', 'list set a'), rest = el('div', 'list set b');
     list.append(
       el('p', 'group', t('grpSound')),
       this._setting(t('volume'), pct(o.volume), () => this.h.onVolume?.()),
       this._setting(t('music'), pct(o.music), () => this.h.onMusic?.()),
       this._setting(t('setIntro'), onOff(o.introVoice !== false), () => this.h.onIntroVoice?.()),
+      // v181: VIBRATION — the phone's buzz and a pad's rumble on a hit, where there is something to buzz. It is the
+      // last row under SOUND, not under CONTROLS: on a phone held sideways the two lists stand side by side, and a
+      // fifth row on the right put the panel 9 px under the fold at 844×390; here both columns have four
+      ...(o.canBuzz ? [this._setting(t('setBuzz'), onOff(o.haptics !== false), () => this.h.onHaptics?.())] : []),
+    );
+    // v171: CONTROLS on a touch screen is the two thumb sticks' settings; with no touch screen they set nothing,
+    // so a desktop reads how the keys and a pad play instead
+    rest.append(
       el('p', 'group', t('grpControls')),
-      this._setting(t('setHand'), t(o.hand === 'left' ? 'handL' : 'handR'), () => this.h.onHand?.()),
-      this._setting(t('setStick'), sz(o.stick ?? 'normal'), () => this.h.onStick?.()),
+      ...(o.touch === false ? [el('p', 'keys', t('hintKeys')), el('p', 'keys', t('hintPad'))] : [
+        this._setting(t('setHand'), t(o.hand === 'left' ? 'handL' : 'handR'), () => this.h.onHand?.()),
+        this._setting(t('setStick'), sz(o.stick ?? 'normal'), () => this.h.onStick?.())]),
       el('p', 'group', t('grpGeneral')),
       this._setting(t('setMotion'), onOff(o.reduceMotion), () => this.h.onMotion?.()),
       this._setting(t('setLang'), t('langVal'), () => this.h.onLang?.()),
     );
-    return [list];
+    return [list, rest];
   }
   // ?dev only (v156): the test switches (DASH, DASH BY, GEL HP: from the next run), the look comparisons (GELS,
   // render/sdf.js; WORLDS, v23; STYLE, render/style.js; LENS, render/lens.js), SPLATTER (render/goo.js), the DEAD
@@ -625,13 +769,15 @@ export class UI {
     const row = (k, v) => rows.append(el('dt', null, k), el('dd', null, v));
     row(t('score'), r.score.toLocaleString('en-US') + (r.newBest ? `  ${t('newbest')}` : ''));
     row(r.from ? `${t('best')} · ${t('fromWorld')} ${r.from}` : t('best'), r.best.toLocaleString('en-US'));   // v85: a run from a later world against its own best
-    row(t('time'), r.time);
+    // v170: the week's result lists its five rooms, so the chain's summed TIME, KILLS and GRAZES give way to them
+    // (with them the card ran 111 px past a phone held sideways)
+    const chain = !!r.room?.week;
+    if (!chain) row(t('time'), r.time);
     if (r.gotYou && !r.gotYouKind) row(t('gotyou'), r.gotYou);
-    row(t('kills'), String(r.kills));
-    row(t('grazes'), String(r.grazes));
+    if (!chain) { row(t('kills'), String(r.kills)); row(t('grazes'), String(r.grazes)); }
     // v118: a DAILY run: today's best and how many tries, and SHARE hands the day's line to a message
-    if (r.daily) { row(t('dailyBest'), r.daily.best.toLocaleString('en-US') + (r.daily.newBest ? `  ${t('newbest')}` : '')); row(t('tries'), String(r.daily.tries)); }
-    const share = r.daily ? this._button(t('share'), t('shareSub'), async () => { const said = await this.h.onShare?.(r.daily.text); const s = share.querySelector('.sub'); if (said && s) s.textContent = t(said); }) : null;
+    if (r.daily) { if (!r.daily.room) row(t('dailyBest'), r.daily.best.toLocaleString('en-US') + (r.daily.newBest ? `  ${t('newbest')}` : '')); row(t('tries'), String(r.daily.tries)); }   // v166: a day's room's best is the BEST row
+    const share = r.daily ? this._button(t('share'), t(r.daily.week ? 'shareWeekSub' : 'shareSub'), async () => { const said = await this.h.onShare?.(r.daily.text); const s = share.querySelector('.sub'); if (said && s) s.textContent = t(said); }) : null;
     const card = this._gelCard(r.gotYouKind, r.gotYouRevenge ? `${t('gotyou')} · ${t(r.gotYouRevenge === 'strand' ? 'itsStrand' : r.gotYouRevenge === 'slam' ? 'itsSlam' : 'lastShot')}` : t('gotyou'));
     // v155 (DESIGN §6 row 10): how far the next grade is — "+3,200 for B" — when the points decided the grade
     if (r.room) { const nx = nextGrade(r.room); row(t('grade'), r.room.grade + (nx ? `  ·  ${t('toNext').replace('{n}', pts(nx.need)).replace('{g}', nx.grade)}` : '')); }
@@ -641,9 +787,21 @@ export class UI {
     // v155 (DESIGN §6 row 5): a room's retry is RETRY, and it stands under the heading, in reach on a phone
     // before the card, the numbers and the lines (a run's AGAIN keeps its place under them)
     const again = this._button(r.room ? t('retry') : t('again'), null, () => this.h.onAgain());
-    this._panel([el('h2', null, r.won ? t('won') : r.room?.outcome === 'fail' ? t('timeUp') : t('over')), el('p', 'mode', r.won ? `${modeLine} · ${t('wonSub')}` : r.room ? `${r.room.name} · ${goalText(r.room)}` : modeLine), ...(r.room ? [again] : []), ...(card ? [card] : []), rows, ...(lines ? [lines] : []),
-      ...(r.room ? [] : [again]), ...(share ? [share] : []), r.room ? this._button(t('rooms'), null, () => this.h.onCampaign?.()) : this._button(t('menu'), null, () => this.h.onMenu()),
+    // v167: the week's five rooms, each with what it scored, or where the chain broke
+    const Wk = r.room?.week, five = Wk ? el('dl', 'stats five') : null;   // v170: `five`, a room and its score on one line (`recs` stood the score under the name on a phone)
+    if (Wk) Wk.rooms.forEach((x, i) => five.append(el('dt', null, `${i + 1} · ${[x.level.name, twistName(x)].filter(Boolean).join(' + ')}`), el('dd', null, i < Wk.scores.length ? pts(Wk.scores[i]) : i === Wk.at ? '✕' : '—')));
+    // a room got through shows THROUGH (v166's TODAY'S ROOM said GAME OVER over a clear)
+    const head = r.won ? t('won') : r.room?.outcome === 'fail' ? t('timeUp') : r.room?.outcome === 'clear' && (r.room.today || Wk) ? t(Wk ? 'weekThrough' : 'through') : t('over');
+    // v168: the card in three parts — what it says (`info`: the gel, the numbers, the lines) and what you can do
+    // (`acts`; a room's RETRY first, in `top`). Upright they read down the page as before; on a short screen
+    // (index.html, the short tier) the words take the left and the buttons the right, so nothing is under the fold
+    const group = (cls, kids) => { const d = el('div', cls); d.append(...kids); return d; };
+    const top = group('acts top', [again]);
+    const info = group(`info${card ? ' got' : ''}${Wk ? ' week' : ''}`, [...(card ? [card] : []), rows, ...(five ? [five] : []), ...(lines ? [lines] : [])]);
+    const acts = group(r.room ? 'acts' : 'acts only', [...(r.room ? [] : [again]), ...(share ? [share] : []),
+      r.room?.today || Wk ? this._button(t('today'), null, () => this.h.onToday?.()) : r.room ? this._button(t('rooms'), null, () => this.h.onCampaign?.()) : this._button(t('menu'), null, () => this.h.onMenu()),   // v166
       this._button(t('options'), null, () => this.openOptions(() => { this.results(r); this._focusOn(t('options')); }))]);
+    this._panel([el('h2', null, head), el('p', 'mode', r.won ? `${modeLine} · ${t('wonSub')}` : Wk ? `${t('thisWeek')} ${Wk.key} · ${t('gGauntlet')} · ${Wk.scores.length}/${Wk.rooms.length}` : r.room ? `${r.room.today ? `${t('todayRoom')} ${r.room.today} · ` : ''}${[r.room.name, twistText(r.room)].filter(Boolean).join(' + ')} · ${goalText(r.room)}` : modeLine), ...(r.room ? [top] : []), info, acts]);
   }
 
   // A room's result against its lines: S, A, B in its own number, C, F —
@@ -659,7 +817,7 @@ export class UI {
       const k = el('span', 'tg', g); k.style.color = GC[g];
       const here = room.grade === g;
       const mine = here && room.value != null && g !== 'F' ? ` ${pts(room.value)}` : '';
-      const text = g === 'D' ? t('tierD') : g !== 'F' ? `≥ ${pts(H[g])}` : room.grade === 'F' ? why : t('tierF');
+      const text = g === 'D' ? t(room.week ? 'tierDWeek' : 'tierD') : g !== 'F' ? `≥ ${pts(H[g])}` : room.grade === 'F' ? why : t('tierF');
       const line = el('span', 'tt', `${text}${here ? `  ◀ ${t('yours')}${mine}` : ''}`);
       if (here) { line.style.color = GC[g]; line.style.fontWeight = '700'; }
       box.append(k, line);
@@ -694,16 +852,54 @@ export class UI {
   // a direction in a menu: on the campaign's grid, to the tile that way (off
   // its top or bottom, to what is above or below the grid); anywhere else,
   // up and left are back a button and down and right on a button
-  _dir(dx, dy) {
+  // v172: where the buttons stand in two columns (the title, SETTINGS and a pause on a short screen) a direction
+  // goes to the button that lies that way, as the eye does: RIGHT of ARCADE is CAMPAIGN, not HARD under it.
+  // With nothing that way: off the foot of a column DOWN goes on to the head of the next (HARD to CAMPAIGN, so
+  // DOWN still walks the title) or else round to the head of its own, and UP the same the other way; LEFT and
+  // RIGHT stay where they are. In a menu of one column all four are back or on a button, as before
+  // v173: and a tick when the ring moved (the keys and a pad; a finger or the mouse over a button is silent)
+  _dir(dx, dy) { const was = this.focusIndex; this._step(dx, dy); if (this.focusIndex !== was) this.h.onUi?.('move'); }
+  _step(dx, dy) {
     const b = this.buttons?.[this.focusIndex];
-    if (!b || b.dataset.gr == null) { this._move(dy || dx); return; }
+    if (!b || b.dataset.gr == null) {
+      let to = b ? this._toward(b, dx, dy) : -1;
+      if (to < 0 && b && dx && this._toward(b, -dx, 0) >= 0) return;
+      if (to < 0 && b && dy) {
+        const next = this.buttons[this.focusIndex + dy];
+        if (next && next.dataset.gr == null && this._toward(next, 0, -dy) < 0 && this._toward(next, 0, dy) !== this.focusIndex) to = this.focusIndex + dy;
+        else for (let i = this.focusIndex, n; (n = this._toward(this.buttons[i], 0, -dy)) >= 0; i = n) to = n;
+      }
+      if (to >= 0) { this.focusIndex = to; this._focus(); } else this._move(dy || dx);
+      return;
+    }
     const r = +b.dataset.gr + dy, c = +b.dataset.gc + dx, tiles = this.buttons.filter((x) => x.dataset.gr != null);
     let i = this.buttons.findIndex((x) => x.dataset.gr != null && +x.dataset.gr === r && +x.dataset.gc === c);
     if (i < 0 && dx) { this._move(dx); return; }
     if (i < 0) i = dy < 0 ? this.buttons.indexOf(tiles[0]) - 1 : this.buttons.indexOf(tiles[tiles.length - 1]) + 1;
     if (i >= 0 && i < this.buttons.length) { this.focusIndex = i; this._focus(); }
   }
+  // the nearest button past `b`'s edge that way, of those level with it (beside it for left and right, in its
+  // column for up and down); left and right also reach a column that starts lower or higher. -1: none that way
+  _toward(b, dx, dy) {
+    const a = b.getBoundingClientRect();
+    let best = -1, least = Infinity;
+    this.buttons.forEach((o, i) => {
+      if (o === b) return;
+      const r = o.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const gap = dx > 0 ? r.left - a.right : dx < 0 ? a.left - r.right : dy > 0 ? r.top - a.bottom : a.top - r.bottom;
+      if (gap < -4) return;
+      const over = dx ? Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) : Math.min(a.right, r.right) - Math.max(a.left, r.left);
+      if (over <= 4 && !dx) return;
+      const off = dx ? Math.abs(r.top - a.top) : Math.abs(r.left - a.left);
+      const d = gap + off * 0.01 + (over > 4 ? 0 : 1e4 - over * 2);
+      if (d < least) { least = d; best = i; }
+    });
+    return best;
+  }
   _pick() { this.buttons?.[this.focusIndex]?.click(); }
+  // Escape, or a pad's B: out of SETTINGS, or back a screen (main.js onBack). On the title there is nowhere back
+  _back() { if (this.optBack || this.screen !== 'title') this.h.onUi?.('back'); if (this.optBack) this.closeOptions(); else this.h.onBack?.(); }
   _menuKey(e) {
     if (this.menuEl.hidden) return;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') { this._dir(0, 1); e.preventDefault(); }
@@ -711,7 +907,7 @@ export class UI {
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') { this._dir(1, 0); e.preventDefault(); }
     else if (e.code === 'ArrowLeft' || e.code === 'KeyA') { this._dir(-1, 0); e.preventDefault(); }
     else if (e.code === 'Enter' || e.code === 'Space') { this._pick(); e.preventDefault(); }
-    else if (e.code === 'Escape') { if (this.optBack) this.closeOptions(); else this.h.onBack?.(); }
+    else if (e.code === 'Escape') this._back();
     else if (e.code === 'KeyP' && this.screen === 'pause') { this.h.onResume?.(); e.preventDefault(); }   // v125: P pauses, so P resumes
   }
   // The pad is read every frame, menu or not, so a button already held when
@@ -723,14 +919,17 @@ export class UI {
     const now = { up: p.buttons[12]?.pressed || p.axes[1] < -0.6, down: p.buttons[13]?.pressed || p.axes[1] > 0.6, left: p.buttons[14]?.pressed || p.axes[0] < -0.6, right: p.buttons[15]?.pressed || p.axes[0] > 0.6, a: p.buttons[0]?.pressed, b: p.buttons[1]?.pressed, start: p.buttons[9]?.pressed };
     if (this.menuEl.hidden) { this._padPrev = now; return; }
     const edge = (k) => now[k] && !this._padPrev[k];
-    if (edge('down')) this._dir(0, 1);
-    if (edge('up')) this._dir(0, -1);
-    if (edge('right')) this._dir(1, 0);
-    if (edge('left')) this._dir(-1, 0);
+    // v172: a direction held repeats, as a held key does: after 0.4 s, eight times a second
+    const at = performance.now();
+    for (const [k, dx, dy] of PAD_DIRS) {
+      if (!now[k]) continue;
+      if (!this._padPrev[k]) { this._dir(dx, dy); this._padNext = at + 400; }
+      else if (at >= this._padNext) { this._dir(dx, dy); this._padNext = at + 125; }
+    }
     // v125: Start in a pause resumes, whatever has the focus — it pressed the focused button, QUIT if focus had moved there
     if (edge('start') && this.screen === 'pause') this.h.onResume?.();
     else if (edge('a') || edge('start')) this._pick();
-    if (edge('b')) { if (this.optBack) this.closeOptions(); else this.h.onBack?.(); }
+    if (edge('b')) this._back();
     this._padPrev = now;
   }
 

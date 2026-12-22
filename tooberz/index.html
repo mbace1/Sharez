@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=18">
 </head>
 <body>
 <div id="world"></div>
@@ -14,9 +14,13 @@
 
 <header id="hud" hidden>
   <div class="clock"><b id="time">0:00</b><small id="team"></small></div>
-  <div class="track" aria-hidden="true"><i class="fin"></i><div id="dots"></div></div>
+  <div class="course">
+    <div class="route"><b id="route"></b><span id="pace"></span></div>
+    <div class="track" aria-hidden="true"><i id="progress"></i><div id="gates"></div><i class="fin"></i><i id="ghost" hidden></i><div id="dots"></div></div>
+  </div>
 </header>
 <div id="cards" hidden></div>
+<div id="split" hidden aria-live="polite"></div>
 <div id="big" aria-live="polite"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="touch" hidden>
@@ -24,48 +28,79 @@
   <div id="tbase"><i id="tknob"></i></div>
   <button class="tbtn" id="tuse">USE</button>
   <button class="tbtn" id="thop">HOP</button>
+  <button class="tbtn" id="tgrab">GRAB</button>
   <button class="tbtn" id="tpause" aria-label="pause">II</button>
 </div>
 
-<section id="lobby" class="panel">
+<section id="boot-status" class="panel" role="status" aria-live="polite">
   <h1>TOOB<span>ERZ</span></h1>
-  <p class="sub">Grab a tube. Race the river. First across wins — and whatever is in the crates is fair.</p>
+  <h2 id="boot-title">Loading river…</h2>
+  <p id="boot-copy">Getting the water and racers ready.</p>
+  <div id="boot-actions" class="boot-actions" hidden>
+    <a id="boot-retry" href="./">Retry</a>
+    <a id="boot-lite" href="?graphics=compatible">Compatible 3D</a>
+  </div>
+  <noscript>Tooberz needs JavaScript to run.</noscript>
+</section>
+<section id="lobby" class="panel" hidden>
+  <h1>TOOB<span>ERZ</span></h1>
+  <p class="trip-badge">LAST CALL FLOAT CLUB</p>
+  <div class="mode-pick" id="race-pick" role="group" aria-label="Race type">
+    <button data-act="classic" aria-pressed="true">Couch race</button>
+    <button data-act="daily" aria-pressed="false">Daily Rush</button>
+    <button data-act="cup" aria-pressed="false">Float Cup</button>
+  </div>
+  <div class="mode-pick course-pick" id="course-pick" role="group" aria-label="Couch race course">
+    <button data-act="river" aria-pressed="true">Original River</button>
+    <button data-act="dam" aria-pressed="false">Dam Break</button>
+  </div>
+  <ol id="cup-route" aria-label="Float Cup heats" hidden></ol>
+  <p id="brief" class="sub"></p>
+  <p class="keys" id="grip-help">Grab close with <b>E</b> / <b>/</b> / <b>LT</b>, or hold <b>USE</b> without an item. Paddle away and release to toss. Hop to break free.</p>
+  <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
   <div id="seats"></div>
-  <p id="bots" class="line" data-act="bots"></p>
-  <p id="count" class="line strong"></p>
-  <p class="keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · up to four <b>GAMEPADS</b> (press <b>A</b>) · or <b>TAP</b> the screen</p>
-  <p class="line item" data-act="options">Options <small>O / SELECT</small></p>
-  <p class="keys">Drift over a <b>?</b> crate for a weapon with a few uses. Ram tubes. Mind the ducks: they are mines.</p>
+  <div class="lobby-row"><button id="bots" class="line" data-act="bots"></button><button id="open-options" class="line" data-act="options">Options <small>O / SELECT</small></button></div>
+  <p id="daily-best" class="line" hidden></p>
+  <button id="count" data-act="join"></button>
+  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>D</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course</p>
+  <p class="keys" id="lobby-touch">Drag left side to paddle. Tap USE for items or HOP to jump.</p>
 </section>
 
 <section id="pause" class="panel" hidden>
   <h2>PAUSED</h2>
-  <p class="line item" data-act="resume">Back to the river</p>
-  <p class="line item" data-act="restart">Restart the race <small>R / Y</small></p>
-  <p class="line item" data-act="options">Options</p>
-  <p class="line item" data-act="lobby">Back to the lobby <small>Q</small></p>
-  <p class="keys">↑ ↓ / d-pad choose · ENTER / A pick · ESC / START resume · M mutes</p>
+  <button class="item" data-act="resume">Back to the river <small>ESC / START</small></button>
+  <button class="item" data-act="restart">Restart the race <small>R / Y</small></button>
+  <button class="item" data-act="options">Options <small>O / SELECT</small></button>
+  <button class="item" data-act="lobby"><span id="leave">Back to the lobby</span> <small>Q</small></button>
+  <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to pick</p>
 </section>
 
 <section id="options" class="panel" hidden>
   <h2>OPTIONS</h2>
-  <p class="line item" data-act="o-music">Music <b id="o-music"></b></p>
-  <p class="line item" data-act="o-sfx">Sound effects <b id="o-sfx"></b></p>
-  <p class="line item" data-act="o-mute">All sound <b id="mute"></b></p>
-  <p class="line item" data-act="o-gfx">Graphics <b id="o-gfx"></b></p>
-  <p class="line item" data-act="o-shake">Camera shake <b id="o-shake"></b></p>
-  <p class="line item" data-act="o-back">Done</p>
-  <p class="keys">↑ ↓ / d-pad choose · ENTER / A change · ESC / B done</p>
+  <button class="item" data-act="o-music">Music <b id="o-music"></b></button>
+  <button class="item" data-act="o-sfx">Sound effects <b id="o-sfx"></b></button>
+  <button class="item" data-act="o-mute">All sound <b id="mute"></b></button>
+  <button class="item" data-act="o-post">Screen effects <b id="o-post"></b></button>
+  <button class="item" data-act="o-shake">Camera shake <b id="o-shake"></b></button>
+  <button class="item" data-act="o-back">Done <small>ESC / B</small></button>
+  <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to change</p>
 </section>
 
 <section id="results" class="panel" hidden>
   <h2 id="res-title">WASHED UP!</h2>
   <p class="line strong" id="res-team"></p>
   <table id="res-table"></table>
-  <p class="line">SPACE / ENTER / A / TAP — again</p>
+  <div id="recap" hidden></div>
+  <div class="replay">
+    <button data-act="restart" id="rematch">Rematch · R / Y</button>
+    <button id="results-lobby" data-act="lobby">Lobby · SPACE / A</button>
+  </div>
 </section>
 
-<script type="module" src="./js/main.js?v=7"></script>
+<div id="recovery" role="alert" hidden>
+  <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
+</div>
+<script type="module" src="./js/boot.js?v=18"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

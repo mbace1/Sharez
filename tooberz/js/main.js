@@ -1,13 +1,14 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=7';
-import { View, COLORS } from './view.js?v=7';
-import { Input } from './input.js?v=7';
-import { Audio } from './audio.js?v=7';
-import * as R from './river.js?v=7';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=18';
+import { ViewCompatible } from './view-lite.js?v=18';
+import { COLORS } from './palette.js?v=18';
+import { Input } from './input.js?v=18';
+import { Audio, LEVELS } from './audio.js?v=18';
+import { CLASSIC, DAM_BREAK } from './river.js?v=18';
 
-export const VERSION = 7;
+export const VERSION = 18;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -21,10 +22,117 @@ let acc = 0, last = 0, lastCount = 9;
 let freeze = 0, freezeCool = 0, slow = 0;   // hit-stop and the winner's slow motion: the LOOP's time, never the sim's
 let prevRank = [], rankPopT = [];
 const inputs = [];
-let pendingAct = '';
-let optFrom = 'pause';                    // where Done in the options goes back to
-const sel = { pause: 0, options: 0 };    // the highlighted line of each menu                     // a tapped menu line, handled on the next frame
+let pendingAct = '';                     // a tapped menu line, handled on the next frame
+let optFrom = 'lobby';                   // the screen the options go back to
+const sel = { pause: 0, options: 0 };    // the highlighted line of each menu
+const pref = { post: true, shake: true };
+for (const k in pref) try { pref[k] = localStorage.getItem('tooberz:' + k) !== '0'; } catch { /* defaults */ }
 const scr = { x: 0, y: 0, on: false };
+
+// Daily Rush uses the same fixed-step race as couch play. Save one coarse
+// distance trace locally, not an input replay or a second physics simulation.
+const today = () => new Date().toISOString().slice(0, 10);
+// Daily Rush stays on the original course and preserves v7 records.
+const dailyKey = 'tooberzDaily:7';
+let couchCourse = qs.get('course') === 'dam-break' ? DAM_BREAK : CLASSIC;
+let R = couchCourse;
+let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
+// A cup keeps the same seats (including CPU ids) across three heats.
+// Store each heat once, by racer id. Reopening the table never adds points.
+const CUP = [
+  { river: DAM_BREAK, label: 'Dam I' },
+  { river: CLASSIC, label: 'River' },
+  { river: DAM_BREAK, label: 'Dam II' },
+];
+const POINTS = [8, 5, 4, 3, 2, 1];
+let cup = null;
+const cupTotal = id => cup.heats.reduce((sum, heat) => sum + heat[id], 0);
+const selectedRiver = () => raceType === 'cup' ? CUP[cup?.round ?? 0].river : raceType === 'daily' ? CLASSIC : couchCourse;
+const minBots = () => raceType === 'cup' && seats.length < 2 ? 1 : 0;
+const maxBots = () => MAX_TUBERS - Math.max(1, seats.length);
+const cpuCount = () => Math.min(maxBots(), Math.max(bots, minBots()));
+const nextSeed = n => (n * 31 + 7) % 9973 + 1;
+const progress = s => Math.max(0, Math.min(100, (s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
+const delta = d => Math.abs(d) < 0.005 ? 'EVEN' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + 's';
+const hundredths = s => {
+  const ticks = Math.round(s * 100);
+  return Math.floor(ticks / 6000) + ':' + String(Math.floor(ticks / 100) % 60).padStart(2, '0') + '.' + String(ticks % 100).padStart(2, '0');
+};
+function bestToday(day) {
+  try {
+    const b = JSON.parse(localStorage.getItem(dailyKey));
+    if (b?.day === day && Number.isFinite(b.time) && b.time > 0 && b.time <= 301 &&
+        Array.isArray(b.trace) && b.trace.length > 0 && b.trace.length <= 604 && b.trace.every(Number.isFinite) &&
+        Array.isArray(b.splits) && b.splits.length === R.DROPS.length && b.splits.every(Number.isFinite) && (!dayBest || dayBest.day !== day || b.time < dayBest.time)) dayBest = b;
+  } catch { /* Without storage a record still lasts until the tab closes. */ }
+  return dayBest?.day === day ? dayBest : null;
+}
+function makeTrial() {
+  const day = today();
+  return { day, seed: Number(day.replaceAll('-', '')), best: bestToday(day),
+    splits: [], trace: [R.START_S], time: 0, fresh: false };
+}
+function trackRun() {
+  const p = sim.tubers[0], a = trial;
+  if (a.time || sim.time <= 0) return;
+  if (sim.time + 0.0001 >= a.trace.length / 2) a.trace.push(Math.round(p.s * 10) / 10);
+  while (a.splits.length < R.DROPS.length && p.s >= R.DROPS[a.splits.length][0]) {
+    const i = a.splits.length;
+    a.splits.push(sim.time);
+    const gain = a.best ? sim.time - a.best.splits[i] : 0;
+    $('split').textContent = 'DROP ' + (i + 1) + '   ·   ' + hundredths(sim.time) + (a.best ? '   ' + delta(gain) : '');
+    $('split').classList.toggle('ahead', !!a.best && gain < 0);
+    splitUntil = sim.time + 2.8;
+    audio.event({ t: 'split', ahead: gain < 0 });
+  }
+  if (!p.finished || p.finishT <= 0) return;
+  a.time = p.finishT;
+  a.fresh = !a.best || a.time < a.best.time - 0.0001;
+  if (a.fresh) {
+    dayBest = { day: a.day, splits: a.splits.slice(), time: a.time, trace: a.trace.slice() };
+    try { localStorage.setItem(dailyKey, JSON.stringify(dayBest)); } catch { /* session only */ }
+  }
+}
+function paceAt(b, t) {
+  if (t >= b.time) return R.LENGTH;
+  const i = Math.floor(t * 2), here = b.trace[i] ?? R.LENGTH;
+  const next = b.trace[i + 1] ?? R.LENGTH;
+  const span = Math.min(0.5, b.time - i / 2);
+  return here + (next - here) * ((t - i / 2) / span);
+}
+const courseLandmarks = river => [
+  ...river.RAPIDS.map(([s]) => [s, 'RAPIDS']),
+  ...river.DROPS.map(([s], i) => [s, 'DROP ' + (i + 1)]),
+  ...river.GATES.map(g => [g.s, 'SPILLWAY']),
+  ...river.WHIRLPOOLS.map(({ s }) => [s, 'WHIRLPOOL']),
+  [river.LENGTH, 'FINISH']
+].sort((a, b) => a[0] - b[0]);
+let landmarks = courseLandmarks(R);
+function courseHud() {
+  const p = sim.tubers[0], s = seats.length === 1 ? p.s : sim.leadS;
+  const next = landmarks.find(l => l[0] > s);
+  const end = p.finished && seats.length === 1;
+  $('route').textContent = end ? 'FINISHED' : next ? next[1] + ' · ' + Math.ceil(next[0] - s) + ' m' : 'FINISH';
+  $('progress').style.width = progress(end ? R.LENGTH : s);
+  $('split').hidden = !(trial && sim.time < splitUntil && !end && mode === 'play');
+  if (trial?.best) {
+    const ghostS = paceAt(trial.best, trial.time || sim.time);
+    $('ghost').style.left = progress(ghostS);
+    const diff = Math.round(s - ghostS);
+    $('pace').textContent = end ? delta(trial.time - trial.best.time) :
+      diff === 0 ? 'PB · EVEN' : Math.abs(diff) + ' m ' + (diff > 0 ? 'AHEAD' : 'BEHIND');
+  } else if (trial) $('pace').textContent = 'DAILY RUSH';
+  else {
+    const gate = R.activeGate(s), pace = $('pace');
+    const status = gate && R.gateState(gate, sim.water.t);
+    const heat = cup ? `CUP ${cup.round + 1}/${CUP.length}` : '';
+    pace.textContent = !status || end ? heat : status.open ? 'SURGE RIGHT' : 'BYPASS LEFT';
+    if (status && !end) pace.textContent += ' · ' + Math.ceil(status.seconds) + 's';
+    pace.classList.toggle('release', !!status?.open);
+    pace.classList.toggle('bypass', !!status && !status.open);
+  }
+}
+
 
 // ── screens ────────────────────────────────────────────────────────────────
 function show(m) {
@@ -33,48 +141,78 @@ function show(m) {
   $('pause').hidden = m !== 'pause';
   $('results').hidden = m !== 'results';
   $('options').hidden = m !== 'options';
-  if (m === 'pause' || m === 'options') { sel[m] = 0; drawMenu(); }
+  // a line left focused would swallow the next Space, and Space is fire
+  if (document.activeElement?.classList.contains('item')) document.activeElement.blur();
+  if (m === 'pause' || m === 'options') { sel[m] = 0; drawMenu(m); }
   $('hud').hidden = $('cards').hidden = !(m === 'play' || m === 'pause');
-  if (m !== 'play') $('big').textContent = '';
+  if (m !== 'play') {
+    $('big').textContent = '';
+    $('split').hidden = true;
+    input.releaseTouch();
+  }
   $('touch').hidden = !(m === 'play' && seats.includes('touch'));
   document.body.classList.toggle('touch', input.touch.seen);
 }
 
-// ── menus (v7): every line is a target for a tap, a mouse, a key and a pad ──
-const STEPS = [1, 0.6, 0.3, 0];
+// ── menus (v18): a line is a tap, a click, a key and a pad press ───────────
+const lines = m => [...$(m).querySelectorAll('.item')].filter(el => !el.hidden);
 const pct = v => v ? Math.round(v * 100) + '%' : 'OFF';
-function drawMenu() {
+const onOff = v => v ? 'ON' : 'OFF';
+function drawMenu(m = mode) {
   $('o-music').textContent = pct(audio.musicVol);
   $('o-sfx').textContent = pct(audio.sfxVol);
-  $('mute').textContent = audio.muted ? 'OFF' : 'ON';
-  $('o-gfx').textContent = view.quality.toUpperCase();
-  $('o-shake').textContent = view.shakeOn ? 'ON' : 'OFF';
-  for (const m of ['pause', 'options']) $(m).querySelectorAll('.item').forEach((el, i) => el.classList.toggle('sel', i === sel[m]));
+  $('mute').textContent = onOff(!audio.muted);
+  $('o-post').textContent = onOff(view.post?.on);
+  $('o-shake').textContent = onOff(pref.shake);
+  // phones and Compatible 3D have no finishing pass, and Compatible 3D never shakes
+  $('o-post').parentElement.hidden = !view.post;
+  $('o-shake').parentElement.hidden = !!view.compatible;
+  if (!(m in sel)) return;
+  const items = lines(m);
+  sel[m] = Math.min(sel[m], items.length - 1);
+  items.forEach((el, i) => el.classList.toggle('sel', i === sel[m]));
+  items[sel[m]].focus({ preventScroll: false });
 }
+// what was picked this frame, if anything. Enter and Space on the focused line arrive as a click.
 function menu(m, act) {
-  const items = [...$(m).querySelectorAll('.item')];
-  const d = input.navStep();
-  if (d) { sel[m] = (sel[m] + d + items.length) % items.length; drawMenu(); audio.event({ t: 'tick' }); }
-  if (!act && input.navOk()) act = items[sel[m]].dataset.act;
-  if (act) { const i = items.findIndex(el => el.dataset.act === act); if (i >= 0) sel[m] = i; }
-  return act;
+  const items = lines(m), step = input.navStep();
+  if (step) { sel[m] = (sel[m] + step + items.length) % items.length; drawMenu(m); audio.event({ t: 'plop' }); }
+  if (!act && (input.hit.has('Enter') || input.hit.has('Space') || input.padHit.some(h => h[0]))) act = items[sel[m]].dataset.act;
+  const i = items.findIndex(el => el.dataset.act === act);
+  if (i >= 0) sel[m] = i;
+  return i >= 0 ? act : '';
 }
-function openOptions(from) { optFrom = from; show('options'); }
+const wantsOptions = act => act === 'options' || input.hit.has('KeyO') || input.padHit.some(h => h[8]);
+function openOptions() { optFrom = mode; show('options'); }
+function setPref(k, v) { pref[k] = v; try { localStorage.setItem('tooberz:' + k, v ? '1' : '0'); } catch { /* session only */ } applyPrefs(); }
+function applyPrefs() {
+  view.shakeOn = pref.shake;
+}
 function option(act) {
-  const next = v => STEPS[(STEPS.indexOf(v) + 1) % STEPS.length];
+  const next = v => LEVELS[(LEVELS.indexOf(v) + 1) % LEVELS.length];
+  if (act === 'o-back') { show(optFrom); if (optFrom === 'lobby') lobbyT = 4; return; }
   if (act === 'o-music') audio.setMusic(next(audio.musicVol));
   else if (act === 'o-sfx') { audio.setSfx(next(audio.sfxVol)); audio.event({ t: 'pickup' }); }
   else if (act === 'o-mute') audio.toggle();
-  else if (act === 'o-gfx') { const q = view.quality === 'high' ? 'low' : 'high'; view.setQuality(q); localStorage.setItem('tooberzQuality', q); }
-  else if (act === 'o-shake') { view.shakeOn = !view.shakeOn; localStorage.setItem('tooberzShake', view.shakeOn ? '1' : '0'); }
-  else if (act === 'o-back') { show(optFrom); if (optFrom === 'lobby') drawLobby(); return; }
-  drawMenu();
+  // turned on by hand, it gets a fresh chance before the slow-frame guard judges it again
+  else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; }
+  else if (act === 'o-shake') setPref('shake', !pref.shake);
+  drawMenu('options');
 }
 
-function newSim(players, countdown) {
+function newSim(players, countdown, seed = seedN) {
+  R = selectedRiver();
+  landmarks = courseLandmarks(R);
+  $('pace').classList.remove('release', 'bypass');
   if (sim) sim.free();
-  sim = new Sim({ seed: seedN, players, countdown });
-  view.setSim(sim);
+  sim = new Sim({ seed, players, countdown, river: R, rowdy: raceType !== 'daily' });
+  $('tgrab').hidden = !sim.rowdy;
+  try { view.setSim(sim); }
+  catch (error) {
+    if (view.compatible) throw error;
+    console.warn('Tooberz switched to compatible 3D:', error);
+    compatibleGraphics();
+  }
   acc = 0;
   $('labels').innerHTML = '';
   tags = sim.tubers.map((t, i) => {
@@ -89,53 +227,154 @@ let tags = [];
 
 function toLobby() {
   devOf = [];
-  seedN = (seedN * 31 + 7) % 9973 + 1;
+  trial = null;
+  cup = null;
+  if (sim && !qs.has('seed')) seedN = nextSeed(seedN);
   newSim([0, 1, 2, 3].map(i => ({ color: i, bot: true, name: 'CPU' })), 0);   // the attract river
   lobbyT = 5;                              // seats are kept between rivers; give the couch a breath
   show('lobby');
   drawLobby();
 }
 
+$('cup-route').innerHTML = CUP.map(({ river }, i) => `<li><b>${i + 1}</b> ${river.name}</li>`).join('');
+
 function drawLobby() {
-  const devs = input.devices(), html = [];
-  for (let i = 0; i < 4; i++) {
+  const daily = raceType === 'daily';
+  const html = [];
+  for (let i = 0; i < (daily ? 1 : 4); i++) {
     const d = seats[i];
-    if (d) html.push(`<div class="seat in" style="background:${COLORS[i]}"><b>P${i + 1}</b>${input.label(d)}<br>ready!</div>`);
-    else html.push(`<div class="seat"><b>P${i + 1}</b>SPACE · ENTER · pad A${input.touch.seen ? ' · TAP' : ''}<br>to join</div>`);
+    html.push(d ? `<div class="seat in" style="background:${COLORS[i]}"><b>P${i + 1}</b> ${input.label(d)}</div>`
+      : `<div class="seat"><b>P${i + 1}</b> Open</div>`);
   }
   $('seats').innerHTML = html.join('');
-  $('bots').innerHTML = `CPU tubers: <b>${Math.min(bots, MAX_TUBERS - seats.length)}</b> &nbsp;·&nbsp; <span class="keys"><b>B</b> / <b>Y</b> to change</span>` +
-    (devs.length > 2 ? ` &nbsp;·&nbsp; ${devs.length - 2} pad${devs.length > 3 ? 's' : ''} found` : '');
+  for (const button of $('race-pick').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', button.dataset.act === raceType);
+  }
+  document.querySelector('[data-act=daily]').disabled = seats.length > 1;
+  $('course-pick').hidden = raceType !== 'classic';
+  $('cup-route').hidden = raceType !== 'cup';
+  document.querySelector('[data-act=river]').setAttribute('aria-pressed', couchCourse === CLASSIC);
+  document.querySelector('[data-act=dam]').setAttribute('aria-pressed', couchCourse === DAM_BREAK);
+  $('grip-help').hidden = raceType === 'daily';
+  $('brief').textContent = raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
+    daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
+    couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
+    '1–4 players · Cold cans, warm water, questionable steering.';
+  $('bots').hidden = daily;
+  $('daily-best').hidden = !daily;
+  $('bots').innerHTML = `CPU tubers: <b>${cpuCount()}</b> ↻ <small>B / pad Y</small>`;
+  if (daily) {
+    const day = today(), best = bestToday(day);
+    $('daily-best').textContent = day + ' UTC · ' + (best ? 'Best ' + hundredths(best.time) : 'Set your first time');
+    if (best) $('brief').textContent = 'Chase the gold diamond to beat your best.';
+  }
+  $('count').textContent = seats.length ? 'Start now' : raceType === 'cup' ? 'Join cup' : 'Join race';
 }
 
 function startRun() {
   const players = seats.map((d, i) => ({ color: i, name: 'P' + (i + 1), bot: false }));
   devOf = seats.slice();
-  const nb = Math.min(bots, MAX_TUBERS - players.length);
+  if (raceType === 'cup' && !cup) cup = { round: 0, heats: [] };
+  trial = raceType === 'daily' ? makeTrial() : null;
+  splitUntil = resultsAt = 0;
+  $('big').textContent = $('big').style.color = '';
+  $('ghost').hidden = !trial?.best;
+  const nb = trial ? 2 : cpuCount();
   for (let i = 0; i < nb; i++) players.push({ color: players.length, name: 'CPU', bot: true });
-  newSim(players, 3);
-  lastCount = 9; freeze = slow = 0; prevRank = []; rankPopT = [];
+  const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
+  newSim(players, 3, seed);
+  $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
+  $('leave').textContent = cup ? 'Leave cup and clear points' : 'Back to the lobby';
+  lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
   $('cards').innerHTML = sim.tubers.map((t, i) =>
-    `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${t.name}${t.bot ? ' ' + (i + 1 - seats.length) : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
-  $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
+    `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${nameOf(t)}${cup ? ` <span class="cup-score">${cupTotal(i)} pt</span>` : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
+  $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot${t.bot ? '' : ' human'}" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
   show('play');
+}
+
+function nextCupHeat() {
+  if (++cup.round === CUP.length) {
+    cup = null;
+    if (!qs.has('seed')) seedN = nextSeed(seedN);
+  }
+  startRun();
+}
+
+function showCup(rows) {
+  const { round, heats } = cup;
+  const last = round === CUP.length - 1;
+  heats[round] = sim.tubers.map(t => t.finished ? POINTS[t.place - 1] : 0);
+  const board = sim.tubers.map(t => ({ t, total: cupTotal(t.id) })).sort((a, b) => b.total - a.total);
+  const top = board[0].total;
+  const leaders = board.filter(r => r.total === top);
+  const champ = leaders[0].t;
+  const heatResult = rows[0].finished ? nameOf(rows[0]) + ' wins' : 'No finishers';
+  $('res-title').style.color = '';
+  if (!last) {
+    $('res-title').textContent = `HEAT ${round + 1} / ${CUP.length}`;
+    $('res-team').textContent = heatResult + ' · Next: ' + CUP[round + 1].river.name;
+  } else if (!top) {
+    $('res-title').textContent = 'NO FINISHERS';
+    $('res-team').textContent = 'Finish a heat to claim the cup';
+  } else if (leaders.length > 1) {
+    $('res-title').textContent = 'CUP TIE!';
+    $('res-team').textContent = 'Shared Float Cup · ' + top + ' points each';
+  } else {
+    $('res-title').textContent = nameOf(champ) + ' WINS!';
+    $('res-title').style.color = COLORS[champ.color % COLORS.length];
+    $('res-team').textContent = 'Float Cup champion · ' + top + ' points';
+  }
+  const touch = seats.includes('touch');
+  $('rematch').textContent = (last ? 'New cup' : 'Next heat') + (touch ? '' : ' · SPACE / A');
+  $('results-lobby').textContent = touch ? 'Lobby' : 'Lobby · Q / B';
+  const columns = CUP.map((heat, i) => `<th class="${i === round ? 'current' : ''}">${heat.label}</th>`).join('');
+  $('res-table').innerHTML = '<tr><th>Cup</th><th>Rider</th>' + columns + '<th>Total</th></tr>' +
+    board.map(({ t, total }) => {
+      const place = total ? ORD[board.findIndex(r => r.total === total)] : '–';
+      const scores = CUP.map((_, i) => {
+        const points = heats[i]?.[t.id];
+        return `<td class="${i === round ? 'current' : ''}">${points == null ? '–' : points ? '+' + points : 'DNF'}</td>`;
+      }).join('');
+      return `<tr class="${total && total === top ? 'cup-leader' : ''}"><td>${place}</td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${nameOf(t)}</td>${scores}<td><b>${total}</b></td></tr>`;
+    }).join('');
 }
 
 function showResults() {
   const rows = sim.standings(), win = rows[0];
-  let best = +(localStorage.getItem('tooberzBestTime') || 0);
-  const fresh = win.finishT > 0 && (!best || win.finishT < best);
-  if (fresh) { best = win.finishT; localStorage.setItem('tooberzBestTime', best.toFixed(2)); }
-  $('res-title').textContent = `${win.name}${win.bot ? ' ' + (win.id + 1 - seats.length) : ''} WINS!`;
-  $('res-title').style.color = COLORS[win.color % COLORS.length];
-  $('res-team').textContent = win.finishT > 0 ? `${fmt2(win.finishT)}` + (fresh ? ' — RIVER RECORD!' : ` · record ${fmt2(best)}`) : '';
+  $('recap').hidden = !trial;
+  $('results').classList.toggle('cup-results', !!cup);
+  if (cup) { showCup(rows); show('results'); return; }
+  $('results-lobby').textContent = 'Lobby · SPACE / A';
+  $('rematch').textContent = (trial ? 'Retry' : 'Rematch') + ' · R / Y';
+  if (trial) {
+    const a = trial;
+    $('res-title').textContent = a.fresh ? 'DAILY BEST!' : 'DAILY RUSH';
+    $('res-title').style.color = '';
+    $('res-team').textContent = a.time ? 'P1 · ' + hundredths(a.time) + (a.best ? ' · ' + delta(a.time - a.best.time) + ' vs best' : '') : 'No finish · Try again!';
+    $('recap').innerHTML = R.DROPS.map((_, i) => {
+      const t = a.splits[i];
+      return `<div>DROP ${i + 1}<b>${t ? hundredths(t) : '–'}</b>${a.best && t ? delta(t - a.best.splits[i]) : ''}</div>`;
+    }).join('');
+  } else {
+    let best = 0;
+    const record = R === CLASSIC ? 'tooberzBestTime' : 'tooberzBestTime:' + R.id;
+    try { best = +localStorage.getItem(record) || 0; } catch { /* storage disabled */ }
+    const fresh = win.finishT > 0 && (!best || win.finishT < best);
+    if (fresh) {
+      best = win.finishT;
+      try { localStorage.setItem(record, best.toFixed(2)); } catch { /* storage disabled */ }
+    }
+    $('res-title').textContent = nameOf(win) + ' WINS!';
+    $('res-title').style.color = COLORS[win.color % COLORS.length];
+    $('res-team').textContent = win.finishT > 0 ? fmt2(win.finishT) + (fresh ? ' — RIVER RECORD!' : ' · record ' + fmt2(best)) : '';
+  }
   $('res-table').innerHTML = '<tr><th></th><th></th><th>TIME</th><th>DUNKS</th><th>SWIMS</th><th>CRATES</th></tr>' + rows.map(t =>
-    `<tr><td><b>${ORD[t.place - 1] || ''}</b></td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${t.name}${t.bot ? ' ' + (t.id + 1 - seats.length) : ''}</td><td>${t.finishT > 0 ? fmt2(t.finishT) : 'still out there'}</td><td>${t.stats.dunks}</td><td>${t.stats.swims}</td><td>${t.stats.crates}</td></tr>`).join('');
+    `<tr><td><b>${ORD[t.place - 1] || ''}</b></td><td><i style="background:${COLORS[t.color % COLORS.length]}"></i>${t.name}${t.bot ? ' ' + (t.id + 1 - seats.length) : ''}</td><td>${t.finishT > 0 ? hundredths(t.finishT) : 'DNF'}</td><td>${t.stats.dunks}</td><td>${t.stats.swims}</td><td>${t.stats.crates}</td></tr>`).join('');
   show('results');
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', knockout: 'KNOCKED OUT!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -149,7 +388,12 @@ function pop(text, e, cls = '') {
   $('labels').appendChild(el);
   setTimeout(() => el.remove(), 950);
 }
-function big(text) { const b = $('big'); b.textContent = text; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+function big(text) {
+  const b = $('big');
+  b.textContent = text;
+  b.classList.toggle('winner', text.endsWith('WINS!'));
+  b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+}
 
 // a beat of stillness on a big hit; never two in a row, or the river stutters
 function hitStop(s) { if (freezeCool <= 0 && mode === 'play') { freeze = Math.max(freeze, s); freezeCool = 0.35; } }
@@ -162,23 +406,36 @@ function drain() {
     if (mode === 'lobby') continue;        // the attract river is silent
     audio.event(e);
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
+    else if (e.t === 'grab') { if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
+    else if (e.t === 'pileup' && devOf[e.id]) {
+      if (e.hard) hitStop(.04+.035*(e.power??0));
+      input.rumble(devOf[e.id], 115+((e.power??0)*85|0), .32+.55*(e.power??0));
+    }
+    else if (e.t === 'splash' && e.slam > .62 && devOf[e.id]) {
+      input.rumble(devOf[e.id], 95 + (e.slam*65|0), .40+.40*e.slam);
+    }
     else if (e.t === 'bump') { if (e.hard) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
     else if (e.t === 'finish' && e.place === 1) { slow = 1.3; big(nameOf(sim.tubers[e.id]) + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
+    else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
     else if (e.t === 'bubbled') pop('BUBBLED!', e);
     else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'finish') pop(['1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
-    else if (e.t === 'done') setTimeout(() => { if (mode === 'play' && sim.phase === 'done') showResults(); }, 3200);
+    else if (e.t === 'done') resultsAt = performance.now() + (cup ? 2600 : 4200);    // long enough to see the podium
   }
   sim.events.length = 0;
 }
 
 function hud() {
-  $('time').textContent = fmt(sim.time);
-  $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - sim.leadS) | 0} m TO GO`;
+  courseHud();
+  $('time').textContent = trial ? hundredths(trial.time || sim.time) : fmt(sim.time);
+  const targetS = seats.length === 1 ? sim.tubers[0].s : sim.leadS;
+  $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - targetS) | 0} m TO GO`;
   sim.tubers.forEach((t, i) => {
     $('sc' + i).textContent = ORD[(t.finished ? t.place : t.rank) - 1];
     // overtaking is the point of a race: say so over the head of whoever just did it
@@ -190,12 +447,14 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : 'no weapon';
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? 'hold USE to grab' : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
-    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : '';
-    $('pl' + i).style.width = (t.charge * 100 | 0) + '%';
-    $('dt' + i).style.left = Math.max(0, Math.min(100, (t.s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
+    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
+    $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
+    $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
+  // A CPU crossing first should not hide the rest of the race.
+  if (sim.firstFinishT >= 0 && sim.time - sim.firstFinishT > 1.2) $('big').textContent = '';
   if (sim.phase === 'count') {
     const c = Math.ceil(sim.countT);
     if (c !== lastCount && c > 0) { lastCount = c; big(String(c)); audio.event({ t: 'tick' }); }
@@ -208,7 +467,7 @@ function placeTags() {
     if (!el) return;
     const p = t.rider.translation();
     view.toScreen(p.x, p.y + 1.15, p.z, scr);
-    el.style.display = scr.on ? '' : 'none';
+    el.style.display = scr.on && sim.phase !== 'done' ? '' : 'none';     // on the podium the drawing has left the body behind
     el.style.left = scr.x + 'px'; el.style.top = scr.y + 'px';
   });
 }
@@ -221,6 +480,7 @@ function advance(steps, edge = true) {
       if (d) input.read(d, inputs[i] || (inputs[i] = noInput()), edge && k === 0);
     }
     sim.step(inputs);
+    if (trial && mode === 'play') trackRun();
     drain();
   }
 }
@@ -230,40 +490,64 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0);
   last = now;
   input.poll();
+  if (view.lost) { input.endFrame(); pendingAct = ''; return; }
   let vdt = dt;
   if (input.hit.size || input.padHit.some(h => Object.values(h).some(Boolean))) audio.wake();
   if (input.hit.has('KeyM')) { audio.toggle(); drawMenu(); }
 
   const act = pendingAct; pendingAct = '';
-  if (mode === 'lobby' && (act === 'options' || input.hit.has('KeyO') || input.padHit.some(h => h[8]))) openOptions('lobby');
+  if ((mode === 'lobby' || mode === 'pause') && wantsOptions(act)) openOptions();
   else if (mode === 'lobby') {
     let changed = false;
-    if (act === 'bots') { bots = (bots + 1) % 6; changed = true; }
-    for (const d of input.devices()) {
-      if (input.pressed(d, 'join') && !seats.includes(d) && seats.length < 4) { seats.push(d); changed = true; audio.event({ t: 'join' }); }
-      else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
-      if (input.pressed(d, 'bot')) { bots = (bots + 1) % 6; changed = true; }
+    const before = R;
+    if (raceType === 'classic' && (act === 'river' || act === 'dam' || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
+      couchCourse = act === 'river' ? CLASSIC : act === 'dam' ? DAM_BREAK : couchCourse === CLASSIC ? DAM_BREAK : CLASSIC;
+      changed = true;
     }
+    const choices = seats.length < 2 ? ['classic', 'daily', 'cup'] : ['classic', 'cup'];
+    if (choices.includes(act) || input.hit.has('KeyD') || input.padHit.some(h => h[2])) {
+      raceType = choices.includes(act) ? act : choices[(choices.indexOf(raceType) + 1) % choices.length];
+      changed = true;
+    }
+    const daily = raceType === 'daily';
+    if (!daily && (act === 'bots' || input.anyPressed('bot'))) {
+      bots = cpuCount() === maxBots() ? minBots() : cpuCount() + 1;
+      changed = true;
+    }
+    const clickJoin = act === 'join' && !seats.length ? (input.touch.seen ? 'touch' : 'kb1') : null;
+    for (const d of input.devices()) {
+      if ((d === clickJoin || input.pressed(d, 'join')) && !seats.includes(d) && seats.length < (daily ? 1 : 4)) {
+        seats.push(d); changed = true; audio.event({ t: 'join' });
+      } else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
+    }
+    if (selectedRiver() !== before) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
     if (changed) { lobbyT = 4; drawLobby(); }
     if (seats.length) {
       lobbyT -= dt;
-      $('count').textContent = `Dropping in… ${Math.max(1, Math.ceil(lobbyT))}`;
-      if (lobbyT <= 0) startRun();
-    } else $('count').textContent = 'SPACE · ENTER · pad A to join';
+      $('count').textContent = `Start now · ${Math.max(1, Math.ceil(lobbyT))}`;
+      if (lobbyT <= 0 || (act === 'join' && !clickJoin)) startRun();
+    }
     if (sim.phase === 'done') toLobby();
   } else if (mode === 'play') {
-    if (input.anyPressed('pause')) show('pause');
+    if (resultsAt && performance.now() >= resultsAt) showResults();
+    else if (input.anyPressed('pause')) show('pause');
   } else if (mode === 'pause') {
-    const a = menu('pause', act);
-    if (a === 'resume' || input.anyPressed('pause')) show('play');
-    else if (a === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
-    else if (a === 'options') openOptions('pause');
-    else if (a === 'lobby' || input.hit.has('KeyQ')) toLobby();
+    const pick = menu('pause', act);
+    if (pick === 'options') openOptions();
+    else if (pick === 'resume' || input.anyPressed('pause') || input.padHit.some(h => h[1])) show('play');
+    else if (pick === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
+    else if (pick === 'lobby' || input.hit.has('KeyQ')) toLobby();
   } else if (mode === 'options') {
-    const a = menu('options', act);
-    if (a) option(a); else if (input.navBack()) option('o-back');
+    const pick = menu('options', act);
+    if (pick) option(pick);
+    else if (input.anyPressed('pause') || input.hit.has('Backspace') || input.padHit.some(h => h[1] || h[8])) option('o-back');
   } else if (mode === 'results') {
-    if (input.anyPressed('join')) toLobby();
+    const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]);
+    if (cup) {
+      if (act === 'lobby' || input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
+      else if (proceed || input.devices().some(d => d !== 'touch' && input.pressed(d, 'join'))) nextCupHeat();
+    } else if (proceed) startRun();
+    else if (act === 'lobby' || input.anyPressed('join')) toLobby();
   }
 
   if (mode === 'lobby' || mode === 'play' || mode === 'results') {
@@ -276,29 +560,83 @@ function frame(now) {
     if (acc > DT * 2) acc = 0;
     advance(steps);
   }
-  if (mode === 'play' || mode === 'pause') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
-  else audio.setRiver(0);
-  // the score: lobby pads, the race groove, heat from the rapids and the last 150 m
-  const lead = sim ? sim.leadS : 0;
-  const heat = Math.min(1, R.rapid(-view.focus.z) * 1.2 + Math.max(0, (lead - (R.LENGTH - 150)) / 150) * 0.6 + (sim && sim.phase === 'run' ? 0.15 : 0));
-  audio.music(mode === 'play' || mode === 'pause' ? (sim.phase === 'done' ? 'done' : 'race') : 'lobby', heat);
+  if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
+  else audio.setRiver(null);
+  // the score runs hotter in rough water and over the last 150 m
+  const racing = !$('hud').hidden && sim.phase !== 'done' || mode === 'options' && optFrom === 'pause';
+  const heat = racing ? Math.min(1, R.rapid(-view.focus.z) * 0.8 + Math.max(0, 1 - (R.LENGTH - sim.leadS) / 150) * 0.7) : 0;
+  audio.music(racing ? 'race' : sim.phase === 'done' ? 'done' : 'lobby', heat);
   placeTags();
-  view.update(mode === 'pause' ? 0 : vdt);
+  try { view.update(mode === 'pause' ? 0 : vdt); }
+  catch (error) {
+    if (view.compatible) throw error;
+    console.warn('Tooberz switched to compatible 3D:', error);
+    compatibleGraphics();
+  }
   input.endFrame();
 }
 
 // ── boot ───────────────────────────────────────────────────────────────────
+function compatibleGraphics() {
+  const prior = view;
+  const fallback = new ViewCompatible($('world'));
+  if (sim) { fallback.setSim(sim); fallback.update(.016); }
+  view = fallback;
+  applyPrefs();
+  if (prior?.renderer) prior.renderer.dispose();
+  $('graphics-mode').hidden = false;
+  $('recovery').hidden = true;
+}
+let lossTimer;
+async function setup3D() {
+  if (qs.get('graphics') === 'compatible' || qs.get('lite') === '1') { compatibleGraphics(); return; }
+  let timeout;
+  try {
+    const { View } = await Promise.race([
+      import('./view.js?v=18'),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
+    ]);
+    const active = view = new View($('world'));
+    const canvas = active.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', () => {
+      if (view !== active) return;
+      if (mode === 'play') show('pause');
+      audio.setRiver(null);
+      $('recovery').hidden = false;
+      clearTimeout(lossTimer);
+      lossTimer = setTimeout(() => {
+        if (view === active && active.lost) compatibleGraphics();
+      }, active.phone ? 2200 : 4500);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (view !== active) return;
+      clearTimeout(lossTimer);
+      $('recovery').hidden = true;
+    });
+  } catch (error) {
+    console.warn('Tooberz is using compatible 3D:', error);
+    compatibleGraphics();
+  } finally { clearTimeout(timeout); }
+}
 await initPhysics();
-view = new View($('world'));
+await setup3D();
 addEventListener('resize', () => view.resize());
-input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), pause: $('tpause') });
+input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), grab: $('tgrab'), pause: $('tpause') });
 input.onTouch = () => { document.body.classList.add('touch'); audio.wake(); };
-document.addEventListener('click', e => { const a = e.target instanceof Element && e.target.closest('[data-act]'); if (a) { pendingAct = a.dataset.act; audio.wake(); } });
+document.addEventListener('click', e => {
+  const a = e.target instanceof Element && e.target.closest('[data-act]');
+  if (!a) return;
+  if (a.dataset.act === 'reload') { location.reload(); return; }
+  if (a.dataset.act === 'compatible') { clearTimeout(lossTimer); compatibleGraphics(); return; }
+  pendingAct = a.dataset.act;
+  a.blur();
+  audio.wake();
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('pause'); });
-view.shakeOn = localStorage.getItem('tooberzShake') !== '0';
-if (['high', 'low'].includes(qs.get('q'))) view.setQuality(qs.get('q'));
-toLobby();
+applyPrefs();
+if (view.post) view.post.on = pref.post;
 drawMenu();
+toLobby();
 if (qs.has('auto')) { bots = Math.max(1, Math.min(6, +qs.get('auto') || 4)); seats = []; devOf = []; }
 requestAnimationFrame(t => { last = t; frame(t); });
 
@@ -306,7 +644,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // software-rendered frame takes most of a second, and a river cannot be
 // tested at four frames a second.
 window.__tz = {
-  VERSION, R, COLORS, input, audio,
+  VERSION, get R() { return R; }, COLORS, input, audio,
   get sim() { return sim; }, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; },
   debug: {
     start(humans = ['kb1'], nBots = 2) { seats = humans.slice(); bots = nBots; startRun(); },

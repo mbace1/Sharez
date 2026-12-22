@@ -1,0 +1,66 @@
+# DUSTWAKE — versions
+
+## v3 — 2026-12-20
+
+The dredger, rebuilt (Sculta, `models/src/worm.sculta`).
+
+- **A Dune-sized worm.** About twice the length and nearly twice the girth of
+  v2: an armoured collar, two grinding ridged rings, twelve banded segments
+  with studs, a ringed tail, and a darker, sand-crusted hide. Its breach arc
+  scales with it, so it towers over the drifter.
+- **It has a mouth.** Three armoured jaws, hinged on the collar, open like a
+  flower as it comes up and shut over the top and on the way back down. Behind
+  them is a glowing gullet ringed with three rows of teeth.
+- What it hears, how it hunts and how close it has to be to take you are
+  unchanged.
+
+## v2 — 2026-12-19
+
+The picture. Nothing about how the run plays has changed.
+
+- **Late afternoon.** The sun sits low and ahead of you, so every rock, pole and
+  the drifter throw long shadows back toward the lens. A dust band glows along
+  the horizon, with thin cloud streaks lit from underneath.
+- **A finishing pass** (`js/post.js`): bright sand, the sun and blasts glow; rays
+  smear out from the sun; the air shimmers along the horizon; shadows cool and
+  highlights go gold; a little grain. `?post=0` turns it off, and it turns
+  itself off on a machine that cannot hold the frame rate with it.
+- **The dredger is a set piece.** The swell throws a ring of sand along the
+  ground and lifts a column of dust you can see across the valley. The breach
+  throws clods and a second ring, sand pours off its back in the air, and the
+  frame smears for a beat. When it takes you, time slows and the lens leaves you
+  to frame it before the TAKEN card.
+- **Being hunted shows.** The frame closes in, reddens at the edges and the
+  colours split, more the closer it is.
+- **The sand moves.** Pale ribbons of loose sand slide downwind over the dunes,
+  and running kicks up more dust.
+- **A wide window gets a wide picture.** In landscape the game fills the window
+  (58° lens) instead of a phone-shaped column with bars. Portrait is unchanged.
+  The stick and buttons are drawn only for a thumb; a mouse still drags to look.
+- **An opening shot.** The run starts high over the truck and drops in behind
+  you, with letterbox bars.
+- HUD text is a plain sans at a readable size; the title keeps the pixel face.
+
+## v1 — 2026-12-19
+
+First demo: one run, single player, from the dead truck to the mast at Kelso
+Wells, 430 m of desert valley.
+
+- **The sand listens.** Two dredgers hunt by vibration. Running on sand is
+  loud, creeping is quiet, rock is silent and safe. They come up where a runner
+  *will* be: the ground swells for most of a second first, so stop or swerve.
+- **The desert moves.** Dunes walk downwind and bury or uncover the stones;
+  quicksand pans sink you faster the more you thrash; blasts leave craters the
+  wind fills back in.
+- **Four problems on the way:** the stepping stones, the old thumper that draws
+  a dredger off the Pan, a ledge only a passing dune can lift you onto, and a
+  rock fin to drop across the quicksand trench.
+- **Dynamite:** hold to aim, let go to throw. It lures, it hurts, and a stick
+  left lying where a dredger comes up goes down with it.
+- Third person, portrait 9:16, on-screen stick and buttons, keyboard and mouse,
+  gamepad. Checkpoints on every shelf.
+
+Credits: three.js r187 (MIT, in `vendor/`). Every model is built from the
+Sculta-Pipe scripts in `models/src/` with Sculta 0.4.7 (`sculta-3d` on npm,
+GPL-3.0-or-later), which is a build tool here and not part of what ships.
+VT323 by Peter Hull (OFL) from Google Fonts.

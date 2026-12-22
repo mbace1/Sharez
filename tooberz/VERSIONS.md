@@ -1,27 +1,119 @@
 # TOOBERZ
 
-## v7 — 2026-12-11
+## v18 — 2026-12-22
 
-Owner: *"plan and execute this to be on visual and playability parity with
-Steam games."* The plan is `STEAM_PARITY.md`; this is its first pass.
+Music, options, and menus you can walk with a controller. The race is unchanged.
 
-- **A finished frame.** GRAPHICS HIGH (the desktop default) renders through a
-  multisampled half-float target, blooms only what is brighter than sunlight
-  (the glints on the water, now pushed past white, spray, confetti), and grades
-  the result: a little more colour, cool shadows and warm highlights, a soft
-  vignette, a hair of grain against banding. Shadows are soft and 2048.
-  GRAPHICS LOW is v6's light phone frame, drawn straight to the screen; a
-  touch-first device starts there. `?q=high|low` forces either.
-- **Music.** An adaptive steel-pan groove in F at 116 BPM, synthesised and
-  scheduled ahead on the audio clock: pads and bass on the lobby river, drums
-  when the race starts, the hook from the first rough water, double kick in the
-  rapids and the last 150 m. Music and sound effects are separate buses with
-  their own volumes, through a gentle compressor so a pile-up does not clip.
-- **Options**, from the lobby (O / SELECT / tap) and from pause: music and
-  effects volume, all sound, graphics, camera shake. Remembered.
-- **Menus are walked like a console game's**: ↑ ↓ / d-pad / stick choose,
-  ENTER / A picks, ESC / B backs out, and the highlight is drawn. A tap or a
-  click on any line still works.
+- **Music** (`js/music.js`): a steel-pan groove in F. Pads and bass in the
+  lobby; kick, shaker and clap in a race; the tune arrives in rough water and
+  over the last 150 m, with a doubled kick when it is hottest. Synthesised, and
+  scheduled ahead on the audio clock so a slow frame does not make it stumble.
+- **Options**, from the lobby or the pause screen (O / SELECT / tap): music and
+  sound-effect volume, all sound, screen effects, camera shake. Remembered.
+- **Menus take a controller**: d-pad, stick or arrows move the highlight, A or
+  ENTER picks. In the pause menu **B now goes back to the race**; it used to
+  leave for the lobby, which threw the race (or the whole cup) away.
+
+## v17 — 2026-12-20
+
+Rowdier, and a podium. The Daily Rush keeps the old, fair rules.
+
+- **Knockouts.** A hard hit (or a pile-up) on someone still reeling from the
+  last knock puts them over: KNOCKED OUT! So a second hit straight after the
+  first is the play, and a steady rider shrugs the same hit off.
+- **Drunker in a race with friends.** The lean from v16 is about twice as big
+  in rowdy races and grows more after a knock. After climbing back in you sit
+  straight for a couple of seconds before it comes back.
+- **Grab and throw is the main verb.** Grabs reach 3 m (was 2.5), a released
+  grip is ready again sooner, and a braced throw sends people further.
+- **Swimming drunk.** A rider in the water swims in a wandering line.
+- **The podium.** When the race ends the first three stand on a three-step raft
+  at the finish, bouncing with their arms up under confetti, and the results
+  wait longer so you see it.
+- Tests: a new knockout check (reeling goes over, steady stays in, Daily never).
+
+## v16 — 2026-12-19
+
+Drunker. A first step toward the Gang Beasts feel the owner asked for.
+
+- **Nobody sits straight.** Every seated rider leans in a slow two-speed loop
+  that differs per rider, more the more they have drunk (each beer thrown adds
+  a little) and much more for a few seconds after a bump, a knock or a flop.
+  Lining up a swing or a shot steadies you for that moment.
+- **Floppier after a knock.** A knocked rider's sit-up spring goes soft while
+  they reel, so a second hit lands on someone already off balance.
+- **Loose arms.** Hands with nothing to do hang off the shoulders and swing.
+- **On screen:** the body lolls on top of the physics lean, with the odd
+  hiccup.
+- The resting lean is kept small on purpose: larger, and paddle bonks at arm's
+  length started missing and the race stats moved (core gate).
+
+## v15 — 2026-12-19
+
+The picture and the bookends. The race itself is unchanged.
+
+- **A finishing pass** (`js/post.js`, desktop only): sun glints and foam glow,
+  rays come off the sun low over the river, shadows cool and highlights go
+  gold, a little grain and a vignette. Phones keep rendering straight to the
+  screen (v6's memory limit). `?post=0` turns it off, and it turns itself off
+  when frames run long.
+- **The fly-in.** Through the 3-2-1 a crane comes down from high over the bank
+  and settles behind the pack for GO, with letterbox bars. It never goes ahead
+  of the start line, because the water sheet is built from the camera forward.
+- **The win.** The winning line punches the frame, and the winner shot gets the
+  letterbox. Big hits smear the frame for a beat.
+
+## v14 — Whitewater Wipeout candidate, 2026-12-12
+
+- **Pile-ups:** a hard contact can knock momentum on to the next tube. The existing jointed bodies and arms flail in the hit direction, and a bad landing bites the low rim instead of acting like a clean skim.
+- **Throws:** longer bracing adds lift, direction on release sweeps the throw, and the aggressor's own tube recoils. Race and Cup only; Daily Rush keeps its original rules.
+- **Presentation:** richer desktop whitewater and rider materials; improved body-space poses and impact spray in Compatible 3D. A deeper water mix, distinctive pile-up sounds, and controller feedback follow hit intensity.
+
+## v13 — Last Call Brawl candidate, 2026-12-12
+
+- **Grapple while racing:** grab an adjacent rider, paddle away to brace and release to toss them overboard. A quick release lets go. The defender can hop to break the grip. The force pulls both riders rather than snapping either into a pose.
+- Couch Race and Float Cup include grappling and CPU rivals that can grab back. Daily Rush keeps its original rules. One short grip per rider, a cooldown, and a protected remount limit chain grabs.
+- Hard collisions, grips and wipeouts can send beer cans spinning with amber spray and a can-clink, including in Compatible 3D. No drinking bonus or intoxication mechanic. No changes to the mobile water or shadow settings.
+
+## v12 — Steam candidate, 2026-12-12
+
+- **Float Cup:** three quick heats across Dam Break and Original River, one set of seats and cumulative points. DNFs don't score; tied leaders share the win. Couch Race and Daily Rush are unchanged.
+- **Golden-hour desktop rendering:** sunlit whitewater, richer tube reflections, longer shadows, more readable spillway gates and lit riverbank decorations. Phone WebGL retains its lightweight water and no-shadow path; Compatible 3D stays available.
+- **Standalone PC:** offline Windows x64 package with keyboard/gamepad support, fullscreen, and a Compatible 3D launch option. See [the Steam candidate notes](../desktop/tooberz/STEAM.md). Not published or submitted to Steam.
+
+## v11 — 2026-12-12
+
+- **Last Call Float Club**: adults in float-trip gear, visible cans and idle sips, loose seated poses, coolers, and riverbank float shacks. Both graphics paths get the new art direction.
+- Mobile WebGL samples 3,960 water vertices instead of 8,272 over the same reach, skips unused normal/foam GPU uploads, and bounds the spray pools. The physics timestep and desktop water quality are unchanged.
+
+## v10 — 2026-12-12
+
+- On phones, the normal 3D view uses lower resolution and drops GPU-heavy shadows, environment-map processing, and the desktop water shader.
+- If WebGL cannot start or stays lost, use Compatible 3D instead of a top-down 2D game. It projects the same rapids, dam, tubes, and rigid-body motion through a 3D chase camera without WebGL. Use `?graphics=compatible` to skip WebGL; old `?lite=1` links also select Compatible 3D.
+
+## v9 — 2026-12-12
+
+- Show a real loading screen and recovery links instead of an inactive lobby when game code cannot load.
+- If 3D is unavailable or stays lost, switch to a lightweight 2D view of the same race. `?lite=1` skips 3D entirely. Normal 3D remains the default.
+
+## v8 — 2026-12-12
+
+- **Dam Break** is a separate 370 m Couch Race course with two hydro gantries.
+- Read each gate: ride the release down the right channel or take the steady left bypass. The current, wave crests, gate animation and HUD share the fixed-step simulation clock.
+- Original River and Daily Rush stay available; existing Daily Rush records are retained.
+
+## v7 — 2026-12-12
+
+- **River and riders:** shinier, faster-looking water with more readable
+  whitewater, upgraded riders and tube details, and roadside landmarks.
+- **Physics:** paddle down another racer's wake to line up an overtake. Land
+  flat to skim; a tilted touchdown ploughs instead and sends a wave through
+  nearby water. Glancing bumps spin the tube according to the point of impact.
+- **Daily Rush:** solo against two CPU riders on a daily UTC seed, with three
+  split times, a browser-local personal best, and fast same-course retries.
+  The original local Couch Race is still available.
+- **Mobile:** keeps the lighter touch rendering and WebGL recovery from v6.
+  Actual-device confirmation of the original white-screen issue is still open.
 
 ## v6 — 2026-12-09
 

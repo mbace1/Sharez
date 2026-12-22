@@ -7,10 +7,10 @@
 // things that work"). The arena is 1.x's, so every 1.x number ports as it is
 // instead of through a rescale. Axes: x across the screen (right +), y up,
 // z toward the bottom of the screen. The arena is centred on the origin.
-import { SPECIES } from './tuning/species/index.js?v=165';
-import WAVES from './tuning/waves.js?v=165';
-import PICKUPS from './tuning/pickups.js?v=165';
-import MUSIC from './tuning/music.js?v=165';
+import { SPECIES } from './tuning/species/index.js?v=186';
+import WAVES from './tuning/waves.js?v=186';
+import PICKUPS from './tuning/pickups.js?v=186';
+import MUSIC from './tuning/music.js?v=186';
 
 export const TUNING = {
   render: {
@@ -231,7 +231,9 @@ export const TUNING = {
       cistern:  { sun: 0xffc98e, sunI: 1.0, at: [-6, 10, -14],  ambient: 0x7fa2aa, ambientI: 0.40, env: 0.9 },
       boiler:   { sun: 0xffbd7a, sunI: 1.3, at: [4, 9, -16],    ambient: 0xb49070, ambientI: 0.38, env: 0.8 },
       river:    { sun: 0xfff4e2, sunI: 1.5, at: [8, 24, 10],     ambient: 0xd8ecff, ambientI: 0.62, env: 1.08, hero: 0.6 },
-      ice:      { sun: 0xfff8ee, sunI: 1.5, at: [-10, 22, 10],   ambient: 0xdceeff, ambientI: 0.66, env: 1.12, hero: 0.3 },
+      // v184: `heroRim` — a thin dark line round the white hero on the pale ice (`grow` × its radius wide, `k` solid)
+      ice:      { sun: 0xfff8ee, sunI: 1.5, at: [-10, 22, 10],   ambient: 0xdceeff, ambientI: 0.66, env: 1.12, hero: 0.3,
+                  heroRim: { color: 0x16324e, grow: 0.1, k: 0.85 } },
       deep:     { sun: 0x6a8cff, sunI: 1.0, at: [0, 20, 2],     ambient: 0x4a5c8c, ambientI: 0.50, env: 0.7 },
       core:     { sun: 0xff6ae0, sunI: 1.0, at: [-10, 18, -10], ambient: 0x6c48a8, ambientI: 0.42, env: 1.1 },
     },
@@ -1047,6 +1049,7 @@ export const TUNING = {
     eye: { r: 0.13, scale: [0.55, 1.15, 0.4], forward: 0.44, side: 0.14, up: 0.18, glint: 0.042,
            hi: { size: [0.03, 0.046], at: [-0.008, 0.062] }, dot: { r: 0.012, at: [0.02, -0.042] } },
     opacity: 0.98,          // the body at rest (player.js:63)
+    rim: { on: true },      // v184: the dark rim on worlds that ask for one (worlds.light[…].heroRim); off: no world has it
     flashColor: 0xff1100,   // red emissive from the hit to the END of mercy (player.js:266-273, 329-331)
     mercyBlink: { base: 0.3, amp: 0.7, rate: 12 },    // opacity through mercy (player.js:328)
     dashBlink: { base: 0.35, amp: 0.65, rate: 55 },   // opacity through a dash (player.js:280-282)
@@ -1068,9 +1071,13 @@ export const TUNING = {
     // it (hero.stretch, stretchX/Z) so the view only copies it.
     stretch: { vel: 0.4, perSpeed: 0.025, max: 0.45, ease: 0.35, minSpeed: 0.3 },
     // the red screen vignette on a hit (main.js:4798, 5550-5564): alpha
-    // (t / 0.32)·0.55 from 0.35·min(cx, cy) to 1.05·max(cx, cy); off under reduce motion
+    // (t / 0.32)·0.55 from 0.35·min(cx, cy) to 1.05·max(cx, cy); off under reduce motion (v180: the game's own
+    // REDUCE MOTION as well as the device's, which alone it honoured)
     vignette: { life: 0.32, alpha: 0.55, inner: 0.35, outer: 1.05 },
     haptics: { hit: 35, death: [50, 40, 90] },        // navigator.vibrate ms (haptics.js:25, 30)
+    // v181: a pad's rumble for the same two moments, [ms, strong motor 0–1, weak motor 0–1] (input.js rumble); `on`
+    // is the switch for comparing. The player's own switch is SETTINGS' VIBRATION, which is the phone's buzz's too
+    rumble: { on: true, hit: [120, 0.55, 0.35], death: [420, 1, 0.7] },
     deathShake: 0.9,        // the fatal hit's extra shake, on top of the hit's (main.js:9033)
   },
 
@@ -1626,9 +1633,10 @@ export const TUNING = {
   // `crackEvery` s); goo bursts out of it at each of `pops` (s), with a shake of `shake[0]`; then it goes up in one
   // burst `final` × its size, with `shake[1]` and its death sound again. Placeholder art (owner's call on the look).
   // `kinds`: the worlds' bosses and OMEGA; the TWIN PRISMS are a pair of small ones and pop as they did.
-  // REDUCE MOTION keeps the cracks, flashes and bursts and drops the shudder (main.js's shake already honours it)
+  // REDUCE MOTION keeps the cracks, flashes and bursts and drops the shudder (main.js's shake already honours it);
+  // v180: and holds the flashing at `flashCalm` a second, where it otherwise climbs to 16
   bossDeath: { on: true, kinds: ['curbking', 'maw', 'blister', 'kettle', 'pike', 'berg', 'angler', 'omega'],
-    dur: 2.0, shudder: 0.14, swell: 0.22, flash: [3, 16], whiten: 0.85,
+    dur: 2.0, shudder: 0.14, swell: 0.22, flash: [3, 16], flashCalm: 3, whiten: 0.85,   // v180: `flashCalm` — the most flashes a second under REDUCE MOTION
     cracks: 6, crackLen: 3.4, crackEvery: 0.07, crackLight: { r: 1.6, k: 0.9, life: 0.35 }, crackGoo: { rad: 0.16, vol: 0.05 },
     pops: [0.35, 0.7, 1.0, 1.25, 1.45, 1.62, 1.76, 1.88], popN: 8, popSize: [0.12, 0.26], popLight: { r: 2.6, k: 1.2, life: 0.3 },
     final: 1.6, shake: [0.12, 0.7] },
@@ -1894,16 +1902,31 @@ export const TUNING = {
   // 1.x's camera shake (main.js:665-737): trauma adds, decays, and moves the
   // camera by trauma squared
   shake: { decay: 2.8, amp: [1.8, 1.2, 1.2], freq: [41, 37, 43], kill: 0.07, killPerRadius: 0.13, hurt: 0.38, bigKill: 0.1 },
+  // v180: what the HUD says back in a run, voice or none (main.js runSays). `heat`: the × pops as the heat climbs to
+  // `heatFrom` or over, and flashes cold when a hit throws it away. `banners`: LIFE BACK, BANKED, POT LOST. Written
+  // in v52 and v62 inside the announcer's calls, so they showed only with the announcer on; it is off for everyone
+  // `lastLife`: on the last life of a run that began with more, the one dot left is red and beats (ui.js)
+  // v181: `heatHint` — the first time the × climbs to ×2 in a browser, the banner says how heat works, for `heatHintFor` s
+  hudSays: { heat: true, heatFrom: 3, banners: true, lastLife: true, heatHint: true, heatHintFor: 3.6,
+             // v182: a world's rule in a line the first time it is met (`ruleHint`), `ruleHintWait` s after it begins, for
+             // `ruleHintFor` s; a line said once counts as read after `hintMin` s in the band, and waits `hintRetry` s to be
+             // said again if a banner took the band sooner
+             ruleHint: true, ruleHintWait: 2.5, ruleHintFor: 3.6, hintMin: 1.8, hintRetry: 1.2,
+             // v185: the first near miss says that it pays (`grazeHint`); two lines said once stand `hintGap` s apart
+             grazeHint: true, grazeHintFor: 3, hintGap: 6 },
   // v58: one sound at most this many times in `window` s (a pile-up's
   // rest is not heard), and the limiter on the master only a pile-up reaches
   // v122: the master 0.5 → 0.8 (+4 dB). A bot's runs rendered with every effect (scripts/music-render.mjs replay)
   // measured −27 to −29 LUFS, quiet for a phone's speaker, with 6–10 dB of headroom: now −23 to −25, the limiter
   // holding the loudest moment at −2.3 dBFS true peak (docs/SOUND.md)
-  audio: { master: 0.8, gate: { window: 0.04, land: 3, spawn: 3, kill: 4, hit: 4, lobLand: 3, mothShot: 3, revengeSeed: 2, revengeFizzle: 2, escortScatter: 1, strandCut: 2, ballBounce: 2, slamWarn: 2, slam: 2 },
+  audio: { master: 0.8, ui: 1,   // v173 `ui`: the menus' own sounds, a scale on their level (0 turns them off)
+    gate: { window: 0.04, land: 3, spawn: 3, kill: 4, hit: 4, lobLand: 3, mothShot: 3, revengeSeed: 2, revengeFizzle: 2, escortScatter: 1, strandCut: 2, ballBounce: 2, slamWarn: 2, slam: 2 },
     limit: { threshold: -3, ratio: 20, attack: 0.002, release: 0.12 } },
   // the music (tuning/music.js, v58): a song a world, layered by the heat
   music: MUSIC,
-  flow: { deathBeat: 1.4 },                 // seconds the last hit holds the screen before the results
+  // seconds the last hit holds the screen before the results; v181: `wonBeat`, the same for a run won — long enough
+  // for the last boss's death (bossDeath.dur) to play out whole, where 1.4 s put the results over its last burst
+  flow: { deathBeat: 1.4, wonBeat: 2.8 },
 
   // HARDCADE's corpse fire, as 1.x had it (tuning.js:486-526, main.js:4390-4420):
   // only the biters (the species with a `revenge` dialect) and bosses bite,

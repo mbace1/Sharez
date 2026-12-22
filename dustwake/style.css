@@ -1,0 +1,102 @@
+/* DUSTWAKE — a 9:16 stage, the game canvas under a CGA-coloured HUD. */
+:root {
+  --k: #000; --c: #55ffff; --m: #ff55ff; --w: #fff;
+  --font: 'VT323', 'Lucida Console', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--k); overflow: hidden; overscroll-behavior: none; }
+body { font-family: var(--font); color: var(--w); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+
+/* 9:16, as large as the screen allows, centred */
+#stage {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(100vw, 100vh * 9 / 16); width: min(100vw, 100dvh * 9 / 16);
+  aspect-ratio: 9 / 16; overflow: hidden; background: #1a130c;
+  font-size: 18px;                       /* main.js sets this to 4.4% of the stage width */
+}
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hide { display: none !important; }
+
+/* ── HUD ── */
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; }       /* over the controls: only II takes a touch */
+#top { position: absolute; top: 3.2em; left: 0.7em; right: 0.7em; text-shadow: 0 0 4px #000, 0 2px 0 #000; }
+#obj { font-size: 1.05em; line-height: 1; color: var(--w); letter-spacing: 0.04em; }
+#dist { font-size: 0.9em; color: var(--c); margin-top: 0.15em; letter-spacing: 0.06em; }
+#sticks { position: absolute; top: 0.6em; right: 3.3em; display: flex; gap: 0.22em; align-items: center; height: 44px; }
+#sticks i { width: 0.36em; height: 1.35em; background: var(--m); border: 1px solid var(--w); box-shadow: 0 0 0 1px #000; }
+#sticks i.off { background: transparent; border-color: rgba(255, 255, 255, 0.35); }
+#pauseBtn {
+  position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 44px; height: 44px; pointer-events: auto;
+  font: 20px/1 var(--font); color: var(--c); background: rgba(0, 0, 0, 0.6); border: 3px double var(--c); opacity: 0.6;
+}
+#seisBox { position: absolute; top: 5.9em; left: 0.7em; display: flex; align-items: center; gap: 0.4em; }
+#seis { width: 7.6em; height: 1.5em; background: rgba(0, 0, 0, 0.55); border: 1px solid var(--c); image-rendering: pixelated; }
+#seisLbl { font-size: 0.82em; letter-spacing: 0.08em; color: var(--c); text-shadow: 0 0 3px #000, 0 1px 0 #000; }
+#seisBox.hot #seis { border-color: var(--m); } #seisBox.hot #seisLbl { color: var(--m); }
+#threat { position: absolute; left: 50%; top: 58%; width: 0; height: 0; opacity: 0; transition: opacity 0.2s; }
+#threat.on { opacity: 1; }
+#threat i { position: absolute; left: -0.55em; top: -6.2em; border: 0.55em solid transparent; border-bottom: 1em solid var(--m); filter: drop-shadow(0 0 2px #000); }
+#toast {
+  position: absolute; left: 6%; right: 6%; top: 21.5%; text-align: center; font-size: 1.02em; line-height: 1.05;
+  color: var(--w); text-shadow: 0 0 5px #000, 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity 0.35s;
+}
+#toast.on { opacity: 1; }
+#prompt {
+  position: absolute; left: 50%; bottom: 25%; transform: translateX(-50%); padding: 0.15em 0.6em; white-space: nowrap;
+  font-size: 1em; color: var(--k); background: var(--c); opacity: 0; transition: opacity 0.15s;
+}
+#prompt.on { opacity: 1; }
+
+/* ── on-screen controls ── */
+#touch { position: absolute; inset: 0; touch-action: none; z-index: 3; }
+#look { position: absolute; inset: 0; }
+#stickZone { position: absolute; left: 0; bottom: 0; width: 52%; height: 36%; }
+#stick {
+  position: absolute; left: 4.6em; bottom: 4.6em; width: 6.2em; height: 6.2em; margin: 0 0 -3.1em -3.1em;
+  border: 3px double var(--c); border-radius: 50%; background: rgba(0, 0, 0, 0.25); opacity: 0.55;
+}
+#knob { position: absolute; left: 50%; top: 50%; width: 2.6em; height: 2.6em; margin: -1.3em; border-radius: 50%; background: var(--c); opacity: 0.75; }
+.tb {
+  position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px double var(--m); background: rgba(0, 0, 0, 0.4);
+  color: var(--m); font: 0.9em/1 var(--font); letter-spacing: 0.05em; width: 4.3em; height: 4.3em; padding: 0; opacity: 0.8;
+}
+.tb small { display: block; font-size: 0.52em; margin-top: 0.3em; color: var(--w); opacity: 0.8; letter-spacing: 0; }
+.tb.big { width: 6em; height: 6em; right: 0.9em; bottom: 1.3em; font-size: 1em; }
+.tb.on, .tb:active { background: var(--m); color: var(--k); opacity: 1; } .tb.on small { color: var(--k); }
+#btnSneak { right: 7.4em; bottom: 1.1em; border-color: var(--c); color: var(--c); }
+#btnSneak.on { background: var(--c); color: var(--k); }
+#btnUse { right: 1.8em; bottom: 8.6em; border-color: var(--w); color: var(--w); }
+#btnUse:active { background: var(--w); color: var(--k); }
+
+/* ── overlays ── */
+.ov {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 3.4em 1.1em 1.2em; background: rgba(0, 0, 0, 0.62); z-index: 20;
+}
+#title { background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0.85)); }
+.ov h1 { margin: 0; font-size: 3.4em; font-weight: normal; letter-spacing: 0.06em; line-height: 0.9; color: var(--w); text-shadow: 0.06em 0.06em 0 var(--m); }
+.ov h1 span { color: var(--c); }
+.ov .sub { margin: 0.7em 0 0; font-size: 1.05em; line-height: 1.05; color: var(--w); }
+.ctl { margin-top: 1.1em; display: grid; grid-template-columns: auto 1fr; gap: 0.25em 0.7em; text-align: left; font-size: 0.86em; line-height: 1.02; max-width: 26em; }
+.ctl b { color: var(--m); font-weight: normal; } .ctl span { color: var(--w); }
+.rule { margin: 1em 0 0; font-size: 0.92em; color: var(--c); }
+.go { margin-top: 1.1em; font-size: 1.15em; color: var(--k); background: var(--c); padding: 0.1em 0.7em; animation: blink 1.1s steps(2) infinite; }
+@keyframes blink { 50% { background: var(--m); } }
+#load { margin-top: 1.2em; width: 60%; height: 0.7em; border: 1px solid var(--c); }
+#loadBar { display: block; height: 100%; width: 0%; background: var(--c); }
+.btnRow { margin-top: 1em; display: flex; flex-direction: column; gap: 0.5em; width: 78%; }
+.btnRow button { min-height: 48px; font: 1.05em/1 var(--font); letter-spacing: 0.06em; color: var(--c); background: rgba(0, 0, 0, 0.7); border: 3px double var(--c); }
+.btnRow button:active, .btnRow button:focus-visible { color: var(--k); background: var(--c); outline: none; }
+#dead h1 { text-shadow: 0.06em 0.06em 0 var(--m); }
+@media (prefers-reduced-motion: reduce) { .go { animation: none; } }
+
+/* ── v2: a wide window gets the whole window; the stick and buttons show only for a thumb ── */
+body.wide #stage { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; }
+#touch.desk #stick, #touch.desk .tb { display: none; }
+body.wide .ov > * { max-width: 34em; }
+body.wide #top { top: 1em; left: 9em; }
+body.wide #seisBox { top: 3.7em; left: 9em; }
+body.wide #toast { left: 22%; right: 22%; top: 16%; }
+#obj, #dist, #seisLbl, #toast { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 600; letter-spacing: 0.08em; }
+#obj { font-size: 0.78em; } #dist { font-size: 0.68em; } #seisLbl { font-size: 0.6em; } #toast { font-size: 0.8em; line-height: 1.3; letter-spacing: 0.02em; }
+#dead { background: rgba(0, 0, 0, 0.35); }

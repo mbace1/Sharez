@@ -19,65 +19,118 @@
     Never `--no-verify`.
 -->
 
-## v165 — 2026-12-01
-**A browser that can draw neither way is told so**
-- DESIGN §8 E asked that "a desktop browser without WebGPU gets a fallback or a clear message". Checked at v164: three's `WebGPURenderer` falls back to WebGL 2 by itself, with no `?webgl` — a Chromium with no WebGPU adapter, and one with `navigator.gpu` removed altogether, both reach the title as `· webgl2` with no page error. But a browser with NEITHER met three's own `Cannot read properties of null (reading 'getSupportedExtensions')` in the fault box. `js/main.js` now checks before it builds the renderer (a WebGL 2 context, else a WebGPU adapter) and, with neither, puts one sentence in the fault box in the player's language (`noGraphics`, en/ja/fi: try a current Chrome, Edge, Firefox or Safari, or turn on hardware acceleration) and goes no further. A browser with either is untouched.
-- `test/nographics.cjs` (browser, as the smoke): the WebGL-2-only boot and the neither boot, each with no page error. Falsified: against v164's `main.js` the neither boot fails it on the TypeError.
-- `itch/tokodropv165.html`; the hub note and `hub/versions.json` at 165.
-- Cache tokens `?v=164` → `?v=165`; HUD label → `2.0 · v165`
+## v186 — 2026-12-21
+**A tag over the floor stays whole on the screen**
+- The seventh round on the game in play (owner, 18 Dec; "Keep going", 21 Dec).
+- **DASH THROUGH! over a gate at the arena's side was cut by the screen's edge**: 7 px of it on a desk (960×540), 15 px on a phone held upright, so a new player read `ASH THROUGH!`. A tag's box is now measured on the screen each frame and moved back along the camera's right and up by what hangs over (`render/pickups.js` `onto`; `TUNING.pickups.label.edge`, 0.96 of the half screen, 0 leaves a tag over its thing as before). The same keeps a bounty's tag, STEP OUT! and CLEAR THE LANE! on the screen. A tag that is already whole does not move.
+- Looked at and left alone: a phone held sideways (the floor ends short of the screen's sides there, and the tag was whole); a tag at the arena's top (whole at all three sizes).
+- **Calls the agent made, for the owner to turn back if wrong:** the 0.96 margin.
+- No rule, score, mode or unlock changes. No new strings.
+- `test/itch.cjs`: `--says` has 1 more (21): the tag over a gate at each side is whole on a desk's screen, and hangs off it with the keeping switched off.
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- Cache tokens `?v=185` → `?v=186`; HUD label → `2.0 · v186`
 
 ---
 
-## v164 — 2026-12-01
-**Room 12 asks for what it pays: lead the drift, and let the current bring them**
-- UNDERTOW (room 12, THE WELL) asked for position and movement, and the strategy report (`scripts/strategy.mjs`) found neither moved a thing: the bots score the same with and without them, to the point. What does pay there is aim — a body on THE WELL's current moves at 2.6 m/s on top of its own walk, and without leading its shots the sharp bot's score halves (13.9k → 6.9k, 12 seeds; leading alone changes almost nothing in rooms 2, 5 and 8). And standing a step downstream of the pack, where the current carries the bodies onto the gun close and a close kill heats the most, adds a little (sharp 13.9k → 14.7k, average 8.2k → 8.7k). The room now asks for aim and position (`plan.strategy`), names its place (`plan.place: "downstream"`), and the bot plays that place (`scripts/bot.mjs`). Worlds 2–3 still pair every two skills at least once (room 17 keeps position + movement). Report, 24 seeds: pays both, sideways and upright. Lines re-measured (`scripts/room-tiers.mjs --both --write`): S/A/B/C 15000/8700/7600/4000 (was 14000/8000/6800/3300), HARD 23000/12000/11000/6100 (was 21000/11000/9900/8600).
-- `itch/tokodropv164.html`; the hub note and `hub/versions.json` at 164.
-- Cache tokens `?v=163` → `?v=164`; HUD label → `2.0 · v164`
+## v185 — 2026-12-21
+**The lines a run says once are short, and wait their turn**
+- The sixth round on the game in play (owner, 18 Dec; "Keep going", 21 Dec).
+- **The heat tip is one line.** It was two sentences and wrapped onto a second row on a phone, down toward the fight. It now reads `CLOSE, FAST KILLS HEAT THE ×` (fi, ja to match).
+- **A near miss is named the first time it pays.** A bullet that passes close has always paid; nothing said so. The first graze of a browser's life raises `A NEAR MISS PAYS`, once, as the heat and rule lines are (`TUNING.hudSays.grazeHint`; off takes it away).
+- **Two of these lines never come back to back.** After one has been read the next waits at least 6 s (`hudSays.hintGap`), so a first run on a ruled world is not a string of lessons.
+- **GRAPHICS LOST's RELOAD button takes the focus**, so Enter or a pad's A reloads without a pointer.
+- A line already said is remembered for the session, so a browser that refuses storage is not told twice in one sitting.
+- Looked at and left alone, after v184's SDF bug hid on one world: every optional look (GELS · SDF, STYLE cel and watercolor, the tilt lens, SPLATTER off, the neon worlds) booted and fought for 3 s on each of the nine worlds, on WebGL 2. 54 runs, no error in any. Both new lines photographed on a phone in three languages: one row each held sideways; upright the heat line takes two short rows, high above the fight.
+- **Calls the agent made, for the owner to turn back if wrong:** the new line and its words in three languages (the Finnish and Japanese are unreviewed), the 6 s gap, the shorter heat line.
+- No rule, score, mode or unlock changes.
+- `test/itch.cjs`: `--says` has 1 more (20): the graze line shown, read, and not said twice.
+- `test/smoke.mjs`: two checks that failed once each on v184 and passed when run again are made steady. The bullets in flight while the gun is held are looked at for up to 1.5 s, not once; a run through a pool must lay two track stamps, not three (a foot lays goo only on a dry cell, and the kill's own spray can wet the floor past the pool).
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- Cache tokens `?v=184` → `?v=185`; HUD label → `2.0 · v185`
 
 ---
 
-## v163 — 2026-11-23
-**Every arcade world has its own enemies**
-- Owner, 23 Nov: "Go ahead, world specific enemies" (DESIGN 22 Nov, A: a signature enemy or two per world, seen mostly there). A world's own kind (HOPPA, WORMA, BUBBLA, STEAMA, SALMA, SKATA, GLOWA, MIRRA — only ever drawn in its world) now comes at `speciesWeight` 6, not 3 (worlds 4–9; the driveway and the sewer keep their 4 and 3), and each world also favours one of the shared kinds that belongs to its place, four copies more in its draw (`favour`): the driveway REDD, the sewer SLUDGE, the cistern SPLITTA, the boiler PYRA, the river RIBBON, the ice YELA, the deep CLOAKER, the core MAGNA. In the ice's late waves the two are about half of the mob's draws (were about a quarter). Measured against the old worlds (`scripts/curve.mjs`, 24 seeds, the average bot's first tries): ORANGE (a shooter) in the driveway and a doubled HOPPA took world 2 from 79% to 38%, SLUG in the sewer took world 3 from 25% to 8%; with REDD, SLUDGE and the old weights they are 67% and 25%. Worlds 4–9 against v162, 24 seeds, sharp / average first tries: 4: 67/0 → 67/4, 5: 79/17 → 83/17, 6: 42/8 → 46/4, 7: 71/29 → 79/42, 8: 58/4 → 83/8, 9: 54/0 → 54/0 — no world harder.
-- `itch/tokodropv163.html`; the hub note and `hub/versions.json` at 163.
-- Cache tokens `?v=162` → `?v=163`; HUD label → `2.0 · v163`
+## v184 — 2026-12-21
+**The hero has a thin dark rim on the ice; GELS · SDF draws its bodies on the driveway again**
+- The fifth round on the game in play (owner, 18 Dec; "Keep going", 21 Dec).
+- **On the ice the white hero stood on a floor as pale as itself** and was the hardest thing on the screen to find (v121 had already turned its own light down there). It now has a thin dark line round it: the body's shape a tenth bigger, its far side only, drawn under the body in a dark ice blue (`TUNING.worlds.light.ice.heroRim`; `heroLook.rim.on` off takes it away). It blinks with the body through a dash and mercy. World 7 and the CAMPAIGN's rooms in the ice's look have it; no other world does.
+- **Fixed: under GELS · SDF no body was drawn on the driveway**, and a box of shader errors lay over the run (world 2, and every room in the driveway's look; GELS · CLASSIC, which a fresh browser plays, was never touched). The fields' two shader functions read their uniforms from inside; three builds such a function once and hands the same text to every later build of the material, and the driveway's light builds each material a second time with its uniforms numbered differently. The functions now take every uniform as a parameter (`render/sdf.js`). Found because this release's gate failed on 21 Dec: TODAY'S ROOM that day wears the driveway, and v183, already live, fails the same way. How long it had been so was not traced.
+- Looked at and left alone: darker shadows on the ice (×1.5 and ×3 hardly show on that floor); the hero on the driveway and the river (its shadow and the water's colour carry it); what a kill leaves on the ice (it shows well); all nine worlds photographed in a fight, and a phone's HUD in Finnish and Japanese (nothing collides).
+- **Calls the agent made, for the owner to turn back if wrong:** the rim itself (the hero's look is the owner's: 1.x's white satin is untouched, the line is outside it), its colour, width and strength.
+- No rule, score, mode or unlock changes. No new strings.
+- `test/smoke.mjs`: a thirteenth scenario, `sdf-world2` (the fields on the driveway and on into the sewer). It fails on v183's shader and passes on this one, so the gate no longer needs a lucky date to meet it.
+- `test/itch.cjs`: `--says` has 1 more (19), the rim on world 7 and not on world 1; IN THE FRAME's hero is guarded while nobody steers it (v183's gate found it dying before a click).
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- The hub note and `hub/versions.json` at 184.
+- Cache tokens `?v=183` → `?v=184`; HUD label → `2.0 · v184`
 
 ---
 
-## v162 — 2026-11-22
-**Room 1 eases; ARCADE's worlds 7–9 change shape at world 6's pressure**
-- **Room 1 (FIRST LIGHT)** (owner, 22 Nov: "B" — the same rule, an F likely the first try or two, built easier than now): every fourth GLOBBO is gone (87 bodies → 67) and the walkers come at 0.9 of their speed, the fronts' rhythm kept. No bot can measure it (one weaker than the first-timer gets through 23 times in 24), so the owner's playtest is the check. Lines re-measured.
-- **ARCADE, worlds 7–9** (owner: "A for both" — new shapes, not more pressure): a world past 6 presses as the same wave of world 6 would (`waves.gentle.plateau`, `pressure()`; HARDCADE keeps climbing), and from world 7 a wave carries up to two linked pairs, each at 70% (`forms.pair.late`; before, one at 35%). Measured (`scripts/curve.mjs`, 12 seeds, each world walked into with the kit its run carried): the sharp bot's first tries clear worlds 7, 8, 9 at 92%, 50%, 67% (v161: 58%, 25%, 33%), world 6 unchanged at 42%; the average bot's at 17%, 0%, 0% as before, OMEGA taking 9 of the sharp bot's 11 lives lost in world 9. So the last three worlds are no harder than the sixth; what is left of world 9's wall is its boss.
-- `itch/tokodropv162.html`; the hub note and `hub/versions.json` at 162.
-- Cache tokens `?v=161` → `?v=162`; HUD label → `2.0 · v162`
+## v183 — 2026-12-19
+**The curtain's kind and the pod's name are said in the language played in**
+- The fourth round on the game in play (owner, 18 Dec; DESIGN decision log). A small one.
+- **Two banners had an English word in front of a Finnish or a Japanese one**: `DIAG VERHO!`, `CROSS カーテン！`, `SPREAD KAPSELI`, `SHOTGUN ポッド LV2！`. The curtain's three kinds and the five pods now have their own words: `VINOVERHO!`, `十字のカーテン！`, `HAJAKAPSELI`, `ショットガンポッド LV2！`. English reads as it did (`DIAG CURTAIN!`, `SPREAD POD`). Seen in v182's pictures of a run in Finnish.
+- **Calls the agent made, for the owner to turn back if wrong:** the words themselves (HAJA, SARJA, LASER, PIKA, HAULIKKO; SEINÄ-, VINO-, RISTIVERHO; スプレッド, バースト, レーザー, ラピッド, ショットガン; 壁の, 斜めの, 十字のカーテン), unread by anyone who reads those languages; Finnish and Japanese write the pod's name and POD as one word.
+- No rule, score, mode or unlock changes. Nine new strings in three languages.
+- `test/itch.cjs` `--says`: 3 more (18), the two banners in each language. `test/smoke.mjs`: the hero nobody steers is guarded from the run's first frame (v180 began the guard after the firing, dash and pad checks, and v182's gate showed a hero already dead by then). `test/itch.cjs`: IN THE FRAME's wheel check gives the page up to 3 s to have scrolled (one look after 250 ms came back 0 in three whole runs from v182 on, never alone; with the wait the whole run passes), and the graphics-lost part has a browser of its own.
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- The hub note and `hub/versions.json` at 183.
+- Cache tokens `?v=182` → `?v=183`; HUD label → `2.0 · v183`
 
 ---
 
-## v161 — 2026-11-22
-**Room 20's hunt can end early; the bots hit an endurance boss to cut its clock and hold room 22's middle**
-- `scripts/bot.mjs`: in a campaign endurance room a bot that plays the room's priority keeps on the boss when it is within 8 (hitting it cuts the fight short, and v160 pays the seconds). Measured first without the 8: every shot at a far, tumbling SLUDGE CUBE met an add on the way and the room scored less. With it, room 27 (PACK ICE) pays the best bot +6% and room 34 (BOIL OVER) +16%, and the ordinary bot gets through room 34 nine times in 12 instead of seven; room 9 does not move.
-- Rooms 9, 27 and 34's lines re-measured with it, normal and HARD, both orientations.
-- **Room 20 (LIGHTS OUT):** the second five CLOAKERS come 20 s sooner (27–35 s, not 47–55), so the hunt can end early and putting the quarry down first pays: a first-timer who hunts gets through 10 times in 12, one who does not 3; the ordinary bot scores 6% more. A back-to-the-wall rule (a CLOAKER's flank point past a wall taken on your other side) was built and dropped: from the wall the dark hides the far side, and the best bot then got through 4 times in 12.
-- `scripts/strategy.mjs`: without POSITION, a bot no longer holds the middle (that IS room 22's positioning — three turning circles, and only the middle is always floor); it moves as it always does. A room may name its place for the bot (`plan.place: 'middle'`, room 22). Room 22 and room 34 now pay their strategy; rooms 7 and 12 had looked as if they did only because holding the middle was bad there.
-- A two-rooms rule for room 31 (cross to the other room when a DRAPER in yours winds up) was built and dropped: the bots kill every DRAPER before its first curtain.
-- Rooms 20 and 22's lines re-measured, normal and HARD, both orientations.
-- `scripts/strategy.mjs` flags 7 rooms: 4 and 16 pay the first-timer; 7's order is the room's own rule; 9, 14 and 31 go to a playtest (no bot is hit there, or a DRAPER never fires); 12 is next.
-- `itch/tokodropv161.html`; the hub note and `hub/versions.json` at 161.
-- (superseded) `scripts/strategy.mjs` flagged 6 rooms (4, 9, 14, 16, 22, 34). Rooms 4 and 16 pay the first-timer (room 4 without aim: 12% less; room 16: slower), which the report does not ask; rooms 9 and 14 are rooms where nothing a bot chooses changes anything, because no bot is ever hit there — a person's read, not a bot's (DESIGN, 22 Nov); in rooms 22 and 34 holding the middle still beats moving.
-- Cache tokens `?v=160` → `?v=161`; HUD label → `2.0 · v161`
+## v182 — 2026-12-18
+**A world's rule is said the first time it is met; the d-pad walks; a run pauses and says so when the browser drops its graphics**
+- The third round on the game in play (owner, 18 Dec; DESIGN decision log).
+- **A world's rule in a line, the first time a browser meets it** (`TUNING.hudSays.ruleHint`): `THE FLOOR IS SLICK`, `FIND THE GAP IN THE LINE`, `EVERYTHING RIDES THE CURRENT`, `THE DARK CLOSES IN AND OPENS`, `THE FLOOR SHOVES OUTWARD` (each short enough for one line on a phone held sideways, where two lines came down to the hero), in the banner's band 2.5 s after the floor is underfoot, for 3.6 s, once. In ARCADE, HARDCADE and the daily when the run lands in the world; in a CAMPAIGN room when it starts. Nothing in the game said what a world's rule was: the rail flashed and a line of shots came.
+- **A line said once waits for the band and is said again if it was wiped.** v181's heat line was put up at the first ×2 and marked as said on the spot, and WAVE 2's banner could take the band a third of a second later. A line now waits until the band is free, counts as read after 1.8 s in it (`hintMin`), and comes back 1.2 s after a banner that took the band sooner (`hintRetry`).
+- **The d-pad walks**, at full speed in its eight directions, when the left stick is at rest. It only moved the menus; a pad without sticks, or a hand that prefers the d-pad, could not play.
+- **The graphics lost.** A browser can take the GPU from a page (a phone short of memory, a tab long in the background). three stopped drawing and said so in the console's words, and the sim went on unseen under a frozen picture until the hero died. Now the run pauses and stays paused, and the fault box says `The browser stopped drawing the game: it took the graphics back. Reload to play on.` in the language played in, with RELOAD under it and three's own message under that.
+- **Calls the agent made, for the owner to turn back if wrong:** saying a world's rule at all, and the five lines' wording in three languages (the Finnish and Japanese unread by anyone who reads them); the waits (2.5 s, 1.8 s, 1.2 s); the d-pad at full speed with no walk; reload as the only way on after the graphics are lost (a WebGL context can come back, and nothing here tries to pick the run up again).
+- No rule, score, mode or unlock changes. Six new strings in three languages.
+- `test/itch.cjs`: a new part `--lost` (5 checks: the WebGL context taken in a run); `--says` has 15 (the heat line said again after a banner wiped it; a rule said once); `--pad` has 11 (the d-pad's diagonal).
+- Not tried: a real pad's d-pad; a real phone losing its context; WebGPU's device loss (the test takes a WebGL context; the same callback serves both in three r186).
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- The hub note and `hub/versions.json` at 182.
+- Cache tokens `?v=181` → `?v=182`; HUD label → `2.0 · v182`
 
 ---
 
-## v160 — 2026-11-21
-**An endurance room is graded on its score, the time cut off its boss's clock and the hits taken; room 1 asks for no strategy; room 3 puts its shooters first**
-- Owner, 21 Nov: "Recommend and choose will be the answer to all room questions." Room 1 (FIRST LIGHT) teaches the controls: move, shoot, stay alive. It no longer names a strategy (it named aim, which does nothing against GLOBBOs: the bot without it scored the same), and the room card shows no strategy line for it. THE SURFACE's other five rooms still teach one each, all five.
-- `scripts/strategy.mjs` (a report, not a gate): it plays the AVERAGE bot with and without each room's strategy too, and a strategy pays a player when, without it, they get through clearly less often, or reach their line with it (S for the sharp player, A for the average one; owner, 19 Nov: "proper strategy should earn you A or S a bit more easily") and fall under it without. Rooms are numbered. Rooms 20 and 31 pay the ordinary player (without positioning, the average bot gets through room 20 nine times in 12 instead of 12, and room 31 eight times in 12 at a fifth of the score).
-- Room 3 (THREE RINGS) names what to put down first (`plan.first`: SPITTOR, FANNER — "shooters first"), and the bots that play the room's priority do that (`scripts/bot.mjs`; only where a room names it: a blanket "shooters first" made most rooms worse). The average bot playing it scores 33.2k against 22.3k without (the A line is 23k).
-- `scripts/strategy.mjs`: without AIM is a first-timer's unsteady aim (the rough bot's noise), not only no lead — leading alone changed almost nothing, as a body moves at a sixth of a shot's speed or less. The rooms where the strategy pays neither player: 11, then 7 (3, 4, 9, 14, 16, 22, 34), then 6 with room 3.
-- **The campaign's endurance rooms (9, 27, 34) are graded on one number made of three** (owner, 21 Nov: "Score and time, and hits taken", then "A"). The boss's clock set the length of the fight, so the room's seconds left paid nearly all of its score whatever was played (room 9: 10,750 for every bot). Now: the room's play score, plus 600 a second cut off the boss's clock (hitting hard takes up to 30% off it), less 15% for every hit taken in the room (`campaign.points.endure`, `sim/director/campaign.js` `endure`). The room list shows the three parts under the grade. Rooms 9 and 27 ask for twice the boss's health in damage for the whole cut (`bosskinds.js` rooms `need`: both the sharp and the ordinary bot took all of it off room 9), room 34 once, as before (at twice, the ordinary bot got through 42% of the time). The three rooms' lines re-measured, normal and HARD, both orientations, and room 3's with its priority.
-- `itch/tokodropv160.html`; the hub note and `hub/versions.json` at 160.
-- Archive: v150 to v159 rolled to one line each.
-- Cache tokens `?v=159` → `?v=160`; HUD label → `2.0 · v160`
+## v181 — 2026-12-18
+**A pad rumbles and its run pauses when it goes; the last boss dies whole before the results; the first ×2 says how heat works**
+- The second round on the game in play (owner, 18 Dec; DESIGN decision log).
+- **A run won holds for the last boss's whole death.** OMEGA's death plays for 2 s (v154) and the results came up 1.4 s after it began, over its last burst. A run won now holds 2.8 s (`TUNING.flow.wonBeat`); a death is 1.4 s as before. The sim is not touched: the run is already won and scored when the hold begins.
+- **A pad in the hands.**
+  - It rumbles on a hit and, longer and harder, on the last one, as a phone buzzes (`heroLook.rumble`; Chrome, Edge and Safari; a pad with no motor is left alone).
+  - The run pauses when the pad it is played on disconnects. It went on with the hero standing still. A pad unplugged while the keys or the thumbs play changes nothing.
+  - **SETTINGS has VIBRATION** (on / off) where something can buzz: a phone that can, or a pad that can rumble. It was a save with no switch. Turning it on gives one buzz to feel. It is the last row under SOUND: under CONTROLS it made a fifth row on the right of a phone held sideways, and the panel went 9 px under the fold at 844×390 (the size walk caught it).
+- **The first time the × climbs to ×2 in a browser, the banner says how heat works**: `KILL CLOSE AND FAST TO HEAT THE ×; A HIT COOLS IT`, once, for 3.6 s. The line was written in v51 in three languages and never shown anywhere.
+- **What a room teaches is in Finnish and Japanese on its card** (36 lines; `js/gels-said.js` `ROOM_LINES`). It was English in every language. A gel's name stays its name.
+- **Calls the agent made, for the owner to turn back if wrong:** 2.8 s for the won run's hold; the rumble's strengths and that only a hit and the last hit rumble (as the phone's buzz); showing the heat line at all, and at the first ×2 (`TUNING.hudSays.heatHint`); the Finnish and Japanese room lines, which nobody who reads those languages has checked.
+- No rule, score, mode or unlock changes. One new string in three languages (VIBRATION).
+- `test/itch.cjs`: a new part `--pad` (10 checks) with a made-up pad that writes down what its motor was asked for; `--says` has 1 more (13). `test/bossphases.mjs`: 5 more (110), that every room's line is said in both languages.
+- Not felt: no real pad was rumbled, no real phone buzzed. Not seen on a real phone.
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- The hub note and `hub/versions.json` at 181.
+- Cache tokens `?v=180` → `?v=181`; HUD label → `2.0 · v181`
+
+---
+
+## v180 — 2026-12-18
+**A run says back what it was written to say: the × pops, LIFE BACK and BANKED show, the last life beats red**
+- The first round on the game in play (owner, 18 Dec: "Can you polish the game itself and all the aspects?"; DESIGN decision log). The ten before it were menus.
+- **Feedback that was written and never seen.** The × popping as the heat climbs to ×3 and over, its cold flash when a hit throws the heat away (both v52), and the banners `A LIFE BACK +1` / `LIVES BACK +n` (v62), `BANKED +n` and `POT LOST −n` were inside the announcer's code, after its "is the announcer on?" line. The announcer has been off for every player since v156, and was off unless turned on before that, so a player never saw any of them. They are now said voice or none (`main.js` `runSays`). Nothing about when they fire changes.
+- **The last life says so.** In a run that began with more than one life, the one dot left turns red and beats once a second. A room played on a single life is not marked: it only ever had the one.
+- **REDUCE MOTION (the game's own switch in SETTINGS) now holds the HUD still too.** It stopped the camera's shake and the scenery; the × pop, the banner's drop and the red edge on a hit obeyed only the device's own setting. Now both. The words still show; they do not move. The last life's dot is red and still.
+- **Under REDUCE MOTION a big boss's death flashes at most 3 times a second.** It climbed from 3 to 16 a second (v154); the shudder was already dropped. With the switch off, the death is as it was.
+- **Calls the agent made, for the owner to turn back if wrong** (each has a switch in `TUNING.hudSays`, and `bossDeath.flashCalm`): showing the pop and the banners at all (they were written, and by the look of the code meant, for every player); the last life's red beating dot, which is new; 3 a second as the limit.
+- No rule, score, mode or unlock changes. No new strings.
+- `test/itch.cjs`: a new part `--says` (12 checks) hands a run the sim's own events with the announcer off and reads the HUD: the pop from ×3 and not ×2, the cold flash, the three banners, the red edge, the last life, and all of it still under REDUCE MOTION. `__toko.event(e)` is the hook it uses.
+- `test/smoke.mjs`: the hero nobody steers is kept from dying until the run is held still for the look checks. Since v169 one scenario or another failed in a full run and passed alone; v177's print showed the page at `state "over"` with the hero dead each time. Whether this ends it is for the next full runs to show.
+- Not heard and not felt: this round has no sound in it. Not seen on a real phone.
+- The itch file is not rebuilt (v177's stands; the owner's rule of 18 Dec).
+- The hub note and `hub/versions.json` at 180.
+- Cache tokens `?v=179` → `?v=180`; HUD label → `2.0 · v180`
 
 ---
 
@@ -85,6 +138,26 @@
 
 One line per version; the full entries are in git history (`git log -p VERSIONS.md`).
 
+- **v179** (2026-12-18) — RECORDS has a CALENDAR: a month to a page, a grade on every day played
+- **v178** (2026-12-18) — TODAY'S ROOM's share line shows the week so far: seven squares, one a day
+- **v177** (2026-12-18) — The mouse is a crosshair in a run; the itch.io kit rebuilt at v177 (the file, the pictures, the GIF)
+- **v176** (2026-12-18) — On a big screen everything written is drawn larger: the HUD, the banners, the menus
+- **v175** (2026-12-18) — In Finnish and Japanese a run's banners are in the language too: a boss's acts, SWARM, HEAVY
+- **v174** (2026-12-18) — Three dots while the game loads, where there was a dark page
+- **v173** (2026-12-18) — The menus answer: a tick when the ring moves, a note for a button pressed and for back
+- **v172** (2026-12-18) — The arrows go where the eye goes: in two columns RIGHT of ARCADE is CAMPAIGN; one focus ring; a held pad direction repeats
+- **v171** (2026-12-18) — The controls shown are the ones in your hands: a desktop's title and SETTINGS speak of keys, not thumbs
+- **v170** (2026-12-18) — TODAY and the week's cards read whole, and a gel's picture no longer faults when its card changes size
+- **v169** (2026-12-18) — In itch.io's frame: the keys and the wheel stay in the game, and a click outside pauses
+- **v168** (2026-12-18) — Every menu whole on a short screen: itch.io's frame, a laptop's window, a phone held sideways
+- **v167** (2026-12-06) — THIS WEEK: five rooms on three hits, ending on a boss
+- **v166** (2026-12-06) — TODAY: the day's run and the day's room
+- **v165** (2026-12-01) — A browser that can draw neither way is told so
+- **v164** (2026-12-01) — Room 12 asks for what it pays: lead the drift, and let the current bring them
+- **v163** (2026-11-23) — Every arcade world has its own enemies
+- **v162** (2026-11-22) — Room 1 eases; ARCADE's worlds 7–9 change shape at world 6's pressure
+- **v161** (2026-11-22) — Room 20's hunt can end early; the bots hit an endurance boss to cut its clock and hold room 22's middle
+- **v160** (2026-11-21) — An endurance room is graded on its score, the time cut off its boss's clock and the hits taken; room 1 asks for no strategy; room 3 puts its shooters first
 - **v159** (2026-11-21) — The campaign's boss rooms fight as their kind, and the bots read a boss's window
 - **v158** (2026-11-20) — The first boss eased back, and fair spawns in ARCADE
 - **v157** (2026-11-19) — Bosses by turns (an ENDURANCE boss you outlast, then a STRATEGIC boss you read), fair spawns in the campaign, and portrait tested as fully as landscape

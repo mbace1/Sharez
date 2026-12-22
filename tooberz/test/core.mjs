@@ -1,9 +1,10 @@
 // The rules, in bare node: no browser, no GPU, no clock.
 //   node test/core.mjs
-import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=7';
-import { Water } from '../js/water.js?v=7';
-import * as R from '../js/river.js?v=7';
+import { Sim, initPhysics, DT, noInput, TUNE, WEAPONS, WEAPON_IDS } from '../js/sim.js?v=14';
+import { Water } from '../js/water.js?v=14';
+import * as R from '../js/river.js?v=14';
 import { readFileSync } from 'node:fs';
+import { notes, LOOP } from '../js/music.js?v=18';
 
 let fails = 0, n = 0;
 const ok = (c, msg) => { n++; if (!c) { fails++; console.log('  FAIL ' + msg); } };
@@ -61,6 +62,18 @@ const give = (sim, t, kind) => { sim._give(t, kind); t.cool = 0; };
   ok(flat.ripples.length === 0, 'and then it is gone');
 }
 
+// A boulder's eddy can span more than one 8 m bucket.
+{
+  const x = R.cx(48), rock = { s: 39.9, x, z: -39.9, r: 2.8 };
+  const flow = new Water([rock]).flow(x, -48.1, {});
+  const free = new Water().flow(x, -48.1, {});
+  ok(Math.abs(flow.z) < 0.8 * Math.abs(free.z), 'the lee of a big rock does not cut out at a bucket boundary');
+  const w = new Water();
+  for (let i = 0; i < 50; i++) w.splash(x, -48, 0.1);
+  w.step(1);
+  ok(w.ripples.length === 40 && w.height(x, -48) === R.waterY(x, -48, w.t), 'rings stay bounded and leave still water behind');
+}
+
 // ── floating ───────────────────────────────────────────────────────────────
 {
   const sim = new Sim({ seed: 2, players: [{}], countdown: 999 });
@@ -73,6 +86,65 @@ const give = (sim, t, kind) => { sim._give(t, kind); t.cool = 0; };
   ok(rp.y > p.y + 0.25, 'the bean sits UP out of the ring, not slumped in it');
   ok(t.item === null, 'everybody starts empty-handed');
   sim.free();
+}
+
+// ── surf, skim and glancing impacts ─────────────────────────────────────
+{
+  const paddle = { ...noInput(), mz: -1 };
+  const chase = offset => {
+    const sim = new Sim({ seed: 5, players: [{}, {}], countdown: 0 });
+    sim.step();
+    const [a, b] = sim.tubers, x = R.cx(16), v = { x: 0, y: 0, z: -8 };
+    sim.teleport(a, x + offset, -16, v);
+    sim.teleport(b, x, -11, v);
+    run(sim, 1, [paddle, paddle]);
+    const result = { speed: -b.tube.body.linvel().z, surf: b.wakeSurf, s: b.s };
+    ok(a.wakeSurf === 0, 'the leader cannot surf a wake behind them');
+    sim.step([paddle, noInput()]);
+    ok(b.wakeSurf === 0, 'stop paddling and the tow ends');
+    sim.free();
+    return result;
+  };
+  const line = chase(0), wide = chase(4);
+  ok(line.surf > 0.6 && line.surf <= 1 && wide.surf === 0, 'paddle inside the wake, not just anywhere behind a rival');
+  ok(line.speed > wide.speed + 0.7 && line.s > wide.s + 0.4, 'one second in the wake builds real passing speed');
+
+  const sim = new Sim({ seed: 5, players: [{}], countdown: 0 });
+  sim.step();
+  const t = sim.tubers[0], x = R.cx(12);
+  sim.teleport(t, x, -12, { x: 0, y: 0, z: -7 });
+  let landing;
+  for (let i = 0; i < 90 && !landing; i++) {
+    sim.step([{ ...paddle, hop: i === 10 }]);
+    landing = sim.events.find(e => e.t === 'splash');
+  }
+  ok(landing?.skim > 0.2 && t.seated, 'a real hop with the paddle down skims on touchdown');
+  ok(sim.water.ripples.some(r => r.age === 0 && r.amp > 0.1 && r.x === landing?.x && r.z === landing?.z),
+    'the touchdown sends a physical wave from the contact point');
+  // Isolate surface response at the same entry speed.
+  const touchdown = upY => {
+    sim.teleport(t, x, -12, { x: 0, y: -7, z: -8 });
+    t.tube.upY = upY;
+    sim._land(t.tube);
+    return -t.tube.body.linvel().z;
+  };
+  ok(touchdown(1) > 8.5 && touchdown(0.6) < 7, 'a powered flat landing carries speed; catching an edge scrubs it');
+  sim.free();
+
+  const glance = slip => {
+    const s = new Sim({ seed: 5, players: [{}, {}], countdown: 0 });
+    const [a, b] = s.tubers;
+    s.step();
+    s.teleport(a, x, -12, { x: 4, y: 0, z: slip });
+    s.teleport(b, x + 2.1, -12);
+    for (const tube of s.tubes) tube.v0 = tube.body.linvel();
+    s._bumps();
+    const spin = s.tubes.map(k => k.body.angvel().y);
+    s.free();
+    return spin;
+  };
+  ok(glance(3).every(y => y > 0) && glance(-3).every(y => y < 0) && glance(0).every(y => Math.abs(y) < 1e-5),
+    'reversing a sideswipe reverses both spins; a dead-on bump does not twist either');
 }
 
 // ── drifting, paddling, the sling ──────────────────────────────────────────
@@ -334,6 +406,53 @@ for (const seed of [1, 2, 3]) {
 {
   const go = () => { const s = new Sim({ seed: 9, players: [{ bot: 1 }, { bot: 1 }], countdown: 0 }); run(s, 20); const p = s.tubers.map(t => t.rider.translation()).map(p => [p.x, p.y, p.z]); s.free(); return JSON.stringify(p); };
   ok(go() === go(), 'the same seed plays out the same way twice');
+}
+
+// ── Dam Break: two viable lines, one clock ─────────────────────────────────
+{
+  const c = R.DAM_BREAK;
+  ok(c.LENGTH === 370 && c.GATES.length === 2, 'Dam Break is a separate 370 m course with two spillways');
+  ok(c.cx(115) !== R.cx(115) && c.terrainGrid().rows < R.terrainGrid().rows, 'Dam Break has different terrain and river profile');
+  ok(Math.abs(c.dcx(80) - (c.cx(80.01) - c.cx(79.99)) / .02) < .001, 'flow follows the Dam Break centreline');
+  const w = new Water([], c);
+  for (const gate of c.GATES) {
+    const s = gate.s + 10, x = c.cx(s), right = x + c.gateLane(s), left = x - c.gateLane(s);
+    const on = c.gatePeriod - gate.phase + 3, off = c.gatePeriod - gate.phase + 11;
+    const flow = (x, t) => { w.t = t; return -w.flow(x, -s, {}).z; };
+    ok(c.gateState(gate, on).open && !c.gateState(gate, off).open, 'each gate has a repeatable green/amber cycle');
+    ok(flow(right, on) > flow(left, on) + 2.5, 'the live jet materially rewards choosing the right lane');
+    ok(flow(left, off) > flow(right, off) + .4 && flow(right, off) > .3, 'bypass beats slack water and neither lane blocks the race');
+    ok(Math.abs(flow(left, on) - flow(left, off)) < 1.15 && c.spill(s, right - x, on) > .9, 'the surge stays on the marked side');
+    ok(c.populate(1).rocks.every(k => Math.abs(k.s - gate.s) >= 9), 'rocks do not block arrivals at the spillway');
+  }
+  const go = seed => {
+    const sim = new Sim({river: c, seed, players: Array.from({length: 4}, () => ({bot: true})), countdown: 3});
+    let steps = 0, sane = true;
+    while (sim.phase !== 'done' && steps++ < 60 * 190) {
+      sim.step(); sim.events.length = 0;
+      if (steps % 45 === 0 && !finite(sim)) { sane = false; break; }
+    }
+    const times = sim.tubers.map(t => t.finishT);
+    sim.free();
+    return { sane, times };
+  };
+  for (const seed of [1, 2, 3]) {
+    const result = go(seed);
+    console.log('  Dam Break seed', seed, result.times.map(t => Math.round(t)));
+    ok(result.sane && result.times.every(t => t > 35 && t < 180), 'Dam Break seed ' + seed + ': all four CPU racers finish');
+  }
+  ok(JSON.stringify(go(2)) === JSON.stringify(go(2)), 'spillway races replay deterministically with the same seed and countdown');
+}
+
+// ── the score, as data ─────────────────────────────────────────────────────
+{
+  const voices = (mood, heat) => { const v = new Set(); for (let i = 0; i < LOOP; i++) for (const x of notes(i, mood, heat)) v.add(x[0]); return v; };
+  const lobby = voices('lobby', 0), calm = voices('race', 0), hot = voices('race', 1);
+  ok(lobby.has('pad') && !lobby.has('kick'), 'the lobby has pads and no drums');
+  ok(calm.has('kick') && !calm.has('lead') && hot.has('lead'), 'a race has drums, and the tune waits for rough water');
+  let inKey = true;
+  for (let i = 0; i < LOOP; i++) for (const [v, n] of notes(i, 'race', 1)) if (n && ![0, 2, 4, 5, 7, 9, 10].includes(n % 12)) inKey = false;
+  ok(inKey, 'every pitched note is in F major');
 }
 
 // ── one version, everywhere it is written ──────────────────────────────────

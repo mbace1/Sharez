@@ -11,6 +11,7 @@
 
 # Programs: each folder belongs to its author. When you add a folder, add a
 # line for it here with your GitHub handle, in the same pull request.
+/dustwake/      @mbace1
 /hello/         @mbace1
 /sange/         @mbace1
 /toko-drop-2/   @mbace1

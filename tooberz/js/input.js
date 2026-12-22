@@ -7,24 +7,25 @@ const DEAD = 0.2;
 const dz = v => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
 
 const KB = {
-  kb1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Space', hop: 'ShiftLeft', label: 'WASD', help: 'WASD paddle · SPACE use weapon · L-SHIFT hop' },
-  kb2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Enter', hop: 'ShiftRight', label: 'ARROWS', help: 'ARROWS paddle · ENTER use weapon · R-SHIFT hop' },
+  kb1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Space', grab: 'KeyE', hop: 'ShiftLeft', label: 'WASD', help: 'WASD paddle · SPACE item · E grab · L-SHIFT hop' },
+  kb2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Enter', grab: 'Slash', hop: 'ShiftRight', label: 'ARROWS', help: 'ARROWS paddle · ENTER item · / grab · R-SHIFT hop' },
 };
-const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter']);
+const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Slash']);
 
 export class Input {
   constructor() {
     this.down = new Set(); this.hit = new Set();
-    this.padPrev = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.padHit = [{}, {}, {}, {}]; this.pads = [null, null, null, null];
+    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.pads = [null, null, null, null];
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target?.matches?.('button[data-act]')) return;
       if (BLOCK.has(e.code)) e.preventDefault();
       if (!e.repeat) this.hit.add(e.code);
       this.down.add(e.code);
     });
     addEventListener('keyup', e => this.down.delete(e.code));
     addEventListener('blur', () => this.down.clear());
-    this.touch = { seen: false, mx: 0, mz: 0, fire: false, hop: false, tap: false, pause: false, id: null, ox: 0, oy: 0 };
+    this.touch = { seen: false, mx: 0, mz: 0, fire: false, grab: false, hop: false, tap: false, pause: false, id: null, ox: 0, oy: 0 };
     addEventListener('touchstart', e => {
       const T = this.touch;
       if (!T.seen) { T.seen = true; if (this.onTouch) this.onTouch(); }
@@ -33,7 +34,7 @@ export class Input {
   }
   // A floating stick on the left of the glass, two buttons on the right.
   // main.js owns the elements; this only reads fingers off them.
-  attachTouch({ zone, base, knob, use, hop, pause }) {
+  attachTouch({ zone, base, knob, use, hop, grab, pause }) {
     const T = this.touch, R0 = 56;
     const place = (x, y) => { knob.style.transform = `translate(${x}px, ${y}px)`; };
     const end = e => {
@@ -63,7 +64,14 @@ export class Input {
       const up = e => { e.preventDefault(); el.classList.remove('on'); if (off) off(); };
       el.addEventListener('touchend', up, { passive: false }); el.addEventListener('touchcancel', up, { passive: false });
     };
+    this.releaseTouch = () => {
+      T.id = null; T.mx = T.mz = 0;
+      T.tap = T.fire = T.grab = T.hop = T.pause = false;
+      base.style.opacity = 0; place(0, 0);
+      for (const el of [use, hop, grab, pause]) el.classList.remove('on');
+    };
     hold(use, () => { T.fire = true; }, () => { T.fire = false; });
+    hold(grab, () => { T.grab = true; }, () => { T.grab = false; });
     hold(hop, () => { T.hop = true; });
     hold(pause, () => { T.pause = true; });
   }
@@ -82,27 +90,23 @@ export class Input {
       const p = list[i] && list[i].connected ? list[i] : null;
       this.pads[i] = p;
       const now = {}, hit = {};
-      if (p) for (const b of [0, 1, 2, 3, 5, 7, 8, 9, 12, 13]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
-      // the stick as a d-pad for menus: one step per push past half, re-armed at the centre
-      const y = p ? p.axes[1] || 0 : 0, was = this.stickY[i] || 0, sy = y > 0.6 ? 1 : y < -0.6 ? -1 : Math.abs(y) < 0.3 ? 0 : was;
-      hit.sUp = sy === -1 && was !== -1; hit.sDown = sy === 1 && was !== 1; this.stickY[i] = sy;
+      if (p) for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      // the stick is a d-pad in menus: one step a push, re-armed near the centre
+      const y = p ? p.axes[1] || 0 : 0, was = this.stickY[i], to = Math.abs(y) > 0.6 ? Math.sign(y) : Math.abs(y) < 0.3 ? 0 : was;
+      if (to && to !== was) hit[to < 0 ? 12 : 13] = true;
+      this.stickY[i] = to;
       this.padPrev[i] = now; this.padHit[i] = hit;
     }
   }
-  // menus (v7): a step up or down from any device, and a confirm
+  // a step up (-1) or down (1) a menu, from any key or pad
   navStep() {
-    let d = 0;
-    if (this.hit.has('ArrowUp') || this.hit.has('KeyW')) d = -1;
-    if (this.hit.has('ArrowDown') || this.hit.has('KeyS')) d = 1;
-    for (const h of this.padHit) { if (h[12] || h.sUp) d = -1; if (h[13] || h.sDown) d = 1; }
-    return d;
+    const k = (...c) => c.some(x => this.hit.has(x)), b = n => this.padHit.some(h => h[n]);
+    return k('ArrowUp', 'KeyW') || b(12) ? -1 : k('ArrowDown', 'KeyS') || b(13) ? 1 : 0;
   }
-  navOk() { return this.hit.has('Enter') || this.hit.has('Space') || this.padHit.some(h => h[0]); }
-  navBack() { return this.hit.has('Escape') || this.hit.has('Backspace') || this.padHit.some(h => h[1] || h[9]); }
   endFrame() { this.hit.clear(); const T = this.touch; T.tap = T.hop = T.pause = false; }
   devices() { const d = ['kb1', 'kb2']; this.pads.forEach((p, i) => p && d.push('pad' + i)); if (this.touch.seen) d.push('touch'); return d; }
   label(dev) { return KB[dev] ? KB[dev].label : dev === 'touch' ? 'TOUCH' : 'PAD ' + (+dev.slice(3) + 1); }
-  help(dev) { return KB[dev] ? KB[dev].help : dev === 'touch' ? 'drag LEFT to paddle · USE · HOP' : 'L-STICK paddle · R-STICK aim · RT use weapon · A hop'; }
+  help(dev) { return KB[dev] ? KB[dev].help : dev === 'touch' ? 'drag LEFT to paddle · USE · GRAB · HOP' : 'L-STICK paddle · R-STICK aim · RT item · LT grab · A hop'; }
   // menu-level edges: 'join' | 'back' | 'bot' | 'pause'
   pressed(dev, what) {
     if (KB[dev]) {
@@ -119,18 +123,18 @@ export class Input {
   anyPressed(what) { return this.devices().some(d => this.pressed(d, what)); }
   // the control struct sim.js reads; `edge` is true on the first step of a frame
   read(dev, out, edge) {
-    out.mx = out.mz = out.ax = out.az = 0; out.fire = out.hop = false;
+    out.mx = out.mz = out.ax = out.az = 0; out.fire = out.hop = out.grab = false;
     if (KB[dev]) {
       const k = KB[dev], d = this.down;
       out.mx = (d.has(k.right) ? 1 : 0) - (d.has(k.left) ? 1 : 0);
       out.mz = (d.has(k.down) ? 1 : 0) - (d.has(k.up) ? 1 : 0);
-      out.fire = d.has(k.fire); out.hop = edge && this.hit.has(k.hop);
+      out.fire = d.has(k.fire); out.grab = d.has(k.grab); out.hop = edge && this.hit.has(k.hop);
       out.aimMove = true; out.assist = 0.5;         // no aim stick: aim where you paddle, and get more help
       return out;
     }
     if (dev === 'touch') {
       const T = this.touch;
-      out.mx = T.mx; out.mz = T.mz; out.fire = T.fire; out.hop = edge && T.hop;
+      out.mx = T.mx; out.mz = T.mz; out.fire = T.fire; out.grab = T.grab; out.hop = edge && T.hop;
       out.aimMove = true; out.assist = 0.55;
       return out;
     }
@@ -140,6 +144,7 @@ export class Input {
     out.ax = dz(p.axes[2] || 0); out.az = dz(p.axes[3] || 0);
     out.fire = !!(this.padPrev[i][7] || this.padPrev[i][5] || this.padPrev[i][2]);
     out.hop = edge && !!this.padHit[i][0];
+    out.grab = !!this.padPrev[i][6];
     out.aimMove = true; out.assist = 0.24;
     return out;
   }

@@ -13,8 +13,8 @@ ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
-race one 620 m river — three rapids, three drops, three ledges, two whirlpools — about two
-minutes. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
+race the 620 m Original River or the 370 m Dam Break course. Daily Rush
+is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
 `cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
 at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
@@ -26,7 +26,7 @@ cache token — use ONE token per module everywhere it is imported, or the
 browser instantiates the module twice and its state splits.
 
 **Four modules, one direction of knowledge.**
-- `js/river.js` — the river as PURE FUNCTIONS: surface height, waves, current,
+- `js/river.js` — immutable course definitions with separate flow tables; river as PURE FUNCTIONS: surface height, waves, current,
   whirlpools, ground, and the seeded table of rocks/mines/floats/crates. No three.js,
   no physics, no DOM.
 - A RAPID IS FEATURES: `TRAINS` (standing wave trains, the fast rough line),
@@ -70,14 +70,12 @@ train by itself, and a STRONGER spring makes that worse.
 The view PINCHES wave crests (vertices lean uphill) for looks only — the sim
 floats on `water.height()`, never on the drawn mesh.
 
-**The frame and the score (v7).** `view.setQuality('high'|'low')` is the one
-switch: HIGH draws through `vendor/post/` (three's own passes, imports rewritten
-to the vendored three) — a 4× MSAA half-float target, bloom with a threshold
-ABOVE sunlight so only the water's emissive glints, spray and confetti bloom
-(at 0.92 every sunlit foam fleck bloomed and the river went milky), then the
-grade. LOW renders straight to the screen. `audio.music(mood, heat)` is called
-every frame and schedules the score ~0.18 s ahead on the audio clock; music and
-SFX are separate buses. The road ahead is `STEAM_PARITY.md`.
+**Music and menus (v18).** `js/music.js`: `notes(step, mood, heat)` is the score
+as data, tested in bare node; `Score` schedules it 0.2 s ahead. Every effect
+goes to `audio.sfx`, music to `audio.mus`, never straight to the master. A menu
+line is a `.item` button with a `data-act`; the highlighted one holds real focus
+and `show()` blurs it, because `input.js` ignores Space and Enter on a focused
+button and Space is fire. `STEAM_PARITY.md` is the list of what is left.
 
 **Hit-stop and slow motion belong to the loop** (`freeze`/`slow` in `main.js`
 scale the time fed to the accumulator). The sim never knows; do not put either
@@ -105,6 +103,7 @@ the sling and pause. Run both gates before a commit that touches `js/`:
 ```
 node test/core.mjs
 NODE_PATH=$(npm root -g) node test/smoke.cjs
+NODE_PATH=$(npm root -g) node test/menu.cjs     # options, keyboard and pad
 ```
 
 A gate certifies *works*, not *looks*: a look change ends in a screenshot.
@@ -120,6 +119,6 @@ add `?v=N` to it, N being the shell token the other cabinets use — plus that c
 games). Bump `sw.js`'s VERSION there when the catalogue changes, then check
 the "pages build and deployment" run concludes `success`.
 
-**Honest state (v7).** Every number was tuned against bots; no real couch yet,
+**Honest state (v5).** Every number was tuned against bots; no real couch yet,
 and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

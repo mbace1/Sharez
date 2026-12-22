@@ -67,7 +67,7 @@ Classic `toko-drop/` remains the historical / hub v221 lineage. Godot port follo
 | Campaign challenges as portable Arcade strategies | Campaign rooms + mutators exist; "strategy export to Arcade" not named as a system | Design + plumbing |
 | Joint merge process | No producer checklist yet | Process |
 | Arcade = deliberate enemy/wave curriculum | Wave directors exist; "history of gaming" curriculum still open in roadmap | Content design |
-| Daily/weekly challenges and progression (owner, 1 Dec 2026: "Plan a system…") | DAILY run (v118), grades, crown, RECORDS; nothing builds up across sessions | **PROPOSAL** in [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md); its §9 questions go to Mikael one at a time |
+| Daily/weekly challenges and progression (owner, 1 Dec 2026: "Plan a system…") | DAILY run (v118), grades, crown, RECORDS; nothing builds up across sessions | [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md): all six §9 questions answered (decision log, 1–6 Dec). **SHIPPED:** TODAY'S ROOM (v166), THE WEEK'S GAUNTLET (v167), the share line's week strip (v178), the CALENDAR in RECORDS (v179). **LOCKED-NOT-BUILT:** MODS, DROPS and the level's looks. GEL FILE and FEATS stay PROPOSAL |
 
 ---
 
@@ -227,7 +227,71 @@ Owner: "Really don't see any need for new repo at this point." 2.0 is worked on 
 
 ### Decision 1 Dec 2026 — nothing earned makes a score mode easier
 - **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q1.
-- **Locks:** what a player earns is new asks, looks and knowledge, never strength. ARCADE, HARDCADE, DAILY and the campaign's rooms stay comparable between players and between a player's own runs. Difficulty may be turned *up* for score (the DARES proposal, §5.2), never bought down. The rest of that plan stays PROPOSAL; its questions 2–6 come one at a time.
+- **Locks:** what a player earns is new asks, looks and knowledge, never strength. ARCADE, HARDCADE, DAILY and the campaign's rooms stay comparable between players and between a player's own runs. Difficulty may be turned *up* for score (MODS, §5.2), never bought down. The rest of that plan stays PROPOSAL; its questions 2–6 come one at a time.
+
+### Decision 2 Dec 2026 — TODAY holds a daily room next to the daily run
+- **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q2.
+- **Locks:** the title's DAILY becomes TODAY, with today's run (v118, unchanged) and TODAY'S ROOM: one goal, one mod or rule, one arena shape, one world's look, built from the campaign's parts. The rooms are generated offline a quarter at a time, kept only where the bots pass them (C reachable, the strategy pays, both orientations), and shipped with their measured lines (plan §3.2). Nothing is generated in the browser. The weekly, MODS, the level's rewards and the phase order are still PROPOSAL.
+
+### Decision 6 Dec 2026 — MODS: campaign mods unlock into ARCADE at C; a run with them is MODIFIED
+- **Mikael:** "Sure but don't call [it] a dare. And unlock at C", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q4.
+- **Locks:** a room's mod unlocks for ARCADE when that room is cleared at **C** (the plan said B). Switched on before a run, each raises the score multiplier, and those scores are kept apart from the plain best (plan §5.2). Not in TODAY's run. **Not called DARES.** Named after the owner's "Mods or modified" (6 Dec): the feature is **MODS**, and a run played with any is marked **MODIFIED**.
+
+### Decision 6 Dec 2026 — what a level gives
+- **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q5.
+- **Locks:** the drop LEVEL's rewards are splatter colours, drop looks (tint, rim, trail, face), a bigger kill burst for S grades and boss kills, title floors (any world reached) and world music on the title (plan §5.1). All looks, never strength (Decision 1 Dec). A few MODS may also come from levels. The pace and the order of the list are tuned when it is built.
+
+### Decision 6 Dec 2026 — the daily room is built first
+- **Mikael:** "Closer to B", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q6 (A: Phase 0 first; B: the daily room first).
+- **Locks:** TODAY'S ROOM (Phase 1) is built first, with only as much of Phase 0 as it needs to be played: the TODAY card with its RUN and ROOM rows, and the room's result. The share line's week strip and the calendar follow. The weekly (Q3) is still open.
+
+### Decision 6 Dec 2026 — the weekly is a five-room gauntlet ending on a boss
+- **Mikael:** "A", to [`docs/CHALLENGES_AND_PROGRESSION.md`](docs/CHALLENGES_AND_PROGRESSION.md) §9 Q3 (A: five rooms ending on a boss; B: a weekly ARCADE run with the week's mods; C: no weekly yet).
+- **Locks:** THE WEEK'S GAUNTLET (plan §4): five rooms in a row, the same for everyone from Monday 00:00 UTC to the next, one set of three hits for the whole chain, the fifth a boss room. The score is the five added, graded once; unlimited tries, the best counts; RETRY starts from the first room.
+- **Room questions decided here (the owner's standing rule: room questions are the agent's to decide and record):**
+  - **The four before the boss** come one from each of the daily room's bands (the gentlest third, the middle, the hardest, a showcase floor) and are played in order of difficulty, so the chain climbs and then the boss squeezes.
+  - **"A tier harder"** (plan §4) is the twist on every room, the boss's included, with no twist twice in a week, plus the three shared hits. Nothing else is made harder.
+  - **Kept only where the bots pass it:** every room passes the daily room's two checks, and the average bot gets through the whole chain on three hits at least half the time, both ways round. The lines come from the chain's total.
+  - **No bonus for hits left.** Each room's own score already pays for playing clean (heat), and a second reward for the same thing would double-count it.
+
+### Decision 18 Dec 2026 — polish rounds toward itch.io; every version to the site and Sharez, the itch file every 10 or 20
+- **Mikael:** "I'm looking at new polish rounds for itch.io and at least 10 versions on Sharez", then, to the agent's stated reading (polish versions of 2.0 toward the itch.io release, each also put on Sharez): "Yes, always keep suds and Sharez updated. Only ship itch.io every 10 or 20 versions".
+- **Locks:** A run of polish versions (v168 on), at least ten. **Every version** ships to `mbace1/Suds-Jack` (the live site on `gh-pages`, then `main`) **and** to `mbace1/Sharez`, whose `toko-drop-2/` is a copy refreshed from the live tree by a PR there. **The itch.io file is not built every version any more:** `itch/tokodropv<N>.html` is rebuilt every 10 or 20 versions. This replaces 19 Nov's "keep the folder up to date" for the file; the kit's other parts follow the file.
+- **What a polish round is (the agent's reading, not a lock):** an audit first (pictures at itch's frame, a phone both ways, three languages; the game framed in a longer page), then fixes for what the audit shows. No new mode, rule, score or unlock. A change to what a card says or how it is laid out is recorded in `VERSIONS.md`; anything that would change the game goes to Mikael as a question first.
+- **Calls the agent made inside these rounds (not locks; Mikael can turn any of them back):**
+  - v172: in a menu of two columns an arrow or a pad's direction goes to the button that lies that way, and a direction held on a pad repeats.
+  - v173: **the menus have sounds** (a tick as the ring moves, two notes for a press, two for back). They are new sounds, written and measured without speakers, so they wait for Mikael's ear. `TUNING.audio.ui = 0` turns them off.
+  - v174: three dots show while the game loads.
+  - v175: a run's banners (a boss's acts, SWARM, HEAVY, BOSS!) have Finnish and Japanese lines. **The lines are the agent's and nobody who reads those languages has checked them**; they are in `js/gels-said.js`, `RUN_LINES`. Boss names stay names.
+  - v176: on a big screen everything written is drawn larger (1.3× from 1400 × 880, 1.5× from 1800 × 1000, 2× from 2400 × 1350, 3× from 3600 × 2000). The steps are the agent's; they are the `--big` lines at the top of `index.html`'s style.
+  - v177: the mouse is a crosshair over the floor during a run.
+- **Where the itch file stands:** `itch/tokodropv177.html`, built with the tenth polish version, with the kit's 11 screenshots and its GIF re-shot from the same build. The next is due between v187 and v197. On itch itself the upload is still v155 until Mikael replaces it (`itch/README.md` has the five steps).
+
+### Decision 18 Dec 2026 — the week strip, then the calendar
+- **Mikael:** "Week strip and calendar? Explain", then, to the agent's account of the two (the strip a fourth line of squares on the share text; the calendar a month grid in RECORDS that only records, with no streak and nothing that resets) and its offer to build the strip first and the calendar after: "Go".
+- **Locks:** Both are built, in that order, as the plan has them (`docs/CHALLENGES_AND_PROGRESSION.md` §3.4 and §5.3). Neither adds a mode, a rule or a score.
+- **Calls the agent made in the strip (v178; not locks):** a D is a yellow square (the plan names none for it); only TODAY'S ROOM's line has the strip, because the squares are the room's grades (the plan drew the run and the room on one line; they were built as two).
+- **Calls the agent made in the calendar (v179; not locks):**
+  - **It is a button at the top of RECORDS, not a tab.** RECORDS has no tabs yet (the plan's Phase 0 tab bar is not built), and one more row on a long page would not be found.
+  - **A day with only the run played shows a dash.** The plan stamps "each played day" with the room's grade and has nothing for a day with no room grade.
+  - **The dot means: that day, a later try at the run beat the day's best.** The plan's words are "a dot when today's run beat that day's previous best". A first try has nothing to beat, so it earns no dot.
+  - **The stamps are kept in one save of their own, `toko2.stamps`,** not under `toko2.daily.*` as the plan has it. An older build still cached in a browser deletes everything under that name after 30 days, and would delete the stamps with it.
+  - **Days played before v179 are folded in from the saves still kept (30 days),** with the room's grade and no dot, because whether a run was bettered was not kept. Older days are gone and stay blank.
+  - **The month can be turned only between the first month with anything in it and this one.** No blank months before the first, no months ahead.
+  - **Nothing counts.** No streak, no total, no "days played" number on the page (the plan's rule 4).
+  - **The words on the page** (the legend, and the Finnish and Japanese lines) are the agent's and are not reviewed. Month names and weekday letters come from the browser, in the game's language.
+
+### Decision 18 Dec 2026 — polish the game in play
+- **Mikael:** "Can you polish the game itself and all the aspects?"
+- **Locks:** Polish rounds go on, now on a run itself: what it says back, how threats read, the HUD, sound, each world's look, performance, the first minute, the endings, the controls. Every version goes to the site, `main` and Sharez; the itch file at v187–v197 (the rule above).
+- **What a round may not do (the agent's reading, as for the rounds before):** change a rule, a score, a balance number, a mode or an unlock; those go to Mikael as a question first. The locks stand: no hitstop and no freezes, no announcer, no glow, a body dangerous from its first step. A feel change has a switch in `TUNING` so it can be compared on a phone.
+- **Calls the agent made in v180 (not locks):** the × pop, its cold flash and the LIFE BACK / BANKED / POT LOST banners show for every player (they were written inside the announcer's code and so never shown; `TUNING.hudSays.heat`, `.banners`); the last life's dot is red and beats (`hudSays.lastLife`); REDUCE MOTION holds the HUD's pops and the red edge still, and holds a big boss's death flashing at 3 a second (`bossDeath.flashCalm`). Sakurai §9 (the HUD shows what makes play easier) and §4 (every press gets a reaction).
+- **Calls the agent made in v181 (not locks):** a run won holds 2.8 s, so the last boss's death plays whole before the results (`flow.wonBeat`; the owner's "Big bosses can have elaborate death animations instead", 15 Nov, and Sakurai §5: a boss kill gets its beat); a pad rumbles on a hit and on the last hit, and the run pauses when it disconnects; SETTINGS has VIBRATION; the first ×2 in a browser shows the heat line once (`hudSays.heatHint`; Sakurai §4: the tutorial lives inside the real game); what a room teaches is in Finnish and Japanese. **Not done on purpose:** a sound for the dash. It has none in 1.x either, so its silence is the feel that is kept (Pillar 1), not a gap. VIBRATION sits under SOUND, not CONTROLS, so SETTINGS fits a phone held sideways (four rows a side).
+- **Calls the agent made in v182 (not locks):** a world's rule is said in one line the first time a browser meets it (`hudSays.ruleHint`; Sakurai §3, teach at the moment of need, and §11: say it once, in the band, never the middle of the fight). A line said once waits for the band, is read after 1.8 s and comes back if a banner wiped it. The d-pad walks at full speed. When the browser takes the graphics the run pauses and the fault box says so with RELOAD; picking the run up again without a reload is not tried. Not done on purpose: a mark for the dash coming back (0.75 s, 1.x has none; the owner's to ask for), and a darker shadow for the hero on the ice (tried at ×1.5 and ×3: it does not show on that floor; the hero's contrast there is a look question for the owner).
+- **Calls the agent made in v183 (not locks):** the curtain's kind and the pod's name have Finnish and Japanese words in their banners (the words are the agent's, unreviewed).
+- **Calls the agent made in v186 (not locks):** a tag over the floor (DASH THROUGH!, a bounty's, STEP OUT!, CLEAR THE LANE!) is moved back onto the screen when its box hangs over the edge (`pickups.label.edge` 0.96; 0 is as before). Sakurai §5: a lesson the player cannot read was not taught.
+- **Calls the agent made in v185 (not locks):** a near miss is named the first time it pays (`A NEAR MISS PAYS`, once a browser, `hudSays.grazeHint`; Sakurai §5: a reward the player cannot see was not given); the heat line is cut to one row (`CLOSE, FAST KILLS HEAT THE ×`), dropping "a hit cools it", which the × says for itself when it falls; two said-once lines keep 6 s apart (`hudSays.hintGap`). The Finnish and Japanese are the agent's and unreviewed.
+- **Calls the agent made in v184 (not locks):** (a fix, not a call: GELS · SDF drew no body on the driveway; see VERSIONS v184.) the hero has a thin dark rim on the ice only (`worlds.light.ice.heroRim`, switch `heroLook.rim.on`), so it can be found on a floor as pale as itself (Sakurai §4: the player's own character is the first thing to read). The owner was asked on 18 Dec whether to try it and answered "Keep going"; it shipped with before and after pictures and is one switch to take away. Open for the owner: a risk gate tells go from no-go by green and red alone (1.x's), which a red-green colour-blind player cannot read; a mark for the dash coming back.
 
 ## 6. Sakurai principles (adopted 15 Nov 2026)
 
@@ -365,7 +429,7 @@ No questions from 18 Nov are open.
 - [x] The playable build is live at `toko-drop-2/` on `gh-pages` (v155).
 - [x] `main` carries the whole tree (#650).
 - [x] An itch.io kit exists: screenshots, clips, a cover and a zip (at v151).
-- [ ] The itch kit re-shot at the release version.
+- [ ] The itch kit re-shot at the release version. *Measured 18 Dec, not ticked: the file, the 11 screenshots and the GIF are all from v177. Whether v177 is the release version is Mikael's to say.*
 - ~~The source lives in its own repository, `mbace1/toko-drop`, rather than as a bundle.~~ Struck (owner, 1 Dec): the source, tests and scripts live in `toko-drop-2/` here.
 - [ ] The release version is tagged, with `VERSIONS.md`, the HUD label and `hub/versions.json` agreeing.
-- [ ] The store or release page text is final, in the languages the target needs.
+- [ ] The store or release page text is final, in the languages the target needs. *18 Dec: a first English draft is in `itch/README.md`, "The page's text", as a **PROPOSAL**. Nothing about it is final and no other language is written.*

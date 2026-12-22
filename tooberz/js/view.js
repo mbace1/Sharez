@@ -11,46 +11,15 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import * as R from './river.js?v=7';
-import { EffectComposer } from '../vendor/post/EffectComposer.js';
-import { RenderPass } from '../vendor/post/RenderPass.js';
-import { UnrealBloomPass } from '../vendor/post/UnrealBloomPass.js';
-import { OutputPass } from '../vendor/post/OutputPass.js';
-import { ShaderPass } from '../vendor/post/ShaderPass.js';
+import { CLASSIC } from './river.js?v=18';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
+import { createPost } from './post.js?v=18';
 
-// THE GRADE (v7), after tone mapping, in display space: what turns a clean
-// render into a finished frame. A little more colour, shadows nudged cool and
-// highlights warm (the split every sunny game ships with), a soft vignette that
-// keeps the eye in the middle of the river, and a hair of grain so flat pastel
-// areas do not band.
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.28 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig; varying vec2 vUv;
-float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-void main(){
-  vec3 c = texture2D(tDiffuse, vUv).rgb;
-  float l = dot(c, vec3(.2126, .7152, .0722));
-  c = mix(vec3(l), c, 1.12);                                   // saturation
-  c += mix(vec3(-.012, .0, .028), vec3(.03, .012, -.02), smoothstep(.2, .85, l));  // split tone
-  c = (c - .5) * 1.05 + .5;                                    // contrast
-  vec2 d = vUv - .5; c *= 1. - uVig * smoothstep(.35, .95, length(d * vec2(1.25, 1.)));
-  c += (h(vUv * 911. + uTime) - .5) * .012;                    // grain
-  gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
-}`,
-};
-
-// QUALITY (v7). HIGH is the finished frame: MSAA through a multisampled target,
-// bloom, the grade, soft 2048 shadows. LOW is v6's phone frame, drawn straight
-// to the screen. A touch-first device starts LOW; everyone else HIGH; the
-// choice is the player's and is remembered.
-export const QUALITIES = ['high', 'low'];
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=7';
-
-export const COLORS = ['#ff5fa2', '#35b6ff', '#ffd23f', '#5fe08a', '#b28dff', '#ff9a4d'];
+import { COLORS, CREW } from './palette.js?v=18';
+export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), tmpScale = new THREE.Vector3();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // merge a few primitives into one vertex-coloured geometry (one draw call)
@@ -72,7 +41,9 @@ function merge(parts) {
 const at = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz));
 
-const W_ROWS = 176, W_COLS = 47, W_STEP = 0.85;
+const DESKTOP_WATER = [176, 47, .85];
+const PHONE_WATER = [120, 33, 1.24];
+const WAKE_ROWS = 19;
 const _fl = { x: 0, z: 0 };
 const softDot = () => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -82,46 +53,105 @@ const softDot = () => {
   return new THREE.CanvasTexture(c);
 };
 
+// Desktop only: a camera-centred sky with a fixed sun bearing. Draw it
+// after solid scenery so the sky shader only shades the exposed skyline.
+// No scene colour capture, post stack or extra render targets.
+function eveningSky() {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: `
+      varying vec3 ray;
+      void main() {
+        ray = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 ray;
+      void main() {
+        vec3 dir = normalize(ray);
+        float h = dir.y;
+        vec3 glow = vec3(1.,.51,.18);
+        vec3 sky = mix(glow, vec3(.96,.24,.25), smoothstep(-.04,.125,h));
+        sky = mix(sky, vec3(.25,.16,.43), smoothstep(.055,.25,h));
+        sky = mix(sky, vec3(.034,.12,.34), smoothstep(.12,.58,h));
+        float r = distance(dir, normalize(vec3(.103,.024,-1.)));
+        sky += vec3(.95,.55,.16) * (.032 / (.04 + r*r*5.));
+        sky = mix(sky, vec3(1.,.98,.73), 1. - smoothstep(.033,.035,r));
+        // Long, fine cloud ribbons breaking up the glow above the hills.
+        float streak = h + .018 * sin(dir.x*8. + dir.z*3.) + .009 * sin(dir.x*17.);
+        float cloud = smoothstep(.002,.016,streak - .052) * (1.-smoothstep(.068,.073,streak));
+        cloud += .55 * smoothstep(.11,.12,streak) * (1.-smoothstep(.12,.125,streak));
+        sky = mix(sky, vec3(1.,.67,.38), cloud * smoothstep(.2,.8,sin(dir.x*10.+2.)) * .7);
+        gl_FragColor = vec4(sky, 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 16), mat);
+  dome.renderOrder = 8;
+  return dome;
+}
+
 export class View {
   constructor(host) {
     this.host = host;
     // A PHONE GETS A LIGHTER FRAME (v6). On the owner's phone the canvas went to the browser's
     // lost-context sad face a few seconds in: full-screen portrait at pixel ratio 2 with MSAA and
     // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
-    // device renders at ratio 1.5 at most, without MSAA, and with a 1024 shadow map.
+    // device renders at ratio 1.15 at most, without MSAA or shadow maps.
     const phone = this.phone = matchMedia('(pointer: coarse)').matches;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { antialias: !phone, powerPreference: 'default' });
+    if (!context || context.isContextLost()) throw Error('WebGL 2 is unavailable');
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context });
+
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.15 : 2));
     // ...and if the context is lost anyway, ask for it back: without preventDefault the browser
     // never restores it and the race carries on behind a blank page. three rebuilds its own
     // state on restore.
     r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     r.domElement.addEventListener('webglcontextrestored', () => { this.lost = false; });
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // A mobile context must not allocate shadow-map/depth textures or PMREM cube targets.
+    r.shadowMap.enabled = !phone;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
     host.appendChild(r.domElement);
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 400);
+    this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
     this.camera.position.set(0, 16, 14);
-    this.focus = new THREE.Vector3(0, 0, -R.START_S);
-    this.shakeOn = true;
+    this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
+    this.shakeOn = true;                  // the player's, from the options (v18)
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
+    // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
+    this.post = !phone && new URLSearchParams(location.search).get('post') !== '0' ? createPost(r, { mobile: false }) : null;
+    this.punch = 0; this.bars = 0; this.frameMs = 16; this.slowFrames = 0;
+    this.sunDir = new THREE.Vector3(4, 17, -32).normalize();
 
     // sky: a vertical ramp, pale at the horizon
-    const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
     const g = c.getContext('2d'), grad = g.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, '#6ecbff'); grad.addColorStop(0.55, '#bfeaff'); grad.addColorStop(1, '#fff2e0');
-    g.fillStyle = grad; g.fillRect(0, 0, 4, 128);
+    grad.addColorStop(0, '#68a6ca'); grad.addColorStop(0.42, '#acd0df'); grad.addColorStop(0.6, '#ffe7b6'); grad.addColorStop(1, '#c6bda8');
+    g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
     const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
     this.scene.background = sky;
-    this.scene.fog = new THREE.Fog('#d6f1f6', 80, 260);
-    // the same ramp, wrapped round the scene, is what the vinyl and the water reflect
-    const env = new THREE.CanvasTexture(c); env.colorSpace = THREE.SRGBColorSpace; env.mapping = THREE.EquirectangularReflectionMapping;
-    this.scene.environment = env; this.scene.environmentIntensity = 0.55;
+    this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
+    if (!phone) {
+      this.skyDome = eveningSky();
+      this.scene.background = null;
+      this.scene.add(this.skyDome);
+      // A low-resolution, directional environment for vinyl and wet rock.
+      const dusk = g.createLinearGradient(0, 0, 0, c.height);
+      dusk.addColorStop(0, '#5064b4'); dusk.addColorStop(.4, '#a399d6');
+      dusk.addColorStop(.49, '#ffc58f'); dusk.addColorStop(.55, '#805696');
+      dusk.addColorStop(1, '#295875');
+      g.fillStyle = dusk; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#fff6db'; g.fillRect(54, 51, 35, 9);
+      const env = new THREE.CanvasTexture(c); env.colorSpace = THREE.SRGBColorSpace; env.mapping = THREE.EquirectangularReflectionMapping;
+      this.scene.environment = env; this.scene.environmentIntensity = .65;
+    }
 
-    this.scene.add(new THREE.HemisphereLight('#d8f3ff', '#8fd08a', 1.15));
-    const sun = this.sun = new THREE.DirectionalLight('#fff1d2', 2.6);
+    this.scene.add(phone ? new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05)
+      : new THREE.HemisphereLight('#ccdafe', '#e7a497', 1.31));
+    const sun = this.sun = new THREE.DirectionalLight(phone ? '#ffe3b0' : '#ffc076', phone ? 2.48 : 3.17);
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
@@ -130,74 +160,80 @@ export class View {
 
     this.course = new THREE.Group();     // rebuilt per sim
     this.scene.add(this.course);
+    this.sprayScale = { value: 1 };
     this._water();
     this._particles();
     this._fx();
-    const saved = localStorage.getItem('tooberzQuality');
-    this.setQuality(QUALITIES.includes(saved) ? saved : phone ? 'low' : 'high');
-  }
-
-  setQuality(q) {
-    this.quality = q;
-    const hi = q === 'high', sun = this.sun, size = hi ? 2048 : 1024;
-    if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-    this.glint.value = hi ? 2.6 : 0.25;
-    if (hi && !this.composer) {
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-      const c = this.composer = new EffectComposer(this.renderer, rt);
-      c.addPass(new RenderPass(this.scene, this.camera));
-      // threshold above anything lit by the sun alone: only the glints on the water, the
-      // falls' spray, confetti and the sun-caught foam bloom
-      c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.4, 1.25));
-      c.addPass(new OutputPass());
-      c.addPass(this.grade = new ShaderPass(GradeShader));
-    }
     this.resize();
   }
 
-  draw() {
-    if (this.quality === 'high' && this.composer) { this.grade.uniforms.uTime.value = (this.grade.uniforms.uTime.value + 0.37) % 10; this.composer.render(); }
-    else this.renderer.render(this.scene, this.camera);
+  // a raft with three steps, built once where the race finished, facing the camera
+  _podium(sim) {
+    if (this.podium) return this.podium;
+    const R = sim.river, W = sim.water, win = sim.standings()[0].rider.translation();   // the rider: a winner can finish swimming, with no tube
+    const z = Math.min(win.z, -R.LENGTH) - 4, x = R.cx(-z), y = W.height(x, z) + .1;
+    const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 });
+    const raft = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .35, 28), mat('#c98d5a')); raft.position.y = .1; g.add(raft);
+    const steps = [[0, 1.35, '#ffd24a'], [1.75, .95, '#e9eef4'], [-1.75, .65, '#e59a62']], spots = [];     // seen from downstream, +x is on the left: second left, third right
+    for (const [sx, h, c] of steps) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(.82, .9, h, 24), mat(c)); m.position.set(sx, .28 + h / 2, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.84, .07, 8, 28), mat('#ffffff')); rim.rotation.x = Math.PI / 2; rim.position.set(sx, .28 + h, 0); g.add(rim);
+      spots.push(new THREE.Vector3(x + sx, y + .28 + h + .55, z));
+    }
+    g.position.set(x, y, z); this.scene.add(g);
+    const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // a rider's front is downstream: the camera is there
+    return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
   }
 
   resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.phone ? 1.5 : 2, this.quality === 'low' ? 1.5 : 2);
-    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
-    if (this.composer) { this.composer.setPixelRatio(dpr); this.composer.setSize(w, h); }
+    if (this.post) this.post.resize();
     this.camera.aspect = w / h;
+    this.sprayScale.value = h * this.renderer.getPixelRatio();
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
+    // Keep the pale sky gradient on the horizon when switching orientation.
+    const sky = this.scene.background;
+    if (sky) {
+      sky.repeat.y = w < h ? 1.24 : 1.46;
+      sky.offset.y = 1 - sky.repeat.y;
+    }
     this.camera.updateProjectionMatrix();
   }
 
   // ── water ────────────────────────────────────────────────────────────────
   _water() {
+    // Same visible reach; fewer CPU water samples and vertex uploads on phones.
+    const [W_ROWS, W_COLS, W_STEP] = this.waterGrid = this.phone ? PHONE_WATER : DESKTOP_WATER;
     const n = W_ROWS * W_COLS;
     const geo = new THREE.BufferGeometry();
     this.wPos = new Float32Array(n * 3); this.wCol = new Float32Array(n * 3); this.wNor = new Float32Array(n * 3);
     this.wFoam = new Float32Array(n); this.wFlow = new Float32Array(n * 2); this.wLean = new Float32Array(n * 2);
-    geo.setAttribute('position', new THREE.BufferAttribute(this.wPos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(this.wNor, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(this.wCol, 3));
-    geo.setAttribute('aFoam', new THREE.BufferAttribute(this.wFoam, 1));
-    geo.setAttribute('aFlow', new THREE.BufferAttribute(this.wFlow, 2));
+    geo.setAttribute('position', new THREE.BufferAttribute(this.wPos, 3).setUsage(THREE.DynamicDrawUsage));
+    if (!this.phone) geo.setAttribute('normal', new THREE.BufferAttribute(this.wNor, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(this.wCol, 3).setUsage(THREE.DynamicDrawUsage));
+    if (!this.phone) {
+      geo.setAttribute('aFoam', new THREE.BufferAttribute(this.wFoam, 1).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('aFlow', new THREE.BufferAttribute(this.wFlow, 2).setUsage(THREE.DynamicDrawUsage));
+    }
     const idx = [];
     for (let r = 0; r < W_ROWS - 1; r++) for (let c = 0; c < W_COLS - 1; c++) {
       const a = r * W_COLS + c, b = a + 1, e = a + W_COLS, f = e + 1;
       idx.push(a, b, e, b, f, e);
     }
     geo.setIndex(idx);
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.86, roughness: 0.12, metalness: 0.0 });
-    const uTime = this.wTime = { value: 0 }, uGlint = this.glint = { value: 1 };
-    mat.onBeforeCompile = sh => {
-      sh.uniforms.uTime = uTime; sh.uniforms.uGlint = uGlint;
+    const mat = this.phone
+      ? new THREE.MeshBasicMaterial({ vertexColors: true })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.19, metalness: 0.0 });
+    const uTime = this.wTime = { value: 0 };
+    if (!this.phone) mat.onBeforeCompile = sh => {
+      sh.uniforms.uTime = uTime;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aFoam;\nattribute vec2 aFlow;\nvarying float vFoam;\nvarying vec2 vFlow;\nvarying vec3 vWp;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFoam = aFoam; vFlow = aFlow; vWp = position;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform float uTime, uGlint; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
+uniform float uTime; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -209,37 +245,61 @@ float flowN(vec2 uv, vec2 fl, vec2 sc){
   return mix(a, b, abs(1. - 2. * p1));
 }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-float wN = flowN(vWp.xz, vFlow, vec2(.9));
-float wS = flowN(vWp.xz, vFlow, vec2(1.7, .42));
-float wFoam = smoothstep(.74 - vFoam * .5, .86 - vFoam * .5, wN * .45 + wS * .55);
-float wGlint = smoothstep(.7, .86, flowN(vWp.xz, vFlow, vec2(2.6, 1.1))) * (1. - wFoam);
-float wDark = smoothstep(.25, .6, wS) * .1;
-diffuseColor.rgb = mix(diffuseColor.rgb * (1. - wDark) + wGlint * .16, vec3(1.), wFoam);
+// Long turquoise seams mark fast tongues. A broken pale edge outlines each
+// crest. Reuse those two samples for the broken line of sunset across
+// the river instead of adding another octave or a reflection pass.
+float wSpeed = smoothstep(2., 11., length(vFlow));
+float wN = flowN(vWp.xz, vFlow, vec2(1.32, 1.18));
+float wS = flowN(vWp.xz, vFlow, vec2(2.6, mix(.85,.28,wSpeed)));
+// The shoulder goes translucent jade before a crest turns white. Break
+// each boundary twice with the moving flow field; avoid a solid foam mask.
+float wPressure = smoothstep(.09,.65,vFoam);
+float wBreak = vFoam * .58 + wN * .61 + wS * .39;
+float wFoam = smoothstep(.765,.844,wBreak);
+float wLace = smoothstep(.645,.765,wBreak);
+float wThreads = 1.-smoothstep(.007,.032,abs(wBreak-.711));
+float wBubbles = smoothstep(.42,.66,wS) * wThreads * (.3+.7*wPressure);
+float wGlint = smoothstep(.68, .79, wS) * smoothstep(.36,.65,wN);
+vec3 wRay = normalize(vWp - cameraPosition);
+float wPath = abs(wRay.x + .103 * wRay.z + (wN-.5)*.24);
+float wGold = (1.-smoothstep(.028,.29,wPath)) * smoothstep(.04,.94,-wRay.z);
+float wSpark = smoothstep(.60,.71,wN * .74 + wS * .26);
+vec3 wWater = diffuseColor.rgb * (.78 + wS * .38);
+wWater += vec3(.01, .16, .14) * smoothstep(.55,.74,wS) * wSpeed;
+wWater += vec3(.025,.19,.22) * wLace + wGlint * .44;
+wWater += vec3(.035,.38,.32) * wPressure + vec3(.28,.65,.71) * wBubbles;
+diffuseColor.rgb = mix(wWater, vec3(.74, .94, 1.), wFoam);
 diffuseColor.a = mix(diffuseColor.a, 1., wFoam);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wFres = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .97, 1.), wFres * .5 * (1. - wFoam));
-roughnessFactor = mix(roughnessFactor, .95, wFoam);
-// sun sparkle: the glints are pushed past white so the bloom catches them (v7)
-totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - wFres);`);
+// Small ripples disturb the specular streak but never move wave geometry.
+normal = normalize(normal + vec3(wS - .5, wN - .5, 0.) * (.32 * (1.-wFoam)));
+vec3 wSky = mix(vec3(.47,.37,.73),vec3(1.,.36,.1),wGold);
+diffuseColor.rgb = mix(diffuseColor.rgb, wSky, wFres * .52 * (1.-wFoam));
+totalEmissiveRadiance += vec3(1.,.41,.10) * wGold * (.035 + wFres * .34 + wSpark * (.86 + wFres)) * (1.-wFoam);
+// Backscatter on crests so foam is still readable in a rider's shadow.
+totalEmissiveRadiance += vec3(.16,.27,.32) * (wFoam + wBubbles * .6);
+roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     };
     this.water = new THREE.Mesh(geo, mat);
     this.water.frustumCulled = false;
     this.water.receiveShadow = true;
     this.scene.add(this.water);
-    this.cShallow = new THREE.Color('#5fe6d8'); this.cDeep = new THREE.Color('#1790c8');
+    this.cShallow = new THREE.Color('#32ecca'); this.cDeep = new THREE.Color('#0461af');
   }
 
   _updateWater(t) {
+    const [W_ROWS, W_COLS, W_STEP] = this.waterGrid;
+    const R = this.sim.river;
     const W = this.sim.water;
     const s0 = Math.floor((-this.camera.position.z - 10) / W_STEP) * W_STEP;
     const P = this.wPos, C = this.wCol, N = this.wNor, F = this.wFoam, FL = this.wFlow, sh = this.cShallow, dp = this.cDeep;
     let k = 0, i = 0;
     for (let r = 0; r < W_ROWS; r++) {
-      const s = s0 + r * W_STEP, c0 = R.cx(s), hw = R.halfW(s) + 1.5, rp = R.rapid(s), sl = R.slope(s), base = R.surfY(s);
+      const s = s0 + r * W_STEP, c0 = R.cx(s), hw = R.halfW(s) + 1.5, rp = R.rapid(s), sl = R.slope(s), base = R.surfY(s), slackScale = R.speed(s) * .45;
       for (let c = 0; c < W_COLS; c++, i++, k += 3) {
         const f = c / (W_COLS - 1) * 2 - 1, x = c0 + f * hw, z = -s;
-        const y = W.height(x, z), wv = y - base, calm = R.waterY(x, z, t);
+        const y = W.height(x, z), wv = y - base;
         P[k] = x; P[k + 1] = y; P[k + 2] = z;
         W.flow(x, z, _fl);
         FL[i * 2] = _fl.x; FL[i * 2 + 1] = _fl.z;
@@ -247,16 +307,26 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
         // white where it breaks: the top of a haystack, a chute, the bank
         let foam = rp * 0.12 + Math.max(0, wv - 0.22) * 1.5 + Math.max(0, wv) * 0.5 * rp + Math.max(0, sl - 0.1) * 1.6 + Math.max(0, edge - 0.8) * 1.4;
         foam += Math.max(0, -wv - 0.25) * 0.9;                  // the lip of a whirlpool
-        foam += Math.abs(y - calm) * 1.5;                       // rock pillows, holes, the ring off a splash
+        if (!this.phone) foam += Math.abs(y - R.waterY(x, z, t)) * 1.5;                       // rock pillows, holes, the ring off a splash
         if (_fl.z > 0.2 && edge < 0.8) foam += 0.5;             // the pile of a hole: all of it white
-        F[i] = Math.min(0.92, foam);
         // glassy green on a tongue and a crest's shoulder, dark in the trough behind it
         // and a pool — slack water behind a boulder or off the fast line — is deep and dark
-        const slack = edge < 0.75 ? Math.max(0, 1 - Math.hypot(_fl.x, _fl.z) / (R.speed(s) * 0.45)) : 0;
-        foam *= 1 - 0.6 * slack;
-        const d = Math.max(0, Math.min(1.45, 1 - edge * 0.85 - wv * 0.55 + slack * 0.4));
+        const slack = edge < 0.75 ? Math.max(0, 1 - Math.hypot(_fl.x, _fl.z) / slackScale) : 0;
+        F[i] = Math.min(0.92, foam * (1 - 0.6 * slack));
+        const d = clamp(.94 - edge * .94 - wv * .87 + slack * .4, 0, 1);
         C[k] = sh.r + (dp.r - sh.r) * d; C[k + 1] = sh.g + (dp.g - sh.g) * d; C[k + 2] = sh.b + (dp.b - sh.b) * d;
+        if (this.phone) {
+          const face = 0.83 + 0.17 * Math.cos(s * 1.2 - t * 2.8 + x * 1.1), white = Math.max(0, F[i] - .15) * .78;
+          C[k] = C[k] * face * (1-white) + white *.76;
+          C[k+1] = C[k+1] * face * (1-white) + white *.94;
+          C[k+2] = C[k+2] * face * (1-white) + white;
+        }
       }
+    }
+    if (this.phone) {
+      const g = this.water.geometry.attributes;
+      g.position.needsUpdate = g.color.needsUpdate = true;
+      return;
     }
     // Eddy lines: where fast water runs beside slow water it tears into foam.
     // And crests PINCH: a real wave is sharper than a sine because the water
@@ -295,16 +365,17 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
 
   // ── splash particles ─────────────────────────────────────────────────────
   _particles() {
-    const N = this.pN = 520;
+    const N = this.pN = this.phone ? 164 : 520;
     this.pMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), N);
     this.pMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3);
     this.pMesh.frustumCulled = false;
-    this.pData = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, size: 0 }));
+    this.pData = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, size: 0, tint: new THREE.Color() }));
     this.pNext = 0;
     this.scene.add(this.pMesh);
   }
   burst(x, y, z, n, speed, size, color = '#ffffff', up = 1) {
     tmpC.set(color);
+    n = this.phone ? Math.max(1, Math.ceil(n * .58)) : n;
     for (let i = 0; i < n; i++) {
       const j = this.pNext = (this.pNext + 1) % this.pN, p = this.pData[j];
       const a = Math.random() * 6.283, h = Math.random();
@@ -312,28 +383,32 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
       p.vx = Math.cos(a) * speed * (0.3 + h); p.vz = Math.sin(a) * speed * (0.3 + h);
       p.vy = speed * (0.8 + Math.random()) * up;
       p.life = 0.5 + Math.random() * 0.5; p.size = size * (0.6 + Math.random() * 0.8);
-      this.pMesh.setColorAt(j, tmpC);
+      p.tint.copy(tmpC);
     }
-    this.pMesh.instanceColor.needsUpdate = true;
   }
   _updateParticles(dt) {
+    // Pack the active droplets. No zero-sized triangles for idle pool slots.
+    let live = 0;
     for (let j = 0; j < this.pN; j++) {
       const p = this.pData[j];
       if (p.life > 0) {
         p.life -= dt; p.vy -= 20 * dt;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
         const s = p.life > 0 ? p.size * Math.min(1, p.life * 3) : 0;
-        tmpM.makeScale(s, s, s).setPosition(p.x, p.y, p.z);
-      } else tmpM.makeScale(0, 0, 0);
-      this.pMesh.setMatrixAt(j, tmpM);
+        const stretch = Math.min(2.1, 1 + Math.abs(p.vy) * .1);
+        tmpM.makeScale(s, s * stretch, s).setPosition(p.x, p.y, p.z);
+        this.pMesh.setColorAt(live, p.tint);
+        this.pMesh.setMatrixAt(live++, tmpM);
+      }
     }
-    this.pMesh.instanceMatrix.needsUpdate = true;
+    this.pMesh.count = live;
+    this.pMesh.instanceMatrix.needsUpdate = this.pMesh.instanceColor.needsUpdate = true;
   }
 
   // ── mist, foam on the water, shock rings ─────────────────────────────────
   _fx() {
     const dot = softDot();
-    const M = this.mN = 360, g = new THREE.BufferGeometry();
+    const M = this.mN = this.phone ? 130 : 360, g = new THREE.BufferGeometry();
     this.mPos = new Float32Array(M * 3).fill(-999); this.mCol = new Float32Array(M * 4).fill(1);
     g.setAttribute('position', new THREE.BufferAttribute(this.mPos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.mCol, 4));
@@ -343,10 +418,29 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
     this.mNext = 0;
     this.scene.add(this.mist);
 
-    const F = this.fN = 260;
-    const fg = new THREE.CircleGeometry(1, 10); fg.rotateX(-Math.PI / 2);
-    this.foam = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false }), F);
-    this.foam.frustumCulled = false;
+    const F = this.fN = this.phone ? 120 : 260;
+    const fg = this.phone ? new THREE.CircleGeometry(1, 10) : new THREE.PlaneGeometry(2, 2);
+    fg.rotateX(-Math.PI / 2);
+    const suds = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false });
+    if (!this.phone) {
+      // A tiny procedurally stippled foam patch replaces the stack of flat
+      // white discs. One mask shared by every wake and rock eddy.
+      const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      const ctx = cv.getContext('2d');
+      let state = 47;
+      const next = () => (state = state * 16807 % 2147483647) / 2147483647;
+      for (let i=0; i<96; i++) {
+        const a = i * 2.4, radius = Math.sqrt(next()) * 38;
+        ctx.beginPath();
+        ctx.arc(48 + Math.cos(a)*radius, 48 + Math.sin(a)*radius, 1 + next() * (10-radius*.17), 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,.82)';
+        if (i%3) ctx.fill(); else { ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); }
+      }
+      suds.map = new THREE.CanvasTexture(cv);
+      suds.opacity = .76;
+    }
+    this.foam = new THREE.InstancedMesh(fg, suds, F);
+    this.foam.frustumCulled = false; this.foam.renderOrder = 1;
     this.fData = Array.from({ length: F }, () => ({ x: 0, z: 0, vx: 0, vz: 0, life: 0, max: 1, size: 0 }));
     this.fNext = 0;
     this.scene.add(this.foam);
@@ -357,6 +451,33 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
       this.scene.add(m);
       return m;
     });
+    // Four reusable low-poly crowns, only submitted on heavy contact.
+    // The base vanishes into the water while the broken rim flares out.
+    this.crowns = [];
+    if (!this.phone) {
+      const positions = [], colors = [], indices = [];
+      for (let j=0; j<48; j++) {
+        const a = j*Math.PI/24, x = Math.cos(a), z = Math.sin(a);
+        const h = .46 + .25*Math.sin(a*7) + .16*Math.cos(a*13);
+        positions.push(.7*x,-.23,.7*z, x,h,z);
+        colors.push(.06,.68,.85,.16, 1,1,1,.95);
+        const k = j*2, next=(k+2)%96;
+        indices.push(k,next,k+1, k+1,next,next+1);
+      }
+      const crest = new THREE.BufferGeometry();
+      crest.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      crest.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+      crest.setIndex(indices);
+      for (let i=0; i<4; i++) {
+        const m = new THREE.Mesh(crest, new THREE.MeshBasicMaterial({
+          vertexColors:true, transparent:true, depthWrite:false, side:THREE.DoubleSide, forceSinglePass:true,
+        }));
+        m.renderOrder = 3; m.visible = false;
+        this.scene.add(m);
+        this.crowns.push(m);
+      }
+    }
+    this.crownIndex = 0;
     this.rNext = 0;
     this.emitT = 0;
   }
@@ -377,7 +498,16 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
     m.position.set(x, y, z); m.material.color.set(color); m.visible = true;
     m.userData.life = m.userData.max = life; m.userData.r = r;
   }
+  _crown(x, z, power) {
+    if (!this.crowns.length || power < .15 || Math.abs(z-this.focus.z)>38) return;
+    const m = this.crowns[this.crownIndex++ % this.crowns.length];
+    m.position.set(x, this.sim.water.height(x,z), z);
+    m.rotation.y = x+z;
+    m.userData.power = power; m.userData.age = 0;
+    m.visible = true;
+  }
   _updateFx(dt, t) {
+    const R = this.sim.river;
     const W = this.sim.water;
     for (let j = 0; j < this.mN; j++) {
       const d = this.mData[j];
@@ -389,6 +519,7 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
       this.mCol[j * 4 + 3] = d.life > 0 ? d.a * Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
     }
     this.mist.geometry.attributes.position.needsUpdate = this.mist.geometry.attributes.color.needsUpdate = true;
+    let activeFoam = 0;
     for (let j = 0; j < this.fN; j++) {
       const d = this.fData[j];
       if (d.life > 0) {
@@ -397,10 +528,13 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
         d.x += (d.vx + _fl.x * 0.9) * dt; d.z += (d.vz + _fl.z * 0.9) * dt;
         d.vx *= 1 - dt * 2; d.vz *= 1 - dt * 2;
         const k = Math.max(0, d.life / d.max), sc = d.size * (0.35 + 0.65 * Math.sin(Math.PI * Math.sqrt(k)));
-        tmpM.makeScale(sc, 1, sc).setPosition(d.x, W.height(d.x, d.z) + 0.07, d.z);
-      } else tmpM.makeScale(0, 0, 0);
-      this.foam.setMatrixAt(j, tmpM);
+        // Flow stretches foam into streaks rather than a trail of flat discs.
+        tmpQ.setFromAxisAngle(UP, Math.atan2(_fl.x, _fl.z));
+        tmpM.compose(tmp.set(d.x, W.height(d.x, d.z) + .065, d.z), tmpQ, tmpScale.set(sc * .55, 1, sc * 1.24));
+        this.foam.setMatrixAt(activeFoam++, tmpM);
+      }
     }
+    this.foam.count = activeFoam;
     this.foam.instanceMatrix.needsUpdate = true;
     for (const m of this.rings) {
       const u = m.userData;
@@ -408,6 +542,13 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
       u.life -= dt;
       const k = 1 - Math.max(0, u.life / u.max), r = u.r * (0.15 + 0.85 * Math.sqrt(k));
       m.scale.set(r, r, 1); m.material.opacity = 0.8 * (1 - k);
+    }
+    for (const m of this.crowns) if (m.visible) {
+      const d = m.userData, k = (d.age += dt) / (.32 + d.power*.16);
+      if (k >= 1) { m.visible = false; continue; }
+      const r = .69 + Math.sqrt(k) * (1.1 + d.power*.85);
+      m.scale.set(r, .12 + Math.sin(Math.PI * Math.sqrt(k)) * (1.2 + d.power), r);
+      m.material.opacity = .94 * (1-k*k);
     }
     // standing spray: the foot of every drop, and the white water of a rapid
     this.emitT += dt;
@@ -468,8 +609,33 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
 
   // ── the course: terrain, rocks, trees, arches, mines, crates, tubers ─────
   setSim(sim) {
+    const R = sim.river;
     this.sim = sim;
-    this.course.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    const dam = R.GATES.length > 0;
+    if (this.phone) {
+      this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
+      this.cShallow.set(dam ? '#73dbc9' : '#58c9ad');
+      this.cDeep.set(dam ? '#284d79' : '#1f6475');
+    } else {
+      this.scene.fog.color.set(dam ? '#f6b6b5' : '#ffba87');
+      this.scene.fog.near = 25;
+      this.scene.fog.far = 153;
+      this.cShallow.set(dam ? '#49e7de' : '#42ebc6');
+      this.cDeep.set(dam ? '#173977' : '#065577');
+    }
+    // Everything under course belongs to this run. Dispose shared assets
+    // once (including instance buffers) when changing lobby/race/seed.
+    const expired = new Set();
+    this.course.traverse(o => {
+      if (o.geometry) expired.add(o.geometry);
+      if (o.material) expired.add(o.material);
+      if (o.material?.map) expired.add(o.material.map);
+      if (o.isInstancedMesh) expired.add(o);
+    });
+    for (const asset of expired) asset.dispose();
+    for (const pool of [this.pData, this.fData, this.mData]) for (const p of pool) p.life = 0;
+    for (const r of this.rings) r.userData.life = 0;
+    for (const m of this.crowns) m.visible = false;
     this.course.clear();
     const add = o => (this.course.add(o), o);
 
@@ -478,13 +644,22 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
     geo.setAttribute('position', new THREE.BufferAttribute(G.pos, 3));
     geo.setIndex(new THREE.BufferAttribute(G.idx, 1));
     const col = new Float32Array(G.dist.length * 3);
-    const bed = new THREE.Color('#c9b07a'), sand = new THREE.Color('#f6e2a6'), grass = new THREE.Color('#9be27c'), hill = new THREE.Color('#62c98b');
+    const bed = new THREE.Color(dam ? '#8b94a0' : '#c9b07a'), sand = new THREE.Color(dam ? '#dadbd7' : '#dac994'), grass = new THREE.Color(dam ? '#8bb09f' : '#8db765'), hill = new THREE.Color(dam ? '#365a64' : '#417c60');
     for (let i = 0; i < G.dist.length; i++) {
       const d = G.dist[i], n = (Math.sin(G.pos[i * 3] * 1.7) * Math.cos(G.pos[i * 3 + 2] * 1.3)) * 0.05;
       if (d < -1) tmpC.copy(bed); else if (d < 0.8) tmpC.copy(bed).lerp(sand, (d + 1) / 1.8);
       else if (d < 2.5) tmpC.copy(sand).lerp(grass, (d - 0.8) / 1.7);
       else tmpC.copy(grass).lerp(hill, Math.min(1, (d - 2.5) / 22));
-      col[i * 3] = tmpC.r + n; col[i * 3 + 1] = tmpC.g + n; col[i * 3 + 2] = tmpC.b + n;
+      if (this.phone) {
+        col[i * 3] = tmpC.r + n; col[i * 3 + 1] = tmpC.g + n; col[i * 3 + 2] = tmpC.b + n;
+      } else {
+        // Keep the banks in broad warm and cool patches instead of striped
+        // per-vertex noise on the long triangles of the physics grid.
+        const patch = Math.sin(G.pos[i*3] * .32 + Math.sin(G.pos[i*3+2] * .37));
+        tmpC.multiplyScalar(1 + .11 * patch + n * .72);
+        tmpC.r += .055 * (1 + patch);
+        tmpC.toArray(col, i * 3);
+      }
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const land = add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
@@ -504,7 +679,9 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
     const rnd = R.mulberry(sim.seed + 5);
     const treeGeo = merge([
       [new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6), '#b7845a', at(0, 0.8, 0)],
-      [new THREE.IcosahedronGeometry(1, 1), '#ffffff', at(0, 2.3, 0, 1.25, 1.15, 1.25)],
+      [new THREE.IcosahedronGeometry(1, 1), '#def2ec', at(0, 2.3, 0, 1.25, 1.15, 1.25)],
+      [new THREE.IcosahedronGeometry(1, 0), '#ffffff', at(-0.15, 3.04, 0, .91, .88, .91)],
+      [new THREE.IcosahedronGeometry(1, 0), '#e0eadc', at(.87, 2.18, .24, .69, .75, .74)],
     ]);
     const spots = [];
     for (let s = -20; s < R.LENGTH + R.RUNOUT; s += 2.2) {
@@ -514,13 +691,7 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
         spots.push([x, R.ground(x, -s), -s, 0.7 + rnd() * 0.9, rnd()]);
       }
     }
-    const trees = add(new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), spots.length));
-    const leaf = ['#55cf7c', '#7be07a', '#3fbf8c', '#ff9ec4', '#ffd66e', '#62d6a5'];
-    spots.forEach(([x, y, z, sc, h], i) => {
-      trees.setMatrixAt(i, tmpM.compose(tmp.set(x, y - 0.1, z), tmpQ.identity(), new THREE.Vector3(sc, sc * (0.9 + h * 0.4), sc)));
-      trees.setColorAt(i, tmpC.set(leaf[(h * 97 | 0) % leaf.length]));
-    });
-    trees.castShadow = true;
+    const leaf = ['#4c9566', '#96bb63', '#337c68', '#be7656', '#c4aa55', '#609f73'];
 
     // pines, bushes, reeds at the water's edge, flowers, bank stones
     const inst = (geo, list, mat, shadow = true) => {
@@ -532,6 +703,25 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
       m.castShadow = shadow; m.receiveShadow = !shadow;
       return m;
     };
+    // An instance batch spanning the whole river never leaves the frustum.
+    // Split dense shoreline detail into reaches and drop it beyond the fog.
+    this.banks = [];
+    const bank = (geo, list, shadow = true) => {
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
+      const chunks = new Map(), len = 56;
+      for (const item of list) {
+        const start = Math.floor(-item[2] / len) * len;
+        if (!chunks.has(start)) chunks.set(start, []);
+        chunks.get(start).push(item);
+      }
+      for (const [start, items] of chunks) {
+        const m = inst(geo, items, mat, shadow);
+        m.receiveShadow = true;
+        this.banks.push({ m, s: start + len / 2 });
+      }
+    };
+    bank(treeGeo, spots.map(([x, y, z, sc, h]) =>
+      [x, y - 0.1, z, sc, sc * (0.9 + h * 0.4), h * 6, leaf[(h * 97 | 0) % leaf.length]]));
     const pineGeo = merge([
       [new THREE.CylinderGeometry(0.14, 0.2, 1.0, 6), '#9a6b47', at(0, 0.5, 0)],
       [new THREE.ConeGeometry(1.0, 1.5, 7), '#ffffff', at(0, 1.6, 0)],
@@ -545,9 +735,9 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
     ]);
     const reedGeo = merge([
       [new THREE.CylinderGeometry(0.025, 0.035, 1.5, 5), '#7fbf5a', at(0, 0.75, 0)],
-      [new THREE.CapsuleGeometry(0.07, 0.26, 3, 6), '#8a5a3a', at(0, 1.5, 0)],
+      [new THREE.CapsuleGeometry(0.07, 0.26, 2, 5), '#8a5a3a', at(0, 1.5, 0)],
       [new THREE.CylinderGeometry(0.02, 0.03, 1.1, 5), '#8fd06a', at(0.16, 0.55, 0.06, 1, 1, 1, 0, -0.18)],
-      [new THREE.CapsuleGeometry(0.06, 0.2, 3, 6), '#8a5a3a', at(0.26, 1.1, 0.06, 1, 1, 1, 0, -0.18)],
+      [new THREE.CapsuleGeometry(0.06, 0.2, 2, 5), '#8a5a3a', at(0.26, 1.1, 0.06, 1, 1, 1, 0, -0.18)],
       [new THREE.CylinderGeometry(0.02, 0.03, 0.9, 5), '#6fb352', at(-0.14, 0.45, -0.08, 1, 1, 1, 0, 0.22)],
     ]);
     const flowerGeo = merge([
@@ -566,18 +756,20 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
         if (rnd() < 0.12) { const [x, y, z] = put(0.2 + rnd() * 3); const sc = 0.25 + rnd() * 0.5; stones.push([x, y, z, sc, sc * 0.7, rnd() * 6, '#b9bfd0']); }
       }
     }
-    inst(pineGeo, pines); inst(bushGeo, bushes); inst(reedGeo, reeds, null, false); inst(flowerGeo, flowers, null, false);
+    bank(pineGeo, pines); bank(bushGeo, bushes); bank(reedGeo, reeds, false); bank(flowerGeo, flowers, false);
     inst(new THREE.IcosahedronGeometry(1, 1), stones, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85 }));
 
     // far hills with snow on them, and a few fat clouds
     const peakGeo = merge([
-      [new THREE.ConeGeometry(1, 1, 7), '#ffffff', at(0, 0.5, 0)],
-      [new THREE.ConeGeometry(0.34, 0.34, 7), '#f6fbff', at(0, 0.835, 0)],
+      [new THREE.CylinderGeometry(.24, .88, .68, 7), '#6395ba', at(0, .34, 0)],
+      [new THREE.ConeGeometry(.26, .27, 7), '#ffffff', at(0, .805, 0)],
+      [new THREE.ConeGeometry(.54, .69, 6), '#82b5c7', at(.42, .345, .1)],
+      [new THREE.IcosahedronGeometry(.55, 0), '#478e9a', at(0, 0, .28)],
     ]);
-    const peaks = [], peakC = ['#8fb3e8', '#9fa8e6', '#7fc0dc', '#a9b8ef'];
+    const peaks = [], peakC = ['#f3f5ff', '#edd6ff', '#b8f5ff', '#ffffff'];
     for (let s = -80; s < R.LENGTH + 220; s += 26) for (const side of [-1, 1]) {
-      const d = 75 + rnd() * 70, h = 26 + rnd() * 40, x = R.cx(clamp(s, 0, R.LENGTH)) + side * d;
-      peaks.push([x, R.surfY(clamp(s, 0, R.LENGTH + 50)) - 6, -s, h * (0.7 + rnd() * 0.5), h, rnd() * 6, peakC[rnd() * 4 | 0]]);
+      const d = 64 + rnd() * 26, h = 16 + rnd() * 20, x = R.cx(clamp(s, 0, R.LENGTH)) + side * d;
+      peaks.push([x, R.surfY(clamp(s, 0, R.LENGTH + 50)) - 6, -s, 18 + rnd() * 12, h, rnd() * 6, peakC[rnd() * 4 | 0]]);
     }
     inst(peakGeo, peaks, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }), false).receiveShadow = false;
     const cloudGeo = merge([
@@ -587,12 +779,113 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
       [new THREE.IcosahedronGeometry(1, 1), '#ffffff', at(0.5, 0.55, 0, 1.3, 0.9, 1.0)],
     ]);
     this.clouds = [];
-    const cMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#cfe6f5', emissiveIntensity: 0.55, fog: false });
+    const cMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#cfe6f5', emissiveIntensity: 0.55 });
     for (let s = -60; s < R.LENGTH + 260; s += 34) {
       const m = add(new THREE.Mesh(cloudGeo, cMat)), sc = 2.5 + rnd() * 3.5;
       m.position.set(R.cx(clamp(s, 0, R.LENGTH)) + (rnd() * 2 - 1) * 90, R.surfY(clamp(s, 0, R.LENGTH)) + 38 + rnd() * 26, -s);
       m.scale.setScalar(sc); m.userData.v = 0.4 + rnd() * 0.8;
       this.clouds.push(m);
+    }
+
+    // The festival balloons mark successive stretches of river. They sit
+    // low on the skyline so the chase camera can see them, even on a phone.
+    const envelope = [[.45,0],[.64,.42],[1.35,1.3],[1.74,2.1],[1.8,2.78],[1.55,3.54],[.98,4.14],[0,4.38]]
+      .map(([x,y]) => new THREE.Vector2(x,y));
+    const festival = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68 });
+    const balloons = ['#ff4a59', '#0097bd', '#ff9c20'].map(paint => {
+      const parts = [
+        [new THREE.CylinderGeometry(.52,.39,.62,8), '#b56c32', at(0,-1.23,0)],
+        [new THREE.CylinderGeometry(.54,.54,.11,8), '#432948', at(0,-.96,0)],
+        [new THREE.CylinderGeometry(.5,.47,.23,12), '#432948', at(0,.01,0)],
+      ];
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6;
+        parts.push([new THREE.LatheGeometry(envelope, 3, a, Math.PI/6), k % 2 ? '#fff1be' : paint]);
+        if (k % 3 === 0) parts.push([new THREE.CylinderGeometry(.035,.035,1,5), '#472843', at(.4*Math.cos(a),-.46,.4*Math.sin(a))]);
+      }
+      return merge(parts);
+    });
+    this.aerostats = [];
+    for (const [i, s] of [68, 148, 256, 350, 448, 538, 638].entries()) {
+      const m = add(new THREE.Mesh(balloons[i % 3], festival));
+      // A low basket directly over the surge sign can hide the chosen lane.
+      const clearGate = !this.phone && R.GATES.some(g => Math.abs(g.s - s) < 14);
+      const y = R.surfY(s) + (clearGate ? 14 : 6.85) + (i % 3) * .5;
+      m.position.set(R.cx(s) + (i % 2 ? -1 : 1) * (9 + i % 4), y, -s);
+      m.userData.y = y;
+      m.scale.setScalar(1.19);
+      this.aerostats.push(m);
+    }
+
+    // Lifeguard stations: timber stilts, striped parasols and a giant
+    // yellow rubber duck mascot above the bank at each rapid approach.
+    const timber = '#a45131', cream = '#fff2cd', scarlet = '#fc3e51';
+    const station = [
+      [new THREE.BoxGeometry(4.5,.42,3.5), timber, at(0,2.68,0)],
+      [new THREE.BoxGeometry(4.6,.18,3.6), cream, at(0,2.9,0)],
+      [new THREE.BoxGeometry(4.35,.86,.27), scarlet, at(0,3.34,1.56)],
+      [new THREE.CylinderGeometry(.12,.12,3,8), timber, at(0,4.45,-1.28)],
+      [new THREE.TorusGeometry(.6,.15,9,24), cream, at(0,3.16,1.82)],
+      [new THREE.SphereGeometry(1.1,14,9), '#ffb300', at(0,3.7,0,1.34,.83,1)],
+      [new THREE.SphereGeometry(.83,14,9), '#ffcf22', at(0,4.65,.4)],
+      [new THREE.SphereGeometry(.47,12,6), '#ff5c0b', at(0,4.56,1.14,1.34,.42,1)],
+    ];
+    for (const side of [-1,1]) {
+      station.push([new THREE.SphereGeometry(.11,8,6), '#172446', at(.36*side,4.83,1.14)]);
+      station.push([new THREE.BoxGeometry(.24,4.75,.24), timber, at(0,1.2,1.35,1,1,1,0,side*.95)]);
+      for (const dz of [-1.34,1.34]) station.push([new THREE.BoxGeometry(.26,3.5,.26), timber, at(side*1.94,1,dz)]);
+    }
+    for (let i=0; i<12; i++) {
+      station.push([new THREE.CylinderGeometry(.15,3.08,.98,2,1,true,i*Math.PI/6,Math.PI/6), i%2 ? cream : scarlet, at(0,6.12,0)]);
+      if (i%3 === 0) station.push([new THREE.TorusGeometry(.6,.158,8,5,.47).rotateZ(i*Math.PI/6), scarlet, at(0,3.16,1.82)]);
+    }
+    station.push([new THREE.BoxGeometry(.24,.18,1.5), timber, at(0,5.66,-.62)]);
+    const lookout = merge(station);
+    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].filter(s => s < R.LENGTH - 15 && !R.GATES.some(g => Math.abs(g.s - s) < 14)).entries()) {
+      const side = i % 2 ? 1 : -1;
+      const x = R.cx(s) + side * (R.halfW(s) + 2.8);
+      const m = add(new THREE.Mesh(lookout, festival));
+      m.position.set(x, R.ground(x,-s) - .18, -s); m.rotation.y = -side * .68;
+      m.castShadow = m.receiveShadow = true;
+    }
+
+    // One point batch for the whole string of festival lamps, not a light
+    // per bulb. Static coordinates come from the shack and pennant transforms.
+    const lamps = [];
+    const shack = merge([
+      [new THREE.BoxGeometry(6.6,.34,4.2),'#80583d',at(0,.86,0)],
+      [new THREE.BoxGeometry(3.8,2.4,2.8),'#bc885b',at(0,2.0,-.55)],
+      [new THREE.BoxGeometry(5.2,.23,4.1),'#854b3d',at(0,3.29,-.45,1,1,1,-.12)],
+      [new THREE.BoxGeometry(3.2,1.35,.08),'#513f38',at(0,2.15,.88)],
+      [new THREE.BoxGeometry(3.65,.18,.44),'#eee3be',at(0,1.48,1.10)],
+      [new THREE.BoxGeometry(4.6,.12,1.16),'#e8a84a',at(0,2.96,1.46,1,1,1,-.09)],
+      ...[-1,1].flatMap(side=>[
+        [new THREE.BoxGeometry(.22,1.5,.22),'#79563d',at(side*2.7,.15,1.35)],
+        [new THREE.BoxGeometry(.22,1.5,.22),'#79563d',at(side*2.7,.15,-1.35)],
+        [new THREE.TorusGeometry(.75,.22,8,18),'#d96356',at(side*2.35,1.72,.88)],
+      ]),
+    ]);
+    const scv=document.createElement('canvas'); scv.width=384; scv.height=76;
+    const sg=scv.getContext('2d'); sg.fillStyle='#46362d'; sg.fillRect(0,0,384,76);
+    sg.fillStyle='#f8e1ae'; sg.font='900 47px system-ui'; sg.textAlign='center'; sg.textBaseline='middle';
+    sg.fillText('FLOAT SHACK',192,39);
+    const shackLabel=new THREE.CanvasTexture(scv); shackLabel.colorSpace=THREE.SRGBColorSpace;
+    const signMat=new THREE.MeshBasicMaterial({map:shackLabel});
+    const floatSignGeo=new THREE.PlaneGeometry(3.3,.65);
+    this.shacks=[];
+    for(const [i,s] of [27,154,281,405,526].filter(s=>s<R.LENGTH-20 && !R.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
+      const side=i%2 ? 1 : -1, x=R.cx(s)+side*(R.halfW(s)+4.8);
+      const m=add(new THREE.Group()); m.position.set(x,R.ground(x,-s)-.13,-s);m.rotation.y=-side*.58;
+      const house=new THREE.Mesh(shack,festival);house.castShadow=true;m.add(house);
+      const sign=new THREE.Mesh(floatSignGeo,signMat);sign.position.set(0,2.67,.96);m.add(sign);
+      if (!this.phone) {
+        m.updateMatrix();
+        for (let j = -4; j <= 4; j++) {
+          const p = tmp.set(j * .51, 3.19, 1.53).applyMatrix4(m.matrix);
+          lamps.push(p.x, p.y, p.z);
+        }
+      }
+      this.shacks.push({m,s});
     }
 
     // bunting across the river, and a warning sign before every drop
@@ -607,9 +900,39 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
         const f = (i + 0.5) / nF, x = (f * 2 - 1) * hw, sag = 1.3 * (1 - (f * 2 - 1) ** 2);
         const g = new THREE.ConeGeometry(0.28, 0.6, 3); g.rotateX(Math.PI); g.scale(1, 1, 0.12);
         parts.push([g, flagC[i % 6], at(x, 5.3 - sag, 0)]);
+        if (!this.phone) {
+          const angle = 2.6 * (2 * f - 1) / hw;
+          parts.push([new THREE.BoxGeometry(2 * hw / nF + .025,.043,.043), '#5a3536', at(x,5.6-sag,0,1,1,1,0,angle)]);
+          if (i % 2 === 0) lamps.push(R.cx(s) + x, y0 + 5.56 - sag, -s + .085);
+        }
       }
       const b = add(new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide })));
       b.position.set(R.cx(s), y0, -s);
+    }
+    if (lamps.length) {
+      const bulbs = new THREE.BufferGeometry();
+      bulbs.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      const ctx = cv.getContext('2d'), halo = ctx.createRadialGradient(32,32,0,32,32,32);
+      halo.addColorStop(0, '#fffde2'); halo.addColorStop(.21, '#fff9bd');
+      halo.addColorStop(.26, '#ffb749b0'); halo.addColorStop(.55, '#ff983144');
+      halo.addColorStop(1, '#ffa62d00');
+      ctx.fillStyle = halo; ctx.fillRect(0,0,64,64);
+      const sprite = new THREE.CanvasTexture(cv);
+      sprite.colorSpace = THREE.SRGBColorSpace;
+      const lights = add(new THREE.Points(bulbs, new THREE.PointsMaterial({
+        map: sprite, size: 1.25, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false,
+      })));
+      // Additive particles should fade out, not add the fog colour.
+      lights.material.fog = false;
+      lights.material.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying float lampFade;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>', '#include <project_vertex>\nlampFade = 1. - smoothstep(44., 99., -mvPosition.z);');
+        shader.fragmentShader = 'varying float lampFade;\n' + shader.fragmentShader.replace(
+          '#include <opaque_fragment>', 'diffuseColor.a *= lampFade;\n#include <opaque_fragment>');
+      };
+      lights.renderOrder = 3;
     }
     const signGeo = merge([
       [new THREE.CylinderGeometry(0.07, 0.09, 2.4, 6), '#b7845a', at(0, 1.2, 0)],
@@ -624,6 +947,7 @@ totalEmissiveRadiance += vec3(1., .97, .88) * pow(wGlint, 3.) * uGlint * (1. - w
     // waterfalls: a sheet of falling water laid over each drop, streaks running down it
     this.fallTime = { value: 0 };
     const fallMat = new THREE.ShaderMaterial({
+      defines: this.phone ? {} : { BREAKING_WATER: 1 },
       uniforms: { uTime: this.fallTime }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform float uTime; varying vec2 vUv;
@@ -634,10 +958,22 @@ void main(){
   float fall = vUv.y;                                   // 0 at the lip, 1 at the foot
   float a = vn(vec2(vUv.x * 46., fall * 3.2 - uTime * 3.4)), b = vn(vec2(vUv.x * 19. + 4., fall * 1.7 - uTime * 2.3));
   float st = smoothstep(.35, .8, a * .6 + b * .5);
-  float lip = smoothstep(.16, .06, fall) * smoothstep(0., .05, fall), foot = smoothstep(.62, 1., fall);
-  vec3 col = mix(vec3(.42, .82, .95), vec3(1.), clamp(st + lip * .8 + foot, 0., 1.));
-  float al = smoothstep(0., .07, fall) * smoothstep(1., .9, fall) * smoothstep(0., .04, vUv.x) * smoothstep(1., .96, vUv.x);
-  gl_FragColor = vec4(col, al * (.55 + .45 * clamp(st + foot + lip, 0., 1.)));
+  float lip = (1.-smoothstep(.06,.16,fall)) * smoothstep(0.,.05,fall), foot = smoothstep(.62,1.,fall);
+  float al = smoothstep(0.,.07,fall) * (1.-smoothstep(.9,1.,fall)) * smoothstep(0.,.04,vUv.x) * (1.-smoothstep(.96,1.,vUv.x));
+  #ifdef BREAKING_WATER
+    // Separate broken lip, glassy plunging fingers and churning impact bed.
+    float finger = vn(vec2(vUv.x*136. + b*2., fall*5.7-uTime*7.));
+    float flow = fall + (a-.5)*.24 + (b-.5)*.13;
+    al *= smoothstep(.015,.14,flow) * (1.-smoothstep(.76,1.,flow));
+    float face = smoothstep(.39,.75,finger*.45 + a*.38 + b*.17);
+    float boil = smoothstep(.5,.91,fall + (a-.5)*.24);
+    vec3 sheet = mix(vec3(.09,.61,.66),vec3(.62,.95,1.),face);
+    vec3 crest = mix(vec3(.56,.84,.93),vec3(1.,.99,.91),smoothstep(.24,.62,a));
+    gl_FragColor = vec4(mix(sheet,crest,max(lip,boil)),al*(.26+.66*max(face,max(lip,boil))));
+  #else
+    vec3 col = mix(vec3(.42, .82, .95), vec3(1.), clamp(st + lip * .8 + foot, 0., 1.));
+    gl_FragColor = vec4(col, al * (.55 + .45 * clamp(st + foot + lip, 0., 1.)));
+  #endif
 }`,
     });
     for (const [d, h] of R.DROPS) {
@@ -652,16 +988,61 @@ void main(){
       const m = add(new THREE.Mesh(g, fallMat)); m.renderOrder = 2;
     }
 
+    if (!this.phone) {
+      // A single draw of ballistic droplets across the active waterfall.
+      // The per-drop launch samples are immutable; the vertex stage loops
+      // their trajectories, so there's no per-frame sample or upload cost.
+      const rng = R.mulberry(sim.seed + 879), droplets = [], jets = [];
+      for (const [d, h] of R.DROPS) {
+        for (let i=0; i<360; i++) {
+          const foot = i%3 !== 0;
+          const s = foot ? d+2.6+rng()*2.2 : d-2+rng()*.84;
+          const x = R.cx(s) + (rng()*2-1) * (R.halfW(s)-.8);
+          droplets.push(x, R.surfY(s)+.05, -s);
+          jets.push(rng(), rng()-.5, (foot ? .54 : .39) * (.4 + rng()*h), .04 + rng()*.095);
+        }
+      }
+      const spray = new THREE.BufferGeometry();
+      spray.setAttribute('position',new THREE.Float32BufferAttribute(droplets,3));
+      spray.setAttribute('jet',new THREE.Float32BufferAttribute(jets,4));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uTime: this.fallTime, uScale: this.sprayScale },
+        transparent: true, depthWrite: false,
+        vertexShader: `
+          uniform float uTime, uScale;
+          attribute vec4 jet;
+          varying float opacity;
+          void main(){
+            float phase = fract(jet.x + uTime*(1.18+jet.y*.44));
+            float arc = 4.*phase*(1.-phase);
+            vec3 p = position + vec3(jet.y*phase, arc*jet.z, -phase*1.9);
+            vec4 mv = modelViewMatrix * vec4(p,1.);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = clamp(uScale*jet.w/max(1.,-mv.z),1.,20.);
+            opacity = arc*(1.-smoothstep(27.,72.,-mv.z));
+          }`,
+        fragmentShader: `
+          varying float opacity;
+          void main(){
+            vec2 p = (gl_PointCoord-.5)*vec2(2.35,1.9);
+            gl_FragColor = vec4(.94,.99,1.,opacity*(1.-smoothstep(.33,1.,dot(p,p))));
+          }`,
+      });
+      const plume = add(new THREE.Points(spray,mat));
+      plume.renderOrder = 3;
+    }
+
     // the two inflatable arches
     const arch = (s, color, label) => {
       const hw = R.halfW(s) + 2.6, grp = add(new THREE.Group());
       grp.position.set(R.cx(s), R.surfY(s) - 0.4, -s);
-      for (let i = 0; i < 12; i++) {
-        const seg = new THREE.Mesh(new THREE.TorusGeometry(hw, 0.75, 10, 6, Math.PI / 12 + 0.01),
-          new THREE.MeshStandardMaterial({ color: i % 2 ? '#ffffff' : color, roughness: 0.35 }));
-        seg.rotation.z = i * Math.PI / 12; seg.castShadow = true;
-        grp.add(seg);
-      }
+      const hoops = Array.from({ length: 12 }, (_, i) => [
+        new THREE.TorusGeometry(hw, .75, 10, 6, Math.PI / 12).rotateZ(i * Math.PI / 12),
+        i % 2 ? '#ffffff' : color,
+      ]);
+      const hoop = new THREE.Mesh(merge(hoops), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35 }));
+      hoop.castShadow = true;
+      grp.add(hoop);
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
       const g = cv.getContext('2d');
       g.fillStyle = color; g.fillRect(0, 0, 512, 96);
@@ -671,8 +1052,48 @@ void main(){
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }));
       ban.position.y = hw + 1.6; grp.add(ban);
     };
-    arch(R.START_S + 9, '#35b6ff', 'TOOBERZ');
+    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : 'LAST CALL FLOAT');
     arch(R.LENGTH, '#ff5fa2', 'FINISH');
+
+    this.sluices = R.GATES.map((gate, i) => {
+      const s = gate.s, hw = R.halfW(s), u = R.gateLane(s);
+      const group = add(new THREE.Group());
+      group.position.set(R.cx(s), R.surfY(s), -s);
+      const mesh = (parts, owner = group) => {
+        const m = new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }));
+        m.castShadow = m.receiveShadow = true; owner.add(m); return m;
+      };
+      const box = (w, h, depth, x, y, z, c) => [new THREE.BoxGeometry(w,h,depth), c, at(x,y,z)];
+      const gantry = [
+        box(2.4, 10.1, 4.7, hw + .8, 3.8, 0, '#9ca7b2'),
+        box(2.4, 10.1, 4.7, -hw - .8, 3.8, 0, '#9ca7b2'),
+        box(hw * 2 + 3, 1.65, 3.4, 0, 7.5, 0, '#354a65'),
+        box(hw * 2 + 3, .35, 3.5, 0, 8.55, 0, '#ffc65a'),
+        box(8.7, 2.4, 2.45, u, 9.55, 0, '#567099'),
+      ];
+      for (let k = -Math.floor(hw) + 1; k < hw; k += 1.2) {
+        gantry.push(box(.61, .44, .1, k, 7.45, 1.75, '#ffc65a'));
+      }
+      mesh(gantry);
+      const actuator = mesh([
+        box(5.2, 2.2, .65, u, 0, 0, '#c77845'),
+        box(5.4, .25, .75, u, -1.02, 0, '#ffd15c'),
+        ...[-1.8, -.6, .6, 1.8].map(x => box(.14, 2.1, .2, u + x, 0, .38, '#563640')),
+      ]);
+      const light = new THREE.Mesh(new THREE.SphereGeometry(.55, 12, 8), new THREE.MeshBasicMaterial({ color: '#ff9e38' }));
+      light.position.set(u, 6.25, 2.02); group.add(light);
+      const panel = (x, label, bg) => {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+        const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0,0,512,112);
+        g.font = '900 55px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#fff'; g.fillText(label, 256, 57);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 1.6), new THREE.MeshBasicMaterial({map:t}));
+        m.position.set(x, 7.55, 1.82); group.add(m);
+      };
+      panel(-hw * .46, '← BYPASS', '#28607c'); panel(u, 'SURGE ' + (i + 1) + ' →', '#6b3b25');
+      return { gate, actuator, light };
+    });
 
     // duck mines (wild ones are in the table; dropped ones turn up later)
     const duckGeo = (c, extra = []) => merge([
@@ -707,10 +1128,10 @@ void main(){
     // crates: the first thing anybody wants
     const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128;
     const cg = cv2.getContext('2d');
-    cg.fillStyle = '#e2a85e'; cg.fillRect(0, 0, 128, 128);
+    cg.fillStyle = '#b76c3d'; cg.fillRect(0, 0, 128, 128);
     cg.fillStyle = '#c88a42'; for (let i = 0; i < 4; i++) cg.fillRect(0, i * 32 + 29, 128, 3);
     cg.strokeStyle = '#a36a2e'; cg.lineWidth = 12; cg.strokeRect(6, 6, 116, 116);
-    cg.fillStyle = '#ffffff'; cg.strokeStyle = '#ff5fa2'; cg.lineWidth = 8;
+    cg.fillStyle = '#fff3d3'; cg.strokeStyle = '#3e3937'; cg.lineWidth = 8;
     cg.font = '900 92px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; cg.textAlign = 'center'; cg.textBaseline = 'middle';
     cg.strokeText('?', 64, 70); cg.fillText('?', 64, 70);
     const ctx2 = new THREE.CanvasTexture(cv2); ctx2.colorSpace = THREE.SRGBColorSpace;
@@ -730,9 +1151,11 @@ void main(){
 
     // barrels and logs
     const barrel = merge([
-      [new THREE.CylinderGeometry(0.42, 0.42, 0.9, 14), '#ff6b5a', null],
-      [new THREE.CylinderGeometry(0.44, 0.44, 0.14, 14), '#ffffff', at(0, 0.24, 0)],
-      [new THREE.CylinderGeometry(0.44, 0.44, 0.14, 14), '#ffffff', at(0, -0.24, 0)],
+      [new THREE.BoxGeometry(.652,.70,.54),'#ae5644',null],
+      [new THREE.BoxGeometry(.70,.12,.58),'#e8dbc1',at(0,.372,0)],
+      [new THREE.BoxGeometry(.36,.09,.04),'#eee6cc',at(0,.087,.285)],
+      [new THREE.BoxGeometry(.102,.11,.047),'#453a37',at(0,.22,.297)],
+      [new THREE.BoxGeometry(.57,.059,.11),'#553c38',at(0,.465,0)],
     ]);
     const log = merge([
       [new THREE.CapsuleGeometry(0.28, 2.6, 4, 9), '#a8704a', null],
@@ -773,10 +1196,26 @@ void main(){
     const pg = new THREE.IcosahedronGeometry(0.13, 1), pm = new THREE.MeshStandardMaterial({ color: '#4a4f66', flatShading: true });
     this.pebbles = Array.from({ length: 48 }, () => { const m = add(new THREE.Mesh(pg, pm)); m.castShadow = true; m.visible = false; return m; });
 
+    // A soft edge light keeps faces and team colours readable against the
+    // low sun. Shared by the entire crew, no second pass or light source.
+    this.crewMat = this.vcMat;
+    if (!this.phone) {
+      this.crewMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .48 });
+      this.crewMat.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+          float edge = 1. - max(0., dot(normal, normalize(vViewPosition)));
+          float key = smoothstep(-.3,.8,normal.y - normal.x * .38);
+          outgoingLight += vec3(1.,.51,.19) * key * edge * edge * .47;
+          outgoingLight += diffuseColor.rgb * .095;
+          #include <opaque_fragment>`);
+      };
+    }
+
     // tubes and the beans in them
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
-    this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length]));
+    this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     this.winT = 0;
+    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
     this.spread = undefined;
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
@@ -784,43 +1223,203 @@ void main(){
 
   _tube(add, color) {
     const g = add(new THREE.Group());
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, 14, 30), new THREE.MeshStandardMaterial({ color, roughness: 0.28 }));
-    ring.rotation.x = Math.PI / 2; ring.castShadow = true; ring.receiveShadow = true;
-    g.add(ring);
-    const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 });
+    // Vinyl sidewall, contrasting safety panels, dark piping and twin
+    // grab handles share a draw. Keep the outside diameter of the collider.
+    const ink = '#343136', parts = [
+      [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
+      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, 5, 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
+    ];
     for (let k = 0; k < 4; k++) {
-      const p = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + 0.012, 10, 5, 0.42), white);
-      p.rotation.x = Math.PI / 2; p.rotation.z = k * Math.PI / 2 + 0.3;
-      g.add(p);
+      const a = k * Math.PI / 2 + .47;
+      for (const [offset, arc, paint] of [[0, .39, '#fff8dc'], [.46, .095, ink]]) {
+        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, 12, 4, arc);
+        parts.push([panel.rotateZ(a + offset).rotateX(Math.PI / 2), paint]);
+      }
     }
+    for (const side of [-1, 1]) {
+      parts.push([new THREE.CapsuleGeometry(.045, .34, 3, 7), ink, at(side * TUBE_R, .36, 0, 1, 1, 1, Math.PI/2)]);
+      parts.push([new THREE.BoxGeometry(.2,.017,.23), '#fbb84a', at(side * .94,.273,-.47)]);
+      parts.push([new THREE.BoxGeometry(.15,.021,.029), ink, at(side * .94,.284,-.47)]);
+      for (const dz of [-.17, .17]) parts.push([new THREE.CylinderGeometry(.055, .074, .1, 7), ink, at(side * TUBE_R, .31, dz)]);
+    }
+    const vinyl = merge(parts);
+    if (!this.phone) {
+      // Baked contact shade inside the tube; a soft coach line and glossy
+      // shoulder on the moulding. No texture reads, separate shells or decals.
+      const { position: p, color: c } = vinyl.attributes, stripe = new THREE.Color('#ffe7aa');
+      for (let i=0; i<p.count; i++) {
+        const radius = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i);
+        const shade = .48 + .52 * clamp((radius-.42)*2.5, 0, 1);
+        tmpC.fromBufferAttribute(c,i).multiplyScalar(shade);
+        if (radius > .91 && y > .095 && y < .16) tmpC.lerp(stripe,.28);
+        c.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
+      }
+    }
+    const ring = new THREE.Mesh(vinyl, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: this.phone ? .23 : .19,
+      envMapIntensity: this.phone ? 1 : 1.3,
+    }));
+    ring.castShadow = ring.receiveShadow = true;
+    g.add(ring);
     // the ripple the tube sits in — lives in the world, not on the tube
-    const rip = add(new THREE.Mesh(new THREE.RingGeometry(0.95, 1.25, 24), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false })));
+    const rip = add(new THREE.Mesh(new THREE.RingGeometry(.99, 1.09, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false })));
     rip.rotation.x = -Math.PI / 2;
-    return { g, rip };
+    // Twin foam rails demarcate this tube's actual draft. Each edge has
+    // a soft inner lip and a crisp white peak; one tiny mesh per active line.
+    const trail = new THREE.BufferGeometry(), count = WAKE_ROWS * 6, idx = [];
+    trail.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    trail.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    for (let j = 0; j < count - 6; j++) if (j % 3 < 2) idx.push(j, j+1, j+6, j+1, j+7, j+6);
+    trail.setIndex(idx);
+    const wake = add(new THREE.Mesh(trail, new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    })));
+    wake.frustumCulled = false;
+    wake.renderOrder = rip.renderOrder = 1;
+    return { g, rip, wake };
   }
 
-  _rider(add, color) {
-    const g = add(new THREE.Group());
-    // the bean is a paler tint of its tube, under a white swim cap — so it
-    // reads from behind, which is where a camera looking downstream sits
-    const skin = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.3), roughness: 0.55, emissive: color, emissiveIntensity: 0.18 });
-    const bean = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.64, 8, 18), skin);
-    bean.castShadow = true;
+  _wake(wake, w, t) {
+    wake.visible = w.strength > .01;
+    if (!wake.visible) return;
+    const { position, color } = wake.geometry.attributes;
+    for (let r = 0; r < WAKE_ROWS; r++) {
+      const d = 9 * r / (WAKE_ROWS - 1);
+      const alpha = Math.sqrt(w.strength) * Math.min(1, (9 - d) / 3);
+      for (let flank = 0; flank < 2; flank++) {
+        const sd = flank ? 1 : -1;
+        const ripple = Math.sin(4 * d - t * 9 + sd);
+        const span = .85 + .16 * d + .045 * ripple;
+        for (let k = 0; k < 3; k++) {
+          const offset = sd * (span + (k === 0 ? -.48 : k === 1 ? 0 : .13) * (1 + ripple * .23));
+          const x = w.x - d * w.nx - offset * w.nz, z = w.z - d * w.nz + offset * w.nx;
+          const i = r * 6 + flank * 3 + k;
+          const h = this.sim.water.height(x, z);
+          position.setXYZ(i, x, h + (k === 1 ? .095 : .035), z);
+          color.setXYZW(i, k === 0 ? .06 : .91, 1, 1, k === 1 ? alpha * (.8 + ripple * .18) * clamp(2 - Math.abs(h - w.y), 0, 1) : 0);
+        }
+      }
+    }
+    position.needsUpdate = color.needsUpdate = true;
+  }
+
+  _rider(add, color, profile) {
+    const g = add(new THREE.Group()), bean = new THREE.Group();
     g.add(bean);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.392, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 }));
-    cap.position.y = 0.32; bean.add(cap);
-    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.385, 0.035, 6, 24), new THREE.MeshStandardMaterial({ color, roughness: 0.3 }));
-    stripe.rotation.x = Math.PI / 2; stripe.position.y = 0.36; bean.add(stripe);
-    const face = merge([
-      [new THREE.SphereGeometry(0.1, 12, 10), '#ffffff', at(0.14, 0.2, 0.33, 1.1, 1.35, 0.6)],
-      [new THREE.SphereGeometry(0.1, 12, 10), '#ffffff', at(-0.14, 0.2, 0.33, 1.1, 1.35, 0.6)],
-      [new THREE.SphereGeometry(0.048, 8, 8), '#1b1b26', at(0.14, 0.21, 0.39, 1.1, 1.3, 0.5)],
-      [new THREE.SphereGeometry(0.048, 8, 8), '#1b1b26', at(-0.14, 0.21, 0.39, 1.1, 1.3, 0.5)],
-    ]);
-    bean.add(new THREE.Mesh(face, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })));
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: '#3a1420' }));
-    mouth.position.set(0, 0.0, 0.37); mouth.scale.set(1.2, 0.5, 0.4);
-    bean.add(mouth);
+    const skin = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: .63 });
+    const ink='#332832', cotton='#fff2d6', {hair, shorts}=profile;
+    // Spend the triangles on heads and shoulders, not on eye glints.
+    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, this.phone ? 10 : r>.34 ? 20 : r<.16 ? 8 : 13,
+      this.phone ? 9 : r>.34 ? 12 : r<.16 ? 5 : 8),col,at(x,y,z,sx,sy,sz)];
+    const flat=(x,y,z,w,h,d,col)=>[new THREE.BoxGeometry(w,h,d),col,at(x,y,z)];
+    const disk=(r1,r2,h,x,y,z,col,rz=0)=>[new THREE.CylinderGeometry(r1,r2,h,12),col,at(x,y,z,1,1,1,0,rz)];
+    const actor = [
+      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.skin),
+      oval(.37,0,-.36,0,profile.build*.97,.58,.84,shorts),
+      oval(.389,0,.33,0,1.01,1.05,.94,profile.skin),
+      oval(.157,0,.14,.275,1,.75,.70,profile.skin),
+      oval(.079,-.38,.29,0,1,1.13,.73,profile.skin), oval(.079,.38,.29,0,1,1.13,.73,profile.skin),
+      oval(.32,0,.46,-.115,1.02,.92,.78,hair),
+      // A faded open life vest, not race armour; team colour reads from behind.
+      oval(.34,0,-.09,-.245,1.14,.91,.38,color),
+      oval(.315,-.27,-.11,.02,.35,1,.98,color), oval(.315,.27,-.11,.02,.35,1,.98,color),
+      flat(0,-.28,-.35,.55,.055,.047,ink), flat(.14,-.27,-.38,.12,.08,.04,'#d7ad59'),
+      ...(this.phone ? [flat(0,-.02,-.381,.32,.11,.025,cotton), flat(-.05,-.02,-.398,.13,.024,.015,'#9a583b')] : []),
+      oval(.083,0,.29,.357,1,1,1,profile.skin),
+    ];
+    for(const side of [-1,1]){
+      actor.push(oval(.075,side*.13,.365,.327,1,1,.4,cotton), oval(.036,side*.13,.366,.36,1,1,.52,ink));
+      actor.push(flat(side*.135,.461,.335,.12,.029,.035,hair));
+    }
+    if(profile.hat==='bucket') {
+      actor.push(disk(.313,.376,.245,0,.682,0,'#e1bd79'),disk(.362,.49,.11,0,.535,0,'#bc974b'),
+        disk(.372,.39,.066,0,.59,0,'#705a43'),flat(0,.68,-.35,.13,.066,.032,'#eadabc'));
+    } else if(profile.hat==='trucker'||profile.hat==='visor') {
+      if(profile.hat==='trucker') actor.push(oval(.36,0,.582,-.025,1,.51,1.07,'#64798b'));
+      actor.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
+    } else if(profile.hat==='bandana') {
+      actor.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
+    } else if(profile.hat==='braid') {
+      actor.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
+    } else {
+      actor.push(flat(-.14,.353,.36,.19,.106,.039,'#465866'),flat(.14,.353,.36,.19,.106,.039,'#465866'),
+        flat(0,.365,.387,.11,.032,.05,ink));
+    }
+    if(profile.hat==='trucker'||profile.hat==='bandana') {
+      actor.push(oval(.108,-.079,.224,.34,1,.34,.33,hair),oval(.108,.079,.224,.34,1,.34,.33,hair),
+        oval(.16,0,.137,.3,1,.65,.64,hair));
+    }
+    if (!this.phone) {
+      const gold = '#ffae36', lens = '#245780';
+      actor.push(oval(.392,0,-.418,0,profile.build*.998,.73,.886,shorts));
+      const hoop = (r,thick,y,paint) => [new THREE.TorusGeometry(r,thick,5,24),paint,at(0,y,0,1,1,1,Math.PI/2)];
+      // Different silhouettes, a real rim around the glasses, sun in the
+      // lenses, catchlights and cheek colour even on the end-of-race orbit.
+      for (const side of [-1,1]) {
+        const x = side*.14;
+        actor.push(oval(.049,side*.37,.285,.044,.85,1.08,.41,'#bd645b'));
+        actor.push(oval(.046,side*.228,.265,.29,1.14,.55,.44,'#e57964'));
+        if (profile.hat === 'glasses') {
+          actor.push(oval(.115,x,.353,.382,1,.72,.26,ink),
+            oval(.102,x,.353,.393,1,.71,.24,lens),
+            [new THREE.BoxGeometry(.032,.096,.008), '#8bebed', at(x-.017,.36,.419,1,1,1,0,-.35)],
+            [new THREE.BoxGeometry(.012,.077,.008), '#e8ffff', at(x+.017,.353,.419,1,1,1,0,-.35)],
+            flat(x,.424,.393,.165,.016,.018,gold));
+        } else actor.push(oval(.016,side*.13-.011,.379,.379,1,1,.4,'#ffffff'));
+        actor.push(oval(.061,side*.318,.412,.07,.87,1.37,.86,hair));
+        // Padded front panels with cream edging and seatbelt buckles.
+        actor.push(oval(.13,side*.30,-.113,.202,1.03,1.85,.78,color),
+          oval(.052,side*.232,-.114,.264,.51,3.54,.48,cotton),
+          flat(side*.31,-.144,.304,.167,.063,.029,ink),
+          flat(side*.30,-.144,.327,.055,.046,.023,gold),
+          oval(.125,side*.285,-.091,-.271,1.07,1.87,.72,color),
+          flat(side*.22,-.088,-.364,.034,.24,.028,cotton));
+      }
+      // Sunset club patch on the back of each vest.
+      actor.push(oval(.151,0,-.055,-.398,1.1,.94,.13,ink),
+        oval(.101,0,-.034,-.418,1,.96,.08,gold),
+        flat(0,-.065,-.43,.25,.033,.014,'#ff8159'),
+        flat(0,-.105,-.431,.236,.024,.014,'#67f6ed'),
+        flat(0,-.143,-.43,.176,.018,.014,cotton));
+      if (profile.hat==='bucket') {
+        actor.push(hoop(.474,.019,.488,cotton), hoop(.323,.017,.785,'#f3d9a1'),
+          disk(.372,.377,.079,0,.62,0,'#2d4d60'),
+          flat(0,.633,.385,.135,.095,.027,color), flat(0,.633,.401,.076,.026,.008,cotton));
+      } else if (profile.hat==='trucker'||profile.hat==='visor') {
+        actor.push(hoop(.386,.012,.516,cotton),oval(.052,0,.758,0,1,.51,1,color),
+          flat(0,.591,.36,.16,.122,.043,cotton),flat(0,.59,.388,.096,.049,.02,color));
+      } else if (profile.hat==='bandana') {
+        actor.push(hoop(.39,.012,.493,cotton),oval(.09,.082,.406,-.406,1.22,.54,.87,color));
+      }
+    }
+    const body = new THREE.Mesh(merge(actor), this.crewMat);
+    body.castShadow=true; bean.add(body);
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(.055,8,7),new THREE.MeshBasicMaterial({color:'#49242c'}));
+    mouth.position.set(0,.205,.377); mouth.scale.set(1.2,.5,.4); bean.add(mouth);
+    const legs = new THREE.Mesh(merge([-1,1].flatMap(side=>[
+      oval(.2,side*.23,-.46,.32,1,1.05,1.8,shorts),
+      oval(.16,side*.245,-.47,.62,.9,1.18,1.5,profile.skin),
+      oval(.164,side*.251,-.448,.775,.82,.55,1.1,'#363138'),
+      flat(side*.251,-.39,.79,.217,.063,.087,color),
+    ])),this.crewMat);
+    bean.add(legs);
+    const cup = add(new THREE.Mesh(merge([
+      disk(.129,.102,.32,0,0,0,profile.cup),
+      disk(.133,.133,.024,0,.159,0,'#e4e6dc'),
+      disk(.128,.128,.09,0,.034,0,'#fff0c1'),
+      flat(0,.174,0,.052,.009,.068,'#495256'),
+      flat(0,.034,.127,.072,.062,.015,'#9b4b42'),
+      ...(this.phone ? [] : [
+        disk(.108,.113,.018,0,-.154,0,'#dad8cd'),
+        disk(.123,.125,.025,0,-.071,0,'#512a55'),
+        disk(.112,.111,.008,0,.175,0,'#a2a3a0'),
+        oval(.036,0,.181,.05,1,.15,1.31,ink),
+        flat(0,.187,-.019,.051,.011,.09,cotton),
+        oval(.038,0,.032,-.129,1,.94,.19,'#eb7033'),
+      ]),
+    ]),this.vcMat));
+    cup.castShadow=true;
+    const sipAt = new THREE.Vector3(), handAt = new THREE.Vector3();
     // the slingshot, held out front
     const wood = new THREE.MeshStandardMaterial({ color: '#b7783f', roughness: 0.7 });
     const sling = new THREE.Group();
@@ -863,6 +1462,17 @@ void main(){
     g.add(pouch);
     const arms = [0, 1].map(() => {
       const a = add(new THREE.Group());
+      if (!this.phone) {
+        const arm = new THREE.Mesh(merge([
+          [new THREE.CapsuleGeometry(.103,.4,4,10),profile.skin,null],
+          disk(.114,.112,.064,0,-.183,0,color),
+          disk(.117,.115,.016,0,-.221,0,cotton),
+          oval(.135,0,-.31,0,1,1,1,profile.skin),
+          oval(.061,.083,-.284,.086,1,1.33,1,profile.skin),
+        ]),this.crewMat);
+        arm.castShadow = true; a.add(arm);
+        return a;
+      }
       const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.4, 4, 10), skin); m.castShadow = true;
       const h = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), skin); h.position.y = -0.3;
       a.add(m, h);
@@ -874,7 +1484,7 @@ void main(){
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { g, bean, mouth, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { g, bean, mouth, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -888,14 +1498,38 @@ void main(){
         break;
     }
     switch (e.t) {
-      case 'splash': this.burst(e.x, e.y, e.z, e.big ? 34 : 16, e.big ? 6 : 4, 0.2); this.puff(e.x, e.y, e.z, e.big ? 6 : 3, 1.2, 1.5, 0.4); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, e.big ? 3 : 2); if (e.big) this.shake = Math.max(this.shake, 0.35); break;
+      case 'splash':
+        this._crown(e.x, e.z, e.slam || (e.big && !e.skim ? .76 : 0));
+        this.burst(e.x, e.y, e.z, e.big ? 34 : 16, e.big ? 6 : 4, 0.2); this.puff(e.x, e.y, e.z, e.big ? 6 : 3, 1.2, 1.5, 0.4); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, e.big ? 3 : 2); if (e.big) this.shake = Math.max(this.shake, 0.35); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
-      case 'dunk': this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
+      case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
+      case 'grab': jolt(e.id, .58); jolt(e.by, .44); this.burst(e.x, e.y+.36, e.z, 7, 2, .08, '#fff3bb'); break;
+      case 'toss': {
+        const power = e.power ?? .65;
+        jolt(e.id, 1.15);
+        this.shake = Math.max(this.shake, .26+.23*power);
+        this._crown(e.x,e.z,power);
+        if (!this.phone) {
+          this.burst(e.x,e.y+.13,e.z,12,2+power*2,.115,col(e.id));
+          for (let i=0; i<7; i++) this.fleck(e.x,e.z,.24,1,(e.sweep||0)*6 + i-3, -i*.6);
+        }
+        break;
+      }
+      case 'pileup': {
+        const power = e.power ?? .5;
+        jolt(e.id,.6+power*.4);
+        this.burst(e.x,e.y+.23,e.z,11,2+power*3,.14,'#ffec8c');
+        this.ring(e.x,W.height(e.x,e.z)+.09,e.z,1.3+power,.42,col(e.by));
+        this._crown(e.x,e.z,power);
+        this.shake = Math.max(this.shake, .15+.23*power);
+        break;
+      }
+      case 'beer': this.burst(e.x,e.y,e.z,10,3.8,.085,'#ffb233'); this.burst(e.x,e.y+.08,e.z,4,2.1,.10,'#fff0c1'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
-      case 'finish': this.burst(e.x, e.y + 1, e.z, 50, 7, 0.16, col(e.id)); this.burst(e.x, e.y + 1, e.z, 30, 5, 0.14, '#ffffff'); break;
+      case 'finish': this.burst(e.x, e.y + 1, e.z, 50, 7, 0.16, col(e.id)); this.burst(e.x, e.y + 1, e.z, 30, 5, 0.14, '#ffffff'); if (e.place === 1) this.punch = 1; break;
       case 'pickup': this.burst(e.x, e.y, e.z, 14, 3.5, 0.12, '#e2a85e'); this.burst(e.x, e.y + 0.6, e.z, 12, 3, 0.1, '#ffe14d'); if (this.riders[e.id]) this.riders[e.id].squash = 0.7; break;
       case 'boom': {
         const y = W.height(e.x, e.z), tint = e.why === 'balloon' ? '#7fdcff' : '#ffffff';
@@ -908,7 +1542,7 @@ void main(){
       }
       case 'honk': { const y = W.height(e.x, e.z); this.ring(e.x, y + 0.5, e.z, e.r, 0.5, '#ffe14d'); this.ring(e.x, y + 0.08, e.z, e.r * 0.8, 0.7); this.shake = Math.max(this.shake, 0.4); break; }
       case 'whack': if (this.riders[e.id]) { this.riders[e.id].swooshT = 0.22; this.riders[e.id].swooshR = e.kind === 'paddle' ? 2.2 : 3.4; } break;
-      case 'bump': this.burst(e.x, e.y + 0.2, e.z, e.hard ? 22 : 10, e.hard ? 5 : 3, 0.14); if (e.hard) this.burst(e.x, e.y + 0.6, e.z, 8, 3, 0.1, '#fff27a'); this.shake = Math.max(this.shake, e.hard ? 0.5 : 0.2); break;
+      case 'bump': if (e.hard) this._crown(e.x,e.z,e.power ?? .6); this.burst(e.x, e.y + 0.2, e.z, e.hard ? 22 : 10, e.hard ? 5 : 3, 0.14); if (e.hard) this.burst(e.x, e.y + 0.6, e.z, 8, 3, 0.1, '#fff27a'); this.shake = Math.max(this.shake, e.hard ? 0.5 : 0.2); break;
       case 'bubbled': this.burst(e.x, e.y, e.z, 16, 3, 0.1, '#dff6ff'); break;
       case 'unbubble': this.burst(e.x, e.y, e.z, 22, 4.5, 0.09, '#dff6ff'); break;
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
@@ -928,6 +1562,13 @@ void main(){
   update(dt) {
     const sim = this.sim;
     if (!sim) return;
+    const R = sim.river;
+    for (const { gate, actuator, light } of this.sluices) {
+      const phase = R.gateState(gate, sim.water.t);
+      actuator.position.y = 5.85 + phase.lift * 2.1;
+      light.material.color.set(phase.open ? '#66ffb9' : '#ffae4f');
+    }
+    if (!sim || this.lost) return;
     const t = sim.clock;
 
     sim.tubes.forEach((tb, i) => {
@@ -946,9 +1587,13 @@ void main(){
         const a = Math.random() * 6.28;
         this.fleck(p.x + Math.cos(a) * 0.8, p.z + Math.sin(a) * 0.8, 0.22 + Math.min(0.5, rel * 0.1) + Math.random() * 0.15, 1.1 + Math.random() * 0.6);
       }
+      this._wake(v.wake, tb.wakeLine, t);
+      const surf = tb.rider?.wakeSurf || 0;
+      v.rip.material.color.setRGB(1, 1, 1 - surf);
+      v.rip.material.opacity = .44 + surf * .56;
       v.rip.visible = tb.wet > 0;
       v.rip.position.set(p.x, wy + 0.04, p.z);
-      const pulse = 1 + 0.08 * Math.sin(t * 5 + i);
+      const pulse = 1 + 0.06 * Math.sin(t * 5 + i) + .21 * surf;
       v.rip.scale.set(pulse, pulse, 1);
     });
 
@@ -960,14 +1605,43 @@ void main(){
       const v = this.riders[i], p = tu.rider.translation(), q = tu.rider.rotation();
       v.g.position.set(p.x, p.y, p.z); v.g.quaternion.set(q.x, q.y, q.z, q.w);
       v.squash = Math.max(0, v.squash - dt * 4);
-      const sq = 1 - 0.3 * v.squash * Math.cos(v.squash * 9);
-      v.bean.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
-      const open = !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
+      const sq = 1 - 0.36 * v.squash * Math.cos(v.squash * 9);
+      v.bean.scale.set(1.08 / Math.sqrt(sq), 1.13 * sq, 1.07 / Math.sqrt(sq));
+      // DRUNK (v16): the body above the hips lolls on top of the physics lean, a slow loop with a
+      // hiccup in it, and after a knock it goes properly floppy for a few seconds
+      const drunk = tu.seated ? .13 + .1 * (tu.buzz ?? .45) + .34 * (tu.wob ?? 0) : .04;
+      const hic = Math.max(0, Math.sin(t * .9 + i * 2.6)) ** 24;
+      v.bean.rotation.z = Math.sin(t*2.1 + i*1.9) * drunk + Math.sin(t*5.3 + i) * .04 * (tu.wob ?? 0) + tu.move.x * -.12;
+      v.bean.rotation.x = tu.seated ? -.16 + Math.cos(t*1.7 + i) * drunk * .7 - hic * .22 : .06;
+      if (hic > .5) v.squash = Math.max(v.squash, .25);
+      v.legs.visible = tu.seated || (!this.phone && p.y > sim.water.height(p.x,p.z) + .14);
+      if (tu.seated) v.legs.rotation.x = Math.sin(t*3+i*2)*.11;
+      else if (v.legs.visible) v.legs.rotation.x = .99 + Math.sin(t*13+i) * (tu.flopT > 0 ? .43 : .18);
+      const open = tu.grip || tu.grippedBy ? 2.3 : !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
       v.mouth.scale.set(1.2, 0.5 * open, 0.4);
       tu.arms.forEach((a, k) => {
         const ap = a.translation(), aq = a.rotation();
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
       });
+      // A sip here is a visual beat on slow water, never a physics penalty.
+      const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
+      const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip : 0;
+      v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
+      if (tu.beer) {
+        const b=tu.beer;
+        v.cup.position.set(b.x,b.y,b.z); v.cup.rotation.set(b.age*9,b.age*12,b.age*6.8);
+      } else if (v.cup.visible) {
+        v.handAt.set(0,-.29,.105).applyQuaternion(v.arms[0].quaternion).add(v.arms[0].position);
+        // A seated rider keeps the can above the tube, including on idle water.
+        v.sipAt.set(-.65,.21,.045).applyQuaternion(v.g.quaternion).add(v.g.position);
+        v.cup.position.copy(v.sipAt);
+        v.sipAt.set(-.14,.28,.46).applyQuaternion(v.g.quaternion).add(v.g.position);
+        v.cup.position.lerp(v.sipAt,sipBlend);
+        v.arms[0].position.x += (v.cup.position.x-v.handAt.x)*.58;
+        v.arms[0].position.y += (v.cup.position.y-.13-v.handAt.y)*.57;
+        v.arms[0].position.z += (v.cup.position.z-v.handAt.z)*.58;
+        v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
+      }
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;
@@ -1013,7 +1687,7 @@ void main(){
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
-      if (!d.alive) { if (m) m.visible = false; continue; }
+      if (!d.alive || (!d.body && Math.abs(d.z - this.camera.position.z) > 140)) { if (m) m.visible = false; continue; }
       if (!m) {
         m = new THREE.Group();
         const duck = new THREE.Mesh(this.geo.mine, this.vcMat); duck.castShadow = true;
@@ -1059,6 +1733,11 @@ void main(){
     }
     for (const k in used) for (let i = used[k]; i < this.shotPool[k].length; i++) this.shotPool[k][i].visible = false;
     for (const c of this.clouds) c.position.x += c.userData.v * dt;
+    for (const m of this.aerostats) {
+      m.position.y = m.userData.y + .68 * Math.sin(t * .73 + m.position.z);
+      m.rotation.y = t * .16;
+      m.rotation.z = .045 * Math.sin(t + m.position.z);
+    }
     sim.lines.forEach((l, i) => {
       const v = this.lines[i], on = l.alive && Math.abs(l.s + this.focus.z) < 130;
       v.post.visible = v.rope.visible = on; for (const m of v.buoys) m.visible = on;
@@ -1075,8 +1754,8 @@ void main(){
     });
     sim.floats.forEach((f, i) => {
       const m = this.floats[i];
-      m.visible = f.alive;
-      if (!f.alive) return;
+      m.visible = f.alive && (!!f.body || Math.abs(f.z - this.camera.position.z) < 140);
+      if (!m.visible) return;
       if (f.body) { const p = f.body.translation(), q = f.body.rotation(); m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w); }
       else {
         m.position.set(f.x, sim.water.height(f.x, f.z) + 0.1, f.z);
@@ -1089,16 +1768,38 @@ void main(){
       if (pb) { const p = pb.body.translation(); m.position.set(p.x, p.y, p.z); }
     });
 
+    // THE PODIUM (v17): when it is over, the first three climb onto a raft at the finish and
+    // bounce with their arms up. Only the drawing moves; the bodies stay in the river.
+    const podium = sim.phase === 'done' && !this.lost ? this._podium(sim) : null;
+    if (podium) {
+      sim.standings().filter(tu => tu.finished).slice(0, 3).forEach((tu, k) => {
+        const v = this.riders[tu.id], s = podium.spots[k], hop = Math.abs(Math.sin(t * (5.5 + k) + k * 1.3)) * (k ? .18 : .32);
+        v.g.position.set(s.x, s.y + hop, s.z); v.g.quaternion.copy(podium.face);
+        v.bean.rotation.z = Math.sin(t * 7 + k) * .14; v.bean.rotation.x = -.1;
+        v.legs.visible = true; v.legs.rotation.x = 0;
+        v.mouth.scale.set(1.2, 1.2, .4);
+        for (let a = 0; a < 2; a++) {
+          const sg = a ? 1 : -1, w = Math.sin(t * 9 + a * 2 + k) * .12;
+          v.arms[a].position.set(s.x + sg * (.44 + w), s.y + hop + .78, s.z);
+          v.arms[a].quaternion.setFromEuler(new THREE.Euler(0, 0, sg * (-.35 + w)));
+        }
+        if (k === 0 && (this.podConf = (this.podConf || 0) - dt) < 0) {
+          this.podConf = .22;
+          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * 6 | 0], .4);
+        }
+      });
+    }
     // the race is over: go and look at who won
     const win = sim.phase === 'done' ? sim.standings()[0] : null;
     if (win) {
       this.winT += dt;
-      const p = win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
+      const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
          ck = 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
-      this.camera.position.x += (p.x + Math.sin(a) * 5.2 - this.camera.position.x) * ck;
-      this.camera.position.y += (p.y + 2.8 - this.camera.position.y) * ck;
-      this.camera.position.z += (p.z + Math.cos(a) * 5.2 - this.camera.position.z) * ck;
+      const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
+      this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
+      this.camera.position.y += (p.y + (podium ? 1.2 : 2.8) - this.camera.position.y) * ck;
+      this.camera.position.z += (p.z + Math.cos(aa) * rr - this.camera.position.z) * ck;
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
@@ -1121,7 +1822,7 @@ void main(){
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
       // low and close behind the pack: the river is the picture, the banks are its frame
-      const h = (6.4 + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
+      const h = ((this.phone ? 6.4 : 5.45) + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
       const ck = 1 - Math.exp(-dt * 4);
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
@@ -1129,17 +1830,48 @@ void main(){
       this.shake = Math.max(0, this.shake - dt * 1.6);
       const s2 = this.shakeOn ? this.shake * this.shake : 0;
       this.camera.lookAt(this.focus.x + Math.sin(t * 61) * s2, this.focus.y + Math.cos(t * 47) * s2, this.focus.z - 5.5 - sp * 0.3);
+      // THE FLY-IN (v15): through the countdown a crane comes down from high over the bank and
+      // settles behind the pack for GO. It never goes ahead of the start line: the water sheet
+      // is built from the camera forward, so a lens out in front would look back at a dry bed.
+      if (sim.phase === 'count' && sim.countT > 0 && sim.countT <= 3.01) {
+        const k0 = Math.min(1, sim.countT / 2.85), k = k0 * k0 * (3 - 2 * k0);
+        this.camera.position.set(this.focus.x + 16 * k, this.focus.y + h + 22 * k, this.focus.z + back * (1 - 0.6 * k));
+        this.camera.lookAt(this.focus.x, this.focus.y, this.focus.z - (5.5 + sp * 0.3) * (1 - k) - 8 * k);
+      }
     }
     this.kick = Math.max(0, this.kick - dt * 3.5);
     const fov = this.fov0 + this.kick * this.kick * 5;
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
-    this.sun.position.set(this.focus.x + 14, this.focus.y + 30, this.focus.z + 10);
+    if (this.phone) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
+    else {
+      this.sun.position.set(this.focus.x + 4, this.focus.y + 17, this.focus.z - 32);
+      this.skyDome.position.copy(this.camera.position);
+    }
 
+    for (const { m, s } of this.banks) {
+      const dz = s + this.camera.position.z;
+      m.visible = dz > -64 && dz < (this.phone ? 140 : 190);
+    }
+    for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
     this._updateWater(t);
     this._updateParticles(dt);
     this._updateFx(dt, t);
-    this.draw();
+    // the frame: hits punch, the fly-in and the winner shot get letterbox bars
+    this.punch = this.shakeOn ? Math.max(0, this.punch - dt * 1.6) : 0;
+    const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01) || !!win;
+    this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
+    if (this.post && this.post.on) {
+      const now = performance.now();
+      if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
+      this._last = now;
+      this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
+      if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
+      const U = this.post.U;
+      U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
+      U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1;
+      this.post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
+    } else this.renderer.render(this.scene, this.camera);
   }
 }
