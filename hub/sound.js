@@ -23,5 +23,12 @@ export const sound = {
   get on() { return on; },
   flip() { hiss(2600, .16, .06); beep(90, 50, .06, .035); },
   key() { beep(660, 620, .03, .018); },
+  // Toko's game: a run of bites climbs a scale
+  bite(n) { const f = 262 * 2 ** ([0, 2, 4, 7, 9][(n - 1) % 5] / 12 + Math.min(2, Math.floor((n - 1) / 5))); beep(f, f * 1.02, .09, .035); hiss(1400 + n * 120, .06, .05); },
+  crash() { hiss(500, .3, .09); beep(180, 45, .28, .05); },
+  paddle() { beep(150, 95, .07, .05); },
+  wall() { beep(420, 380, .025, .012); },
+  lost() { beep(300, 60, .5, .05); },
+  clear() { [262, 330, 392, 523, 659].forEach((f, i) => beep(f, f, .11, .035, i * .07)); hiss(2600, .5, .06); },
   run() { beep(220, 220, .07, .03); beep(330, 330, .07, .03, .08); beep(440, 880, .16, .03, .16); },
 };

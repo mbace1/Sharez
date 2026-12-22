@@ -31,6 +31,11 @@ the rules.
   picture must be the program itself, never a render or a mock-up.
 - **The picture never lies:** until a tape or still has arrived the set shows
   that program's own cover, never the last channel's picture.
+- **Toko sits on the title** (`hub/toko.js`, face in `hub/toko-face.js`, a copy
+  of the brand's trace: re-copy it, never edit it). Press him, T, or X on a pad:
+  the title is bricks, he is the ball, and clearing it turns to the next
+  channel, so every new program is one more level with nothing to do for it.
+  One mini game is enough (owner: "less is more"); improve this one.
 - **SANGE stays as it is** (owner, 2026-12-22: "Don't replace Sange"). A new
   version of it that is really another game needs a folder of its own.
 - **Order:** newest version date first, `"starter": true` last.

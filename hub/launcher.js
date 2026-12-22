@@ -8,10 +8,11 @@
 // tools/tape.cjs); its cover.js is its label in the row of channels, and the
 // picture too if it has no tape.
 
-import { drawCover } from './covers.js?v=5';
-import { createTV } from './tv.js?v=5';
-import { letters, wrap } from './letters.js?v=5';
-import { sound } from './sound.js?v=5';
+import { drawCover } from './covers.js?v=6';
+import { createTV } from './tv.js?v=6';
+import { letters, wrap } from './letters.js?v=6';
+import { sound } from './sound.js?v=6';
+import { seat, createGame, spaced } from './toko.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -204,6 +205,7 @@ function drawTitle(text) {
   let k = size([text]);
   if (two.length > 1 && !side) { const k2 = size(two); if (k2 > k) k = k2; else size([text]); }
   c.style.width = `${c.width * Math.max(.5, k)}px`;
+  if (GAMES.length) toko.sit();
 }
 // the first sentence or two, whole: a cut-off line reads as a broken page
 function short(text, max) {
@@ -229,7 +231,7 @@ function select(i, { focus = false, quiet = false } = {}) {
     if (!first && strip.scrollWidth > strip.clientWidth && was !== sel && to >= 0) slid = performance.now();
   }
   if (first || was !== sel) {
-    if (!first) { tv.zap(.14); sound.flip(); }
+    if (!first) { tv.zap(.14); sound.flip(); toko.hop(300, 60); }
     tune(g);
     osd(`CH ${String(sel + 1).padStart(2, '0')}/${String(GAMES.length).padStart(2, '0')}${auto ? '\nAUTO' : ''}`);
   }
@@ -244,6 +246,44 @@ function select(i, { focus = false, quiet = false } = {}) {
   measure();
 }
 const flip = (d, o) => select(sel + d, o);
+
+// ── Toko, on the title. Press him and break it (toko.js) ──
+const toko = seat(() => playToko());
+const game = createGame({
+  sound,
+  title: () => (GAMES[sel] ? GAMES[sel].title : 'SHAREZ'),
+  next() { select(sel + 1, { quiet: true }); $('osd').classList.remove('up'); },
+  quit: leaveToko,
+  over(r) {
+    leaveToko();
+    $('result-say').textContent = r.beat ? (r.score > r.beat ? `You beat ${spaced(r.beat)}. Send it back.` : `${spaced(r.beat)} still stands.`) : r.record ? 'Your best yet.' : `Your best is ${spaced(r.best)}.`;
+    letters($('result-n'), [spaced(r.score)], { outline: true }); $('result-n').setAttribute('aria-label', `${r.score} points`);
+    $('result-more').textContent = r.level ? `${r.level} title${r.level > 1 ? 's' : ''} broken` : 'No title broken yet';
+    $('dare').textContent = 'DARE A FRIEND'; $('dare').hidden = false; $('again').textContent = 'AGAIN'; dared = r; show($('result')); $('again').focus({ preventScroll: true });
+  },
+});
+let dared = { score: 0, beat: 0 };
+function playToko(beat = 0) {
+  if (!GAMES.length || running || game.on) return;
+  close(); auto = false; store.set('sharezMet', '1'); $('toko').classList.remove('asks');
+  $('play').hidden = false; document.body.classList.add('playing'); if (!held) play(GAMES[sel]);
+  game.start(beat); sound.run();
+}
+function leaveToko() { $('play').hidden = true; document.body.classList.remove('playing'); drawTitle(GAMES[sel].title); toko.go(); toko.hop(300, 40); history.replaceState(null, '', `#${GAMES[sel].id}`); measure(); poke(); }
+$('again').addEventListener('click', () => playToko(Math.max(dared.beat, 0)));
+// a link that opens on "beat this"
+$('dare').addEventListener('click', async () => {
+  const url = new URL(`#toko=${dared.score}`, location.href).href, text = `${spaced(dared.score)} on SHAREZ. Beat it.`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); $('dare').textContent = 'LINK COPIED'; say('Link copied'); } catch { $('dare').textContent = url; }
+});
+function dareFrom(h) {
+  const m = /^#toko(?:=(\d{1,7}))?$/.exec(h); if (!m) return false;
+  const n = +(m[1] || 0); dared = { score: 0, beat: n };
+  $('result-say').textContent = n ? 'A friend broke titles for' : 'Break the title.'; letters($('result-n'), [n ? spaced(n) : 'TOKO'], { outline: true }); $('result-n').setAttribute('aria-label', n ? `${n} points` : 'Toko');
+  $('result-more').textContent = n ? 'Beat it.' : 'Move with a finger, the mouse, the arrows or the stick.'; $('again').textContent = 'PLAY'; $('dare').hidden = true;
+  show($('result')); $('again').focus({ preventScroll: true }); return true;
+}
 
 // ── RUN: type the command, the picture comes at you, the set goes dark, and go ──
 let running = false, giveUp = 0;
@@ -273,7 +313,7 @@ function stay() {
 }
 $('run').addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (running) { window.stop(); stay(); } else run(); });
 // the picture is the biggest button there is
-$('screen').addEventListener('click', (e) => { if (!e.target.closest('.bar, .now, .strip, .fkeys') && !open && !running && !(getSelection() + '')) run(); });
+$('screen').addEventListener('click', (e) => { if (!e.target.closest('.bar, .now, .strip, .fkeys') && !open && !running && !game.on && !(getSelection() + '')) run(); });
 // coming back with the browser's Back button restores this page from the cache
 // exactly as it was left; a fresh show puts it right
 addEventListener('pageshow', (e) => {
@@ -282,7 +322,7 @@ addEventListener('pageshow', (e) => {
   if (GAMES[sel]) { select(sel); tune(GAMES[sel]); }
 });
 // a link to a channel, pasted into a tab that is already open
-addEventListener('hashchange', () => { const i = GAMES.findIndex((g) => location.hash === `#${g.id}`); if (i >= 0 && i !== sel) { close(); select(i); } });
+addEventListener('hashchange', () => { if (dareFrom(location.hash)) return; const i = GAMES.findIndex((g) => location.hash === `#${g.id}`); if (i >= 0 && i !== sel) { close(); select(i); } });
 
 // ── the clock ──
 function tick() {
@@ -317,7 +357,7 @@ function openCard() {
   $('copy').textContent = 'COPY LINK';
   show($('card'));
 }
-for (const w of [$('help'), $('card')]) w.addEventListener('click', (e) => { if (e.target === w || w.id === 'help' || e.target.closest('[data-close]')) close(); });
+for (const w of [$('help'), $('card'), $('result')]) w.addEventListener('click', (e) => { if (e.target === w || w.id === 'help' || e.target.closest('[data-close]')) close(); });
 $('info').addEventListener('click', openCard);
 $('card-run').addEventListener('click', () => { close(); run(); });
 $('copy').addEventListener('click', async () => {
@@ -326,6 +366,7 @@ $('copy').addEventListener('click', async () => {
 });
 
 function press(key) {
+  if (key === 'TOKO') { if (open === $('result')) close(); playToko(); }
   if (key === 'F1') { if (open === $('help')) close(); else show($('help')); }
   if (key === 'F2') { setTube(document.documentElement.classList.contains('flat')); osd(document.documentElement.classList.contains('flat') ? 'GLASS OFF' : 'GLASS ON', 900); }
   if (key === 'F3') { if (open === $('card')) close(); else openCard(); }
@@ -337,6 +378,7 @@ $('fkeys').addEventListener('click', (e) => { const b = e.target.closest('button
 const F = /^F[1-4]$/;
 addEventListener('keydown', (e) => {
   delete document.documentElement.dataset.pad;
+  if (game.on) { if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'F4') { e.preventDefault(); if (!e.repeat) press('F4'); return; } if (/^(Arrow|Page| |Enter|Tab|Home|End)/.test(e.key)) e.preventDefault(); if (!e.repeat) game.key(e, true); return; }
   if (!$('boot').hidden || e.metaKey || e.ctrlKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;     // the boot owns the keys while it runs
   // a key held a moment too long must not answer the next question as well
   if (e.repeat && !/^(Arrow|Page|Tab)/.test(e.key)) { if (/^(Enter| )$/.test(e.key) || F.test(e.key)) e.preventDefault(); return; }
@@ -364,13 +406,16 @@ addEventListener('keydown', (e) => {
     case ' ': if (control) return; e.preventDefault(); press('HOLD'); break;
     case 'F1': case 'F2': case 'F3': case 'F4': e.preventDefault(); if (!e.repeat) press(e.key); break;
     case 'i': case 'I': press('F3'); break;
+    case 't': case 'T': press('TOKO'); break;
     default: if (/^[1-9]$/.test(e.key) && GAMES[e.key - 1]) select(e.key - 1, { focus: true });
   }
 });
 
+addEventListener('keyup', (e) => { if (game.on) game.key(e, false); });
+
 // ── a thumb on the picture: swipe to change channel ──
 let from = null;
-addEventListener('touchstart', (e) => { from = !open && e.touches.length === 1 && !e.target.closest('.strip, .fkeys, a, button') ? e.touches[0] : null; }, { passive: true });
+addEventListener('touchstart', (e) => { from = !open && !game.on && e.touches.length === 1 && !e.target.closest('.strip, .fkeys, a, button') ? e.touches[0] : null; }, { passive: true });
 addEventListener('touchend', (e) => {
   if (!from) return;
   const t = e.changedTouches[0], dx = t.clientX - from.clientX, dy = t.clientY - from.clientY; from = null;
@@ -380,7 +425,7 @@ addEventListener('touchend', (e) => {
 // ── the wheel is the dial: one channel a notch, and one for a push on a trackpad ──
 let wheelSeen = 0, wheelTurned = 0;
 addEventListener('wheel', (e) => {
-  if (open || e.ctrlKey || Math.abs(e.deltaY) < 8 || Math.abs(e.deltaY) < Math.abs(e.deltaX) || document.documentElement.scrollHeight > innerHeight + 2) return;
+  if (open || game.on || e.ctrlKey || Math.abs(e.deltaY) < 8 || Math.abs(e.deltaY) < Math.abs(e.deltaX) || document.documentElement.scrollHeight > innerHeight + 2) return;
   const t = performance.now(), fresh = t - wheelSeen > 140; wheelSeen = t;
   if (fresh ? t - wheelTurned > 120 : t - wheelTurned > 700) { wheelTurned = t; flip(e.deltaY > 0 ? 1 : -1); }
 }, { passive: true });
@@ -398,11 +443,17 @@ function pollPad(t) {
   if (!pads.length) { padPrev = null; return; }
   const any = (n) => pads.some((p) => p.buttons[n]?.pressed), lean = padPrev && padPrev.dir ? .35 : .6, ax = (n, s) => pads.some((p) => (p.axes[n] || 0) * s > lean);
   const v = any(13) || ax(1, 1) ? 1 : any(12) || ax(1, -1) ? -1 : 0, h = any(15) || any(5) || ax(0, 1) ? 1 : any(14) || any(4) || ax(0, -1) ? -1 : 0;
-  const s = { dir: h || v, a: any(0), b: any(1), y: any(3), st: any(9) };
+  const s = { dir: h || v, a: any(0), b: any(1), x: any(2), y: any(3), st: any(9) };
   if (!padPrev) { padPrev = s; padStale = !!s.dir; padStart = s.st ? -1 : 0; return; }
   if (!s.dir) padStale = false;
   if (padStale) s.dir = 0;
-  const hit = (k) => s[k] && !padPrev[k], booting = !$('boot').hidden;
+  const hit = (k) => s[k] && !padPrev[k];
+  if (game.on) {
+    const push = any(15) ? 1 : any(14) ? -1 : pads.reduce((m, p) => (Math.abs(p.axes[0] || 0) > Math.abs(m) ? p.axes[0] : m), 0);
+    if (Math.abs(push) > .2 || s.a) poke();
+    game.pad(push, hit('a'), hit('b') || hit('st')); padPrev = s; padStart = -1; padStale = true; return;
+  }
+  const booting = !$('boot').hidden;
   if (s.dir || s.a || s.b || s.y || s.st) { poke(); document.documentElement.dataset.pad = ''; }
   // whose is this one? its lamp lights, and it gives a short buzz the first time
   pads.forEach((p, i) => {
@@ -417,9 +468,10 @@ function pollPad(t) {
   }
   if (hit('st')) padStart = t;
   if (!s.st && padPrev.st) { if (padStart > 0 && t - padStart < 1200 && !open) run(); padStart = 0; }
-  if (hit('a')) { if (open === $('help')) close(); else { close(); run(); } }
+  if (hit('a')) { if (open === $('help')) close(); else if (open === $('result')) $('again').click(); else { close(); run(); } }
   if (hit('b')) { if (running) { window.stop(); stay(); } else close(); }
-  if (hit('y')) press('F3');
+  if (hit('y') && open !== $('result')) press('F3');
+  if (hit('x')) press('TOKO');
   padPrev = s;
 }
 
@@ -437,7 +489,7 @@ function poke(e) {
 function drift() {
   clearTimeout(idle);
   const busy = document.activeElement && document.activeElement.closest('.now, .fkeys, .slot');
-  if (!(calm || held || open || running || busy || document.hidden || GAMES.length < 2 || !$('boot').hidden || matchMedia('(pointer: coarse)').matches) && rounds < GAMES.length) {
+  if (!(calm || held || open || running || game.on || busy || document.hidden || GAMES.length < 2 || !$('boot').hidden || matchMedia('(pointer: coarse)').matches) && rounds < GAMES.length) {
     auto = true; rounds++; turned.at = performance.now(); turned.from = sel;
     select(sel + 1, { quiet: true });
   }
@@ -494,7 +546,7 @@ setTube(store.get('sharezTube') !== '0'); setSound(store.get('sharezSound') === 
 letters($('logo'), ['SHAREZ'], { outline: true });
 tick(); setInterval(tick, 20000);
 const hash = location.hash;                 // read BEFORE select() writes its own
-window.__sharez = { get GAMES() { return GAMES; }, get sel() { return sel; }, get auto() { return auto; }, get held() { return held; }, select: (i, o) => select(i, o), stay, letters, run: (i) => run(i), press, drift, tv, reels, versions, setTube, ready: null };
+window.__sharez = { game, get GAMES() { return GAMES; }, get sel() { return sel; }, get auto() { return auto; }, get held() { return held; }, select: (i, o) => select(i, o), stay, letters, run: (i) => run(i), press, drift, tv, reels, versions, setTube, ready: null };
 window.__sharez.ready = (async () => {
   const disk = loadDisk(), booted = boot(disk);
   try {
@@ -504,6 +556,7 @@ window.__sharez.ready = (async () => {
       markNew(); renderList();
       const linked = GAMES.findIndex((g) => hash === `#${g.id}`), last = GAMES.findIndex((g) => g.id === store.sget('sharezLast'));
       select(Math.max(0, linked >= 0 ? linked : last), { quiet: linked < 0 });
+      if (!store.get('sharezMet')) $('toko').classList.add('asks');
     } else {
       $('name').textContent = 'NO DISK'; drawTitle('NO DISK'); $('blurb').textContent = trouble;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'run'; b.id = 'retry'; b.textContent = 'RETRY'; b.style.cssText = 'margin-top:16px';
@@ -514,6 +567,6 @@ window.__sharez.ready = (async () => {
   await booted;
   tv.power(1);
   if (GAMES.length && matchMedia('(pointer: fine)').matches && (!document.activeElement || document.activeElement === document.body)) { moving = true; items[sel].focus({ preventScroll: true }); moving = false; }
-  poke();
+  poke(); if (GAMES.length) dareFrom(hash);
 })();
 requestAnimationFrame(pollPad);
