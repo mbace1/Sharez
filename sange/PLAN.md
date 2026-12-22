@@ -79,9 +79,10 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 
 `node sange/test/run.cjs --measure 8 good` plays eight nights through the real
 keys and prints how far each got. Skills are `new` (hardly ever dodges), `ok`
-and `good`. At v7: `new` falls at the first boss or just before it, and `good`
-sees dawn about one night in three. Those are a bot's nights, on a handful of
-seeds: use them to see which way a change pushed, not to say the game is fair.
+and `good`. At v7, on four to six nights each: `new` falls at
+the first boss every time, `ok` reached the last stage in three of four and won
+one, `good` won three of four. Those are a bot's nights on a handful of seeds:
+use them to see which way a change pushed, not to say the game is fair.
 
 The levers, in the order to reach for them: `strikers` in `run.js` (how many may
 strike at once), `quickness` (how fast hands get as the night goes on), `KIND`

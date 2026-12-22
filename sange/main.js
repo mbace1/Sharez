@@ -911,7 +911,7 @@ const KIND = {
   archer: { hp: 1, run: 3.1, turn: 6, ring: 8, reach: 14, wind: 1, rest: [2.6, 4.2], atk: [], ki: 6 },
   shinobi: { hp: 1, run: 4.9, turn: 11, ring: 4, reach: 1.9, wind: 1.5, rest: [1.2, 2.2], atk: ['cut', 'sweep'], ki: 8 },
   oni: { club: true, hp: 7, run: 2.5, turn: 3, ring: 0, reach: 2.75, wind: 1.05, rest: [1.0, 1.8], atk: ['smash'], poise: 5, ki: 20 },
-  lord: { club: true, hp: 80, run: 2.9, turn: 3.2, ring: 0, reach: 3.3, wind: 1.32, rest: [1.0, 1.7], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
+  lord: { club: true, hp: 56, run: 2.9, turn: 3.2, ring: 0, reach: 3.3, wind: 1.4, rest: [1.2, 2.0], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
   marked: { hp: 14, run: 3.9, turn: 9, ring: 2.8, reach: 2.2, wind: 1.6, rest: [0.8, 1.6], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 6, ki: 20 },
   master: { hp: 104, run: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.7, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
 };
