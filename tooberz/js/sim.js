@@ -60,7 +60,7 @@ export const TUNE = {
   keelD: 4,                 // and how hard that is damped: at 1.5 the spring itself flipped tubes in waves
   keel: 10,                 // how hard a ridden tube rights itself
   tippy: 7,                 // canyon: how hard a leaning tube wants to go over
-  highSide: 34,             // canyon: the extra righting a rider's weight gives, thrown at the high side
+  highSide: 40,             // canyon: the extra righting a rider's weight gives, thrown at the high side
   slide: 0.8,               // how hard a floating thing slides down a wave face (1 = frictionless)
   heave: 0.75,              // how much of the water's climb up a standing wave it is carried by
 };
@@ -232,7 +232,7 @@ export class Sim {
     t.charge = 0; t.charging = false;
     t.rider.applyImpulse({ x: impulse.x, y: RIDER_M * 4.5 + Math.abs(impulse.y), z: impulse.z }, true);
     t.rider.applyTorqueImpulse({ x: (this.rnd() - 0.5) * 3, y: (this.rnd() - 0.5), z: (this.rnd() - 0.5) * 3 }, true);
-    t.stats.swims++;
+    t.stats.swims++; t.dive = true;
     if (by && by !== t) by.stats.dunks++;
     const p = t.rider.translation();
     this.events.push({ t: 'dunk', id: t.id, by: by ? by.id : -1, why, x: p.x, y: p.y, z: p.z });
@@ -255,13 +255,42 @@ export class Sim {
     // climbing a standing wave is moving UP, so it carries what sits in it:
     // that is what throws a tube off a crest.
     this.water.grad(px, pz, wy, _g);
-    const heave = still ? 0 : clamp(_f.x * _g.x + _f.z * _g.z, -5, 5) * TUNE.heave;
+    let heave = still ? 0 : clamp(_f.x * _g.x + _f.z * _g.z, -5, 5) * TUNE.heave;
+    if (this.river.canyon && !still) heave = this._ride(px, pz, heave);
     _a.x = share * (dragH * (_f.x * flowK - vx) - G * TUNE.slide * _g.x) * sub * DT;
     _a.y = share * (G * clamp(depth / rest, 0, 3) + dragV * (heave - vy) * sub) * DT;
     _a.z = share * (dragH * (_f.z * flowK - vz) - G * TUNE.slide * _g.z) * sub * DT;
     _b.x = px; _b.y = py; _b.z = pz;
     body.applyImpulseAtPoint(_a, _b, true);
     return sub;
+  }
+
+  // A wave that travels WITH the current is not one the water climbs: take its slope back
+  // out of the heave, and carry what floats on it by how fast it is really rising.
+  _ride(x, z, heave) {
+    const S = this.water.surge, e = 0.3, h0 = S.height(x, z);
+    const gx = (S.height(x + e, z) - h0) / e, gz = (S.height(x, z + e) - h0) / e;
+    return clamp(heave - (_f.x * gx + _f.z * gz) * TUNE.heave, -4, 4) + clamp(S.climb(x, z), -3, 3);
+  }
+
+  // Everything afloat leans on the live water, which is how it reaches everybody else.
+  _press() {
+    const w = this.water;
+    w.focus(this.tailS, this.leadS);
+    for (const tube of this.tubes) if (tube.wet > 0) {
+      const p = tube.body.translation(), v = tube.body.linvel();
+      w.press(p.x, p.z, tube.wet / 8 * (tube.rider ? 1 : .6), v.x, v.z);
+    }
+    for (const t of this.tubers) if (!t.seated && t.bubbleT <= 0) {
+      const p = t.rider.translation(), v = t.rider.linvel();
+      if (p.y > w.height(p.x, p.z) + .5) continue;
+      w.press(p.x, p.z, .5, v.x, v.z);
+      if (t.dive) { t.dive = false; w.splash(p.x, p.z, .4); }         // the plunge, when they reach the water
+    }
+    for (const f of this.floats) if (f.body && f.kind !== 'ball') {
+      const p = f.body.translation(), v = f.body.linvel();
+      w.press(p.x, p.z, .5, v.x, v.z);
+    }
   }
 
   _floatTube(tube, still) {
@@ -334,7 +363,7 @@ export class Sim {
     this.water.flow(p.x, p.z, _f);
     if (tube.wakeT <= 0) {
       const rel = Math.hypot(v.x - _f.x, v.z - _f.z);
-      if (rel > 1.4) {
+      if (rel > 1.4 && !this.river.canyon) {          // the canyon's wake is real: see _press
         this.water.splash(p.x, p.z, Math.min(0.14, 0.035 * rel), 2.6, 0.9);
         tube.wakeT = 0.28;
       }
@@ -1242,6 +1271,7 @@ export class Sim {
     inp.mz = -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
     if (this.river.canyon && t.tip > .4 && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five
+    if (this.river.canyon && t.stallT > 2 && t.tube.wet >= 2) inp.hop = true;       // aground, or a hole has them: jump for it
     if (this.rowdy && this.phase === 'run') {
       const caught = t.grippedBy?.grip;
       if (caught && caught.age > .28 && Math.sin(this.clock*4+t.id*1.7) > .52) inp.hop = true;
@@ -1291,6 +1321,7 @@ export class Sim {
   step(inputs = []) {
     const run = this.phase === 'run', still = this.phase === 'count';
     this.clock += DT;
+    if (this.river.canyon) this._press();
     this.water.step(DT);
     if (still) { this.countT -= DT; if (this.countT <= 0) { this.phase = 'run'; this.events.push({ t: 'go' }); } }
     if (run) this.time += DT;
