@@ -1,4 +1,4 @@
-# SANGE: the plan
+# SANGE 2.0: the plan
 
 What SANGE is, where it is going, and the order things get built in.
 `VERSIONS.md` says what shipped. When the two disagree about the future, this
@@ -23,6 +23,8 @@ What they have said since, 22 December, in order:
 - *"Variety of enemies. Mountain troll, ninja with dual Sai, different shapes and
   weapons, all undead or similar."*
 - *"Keep pitching variation visuals for direction and gameplay ideas."*
+- *"Don't replace Sange."* So this is a program of its own, `sange-2/`, and the
+  first game stays at `sange/` untouched.
 - *"Mobile 9:16 version needed with onscreen controls and pixel 10 pro
   optimization."*
 
@@ -128,14 +130,18 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 Pitches go on a board first, staged in the game itself, before anything is built.
 Not planned: co-op across the internet, which needs a server the disk does not have.
 
-**One session owns `sange/`**, models and scripts included, since 22 December.
+**One session owns `sange-2/`**, models and scripts included, since 22 December.
 `models/HANDOFF.md` says how the bodies and the moves are made.
 
 ## The numbers, and how to move them
 
-`node sange/test/run.cjs --measure 8 good` plays eight nights through the real
+`node sange-2/test/run.cjs --measure 8 good` plays eight nights through the real
 keys and prints how far each got. Skills are `new` (hardly ever dodges), `ok`
-and `good`. @@NUMBERS@@ Those are a
+and `good`. At v8: `good`
+saw dawn in seven of eight nights, `ok` in one of six (three fell at the first boss,
+two at the last), `new` in none of six, all but one at the first boss. Easing the last
+boss was tried on the same eight nights and came out at five, so it was put back:
+two wins either way in eight is noise. Those are a
 bot's nights on a handful of seeds: use them to see which way a change pushed, not
 to say the game is fair.
 

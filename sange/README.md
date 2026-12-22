@@ -1,36 +1,8 @@
-# SANGE
+# Sange
 
-A 3D samurai horde for one to four people on one screen, in the Sharez launcher: the living against the dead in a misty cherry wood. Keyboard, mouse, standard gamepads and an upright phone all work.
+A low-poly 3D samurai game in the Sharez launcher. Horde and Duel support up to four people on one screen. Keyboard, touch and standard browser gamepads are supported.
 
-- **The night**: twelve stages from dusk to dawn, three bosses, a choice of road and a blessing after each. Six or seven minutes of fighting. `?seed=ASH7` on the address plays a given night.
-- **Resting**: Duel and Four Watches still work behind `?modes=all`.
-- **Seasons to look at**: `?look=maple`, `snow`, `moon`, `storm`, `ink`.
-
-`PLAN.md` is where the game is going and why. `VERSIONS.md` is what shipped.
-
-| | keys | gamepad |
-|---|---|---|
-| move | WASD or arrows | left stick |
-| cut / sweep / thrust | J / K / L, or left / middle click for cut and sweep | X / Y / B |
-| guard (tap as it lands to parry) | Space or right click | LB or LT |
-| dodge | Shift or V | A |
-| kiai | G or E | RB or RT |
-| pause | Esc | START (hold it to leave for Sharez) |
-
-On a phone: the left thumb is a stick wherever it lands; the right one has the cut in the corner with the other five round it, and can roll from one to the next.
-
-## Files
-
-| | |
-|---|---|
-| `main.js` | the game |
-| `place.js` | the wood: renderer, lens, ground, plants, fog, wind, petals |
-| `looks.js` | the seasons |
-| `puppet.js`, `body.js` | who wears what, and how they move |
-| `models/` | the bodies and the moves, and the scripts that make them |
-| `run.js` | the night as pure data: seeds, roads, crowds, blessings. No screen, no clock |
-| `boot.js` | loads the game and keeps the menu honest if graphics fail |
-| `pack.mjs` | one offline HTML file |
+**Four Watches** is a short co-op gauntlet from afternoon to dawn. Each watch starts with one ward per fighter and gives a different enemy pairing to read. The run times active encounters, not rests; there are separate local solo and band bests. Select it from the title, or press W then Enter.
 
 ## Run locally
 
@@ -40,20 +12,22 @@ From the repository root, run `node tools/serve.mjs 8000`, then open `http://loc
 
 ```sh
 npm install --no-save --no-package-lock esbuild@0.27.0 playwright@1.58.2
-ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v8.html
+ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v6.html
 npx playwright install chromium
-node sange/test/run.mjs
-node sange/test/run.cjs
-node sange/test/boot.cjs Sange-v8.html
+node sange/test/boot.cjs Sange-v6.html
 node sange/test/watches.cjs
 node sange/test/cast.cjs
 node sange/test/motion.cjs
 node sange/test/opening.cjs
-node sange/test/phone.cjs
 ```
 
 Open the bundled HTML in a browser. It contains the game, CSS and the same vendored three.js, and does not fetch files or depend on GitHub Pages. Run the tests on the served and offline versions. Best scores stored by the preview are separate from Sharez. Local-file behavior can vary between mobile browsers.
 
-## Credit
+### Nightfall motion direction
 
-The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. `models/LICENSES.md` has the rest.
+Use **Bushido Blade** for spacing and the consequence of a clean opening.
+Use **Phantom Blade Zero** for the phrasing between strikes, not its combat
+rules or pace. [S-Game's animation direction](https://blog.playstation.com/2023/05/24/phantom-blade-zero-a-new-beginning-in-a-long-journey/)
+is a reference for hand-authored motion. Build and review new sequences on
+the actual rig before adding meshes, moves, or effects. The title now stages
+the same character, not a prerender. Reduced-motion mode holds the title pose.

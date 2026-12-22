@@ -19,7 +19,7 @@ async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, s
     const url = new URL(route.request().url()), file = path.resolve(root, url.pathname.slice('/Sharez/'.length));
     if (!url.pathname.startsWith('/Sharez/') || !file.startsWith(root + path.sep) || !fs.existsSync(file)) return route.abort();
     const contentType = TYPES[path.extname(file)] || 'application/octet-stream';
-    if (file !== path.join(root, 'sange/main.js')) return route.fulfill({ path: file, contentType });
+    if (file !== path.join(root, 'sange-2/main.js')) return route.fulfill({ path: file, contentType });
     return route.fulfill({ contentType, body: fs.readFileSync(file, 'utf8') + SEAM + seam });
   });
   await p.addInitScript(seed => {
@@ -27,7 +27,7 @@ async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, s
     let a = [...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;      // the same dice every time
     Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }, seed);
-  await p.goto('http://localhost/Sharez/sange/index.html' + query);
+  await p.goto('http://localhost/Sharez/sange-2/index.html' + query);
   await p.waitForFunction(() => window.__sange && window.paint && document.querySelector('.sange-boot')?.hidden !== false, null, { polling: 50, timeout: 60000 });
   return p;
 }

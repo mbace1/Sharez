@@ -1,4 +1,4 @@
-// node sange/test/phone.cjs — the fight, by two real thumbs, on an upright phone.
+// node sange-2/test/phone.cjs — the fight, by two real thumbs, on an upright phone.
 const assert = require('node:assert/strict');
 const { launch, open } = require('./kit.cjs');
 const SEAM = `window.did = []; { const real = Fighter.prototype.attack; Fighter.prototype.attack = function (t) { const r = real.call(this, t); if (r && this.isPlayer) did.push(t); return r; }; }

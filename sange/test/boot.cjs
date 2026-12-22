@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_BINARY, args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/sange/';
-  const delayed=await b.newPage({viewport:{width:640,height:360}});
+  const delayed=await b.newPage({viewport:{width:960,height:540}});
   let unblock;
   const hold=new Promise(r=>unblock=r);
   await delayed.route('**/main.js?*',async r=>{await hold; await r.continue()});
@@ -57,20 +57,19 @@ const server=http.createServer((req,res)=>{
   await fail.close();
 
   for(const light of [false,true]){
-   const p=await b.newPage(light?{viewport:{width:360,height:640},hasTouch:true,isMobile:true}:{viewport:{width:640,height:360}});
+   const p=await b.newPage(light?{viewport:{width:393,height:873},hasTouch:true,isMobile:true}:{viewport:{width:1024,height:576}});
    const req=[],errors=[];
    p.on('request',r=>{if(/^https?:/.test(r.url()))req.push(r.url())});
    p.on('pageerror',err=>errors.push(err.message));
    await p.route(/^https?:/,r=>r.abort());
    await p.goto('file://'+path.resolve(offline)+(light?'?graphics=compatible':''));
    await p.waitForFunction(()=>window.__sange?.s.mode==='title'&&document.querySelector('.sange-boot').hidden);
-   // one real tap: with no graphics card a frame takes half a second, and locator.tap() wants several of them
-   const at=await p.locator('[data-m=horde]').boundingBox();
-   if(light)await p.touchscreen.tap(at.x+at.width/2,at.y+at.height/2);else await p.mouse.click(at.x+at.width/2,at.y+at.height/2);
+   const selected = light ? 'watches' : 'duel';
+   if(light)await p.locator('[data-m=watches]').tap();else await p.locator('[data-m=duel]').click();
    await p.waitForFunction(()=>__sange.s.mode==='play');
-   assert.equal(await p.evaluate(()=>__sange.s.gameMode),'horde');
+   assert.equal(await p.evaluate(()=>__sange.s.gameMode),selected);
    assert.deepEqual(req,[]);assert.deepEqual(errors,[]);
-   console.log(light?'Offline file: the night begins on a phone held upright, in lighter 3D.':'Offline file: the night begins on a desktop with the network blocked.');
+   console.log(light?'Offline file: portrait touch launches Four Watches in lighter 3D.':'Offline file: desktop Duel launches with network blocked.');
    await p.close();
   }
  }finally{await b.close();server.close()}

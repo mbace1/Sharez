@@ -2,7 +2,7 @@
    IDEA: a PS1 disc booted in 2026: chunky 240p render, wobbling vertices, dithered colour, cinematic grade.
    PICTURE: the game itself, full bleed; petals the only warm colour in a grey wood.
    COLOUR and TYPE: ash greys, sakura pink #e7aebd, dried-blood accent; Shippori Mincho.
-   LAYOUT: the game full bleed. Four things over it, and no more: petals, the goal, the chain, the boss. */
+   LAYOUT: letterboxed canvas, HUD tucked into the corners, title card centred. */
 :root{--ink:#ebe5dd;--dim:#a7a19a;--saku:#e7aebd;--blood:#a4323b}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#0b0c0e;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -10,12 +10,33 @@ body{font-family:'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP','Noto Se
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1s}
 #hud.on{opacity:1}
+#tl{position:absolute;left:max(4vw,16px);top:9vh;display:flex;align-items:baseline;gap:10px;text-shadow:0 1px 6px #000}
+#tl .k{font-size:30px;color:var(--saku);font-weight:800}
+#tl b{font-size:34px;font-weight:500}
+#tr{position:absolute;right:max(4vw,16px);top:9vh;text-align:right;font-size:15px;color:var(--dim);line-height:1.7;text-shadow:0 1px 6px #000}
+#tr b{color:var(--ink);font-weight:500}
+#foe{position:absolute;left:50%;top:9vh;transform:translateX(-50%);font-size:14px;color:var(--dim);text-shadow:0 1px 6px #000;white-space:nowrap}
+#stance{position:absolute;left:50%;bottom:9.5vh;transform:translateX(-50%);display:flex;gap:18px;font-size:22px}
+#stance i{font-style:normal;color:#77726c;transition:color .15s,transform .15s;text-shadow:0 1px 6px #000}
+#stance i.on{color:var(--ink);transform:translateY(-3px)}
+#threat{position:absolute;left:50%;bottom:calc(9.5vh - 22px);transform:translateX(-50%);font-size:12px;color:var(--dim);white-space:nowrap;text-shadow:0 1px 6px #000}
 .modes{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
 .modeBtn{background:rgba(20,20,22,.45);border:1px solid rgba(235,229,221,.25);color:var(--ink);font:800 22px/1.1 inherit;padding:12px 18px;min-height:56px;cursor:pointer;text-align:left}
 .modeBtn small{display:block;font:500 12px/1.3 sans-serif;color:var(--dim);margin-top:4px}
 .modeBtn.on{border-color:var(--saku);box-shadow:inset 0 0 0 1px var(--saku)}
 .modeBtn:focus-visible{outline:2px solid var(--saku);outline-offset:2px}
+#party{position:absolute;left:50%;top:calc(9vh + 24px);transform:translateX(-50%);font-size:15px;color:var(--ink);white-space:nowrap;text-shadow:0 1px 6px #000}
+#party .join{color:var(--saku);font-size:13px}
+#boss{position:absolute;left:50%;top:calc(9vh + 52px);transform:translateX(-50%);width:min(440px,70vw);text-align:center;font-size:14px;color:#e8b0a0;opacity:0;transition:opacity .6s;text-shadow:0 1px 6px #000}
+#boss.on{opacity:1}#boss i{display:block;height:5px;margin-top:5px;background:rgba(235,229,221,.15)}#boss u{display:block;height:100%;background:#c2453a;transition:width .2s}
+#watch{position:absolute;left:max(4vw,16px);top:calc(9vh + 46px);font-size:13px;color:var(--dim);text-shadow:0 1px 6px #000}
 .best{margin-top:14px;font-size:14px;color:var(--saku)}
+#wounds{position:absolute;left:max(4vw,16px);top:calc(9vh + 74px);font-size:14px;color:#d98a8f;line-height:1.6;text-shadow:0 1px 6px #000}
+#card{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#card.on{opacity:1}
+#card .n{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:.08em;text-shadow:0 2px 14px #000}
+#card .t{font-size:16px;color:var(--dim);margin-top:6px;text-shadow:0 1px 8px #000}
+#card .h{font-size:13px;color:var(--saku);margin-top:10px;opacity:.85}
 #msg{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;opacity:0}
 #msg .g{font-size:46px;font-weight:800;text-shadow:0 2px 14px #000}
 #msg .s{font-size:13px;color:var(--dim)}
@@ -40,21 +61,52 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #touch{display:none}
 body.touch #touch{display:block}
 body.touch .ctl{display:none}
+#stick{position:fixed;left:max(4vw,18px);bottom:12vh;width:132px;height:132px;border-radius:50%;border:1px solid rgba(235,229,221,.28);background:rgba(20,20,22,.25)}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(235,229,221,.22);border:1px solid rgba(235,229,221,.4)}
+#btns{position:fixed;right:max(3vw,14px);bottom:6vh;display:grid;grid-template-columns:repeat(4,54px);gap:8px}
+#btns button{width:54px;height:54px;border-radius:50%;border:1px solid rgba(235,229,221,.32);background:rgba(20,20,22,.35);color:var(--ink);font:800 20px/1 inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+#btns button small{font:500 9px/1 sans-serif;color:var(--dim)}
+#btns button.on{background:rgba(231,174,189,.3)}
+#hud.title-hide,#touch.title-hide{display:none}
+#gear{position:absolute;left:max(4vw,16px);bottom:9.5vh;font-size:13px;color:var(--dim);line-height:1.9;text-shadow:0 1px 6px #000}
+#gear div{display:flex;align-items:center;gap:8px}
+#gear span{color:var(--ink);font-size:16px;width:18px}
+#gear .bar{display:block;width:110px;height:5px;background:rgba(235,229,221,.15)}
+#gear .bar u{display:block;height:100%;background:var(--ink);transition:width .2s}
+#gear .bar u.low{background:#d98a8f}
+#gear b{color:var(--ink);font-weight:500}
+#prompt{position:absolute;left:50%;bottom:calc(9.5vh + 44px);transform:translateX(-50%);font-size:15px;color:var(--saku);white-space:nowrap;text-shadow:0 1px 6px #000}
+body.touch #gear{bottom:auto;top:calc(9vh + 100px)}
 .bayP{pointer-events:auto;position:absolute;right:0;top:0;bottom:0;width:min(430px,100%);overflow-y:auto;background:rgba(14,15,17,.9);border-left:1px solid rgba(235,229,221,.12);padding:22px 22px 40px;font-size:14px;line-height:1.5}
 .bayP h2{font-size:26px;font-weight:800}.bayP h3{font-size:15px;margin:22px 0 8px;color:var(--saku);font-weight:800}
 .bayP button{background:rgba(235,229,221,.08);border:1px solid rgba(235,229,221,.22);color:var(--ink);font:500 13px/1 sans-serif;padding:8px 10px;min-height:36px;cursor:pointer}
 .bayP button:focus-visible,.bayP select:focus-visible,.bayP input:focus-visible{outline:2px solid var(--saku);outline-offset:2px}
+.note{color:#cfc8bf;margin:10px 0}.dim{color:var(--dim);font-size:13px}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:4px 0}
 .srow select{width:100%;background:#1c1d20;color:var(--ink);border:1px solid rgba(235,229,221,.2);font:14px sans-serif;padding:6px;min-height:36px}
 .srow input[type=range]{width:100%;accent-color:#e7aebd}
+.tuneBtn{position:fixed;right:max(4vw,16px);top:calc(9vh + 58px);width:40px;height:40px;border-radius:50%;border:1px solid rgba(235,229,221,.3);background:rgba(20,20,22,.4);color:var(--ink);font:800 16px/1 inherit;cursor:pointer}
+.tuneBtn.hide,#tune.hide{display:none}
 #tune{position:fixed;inset:0;pointer-events:none}
 .tuneP{left:0;right:auto;border-left:0;border-right:1px solid rgba(235,229,221,.12)}
 .tuneP .srow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.2em}
 .tuneP output{font:12px sans-serif;color:var(--ink);text-align:right}
+.tuneBtns{display:flex;gap:8px;margin-top:16px}
 #tuneOut{width:100%;margin-top:10px;background:#1c1d20;color:var(--dim);border:1px solid rgba(235,229,221,.15);font:12px monospace;padding:6px}
 @media(max-width:760px){.tuneP{top:0;bottom:45%;border-right:0;border-bottom:1px solid rgba(235,229,221,.12)}}
 @media (prefers-reduced-motion:reduce){.go{animation:none}}
 .bayH{display:flex;justify-content:space-between;align-items:center}
+/* ---- SHAREZ build: room for the ◄ SHAREZ button, the ki meter, the chain, the pause card ---- */
+#tl{top:calc(9vh + 26px)}#watch{top:calc(9vh + 72px)}#wounds{top:calc(9vh + 98px)}
+body.touch #gear{top:calc(9vh + 126px)}
+#gear .bar u.ki{background:var(--saku)}
+#gear .bar u.full{background:#fff;box-shadow:0 0 8px var(--saku)}
+#kiTxt{color:var(--saku)}
+#chain{position:absolute;right:max(4vw,16px);top:calc(9vh + 60px);text-align:right;font-size:15px;color:var(--dim);text-shadow:0 1px 6px #000;opacity:0;transition:opacity .4s}
+#chain.on{opacity:1}
+#chain b{display:block;font-size:40px;font-weight:800;color:var(--saku);line-height:1}
+#party b{font-weight:500}
+#party .dn{color:#d98a8f}
 #pause .ctl{margin-top:22px}
 #pause h1{font-size:clamp(48px,9vw,90px)}
 .btnRow{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap;justify-content:center}
@@ -65,7 +117,31 @@ body.touch #pause .ctl{display:none}
 .padOnly{display:none}
 #pause{background:rgba(8,8,10,.8)}
 
+/* v2: blessings, short-landscape gauges */
+#boonStrip{position:absolute;left:calc(max(4vw,16px) + 130px);top:calc(9vh + 40px);font-size:15px;color:var(--saku);letter-spacing:.15em;text-shadow:0 1px 6px #000}
+#boons{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center;z-index:6;transition:opacity .4s}
+#boons.hide{opacity:0;pointer-events:none}
+#boons .bh{font-size:14px;color:var(--dim);margin-bottom:12px;text-shadow:0 1px 8px #000}
+#boonList{display:flex;gap:12px;justify-content:center}
+#boonList button{width:clamp(104px,26vw,168px);min-height:132px;padding:12px 8px;background:rgba(12,12,14,.78);border:1px solid rgba(235,229,221,.3);color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;touch-action:manipulation}
+#boonList button:hover{border-color:var(--saku)}
+#boonList b{font-size:38px;line-height:1.1;color:var(--saku)}
+#boonList span{font-size:15px;font-weight:700}
+#boonList small{font-size:12px;color:var(--dim);line-height:1.35}
+#boonList em{font-size:11px;color:var(--dim);font-style:normal;margin-top:auto;letter-spacing:.1em}
+body.touch #boonList em{display:none}
+@media (max-height:500px){
+  body.touch #gear{top:auto;bottom:11vh;left:calc(max(4vw,18px) + 150px)}
+  body.touch #gear em{display:none}
+  #boons{top:50%}#boonList button{min-height:104px}#boonList b{font-size:28px}
+}
 
+/* Four Watches · a line of four ink seals, one for each change of light. */
+#watchStatus{display:none}
+#hud.watches #tl{display:none}
+#hud.watches #watch,#hud.watches #watchStatus{position:absolute;display:block;left:max(4vw,16px);text-shadow:0 1px 5px #000}
+#hud.watches #watch{top:calc(9vh + 30px);color:var(--saku);font-size:19px;font-variant-numeric:tabular-nums}
+#hud.watches #watchStatus{top:calc(9vh + 58px);color:var(--ink);font-size:13px}
 #watchSplits:not([hidden]){display:flex;gap:clamp(12px,4vw,34px);margin-top:20px;padding:12px 0;
   border-block:1px solid rgba(231,174,189,.32);font-size:14px;font-variant-numeric:tabular-nums}
 #watchSplits div{min-width:50px}
@@ -78,7 +154,7 @@ body.touch #pause .ctl{display:none}
 #title .ctl{max-width:660px}
 #title .best:empty{display:none}
 #title .go,#over .go{margin-top:18px}
-#over{background:radial-gradient(ellipse at 50% 45%,rgba(12,13,15,.76),rgba(9,10,12,.9) 75%)}
+#over{background:radial-gradient(ellipse at 50% 45%,rgba(12,13,15,.58),rgba(9,10,12,.87) 75%)}
 #pause{z-index:10}
 #over .btnRow button,#pause .btnRow button{font:inherit}
 body.touch #touch.title-hide{display:none}
@@ -116,7 +192,19 @@ body.touch #over .go{display:none}
   .modeBtn{display:grid;grid-template-columns:38% auto;align-items:center;min-height:54px;padding:6px 10px}
   .modeBtn small,.modeBtn span{font-size:12px;grid-column:2;margin:0}
   #title .go{font-size:13px}
+  #foe{top:66px;font-size:12px;width:94%;text-align:center;white-space:normal}
+  #hud.watches #watch{top:96px;font-size:16px}
+  #hud.watches #watchStatus{top:118px}
+  #party{top:145px;font-size:12px}
   #card{top:38%}
+  #card .h{color:var(--ink);text-shadow:0 1px 6px #000}
+  #btns{right:10px;grid-template-columns:repeat(3,44px);gap:4px}
+  #btns button{width:44px;height:44px}
+  #stick{width:110px;height:110px;left:14px;bottom:10vh}
+  body.touch #threat{display:none}
+  body.touch #stance{top:98px;bottom:auto;left:auto;right:64px;gap:8px;transform:none}
+  body.touch #gear{font-size:11px}
+  body.touch #gear .bar{width:72px}
   #over,#pause{padding:18px}
   #over .btnRow,#pause .btnRow{gap:6px}
   #over .btnRow button,#pause .btnRow button{padding:10px;min-width:94px}
@@ -164,135 +252,3 @@ body.touch #title .go {display:none}
   #title h1 {font-size:clamp(54px,18vh,104px)}
   #title .modes {margin-top:0}
 }
-
-/* ---- in play: petals top left, the goal top centre, the chain at the right, one line of help at the foot ---- */
-#fade{position:fixed;inset:0;background:#07080b;opacity:0;pointer-events:none}
-#hud{text-shadow:0 1px 3px #000,0 0 8px #000a;transition:opacity .4s;font-family:system-ui,sans-serif}
-#party{position:absolute;left:max(18px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:grid;gap:9px}
-.who{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:3px 7px;transition:opacity .3s}
-.who b{color:var(--c);font:800 17px/1 serif}
-.who.gone{opacity:.35}
-.who u{font:700 13px/1 serif;text-decoration:none;color:#d8cba8;border:1px solid #d8cba888;padding:2px 3px}
-.petals{display:flex;gap:4px;min-height:17px;align-items:center}
-.petals i{width:15px;height:15px;border-radius:85% 6px 85% 6px;transform:rotate(-8deg);background:#0b0c1080;box-shadow:inset 0 0 0 1.5px #ffd9e255}
-.petals i.on{background:linear-gradient(135deg,#fff1f3,#f39db4);box-shadow:0 0 6px #f39db466}
-.petals em{font:800 16px/1 serif;color:#ff8f8f}
-.ki{grid-column:1/-1;width:108px;height:4px;background:#0b0c1099;box-shadow:0 0 0 1px #ffffff22}
-.ki s{display:block;height:100%;background:var(--c);opacity:.75;transition:width .15s}
-.who.full .ki s{opacity:1;background:#fff;box-shadow:0 0 9px 1px var(--c);animation:breathe 1.1s infinite}
-#held{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px;max-width:min(330px,42vw)}
-#held span{position:relative;font:700 17px/27px serif;width:27px;text-align:center;color:#eadfd6;background:#0c0d12b0;border:1px solid #ffffff26}
-#held .rare{color:#ffd37e;border-color:#ffd37e66}
-#held i{position:absolute;right:1px;bottom:0;font:700 9px/1 system-ui;font-style:normal}
-#mid{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;width:min(420px,46vw)}
-#track{display:flex;justify-content:center;gap:5px;margin-bottom:7px}
-#track i{width:8px;height:8px;border-radius:50%;background:#0b0c1088;box-shadow:0 0 0 1px #ffffff40}
-#track i.boss{border-radius:1px;transform:rotate(45deg);margin:0 3px}
-#track i.done{background:#c9b7ae}
-#track i.here{background:var(--saku);box-shadow:0 0 0 2px #fff,0 0 9px var(--saku)}
-#goal{font-size:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-#goal b{font:800 20px/1 serif;color:var(--saku);margin-right:4px}
-#boss{opacity:0;transition:opacity .4s}
-#boss.on{opacity:1}
-#boss i{display:block;height:7px;margin-top:7px;background:#0b0c10b0;box-shadow:0 0 0 1px #ffffff30}
-#boss u{display:block;height:100%;background:linear-gradient(#ff7a62,#c2322c);transition:width .15s}
-#chain{position:absolute;right:max(22px,env(safe-area-inset-right));top:22vh;text-align:right;opacity:0;transition:opacity .25s}
-#chain.on{opacity:1}
-#chain b{display:block;font:800 52px/.95 serif;color:#fff}
-#chain small{font-size:13px;color:var(--saku);letter-spacing:.12em}
-#prompt{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:15px;color:#efe6dc;white-space:nowrap}
-#prompt b{display:inline-block;font:700 13px/1 system-ui;padding:5px 8px;background:#efe6dc;color:#14151a;text-shadow:none;border-radius:3px}
-#card{position:fixed;left:50%;top:27%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .45s;width:min(620px,92%)}
-#card.on{opacity:1}
-#card .n{font-size:clamp(40px,8vw,76px);line-height:1;font-weight:800;color:#fff;text-shadow:0 2px 14px #000}
-#card .t{font-size:clamp(18px,2.6vw,25px);font-weight:700;margin-top:8px;text-shadow:0 1px 8px #000}
-#card .h{font:500 15px/1.4 system-ui,sans-serif;color:#eac5cf;margin-top:6px;text-shadow:0 1px 5px #000}
-
-/* ---- blessings and roads: the same cards ---- */
-#boons{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:70px 14px 20px;z-index:6;transition:opacity .25s;background:radial-gradient(ellipse at 50% 50%,#08090dc4,#08090d70 70%)}
-#boons.hide{opacity:0;pointer-events:none}
-#boonHead{font-size:clamp(19px,2.6vw,27px);font-weight:700;text-shadow:0 1px 8px #000}
-#boonList{display:flex;gap:14px;justify-content:center;width:100%}
-#boonList button{width:min(212px,31vw);min-height:206px;padding:18px 12px 14px;background:#101117f0;border:1px solid #ebe5dd44;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;touch-action:manipulation;transition:transform .12s,border-color .12s}
-#boonList button.on{border-color:var(--saku);box-shadow:0 0 0 2px var(--saku);transform:translateY(-6px)}
-#boonList b{font-size:58px;line-height:1;color:var(--saku)}
-#boonList .rare b{color:#ffd37e}
-#boonList span{font-size:18px;font-weight:700}
-#boonList small{font:500 14px/1.4 system-ui,sans-serif;color:#cbc4bb}
-#boonList em{font:600 12px/1.3 system-ui,sans-serif;color:#eac5cf;margin-top:auto}
-#boonList .rare em{color:#ffd37e}
-
-/* ---- touch: the stick starts wherever the thumb lands ---- */
-#hud.title-hide,#touch.title-hide{display:none}
-#stickZone{position:fixed;left:0;bottom:0;width:46vw;height:62vh;touch-action:none}
-#stick{position:absolute;left:92px;top:calc(100% - 96px);width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:1px solid #ebe5dd4a;background:#14141640}
-#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#ebe5dd44;border:1px solid #ebe5dd77}
-/* six buttons where a right thumb swings: the cut is the big one it rests on */
-#btns{--b:clamp(56px,16.5vmin,72px);position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);width:0;height:0}
-#btns button{position:absolute;right:calc(var(--b)*var(--x));bottom:calc(var(--b)*var(--y));width:var(--b);height:var(--b);border-radius:50%;border:1px solid #ebe5dd66;background:#14141680;color:var(--ink);font:800 23px/1 serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
-#btns [data-a=cut]{--x:0;--y:.35;width:calc(var(--b)*1.34);height:calc(var(--b)*1.34);font-size:32px;border-color:#e7aebdaa}
-#btns [data-a=dodge]{--x:1.44;--y:-.05}
-#btns [data-a=guard]{--x:1.66;--y:1.02}
-#btns [data-a=sweep]{--x:1.05;--y:1.92}
-#btns [data-a=thrust]{--x:0;--y:1.86}
-#btns [data-a=kiai]{--x:.42;--y:2.92}
-#btns button small{font:600 10px/1 system-ui,sans-serif;color:#d6cfc6}
-#btns button.on{background:#e7aebd66}
-#pauseBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;border:1px solid #ebe5dd55;background:#14141680;color:var(--ink);font:800 18px/1 serif;touch-action:none}
-body.touch #prompt{bottom:auto;top:calc(max(14px,env(safe-area-inset-top)) + 62px)}
-body.touch #held{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 104px);max-width:160px}
-body.touch #held span{font-size:14px;line-height:21px;width:21px}
-#over .tally small{display:block;margin-top:8px;color:var(--dim);font:500 13px/1 system-ui,sans-serif}
-#over .tally span{font-size:21px;color:var(--saku)}
-#over.won h1{color:#fff}
-.seed{margin-top:10px;color:var(--dim);font:500 13px/1 system-ui,sans-serif;user-select:text;-webkit-user-select:text}
-#pause .btnRow button{min-width:104px}
-@media(max-width:700px){
-  #mid{top:max(60px,env(safe-area-inset-top));width:70vw}
-  #party{top:calc(max(10px,env(safe-area-inset-top)) + 112px)}
-  body.touch #held{top:calc(max(10px,env(safe-area-inset-top)) + 158px)}
-  body.touch #prompt,#prompt{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 156px);font-size:13px;white-space:normal;width:94%;text-align:center}
-  #chain{top:26vh}#chain b{font-size:40px}
-  #boonList{flex-direction:column;align-items:center;gap:10px}
-  #boonList button{width:min(420px,100%);min-height:88px;display:grid;grid-template-columns:62px 1fr;text-align:left;gap:2px 10px;padding:12px;align-items:center;justify-items:start}
-  #boonList b{grid-row:1/4;font-size:44px;justify-self:center}
-  #boonList button.on{transform:none}
-}
-@media(max-height:500px){
-  #boons{padding:52px 14px 8px;gap:10px}
-  #boonList button{min-height:150px;padding:10px 8px;gap:4px}#boonList b{font-size:38px}#boonList small{font-size:12.5px}
-  #chain{top:24vh}#chain b{font-size:34px}
-}
-@media(prefers-reduced-motion:reduce){.who.full .ki s{animation:none}}
-#tune.hide{display:none}
-
-/* dawn is not another way of dying */
-#over.won{background:radial-gradient(ellipse at 50% 40%,rgba(92,48,58,.62),rgba(26,14,20,.9) 80%)}
-#over.won .stat{color:#ffe6d8}
-#pause{background:rgba(9,10,12,.72)}
-
-/* one way in: a single wide button */
-#title .modes.solo {display:block; width:min(300px,100%)}
-#title .modes.solo .modeBtn {width:100%; display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; min-height:64px; padding:10px 18px}
-#title .modes.solo .modeBtn[hidden], .modeBtn[hidden] {display:none !important}
-#title .modes.solo .modeBtn small {grid-column:2; font-size:16px; margin:0; align-self:end}
-#title .modes.solo .modeBtn span {grid-column:2; font-size:13px; align-self:start}
-#title .titleControls[open] .rule {display:block !important}
-@media (min-width:731px) {#title:has(details[open]) {padding-top:76px}}
-
-/* ---- an upright phone: one row for the way home, the stages and pause, clear of the camera hole; the words above the thumbs ---- */
-@media (max-width:530px) and (orientation:portrait) {
-  body.touch #mid{top:calc(max(10px,env(safe-area-inset-top)) + 5px);width:calc(100vw - 132px)}
-  body.touch #party{top:calc(max(10px,env(safe-area-inset-top)) + 58px)}
-  body.touch #held{top:calc(max(10px,env(safe-area-inset-top)) + 104px)}
-  body.touch #prompt{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 96px)}
-  body.touch #chain{top:30vh}
-  body.touch #stickZone{width:50vw;height:52vh}
-  body.touch #stick{top:calc(100% - 96px - env(safe-area-inset-bottom))}
-  #pause .btnRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(320px,84vw)}#pause .btnRow button{min-height:52px}
-}
-body.touch #pause .go{display:none}
-#edges i{position:fixed;left:3px;width:9px;height:30px;margin-top:-15px;border-radius:0 100% 100% 0;background:var(--saku);opacity:0;transition:opacity .15s;pointer-events:none}
-#edges i.r{left:auto;right:3px;border-radius:100% 0 0 100%}
-#edges i.on{opacity:.55}
-#edges i.hot{opacity:1;width:15px;height:56px;margin-top:-28px;background:#e0283a;box-shadow:0 0 12px #e0283a}

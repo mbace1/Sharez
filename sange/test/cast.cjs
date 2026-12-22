@@ -1,39 +1,111 @@
-// node sange/test/cast.cjs [out-dir] — everybody in the wood, through the real renderer.
-// Each of them stands, walks, throws every blow they own, is hit, and falls: nothing may
-// come out as not-a-number, nothing may get stuck, and no picture may cost too much.
-const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { launch, open } = require('./kit.cjs');
-const out = process.argv[2] ? path.resolve(process.argv[2]) : null;
-const SEAM = `window.cast = {
-  kinds: Object.keys(SPAWN), atk: k => [...new Set([...(KIND[k].atk || []), ...(KIND[k].far || [])])].filter(t => ATK[t]),
-  clear() { for (const e of enemies) e.remove(); enemies.length = 0; for (const c of corpses) c.remove(); corpses.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; players[0].mercy = 1e9; players[0].hp = 5; players[0].pos.set(0, 0, 6); },
-  bring(k, x = 0, z = 0) { const e = SPAWN[k](x, z); e.state = 'fight'; e.riseT = 0; e.riseN = 1; e.pup.veil = 0; e.fade = 0; e.cd = 99; return e; },
-  sane(e) { let bad = 0; e.pup.body.root.traverse(o => { if (!o.matrixWorld.elements.every(Number.isFinite)) bad++; }); return bad === 0; }, die, V3 };`;
-(async () => {
-  const b = await launch(); if (out) fs.mkdirSync(out, { recursive: true });
-  try {
-    const look = async (light) => {
-      const p = await open(b, { w: 720, h: 440, query: light ? '?graphics=compatible' : '', seam: SEAM, seed: 'CAST' }); await p.keyboard.press('Enter'); await p.evaluate(() => tick(10));
-      const kinds = await p.evaluate(() => cast.kinds); assert(kinds.length >= 13, 'thirteen kinds of dead: ' + kinds);
-      const lines = [];
-      for (const k of light ? ['troll', 'shinobi', 'ghost'] : kinds) {
-        const r = await p.evaluate(k => {
-          cast.clear(); const e = cast.bring(k), S = e.S, got = { S, done: [], stuck: [] }; __sange.s.players[0].pos.set(0, 0, 2.6 * S);
-          window.__camO = { p: [1.3 * S, 1.35 * S, 2.7 * S], l: [0, .92 * S, 0] }; tick(12); const c = paint(); got.calls = c.calls; got.tris = c.tris; return got;
-        }, k);
-        if (out && !light) await p.screenshot({ path: path.join(out, k + '.png') });
-        Object.assign(r, await p.evaluate(k => {
-          const e = __sange.s.enemies[0], done = [], stuck = []; let sane = cast.sane(e);
-          for (const t of cast.atk(k)) { e.atk = null; e.stagger = 0; e.fade = 0; e.pos.set(0, 0, 0); if (!e.attack(t)) { stuck.push(t + ' refused'); continue; } let n = 0, seen = ''; while (e.atk && n++ < 200) { if (!seen.endsWith(e.atk.phase)) seen += e.atk.phase; tick(1); sane = sane && cast.sane(e); } (n < 200 && seen === 'war' ? done : stuck).push(t + ':' + seen); }
-          e.stagger = .5; tick(10); sane = sane && cast.sane(e); cast.die(e, __sange.s.players[0], new cast.V3(e.pos.x, 1.1, e.pos.z), new cast.V3(0, 0, -1), { type: 'cut' }); for (let i = 0; i < 40; i++) { tick(1); sane = sane && cast.sane(e); }
-          return { done, stuck, sane, fallen: !!e.dead };
-        }, k));
-        assert(r.tris > 0 && r.calls > 0, k + ' did not render'); assert(r.sane, k + ' came apart'); assert.deepEqual(r.stuck, [], k); assert(r.fallen, k + ' would not fall');
-        assert(r.calls < (light ? 90 : 170), `${k}: ${r.calls} draw calls`); lines.push(`${k} ${r.calls}/${Math.round(r.tris / 1000)}k ${r.done.map(t => t.split(':')[0]).join(' ')}`);
-      }
-      assert.deepEqual(p.errors, []); await p.close(); return lines;
-    };
-    const [full, light] = await Promise.all([look(false), look(true)]);
-    console.log(full.join('\n')); console.log('light: ' + light.join(' · '));
-  } finally { await b.close(); }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+// Render Sange's real characters at inspection distance using the production
+// renderer. The staging seam is injected into the test browser only.
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs');
+const {chromium}=require('playwright');
+const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
+const out=process.argv[3] && process.argv[3]!=='-' ? path.resolve(process.argv[3]):null;
+const movie=process.argv.includes('--movie');const mobile=process.argv.includes('--mobile');
+const sequence=['ronin','spearman','archer','shinobi','oni'];
+const ext={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.mjs':'text/javascript'};
+const stage=String.raw`
+const startCast = (name, phase) => {
+  if (titleF) {titleF.remove();titleF=null;}
+  const pos=[0,-5.2];
+  const spawn={spearman:spawnSpear,archer:spawnArcher,shinobi:spawnShinobi,oni:spawnOni}[name];
+  const actor = spawn ? spawn(...pos) :
+    new Fighter({...PLAYER_LOOK,x:pos[0],z:pos[1],name:'Ronin'});
+  enemies.length=0; titleF=actor; actor.yaw=0; actor.setStance(1);
+  actor.stanceT=1; actor.stagger=0;
+  setPhase(phase,true);
+  return actor;
+};
+window.castAudit = {show(name, phase=0){
+  startCast(name,phase);
+  window.__camO={p:[1.05,1.52,-2.05],l:[0,.95,-5.18]};
+  for(let i=0;i<9;i++)frame(last+16.6667);
+}, step(name,i,clip,capture){
+  const f=titleF;
+  if (name==='oni') window.__camO={p:[1.65,1.85,-1.62],l:[0,1.20,-5.14]};
+  else {
+    const z=clip? -2.63+(i*.003):-2.18;
+    window.__camO={p:[clip ? 1.03-i*.021:.77,1.46,z],l:[0,.94,-5.1]};
+  }
+  if(i===7){
+    const type={ronin:'cut',spearman:'pike',shinobi:'thrust',oni:'smash'}[name];
+    if(type) f.attack(type);
+    else if(name==='archer') f.drawT=.7;
+  }
+  if(i>=7 && name==='archer' && i<=16) f.drawT=Math.max(.02,.7-(i-7)*.07);
+  if(i===22){
+    if(name==='ronin'||name==='shinobi')f.evade('left');
+    else if(name==='spearman')f.setStance(0);
+    else if(name==='archer')f.drawT=0;
+  }
+  frame(last+20.833);
+  renderer.info.reset();
+  const auto = renderer.info.autoReset;
+  renderer.info.autoReset = false;
+  try { frame(last+20.833); } finally { renderer.info.autoReset = auto; }
+  const items=[f.root,...f.parts,f.hipsG,...f.footM];
+  if(!items.every(q=>q.matrixWorld.elements.every(Number.isFinite)))throw Error('non-finite pose for '+name);
+  const gl=renderer.getContext();
+  if(gl.isContextLost())throw Error('lost context in cast study');
+  return {draws:renderer.info.render.calls,tris:renderer.info.render.triangles,
+    stance:f.stance,phase:f.atk?.phase||'',active:f.evT>0,picture:capture?(clip?canvas.toDataURL('image/jpeg',.91):canvas.toDataURL('image/png')):null};
+}, vista(name,i){
+  if(i===0)setPhase(name==='bell'?2:3,true);
+  window.__camO=name==='bell'?{p:[-6-i*.012,1.52,-8-i*.011],l:[-16.8,3,-16]}:
+    {p:[1+i*.021,1.68,6.35+i*.012],l:[0,4.55,24.2]};
+  frame(last+20.833);frame(last+20.833);
+  return canvas.toDataURL('image/jpeg',.91);
+}};
+`;
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_BINARY, args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const p=await b.newPage(mobile?{viewport:{width:393,height:873},deviceScaleFactor:2.6,hasTouch:true,isMobile:true}:{viewport:{width:960,height:540}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ try {
+  await p.addInitScript(()=>{
+   let s=81731;
+   Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)|0;return (s>>>0)/4294967296};
+   const native=window.requestAnimationFrame.bind(window);
+   window.requestAnimationFrame=f=>f.name==='frame'?1:native(f);
+  });
+  await p.route('**/*',r=>{
+   const url=new URL(r.request().url()), prefix='/Sharez/';
+   const f=path.resolve(root,url.pathname.slice(prefix.length));
+   if(!url.pathname.startsWith(prefix)||!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.abort();
+   if(f===path.join(root,'sange/main.js'))return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(f,'utf8')+stage});
+   return r.fulfill({path:f, contentType:ext[path.extname(f)]||'application/octet-stream'});
+  });
+  await p.goto('http://localhost/Sharez/sange/index.html'+(mobile?'?graphics=compatible':''));
+  await p.waitForFunction(()=>window.castAudit&&document.querySelector('.sange-boot')?.hidden,null,{polling:100});
+  if(out)fs.mkdirSync(out,{recursive:true});
+  let frame=0;
+  for(const name of sequence){
+   await p.evaluate(name=>castAudit.show(name,0),name);
+   let check;
+   for(let i=0;i<(movie?30:16);i++){
+    const capture=!!out&&(movie||i===1||i===13);
+    check=await p.evaluate(({name,i,clip,capture})=>castAudit.step(name,i,clip,capture),{name,i,clip:movie,capture});
+    if(movie && out)fs.writeFileSync(path.join(out,String(frame++).padStart(3,'0')+'.jpg'),Buffer.from(check.picture.split(',')[1],'base64'));
+    if(out && !movie&&(i===1||i===13)){
+      fs.writeFileSync(path.join(out,name+'-'+i+'.png'),Buffer.from(check.picture.split(',')[1],'base64'));
+    }
+   }
+   assert(check.tris>0 && check.draws>0,name+' did not render');
+   console.log(name,check.draws,check.tris,check.phase||'rest');
+  }
+  if(movie&&out)for(const name of ['bell','hall']) {
+    for(let i=0;i<30;i++){
+      const data=await p.evaluate(({name,i})=>castAudit.vista(name,i),{name,i});
+      fs.writeFileSync(path.join(out,String(frame++).padStart(3,'0')+'.jpg'),Buffer.from(data.split(',')[1],'base64'));
+    }
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await b.close()}
+})().catch(err=>{console.error(err);process.exitCode=1;});
