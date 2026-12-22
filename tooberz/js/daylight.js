@@ -3,29 +3,30 @@
 // The view applies it; the sim never knows what the weather is.
 
 const DAWN = {
-  sun: '#ffd9c4', si: 2.9, dir: [-22, 13, -20], h1: '#d3d8ff', h2: '#9a7480', hi: 1.0, env: .5,
+  sun: '#ffd9c4', si: 3.6, dir: [22, 20, -7], h1: '#cfdcff', h2: '#a08078', hi: 1.0, lift: 1.15, env: .5,
   fog: '#d9bccb', fn: 16, ff: 105, w1: '#6fd0bd', w2: '#1f5766', exp: 1.0,
-  sky: ['#6f8fd0', '#c4b1d6', '#f7d3c8'], cloud: '#fff1ea', puff: .7, rain: 0,
+  // lift is how far you can see into the shaded rock
+  sky: ['#6f8fd0', '#c4b1d6', '#f7d3c8'], cloud: '#fff1ea', puff: .7, rain: 0, shaft: .8,
 };
 const MORNING = {
-  sun: '#fff0d4', si: 3.5, dir: [18, 24, -21], h1: '#cfe6ff', h2: '#c98d63', hi: 1.15, env: .6,
+  sun: '#fff0d4', si: 3.5, dir: [21, 24, -3], h1: '#cfe6ff', h2: '#c98d63', hi: 1.15, lift: .95, env: .6,
   fog: '#a9cbdc', fn: 40, ff: 170, w1: '#4fd6bb', w2: '#0a5660', exp: .98,
-  sky: ['#1f62bd', '#7fb6dd', '#cfe6ee'], cloud: '#fffdf6', puff: .85, rain: 0,
+  sky: ['#1f62bd', '#7fb6dd', '#cfe6ee'], cloud: '#fffdf6', puff: .85, rain: 0, shaft: 1,
 };
 const GOLD = {
-  sun: '#ffa04a', si: 4.8, dir: [24, 13, -16], h1: '#a5a4f0', h2: '#c06a3e', hi: 1.15, env: .5,
+  sun: '#ffb260', si: 4.8, dir: [23, 21, -3], h1: '#a9c0e2', h2: '#c47e52', hi: 1.2, lift: .95, env: .5,
   fog: '#efa273', fn: 38, ff: 165, w1: '#38bba8', w2: '#0b3f5e', exp: 1.02,
-  sky: ['#33509c', '#cf8390', '#ffc472'], cloud: '#ffd3a0', puff: .8, rain: 0,
+  sky: ['#33509c', '#cf8390', '#ffc472'], cloud: '#ffd3a0', puff: .8, rain: 0, shaft: .8,
 };
 const DUSKY = {
-  sun: '#e8a888', si: 2.7, dir: [10, 18, -20], h1: '#92a0c8', h2: '#7c4f48', hi: 1.05, env: .5,
-  fog: '#94808e', fn: 26, ff: 130, w1: '#46a99c', w2: '#0c3848', exp: 1.0,
-  sky: ['#323f63', '#7a7088', '#c98f7e'], cloud: '#6e6674', puff: 1.2, rain: .15,
+  sun: '#f0a27c', si: 5, dir: [17, 29, 5], h1: '#a2b4cc', h2: '#9a7266', hi: 1.3, lift: 1.1, env: .5,
+  fog: '#96888c', fn: 26, ff: 130, w1: '#46a99c', w2: '#0c3848', exp: 1.0,
+  sky: ['#323f63', '#7a7088', '#c98f7e'], cloud: '#6e6674', puff: 1.2, rain: .15, shaft: .5,
 };
 const STORM = {
-  sun: '#c9dbef', si: 2.1, dir: [-14, 22, -18], h1: '#9fb9d2', h2: '#5d4a46', hi: 1.15, env: .55,
+  sun: '#d3e2ea', si: 2.7, dir: [11, 27, 9], h1: '#a4bccb', h2: '#7e7468', hi: 1.35, lift: 1.05, env: .55,
   fog: '#647c8a', fn: 20, ff: 115, w1: '#4fa394', w2: '#0c343c', exp: 1.02,
-  sky: ['#26343f', '#4c606e', '#7b919c'], cloud: '#34434f', puff: 1.5, rain: 1,
+  sky: ['#26343f', '#4c606e', '#7b919c'], cloud: '#34434f', puff: 1.5, rain: 1, shaft: 0,
 };
 // where on the river each light has fully arrived
 const HOURS = [[20, DAWN], [130, MORNING], [235, GOLD], [345, GOLD], [415, DUSKY], [485, STORM], [600, STORM]];

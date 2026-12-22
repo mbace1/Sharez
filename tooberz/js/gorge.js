@@ -1,7 +1,8 @@
 // THE GORGE — what stands around Whitewater Canyon. Reads the river, never the sim's state.
 //
 // Wild country: walls broken into columns and slabs, wet black rock at the waterline, moss
-// where it can hold, forest crowded on every ledge, hard sun against blue shade.
+// where it can hold, forest crowded on every ledge. A little of the poster in it: hot lit rock
+// against cool shade, in steps soft enough to be light and clear enough to read at speed.
 //
 // The ground a tuber can hit is still terrainGrid(). Rock drawn here follows that face at the
 // foot of the wall and only leans out over the water well above anyone's head (`clear`).
@@ -10,6 +11,7 @@
 // staircase, an open pool under a big fall, a dark forest bend, and a last gorge of basalt.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { daylight } from './daylight.js?v=18';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), E = new THREE.Euler();
@@ -18,31 +20,57 @@ const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q 
 // the forest is, how leafy (0 all conifer), and the two rock colours
 const PLACES = [
   { s: -40, w: 2.3, h: 1.7, lean: .3, crown: 1, moss: .45, trees: .8, leafy: .35, a: '#8a7a68', b: '#5f5a55' },                    // the put-in
-  { s: 58, w: 1.9, h: 2.6, lean: 2.6, crown: 7, moss: .3, trees: .45, leafy: .1, a: '#8f745b', b: '#54484a' },                    // the narrows
+  { s: 58, w: 1.9, h: 2.6, lean: 2.6, crown: 7, moss: .3, trees: .45, leafy: .1, a: '#a0826a', b: '#6c5d58' },                    // the narrows
   { s: 136, w: 3.1, h: 1.05, lean: .7, crown: 2, moss: .4, trees: .8, leafy: .2, a: '#a08a70', b: '#6d655f' },                    // the staircase
   { s: 240, w: 2.7, h: 2, lean: .2, crown: 0, moss: .7, trees: 1.1, leafy: .8, a: '#a39379', b: '#6c6a63' },                      // the pool
-  { s: 294, w: 2.2, h: 1.6, lean: 1.4, crown: 1.5, moss: 1, trees: 1.2, leafy: .25, a: '#6e6c5e', b: '#474b49' },                 // the forest bend
+  { s: 294, w: 2.2, h: 1.6, lean: 1.4, crown: 1.5, moss: 1, trees: 1.2, leafy: .25, a: '#8a8470', b: '#5d625c' },                 // the forest bend
   { s: 386, w: 2.6, h: 1.3, lean: .8, crown: 3, moss: .5, trees: .8, leafy: .2, a: '#8c7f72', b: '#59575a' },
-  { s: 424, w: 1.35, h: 5.5, lean: 1.9, crown: 9, moss: .25, trees: .4, leafy: 0, a: '#8a8c92', b: '#50545f' },                   // the last gorge
+  { s: 424, w: 1.35, h: 5.5, lean: 1.9, crown: 9, moss: .25, trees: .4, leafy: 0, a: '#a39580', b: '#66676c' },                   // the last gorge
   { s: 536, w: 2.5, h: 1.7, lean: .2, crown: 0, moss: .7, trees: 1, leafy: .7, a: '#a08e74', b: '#6b665f' },                      // out into the light
 ];
 const placeAt = s => { let i = 0; while (i < PLACES.length - 1 && s >= PLACES[i + 1].s) i++; return PLACES[i]; };
 const FALLS = [[44, 1, 2.6], [128, -1, 3.4], [240, 1, 3.6], [280, -1, 6], [404, 1, 4], [414, -1, 2.6], [545, 1, 4.5]];
 
 // ── light ──────────────────────────────────────────────────────────────────
-// Hard sun over the right wall, blue shade under it, and haze that is BRIGHT, so the
-// near walls are the frame and the way ahead is the light in it.
-export function gorgeLight(view) {
-  const f = view.scene.fog;
-  f.color.set('#a8cad6'); f.near = view.phone ? 30 : 26; f.far = 168;
-  view.cShallow.set('#4fd6bb'); view.cDeep.set('#0a5660');
-  view.hemi.color.set(view.phone ? '#a9c6f0' : '#9db9ea'); view.hemi.groundColor.set('#5a6048');
-  view.hemi.intensity = view.phone ? 1.05 : 1.35;
-  view.sun.color.set('#ffe3b4'); view.sun.intensity = view.phone ? 3 : 4.4;
-  if (view.phone) return;
-  view.sunDir.set(22, 26, -12).normalize();
-  view.renderer.toneMappingExposure = 1;
+// Everything in the canyon is lit from these, and daylight.js sets them as the race moves on.
+const v3 = () => ({ value: new THREE.Vector3() }), num = v => ({ value: v });
+const U = { uSunC: v3(), uSkyC: v3(), uGndC: v3(), uFogC: v3(), uSunV: v3(), uWetK: num(0), uFlash: num(0), uGust: num(1), uShaft: num(1),
+  uCut: { value: new THREE.Vector4() } };         // the couch camera sits high and far back: xyz is what it is looking at, w how wide a hole to open
+/** L is what daylight(s) returned; flash is lightning, 0..1. */
+export function gorgeLight(view, L, flash = 0) {
+  const phone = view.phone, set = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k), { sun, hemi } = view, fog = view.scene.fog;
+  fog.color.setRGB(...L.fog).multiplyScalar(1 + flash * .7); fog.near = L.fn; fog.far = L.ff;
+  view.cShallow.setRGB(...L.w1); view.cDeep.setRGB(...L.w2);
+  sun.color.setRGB(...L.sun); sun.intensity = L.si * (phone ? .72 : 1);
+  hemi.color.setRGB(...L.h1); hemi.groundColor.setRGB(...L.h2); hemi.intensity = L.hi + flash * 1.6;
+  if (phone) { hemi.groundColor.lerp(C.set('#ffe6cc'), .4); hemi.intensity *= 1.75; }             // no reflections there to light the crew's faces
+  view.sunDir.set(...L.dir).normalize();
+  view.renderer.toneMappingExposure = L.exp; view.scene.environmentIntensity = L.env;
+  // the rock's own copy: a hot side, a shaded side you can still see into, and the glow off the ground
+  set(U.uSunC, L.sun, L.si / Math.PI); set(U.uSkyC, L.h1, L.hi * L.lift * (phone ? 1.2 : 1) + flash * 1.3); set(U.uGndC, L.h2, L.hi * L.lift * .95);
+  set(U.uFogC, L.fog, 1 + flash * .7); U.uSunV.value.copy(view.sunDir);
+  if (view.chasing || view.sim.phase !== 'run') U.uCut.value.w = 0; else U.uCut.value.set(view.focus.x, view.focus.y + 1, view.focus.z, 4.2 + (view.spread || 0) * .4);
+  U.uWetK.value = L.rain; U.uFlash.value = flash; U.uGust.value = 1 + L.rain * 2.2; U.uShaft.value = L.shaft;
 }
+// how a surface takes that light. Two soft steps from shade to sun; the shade is cool from above,
+// and warm where a face looks back at the lit wall across the river.
+const TONE = `
+{ vec3 wn = inverseTransformDirection(normal, viewMatrix);
+  float k = dot(reflectedLight.directDiffuse, vec3(1.)) * PI / max(1e-4, dot(diffuseColor.rgb * uSunC, vec3(1.)) * PI);
+  float lit = smoothstep(.08,.30,k) * .66 + smoothstep(.42,.72,k) * .34;
+  vec3 shade = mix(uGndC, uSkyC, smoothstep(-.75,.55,wn.y)) * (.80 + .34 * smoothstep(.45,.75,wn.y));
+  shade += uSunC * vec3(.15,.10,.07) * smoothstep(.1,.8, dot(-FACE.xz, normalize(uSunV.xz))) * (1. - .7 * uWetK);
+  // in the shade a stone keeps its lightness and gives up half its red, or blue light turns it plum
+  vec3 alb = diffuseColor.rgb, cool = mix(alb, dot(alb, vec3(.3,.55,.15)) * vec3(1.02,1.02,.94) + vec3(.008,.012,.012), GREY);
+  vec3 o = cool * shade * (1. - .35 * lit) + alb * uSunC * lit * .92;
+  outgoingLight = o + LIFT + reflectedLight.directSpecular + reflectedLight.indirectSpecular; }`;
+const UNI = 'uniform vec3 uSunC, uSkyC, uGndC, uFogC, uSunV; uniform float uWetK, uFlash, uGust, uShaft; uniform vec4 uCut;';
+// no wall, tree or vine may stand between the lens and the pack
+const CUT = `
+if (uCut.w > 0.) { vec3 ax = uCut.xyz - cameraPosition, p = AT - cameraPosition; float l = length(ax), a = dot(p, ax) / l;
+  if (a < l - 1.5 && length(p - ax / l * a) < uCut.w * (.55 + .45 * a / l) + 1.2 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671,.00584))))) discard; }`;
+const toned = (sh, face, grey, lift, at) => { if (at) sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', CUT.replace('AT', at).replace('> 0.)', at === 'vW' ? '> 0. && vRk.y < 1.5)' : '> 0.)')); Object.assign(sh.uniforms, U);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + UNI).replace('#include <opaque_fragment>', TONE.replace('FACE', face).replace('LIFT', lift).replace('GREY', grey) + '\n#include <opaque_fragment>'); };
 
 // ── geometry kit ───────────────────────────────────────────────────────────
 // Indexed, flat shaded in the shader: a corner is stored once. `r` is what the rock shader
@@ -149,74 +177,89 @@ function fern(rnd, n = 9) {
 function scrub(rnd) { const b = new Buf(); clump(b, rnd, 0, .3, 0, .62, .75); clump(b, rnd, .55, .22, .2, .42, .8, 0); clump(b, rnd, -.45, .22, -.2, .46, .7, 0); return b.geo(); }
 
 // ── materials ──────────────────────────────────────────────────────────────
-// Rock detail is per pixel, in the world, so a block of thirty triangles still has grain,
-// cracks, lichen and a wet foot. A phone keeps the wet foot and the moss and nothing else.
-function rockShader(mat, phone) {
-  mat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRock; varying vec2 vRk; varying vec3 vW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRk = aRock; vW = (modelMatrix * vec4(position, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vRk; varying vec3 vW; float rkH = 0., rkWet = 0.; vec3 rkT = vec3(0.);
+// Rock detail is per pixel, in the world, so a block of thirty triangles still has joints, seams,
+// moss and a wet foot. Large clean facets come first: grain is only a breath on top. A river
+// boulder (moss above 1.5) is a hazard, so it is dark in the body, black where wet, pale on top.
+const ROCK_FN = `
 float rh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(rh(i), rh(i+vec2(1,0)), f.x), mix(rh(i+vec2(0,1)), rh(i+vec2(1,1)), f.x), f.y); }
 vec3 joints(vec2 p){ vec2 g = floor(p), f = p - g; float a = 9., b = 9., id = 0.;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)), c = o + vec2(rh(g + o), rh(g + o + 57.)) * .85 - f; float d = max(abs(c.x) + abs(c.y) * .35, abs(c.y) + abs(c.x) * .2);
     if (d < a) { b = a; a = d; id = rh(g + o + 13.); } else if (d < b) b = d; }
-  return vec3(b - a, id, a); }`)
+  return vec3(b - a, id, a); }`;
+const ROCK_END = `
+if (river > 0.) { diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.34,.36,.42), vec3(.52,.47,.38) * (.85 + .3 * n1), smoothstep(.25,.5, up + (n1 - .5) * .2) * smoothstep(.10,.28, vRk.x + (n1 - .5) * .2)); }
+diffuseColor.rgb *= mix(vec3(1.), vec3(.30,.33,.36), rkWet) * (1. - .22 * uWetK);`;
+function rockShader(mat, phone) {
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRock; varying vec2 vRk; varying vec3 vW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRk = aRock; vW = (modelMatrix * vec4(position, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRk; varying vec3 vW; float rkH = 0., rkWet = 0.; vec3 rkT = vec3(0.);' + ROCK_FN)
       .replace('#include <color_fragment>', phone ? `#include <color_fragment>
-float up = normalize(cross(dFdx(vW), dFdy(vW))).y;
-float g0 = rn(vW.xz * .7 + vW.y * .6);
-diffuseColor.rgb *= .7 + .6 * g0;
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.075,.13,.03), smoothstep(.62,.86, up + (g0 - .5) * .5) * vRk.y);
-rkWet = 1. - smoothstep(.3, 1.9, vRk.x + (g0 - .5) * 1.6); diffuseColor.rgb *= 1. - .72 * rkWet;` : `#include <color_fragment>
 vec3 gN = normalize(cross(dFdx(vW), dFdy(vW)));
-float up = gN.y, far = smoothstep(18., 75., length(vViewPosition));
+float up = gN.y, river = step(1.5, vRk.y), n1 = rn(vec2(vW.x * .8 + vW.z, vW.y * 1.3 + vW.x * up) * .5);
+vec2 c = vec2(vW.x * .8 + vW.z, vW.y) * vec2(.30,.52) + (n1 - .5) * .5; c.x += .37 * floor(c.y);                 // slabs, a tone each
+diffuseColor.rgb *= up > .7 ? 1. : .80 + .13 * floor(rh(floor(c)) * 3.99);
+diffuseColor.rgb *= 1. + .3 * smoothstep(.2,.34,up) * (1. - smoothstep(.72,.9,up));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13,.19,.045), smoothstep(.6,.8, up + (n1 - .5) * .5) * vRk.y * (1. - river));
+rkWet = 1. - smoothstep(.2, 1.1, vRk.x + (n1 - .5) * .9);` + ROCK_END : `#include <color_fragment>
+vec3 gN = normalize(cross(dFdx(vW), dFdy(vW)));
+float up = gN.y, far = smoothstep(18., 75., length(vViewPosition)), river = step(1.5, vRk.y);
 vec2 q = abs(up) > .66 ? vW.xz : vec2(vW.x * .8 + vW.z, vW.y);
-float n1 = rn(q * .55 + 3.), n2 = rn(q * 2.3), n3 = rn(q * 9.), n4 = rn(q * 27.);
+float n1 = rn(q * .55 + 3.), n2 = rn(q * 1.7), n3 = rn(q * 7.);
 // joints: the stone is split into rough blocks, each its own tone, and some of those are split again
-vec3 J = joints(q * vec2(.42,.62) + (n2 - .5) * .12), J2 = joints(q * vec2(1.5,2.1) + 31. + (n3 - .5) * .1);
-float crack = (1. - smoothstep(.004,.032, J.x)) * smoothstep(.42,.66, n1 + (J.y - .5) * .3) + (1. - smoothstep(.01,.06, J2.x)) * smoothstep(.55,.8, J.y) * .45;
-crack = min(crack, 1.) * (1. - far * .6);
-float bedd = rn(vec2(q.x * .12, q.y * 3.1 + n1 * 1.6));                                   // thin beds, faint
-diffuseColor.rgb *= (.72 + .62 * J.y) * (.88 + .3 * J2.y) * (.62 + .42 * n1 + .3 * n2) * (.82 + .3 * bedd) * mix(.72 + .4 * n3 + .22 * n4, 1.03, far);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35,.93,.62), smoothstep(.55,.8, rn(q * .31 + 17.)) * .75);   // iron
-float drip = smoothstep(.52,.78, rn(vec2(q.x * 1.5, q.y * .1 + 5.))) * (1. - smoothstep(.2,.6,up));
-diffuseColor.rgb *= 1. - .5 * drip;
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.47,.49,.40), smoothstep(.6,.78, rn(q * 6.4 + 40.)) * smoothstep(.5,.75, rn(q * .8 + 7.)) * smoothstep(.35,.6,n4) * (1. - far) * .4);   // lichen
-diffuseColor.rgb *= 1. - .7 * crack;
-float moss = smoothstep(.42,.8, up + (n2 - .5) * .7 + (n1 - .5) * .5) * smoothstep(0.,.35, vRk.y + n1 * .5 - .25);
-moss = max(moss, drip * smoothstep(.55,1.,vRk.y) * smoothstep(.4,.62,n2) * .8);
-vec3 mossC = mix(vec3(.022,.05,.014), vec3(.19,.24,.045), clamp(n3 * .7 + n2 * .5 + n4 * .5 - .45, 0., 1.)) * (.7 + .5 * n1);
+vec3 J = joints(q * vec2(.36,.52) + (n2 - .5) * .10), J2 = joints(q * vec2(1.2,1.7) + 31. + (n2 - .5) * .1);
+float crack = (1. - smoothstep(.006,.034, J.x)) * smoothstep(.50,.62, n1 + (J.y - .5) * .4) + (1. - smoothstep(.01,.05, J2.x)) * smoothstep(.62,.8, J.y) * .3;
+crack = min(crack, 1.) * (1. - far * .5);
+diffuseColor.rgb *= (.80 + .20 * floor(J.y * 3.)) * (.95 + .10 * J2.y) * (.84 + .32 * smoothstep(.3,.7,n1)) * mix(.95 + .10 * n3, 1., far);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.28,.96,.68), smoothstep(.52,.70, rn(q * .27 + 17.)) * .8);   // iron
+float drip = smoothstep(.54,.70, rn(vec2(q.x * 1.3, q.y * .09 + 5.))) * (1. - smoothstep(.2,.6,up));
+diffuseColor.rgb *= 1. - .30 * drip;
+diffuseColor.rgb *= 1. - .62 * crack;
+// a broken edge is fresh stone: it catches the light all along the lip
+float lip = smoothstep(.20,.32,up) * (1. - smoothstep(.70,.88,up)) * (1. - river);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + .035, lip);
+float moss = smoothstep(.56,.66, up + (n2 - .5) * .5 + (n1 - .5) * .5 + (n3 - .5) * .22) * smoothstep(0.,.35, vRk.y + n1 * .5 - .25);
+moss = max(moss, drip * smoothstep(.55,1.,vRk.y) * smoothstep(.45,.6,n2) * .8) * (1. - river);
+vec3 mossC = mix(vec3(.055,.105,.030), vec3(.21,.28,.055), smoothstep(.35,.65, n3 * .35 + n2 * .65));
 diffuseColor.rgb = mix(diffuseColor.rgb, mossC, moss);
-rkWet = 1. - smoothstep(.4, 2.1, vRk.x + (n1 - .5) * 2.2 + (n2 - .5) * .8);
-diffuseColor.rgb *= 1. - .66 * rkWet;
-rkH = (n2 * .14 + n3 * .045 * (1. - rkWet * .6) + n1 * .1) * (1. - far); rkT = (vec3(J.y, J2.y, fract(J.y * 7.3)) - .5) * vec3(.75,.7,.3) * (1. - far * .5) * (1. - moss);   // each joint faces its own way`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .42, rkWet * .85);')
+rkWet = 1. - smoothstep(.25, 1.5, vRk.x + (n1 - .5) * 1.8);
+rkH = (n2 * .07 + n1 * .1) * (1. - far); rkT = (vec3(J.y, J2.y, fract(J.y * 7.3)) - .5) * vec3(.8,.2,.3) * (1. - far * .4) * (1. - moss);   // each joint faces its own way` + ROCK_END)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .38, max(rkWet * .85, uWetK * .7));')
       .replace('#include <normal_fragment_maps>', phone ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
 { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1);
-  vec2 dh = vec2(dFdx(rkH), dFdy(rkH)); vec3 gr = sign(dt) * (dh.x * r1 + dh.y * r2); normal = normalize(normalize(abs(dt) * normal - gr * .8) + rkT); }`);
+  vec2 dh = vec2(dFdx(rkH), dFdy(rkH)); vec3 gr = sign(dt) * (dh.x * r1 + dh.y * r2); normal = normalize(normalize(abs(dt) * normal - gr * .7) + rkT); }`);
+    // rain on stone: the sky lies along every face you see at a slant
+    toned(sh, 'gN', '.5 * (1. - lit)', '(uSkyC + uFlash * .5) * (.10 * uWetK + .06 * rkWet) * pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.)', 'vW');
   };
   return mat;
 }
-const rockMat = phone => rockShader(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .93, envMapIntensity: .16 }), phone);
+const rockMat = phone => rockShader(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .93, envMapIntensity: .12 }), phone);
 
 // leaves: they move a little, and the side away from the sun glows
 function leafMat(phone, time, sway) {
-  const grain = sway ? '.55 + .85 * lh(floor(vL * 7.))' : '.7 + .22 * sin((vL.y * 1.7 + vL.x) * 23. + 3. * sin(vL.z * 2.1)) + .3 * lh(floor(vL * 23.))';
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85, envMapIntensity: .3, side: THREE.DoubleSide, shadowSide: THREE.BackSide });       // both sides, and a trunk shades itself in stripes
-  if (!phone) m.onBeforeCompile = sh => {
-    sh.uniforms.uT = time;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vL;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85, envMapIntensity: .3, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), uSway = { value: sway };       // both sides, and a trunk shades itself in stripes
+  m.onBeforeCompile = sh => {
+    toned(sh, 'wn', '0.', 'diffuseColor.rgb * uSunC * .10 * max(0., -dot(wn, uSunV))', phone ? '' : 'vL'); if (phone) return;
+    sh.uniforms.uT = time; sh.uniforms.uSway = uSway;           // a uniform: all the kinds share one program
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uSway, uGust; varying vec3 vL;').replace('#include <begin_vertex>', `#include <begin_vertex>
 vec3 wp = (modelMatrix * vec4(position, 1.)).xyz;
 #ifdef USE_INSTANCING
   wp = (instanceMatrix * vec4(position, 1.)).xyz; 
-  float bend = position.y * position.y * ${sway.toFixed(4)};
+  float bend = position.y * position.y * uSway * uGust;
+  transformed.x += bend * (uGust - 1.) * .5 * (1. + sin(uT * .9 + wp.z * .06));                // the storm leans on them in waves
   transformed.x += bend * (sin(uT * 1.3 + wp.x * .4 + wp.z * .3) + .5 * sin(uT * 3.1 + wp.z)); transformed.z += bend * .7 * sin(uT * 1.7 + wp.z * .5);
 #endif
 vL = wp;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vL; float lh(vec3 p){ p = fract(p * vec3(.1031,.1137,.1379)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(' + grain + ', .95, smoothstep(12., 48., length(vViewPosition)));');
+      .replace('#include <color_fragment>', `#include <color_fragment>
+#ifdef USE_INSTANCING
+  float grain = .78 + .40 * lh(floor(vL * 5.));
+#else
+  float grain = .86 + .10 * sin((vL.y * 1.7 + vL.x) * 11. + 3. * sin(vL.z * 2.1)) + .12 * lh(floor(vL * 9.));
+#endif
+diffuseColor.rgb *= mix(grain, .97, smoothstep(12., 48., length(vViewPosition)));`);
   };
   return m;
 }
@@ -241,11 +284,11 @@ export function buildGorge(view, add, R) {
   }
   // the boulders in the river are this run's own, and exactly as big as what a tube hits
   const b = new Buf(), rnd = R.mulberry(77);
-  for (const k of view.sim.rocks) boulder(b, rnd, k.x, k.y, k.z, k.r * 1.05, k.r * 1.02, k.r * 1.05, C.set('#7b7468').multiplyScalar(.75 + (k.spin % 1) * .4), R.surfY(k.s), .35, phone ? 1 : 2, 8);
+  for (const k of view.sim.rocks) boulder(b, rnd, k.x, k.y, k.z, k.r * 1.05, k.r * 1.02, k.r * 1.05, C.set('#7b7468').multiplyScalar(.75 + (k.spin % 1) * .4), R.surfY(k.s), 2, phone ? 1 : 2, 8);
   if (b.n) { const m = add(new THREE.Mesh(b.geo(), rock)); m.castShadow = m.receiveShadow = shade; }
   view.sideFalls = K.falls.map(({ s, x, w }) => ({ s, x, w }));
   if (K.fallGeo) { const m = add(new THREE.Mesh(K.fallGeo, fallSheet(time))); m.renderOrder = 2; }
-  add(new THREE.Mesh(K.ridge, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))).renderOrder = 7;
+  add(new THREE.Mesh(K.ridge, ridgeMat())).renderOrder = 7;
   air(view, add, R, K, time, phone);
 }
 
@@ -267,7 +310,7 @@ function shape(R, phone) {
       const surf = R.surfY(s), l = 1 / Math.hypot(R.dcx(s), 1), ax = R.dcx(s) * l, az = -l;
       const y0 = G(s, side, FOOT[tier]) - .9, rim = G(s, side, TOP[tier]);
       let yt = rim + (rnd() * 1.5 - .75) * (tier ? 1.3 : .8);
-      const crown = tier === 2 && P.crown && !fall ? P.crown * Math.max(0, R.mulberry((s / 7 | 0) * 13 + side)() * 1.5 - .4) * (.7 + rnd() * .5) * (side > 0 ? .45 : 1) : 0; yt += crown;     // the sun side stays lower, or nothing below is ever lit
+      const crown = tier === 2 && P.crown && !fall ? P.crown * Math.max(0, R.mulberry((s / 7 | 0) * 13 + side)() * 1.5 - .4) * (.7 + rnd() * .5) * (side > 0 ? .12 : 1) : 0; yt += crown;     // the sun side stays lower, or nothing below is ever lit
       const lit = 1.15 + rnd() * .75; C2.set(P.a).lerp(C.set(P.b), rnd()).multiplyScalar(lit * (fall ? .55 : 1));
       const basalt = P.h > 4, n = basalt ? 6 : 5 + (rnd() * 3 | 0), turn = basalt ? rnd() * 6.28 : null, lean = rnd();
       let y = y0, dLast = FOOT[tier] + 1;
@@ -398,7 +441,7 @@ export function gorgeGround(mat, geo, G, R, colr, phone) {
     C.toArray(colr, i * 3); rk[i * 2] = h; rk[i * 2 + 1] = d > 1.4 ? 1 : .15;
   }
   geo.setAttribute('aRock', new THREE.BufferAttribute(rk, 2));
-  mat.envMapIntensity = .16; rockShader(mat, phone);
+  mat.envMapIntensity = .12; rockShader(mat, phone);
 }
 
 // water off the rim: it runs down a ledge, leaves the lip, and falls free to the next
@@ -414,17 +457,17 @@ function fallGeo(R, falls, X, G) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(uv, 4)); g.setIndex(ix); return g;
 }
-const fallSheet = time => new THREE.ShaderMaterial({ uniforms: { uTime: time }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+const fallSheet = time => new THREE.ShaderMaterial({ uniforms: { uTime: time, ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'attribute vec4 aF; varying vec4 vF; varying float vD; void main(){ vF = aF; vec4 m = modelViewMatrix * vec4(position,1.); vD = -m.z; gl_Position = projectionMatrix * m; }',
-  fragmentShader: `uniform float uTime; varying vec4 vF; varying float vD;
+  fragmentShader: UNI + `uniform float uTime; varying vec4 vF; varying float vD;
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){
   float a = n(vec2(vF.x * 4. + .5 * sin(vF.y * .8), vF.y * 1.5 - uTime * 5.2)), b = n(vec2(vF.x * 1.3, vF.y * .8 - uTime * 3.6)), k = n(vec2(vF.x * 11., vF.y * 3. - uTime * 9.)), e = min(vF.z, 1. - vF.z) * 2.;
   float body = smoothstep(.0,.55, e + (a - .5) * .7), strand = smoothstep(.2,.8, a * .5 + b * .42 + k * .2);
-  vec3 c = mix(vec3(.34,.56,.66), vec3(.93,.98,1.), strand);
+  vec3 air = uSkyC * .7 + uSunC * .22 + .16, c = mix(vec3(.34,.56,.66), vec3(.95,.99,1.), strand) * air;
   float far = smoothstep(50., 160., vD);
-  gl_FragColor = vec4(mix(c, vec3(.70,.83,.88), far * .7), body * (.62 + .38 * strand) * smoothstep(0.,.05,vF.w));
+  gl_FragColor = vec4(mix(c, uFogC, far * .7), body * (.62 + .38 * strand) * smoothstep(0.,.05,vF.w));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` });
@@ -432,8 +475,8 @@ void main(){
 // behind the rim: two ridges of forest going blue, so the sky meets trees and not a straight edge
 function ridges(R) {
   const b = new Buf(), rnd = R.mulberry(5);
-  for (const [off, lift, tall, c0, c1] of [[96, 14, 30, '#86aebf', '#a8cad6'], [58, 6, 17, '#567f88', '#93b8c4']]) for (const side of [-1, 1]) {
-    const A = C.set(c0).clone(), B = C2.set(c1).clone(); let last = null;
+  for (const [off, lift, tall, c0, c1] of [[96, 14, 30, .34, .05], [58, 6, 17, .68, .2]]) for (const side of [-1, 1]) {
+    const A = { r: c0, g: 0, b: 0 }, B = { r: c1, g: 0, b: 0 }; let last = null;
     for (let s = -60; s < R.LENGTH + 260; s += 2.1) {
       const q = clamp(s, 0, R.LENGTH + 40), surf = R.surfY(q), e = s > R.LENGTH + 60 ? (s - R.LENGTH - 60) / 200 : 0, u = side * off * (1 - e) , h = lift + tall * (.5 + .3 * Math.sin(s * .043 + off + side) + .2 * Math.sin(s * .11 + side * 2)) + (rnd() < .5 ? 2.6 : .3) * (off < 60 ? 1 : 1.5) * rnd();
       const x = R.cx(q) + u + 7 * Math.sin(s * .05 + off), v = [b.v(x, surf - 22, -s, B.r, B.g, B.b), b.v(x, surf + h * .55, -s, mix(A.r, B.r, .4), mix(A.g, B.g, .4), mix(A.b, B.b, .4)), b.v(x, surf + h, -s, A.r, A.g, A.b)];
@@ -444,20 +487,27 @@ function ridges(R) {
   return b.geo();
 }
 
+// red is how much of the ridge is left in the haze; the hour colours both
+const ridgeMat = () => new THREE.ShaderMaterial({ uniforms: U, vertexColors: true,
+  vertexShader: 'varying float vK; void main(){ vK = color.r; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: UNI + `varying float vK; void main(){ gl_FragColor = vec4(mix(uFogC, uSkyC * vec3(.10,.17,.17) + uSunC * vec3(.035,.045,.02), vK), 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` });
+
 // ── air: shafts of sun through the trees, mist lying in the deep places ────
 function air(view, add, R, K, time, phone) {
   const rnd = R.mulberry(31), pos = [], uv = [], ix = []; let n = 0;
   const quad = (p, a, b, f) => { for (const [u, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { pos.push(p[0] + a[0] * u + b[0] * v, p[1] + a[1] * u + b[1] * v, p[2] + a[2] * u + b[2] * v); uv.push(u, v, f); } ix.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4; };
-  const sun = view.sunDir;
-  if (!phone) for (const [s0, s1, k] of [[70, 128, 7], [290, 384, 13], [428, 530, 9]]) for (let i = 0; i < k; i++) { const s = mix(s0, s1, (i + rnd() * .8) / k), w = .5 + rnd() * 1.5, side = new THREE.Vector3(1, 0, 0).addScaledVector(sun, -sun.x).normalize();
+  if (!phone) for (const [s0, s1, k] of [[70, 128, 7], [290, 384, 13], [428, 530, 9]]) for (let i = 0; i < k; i++) { const s = mix(s0, s1, (i + rnd() * .8) / k), sun = V.set(...daylight(s).dir).normalize(), w = .5 + rnd() * 1.5, side = new THREE.Vector3(1, 0, 0).addScaledVector(sun, -sun.x).normalize();
     const u = (rnd() * 1.7 - 1) * R.halfW(s); quad([R.cx(s) + u, R.surfY(s) + .2, -s], [side.x * w, side.y * w, side.z * w], [sun.x * 26, sun.y * 26, sun.z * 26], .5 + rnd() * .5); }
   if (n) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(uv, 3)); g.setIndex(ix);
-    const m = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    const m = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: time, ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute vec3 aS; varying vec3 v; varying float vD; void main(){ v = aS; vec4 m = modelViewMatrix * vec4(position,1.); vD = -m.z; gl_Position = projectionMatrix * m; }',
-      fragmentShader: `uniform float uTime; varying vec3 v; varying float vD; void main(){
+      fragmentShader: UNI + `uniform float uTime; varying vec3 v; varying float vD; void main(){
         float e = 1. - v.x * v.x, a = e * e * (.75 + .25 * sin(v.x * 9. + v.z * 40. + uTime * .3)) * smoothstep(0.,.12,v.y) * (1. - smoothstep(.45,1.,v.y));
-        gl_FragColor = vec4(vec3(1.,.86,.58) * a * v.z * .3 * smoothstep(9., 24., vD) * (1. - smoothstep(75., 130., vD)), 1.);
+        gl_FragColor = vec4(uSunC * uShaft * a * v.z * .26 * smoothstep(9., 24., vD) * (1. - smoothstep(75., 130., vD)), 1.);
       }` }))); m.renderOrder = 4;
   }
   // mist hugs the walls and the far reach; it thins out before it can come between you and the river
@@ -468,13 +518,13 @@ function air(view, add, R, K, time, phone) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]);
   const at = [], sz = []; for (const [s, u, y, r, a] of list) { at.push(R.cx(s) + u * R.halfW(s), R.surfY(s) + y, -s); sz.push(r, a, rnd() * 9); }
   g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 3)); g.setAttribute('aSz', new THREE.InstancedBufferAttribute(new Float32Array(sz), 3)); g.instanceCount = list.length;
-  const m = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: time }, transparent: true, depthWrite: false,
+  const m = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: time, ...U }, transparent: true, depthWrite: false,
     vertexShader: 'attribute vec3 aAt, aSz; varying vec2 q; varying float vD, vA, vP; uniform float uTime; void main(){ q = position.xy; vA = aSz.y; vP = aSz.z; vec4 m = modelViewMatrix * vec4(aAt + vec3(sin(uTime * .2 + aSz.z) * 1.2, 0., 0.), 1.); vD = -m.z; m.xy += position.xy * aSz.x * vec2(1.5, .8); gl_Position = projectionMatrix * m; }',
-    fragmentShader: `varying vec2 q; varying float vD, vA, vP; uniform float uTime;
+    fragmentShader: UNI + `varying vec2 q; varying float vD, vA, vP; uniform float uTime;
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){ float r = 1. - dot(q, q); if (r <= 0.) discard; float a = r * r * (.35 + .9 * n(q * 1.8 + vP * 5. + vec2(uTime * .12, 0.)));
-  gl_FragColor = vec4(.74, .85, .90, a * vA * smoothstep(10., 34., vD)); 
+  gl_FragColor = vec4(uFogC * .72 + .24 * uSkyC + .06, a * vA * smoothstep(10., 34., vD)); 
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` }))); m.frustumCulled = false; m.renderOrder = 5;
