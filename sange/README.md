@@ -1,8 +1,30 @@
-# Sange
+# SANGE
 
-A low-poly 3D samurai game in the Sharez launcher. Horde and Duel support up to four people on one screen. Keyboard, touch and standard browser gamepads are supported.
+A low-poly 3D samurai horde for one to four people on one screen, in the Sharez launcher. Keyboard, mouse, touch and standard gamepads all work.
 
-**Four Watches** is a short co-op gauntlet from afternoon to dawn. Each watch starts with one ward per fighter and gives a different enemy pairing to read. The run times active encounters, not rests; there are separate local solo and band bests. Select it from the title, or press W then Enter.
+- **The night**: twelve stages from dusk to dawn, three bosses, a choice of road and a blessing after each. Six or seven minutes of fighting. `?seed=ASH7` on the address plays a given night.
+- **Duel**: one foe at a time, for as long as you last.
+- **Four Watches**: four timed fights from afternoon to dawn, with separate solo and band records.
+
+`PLAN.md` is where the game is going and why. `VERSIONS.md` is what shipped.
+
+| | keys | gamepad |
+|---|---|---|
+| move | WASD or arrows | left stick |
+| cut / sweep / thrust | J / K / L, or left / middle click for cut and sweep | X / Y / B |
+| guard (tap as it lands to parry) | Space or right click | LB or LT |
+| dodge | Shift or V | A |
+| kiai | G or E | RB or RT |
+| pause | Esc | START (hold it to leave for Sharez) |
+
+## Files
+
+| | |
+|---|---|
+| `main.js` | the game |
+| `run.js` | the night as pure data: seeds, roads, crowds, blessings. No screen, no clock |
+| `boot.js` | loads the game and keeps the menu honest if graphics fail |
+| `pack.mjs` | one offline HTML file |
 
 ## Run locally
 
@@ -12,9 +34,11 @@ From the repository root, run `node tools/serve.mjs 8000`, then open `http://loc
 
 ```sh
 npm install --no-save --no-package-lock esbuild@0.27.0 playwright@1.58.2
-ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v6.html
+ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v7.html
 npx playwright install chromium
-node sange/test/boot.cjs Sange-v6.html
+node sange/test/run.mjs
+node sange/test/run.cjs
+node sange/test/boot.cjs Sange-v7.html
 node sange/test/watches.cjs
 node sange/test/cast.cjs
 node sange/test/motion.cjs
@@ -25,7 +49,6 @@ Open the bundled HTML in a browser. It contains the game, CSS and the same vendo
 
 ### Nightfall motion direction
 
-Use **Bushido Blade** for spacing and the consequence of a clean opening.
 Use **Phantom Blade Zero** for the phrasing between strikes, not its combat
 rules or pace. [S-Game's animation direction](https://blog.playstation.com/2023/05/24/phantom-blade-zero-a-new-beginning-in-a-long-journey/)
 is a reference for hand-authored motion. Build and review new sequences on

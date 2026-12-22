@@ -56,7 +56,7 @@ async function main(){
         assert(metrics.seams.length===2);
         for(const [x,y,z] of metrics.seams) assert(Math.hypot(x-.6,y,z+6.8)<.03,'no visible jump at the wrap');
         assert.equal(metrics.final.ink,0x263645);
-        assert.equal(metrics.final.rt,mobile?252:360);
+        assert.equal(metrics.final.rt,mobile?420:360);   // upright phones draw more lines, on a narrower picture
         if(out) {
           fs.mkdirSync(out,{recursive:true});
           await p.screenshot({path:path.join(out,mobile?'title-mobile.png':'title.png')});

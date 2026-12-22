@@ -4,34 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
-<link rel="stylesheet" href="style.css?v=6">
-<link rel="stylesheet" href="boot.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="boot.css?v=7">
 </head>
 <body>
 <canvas id="c"></canvas>
 
+<div id="fade"></div>
 <div id="hud">
-  <div id="tl"><span class="k">斬</span><b id="kills">0</b></div>
-  <div id="watch"></div>
-  <div id="watchStatus"></div>
   <div id="party"></div>
-  <div id="boss"><span>龍 Ryū of the grey wood</span><i><u id="bossBar"></u></i></div>
-  <div id="foe"></div>
-  <div id="tr">礼 honour <b id="hon">0</b><br>卑 dishonour <b id="dis">0</b></div>
-  <div id="boonStrip"></div>
-  <div id="chain"><b id="chainN">0</b>連 chain</div>
-  <div id="wounds"></div>
-  <div id="gear">
-    <div><span>気</span><i class="bar"><u id="kiBar" class="ki"></u></i><em id="kiTxt"></em></div>
-    <div><span>刃</span><i class="bar"><u id="sharpBar"></u></i><em id="sharpTxt"></em></div>
-    <div><span>水</span><i class="bar"><u id="waterBar"></u></i></div>
-    <div>布 wraps <b id="nWrap">0</b> · 水筒 skins <b id="nWater">0</b></div>
-  </div>
+  <div id="held"></div>
+  <div id="mid"><div id="track"></div><div id="goal"></div><div id="boss"><i><u id="bossBar"></u></i></div></div>
+  <div id="chain"><b id="chainN">0</b><small>chain</small></div>
   <div id="prompt"></div>
-  <div id="threat"></div>
-  <div id="stance"><i>上</i><i class="on">中</i><i>下</i></div>
 </div>
-<div id="boons" class="hide"><div class="bh">選 the shrine offers one blessing to the band</div><div id="boonList"></div></div>
+<div id="boons" class="hide"><div id="boonHead"></div><div id="boonList"></div></div>
 <div id="card"><div class="n" id="cardN"></div><div class="t" id="cardT"></div><div class="h" id="cardH"></div></div>
 <div id="msg"><div class="g" id="msgG"></div><div class="s" id="msgS"></div></div>
 
@@ -39,23 +26,22 @@
   <h1>散<span>華</span></h1>
   <p class="eyebrow">THE GREY WOOD · 夜</p>
   <div class="sub">Sange</div>
-  <p class="openingLine">Mind the distance.<br>One clean cut ends the fight.</p>
+  <p class="openingLine">Dusk to dawn, twelve stages.<br>Bring up to three friends.</p>
   <div class="best" id="best"></div>
   <details class="titleControls"><summary>How to play</summary><div class="ctl">
-    <b>W A S D</b><span>step — always facing your foe · <b>Shift</b> run</span>
-    <b>Q / E</b><span>raise / lower stance (上 中 下)</span>
-    <b>J · K · L</b><span>cut · sweep · thrust — press again to chain three</span>
-    <b>Space</b><span>parry (timed) — also cuts arrows from the air</span>
-    <b>V · double-tap A D S</b><span>sidestep or backstep — slips under the oni’s club</span>
-    <b>G</b><span>気 kiai — a full meter clears the ring around you</span>
-    <b>F · R · T</b><span>take a blade · bind a wound or raise a fallen friend · drink</span>
-    <b>Esc</b><span>pause</span>
-    <b>Gamepad</b><span>A X Y attacks · B parry · LB/RB stance · LT sidestep · RT run · click a stick for kiai · D-pad take / bind+raise / drink · START pause</span>
-    <b>Co-op</b><span>up to 4 on one screen: keyboard + gamepads, press A or Enter to join mid-fight</span>
+    <b>W A S D</b><span>move. A strike goes where you push, and finds whoever is there</span>
+    <b>J · K · L</b><span>cut (quick) · sweep (wide, breaks a guard) · thrust (long, goes through). Three in a row chain</span>
+    <b>Shift or V</b><span>dodge, in any direction, out of almost anything</span>
+    <b>Space</b><span>hold to guard. Press just as a blow lands to parry, then strike</span>
+    <b>G</b><span>気 kiai, when the bar is full: clears everything around you</span>
+    <b>Mouse</b><span>left cuts, right guards</span>
+    <b>Gamepad</b><span>X Y B strike · A dodge · LB guard · RB kiai · START pause</span>
+    <b>Co-op</b><span>up to four on one screen: press A or Enter to join, at any time</span>
+    <b>Esc · M</b><span>pause · sound</span>
   </div>
-  <p class="rule">One clean cut ends a life. Your stance is your guard: hold the height your foe strikes at and their blade turns. The dead do not guard, archers do not either, and the oni takes three cuts. Fall with a friend standing and they can raise you.</p></details>
+  <p class="rule">Red on the ground is where a blow will land. Five petals are your life. If a friend falls, stand beside them.</p></details>
   <div class="modes" role="group" aria-label="Game mode">
-    <button class="modeBtn on" data-m="horde" aria-pressed="true">群れ<small>Horde · H / Y</small><span>Endless waves</span></button>
+    <button class="modeBtn on" data-m="horde" aria-pressed="true">群れ<small>The night · H / Y</small><span>One night, twelve stages</span></button>
     <button class="modeBtn" data-m="duel" aria-pressed="false">一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
     <button class="modeBtn" data-m="watches" aria-pressed="false">四刻<small>Four Watches</small><span>Timed gauntlet · W / B</span></button>
   </div>
@@ -64,15 +50,14 @@
 
 <div id="pause" class="ov hide">
   <h1>間</h1>
-  <div class="sub">a breath between cuts</div>
   <div class="ctl">
-    <b>J · K · L</b><span>cut · sweep · thrust (chain three · run + strike leaps)</span>
-    <b>Space · V</b><span>parry (then strike: riposte) · sidestep</span>
-    <b>Q / E · G</b><span>stance · kiai</span>
-    <b>F · R · T</b><span>take · bind / raise · drink</span>
+    <b>J · K · L</b><span>cut · sweep · thrust</span>
+    <b>Shift · Space</b><span>dodge · guard and parry</span>
+    <b>G</b><span>kiai, when the bar is full</span>
   </div>
-  <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button></div>
+  <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button><button id="soundBtn">Sound on</button></div>
   <div class="go">Esc or START resumes · hold START to leave for SHAREZ</div>
+  <div class="seed" id="pauseSeed"></div>
 </div>
 
 <div id="over" class="ov hide">
@@ -85,35 +70,27 @@
   <div class="go">Enter / A to replay · Esc / B for title</div>
 </div>
 
-<button id="tuneBtn" class="tuneBtn hide" aria-label="Tuning">調</button>
 <div id="tune" class="hide"><div class="bayP tuneP">
   <div class="bayH"><h2>Tuning</h2><button id="tuneClose">Close</button></div>
-  <p class="dim">Changes apply live. The backquote key (`) opens this too.</p>
+  <p class="dim">Changes apply live. The backquote key (`) opens and closes this.</p>
   <div id="tuneList"></div>
   <div class="tuneBtns"><button id="tuneCopy">Copy values</button><button id="tuneReset">Reset</button></div>
   <textarea id="tuneOut" readonly rows="3"></textarea>
 </div></div>
 <div id="touch" class="title-hide">
-  <div id="stick"><div id="knob"></div></div>
+  <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
   <div id="btns">
-    <button data-a="up">▲<small>stance</small></button>
-    <button data-a="kiai">気<small>kiai</small></button>
-    <button data-a="run" id="runBtn">走<small>run</small></button>
-    <button data-a="down">▼<small>stance</small></button>
-    <button data-a="parry">受<small>parry</small></button>
-    <button data-a="thrust">突<small>thrust</small></button>
-    <button data-a="take">取<small>take</small></button>
-    <button data-a="cut">斬<small>cut</small></button>
-    <button data-a="sweep">薙<small>sweep</small></button>
-    <button data-a="bind">布<small>bind</small></button>
-    <button data-a="drink">水<small>drink</small></button>
-    <button data-a="dodge">避<small>sidestep</small></button>
-    <button data-a="bow">礼<small>bow</small></button>
-    <button data-a="pause">間<small>pause</small></button>
+    <button data-a="kiai" aria-label="Kiai">気<small>kiai</small></button>
+    <button data-a="guard" aria-label="Guard and parry">受<small>guard</small></button>
+    <button data-a="dodge" aria-label="Dodge">避<small>dodge</small></button>
+    <button data-a="thrust" aria-label="Thrust">突<small>thrust</small></button>
+    <button data-a="sweep" aria-label="Sweep">薙<small>sweep</small></button>
+    <button data-a="cut" aria-label="Cut">斬<small>cut</small></button>
   </div>
+  <button data-a="pause" id="pauseBtn" aria-label="Pause">間</button>
 </div>
 
-<script type="module" src="boot.js?v=6"></script>
+<script type="module" src="boot.js?v=7"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
 </body>

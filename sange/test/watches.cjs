@@ -61,7 +61,7 @@ const { chromium } = require('playwright');
     await p.keyboard.press('Escape');
     assert(await p.evaluate(() => {
       const q = __sange.s.players[0]; __sange.harm(q, 'smash', new __sange.V3(0, 0, -5));
-      return q.mail === 0 && !q.wounds.arm && !q.wounds.leg;
+      return q.mail === 0 && q.hp === 5;      // the mail took it, not a petal
     }));
     await clear(); await stage(['zombie', 'archer']);
     await clear(); await stage(['spear', 'shinobi']);
@@ -79,7 +79,7 @@ const { chromium } = require('playwright');
     await p.keyboard.press('Escape'); await p.locator('#titleBtn').click();
     await p.keyboard.press('h'); await p.keyboard.press('Enter');
     assert.equal(await gm(), 'horde');
-    assert(await p.evaluate(() => { tick(35); return __sange.s.horde.wave === 1 && !__sange.s.watchRun; }));
+    assert(await p.evaluate(() => { tick(35); return __sange.s.run.stage === 0 && __sange.s.run.queue.length > 0 && !__sange.s.watchRun; }));
 
     // Select on a virtual controller, join from the keyboard, and recover a
     // fallen companion between watches. Team times cannot replace solo times.
@@ -112,8 +112,8 @@ const { chromium } = require('playwright');
     await p.evaluate(() => pressPad(1));
     assert.equal(await mode(), 'title');
     await p.keyboard.press('w'); await p.keyboard.press('Enter');
-    await stage(['zombie', 'zombie']); await fall();
-    await p.waitForFunction(() => __sange.s.mode === 'over');
+    await stage(['zombie', 'zombie']); await fall(); await p.evaluate(() => tick(60));
+    assert.equal(await mode(), 'over');
     assert.match(await p.locator('#overStat').textContent(), /0 \/ 4/);
     assert.deepEqual(await records(), after);
 
