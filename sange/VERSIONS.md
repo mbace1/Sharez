@@ -29,6 +29,8 @@ A new game under the same name. `PLAN.md` says why.
   through real key presses, and measures the difficulty with `--measure`.
 - Old Horde records stay on disk but are not shown: they counted waves, and
   there are none now. Duel and Four Watches records carry on.
+- Fixed before release: the hunt ends when the marked one falls, even with others
+  still to come, and nobody new walks in once a boss is down.
 
 ## v6 — 2026-12-12
 

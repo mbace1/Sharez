@@ -51,7 +51,11 @@ function unmark(g) {
   if (!marks[g.id]) return;
   delete marks[g.id];
   try { store.sset('sharezSince', JSON.stringify({ ...JSON.parse(store.sget('sharezSince')), [g.id]: g.version ? g.version.v : '' })); } catch { /* private mode */ }
+  // the page can come back from the browser's cache exactly as it was left
+  const b = $(`item-${g.id}`);
+  if (b) { b.querySelector('.mark').textContent = ''; b.setAttribute('aria-label', label(g)); }
 }
+const label = (g) => { const v = versions[g.id]; return `${g.title}${v ? `, version ${v.v}` : ''}${marks[g.id] ? `, ${marks[g.id].toLowerCase()} since your last visit` : ''}`; };
 const seats = (p) => (!p ? '' : p === '1' ? '1 player' : `${p.replace('-', '–')} players`);
 
 // ── the listing ──
@@ -71,7 +75,7 @@ function renderList() {
     const [name, ext] = g.exe.split('.');
     const ver = versions[g.id];
     b.innerHTML = `<span>${esc(name)}</span><span>${esc(ext || '')}</span><span class="mark">${marks[g.id] || ''}</span><span class="size">${bytes(g.size)}</span><span class="date">${ver ? ver.date : ''}</span>`;
-    b.setAttribute('aria-label', `${g.title}${ver ? `, version ${ver.v}` : ''}${marks[g.id] ? `, ${marks[g.id].toLowerCase()} since your last visit` : ''}`);
+    b.setAttribute('aria-label', label(g));
     b.addEventListener('click', () => { select(i); if (matchMedia('(max-width: 760px)').matches) $('detail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); });
     b.addEventListener('dblclick', () => run(i));
     li.appendChild(b);

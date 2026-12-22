@@ -53,7 +53,7 @@ for (const d of list) {
     if (h.newest) err(d, `the newest heading in ${m.log} is "${h.newest.trim()}"; it must be "## vN — YYYY-MM-DD" (put a name on the next line), or the launcher shows the release before it`);
     if (h.bad.length) warn(d, `${h.bad.length} older heading(s) in ${m.log} are not "## vN — YYYY-MM-DD", starting with "${h.bad[0].trim()}"`);
   }
-  if (m.players !== undefined && !/^[1-9]\d?(-[1-9]\d?)?$/.test(m.players)) err(d, `"players" is a string like "1" or "1-4" (got ${JSON.stringify(m.players)})`);
+  if (m.players !== undefined && !(typeof m.players === 'string' && /^[1-9]\d?(-[1-9]\d?)?$/.test(m.players))) err(d, `"players" is a string like "1" or "1-4" (got ${JSON.stringify(m.players)})`);
 
   const idx = path.join(ROOT, d, 'index.html');
   if (!existsSync(idx)) err(d, 'no index.html');

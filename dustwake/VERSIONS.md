@@ -25,6 +25,7 @@ A second route, a clock on both, and a test. Kelso Wells plays as it did.
 - Fixed: START or ENTER on the TAKEN card paused behind it and counted the
   death twice; it now takes you back to the checkpoint. The glitter on the sand
   no longer breaks into dashed lines far up the valley.
+- Fixed: pausing while aiming no longer throws the stick when you come back.
 - `test/run.cjs` plays both routes to the end with real key presses and checks
   the rules around them, in about half a minute.
 

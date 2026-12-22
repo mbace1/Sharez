@@ -76,7 +76,7 @@ export function createControls(stage) {
     // the stick and buttons are drawn only for a thumb: a mouse still drags the open stage to look
     showTouch(on) { touch.classList.toggle('hide', !on); touch.classList.toggle('desk', lastDevice !== 'touch' && !matchMedia('(pointer: coarse)').matches); },
     /** ignore the throw button until it is let go: the press that closed a menu is not a throw */
-    swallow() { held = true; },
+    swallow() { held = true; wasAim = false; },
     /** call once per update step */
     read(dt, aiming) {
       input.update();

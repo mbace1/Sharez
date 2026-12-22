@@ -61,6 +61,21 @@ function bot(skill, assist) {
   };
 }
 
+// a stage is over when its reason to exist is: nobody walks in on the reward
+async function endings(p) {
+  return p.evaluate(() => {
+    const s = __sange.s, still = () => { for (const q of s.players) q.mercy = 9; }, out = {};
+    const fell = e => T.die(e, s.players[0], e.pos.clone(), new T.V3(0, 0, 1));
+    T.run.stage = 5; T.enterStage({ type: 'hunt', host: 'war', view: 0 });
+    for (let i = 0; i < 60 && !T.run.marked; i++) play(10, still);
+    play(20, still); out.others = s.enemies.filter(e => !e.dead).length - 1; fell(T.run.marked); play(75, still);
+    out.hunt = [T.run.phase, s.enemies.filter(e => !e.dead).length, T.run.queue.length];
+    T.run.stage = 3; T.enterStage({ type: 'boss', view: 0 }); T.run.adds = 0; play(4, still); out.due = T.timers.length;   // one helper is here, the rest are due
+    for (const e of [...s.enemies]) if (!e.dead) fell(e);
+    play(60, still); out.boss = [T.run.phase, s.enemies.filter(e => !e.dead).length]; return out;
+  });
+}
+
 async function night(seed, skill, assist, limit = 240000) {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_BINARY, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
@@ -71,7 +86,7 @@ async function night(seed, skill, assist, limit = 240000) {
       if (!url.pathname.startsWith('/Sharez/') || !file.startsWith(root + path.sep)) return route.abort();
       if (file !== path.join(root, 'sange/main.js')) return route.fulfill({ path: file });
       return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file, 'utf8') + `
-        window.panels = { bless: 0, road: 0 };
+        window.panels = { bless: 0, road: 0 }; window.T = { enterStage, die, V3, run, timers };
         window.play = (n, act) => { const draw = renderer.render; renderer.render = () => {}; try { for (let i = 0; i < n && __sange.s.mode === 'play'; i++) { act(); frame(last + 1000 / 30); const k = __sange.s.panel; if (k && k !== window.seenPanel) panels[k.kind]++; window.seenPanel = k; } } finally { renderer.render = draw; } };` });
     });
     await p.addInitScript(seed => {
@@ -82,6 +97,7 @@ async function night(seed, skill, assist, limit = 240000) {
     await p.goto(`http://localhost/Sharez/sange/index.html?seed=${seed}&graphics=compatible`);
     await p.waitForFunction(() => window.__sange && window.play, null, { polling: 50 });
     await p.keyboard.press('Enter');
+    if (skill === 'endings') return { ...await endings(p), errors };
     await p.evaluate(`window.act = (${bot})(${JSON.stringify(skill)}, ${assist})`);
     const t0 = Date.now(); let at = -1, from = 0, line = '', r;
     for (;;) {
@@ -103,7 +119,7 @@ async function night(seed, skill, assist, limit = 240000) {
     const far = got.map(r => r.won ? 13 : r.stage + 1).sort((a, b) => a - b);
     return console.log(`${skill}: ${got.filter(r => r.won).length} of ${count} saw dawn · stages reached ${far.join(' ')}`);
   }
-  const [a, b, c, fresh] = await Promise.all([night('DUSK1', 'good', true), night('NIGHT2', 'ok', true), night('DAWN3', 'good', true), night('FIRST', 'new', false)]);
+  const [end, a, b, c, fresh] = await Promise.all([night('ENDS', 'endings'), night('DUSK1', 'good', true), night('NIGHT2', 'ok', true), night('DAWN3', 'good', true), night('FIRST', 'new', false)]);
   for (const r of [a, b, c]) {
     assert.deepEqual(r.errors, [], r.seed + ' threw');
     assert.ok(r.won, `${r.seed} stopped at stage ${r.stage + 1} (${r.phase}, ${r.foes} foes, panel "${r.panel}"): ${r.log.join(', ')}`);
@@ -115,6 +131,8 @@ async function night(seed, skill, assist, limit = 240000) {
     assert.ok(r.time > 180 && r.time < 900, 'a night is minutes, not an hour: ' + Math.round(r.time));
     assert.equal(r.saved.wins, 1); assert.equal(r.saved.far, 12); assert.match(r.over, new RegExp(r.seed, 'i'), 'the results name the seed');
   }
+  assert.deepEqual(end.errors, []); assert.ok(end.others > 0, 'the marked one does not come alone'); assert.deepEqual(end.hunt, ['won', 0, 0], 'the hunt ends with the marked one');
+  assert.ok(end.due > 0, 'company was on its way'); assert.deepEqual(end.boss, ['won', 0], 'nobody arrives after the boss has fallen');
   assert.deepEqual(fresh.errors, []); assert.equal(fresh.mode, 'over', 'somebody who does not dodge falls'); assert.ok(fresh.stage >= 1, 'but not on the first stage');
   for (const r of [a, b, c, fresh]) console.log(`${r.seed}: ${r.won ? 'dawn' : 'fell at ' + (r.stage + 1)} · ${Math.round(r.time)}s · ${r.kills} felled`);
   console.log('run: three whole nights and one short one');

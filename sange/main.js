@@ -2645,19 +2645,24 @@ function runUpdate(dt) {
     run.pulse = rand(2.6, 3.8);
   }
   if (type === 'bell' && !run.queue.length && run.bell > 1) run.queue = muster(run.seed, run.stage, run.road, players.length);
-  if (type === 'hunt' && !run.queue.length && !(run.marked && run.marked.dead)) run.queue = muster(run.seed, run.stage, run.road, players.length);
+  if (type === 'hunt') {
+    // the named one falls and it is over: nobody else comes, and whoever is left goes with them
+    if (run.marked && run.marked.dead) scatter();
+    else if (!run.queue.length) run.queue = muster(run.seed, run.stage, run.road, players.length);
+  }
   if (run.t > 1.5 && !run.queue.length && !enemies.some(e => !e.dead) && !timers.length && (type !== 'hunt' || run.marked)) clearStage();
 }
+const bossGone = () => { const b = actOf(run.stage).boss === 'dragon' ? dragon : run.marked; return !!(b && b.dead); };
 function bossUpdate(dt) {
-  const act = actOf(run.stage), b = run.marked, gone = act.boss === 'dragon' ? dragon && dragon.dead : b && b.dead;
-  if (gone) { scatter(); if (!enemies.some(e => !e.dead)) clearStage(2.6); return; }
+  const act = actOf(run.stage), b = run.marked;
+  if (bossGone()) { scatter(); if (!enemies.some(e => !e.dead)) clearStage(2.6); return; }
   // company: it keeps the kiai and the blessings fed, and punishes staring at one thing
   const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : b.hp < b.maxHp * 0.55;
   // half-way: it gets faster, and the wood gives a petal back
   if (low && !run.half) { run.half = true; for (const p of players) if (!p.down) heal(p, 1); }
   if (b && low && !b.woke) { b.woke = true; b.quick = 1.22; SFX.roar(1); shake = 0.3; wave(b.pos.x, b.pos.z, 6, 0xff5a40); }
   run.adds -= dt;
-  if (run.adds <= 0) { run.adds = low ? 9 : 13; const kind = act.boss === 'master' && low ? 'bandit' : 'zombie', n = (low && act.boss !== 'master' ? 3 : 2) + players.length; if (enemies.length < 7 + players.length) for (let i = 0; i < n; i++) after(i * 0.2, () => SPAWN[kind]()); }
+  if (run.adds <= 0) { run.adds = low ? 9 : 13; const kind = act.boss === 'master' && low ? 'bandit' : 'zombie', n = (low && act.boss !== 'master' ? 3 : 2) + players.length; if (enemies.length < 7 + players.length) for (let i = 0; i < n; i++) after(i * 0.2, () => { if (run.phase === 'fight' && !bossGone()) SPAWN[kind](); }); }
 }
 // whoever is left when it is over goes with it
 function scatter() { run.queue.length = 0; for (const e of [...enemies]) if (!e.dead && !e.leaving) { e.leaving = true; after(rand(0.05, 0.6), () => { if (!e.dead) die(e, null, new V3(e.pos.x, 1.1, e.pos.z), new V3(0, 0, 1), { type: 'kiai' }); }); } }

@@ -174,10 +174,13 @@ function init(seed) {
       G.step(5); press(15); out.push(G.info().route); press(14); out.push(G.info().route); press(15);
       btn[0].pressed = true; btn[0].value = 1; G.step(30); out.push(G.state, G.player.aim < 0.01); btn[0].pressed = false; btn[0].value = 0; G.step(3);
       press(9); out.push(G.state); press(9); out.push(G.state);
+      // aim, pause with the button still down, come back: nothing leaves the hand
+      G.player.dyn = 1; const hold = (on) => { btn[0].pressed = on; btn[0].value = +on; };
+      hold(true); G.step(30); const aimed = G.player.aim > 0.4; press(9); press(9); G.step(5); hold(false); G.step(5); out.push(aimed, G.state, G.player.dyn);
       window.pad = null;
       return out;
     });
-    check(JSON.stringify(pad) === '["pumpline","wells","play",true,"pause","play"]', 'a pad picks, starts, pauses and resumes', pad.join(' '));
+    check(JSON.stringify(pad) === '["pumpline","wells","play",true,"pause","play",true,"play",1]', 'a pad picks, starts, pauses and resumes, and pausing mid-aim throws nothing', pad.join(' '));
 
     // that valley was swapped in under the title, there and back: it has to be the whole route, manners and all
     const swap = await page.evaluate(() => {
