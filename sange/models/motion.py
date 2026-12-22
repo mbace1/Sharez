@@ -92,7 +92,7 @@ def resample(T, src):
     L2 = {b: Slerp(k, Ro.from_matrix(L[b]))(src).as_matrix() if T.n > 1 else np.repeat(L[b], len(src), 0) for b in BODY}; X, R = fk(hp, L2); return Take(X, R, {q: np.interp(src, k, T.hold[q]) for q in 'LR'})
 def warp(T, keys):
     """keys: (seconds out, seconds in the take). Monotone and smooth, so a hold really holds and a cut really snaps"""
-    k = np.array(keys, float); t = np.arange(int(round(k[-1, 0] * FPS)) + 1) / FPS; return resample(T, solve.pchip(k[:, 0], k[:, 1:2], t)[:, 0] * FPS)
+    k = np.array(keys, float); t = np.arange(int(round(k[-1, 0] * FPS)) + 1) / FPS; return resample(T, np.array([solve.pchip(k[:, 0], k[:, 1:2], x)[0] for x in t]) * FPS)
 def shift(T, d): return Take({b: v + (d if b != 'root' else 0) for b, v in T.X.items()}, T.R, T.hold)
 def blend(A, B, w):
     """A and B the same length; w (n,) from 0 = A to 1 = B. Feet are blended in space, so a planted one stays put"""

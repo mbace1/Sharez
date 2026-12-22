@@ -1,0 +1,254 @@
+// Bodies: a model file in, a figure that fights out.
+//
+// Every figure is one draw call. A model may arrive in twenty materials; here they
+// become the layers of one texture array, and the parts of one mesh. That is also
+// what lets a layer be dyed or taken off per figure: four players in four colours,
+// or a dead man without his hat, from one file.
+//
+// Moves live in one file that every body shares (models/moves.bin, made by
+// models/moves.py). They are sampled at whatever time the game says: the game owns
+// the clock, a strike lands when the rules say, and the body is told where that is.
+// Coats, scarves and hair are not in the moves. They hang from the body and swing.
+import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { clone } from './vendor/SkeletonUtils.js';
+
+const MAXL = 32;
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _v = Array.from({ length: 10 }, () => new THREE.Vector3()), UP = new THREE.Vector3(0, 1, 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u);
+
+// one image, or a flat colour, into a square of `n`
+function pixels(tex, n, cv, flat) {
+  if (!tex || !tex.image) return flat;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, n, n); g.drawImage(tex.image, 0, 0, n, n);
+  return g.getImageData(0, 0, n, n).data;
+}
+
+export async function loadModel(url, { size = 512, aniso = 4 } = {}) {
+  const gltf = await new GLTFLoader().loadAsync(url), scene = gltf.scene, meshes = [];
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+  if (!meshes.length) throw Error(`${url} has no skinned mesh`);
+  // ---- the parts of one mesh, each knowing which layer it wears
+  const mats = [], total = meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0), tris = meshes.reduce((n, m) => n + m.geometry.index.count, 0);
+  const put = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), uv: new Float32Array(total * 2), shade: new Float32Array(total), layer: new Float32Array(total), skinIndex: new Uint16Array(total * 4), skinWeight: new Float32Array(total * 4) };
+  const index = new Uint32Array(tris); let v0 = 0, i0 = 0;
+  for (const m of meshes) {
+    let l = mats.indexOf(m.material); if (l < 0) l = mats.push(m.material) - 1;
+    const a = m.geometry.attributes, n = a.position.count;
+    for (let i = 0; i < n; i++) {
+      const j = v0 + i;
+      put.position.set([a.position.getX(i), a.position.getY(i), a.position.getZ(i)], j * 3); put.normal.set([a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)], j * 3);
+      if (a.uv) put.uv.set([a.uv.getX(i), a.uv.getY(i)], j * 2);
+      put.shade[j] = a.color ? a.color.getX(i) : 1; put.layer[j] = l;
+      put.skinIndex.set([a.skinIndex.getX(i), a.skinIndex.getY(i), a.skinIndex.getZ(i), a.skinIndex.getW(i)], j * 4); put.skinWeight.set([a.skinWeight.getX(i), a.skinWeight.getY(i), a.skinWeight.getZ(i), a.skinWeight.getW(i)], j * 4);
+    }
+    const ix = m.geometry.index; for (let i = 0; i < ix.count; i++) index[i0 + i] = ix.getX(i) + v0;
+    v0 += n; i0 += ix.count;
+  }
+  if (mats.length > MAXL) throw Error(`${url} has ${mats.length} materials; ${MAXL} is the most`);
+  const geo = new THREE.BufferGeometry(), sizes = { uv: 2, shade: 1, layer: 1, skinIndex: 4, skinWeight: 4 };
+  for (const k in put) geo.setAttribute(k, new THREE.BufferAttribute(put[k], sizes[k] || 3));
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  // ---- the layers. colour + metal in one array, slope + roughness in the other
+  const n = size, L = mats.length, col = new Uint8Array(n * n * 4 * L), nrm = new Uint8Array(n * n * 4 * L), cv = document.createElement('canvas'); cv.width = cv.height = n;
+  mats.forEach((m, l) => {
+    const at = l * n * n * 4, c = m.color.clone().convertLinearToSRGB(), k = [c.r, c.g, c.b], base = pixels(m.map, n, cv, null);
+    const C = base && new Uint8Array(base), N = (d => d && new Uint8Array(d))(pixels(m.normalMap, n, cv, null)), Q = (d => d && new Uint8Array(d))(pixels(m.roughnessMap, n, cv, null));
+    for (let i = 0; i < n * n * 4; i += 4) {
+      for (let j = 0; j < 3; j++) col[at + i + j] = (C ? C[i + j] : 255) * k[j];
+      col[at + i + 3] = m.metalness * 255; nrm[at + i] = N ? N[i] : 128; nrm[at + i + 1] = N ? N[i + 1] : 128; nrm[at + i + 2] = (Q ? Q[i + 1] : 255) * m.roughness; nrm[at + i + 3] = 255;
+    }
+    for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.dispose();
+  });
+  const tex = (data, srgb) => { const t = new THREE.DataArrayTexture(data, n, n, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  // ---- one mesh where there were many
+  const first = meshes[0], one = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial());
+  one.name = 'body'; one.position.copy(first.position); one.quaternion.copy(first.quaternion); one.scale.copy(first.scale); first.parent.add(one); one.updateMatrixWorld(true); one.bind(first.skeleton, first.bindMatrix);
+  for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
+  // ---- the rest pose, from the skin itself: where every bone was when the mesh was made for it
+  const bones = first.skeleton.bones, names = bones.map(b => b.name), at = Object.fromEntries(names.map((b, i) => [b, i]));
+  const W = first.skeleton.boneInverses.map(m => { const w = m.clone().invert(), p = new THREE.Vector3(), q = new THREE.Quaternion(); w.decompose(p, q, new THREE.Vector3()); return { p, q }; });
+  const up = bones.map(b => at[b.parent.name] ?? -1), rest = { q: new Float32Array(names.length * 4), p: new Float32Array(names.length * 3) };
+  names.forEach((n, i) => {
+    const p = W[up[i]], q = W[i].q.clone(), x = W[i].p.clone(); if (p) { q.premultiply(p.q.clone().invert()); x.sub(p.p).applyQuaternion(p.q.clone().invert()); }
+    q.toArray(rest.q, i * 4); x.toArray(rest.p, i * 3);
+  });
+  const model = { url, scene, names, at, up, W, rest, layers: mats.map(m => m.name), col: tex(col, true), nrm: tex(nrm, false), tris: tris / 3, tall: W[at.hips].p.y / .97, clips: {} };
+  model.chains = hang(model); return model;
+}
+// everything that is not body hangs from it, in chains
+const BODY = new Set(['root', 'hips', 'spine', 'chest', 'neck', 'head', 'sword', ...['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])]);
+//            pull back to shape, what is kept of its speed, wind, how far it stands off the body
+const HANG = { hair: [.10, .90, .25, .05], sc: [.04, .93, 1, .05], slv: [.30, .86, .3, 0], tas: [.40, .84, .1, .02], c: [.075, .91, .8, .02] };
+function hang(m) {
+  const out = [];
+  m.names.forEach((n, i) => {
+    if (BODY.has(n) || !BODY.has(m.names[m.up[i]])) return;
+    const ids = [i]; for (let k; (k = m.names.findIndex((b, j) => m.up[j] === ids[ids.length - 1] && !BODY.has(b))) >= 0;) ids.push(k);
+    const len = ids.map((b, j) => j + 1 < ids.length ? m.W[b].p.distanceTo(m.W[ids[j + 1]].p) : 0); len[len.length - 1] = len[len.length - 2] || .19 * m.tall;
+    out.push({ ids, len, name: n, how: HANG[Object.keys(HANG).find(k => n.startsWith(k))] || HANG.c });
+  });
+  return out;
+}
+
+// ---------- moves ----------
+export async function loadMoves(url) {
+  const buf = await (await fetch(url)).arrayBuffer(), d = new DataView(buf); if (d.getUint32(0, false) !== 0x4d4f5645) throw Error(`${url} is not a moves file`);
+  const n = d.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))); return { ...head, rows: new Int16Array(buf, 8 + n) };
+}
+// a move is written against the body's own frame; here it is turned into this model's bones
+export function teach(model, moves, only) {
+  const N = moves.bones.length, S = N * 4 + 6, ids = moves.bones.map(b => model.at[b]), a = new THREE.Quaternion(), b = new THREE.Quaternion(), v = new THREE.Vector3();
+  const W = model.W, inv = ids.map(i => W[model.up[i]].q.clone().invert()), root = W[model.at.root], ri = root.q.clone().invert(), hi = W[model.at.handR].q.clone().invert();
+  for (const name in moves.clips) {
+    if (only && !only.includes(name) || model.clips[name]) continue;
+    const c = moves.clips[name], q = new Float32Array(c.n * N * 4), hip = new Float32Array(c.n * 3), sword = new Float32Array(c.n * 3);
+    for (let f = 0; f < c.n; f++) {
+      const o = (c.at + f) * S;
+      for (let j = 0; j < N; j++) { const r = o + j * 4; b.set(moves.rows[r], moves.rows[r + 1], moves.rows[r + 2], moves.rows[r + 3]).normalize(); a.copy(inv[j]).multiply(b).multiply(W[ids[j]].q).toArray(q, (f * N + j) * 4); }
+      const h = o + N * 4; v.set(moves.rows[h], moves.rows[h + 1], moves.rows[h + 2]).multiplyScalar(model.tall / 8192).sub(root.p).applyQuaternion(ri).toArray(hip, f * 3);
+      v.set(moves.rows[h + 3], moves.rows[h + 4], moves.rows[h + 5]).multiplyScalar(model.tall / 8192).applyQuaternion(hi).toArray(sword, f * 3);
+    }
+    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids };
+  }
+  return model;
+}
+
+// ---------- the cloth and steel ----------
+const HIDE = `
+  uniform vec3 uDye[${MAXL}]; attribute float layer; varying float vLayer;`;
+function dress(mat, u, solid) {
+  mat.customProgramCacheKey = () => solid ? 'body' : 'body-shadow';
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = HIDE + (solid ? 'attribute float shade; varying float vShade; varying vec2 vU; varying vec3 vRest;\n' : '\n') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vLayer = layer; ${solid ? 'vShade = shade; vU = uv; vRest = position;' : ''}
+      if (uDye[int(layer + .5)].x < 0.) transformed = vec3(0., .9, 0.);`);
+    if (!solid) return;
+    sh.fragmentShader = `uniform vec3 uDye[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow; uniform vec4 uRim; uniform float uGone;
+      varying float vLayer, vShade; varying vec2 vU; varying vec3 vRest; vec4 bCol, bNrm;
+      float bh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float bn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(mix(bh(i), bh(i+vec3(1,0,0)), f.x), mix(bh(i+vec3(0,1,0)), bh(i+vec3(1,1,0)), f.x), f.y),
+          mix(mix(bh(i+vec3(0,0,1)), bh(i+vec3(1,0,1)), f.x), mix(bh(i+vec3(0,1,1)), bh(i+vec3(1,1,1)), f.x), f.y), f.z); }
+      ` + sh.fragmentShader.replace('#include <map_fragment>', `
+        float lay = floor(vLayer + .5), eaten = 0.;
+        if (uGone > 0.) { eaten = bn(vRest * 16.) * .75 + bn(vRest * 47.) * .25; if (eaten < uGone) discard; }
+        bCol = texture(uCol, vec3(vU, lay)); bNrm = texture(uNrm, vec3(vU, lay));
+        diffuseColor.rgb *= bCol.rgb * uDye[int(lay)] * (vShade * .82 + .18);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(.16, bNrm.z);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = bCol.a;')
+      .replace('#include <normal_fragment_maps>', `
+        { vec3 dp1 = dFdx(vViewPosition), dp2 = dFdy(vViewPosition); vec2 d1 = dFdx(vU), d2 = dFdy(vU);
+          vec3 a = cross(dp2, normal), b = cross(normal, dp1); vec3 T = a * d1.x + b * d2.x, Bt = a * d1.y + b * d2.y;
+          float k = inversesqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-12)); vec2 s = bNrm.xy * 2. - 1.;
+          normal = normalize(normal * sqrt(max(.05, 1. - dot(s, s))) - (T * s.x + Bt * s.y) * k * faceDirection); }`)
+      .replace('#include <emissivemap_fragment>', `
+        float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);
+        totalEmissiveRadiance += uRim.rgb * edge * uRim.a * vShade + uGlow.rgb * uGlow.a * (.25 + edge);
+        if (uGone > 0.) totalEmissiveRadiance += vec3(1.6, .55, .62) * smoothstep(uGone + .09, uGone, eaten);`);
+  };
+  return mat;
+}
+
+// ---------- one figure ----------
+export class Body {
+  constructor(model, { dye = {}, off = [], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
+    this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; });
+    this.bones = this.mesh.skeleton.bones; this.B = this.bones.length;
+    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 } };
+    this.dye(dye); for (const n of off) this.layer(n, null);
+    this.mesh.material = dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), u, true);
+    this.mesh.customDepthMaterial = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), u, false);
+    this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+    this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 2.1);
+    const B = this.B; this.q = new Float32Array(B * 4); this.p = new Float32Array(B * 3); this.fq = new Float32Array(B * 4); this.fp = new Float32Array(B * 3); this.tq = new Float32Array(B * 4); this.tp = new Float32Array(B * 3);
+    this.q.set(model.rest.q); this.p.set(model.rest.p); this.tq.set(model.rest.q); this.tp.set(model.rest.p); this.bones.forEach((b, j) => { b.quaternion.fromArray(model.rest.q, j * 4); b.position.fromArray(model.rest.p, j * 3); }); this.moving = model.names.map((n, j) => j).filter(j => BODY.has(model.names[j]) && model.names[j] !== 'root');
+    this.wet = null; this.was = new THREE.Vector3(); this.ph = Math.random() * 9; this.key = null; this.u0 = 1; this.fade = 0.12;
+    this.i = model.at; this.legs = ['L', 'R'].map(s => ({ thigh: this.bone('thigh' + s), shin: this.bone('shin' + s), foot: this.bone('foot' + s) }));
+    this.low = new Set(['hips', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'].map(n => this.i[n]));
+  }
+  bone(n) { return this.bones[this.i[n]]; }
+  has(n) { return !!this.model.clips[n]; }
+  layer(n, rgb) { const l = this.model.layers.indexOf(n); if (l >= 0) rgb ? this.u.uDye.value[l].set(...rgb) : this.u.uDye.value[l].set(-1, 0, 0); }
+  dye(d) { for (const k in d) this.layer(k, d[k]); }
+  // read a clip at `t` into tq/tp. `w` < 1 mixes it over what is there; `only` limits it to some bones
+  read(name, t, w = 1, only = null) {
+    const c = this.model.clips[name]; if (!c) return; const N = c.ids.length, Q = this.tq, X = this.tp;
+    t = c.loop ? ((t % c.T) + c.T) % c.T : clamp(t, 0, c.T); const x = t * c.fps, f = Math.min(c.n - 2, x | 0), k = Math.min(1, x - f), q = c.q;
+    for (let j = 0; j < N; j++) {
+      const id = c.ids[j]; if (only && !only.has(id)) continue;
+      const i = (f * N + j) * 4, i2 = i + N * 4, o = id * 4, s = q[i] * q[i2] + q[i + 1] * q[i2 + 1] + q[i + 2] * q[i2 + 2] + q[i + 3] * q[i2 + 3] < 0 ? -k : k;
+      let q0 = q[i] * (1 - k) + q[i2] * s, q1 = q[i + 1] * (1 - k) + q[i2 + 1] * s, q2 = q[i + 2] * (1 - k) + q[i2 + 2] * s, q3 = q[i + 3] * (1 - k) + q[i2 + 3] * s;
+      if (w < 1) { const e = q0 * Q[o] + q1 * Q[o + 1] + q2 * Q[o + 2] + q3 * Q[o + 3] < 0 ? -w : w; q0 = Q[o] * (1 - w) + q0 * e; q1 = Q[o + 1] * (1 - w) + q1 * e; q2 = Q[o + 2] * (1 - w) + q2 * e; q3 = Q[o + 3] * (1 - w) + q3 * e; }
+      const l = 1 / Math.hypot(q0, q1, q2, q3); Q[o] = q0 * l; Q[o + 1] = q1 * l; Q[o + 2] = q2 * l; Q[o + 3] = q3 * l;
+    }
+    for (const [src, id] of [[c.hip, this.i.hips], [c.sword, this.i.sword]]) { if (only && !only.has(id)) continue; for (let n = 0; n < 3; n++) { const v = src[f * 3 + n] * (1 - k) + src[f * 3 + 3 + n] * k, r = id * 3 + n; X[r] = w < 1 ? X[r] * (1 - w) + v * w : v; } }
+  }
+  // `key` names what is being done. When it changes, the body leaves from exactly where it is
+  settle(dt, key, fade) {
+    if (key !== this.key) { this.fq.set(this.q); this.fp.set(this.p); this.u0 = this.key === null ? 1 : 0; this.fade = fade; this.key = key; }
+    this.u0 = Math.min(1, this.u0 + dt / Math.max(1e-3, this.fade));
+    const k = ease(this.u0), q = this.q, p = this.p, F = this.fq;
+    for (const j of this.moving) {
+      const o = j * 4; let x = this.tq[o], y = this.tq[o + 1], z = this.tq[o + 2], w = this.tq[o + 3];
+      if (k < 1) { const s = x * F[o] + y * F[o + 1] + z * F[o + 2] + w * F[o + 3] < 0 ? -k : k; x = F[o] * (1 - k) + x * s; y = F[o + 1] * (1 - k) + y * s; z = F[o + 2] * (1 - k) + z * s; w = F[o + 3] * (1 - k) + w * s; const l = 1 / Math.hypot(x, y, z, w); x *= l; y *= l; z *= l; w *= l; }
+      q[o] = x; q[o + 1] = y; q[o + 2] = z; q[o + 3] = w; this.bones[j].quaternion.set(x, y, z, w);
+    }
+    for (const j of [this.i.hips, this.i.sword]) { const i = j * 3; for (let n = 0; n < 3; n++) p[i + n] = k < 1 ? this.fp[i + n] * (1 - k) + this.tp[i + n] * k : this.tp[i + n]; this.bones[j].position.set(p[i], p[i + 1], p[i + 2]); }
+  }
+  // turn a bone about an axis given in the figure's own frame (x his left, y up, z forward)
+  bend(name, x, y, z) {
+    const b = this.bone(name); if (!b) return;
+    b.parent.updateWorldMatrix(true, false); _q.setFromRotationMatrix(_m.extractRotation(b.parent.matrixWorld)); this.root.getWorldQuaternion(_q2); _q2.invert().multiply(_q);   // parent in the figure's frame
+    _q3.setFromEuler(new THREE.Euler(x, y, z, 'YXZ')); b.quaternion.premultiply(_q2.clone().invert().multiply(_q3).multiply(_q2));
+  }
+  // put an ankle at a point: the knee goes where knees go
+  reach(i, at, yaw, pitch, S) {
+    const L = this.legs[i], side = i ? -1 : 1, hip = L.thigh.getWorldPosition(_v[0]), knee = L.shin.getWorldPosition(_v[1]), ank = L.foot.getWorldPosition(_v[2]);
+    const l1 = hip.distanceTo(knee), l2 = knee.distanceTo(ank), d = _v[3].subVectors(at, hip), D = clamp(d.length(), .2 * S, (l1 + l2) * .998); d.normalize();
+    const pole = _v[4].set(Math.sin(yaw) + side * .18 * Math.cos(yaw), 0, Math.cos(yaw) - side * .18 * Math.sin(yaw)); pole.addScaledVector(d, -pole.dot(d)).normalize();
+    const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(1e-6, l1 * l1 - x * x)), k = _v[5].copy(hip).addScaledVector(d, x).addScaledVector(pole, h), e = _v[6].copy(hip).addScaledVector(d, D);
+    this.aim(L.thigh, _v[7].subVectors(knee, hip).normalize(), _v[8].subVectors(k, hip).normalize());
+    L.foot.getWorldPosition(_v[2]); L.shin.getWorldPosition(_v[1]); this.aim(L.shin, _v[7].subVectors(_v[2], _v[1]).normalize(), _v[8].subVectors(e, _v[1]).normalize());
+    // the sole: level, pointing where the step points
+    const f = L.foot; _q.setFromAxisAngle(UP, yaw); _q3.setFromAxisAngle(_v[9].set(1, 0, 0), pitch); _q.multiply(_q3).multiply(this.sole(i)); f.parent.getWorldQuaternion(_q2); f.quaternion.copy(_q2.invert().multiply(_q)); f.updateMatrixWorld(true);
+  }
+  aim(b, from, to) { _q.setFromUnitVectors(from, to); b.getWorldQuaternion(_q2); _q.multiply(_q2); b.parent.getWorldQuaternion(_q2); b.quaternion.copy(_q2.invert().multiply(_q)); b.updateMatrixWorld(true); }
+  sole(i) { return this.model.W[this.i[i ? 'footR' : 'footL']].q; }
+  // ---- what hangs. Points on strings, in the world, so a step or a dodge pulls them along behind
+  swing(dt, wind) {
+    const m = this.model, C = m.chains; if (!C.length) return; this.root.updateMatrixWorld(true);
+    const s = m.tall, at = this.root.getWorldPosition(_v[0]), first = !this.wet || at.distanceToSquared(this.was) > 9;
+    if (first) this.wet = C.map(c => ({ x: Array.from({ length: c.ids.length + 1 }, () => new THREE.Vector3()), o: Array.from({ length: c.ids.length + 1 }, () => new THREE.Vector3()) }));
+    // half of every step is given to the cloth for nothing: a man at a dash would tear it off otherwise
+    const gx = first ? 0 : (at.x - this.was.x) * .55, gz = first ? 0 : (at.z - this.was.z) * .55; this.was.copy(at); this.ph += dt;
+    const caps = this.caps ||= [['thighL', 'shinL', .12], ['thighR', 'shinR', .12], ['shinL', 'footL', .08], ['shinR', 'footR', .08], ['hips', 'chest', .155], ['chest', 'neck', .15]].map(([a, b, r]) => ({ a: this.bone(a), b: this.bone(b), r: r * s, A: new THREE.Vector3(), B: new THREE.Vector3() }));
+    for (const c of caps) { c.A.setFromMatrixPosition(c.a.matrixWorld); c.B.setFromMatrixPosition(c.b.matrixWorld).sub(c.A); c.n = 1 / Math.max(1e-6, c.B.lengthSq()); }
+    const steps = first ? 24 : dt > .02 ? 2 : 1, h = first ? 1 / 60 : Math.min(dt, .05) / steps, d = _v[1], base = _v[2], dir = _v[3], g = -9.81 * h * h, floor = this.root.position.y + .025;
+    for (let ci = 0; ci < C.length; ci++) {
+      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull, keep, wk, off] = c.how, n = x.length, drag = Math.pow(keep, h * 60);
+      base.fromArray(m.rest.p, c.ids[0] * 3).applyMatrix4(par.matrixWorld);
+      par.getWorldQuaternion(_q); _q2.fromArray(m.rest.q, c.ids[0] * 4); _q3.copy(_q).multiply(_q2); dir.set(0, 1, 0).applyQuaternion(_q3);          // the way it was sewn on
+      if (first) { x[0].copy(base); for (let i = 1; i < n; i++) x[i].copy(x[i - 1]).addScaledVector(dir, c.len[i - 1]); for (let i = 0; i < n; i++) o[i].copy(x[i]); }
+      else for (let i = 0; i < n; i++) { x[i].x += gx; x[i].z += gz; o[i].x += gx; o[i].z += gz; }
+      const gust = wk * h * h * (1 + .6 * Math.sin(this.ph * 5 + ci * 1.7) + .4 * Math.sin(this.ph * 2.3 + ci));
+      for (let q = 0; q < steps; q++) {
+        x[0].copy(base);
+        for (let i = 1; i < n; i++) { const X = x[i], O = o[i], vx = clamp((X.x - O.x) * drag, -.2, .2), vy = clamp((X.y - O.y) * drag, -.2, .2), vz = clamp((X.z - O.z) * drag, -.2, .2); O.copy(X); X.x += vx + wind.x * gust; X.y += vy + g; X.z += vz + wind.z * gust; }
+        for (let r = 0; r < 2; r++) for (let i = 1; i < n; i++) {
+          const X = x[i], L = c.len[i - 1]; d.copy(i > 1 ? base.subVectors(x[i - 1], x[i - 2]).normalize() : dir).multiplyScalar(L).add(x[i - 1]); X.lerp(d, i > 1 ? pull : Math.min(1, pull * 2));
+          if (off) for (const k of caps) { const t = clamp(((X.x - k.A.x) * k.B.x + (X.y - k.A.y) * k.B.y + (X.z - k.A.z) * k.B.z) * k.n, 0, 1); d.copy(k.A).addScaledVector(k.B, t).sub(X).negate(); const R = k.r + off * s, l = d.lengthSq(); if (l < R * R && l > 1e-9) X.addScaledVector(d, R / Math.sqrt(l) - 1); }
+          if (X.y < floor) X.y = floor;
+          d.subVectors(X, x[i - 1]); X.copy(x[i - 1]).addScaledVector(d, L / Math.max(1e-6, d.length()));
+        }
+        base.copy(x[0]);
+      }
+      // and back into bones, each turned the least it can be from its parent
+      for (let i = 0; i < c.ids.length; i++) { const b = this.bones[c.ids[i]]; _q2.fromArray(m.rest.q, c.ids[i] * 4); _q3.copy(_q).multiply(_q2); d.set(0, 1, 0).applyQuaternion(_q3); dir.subVectors(x[i + 1], x[i]).normalize(); _q2.setFromUnitVectors(d, dir).multiply(_q3); b.quaternion.copy(_q.invert()).multiply(_q2); _q.copy(_q2); }
+    }
+  }
+  free() { this.mesh.material.dispose(); this.mesh.customDepthMaterial.dispose(); this.mesh.skeleton.dispose(); }
+}

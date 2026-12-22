@@ -1,4 +1,5 @@
-cmu/
+cmu
+work
 try_*.npz
 __pycache__/
 three
