@@ -1,10 +1,10 @@
-// node sange-2/test/run.cjs — a bot plays whole nights through real key presses.
+// node sange/test/run.cjs — a bot plays whole nights through real key presses.
 //
 // The gate: three nights with the bot kept on its feet must reach dawn, through
 // every boss, blessing and fork, with no page error and nothing that gets
 // stuck; and somebody who hardly ever dodges must still get past stage one.
 //
-// The ruler: `node sange-2/test/run.cjs --measure 8 good` plays 8 nights with no
+// The ruler: `node sange/test/run.cjs --measure 8 good` plays 8 nights with no
 // help and prints how far each one got. Skills: new, ok, good.
 const assert = require('node:assert/strict');
 const { launch, open } = require('./kit.cjs');
@@ -91,7 +91,7 @@ async function night(seed, skill, assist, limit = 240000) {
       if (r.mode !== 'play' || errors.length || Date.now() - t0 > limit) break;
     }
     log.push(line);
-    return { seed, ...r, errors, log, over: r.mode === 'play' ? '' : await p.locator('#over').innerText(), saved: await p.evaluate(() => JSON.parse(localStorage.getItem('sange2-night') || '{}')) };
+    return { seed, ...r, errors, log, over: r.mode === 'play' ? '' : await p.locator('#over').innerText(), saved: await p.evaluate(() => JSON.parse(localStorage.getItem('sange-night') || '{}')) };
   } finally { await b.close(); }
 }
 

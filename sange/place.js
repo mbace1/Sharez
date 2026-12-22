@@ -87,7 +87,7 @@ const lensM = pass(`uniform sampler2D t, b; uniform float time, drama, flash, ba
     gl_FragColor = vec4(c, 1.); }`, { t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, time: { value: 0 }, drama: { value: 0 }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
 // how fine the picture is. It starts sharp and gives ground if the machine cannot keep up;
 // on a phone it is also held to a steady 60, whatever the glass can do
-export const pacer = createPacer({ name: 'sange2', onScale: () => resize() });
+export const pacer = createPacer({ name: 'sange', onScale: () => resize() });
 export function resize() {
   const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);

@@ -9,7 +9,7 @@ What that means: feudal night, close fog, silhouettes first, detail second. Sobe
 gory. Few colours: indigo, bone, rust, straw, one dull red (the hero's scarf and lacing, which stays HIS colour).
 Original work only: inspired by the mood of late-90s samurai games, copying no character, crest, level or logo.
 
-## Folder: sange-2/models   (python: any venv with `pip install bpy scipy pillow`)
+## Folder: sange/models   (python: any venv with `pip install bpy scipy pillow`)
 - kit.py     shared skeleton J (metres, Z up, facing -Y, his LEFT is +X), helpers grid/ell/tube/lerp_path/seg_w/add,
              textures(). READ IT FIRST. Do not edit it: put new textures in your own module's own_textures(T).
 - solve.py   pose solver and cloth sim. Being worked on by someone else: do not edit.

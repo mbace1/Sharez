@@ -1,5 +1,68 @@
 # SANGE — versions
 
+## v8 — 2026-12-22
+
+The living against the dead, in a cherry wood. `PLAN.md` says why.
+
+- **Everybody in the wood is dead but you.** Modelled figures with cloth that
+  swings, moved by captured human motion, in place of the block people. The
+  swordsman wears a hat so wide that nobody sees what is under it.
+- **Thirteen kinds of dead**, told apart by outline: bones, bandits, swordsmen,
+  spears, archers, a ninja with two sai who steps behind you, a crawling hungry
+  ghost, a headless man swinging his own head, a drowned woman who comes and goes,
+  a monk who raises others, a glaive, the oni, and a mountain troll with a tree
+  growing out of him who throws rocks.
+- **Blossom in the mist.** Mounds, stones, a wet path, pampas grass, red spider
+  lilies by the graves, petals lying where they fell.
+- **The wind tells you.** Before a band arrives it blows from their side: watch
+  the grass and the petals. When two are left and hiding it leans towards them.
+- **Horde only.** Duel and Four Watches rest for now; `?modes=all` wakes them.
+- **An upright phone is a first-class way to play.** The fight stands above your
+  thumbs; one big CUT button with the others in an arc round it, and a thumb can
+  roll from one to the next. A petal at the edge of the glass shows somebody
+  outside the picture, a red one that they have begun to swing. The phone shakes
+  on a parry and on a hit. It takes the whole screen on the first tap, stays lit,
+  holds 60 frames a second and draws only as many pixels as it can keep up with;
+  the pause screen says how many that is.
+- The Gate Oni is slower to swing and easier to fell. The plain dead can now
+  reach somebody who stands still: they used to stop six centimetres short.
+- Six seasons to look at behind `?look=`: `blossom`, `maple`, `snow`, `moon`,
+  `storm`, `ink`. Not chosen yet; blossom is the game.
+- The movement data came from mocap.cs.cmu.edu, created with funding from NSF
+  EIA-0196217.
+
+## v7 — 2026-12-22
+
+A new game under the same name. `PLAN.md` says why.
+
+- **A night you can finish.** Twelve stages from dusk to dawn, three bosses, and
+  an ending. Between stages the band picks one of two roads, each marked with
+  what it asks and what it pays. The whole night comes from a seed: put
+  `?seed=` on the address and a friend gets the same one.
+- **Blessings that change a button.** One from three after every stage. Some
+  move a number, the rare ones change what a strike, a dodge or a parry does.
+- **New fighting.** A strike goes where you push the stick, steps in to whoever
+  is on that line, and hits everybody in its arc. Cut is quick, sweep breaks a
+  guard, thrust goes through a line. Hold to guard, tap as it lands to parry,
+  dodge through anything.
+- **You can see it coming.** Every blow draws its shape on the ground first.
+  Life is five petals. Stances, wounds, thirst, blade wear and bows are gone,
+  and with them most of the text on the screen.
+- **A camera that holds still**, so up is always up. Pale fighters on dark
+  ground, an ink line round everyone, trees that thin out when they are in the
+  way, and a light of its own for dusk, night and dawn.
+- **Foes come in crowds** and only a few may strike at once. That number is the
+  difficulty, and it grows with the night and with the band.
+- The dragon stays in front of the camera and dives across it.
+- Upright phones draw a sharper picture; the touch pad has six named buttons.
+- Drums that follow the fight, a sound switch (M), new sounds throughout.
+- **Tests.** `test/run.mjs` checks 400 seeds; `test/run.cjs` plays whole nights
+  through real key presses, and measures the difficulty with `--measure`.
+- Old Horde records stay on disk but are not shown: they counted waves, and
+  there are none now. Duel and Four Watches records carry on.
+- Fixed before release: the hunt ends when the marked one falls, even with others
+  still to come, and nobody new walks in once a boss is down.
+
 ## v6 — 2026-12-12
 
 Nightfall opening.
@@ -8,13 +71,17 @@ Nightfall opening.
 - Windups inherit the previous pose and carry its momentum; the edge speeds through each stroke. Feet finish in-progress landings across state changes. Hit rules and phase clocks are unchanged.
 - Blue-black wood, warm firelight and drifting ankle-height haze. Standard 3D raises internal resolution and cuts vertex jitter; Light 3D stays at 252p. Four Watches retains its four time-of-day looks.
 
-## v5 — Cast and shrine overhaul, 2026-12-12
+## v5 — 2026-12-12
+
+Cast and shrine overhaul.
 
 - **Five combat silhouettes and the restless dead:** modeled faces, stronger layered armor, cloth trim and readable equipment, with character details grouped into fewer draw calls.
 - **Full-body follow-through:** corrected two-hand blade grip, stronger hip and shoulder motion, tighter planted steps and clearer hit recovery. Combat timing and hit tests stay on the original timeline.
 - **The grey wood expanded visually:** a stepped, lantern-lit shrine hall and a bell tower beyond the gates, with shadowed roofs and lit screens under the existing four light phases. The arena layout stays the same.
 
-## v4 — Four Watches candidate, 2026-12-12
+## v4 — 2026-12-12
+
+Four Watches candidate.
 
 - **Four Watches:** a timed four-encounter route from afternoon to dawn, with a ward at each watch and separate solo/band records. Horde and Duel remain.
 - **The grey wood:** shrine approaches, torn paper tags and warmer lanterns in the fog. Low parry catches, directional sidesteps, ready stances and a new finishing flourish, still rendered in the game's low-resolution PS1 style.

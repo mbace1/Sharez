@@ -1,4 +1,4 @@
-// node sange-2/test/run.mjs — the run's rules, in bare node.
+// node sange/test/run.mjs — the run's rules, in bare node.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LENGTH, STEPS, HOSTS, ROADS, BLESSINGS, rngFrom, newSeed, cleanSeed, roadsFor, muster, offerFor, isBoss, actOf, strikers, alive } from '../run.js';
