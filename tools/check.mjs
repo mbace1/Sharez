@@ -92,6 +92,11 @@ for (const d of list) {
   else if (total > 60 * MB) warn(d, `${(total / MB).toFixed(0)} MB in total`);
 }
 
+// the launcher itself: every file its page names has to be there
+if (!only) for (const m of readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/(?:src|href|content)="(?:https:\/\/mbace1\.github\.io\/Sharez\/)?(hub\/[^"?#]+)/g)) {
+  if (!existsSync(path.join(ROOT, m[1]))) err('index.html', `names ${m[1]}, which is not there`);
+}
+
 for (const w of warns) console.log('  warn ', w);
 for (const e of errors) console.log('  ERROR', e);
 console.log(`${list.length} program(s) checked: ${errors.length} error(s), ${warns.length} warning(s)`);
