@@ -16,7 +16,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SHAREZ">
 <link rel="preload" href="hub/font/vt323.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="hub/launcher.css?v=5">
+<link rel="stylesheet" href="hub/launcher.css?v=6">
 </head>
 <body>
 <div class="tube">
@@ -37,6 +37,7 @@
 
     <p class="sr" id="say" role="status"></p>
     <main class="now" id="detail">
+      <button type="button" class="toko" id="toko" aria-label="Play with Toko: break the title" hidden><canvas></canvas></button>
       <p class="tag"><span id="mark" class="mark-now"></span><span id="when"></span></p>
       <h2 class="name"><canvas id="title" aria-hidden="true"></canvas><span class="sr" id="name"></span></h2>
       <p class="meta"><span id="meta"></span></p>
@@ -61,11 +62,34 @@
       <button type="button" data-key="HOLD" aria-pressed="false" aria-label="Hold the picture"><b>SPACE</b>Hold</button>
       <span class="hint"><b>←→</b>Channel</span>
       <span class="hint"><b>ENTER</b>Run</span>
+      <span class="hint"><b>T</b>Toko</span>
       <span class="hint pad"><b>A</b>Run</span>
       <span class="hint pad"><b>◄►</b>Channel</span>
       <span class="hint pad"><b>Y</b>How to play</span>
+      <span class="hint pad"><b>X</b>Toko</span>
       <span class="hint pad"><b>START</b>in a game, hold it to come back</span>
     </footer>
+  </div>
+
+  <div class="play" id="play" hidden>
+    <canvas id="play-c" aria-hidden="true"></canvas>
+    <button type="button" class="x" id="play-x" aria-label="Stop playing">X</button>
+  </div>
+
+  <div class="over" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="win" tabindex="-1">
+      <h2 class="win-title" id="result-title">TOKO</h2>
+      <button type="button" class="x" data-close aria-label="Close">X</button>
+      <div class="win-text">
+        <p class="result-say" id="result-say"></p>
+        <canvas class="result-n" id="result-n" role="img"></canvas>
+        <p class="card-by" id="result-more"></p>
+      </div>
+      <div class="run-row">
+        <button type="button" class="run" id="again">AGAIN</button>
+        <button type="button" class="ghost" id="dare">DARE A FRIEND</button>
+      </div>
+    </div>
   </div>
 
   <div class="over" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title" aria-describedby="help-text">
@@ -78,6 +102,7 @@
         In a game, <b>◄ SHAREZ</b> top left (or holding START on a pad) comes back here.</p>
       <p>Pad: stick or d-pad changes channel, <b>A</b> runs, <b>Y</b> shows how to play.</p>
       <p>On a phone: <b>Add to Home screen</b>, in the browser's menu, opens everything on the whole glass with no bars.</p>
+      <p><b>Toko</b> sits on the title. Press him (<b>T</b>, or <b>X</b> on a pad) and break it: move with a finger, the mouse, the arrows or the stick.</p>
       <p><b>SPACE</b> holds the picture. <b>F2</b> takes the glass off. <b>F4</b> turns this page's sound on.</p>
       </div>
     </div>
@@ -111,6 +136,6 @@
   <div class="crt" aria-hidden="true"></div>
 </div>
 <noscript><p style="padding:24px;color:#fff">SHAREZ needs JavaScript: it is a launcher for browser games.</p></noscript>
-<script type="module" src="hub/launcher.js?v=5"></script>
+<script type="module" src="hub/launcher.js?v=6"></script>
 </body>
 </html>

@@ -134,6 +134,41 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     ok('a stick and a button still held on arrival do nothing', home(q) && await q.evaluate(() => __sharez.GAMES[__sharez.sel].id === 'hello'), q.url()); await done(q);
   }
 
+  console.log('\ntoko');
+  {
+    // plays by itself, a sixtieth of a second at a time: under the ball until `stop` says so, then away from it
+    const bot = (p, stop) => p.evaluate((stop) => { const G = __sharez.game; let i = 0; for (; i < 60 * 400 && G.on; i++) { const s = G.state; if (stop === 'level' && s.level > 0 && s.ball && s.ball.on) break; if (s.ball) G.aim(stop === 'lose' ? (s.ball.x > s.W / 2 ? 0 : s.W) : s.ball.x + Math.sin(i * .013) * s.pad.w * .4); G.step(1 / 60); } return { ...G.state, on: G.on, sel: __sharez.sel }; }, stop);
+    const p = await open(), was = await sel(p);
+    ok('he sits on the title', await p.evaluate(() => { const a = document.getElementById('toko').getBoundingClientRect(), t = document.getElementById('title').getBoundingClientRect(); return a.width >= 44 && Math.abs(a.bottom - t.top) < 14 && a.right <= t.right + 14; }));
+    await p.locator('#toko').click(); await p.waitForTimeout(100);
+    ok('press him and the title is bricks', await p.evaluate(() => __sharez.game.on && __sharez.game.state.whole > 40 && getComputedStyle(document.getElementById('screen')).visibility === 'hidden'));
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(400); await p.keyboard.up('ArrowRight');
+    ok('the arrows move him, not the channel', await sel(p) === was && await p.evaluate(() => __sharez.game.state.pad.x > innerWidth * .55));
+    const up = await bot(p, 'level');
+    ok('break a title and the next channel comes up', up.level === 1 && up.sel === (was + 1) % await p.evaluate(() => __sharez.GAMES.length) && up.score > 500, JSON.stringify(up));
+    const end = await bot(p, 'lose'); await p.waitForTimeout(250);
+    ok('three drops and the score is on the screen', !end.on && await p.locator('#result').isVisible() && (await p.locator('#result-n').getAttribute('aria-label')) === `${end.score} points`);
+    ok('and it is remembered', await p.evaluate(() => +localStorage.sharezToko) === end.score);
+    await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    ok('Enter plays again, and does not run a program', home(p) && await p.evaluate(() => __sharez.game.on && document.getElementById('result').hidden));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    ok('Escape gives the TV back', await p.evaluate(() => !__sharez.game.on && document.getElementById('play').hidden && getComputedStyle(document.getElementById('screen')).visibility === 'visible'));
+    await p.evaluate(() => { location.hash = '#toko=4200'; }); await p.waitForTimeout(150);
+    ok('a dare opens on the score to beat', await p.locator('#result').isVisible() && (await p.locator('#result-n').getAttribute('aria-label')) === '4200 points');
+    await done(p);
+    const q = await open({ phone: true }); await q.locator('#toko').tap(); await q.waitForTimeout(100);
+    const x0 = await q.evaluate(() => __sharez.game.state.pad.x), cdp = await q.context().newCDPSession(q), touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === null ? [] : [{ x, y: 700 }] });
+    await touch('touchStart', 300); for (const x of [280, 250, 220, 200]) { await touch('touchMove', x); await q.waitForTimeout(40); } await q.waitForTimeout(250);
+    const x1 = await q.evaluate(() => __sharez.game.state.pad.x); await touch('touchEnd', null); await q.waitForTimeout(100);
+    ok('a thumb drags him from wherever it is, and letting go serves', x1 < x0 - 60 && await q.evaluate(() => __sharez.game.on && !__sharez.game.state.ball.on), `${x0} -> ${x1}`);
+    await q.locator('#play-x').tap(); await q.waitForTimeout(150);
+    ok('X stops, and runs nothing', home(q) && await q.evaluate(() => !__sharez.game.on)); await done(q);
+    const r = await open({ pads: 1 }); await r.waitForTimeout(200); await r.evaluate(() => { __p[0].down = [2]; }); await r.waitForFunction(() => __sharez.game.on, null, { timeout: 8000 }).catch(() => {}); await r.evaluate(() => { __p[0].down = []; __p[0].x = -1; }); await r.waitForTimeout(500);
+    ok('on a pad: X, and the stick', await r.evaluate(() => __sharez.game.on && __sharez.game.state.pad.x < innerWidth * .45));
+    await r.evaluate(() => { __p[0].x = 0; __p[0].down = [1]; }); await r.waitForFunction(() => !__sharez.game.on, null, { timeout: 8000 }).catch(() => {}); await r.evaluate(() => { __p[0].down = []; }); await r.waitForTimeout(200);
+    ok('B stops', home(r) && await r.evaluate(() => !__sharez.game.on && !document.body.classList.contains('leaving'))); await done(r);
+  }
+
   console.log('\nthe way home');
   {
     const p = await open({ hash: '#hello' }); const n = await p.evaluate(() => history.length);
