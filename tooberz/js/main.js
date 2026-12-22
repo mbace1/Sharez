@@ -35,6 +35,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // Daily Rush stays on the original course and preserves v7 records.
 const dailyKey = 'tooberzDaily:7';
 const COURSES = [WHITEWATER, CLASSIC, DAM_BREAK];
+const PICKS = { canyon: WHITEWATER, river: CLASSIC, dam: DAM_BREAK };
 let couchCourse = COURSES.find(c => c.id === qs.get('course')) || WHITEWATER;
 let R = couchCourse;
 let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
@@ -102,7 +103,8 @@ function paceAt(b, t) {
   return here + (next - here) * ((t - i / 2) / span);
 }
 const courseLandmarks = river => [
-  ...river.RAPIDS.map(([s]) => [s, 'RAPIDS']),
+  ...river.NAMES,                                              // the canyon's rapids have names
+  ...(river.canyon ? [] : river.RAPIDS).map(([s]) => [s, 'RAPIDS']),
   ...river.DROPS.map(([s], i) => [s, 'DROP ' + (i + 1)]),
   ...river.GATES.map(g => [g.s, 'SPILLWAY']),
   ...river.WHIRLPOOLS.map(({ s }) => [s, 'WHIRLPOOL']),
@@ -254,11 +256,11 @@ function drawLobby() {
   document.querySelector('[data-act=daily]').disabled = seats.length > 1;
   $('course-pick').hidden = raceType !== 'classic';
   $('cup-route').hidden = raceType !== 'cup';
-  document.querySelector('[data-act=river]').setAttribute('aria-pressed', couchCourse === CLASSIC);
-  document.querySelector('[data-act=dam]').setAttribute('aria-pressed', couchCourse === DAM_BREAK);
+  for (const [act, river] of Object.entries(PICKS)) document.querySelector(`[data-act=${act}]`).setAttribute('aria-pressed', couchCourse === river);
   $('grip-help').hidden = raceType === 'daily';
   $('brief').textContent = raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
     daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
+    couchCourse === WHITEWATER ? 'Whitewater between rock walls. When a wave tips you, lean at the HIGH side.' :
     couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
     '1–4 players · Cold cans, warm water, questionable steering.';
   $('bots').hidden = daily;
@@ -504,8 +506,8 @@ function frame(now) {
   else if (mode === 'lobby') {
     let changed = false;
     const before = R;
-    if (raceType === 'classic' && (act === 'river' || act === 'dam' || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
-      couchCourse = act === 'river' ? CLASSIC : act === 'dam' ? DAM_BREAK : couchCourse === CLASSIC ? DAM_BREAK : CLASSIC;
+    if (raceType === 'classic' && (PICKS[act] || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
+      couchCourse = PICKS[act] || COURSES[(COURSES.indexOf(couchCourse) + 1) % COURSES.length];
       changed = true;
     }
     const choices = seats.length < 2 ? ['classic', 'daily', 'cup'] : ['classic', 'cup'];
@@ -534,7 +536,7 @@ function frame(now) {
     if (sim.phase === 'done') toLobby();
   } else if (mode === 'play') {
     if (resultsAt && performance.now() >= resultsAt) showResults();
-    else if (input.anyPressed('pause')) show('pause');
+    else if (input.anyPressed('pause') || devOf.some(d => input.dropped.includes(d))) show('pause');   // a pad that drops out stops the river
   } else if (mode === 'pause') {
     const pick = menu('pause', act);
     if (pick === 'options') openOptions();

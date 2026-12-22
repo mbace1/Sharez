@@ -15,7 +15,7 @@ const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 export class Input {
   constructor() {
     this.down = new Set(); this.hit = new Set();
-    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.pads = [null, null, null, null];
+    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.pads = [null, null, null, null]; this.dropped = [];
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if ((e.code === 'Space' || e.code === 'Enter') && e.target?.matches?.('button[data-act]')) return;
@@ -86,8 +86,10 @@ export class Input {
   // once per frame, before anything asks
   poll() {
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    this.dropped = [];                    // pads that went away this frame: said once, so a dead pad cannot hold the pause
     for (let i = 0; i < 4; i++) {
       const p = list[i] && list[i].connected ? list[i] : null;
+      if (this.pads[i] && !p) this.dropped.push('pad' + i);
       this.pads[i] = p;
       const now = {}, hit = {};
       if (p) for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
