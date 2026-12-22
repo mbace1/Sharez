@@ -80,13 +80,13 @@ const shots = [
   { // dawn again: surrounded, and the kiai, one cut that goes all the way round
     frames: 44, speed: 1,
     async setup(p) {
-      await stage(p, { watch: 3, x: 0, z: 1, yaw: Math.PI / 4, seed: 5, flash: 2, colour: true, foes: [['ronin', .3, 1.9], ['ronin', .2, -1.9], ['spear', 1.7, 1.2], ['ronin', 1.8, -1], ['archer', .9, 2.3], ['ronin', 2.2, .4]].map((e) => [...e, { cd: 3 }]) });
-      await p.eval(() => { T.players[0].ki = 100; });
+      await stage(p, { watch: 3, x: 0, z: 1, yaw: Math.PI / 4, seed: 5, flash: 2, colour: true, foes: [['ronin', .3, 1.9], ['ronin', .2, -1.9], ['spear', 1.7, 1.2], ['ronin', 1.8, -1], ['ronin', .9, -1.3], ['ronin', 2.4, .35]].map((e) => [...e, { cd: 3 }]) });
+      await p.eval(() => { T.players[0].ki = 100; T.horde(); });      // the watches clear away all but four bodies; Horde keeps ten
       await quiet(p, 330); await tap(p, 'KeyG'); await quiet(p, 90); this.end = 0;
       await p.eval(() => {                                  // they circle while they wait: back to their marks, or the ring is different every time
-        const q = T.players[0], marks = [[.3, 1.9], [.2, -1.9], [1.7, 1.2], [1.8, -1], [.9, 2.3], [2.2, .4]];
+        const q = T.players[0], marks = [[.4, 1.7], [.3, -1.65], [1.5, 1.35], [2.3, -.75], [1.4, -1.5], [2.5, .5]];
         [q.pos.x, q.pos.z] = at(0, 0);
-        foes.forEach((e, i) => { [e.pos.x, e.pos.z] = at(...marks[i]); e.yaw = aim(e, q); e.kv.set(0, 0, 0); e.evT = 0; e.atk = null; e.lastPos = null; e.feetInit = false; });
+        foes.forEach((e, i) => { [e.pos.x, e.pos.z] = at(...marks[i]); e.yaw = aim(e, q); e.kv.set(0, 0, 0); e.evT = 0; e.evCD = 9; e.atk = null; e.lastPos = null; e.feetInit = false; });
       });
     },
     async frame(p, i) {
@@ -115,6 +115,7 @@ module.exports = {
         const SPAWN = { zombie: spawnZombie, oni: spawnOni, archer: spawnArcher, spear: spawnSpear, shinobi: spawnShinobi,
           ronin(x, z) { const o = roninOpts(4, x, z, 0), e = new Fighter(o); e.opts = o; skill(e, 4); e.skill *= .7; enemies.push(e); return e; } };   // spawnHordeOne's swordsman
         window.T = {
+          horde() { gameMode = 'horde'; horde.wave = 5; horde.rest = 9999; horde.toSpawn = 1; },
           flash: 99, colour: false, slow(s) { slowT = Math.min(slowT, s); },
           get players() { return players; }, get dragon() { return dragon; }, spawnDragon,
           foe: (kind, x, z) => SPAWN[kind](x, z),
