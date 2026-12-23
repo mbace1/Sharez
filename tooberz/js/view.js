@@ -18,6 +18,7 @@ import { Face, faceSeen, REST } from './face.js?v=18';
 import { gorgeGround, buildGorge } from './gorge.js?v=18';
 import { Weather } from './weather.js?v=18';
 import { Whitewater } from './whitewater.js?v=18';
+import { comeHome, homeCamera } from './homecoming.js?v=18';
 import { Eye, EYE, Panes } from './panes.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
@@ -1691,7 +1692,7 @@ void main(){
       light.material.color.set(phase.open ? '#66ffb9' : '#ffae4f');
     }
     if (!sim || this.lost) return;
-    const t = sim.clock, couch = this.panes?.live();
+    const t = sim.clock, couch = this.panes?.live(), home = couch ? null : comeHome(this, dt);
 
     sim.tubes.forEach((tb, i) => {
       const v = this.tubes[i], p = tb.body.translation(), q = tb.body.rotation();
@@ -1891,7 +1892,7 @@ void main(){
 
     // THE PODIUM (v17): when it is over, the first three climb onto a raft at the finish and
     // bounce with their arms up. Only the drawing moves; the bodies stay in the river.
-    const podium = sim.phase === 'done' && !this.lost ? this._podium(sim) : null;
+    const podium = sim.phase === 'done' && !this.lost && !home ? this._podium(sim) : null;
     if (podium) {
       sim.standings().filter(tu => tu.finished).slice(0, 3).forEach((tu, k) => {
         const v = this.riders[tu.id], s = podium.spots[k], hop = Math.abs(Math.sin(t * (5.5 + k) + k * 1.3)) * (k ? .18 : .32);
@@ -1911,7 +1912,7 @@ void main(){
       });
     }
     // the race is over: go and look at who won
-    const win = sim.phase === 'done' ? sim.standings()[0] : null;
+    const win = sim.phase === 'done' && !home ? sim.standings()[0] : null;
     if (win) {
       this.winT += dt;
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
@@ -1928,6 +1929,7 @@ void main(){
         this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
       }
     } else if (couch) this.panes.follow(dt, t);
+    else if (home) homeCamera(this, home, dt);
     else if (n) {
       cx /= n; cy /= n; cz /= n;
       // The camera looks DOWN the river, so whoever is ahead is already in the
@@ -1995,7 +1997,7 @@ void main(){
   // ── the parts of a frame that belong to one lens (panes.js runs them once for each) ──
   _fov(dt) {
     this.kick = Math.max(0, this.kick - dt * 3.5);
-    this.fovAt = (this.fovAt ?? this.fov0) + ((this.chasing ? this.fov0 + 17 + this.rush * 9 : this.fov0) - (this.fovAt ?? this.fov0)) * Math.min(1, dt * 3);
+    this.fovAt = (this.fovAt ?? this.fov0) + ((this.chasing && !this.home ? this.fov0 + 17 + this.rush * 9 : this.fov0) - (this.fovAt ?? this.fov0)) * Math.min(1, dt * 3);
     const fov = this.fovAt + this.kick * this.kick * 5;
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
   }

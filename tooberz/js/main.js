@@ -3,12 +3,13 @@
 
 import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=18';
 import { ViewCompatible } from './view-lite.js?v=18';
-import { COLORS } from './palette.js?v=18';
+import { COLORS, CREW } from './palette.js?v=18';
 import { Input } from './input.js?v=18';
 import { Audio, LEVELS } from './audio.js?v=18';
 import { Fear } from './fear.js?v=18';
 import { Voices } from './voice.js?v=18';
 import { CouchHud } from './couch-hud.js?v=18';
+import { homeLeft } from './homecoming.js?v=18';
 import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=18';
 
 export const VERSION = 18;
@@ -20,6 +21,8 @@ const couchHud = new CouchHud($('world'));   // panes, tags and arrows when a co
 let view, sim = null, mode = 'boot';     // lobby | play | pause | results
 let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
+let who = {};                            // device id → which of the crew it plays (their colour, face, temper and voice)
+try { who = JSON.parse(localStorage.getItem('tooberz:who')) || {}; } catch { /* the first in line */ }
 let bots = 2;                            // CPU tubers filling the river
 let lobbyT = 0, seedN = +(qs.get('seed') || 0) || (Date.now() % 9973) + 1;
 let devOf = [];                          // tuber id → device (or null for a bot)
@@ -249,12 +252,27 @@ function toLobby() {
 
 $('cup-route').innerHTML = CUP.map(({ river }, i) => `<li><b>${i + 1}</b> ${river.name}</li>`).join('');
 
+// Everybody seated is somebody, and nobody is two people: whoever sat down first keeps theirs.
+// `who.last` is the one player 1 picked last, so changing from keys to a pad does not change you.
+function dress() {
+  const worn = [], ok = c => Number.isInteger(c) && c >= 0 && c < CREW.length && !worn.includes(c);
+  seats.forEach((d, i) => worn.push([who[d], i ? i : who.last, ...CREW.keys()].find(ok)));
+  return worn;
+}
+function changeCrew(i, step) {
+  const worn = dress(), n = CREW.length; let c = worn[i];
+  do c = (c + step + n) % n; while (worn.includes(c) && c !== worn[i]);
+  seats.forEach((d, k) => { who[d] = k === i ? c : worn[k]; });   // the others are now sure of theirs too
+  if (i === 0) who.last = c;
+  try { localStorage.setItem('tooberz:who', JSON.stringify(who)); } catch { /* until the tab closes */ }
+}
+
 function drawLobby() {
   const daily = raceType === 'daily';
-  const html = [];
+  const html = [], worn = dress();
   for (let i = 0; i < (daily ? 1 : 4); i++) {
     const d = seats[i];
-    html.push(d ? `<div class="seat in" style="background:${COLORS[i]}"><b>P${i + 1}</b> ${input.label(d)}</div>`
+    html.push(d ? `<div class="seat in" role="button" data-act="who${i}" aria-label="P${i + 1} is ${CREW[worn[i]].name}. Change" style="background:${COLORS[worn[i]]}"><b>P${i + 1}</b> <span class="who"><i>‹</i>${CREW[worn[i]].name}<i>›</i></span> <small>${input.label(d)}</small></div>`
       : `<div class="seat"><b>P${i + 1}</b> Open</div>`);
   }
   $('seats').innerHTML = html.join('');
@@ -283,7 +301,8 @@ function drawLobby() {
 }
 
 function startRun() {
-  const players = seats.map((d, i) => ({ color: i, name: 'P' + (i + 1), bot: false }));
+  const worn = dress(), rest = [...CREW.keys()].filter(c => !worn.includes(c));
+  const players = seats.map((d, i) => ({ color: worn[i], name: 'P' + (i + 1), bot: false }));
   devOf = seats.slice();
   if (raceType === 'cup' && !cup) cup = { round: 0, heats: [] };
   trial = raceType === 'daily' ? makeTrial() : null;
@@ -291,7 +310,7 @@ function startRun() {
   $('big').textContent = $('big').style.color = '';
   $('ghost').hidden = !trial?.best;
   const nb = trial ? 2 : cpuCount();
-  for (let i = 0; i < nb; i++) players.push({ color: players.length, name: 'CPU', bot: true });
+  for (let i = 0; i < nb; i++) players.push({ color: rest[i], name: 'CPU', bot: true });
   const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
   newSim(players, 3, seed);
   $('gates').innerHTML = R.DROPS.map(([s]) => `<i style="left:${progress(s)}"></i>`).join('');
@@ -441,7 +460,7 @@ function drain() {
     else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'finish') pop(['1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
-    else if (e.t === 'done') resultsAt = performance.now() + (cup ? 2600 : 4200);    // long enough to see the podium
+    else if (e.t === 'done') resultsAt = performance.now() + (cup ? 2600 : 4200) + homeLeft(sim) * 1000;    // long enough to see the podium
   }
   sim.events.length = 0;
 }
@@ -525,7 +544,7 @@ function frame(now) {
       changed = true;
     }
     const choices = seats.length < 2 ? ['classic', 'daily', 'cup'] : ['classic', 'cup'];
-    if (choices.includes(act) || input.hit.has('KeyD') || input.padHit.some(h => h[2])) {
+    if (choices.includes(act) || input.hit.has('KeyR') || (input.hit.has('KeyD') && !seats.includes('kb1')) || input.padHit.some(h => h[2])) {
       raceType = choices.includes(act) ? act : choices[(choices.indexOf(raceType) + 1) % choices.length];
       changed = true;
     }
@@ -534,12 +553,18 @@ function frame(now) {
       bots = cpuCount() === maxBots() ? minBots() : cpuCount() + 1;
       changed = true;
     }
+    const sat = seats.slice();
     const clickJoin = act === 'join' && !seats.length ? (input.touch.seen ? 'touch' : 'kb1') : null;
     for (const d of input.devices()) {
       if ((d === clickJoin || input.pressed(d, 'join')) && !seats.includes(d) && seats.length < (daily ? 1 : 4)) {
         seats.push(d); changed = true; audio.event({ t: 'join' });
       } else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
     }
+    // left and right change who you are. Alone on a keyboard, either half will do
+    seats.forEach((d, i) => {
+      const step = act === 'who' + i ? 1 : sat.includes(d) ? input.sideStep(d) || (seats.length === 1 && d === 'kb1' ? input.sideStep('kb2') : 0) : 0;
+      if (step) { changeCrew(i, step); changed = true; audio.event({ t: 'join' }); }
+    });
     if (selectedRiver() !== before) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
     if (changed) { lobbyT = 4; drawLobby(); }
     if (seats.length) {
@@ -669,7 +694,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // tested at four frames a second.
 window.__tz = {
   VERSION, get R() { return R; }, COLORS, input, audio,
-  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; },
+  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; }, get crew() { return dress(); },
   debug: {
     start(humans = ['kb1'], nBots = 2) { seats = humans.slice(); bots = nBots; startRun(); },
     advance(n) { advance(n, false); },

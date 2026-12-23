@@ -54,11 +54,12 @@ function foamTexture() {
   return t;
 }
 
-// spray and mist, four pictures on one sheet: a drop, two torn sheets of drops, a rag of mist.
+// spray and mist, six pictures on one sheet: a drop, two handfuls of drops, a rag of mist, and
+// (the right-hand column) two sheets of water torn full of holes, for the heaviest hits.
 // R is how much of it there is, G how brightly it is lit.
 function airTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'lighten';
+  const c = document.createElement('canvas'); c.width = 384; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 384, 256); g.globalCompositeOperation = 'lighten';
   const dot = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, -.2, 0, 0, 0, 1); q.addColorStop(0, `rgb(${255 * a},${255 * a},0)`); q.addColorStop(.55, `rgb(${235 * a},${190 * a},0)`); q.addColorStop(1, 'rgb(0,0,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   dot(64, 64, 34, 60, 1);
   for (let k = 0; k < 2; k++) for (let i = 0; i < 150; i++) {
@@ -73,6 +74,18 @@ function airTexture() {
     im.data[k] = 255 * r * r * clamp(.15 + 1.2 * n, 0, 1); im.data[k + 1] = 150 + 90 * n; im.data[k + 2] = 0; im.data[k + 3] = 255;
   }
   g.putImageData(im, 128, 128);
+  for (let k = 0; k < 2; k++) {
+    const sh = g.createImageData(128, 128), pts = [];
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) pts.push([(i + Math.random()) / 6 * 2.4 - 1.2, (j + Math.random()) / 7 * 1.2 - .1, Math.random()]);
+    for (let j = 0, o = 0; j < 128; j++) for (let i = 0; i < 128; i++, o += 4) {
+      const y = 1 - j / 127, x = (i / 63.5 - 1) / (.42 + .55 * y), n = at(i / 16.1, j / 16.1), m = at(i / 32 + 4, j / 32 + 4);
+      let a = 9, b = 9, own = 0; for (const q of pts) { const d = Math.hypot((x + .3 * (n - .5) - q[0]) * .8, y + .16 * (m - .5) - q[1]); if (d < a) { b = a; a = d; own = q[2]; } else if (d < b) b = d; }
+      // the holes are cells: near the root most are closed, at the lip mostly the strings between them are left
+      const string = Math.exp(-(b - a) * 11), lip = .72 + .34 * (m - .5) - .22 * x * x, rag = clamp((lip + .28 * string - y) * 7, 0, 1), side = clamp((1 - Math.abs(x) + .3 * (n - .5)) * 6, 0, 1), root = clamp((y - .22 * n) * 7, 0, 1);
+      sh.data[o] = 255 * rag * side * root * clamp(Math.max(string * 1.1, own + .45 - 1.35 * y), 0, 1); sh.data[o + 1] = 255 * clamp(.25 + .55 * n + .45 * string * string, 0, 1); sh.data[o + 3] = 255;
+    }
+    g.putImageData(sh, 256, k * 128);
+  }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 2;
   return t;
 }
@@ -239,8 +252,9 @@ export class Whitewater {
 
   _surface() {
     const { sim, cols, row, P, N, S, F, Y, fix, tag, fall } = this, W = sim.water, st = STEP[this.lite], rows = row.length, n = rows * cols;
+    // while the lens looks back up the river, at a finisher or the podium, the sheet has to start behind them.
     // start on a multiple of the coarsest step, or far corners would swim as you move
-    const a0 = Math.floor((-this.v.camera.position.z - 5) / st / 4) * 4;
+    const a0 = Math.floor((-this.v.camera.position.z - (this.v.home || this.sim.phase === 'done' ? 48 : 5)) / st / 4) * 4;
     for (let r = 0, i = 0; r < rows; r++) {
       const a = a0 + row[r], q = a & CAP - 1, z = -a * st;
       if (tag[q] !== a) this._row(a);
@@ -305,30 +319,30 @@ export class Whitewater {
     this.air = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.AU, transparent: true, depthWrite: false,
       vertexShader: /* glsl */`
-        attribute vec4 aAt, aGo, aHow; uniform vec3 uRider; uniform vec2 uFog; varying vec2 vUv; varying float vA, vFog, vMist;
-        void main() {
+        attribute vec4 aAt, aGo, aHow; uniform vec3 uRider; uniform vec2 uFog; varying vec2 vUv; varying float vA, vFog, vMist, vBig;
+        void main() { vBig = step(3.5, aHow.x);
           vec4 m = viewMatrix * vec4(aAt.xyz, 1.); vec2 go = (viewMatrix * vec4(aGo.xyz, 0.)).xy;
-          float mist = step(2.5, aHow.x), v = length(go), size = aAt.w, d = -m.z;
+          float mist = step(2.5, aHow.x) * step(aHow.x, 3.5), v = length(go), size = aAt.w, d = -m.z;
           vec2 up = v > .05 ? go / v : vec2(0., 1.), right = vec2(up.y, -up.x);
           // a drop is drawn out along the way it flies; mist lies wide and low
           vec2 q = mix(right * position.x * aHow.z + up * position.y * (1. + min(1.7, v * .13)), position.xy * vec2(1.9 * aHow.z, .85), mist);
           m.xy += q * size;
           gl_Position = projectionMatrix * m;
-          vec2 cell = vec2(mod(aHow.x, 2.), step(1.5, aHow.x));
-          vUv = (cell + position.xy * .485 + .5) * .5; vUv.y = 1. - (cell.y + .5 - position.y * .485) * .5;
+          vec2 cell = aHow.x > 3.5 ? vec2(2., aHow.x - 4.) : vec2(mod(aHow.x, 2.), step(1.5, aHow.x));
+          vUv = (cell + position.xy * .485 + .5) * vec2(1. / 3., .5); vUv.y = 1. - (cell.y + .5 - position.y * .485) * .5;
           // nothing may come between the lens and the one it follows
           vec3 ray = uRider - cameraPosition, to = aAt.xyz - cameraPosition; float k = clamp(dot(to, ray) / dot(ray, ray), 0., 1.08);
           float gap = distance(to, ray * k), clear = k > 1.05 ? 1. : smoothstep(.35, 1.3, gap - size * .5);
-          vA = aHow.y * clear * mix(smoothstep(1.6, 3.8, d), smoothstep(3.5, 13., d), mist);
+          vA = aHow.y * clear * mix(smoothstep(1.6 + 2. * vBig, 3.8 + 2.6 * vBig, d), smoothstep(3.5, 13., d), mist);
           vMist = mist; vFog = smoothstep(uFog.x, uFog.y, d);
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D tAir; uniform vec3 uLit, uSoft, uHaze; varying vec2 vUv; varying float vA, vFog, vMist;
+        uniform sampler2D tAir; uniform vec3 uLit, uSoft, uHaze; varying vec2 vUv; varying float vA, vFog, vMist, vBig;
         void main() {
           // torn water goes by breaking up smaller, not by turning to glass
-          vec4 t = texture2D(tAir, vUv); float cut = .92 - .84 * vA, a = mix(smoothstep(cut, cut + .3, t.r) * min(1., vA * 4.), t.r * vA, vMist);
+          vec4 t = texture2D(tAir, vUv); float cut = .92 - .84 * vA, a = mix(smoothstep(cut, cut + mix(.3, .14, vBig), t.r) * min(1., vA * 4.), t.r * vA, vMist);
           if (a < .004) discard;
-          gl_FragColor = vec4(mix(mix(uLit * (.45 + .6 * t.g), uSoft, vMist), uHaze, vFog), a);
+          gl_FragColor = vec4(mix(mix(uLit * (.45 + .6 * t.g) * mix(vec3(1.), mix(vec3(.55, .82, .85), vec3(1.08), smoothstep(.2, .8, t.g)), vBig), uSoft, vMist), uHaze, vFog), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -336,7 +350,7 @@ export class Whitewater {
     this.air.frustumCulled = false; this.air.renderOrder = 3;
   }
 
-  // kind: 0 a drop, 1 and 2 torn water, 3 mist
+  // kind: 0 a drop, 1 and 2 torn water, 3 mist, 4 and 5 a big sheet with holes
   _add(kind, x, y, z, vx, vy, vz, size, a, life) {
     const p = this.pool[this.next = (this.next + 1) % (this.v.panes?.people.length < 2 ? this.max / 2 : this.max)];
     p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.kind = kind; p.a = a; p.life = p.max = life; p.flip = Math.random() < .5 ? -1 : 1;
@@ -347,6 +361,8 @@ export class Whitewater {
     this._add(Math.random() < .5 ? 1 : 2, x, y + size * .3, z, vx, vy, vz, size, .8, .34 + .1 * vy);
     for (let i = 0; i < drops; i++) { const k = .8 + .7 * Math.random(); this._add(0, x + (Math.random() - .5) * size, y + size * .4, z, vx * k + Math.random() - .5, vy * (1 + .5 * Math.random()), vz * k + Math.random() - .5, .012 + .022 * Math.random(), .95, .5 + .14 * vy); }
   }
+  // a hit that means it: one piece of the river, thrown
+  sheet(x, y, z, vx, vy, vz, size) { this._add(Math.random() < .5 ? 4 : 5, x, y + size * .5, z, vx, vy, vz, size, .95, .3 + .13 * vy); }
   // a splash with no direction of its own: it opens outward
   burst(x, y, z, n, speed) {
     n = Math.ceil(n * (this.lite ? .2 : .4));
@@ -354,8 +370,9 @@ export class Whitewater {
   }
   // something heavy came down: a crown of torn water, thin at the lip
   crown(x, z, power) {
-    const y = this.sim.water.height(x, z), n = Math.round((this.lite ? 7 : 15) * (.6 + power)), t0 = Math.random() * 6.28;
-    for (let i = 0; i < n; i++) { const a = t0 + i / n * 6.283, k = 1.7 + 1.4 * power * Math.random(); this.tear(x + Math.cos(a) * .85, y - .05, z + Math.sin(a) * .85, Math.cos(a) * k, 2 + 2.2 * power * (.5 + Math.random() * .6), Math.sin(a) * k, .24 + .24 * power * Math.random(), this.lite ? 0 : 2); }
+    const y = this.sim.water.height(x, z), big = power > .5 ? this.lite ? 3 : 6 : 0, n = Math.round((this.lite ? 7 : big ? 9 : 15) * (.6 + power)), t0 = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) { const a = t0 + i / n * 6.283, k = 1.7 + 1.4 * power * Math.random(); this.tear(x + Math.cos(a) * .85, y - .05, z + Math.sin(a) * .85, Math.cos(a) * k, 2 + 2.2 * power * (.5 + Math.random() * .6), Math.sin(a) * k, .24 + .24 * power * Math.random(), this.lite || big ? 0 : 2); }
+    for (let i = 0; i < big; i++) { const a = t0 + (i + Math.random() * .5) / big * 6.283, k = 1.3 + power; this.sheet(x + Math.cos(a) * 1.05, y - .1, z + Math.sin(a) * 1.05, Math.cos(a) * k, 2.4 + 1.9 * power, Math.sin(a) * k, .62 + .5 * power * (.6 + .6 * Math.random())); }
     this.ring(x, z, 1.8 + 1.4 * power, .7);
   }
 
@@ -398,12 +415,12 @@ export class Whitewater {
     for (const p of this.pool) {
       if (p.life <= 0) continue;
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (p.kind < 3) { p.vy -= 9.8 * dt; p.size *= 1 + (p.kind ? .9 : 0) * dt; } else { p.vy *= 1 - dt * .7; p.size += .5 * dt; }
+      if (p.kind !== 3) { p.vy -= 9.8 * dt; p.size *= 1 + (p.kind ? .9 : 0) * dt; } else { p.vy *= 1 - dt * .7; p.size += .5 * dt; }
       if (p.life <= 0) continue;
       const k = p.life / p.max, o = n++ * 4;
       A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.size;
-      G[o] = p.vx; G[o + 1] = p.vy; G[o + 2] = p.vz;
-      H[o] = p.kind; H[o + 1] = p.a * (p.kind < 3 ? Math.min(1, k * 2.5) : Math.min(1, 4 * k * (1 - k))); H[o + 2] = p.kind === 0 ? 1 : p.flip;
+      G[o] = p.vx; G[o + 1] = p.kind > 3 ? Math.max(1.5, p.vy) : p.vy; G[o + 2] = p.vz;      // a sheet does not turn over at the top
+      H[o] = p.kind; H[o + 1] = p.a * (p.kind !== 3 ? Math.min(1, k * 2.5) : Math.min(1, 4 * k * (1 - k))); H[o + 2] = p.kind === 0 ? 1 : p.flip;
     }
     this.air.geometry.instanceCount = n; this.air.visible = n > 0;
     this.aAt.needsUpdate = this.aGo.needsUpdate = this.aHow.needsUpdate = true;

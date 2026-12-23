@@ -35,9 +35,10 @@ const FALLS = [[44, 1, 2.6], [128, -1, 3.4], [240, 1, 3.6], [280, -1, 6], [404, 
 // Everything in the canyon is lit from these, and daylight.js sets them as the race moves on.
 const v3 = () => ({ value: new THREE.Vector3() }), num = v => ({ value: v });
 const U = { uSunC: v3(), uSkyC: v3(), uGndC: v3(), uFogC: v3(), uSunV: v3(), uWetK: num(0), uFlash: num(0), uGust: num(1), uShaft: num(1),
+  uRim: v3(), uTop: num(0),                       // the last red sun, and how high up it still reaches
   uCut: { value: new THREE.Vector4() } };         // the couch camera sits high and far back: xyz is what it is looking at, w how wide a hole to open
 /** L is what daylight(s) returned; flash is lightning, 0..1. */
-export function gorgeLight(view, L, flash = 0) {
+export function gorgeLight(view, L, flash = 0, at = 0) {
   const phone = view.phone, set = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k), { sun, hemi } = view, fog = view.scene.fog;
   fog.color.setRGB(...L.fog).multiplyScalar(1 + flash * .7); fog.near = L.fn; fog.far = L.ff;
   view.cShallow.setRGB(...L.w1); view.cDeep.setRGB(...L.w2);
@@ -51,6 +52,7 @@ export function gorgeLight(view, L, flash = 0) {
   set(U.uFogC, L.fog, 1 + flash * .7); U.uSunV.value.copy(view.sunDir);
   if (view.chasing || view.sim.phase !== 'run') U.uCut.value.w = 0; else U.uCut.value.set(view.focus.x, view.focus.y + 1, view.focus.z, 4.2 + (view.spread || 0) * .4);
   U.uWetK.value = L.rain; U.uFlash.value = flash; U.uGust.value = 1 + L.rain * 2.2; U.uShaft.value = L.shaft;
+  set(U.uRim, [1, .2, .055], 2.1 * L.rim); U.uTop.value = view.sim.river.surfY(at);
 }
 // how a surface takes that light. Two soft steps from shade to sun; the shade is cool from above,
 // and warm where a face looks back at the lit wall across the river.
@@ -63,14 +65,18 @@ const TONE = `
   // in the shade a stone keeps its lightness and gives up half its red, or blue light turns it plum
   vec3 alb = diffuseColor.rgb, cool = mix(alb, dot(alb, vec3(.3,.55,.15)) * vec3(1.02,1.02,.94) + vec3(.008,.012,.012), GREY);
   vec3 o = cool * shade * (1. - .35 * lit) + alb * uSunC * lit * .92;
+  if (uRim.r > .01) {          // a clean line across the wall: blue below, red above, and only on what faces the low sun
+    float up = (vec4(-vViewPosition, 0.) * viewMatrix).y + cameraPosition.y - uTop, face = dot(FACE, vec3(.72,.12,.68));
+    o += (alb * .8 + .07) * uRim * smoothstep(5.2, 6.6, up) * smoothstep(-.1, .55, face);
+  }
   outgoingLight = o + LIFT + reflectedLight.directSpecular + reflectedLight.indirectSpecular; }`;
-const UNI = 'uniform vec3 uSunC, uSkyC, uGndC, uFogC, uSunV; uniform float uWetK, uFlash, uGust, uShaft; uniform vec4 uCut;';
+const UNI = 'uniform vec3 uSunC, uSkyC, uGndC, uFogC, uSunV; uniform float uWetK, uFlash, uGust, uShaft, uTop; uniform vec4 uCut; uniform vec3 uRim;';
 // no wall, tree or vine may stand between the lens and the pack
 const CUT = `
 if (uCut.w > 0.) { vec3 ax = uCut.xyz - cameraPosition, p = AT - cameraPosition; float l = length(ax), a = dot(p, ax) / l;
   if (a < l - 1.5 && length(p - ax / l * a) < uCut.w * (.55 + .45 * a / l) + 1.2 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671,.00584))))) discard; }`;
 const toned = (sh, face, grey, lift, at) => { if (at) sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', CUT.replace('AT', at).replace('> 0.)', at === 'vW' ? '> 0. && vRk.y < 1.5)' : '> 0.)')); Object.assign(sh.uniforms, U);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + UNI).replace('#include <opaque_fragment>', TONE.replace('FACE', face).replace('LIFT', lift).replace('GREY', grey) + '\n#include <opaque_fragment>'); };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + UNI).replace('#include <opaque_fragment>', TONE.replaceAll('FACE', face).replace('LIFT', lift).replace('GREY', grey) + '\n#include <opaque_fragment>'); };
 
 // ── geometry kit ───────────────────────────────────────────────────────────
 // Indexed, flat shaded in the shader: a corner is stored once. `r` is what the rock shader
@@ -524,7 +530,7 @@ function air(view, add, R, K, time, phone) {
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){ float r = 1. - dot(q, q); if (r <= 0.) discard; float a = r * r * (.35 + .9 * n(q * 1.8 + vP * 5. + vec2(uTime * .12, 0.)));
-  gl_FragColor = vec4(uFogC * .72 + .24 * uSkyC + .06, a * vA * smoothstep(10., 34., vD)); 
+  gl_FragColor = vec4(uFogC * .72 + .24 * uSkyC + .06 + uRim * vec3(.2,.34,.8), a * vA * smoothstep(10., 34., vD)); 
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` }))); m.frustumCulled = false; m.renderOrder = 5;

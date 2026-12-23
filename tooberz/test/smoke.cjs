@@ -137,7 +137,7 @@ async function desk(browser, base) {
   ok(await page.locator('[data-act=daily]').isDisabled(), 'Daily Rush cannot evict a second player');
   await page.keyboard.press('Delete');
   await page.waitForFunction(() => __tz.seats.length === 1);
-  await page.keyboard.press('KeyD');
+  await page.keyboard.press('KeyR');                       // D is a seated player's right hand now
   await page.waitForFunction(() => document.querySelector('[data-act=daily]').getAttribute('aria-pressed') === 'true');
   await page.locator('#count').click();
   await page.waitForFunction(() => __tz.mode === 'play');

@@ -2,6 +2,7 @@
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
 import { COLORS, CREW } from './palette.js?v=18';
+import { HOLD, alone } from './homecoming.js?v=18';
 import { chase, river, walls, trees, rain } from './lite-canyon.js?v=18';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -83,6 +84,9 @@ export class ViewCompatible {
     const sim=this.sim, f=this.focus;
     const players = sim.tubers.filter(t=>!t.finished && !t.bot);
     if (sim.river.canyon && players.length===1 && sim.phase==='run') return chase(this,players[0],dt);
+    // stay with a finisher for a moment before going to look at the rest
+    const me = sim.river.canyon && alone(sim);
+    if (!me?.finished) this.homeT = 0; else if ((this.homeT += dt) < HOLD) return chase(this,me,dt);
     if (this.chasing || this.yaw) { this.chasing=false; this.aim(0,this.tall ? .39 : .30,.92); }
     const pack = players.length ? players : sim.tubers.filter(t=>!t.finished);
     const view = pack.length ? pack : sim.tubers;

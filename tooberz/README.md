@@ -82,7 +82,7 @@ node test/impact.mjs                            # contact chains and impact tuni
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
 NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk phone] runs half
-NODE_PATH=$(npm root -g) node test/canyon.cjs   # course picker, solo camera, lost pad, phone, Compatible 3D
+NODE_PATH=$(npm root -g) node test/canyon.cjs   # course picker, who you are, solo camera, the finish, lost pad, phone, Compatible 3D
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
 
