@@ -136,7 +136,7 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 
 | | what | done when |
 |---|---|---|
-| 1 | More ways for the dead to fall, simulated (v9 and v10 went live on 23 December) | the owner has seen them beside the old ones |
+| 1 | v11: simulated falls, the dead's habits, the redwoods and what lives in them | the owner has said to put it live |
 | 2 | Played on a phone, and by two people on one sofa | we know what is slow, unclear or dull |
 | 3 | A look for each act, from the pitch board | the owner has picked |
 | 4 | One new idea from the board, built and measured | it is fun with the plain dead, before any boss uses it |
@@ -156,7 +156,7 @@ keys and prints how far each got. Skills are `new` (hardly ever dodges), `ok`
 and `good`. On the same 24 nights `good` saw dawn in 14 at v8, in 11 at v9 and
 in 15 at v10, with trees standing in the ring and everyone walking at the pace of
 their own legs: gaps chance alone could make, so they neither show nor rule out a
-small change either way. (Eight nights had said seven and two: eight is too few to compare with.) At v9 `ok` saw dawn in one of six, and `new` in
+small change either way. (Eight nights had said seven and two: eight is too few to compare with.) The same six nights gave `ok` one dawn at v10 and two at v11. At v9 `ok` saw dawn in one of six, and `new` in
 none of six, every one of them stopped by the first boss. Those are a
 bot's nights on a handful of seeds: use them to see which way a change pushed, not
 to say the game is fair.

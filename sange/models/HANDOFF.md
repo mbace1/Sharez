@@ -66,6 +66,16 @@ measures how fast each body goes with it (short legs cover less ground), `gaitAt
 walks for a speed, and `stand()` in `body.js` keeps a foot where it was put. `test/motion.cjs` fails if one slides.
 Hero jog `16_35`, run `09_06`; the dead's brisk walk and the giants' tread `136_09`.
 
+## Moves made by hand, and falls made by weight
+`moves.py` holds every move that is not a capture as a list of keys: a pose from `solve.py` (GUARD, SLUMP, PIKE, SAI, GAKI, HULK …)
+and what differs from it at that second. `python moves.py Points Cracks` solves those two and packs all of them into `moves.bin`.
+`beat=[…]` in a clip's options is when it makes a sound: the game calls `told.beat` in `main.js` at that moment.
+`fall.py` drops a jointed body in MuJoCo and writes down what happened (`hits` when he meets the ground and how hard, `end` where he lies).
+MuJoCo is only for making the file: nothing of it ships.
+In `puppet.js`: `FALLS` and `fallOf` choose the fall, `Dropped` is the thing that left his hand, `STANDS`, `SHOWS` and `SMALL` are the habits,
+`hitOf` is where he was hit, `VARY` the other ways to throw a blow, `BOTH` what is also played the other way round (only for empty hands: a sword stays in the right one).
+A taunt is started in `ai()` with `shows0()`, one or two of them at a time, never by somebody who may strike.
+
 Known faults:
 - `warp`, `blend`, `inplace` and `mirror` are written but have never been run.
 - Raw `02_07` wind-up puts the blade through the big hat. Move the hands aside with `arm()` and check with `hat_check`.

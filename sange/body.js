@@ -92,22 +92,35 @@ function sew(url, scene, meshes, shared) {
   const model = { url, scene, names, at, up, W, rest, ...shared, parts, geo, cuts: {}, tris: tris / 3, tall: W[at.hips].p.y / .97, clips: {} };
   model.chains = hang(model); model.edge = edgeOf(model, put.position); return model;
 }
+// which bone each vertex goes with most
+const holds = m => m.holds ||= (() => { const I = m.geo.attributes.skinIndex.array, W = m.geo.attributes.skinWeight.array, o = new Uint16Array(I.length / 4); for (let i = 0; i < o.length; i++) { let b = i * 4; for (let k = 1; k < 4; k++) if (W[i * 4 + k] > W[b]) b = i * 4 + k; o[i] = I[b]; } return o; })();
+// the triangles of a part. 'ito-sword' is that part without what of it hung from the sword bone
+function* cloth(m, part, only) { const [p, ...no] = part.split('-'), r = m.parts[p]; if (!r) return; const all = m.geo.index.array, H = no.length || only !== undefined ? holds(m) : null, skip = no.map(b => m.at[b]); for (let i = r[0]; i < r[0] + r[1]; i += 3) { if (H) { const h = H[all[i]]; if (skip.includes(h) || only !== undefined && h !== only) continue; } yield all[i]; yield all[i + 1]; yield all[i + 2]; } }
+// a straw hat and straw sandals are one part
+const shod = (m, p) => { const r = m.parts[p.split('-')[0]], all = m.geo.index.array, H = holds(m), feet = [m.at.footL, m.at.footR]; for (let i = r[0]; i < r[0] + r[1]; i += 3) if (feet.includes(H[all[i]])) return true; return false; };
 // the same vertices with only these parts drawn. Every man who wears the same things shares it
 function outfit(m, wear) {
   const key = [...wear].sort().join(); return m.cuts[key] ||= (() => {
-    const g = new THREE.BufferGeometry(), all = m.geo.index.array, some = wear.filter(p => m.parts[p]).map(p => m.parts[p]), ix = new Uint32Array(some.reduce((n, p) => n + p[1], 0)); let i = 0;
-    for (const [from, n] of some) { ix.set(all.subarray(from, from + n), i); i += n; }
-    for (const k in m.geo.attributes) g.setAttribute(k, m.geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
+    const g = new THREE.BufferGeometry(), all = m.geo.index.array, ix = []; for (const p of wear) { const r = m.parts[p]; if (r) for (let i = r[0]; i < r[0] + r[1]; i++) ix.push(all[i]); else for (const i of cloth(m, p)) ix.push(i); }
+    for (const k in m.geo.attributes) g.setAttribute(k, m.geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(ix), 1)); return g;
   })();
 }
-// what sits on a head, by itself, turning about its own middle. `half`: how far it reaches along its height, and out
-function off(m, parts) {
-  const key = 'off ' + parts.join(); return m.cuts[key] ||= (() => {
-    const A = m.geo.attributes, all = m.geo.index.array, was = new Map(), ix = [], put = { position: [], normal: [], uv: [], shade: [], layer: [] }, h = m.W[m.at.head], q = h.q.clone().invert(), v = new THREE.Vector3(), up0 = UP.clone().applyQuaternion(q), mid = new THREE.Vector3(), box = new THREE.Box3();
-    for (const p of parts) { const [from, n] = m.parts[p]; for (let i = from; i < from + n; i++) { const o = all[i]; if (!was.has(o)) { was.set(o, was.size); box.expandByPoint(v.fromBufferAttribute(A.position, o)); for (const k in put) for (let j = 0; j < A[k].itemSize; j++) put[k].push(A[k].array[o * A[k].itemSize + j]); } ix.push(was.get(o)); } }
-    box.getCenter(mid); const size = box.getSize(new THREE.Vector3());
-    for (let i = 0; i < put.position.length; i += 3) { v.fromArray(put.position, i).sub(mid).applyQuaternion(q).toArray(put.position, i); v.fromArray(put.normal, i).applyQuaternion(q).toArray(put.normal, i); }
-    const g = new THREE.BufferGeometry(); for (const k in put) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(put[k]), A[k].itemSize)); g.setIndex(ix); g.half = [size.y / 2, Math.max(size.x, size.z) / 2]; g.up0 = up0;
+// what sits on a head or is held in a hand, by itself, turning about its own middle. `half`: how far it reaches along
+// its height, and out. A thing that is held also knows its two ends, and which way it is flat
+function off(m, parts, bone = 'head') {
+  const key = 'off ' + bone + parts.join(); return m.cuts[key] ||= (() => {
+    const A = m.geo.attributes, was = new Map(), ix = [], put = { position: [], normal: [], uv: [], shade: [], layer: [] }, h = m.W[m.at[bone]], q = h.q.clone().invert(), v = new THREE.Vector3(), up0 = UP.clone().applyQuaternion(q), mid = new THREE.Vector3(), box = new THREE.Box3(), held = bone !== 'head';
+    for (const p of parts) for (const o of cloth(m, p, held || shod(m, p) ? m.at[bone] : undefined)) { if (!was.has(o)) { was.set(o, was.size); box.expandByPoint(v.fromBufferAttribute(A.position, o)); for (const k in put) for (let j = 0; j < A[k].itemSize; j++) put[k].push(A[k].array[o * A[k].itemSize + j]); } ix.push(was.get(o)); }
+    if (!ix.length) return null; const P = put.position, n = P.length, size = box.getSize(new THREE.Vector3()), g = new THREE.BufferGeometry(); box.getCenter(mid);
+    if (held) {                                                                                        // the two points farthest from each other, and the thinnest way across
+      const from = (c, out) => { let b = -1; for (let i = 0; i < n; i += 3) { v.fromArray(P, i); const d = v.distanceToSquared(c); if (d > b) { b = d; out.copy(v); } } return out; }, e = from(mid, new THREE.Vector3()), f = from(e, new THREE.Vector3()); if (f.distanceToSquared(h.p) > e.distanceToSquared(h.p)) { v.copy(e); e.copy(f); f.copy(v); }       // e is the far end
+      const u = e.clone().sub(f).normalize(), x = new THREE.Vector3(Math.abs(u.x) < .8 ? 1 : 0, Math.abs(u.x) < .8 ? 0 : 1, 0).cross(u).normalize(), y = u.clone().cross(x); let xx = 0, xy = 0, yy = 0, a = 0, b = 0; for (let i = 0; i < n; i += 3) { v.fromArray(P, i).sub(f); a += v.dot(x); b += v.dot(y); } a /= n / 3; b /= n / 3;
+      mid.copy(f).addScaledVector(x, a).addScaledVector(y, b).addScaledVector(u, e.distanceTo(f) / 2); for (let i = 0; i < n; i += 3) { v.fromArray(P, i).sub(f); const p = v.dot(x) - a, r = v.dot(y) - b; xx += p * p; xy += p * r; yy += r * r; }
+      const t = .5 * Math.atan2(2 * xy, xx - yy) + Math.PI / 2, flat = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)), D = []; for (let i = 0; i < n; i += 3) D.push(Math.abs(v.fromArray(P, i).sub(mid).dot(flat))); D.sort((p, r) => p - r);
+      g.hold = { u: u.clone().applyQuaternion(q), flat: flat.applyQuaternion(q), half: e.distanceTo(f) / 2, thick: D[D.length * .9 | 0], round: Math.min(xx, yy) / Math.max(xx, yy) > .5 && D[D.length * .9 | 0] > .05 };
+    }
+    for (let i = 0; i < n; i += 3) { v.fromArray(P, i).sub(mid).applyQuaternion(q).toArray(P, i); v.fromArray(put.normal, i).applyQuaternion(q).toArray(put.normal, i); }
+    for (const k in put) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(put[k]), A[k].itemSize)); g.setIndex(ix); g.half = [size.y / 2, Math.max(size.x, size.z) / 2]; g.up0 = up0;
     return { g, mid: mid.sub(h.p).applyQuaternion(q) };
   })();
 }
@@ -144,17 +157,18 @@ export async function loadMoves(url) {
 // a move is written against the body's own frame; here it is turned into this model's bones
 export function teach(model, moves, only) {
   const N = moves.bones.length, S = N * 4 + 6, ids = moves.bones.map(b => model.at[b]), a = new THREE.Quaternion(), b = new THREE.Quaternion(), v = new THREE.Vector3();
+  const pair = moves.bones.map(b => moves.bones.indexOf(/[LR]$/.test(b) ? b.slice(0, -1) + (b.endsWith('L') ? 'R' : 'L') : b));      // a move done the other way round takes each bone's turn from the other side
   const W = model.W, inv = ids.map(i => W[model.up[i]].q.clone().invert()), root = W[model.at.root], ri = root.q.clone().invert(), hi = W[model.at.handR].q.clone().invert();
   for (const name in moves.clips) {
     if (only && !only.includes(name) || model.clips[name]) continue;
     const c = moves.clips[name], q = new Float32Array(c.n * N * 4), hip = new Float32Array(c.n * 3), sword = new Float32Array(c.n * 3);
     for (let f = 0; f < c.n; f++) {
       const o = (c.at + f) * S;
-      for (let j = 0; j < N; j++) { const r = o + j * 4; b.set(moves.rows[r], moves.rows[r + 1], moves.rows[r + 2], moves.rows[r + 3]).normalize(); a.copy(inv[j]).multiply(b).multiply(W[ids[j]].q).toArray(q, (f * N + j) * 4); }
-      const h = o + N * 4; v.set(moves.rows[h], moves.rows[h + 1], moves.rows[h + 2]).multiplyScalar(model.tall / 8192).sub(root.p).applyQuaternion(ri).toArray(hip, f * 3);
+      for (let j = 0; j < N; j++) { const r = o + (c.flip ? pair[j] : j) * 4, y = c.flip && moves.bones[j] !== 'sword' ? -1 : 1; b.set(moves.rows[r], moves.rows[r + 1] * y, moves.rows[r + 2] * y, moves.rows[r + 3]).normalize(); a.copy(inv[j]).multiply(b).multiply(W[ids[j]].q).toArray(q, (f * N + j) * 4); }
+      const h = o + N * 4; v.set(moves.rows[h] * (c.flip ? -1 : 1), moves.rows[h + 1], moves.rows[h + 2]).multiplyScalar(model.tall / 8192).sub(root.p).applyQuaternion(ri).toArray(hip, f * 3);
       v.set(moves.rows[h + 3], moves.rows[h + 4], moves.rows[h + 5]).multiplyScalar(model.tall / 8192).applyQuaternion(hi).toArray(sword, f * 3);
     }
-    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids, ...c.down && walks(model, moves, c, S, ids) };
+    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids, ...c.down && walks(model, moves, c.flip ? { ...c, down: [c.down[1], c.down[0]] } : c, S, ids) };
   }
   return model;
 }
@@ -244,11 +258,16 @@ export class Body {
   }
   bone(n) { return this.bones[this.i[n]]; }
   // take these off him, and hand them back as a thing of its own. It wears the same dirt, and goes when he goes
-  shed(parts) {
-    parts = parts.filter(p => this.wear.includes(p) && this.model.parts[p]); if (!parts.length) return null;
-    this.mesh.geometry = outfit(this.model, this.wear = this.wear.filter(p => !parts.includes(p)));
-    const { g, mid } = off(this.model, parts), m = new THREE.Mesh(g, dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), this.u, true)); m.receiveShadow = true;
-    const h = this.bone('head'); h.updateWorldMatrix(true, false); m.position.copy(mid).applyMatrix4(h.matrixWorld); h.getWorldQuaternion(m.quaternion); m.scale.copy(this.root.scale); m.half = g.half; m.up0 = g.up0; return m;
+  shed(parts, bone = 'head') {
+    const mine = parts.map(p => this.wear.find(w => w.split('-')[0] === p)).filter(p => p && this.model.parts[p.split('-')[0]]); if (!mine.length) return null; const cut = off(this.model, mine, bone); if (!cut) return null;
+    this.mesh.geometry = outfit(this.model, this.wear = this.wear.flatMap(p => !mine.includes(p) ? p : bone !== 'head' || shod(this.model, p) ? p + '-' + bone : []));
+    const { g, mid } = cut, m = new THREE.Mesh(g, dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), this.u, true)); m.receiveShadow = true;
+    const h = this.bone(bone); h.updateWorldMatrix(true, false); m.position.copy(mid).applyMatrix4(h.matrixWorld); h.getWorldQuaternion(m.quaternion); m.scale.copy(this.root.scale); m.half = g.half; m.up0 = g.up0; return m;
+  }
+  // where the two ends of what this hand holds are, without letting go of it
+  ends(parts, bone, a, b) {
+    const mine = parts.map(p => this.wear.find(w => w.split('-')[0] === p)).filter(Boolean), cut = mine.length ? off(this.model, mine, bone) : null; if (!cut) return false; const { u, half } = cut.g.hold, h = this.bone(bone); h.updateWorldMatrix(true, false);
+    a.copy(cut.mid).addScaledVector(u, -half).applyMatrix4(h.matrixWorld); b.copy(cut.mid).addScaledVector(u, half).applyMatrix4(h.matrixWorld); return true;
   }
   has(n) { return !!this.model.clips[n]; }
   layer(n, rgb) { const l = this.model.layers.indexOf(n); if (l >= 0) rgb ? this.u.uDye.value[l].set(...rgb) : this.u.uDye.value[l].set(-1, 0, 0); }
@@ -369,9 +388,9 @@ export class Body {
     const gx = first ? 0 : (at.x - this.was.x) * .55, gz = first ? 0 : (at.z - this.was.z) * .55; this.was.copy(at); this.ph += dt;
     const caps = this.caps ||= [['thighL', 'shinL', .12], ['thighR', 'shinR', .12], ['shinL', 'footL', .08], ['shinR', 'footR', .08], ['hips', 'chest', .155], ['chest', 'neck', .15]].map(([a, b, r]) => ({ a: this.bone(a), b: this.bone(b), r: r * s, A: new THREE.Vector3(), B: new THREE.Vector3() }));
     for (const c of caps) { c.A.setFromMatrixPosition(c.a.matrixWorld); c.B.setFromMatrixPosition(c.b.matrixWorld).sub(c.A); c.n = 1 / Math.max(1e-6, c.B.lengthSq()); }
-    const steps = first ? 24 : dt > .02 ? 2 : 1, h = first ? 1 / 60 : Math.min(dt, .05) / steps, d = _v[1], base = _v[2], dir = _v[3], g = -9.81 * h * h, floor = this.root.position.y + .025;
+    const steps = first ? 24 : dt > .02 ? 2 : 1, h = first ? 1 / 60 : Math.min(dt, .05) / steps, d = _v[1], base = _v[2], dir = _v[3], g = -9.81 * h * h, floor = (this.bed ?? this.root.position.y) + .025;
     for (let ci = 0; ci < C.length; ci++) {
-      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull, keep, wk, off] = this.limp && m.names[c.ids[0]].startsWith('slv') ? LIMP : c.how, n = x.length, drag = Math.pow(keep, h * 60);
+      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull0, keep, wk, off] = this.limp && m.names[c.ids[0]].startsWith('slv') ? LIMP : c.how, n = x.length, drag = Math.pow(keep, h * 60), pull = pull0 * (1 - .9 * (this.slack || 0));      // cloth on a dead man is only cloth
       base.fromArray(m.rest.p, c.ids[0] * 3).applyMatrix4(par.matrixWorld);
       par.getWorldQuaternion(_q); _q2.fromArray(m.rest.q, c.ids[0] * 4); _q3.copy(_q).multiply(_q2); dir.set(0, 1, 0).applyQuaternion(_q3);          // the way it was sewn on
       if (first) { x[0].copy(base); for (let i = 1; i < n; i++) x[i].copy(x[i - 1]).addScaledVector(dir, c.len[i - 1]); for (let i = 0; i < n; i++) o[i].copy(x[i]); }

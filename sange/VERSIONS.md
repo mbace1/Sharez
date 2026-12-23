@@ -1,5 +1,46 @@
 # SANGE — versions
 
+## v11 — 2026-12-23
+
+The dead have habits, and they fall like bodies.
+
+**How they fall**
+- Thirteen new falls, worked out by a physics simulation of a body with weight in
+  it. The blow decides which: a thrust folds him, a sweep takes his legs, a cut
+  spins him, and somebody caught at a run goes on over.
+- What he held leaves his hand and falls by itself: blades ring on stone and
+  lie flat, spears roll, and now and then one stays standing in the ground.
+- They come to rest along the slope that is there, and not in a tree.
+- Giants go over like trees, and the clearing feels it.
+
+**What they do before that**
+- No two stand alike. One sags and is pulled upright again, one leans on his
+  sword, one keeps the blade low behind him, as somebody once taught him.
+- When it is not their turn they do something else: point at you, crack their
+  necks, bang a spear on the ground, draw one sai down the other, sniff, weep.
+- They are hit where they are hit: in the belly, in the back, across the legs.
+- New blows: a backhand from the left hip, a one-armed claw, and either hand.
+- An oni roars when he sees you, and again at half his life. It pushes you, it
+  lays the lantern flames flat, and he stands wide open while he does it.
+- Break a giant's balance and he goes down on one knee.
+- Shadows drop out of the redwoods. Needles fall first, just before.
+- When nobody is left alive the dead forget why they came, and wander off.
+
+**You**
+- Left alone a while you push up your hat, look round, lay the sword on your
+  shoulder or wipe it on your sleeve.
+- You kneel to raise a friend. You are knocked about by where a blow came from.
+
+**The wood**
+- The tall trees are redwoods: dark, ropy bark, burnt hollows, needles.
+- Something watches from the hollows, and shuts its eyes when you come near.
+- Moths at the lanterns, fish and frogs in the pond, paper that moves in the
+  wind, your breath in the cold, rain off the brim of your hat.
+- A blade cuts the pale grass, and shakes blossom out of a tree it hits.
+- No trunk stands across the moon any more.
+- The path of a blade is dry brush, hair by hair, and no longer a pale sheet: dark
+  ink for the dead, white for you.
+
 ## v10 — 2026-12-23
 
 The blossom wood. One arena now: a clearing in a tall, dark forest, with cherry
