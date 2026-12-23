@@ -28,6 +28,11 @@ On a phone: the left thumb is a stick wherever it lands; the right one has the c
 | `looks.js` | the seasons |
 | `puppet.js`, `body.js` | who wears what, and how they move |
 | `models/` | the bodies and the moves, and the scripts that make them |
+| `ink.js` | everything done with a brush: warnings on the ground, sword strokes, ink, petals of life |
+| `wood.js` | what lives there: crows, souls, night fires |
+| `ryu.js` | the dragon |
+| `voices.js` | the sounds of each hour |
+| `font/`, `font.py` | the brush typeface, cut down to the characters the game writes. Write a new one and run `font.py` again; `test/look.cjs` says if you forgot |
 | `run.js` | the night as pure data: seeds, roads, crowds, blessings. No screen, no clock |
 | `boot.js` | loads the game and keeps the menu honest if graphics fail |
 | `pack.mjs` | one offline HTML file |
@@ -40,20 +45,22 @@ From the repository root, run `node tools/serve.mjs 8000`, then open `http://loc
 
 ```sh
 npm install --no-save --no-package-lock esbuild@0.27.0 playwright@1.58.2
-ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v8.html
+ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v9.html
 npx playwright install chromium
 node sange/test/run.mjs
 node sange/test/run.cjs
-node sange/test/boot.cjs Sange-v8.html
+node sange/test/boot.cjs Sange-v9.html
 node sange/test/watches.cjs
 node sange/test/cast.cjs
 node sange/test/motion.cjs
 node sange/test/opening.cjs
 node sange/test/phone.cjs
+node sange/test/read.cjs
+node sange/test/look.cjs
 ```
 
 Open the bundled HTML in a browser. It contains the game, CSS and the same vendored three.js, and does not fetch files or depend on GitHub Pages. Run the tests on the served and offline versions. Best scores stored by the preview are separate from Sharez. Local-file behavior can vary between mobile browsers.
 
 ## Credit
 
-The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. `models/LICENSES.md` has the rest.
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. `models/LICENSES.md` has the rest. The brush typeface is Yuji Syuku, under the SIL Open Font License (`font/OFL.txt`).

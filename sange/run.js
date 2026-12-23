@@ -32,6 +32,13 @@ export const ACTS = [
 export const STEPS = 4;                              // stages an act, the last a boss
 export const LENGTH = ACTS.length * STEPS;
 export const actOf = (stage) => ACTS[Math.min(ACTS.length - 1, Math.floor(stage / STEPS))];
+export const actAlong = (stage) => stage % STEPS / (STEPS - 1);            // 0 at an act's first stage, 1 at its last
+// what the sky does, stage by stage. The dragon brings its rain, the oni a fall of petals, and
+// for the last of them everything left on the trees comes down
+export const weatherOf = (seed, stage) => {
+  if (isBoss(stage)) return [{ fall: 2 }, { rain: 1, fall: .5 }, { fall: 3.4 }][Math.min(2, stage / STEPS | 0)];
+  return stage === STEPS + (rngFrom(`${seed}/sky`)() * 3 | 0) ? { rain: .5, fall: .7 } : {};
+};
 export const isBoss = (stage) => stage % STEPS === STEPS - 1;
 
 export const ROADS = {

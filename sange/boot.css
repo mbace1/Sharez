@@ -11,6 +11,6 @@
   padding:0 12px;text-decoration:none;background:#382b35;font:500 .9rem/1.1 sans-serif}
 .sange-boot-actions a:focus-visible{outline:2px solid var(--saku);outline-offset:3px}
 .sange-quality{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
-  min-height:44px;display:grid;place-items:center;padding:0 10px;border:1px solid #e7aebd44;background:#100e14b0;
+  min-height:44px;display:grid;place-items:center;padding:0 10px;border:0;background:none;text-shadow:0 1px 5px #000;opacity:.8;
   color:var(--ink);font:500 11px/1.2 sans-serif;text-decoration:none}
 .sange-quality:focus-visible{outline:2px solid var(--saku);outline-offset:3px}

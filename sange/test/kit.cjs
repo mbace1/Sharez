@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const SEAM = `
-window.__place = await import('./place.js?v=8');
+window.__place = await import('./place.js?v=9');
 { const R = __place.renderer, real = R.render.bind(R); window.blind = false; R.render = (s, c) => { if (!blind || s !== __place.scene && !c.isOrthographicCamera) real(s, c); }; }
 window.tick = (n, ms = 1000 / 30, act) => { blind = true; try { for (let i = 0; i < n; i++) { if (act) act(); frame(last + ms); } } finally { blind = false; } };
 window.paint = () => { const i = __place.renderer.info; i.autoReset = false; i.reset(); frame(last + 1); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r; };
@@ -20,7 +20,7 @@ async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, s
     if (!url.pathname.startsWith('/Sharez/') || !file.startsWith(root + path.sep) || !fs.existsSync(file)) return route.abort();
     const contentType = TYPES[path.extname(file)] || 'application/octet-stream';
     if (file !== path.join(root, 'sange/main.js')) return route.fulfill({ path: file, contentType });
-    return route.fulfill({ contentType, body: fs.readFileSync(file, 'utf8') + SEAM + seam });
+    return route.fulfill({ contentType, body: fs.readFileSync(file, 'utf8').replace('await warm();', '') + SEAM + seam });          // held still, there is nothing to warm up for; the launcher's own tests load the page as it is
   });
   await p.addInitScript(seed => {
     const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => cb.name === 'loop' ? 1 : raf(cb); if (!seed) return;

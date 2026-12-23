@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
-<link rel="stylesheet" href="style.css?v=8">
-<link rel="stylesheet" href="boot.css?v=8">
+<link rel="preload" href="font/yuji.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="boot.css?v=9">
 </head>
 <body>
 <canvas id="c"></canvas>
 
 <div id="fade"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="torn" x="-6%" y="-4%" width="112%" height="108%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="4" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
 <div id="hud">
   <div id="party"></div>
   <div id="held"></div>
@@ -28,7 +32,15 @@
   <div class="sub">Sange</div>
   <p class="openingLine">Everyone in this wood is dead but you.<br>Bring up to three friends.</p>
   <div class="best" id="best"></div>
-  <details class="titleControls"><summary>How to play</summary><div class="ctl">
+  <details class="titleControls"><summary>How to play</summary><div class="ctl thumbs">
+    <b>Left thumb</b><span>move. A strike goes where you push, and finds whoever is there</span>
+    <b>斬 cut</b><span>quick. Three strikes in a row chain</span>
+    <b>薙 sweep</b><span>wide, and it breaks a guard</span>
+    <b>突 thrust</b><span>long, and it goes through</span>
+    <b>避 dodge</b><span>in any direction, out of almost anything</span>
+    <b>受 guard</b><span>hold it. Press just as a blow lands to parry, then strike</span>
+    <b>気 kiai</b><span>when its ring is full: clears everything around you</span>
+  </div><div class="ctl keys">
     <b>W A S D</b><span>move. A strike goes where you push, and finds whoever is there</span>
     <b>J · K · L</b><span>cut (quick) · sweep (wide, breaks a guard) · thrust (long, goes through). Three in a row chain</span>
     <b>Shift or V</b><span>dodge, in any direction, out of almost anything</span>
@@ -39,10 +51,10 @@
     <b>Co-op</b><span>up to four on one screen: press A or Enter to join, at any time</span>
     <b>Esc · M</b><span>pause · sound</span>
   </div>
-  <p class="rule">Red on the ground is where a blow will land. Five petals are your life. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
+  <p class="rule">Ink on the ground is where a blow will land, and it lands when the red has filled it. The blossoms at your feet are your life. Each kind of the dead has one thing it has no answer to; nobody will tell you what. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
   <p class="rule dim">The dead move the way people once did. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</p></details>
   <div class="modes" role="group" aria-label="Game mode">
-    <button class="modeBtn on" data-m="horde" aria-pressed="true">始<small>Begin the night</small><span>One to four blades, twelve stages</span></button>
+    <button class="modeBtn on" data-m="horde" aria-pressed="true"><b>始</b><small>Begin the night</small><span>One to four blades</span></button>
     <!-- resting, for now: ?modes=all brings these two back -->
     <button class="modeBtn" data-m="duel" aria-pressed="false" hidden>一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
     <button class="modeBtn" data-m="watches" aria-pressed="false" hidden>四刻<small>Four Watches</small><span>Timed gauntlet · W / B</span></button>
@@ -52,11 +64,13 @@
 
 <div id="pause" class="ov hide">
   <h1>間</h1>
-  <div class="ctl">
+  <div class="stat">The night waits</div>
+  <div class="ctl keys">
     <b>J · K · L</b><span>cut · sweep · thrust</span>
     <b>Shift · Space</b><span>dodge · guard and parry</span>
     <b>G</b><span>kiai, when the bar is full</span>
   </div>
+  <div id="book" hidden><h2>What you know of them <i id="bookN"></i></h2><ul id="bookList"></ul></div>
   <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button><button id="soundBtn">Sound on</button></div>
   <div class="go">Esc or START resumes · hold START to leave for SHAREZ</div>
   <div class="seed" id="pauseSeed"></div>
@@ -64,9 +78,10 @@
 </div>
 
 <div id="over" class="ov hide">
-  <h1>散<span>華</span></h1>
+  <h1 id="overMark">散<span>華</span></h1>
   <div class="stat" id="overStat"></div>
   <div class="stat2" id="overStat2"></div>
+  <div class="ask" id="overAsk"></div>
   <div class="tally" id="overTally"></div>
   <div id="watchSplits" hidden aria-label="Times by watch"></div>
   <div class="btnRow"><button id="againBtn">Play again</button><button id="overTitleBtn">Title</button></div>
@@ -94,7 +109,7 @@
   <button data-a="pause" id="pauseBtn" aria-label="Pause">間</button>
 </div>
 
-<script type="module" src="boot.js?v=8"></script>
+<script type="module" src="boot.js?v=9"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
 </body>
