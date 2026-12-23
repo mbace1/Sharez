@@ -43,6 +43,9 @@ for (let k = 0; k < 8; k++) RING.push({ x: Math.cos(k * Math.PI / 4) * TUBE_R, y
 
 export const TUNE = {
   surf: 24,            // N in the sweet spot of a rival's wake
+  company: 34,         // canyon: how near a player must be for a bot to race them
+  helpBy: 4,           // canyon: metres over which the current's help for whoever is behind comes in (30 elsewhere)
+  tow: 20,             // canyon: how many metres back a wake still pulls
   paddle: 62,          // N on the tube
   swim: 19,            // N on a rider in the water
   hop: 5.5,            // m/s
@@ -297,7 +300,7 @@ export class Sim {
     const b = tube.body, p = b.translation(), q = b.rotation();
     const M = TUBE_M + (tube.rider ? RIDER_M : 0);
     // whoever is at the back gets a little more river
-    const back = tube.rider && !tube.rider.finished ? clamp((this.leadS - tube.rider.s - 6) / 30, 0, 1) : 0;
+    const back = tube.rider && !tube.rider.finished ? clamp((this.leadS - tube.rider.s - 6) / (this.river.canyon ? TUNE.helpBy : 30), 0, 1) : 0;
     const flowK = 1 + TUNE.catchUp * back;
     let wet = 0;
     const o = {};
@@ -380,20 +383,22 @@ export class Sim {
 
   _surf(t) {
     t.wakeSurf = 0;
+    // in the canyon a wake tows you from further back, so nobody races alone for long
+    const reach = this.river.canyon ? TUNE.tow : 9;
     if (!t.seated || t.tube.wet < 4 || t.tube.upY < 0.6 || t.finished || t.bubbleT > 0 || t.move.z >= 0) return;
     const own = t.tube.wakeLine;
     let best = null;
     for (const other of this.tubes) {
       const w = other.wakeLine;
-      if (w === own || !w.strength || Math.abs(w.y - own.y) > 1.5) continue;
+      if (w === own || !w.strength || Math.abs(w.y - own.y) > (reach > 9 ? 4 : 1.5)) continue;
       const dx = w.x - own.x, dz = w.z - own.z;
       const dist = dx * w.nx + dz * w.nz;
-      if (dist < 1.9 || dist >= 9 || dz >= 0) continue;
+      if (dist < 1.9 || dist >= reach || dz >= 0) continue;
       const side = Math.abs(dx * w.nz - dz * w.nx) / (0.85 + 0.16 * dist);
       if (side >= 1) continue;
       const drive = clamp((t.move.x * w.nx + t.move.z * w.nz - 0.25) / 0.75, 0, 1);
       const closing = clamp((w.speed + 3 - own.speed) / 1.5, 0, 1);
-      const gain = w.strength * (1 - side * side) * Math.min(1, (9 - dist) / 3) * drive * closing;
+      const gain = w.strength * (1 - side * side) * Math.min(1, (reach - dist) / 3) * drive * closing;
       if (gain > t.wakeSurf) { t.wakeSurf = gain; best = w; }
     }
     if (best) {
@@ -1218,6 +1223,24 @@ export class Sim {
   }
 
   // ── the bots ─────────────────────────────────────────────────────────────
+  // In the canyon they race people: a bot near somebody with a player's hands takes the same line,
+  // a tube's width to one side, or straight up their wake from behind.
+  _company(t, s) {
+    let near = null, best = TUNE.company;
+    for (const o of this.tubers) {
+      if (o.bot || o === t || o.finished) continue;
+      const d = Math.abs(o.s - s) * (o.s < s ? 2 : 1);          // out in front they care less who is behind
+      if (d < best) { best = d; near = o; }
+    }
+    // two at a time: with all five on one player nobody could ever win
+    const far = near && Math.abs(near.s - s);
+    let closer = 0; if (near) for (const o of this.tubers) if (o.bot && o !== t && !o.finished && Math.abs(near.s - o.s) < far) closer++;
+    return closer < 2 ? near : null;
+  }
+  _beside(t, o) {
+    const q = o.rider.translation(), at = q.x - this.river.cx(-q.z), gap = o.s - t.s;
+    return at + (gap > 5 ? 0 : (t.id & 1 ? 1 : -1) * 1.9);
+  }
   _bot(t) {
     const b = t.bot, inp = noInput();
     const p = t.rider.translation(), s = -p.z, u = p.x - this.river.cx(s), hw = this.river.halfW(s);
@@ -1231,7 +1254,9 @@ export class Sim {
     b.laneT -= DT;
     if (b.laneT <= 0) { b.laneT = 2 + this.rnd() * 4; b.lane = (this.rnd() * 2 - 1) * 0.55; }
     let want = b.lane * (hw - 2.2);
-    if (!t.item) {                                        // empty-handed: go and get a crate
+    const mate = this.river.canyon && this._company(t, s);
+    if (mate) want = this._beside(t, mate);
+    if (!t.item && !(mate && mate.s > s + 6)) {           // empty-handed: go and get a crate
       let bd = 26;
       for (const c of this.crates) { const ds = c.s - s; if (c.respawn <= 0 && ds > 1.5 && ds < bd) { bd = ds; want = c.u; } }
     }
@@ -1268,7 +1293,8 @@ export class Sim {
     }
     want = clamp(want, -(hw - 1.6), hw - 1.6);
     inp.mx = clamp((want - u) * 0.6 + this.river.dcx(s), -1, 1);
-    inp.mz = -0.85;
+    const chase = mate && mate.s > s + 6;                 // a player is getting away: no crates, no scraps, paddle
+    inp.mz = chase ? -1 : -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
     if (this.river.canyon && t.tip > .4 && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five
     if (this.river.canyon && t.stallT > 2 && t.tube.wet >= 2) inp.hop = true;       // aground, or a hole has them: jump for it
@@ -1280,7 +1306,7 @@ export class Sim {
         inp.mx=(p.x-q.x)/d; inp.mz=(p.z-q.z)/d; inp.grab=g.age < .48;
         return inp;
       }
-      if (!t.item && (t.id % 3 !== 2 || t.rank > 2) && Math.sin(this.clock*2.7+t.id*1.95) > .3) {
+      if (!t.item && !chase && (t.id % 3 !== 2 || t.rank > 2) && Math.sin(this.clock*2.7+t.id*1.95) > (mate ? .8 : .3)) {      // racing you: fewer scraps
         const o=this._grabTarget(t,false);
         if (o) inp.grab=true;
       }

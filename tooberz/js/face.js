@@ -245,7 +245,7 @@ export class Face {
   // f: this rider's fear. v: the view's rider. Called after the physical arms are placed.
   pose(v, tu, f, { t, dt, cam, seen, view }) {
     const low = f.mood === 'calm' || (EASY.has(f.mood)), mood = this.force || (low && (tu.charging || tu.grip) ? AIM[this.kind] || 'grit' : f.mood), i = tu.id, P = this.now, T = this.goal;
-    this.force = '';
+    this.force = '';                                            // (this.watch: they look into the lens; this.cheer: arms up)
     if (mood !== this.on) { this.on = mood; this.age = 0; } else this.age += Math.max(0, dt);
     Object.assign(T, mood === 'calm' ? this.idle : POSE[mood]); MOVE[mood]?.(T, this.age); if (!PLAIN.has(mood)) TWIST[this.kind](T, mood);
     this.busy += ((mood === 'calm' ? 0 : 1) - this.busy) * (1 - Math.exp(-dt * 9));      // nobody drinks through a face
@@ -255,7 +255,7 @@ export class Face {
     const wild = mood === 'terror' ? 1 : 0, falling = f.falling && tu.seated;
 
     // ── the head: a stiff spring, so a look round is a snap with a wobble on the end
-    const L = mood === 'calm' && this.kind === 'braid' && f.look.k === 'ahead' ? this._stalk(v, view) : f.look; let wy = 0, wp = 0;
+    const L = this.watch ? { k: 'lens' } : mood === 'calm' && this.kind === 'braid' && f.look.k === 'ahead' ? this._stalk(v, view) : f.look; let wy = 0, wp = 0;
     if (L.k !== 'ahead' && dt >= 0) {
       if (L.k === 'lens') tmp.copy(cam); else tmp.set(L.x, L.y, L.z);
       v.bean.updateWorldMatrix(true, false); v.bean.worldToLocal(tmp); tmp.y -= .35;
@@ -299,7 +299,7 @@ export class Face {
     // ── arms, on top of the physical ones: hands up in the air, or hanging on to the tube
     const busy = tu.swingT > 0 || tu.squirting || tu.grip || tu.grippedBy, e = q => 1 - Math.exp(-dt * q);
     const float = !tu.seated && (mood === 'gasp' || mood === 'gargle');
-    this.flail += ((falling ? ARMS[mood] || 0 : float ? 1 : wild ? .55 : mood === 'relief' && f.big ? .9 : 0) - this.flail) * e(falling ? 14 : 9);
+    this.flail += ((falling ? ARMS[mood] || 0 : float ? 1 : wild ? .55 : mood === 'relief' && (f.big || this.cheer) ? .9 : 0) - this.flail) * e(falling ? 14 : 9);
     this.clutch += ((tu.seated && (mood === 'uhoh' || mood === 'jelly' || falling && !ARMS[mood] && mood !== 'serene' && mood !== 'yawn') ? 1 : 0) - this.clutch) * e(8);
     for (let a = 0; a < 2; a++) {
       const arm = v.arms[a], sg = a ? 1 : -1, ph = t * (falling ? 21 : 13) + a * 2.2 + i, hold = busy || a && tu.charging;

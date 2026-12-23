@@ -58,7 +58,11 @@ browser instantiates the module twice and its state splits.
 - `js/view.js` — three.js; only READS the sim. The terrain collider and the
   drawn ground are the same grid (`terrainGrid()`), and the drawn water is
   rebuilt each frame from the same `sim.water` the buoyancy uses.
+- `js/homecoming.js` — canyon, one player: about 3 s of lens and face for whoever crosses the line,
+  in any place, before the view watches the others. `HOLD` also delays the results.
 - `js/main.js` is the only file that touches the DOM: lobby, HUD, the loop.
+  A player IS a `CREW` index: `color` picks tube, body, temper and voice. `dress()` deals them out,
+  never two humans the same; `localStorage tooberz:who` remembers one per device.
   `js/input.js` reads every device; `js/audio.js` is synthesised, one master gain.
 
 **What is physical and what is a rule.** A tube is a ring of eight balls, each

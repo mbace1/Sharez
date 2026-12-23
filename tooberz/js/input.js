@@ -15,7 +15,7 @@ const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 export class Input {
   constructor() {
     this.down = new Set(); this.hit = new Set();
-    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.pads = [null, null, null, null]; this.dropped = [];
+    this.padPrev = [{}, {}, {}, {}]; this.padHit = [{}, {}, {}, {}]; this.stickY = [0, 0, 0, 0]; this.stickX = [0, 0, 0, 0]; this.pads = [null, null, null, null]; this.dropped = [];
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if ((e.code === 'Space' || e.code === 'Enter') && e.target?.matches?.('button[data-act]')) return;
@@ -92,11 +92,13 @@ export class Input {
       if (this.pads[i] && !p) this.dropped.push('pad' + i);
       this.pads[i] = p;
       const now = {}, hit = {};
-      if (p) for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
+      if (p) for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15]) { now[b] = !!(p.buttons[b] && (p.buttons[b].pressed || p.buttons[b].value > 0.4)); hit[b] = now[b] && !this.padPrev[i][b]; }
       // the stick is a d-pad in menus: one step a push, re-armed near the centre
-      const y = p ? p.axes[1] || 0 : 0, was = this.stickY[i], to = Math.abs(y) > 0.6 ? Math.sign(y) : Math.abs(y) < 0.3 ? 0 : was;
-      if (to && to !== was) hit[to < 0 ? 12 : 13] = true;
-      this.stickY[i] = to;
+      for (const [axis, stick, less, more] of [[1, this.stickY, 12, 13], [0, this.stickX, 14, 15]]) {
+        const y = p ? p.axes[axis] || 0 : 0, was = stick[i], to = Math.abs(y) > 0.6 ? Math.sign(y) : Math.abs(y) < 0.3 ? 0 : was;
+        if (to && to !== was) hit[to < 0 ? less : more] = true;
+        stick[i] = to;
+      }
       this.padPrev[i] = now; this.padHit[i] = hit;
     }
   }
@@ -104,6 +106,12 @@ export class Input {
   navStep() {
     const k = (...c) => c.some(x => this.hit.has(x)), b = n => this.padHit.some(h => h[n]);
     return k('ArrowUp', 'KeyW') || b(12) ? -1 : k('ArrowDown', 'KeyS') || b(13) ? 1 : 0;
+  }
+  // the same sideways, but only from the hands on this one device
+  sideStep(dev) {
+    const k = KB[dev], h = k ? null : this.padHit[+dev.slice(3)];
+    if (k) return this.hit.has(k.left) ? -1 : this.hit.has(k.right) ? 1 : 0;
+    return h?.[14] ? -1 : h?.[15] ? 1 : 0;
   }
   endFrame() { this.hit.clear(); const T = this.touch; T.tap = T.hop = T.pause = false; }
   devices() { const d = ['kb1', 'kb2']; this.pads.forEach((p, i) => p && d.push('pad' + i)); if (this.touch.seen) d.push('touch'); return d; }

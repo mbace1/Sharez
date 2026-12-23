@@ -1,6 +1,6 @@
 // What v19 changed for the player, in a browser: the canyon is the river you get, one player has
 // their own camera, everybody has a face and a voice, and a pad that drops out stops the race once.
-//   NODE_PATH=$(npm root -g) node test/canyon.cjs [picker solo pad phone lite]
+//   NODE_PATH=$(npm root -g) node test/canyon.cjs [picker crew solo finish pad phone lite]
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
@@ -95,6 +95,57 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     ok(three.lens.length === 4 && three.lens.filter(l => !l.spare).every(close) && three.lens[3].spare, 'three players: the fourth corner looks at whatever is going on');
     ok(await look(p) > 12, 'and it draws a scene');
   };
+
+  if (want('crew')) {
+    const { p, errs, key, press, pump } = await open('?graphics=compatible');
+    const crew = () => p.evaluate(() => __tz.crew.join(' ')), names = () => p.evaluate(() => [...document.querySelectorAll('.seat.in .who')].map(e => e.textContent.replace(/[‹›]/g, '')).join(', '));
+    await key('Space'); ok(await crew() === '0' && await names() === 'Deckhand', 'P1 sits down as the Deckhand');
+    await key('KeyD'); ok(await crew() === '1' && await names() === 'Mustache', 'D makes them the next one, and does not change the race');
+    ok(await p.evaluate(() => document.querySelector('[data-act=classic]').getAttribute('aria-pressed') === 'true'), 'still a quick race');
+    await key('ArrowLeft'); await key('ArrowLeft'); ok(await crew() === '5', 'alone, the arrows do it too, and it goes round the end: ' + await names());
+    await key('ArrowRight'); await key('ArrowRight'); await key('Enter');
+    ok(await crew() === '1 0', 'P2 gets somebody else: ' + await names());
+    await key('ArrowRight'); ok(await crew() === '1 2', 'and steps over the one that is taken');
+    await p.evaluate(() => __plug(0)); await pump(2); await press(0, 0); ok(await crew() === '1 2 0', 'a pad sits down as the first one free');
+    await press(0, 15); ok(await crew() === '1 2 3', 'its d-pad steps over two');
+    await p.evaluate(() => { __pads[0].axes[0] = -1; }); await pump(6); await p.evaluate(() => { __pads[0].axes[0] = 0; }); await pump(2);
+    ok(await crew() === '1 2 0', 'one push of the stick is one step');
+    await p.locator('.seat.in').nth(1).click(); await pump(2); ok(await crew() === '1 3 0', 'pressing a card changes that seat');
+    for (let i = 0; i < 9; i++) { await key('KeyD'); await key('ArrowRight'); }
+    ok(await p.evaluate(() => new Set(__tz.crew).size === 3), 'however long you press, never the same one twice');
+    await p.locator('#count').click(); await pump(3);
+    ok(await p.evaluate(() => { const c = __tz.sim.tubers.map(t => t.color); return new Set(c).size === c.length && __tz.crew.every((k, i) => c[i] === k); }), 'the race has those people in it, and the CPUs are the others');
+    const was = (await crew()).split(' ');
+    await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
+    await key('Space'); ok(await crew() === was[0], 'and it is remembered next time');
+    await key('Backspace'); await p.evaluate(() => { localStorage.setItem('tooberz:who', '{"kb1":99,"last":"x"}'); }); await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
+    await key('Space'); ok(await crew() === '0', 'nonsense in storage is the Deckhand');
+    ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
+  }
+
+  if (want('finish')) {
+    // the moment you cross the line belongs to you, wherever you came
+    const { p, errs, pump, race } = await open('?seed=3');
+    const home = () => p.evaluate(() => { const v = __tz.view, c = v.camera.position, q = __tz.sim.tubers[0].rider.translation(), d = v.camera.getWorldDirection(c.clone()), l = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z);
+      return { d: l, aimed: ((q.x - c.x) * d.x + (q.y + .4 - c.y) * d.y + (q.z - c.z) * d.z) / l, front: (q.z - c.z) / l, mood: v.riders[0].face.on, home: !!v.home, phase: __tz.sim.phase, place: __tz.sim.tubers[0].place, seated: __tz.sim.tubers[0].seated, over: v.camera.position.y - __tz.sim.water.height(c.x, c.z) }; });
+    // everybody but `ahead` CPUs is held back; swim: they come in without a tube
+    const cross = (ahead, swim) => p.evaluate(([ahead, swim]) => { const s = __tz.sim, L = __tz.R.LENGTH, at = (t, m) => s.teleport(t, __tz.R.cx(m), -m, { x: 0, y: 0, z: -6 });
+      __pump(3); while (s.phase === 'count') __tz.debug.advance(6);
+      for (let i = 1; i <= ahead; i++) { at(s.tubers[i], L + 4 + i * 5); __tz.debug.advance(2); } for (let i = ahead + 1; i < s.tubers.length; i++) at(s.tubers[i], L - 45 - i);
+      at(s.tubers[0], L - (swim ? 2.5 : 9)); __tz.view.setSim(s); if (swim) s._unseat(s.tubers[0], { x: 0, y: 1, z: -4 }, null, 'test');
+      let k = 0; while (!s.tubers[0].finished && k++ < 240) __pump(1); }, [ahead, swim]);
+    for (const [ahead, swim, what] of [[0, false, 'first'], [2, true, 'third, swimming'], [5, false, 'last']]) {
+      await race(['kb1'], 5); await cross(ahead, swim);
+      const at0 = await home(); await pump(3); const soon = await home(); await pump(ahead ? 66 : 90); const later = await home();
+      ok(at0.place === ahead + 1 && at0.seated === !swim, `${what}: over the line in place ${at0.place}${at0.seated ? '' : ', with no tube'}`);
+      ok(soon.home && soon.d < 9 && later.home && later.d < 6 && soon.aimed > .8 && later.aimed > .97, `the lens stays with them (${soon.d.toFixed(1)} m, then ${later.d.toFixed(1)} m)`);
+      ok(later.front > .6 && later.over > .4, `from the front, above the water (${later.front.toFixed(2)})`);
+      ok(ahead < 3 ? later.mood === 'relief' : later.mood === 'drip', 'with a big face on: ' + later.mood);
+      await pump(45); ok(!(await home()).home, 'and then it goes to see the others');
+    }
+    await race(['kb1', 'kb2'], 3); await cross(0, false); await pump(3); ok(!(await home()).home, 'two on the couch keep the couch camera');
+    ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
+  }
 
   if (want('solo')) {
     const { p, errs, pump, race } = await open('?seed=3');

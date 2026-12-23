@@ -1,6 +1,6 @@
 // Whitewater Canyon in bare node: the course, its light, its water, whole races.
-//   node test/canyon.mjs [facts light water races]
-import { Sim, initPhysics, DT, Water, WHITEWATER as R, daylight, bots, suite } from './_game.mjs';
+//   node test/canyon.mjs [facts light water races company]
+import { Sim, initPhysics, DT, Water, CLASSIC, WHITEWATER as R, daylight, bots, suite } from './_game.mjs';
 
 const { ok, part, end } = suite('canyon');
 const TUBE = 1.2;                                  // a tube is 2.4 m across
@@ -123,5 +123,31 @@ await part('races', () => {
     ok(r.rescues <= 12, `seed ${seed}: the river mostly looks after itself (${r.rescues} rescues)`);
     if (seed === 1) ok(race(1, true).sig === r.sig, 'the same seed again is the same race, wave for wave and foam for foam, whoever is looking');
   }
+});
+
+// One of the six has a player's hands (moved by the same brain): the others should be near them.
+const ride = (seed, river = R) => {
+  const sim = new Sim({ seed, players: [{}, ...bots(5)], countdown: 0, river, rowdy: true }), me = sim.tubers[0], brain = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 };
+  const near = []; let most = 0, towed = 0;
+  for (let k = 0; k < 60 * 150 && !me.finished; k++) {
+    me.bot = brain; const inp = sim._bot(me); me.bot = null; sim.step([inp]); sim.events.length = 0;
+    if (k % 30 || sim.time < 8) continue;
+    const others = sim.tubers.filter(t => t.bot && !t.finished); most = Math.max(most, others.filter(t => sim._company(t, t.s) === me).length);
+    near.push(Math.min(...others.map(t => Math.abs(t.s - me.s)), 99)); if (sim.tubers.some(t => t.wakeSurf > .1)) towed++;
+  }
+  sim.free(); return { near, most, towed: towed / near.length, time: me.finishT };
+};
+await part('company', () => {
+  const all = [2, 5, 8, 11].map(s => ride(s)), near = all.flatMap(r => r.near).sort((a, b) => a - b), mid = near[near.length >> 1], far = near.filter(d => d > 12).length / near.length;
+  ok(mid < 6 && far < .25, `somebody is beside you most of the way down (half the time within ${mid.toFixed(1)} m, further than 12 m ${(far * 100).toFixed(0)}%)`);
+  ok(all.every(r => r.most <= 2) && all.some(r => r.most > 0), 'two of them race you at a time, never the whole river');
+  ok(all.every(r => r.time > 70 && r.time < 110), 'and the run is as long as it was: ' + all.map(r => r.time.toFixed(0)).join(' '));
+  // the long tow is the canyon's: a tube 15 m back feels a wake here and nothing on the old river
+  const tow = river => { const sim = new Sim({ seed: 3, players: [{}, {}], countdown: 0, river, rowdy: true }), [a, b] = sim.tubers; let got = 0;
+    for (let k = 0; k < 30; k++) sim.step([]);
+    const s = 60; for (const [t, x] of [[a, s + 15], [b, s]]) { const l = t.tube.wakeLine; Object.assign(l, { x: river.cx(s), y: 0, z: -x, nx: 0, nz: -1, strength: t === a ? 1 : 0, speed: 6 }); }
+    Object.assign(b, { seated: true, bubbleT: 0 }); b.tube.wet = 8; b.tube.upY = 1; b.move.x = 0; b.move.z = -1; sim._surf(b); got = b.wakeSurf; sim.free(); return got; };
+  const here = tow(R), there = tow(CLASSIC);
+  ok(here > .3 && there === 0, `a wake pulls from 15 m back in the canyon (${here.toFixed(2)}), and not on the Original River (${there})`);
 });
 end();
