@@ -127,7 +127,8 @@ const lensM = pass(`uniform sampler2D t, b, y; uniform float rays, time, drama, 
     if (paper > .003) { vec2 q = (u - from) * vec2(res.x / res.y, 1.); float n = hn(q * 5. + 3.) * .55 + hn(q * 17.) * .3 + hn(q * vec2(6., 90.)) * .15, m = smoothstep(0., .22, paper * 1.75 - length(q) * .62 - n * .34);
       // black is for what is darker than the place it stands in, or as dark as a man. Ground that is only in shadow is a wash
       float dry = (hn(q * vec2(70., 9.)) - .5) * .11 * air, v = smoothstep(air * .13, air * .72, l + dry);
-      if (bloom > 0.) { float lb = dot(aces(texture2D(b, u).rgb * exposure * tint), vec3(.2126, .7152, .0722)); v = smoothstep(air * .045, air * .30, l + dry * .45) * mix(.10, 1., smoothstep(.42, .94, (l + dry * .7) / max(lb, .01))) * mix(.80, 1., smoothstep(air * .2, air * .9, lb)); }
+      if (bloom > 0.) { float lb = dot(aces(texture2D(b, u).rgb * exposure * tint), vec3(.2126, .7152, .0722)); v = smoothstep(air * .045, air * .30, l + dry * .45) * mix(.10, 1., smoothstep(.42, .94, (l + dry * .7) / max(lb, .01))) * mix(.80, 1., smoothstep(air * .2, air * .9, lb)); v = max(v, (.40 + .16 * hn(q * vec2(5., 34.))) * smoothstep(air * .026, air * .085, l + dry * .12) * smoothstep(.45, .95, l / max(lb, .004))); }
+      else v = max(v, .40 * smoothstep(air * .03, air * .10, l + dry * .12));
       float rk = smoothstep(.46, .26, c.g / max(c.r, .001)) * smoothstep(.10, .24, c.r); rk = max(rk * (bloom > 0. ? .85 : 1.), smoothstep(orb.z, orb.z * .97, length((u - orb.xy) * vec2(res.x / res.y, 1.))) * smoothstep(.72, .96, texture2D(t, u).a)); vec3 k = mix(mix(vec3(.010, .009, .013), vec3(.72, .665, .575) * (.93 + .07 * hn(q * 240.)), v), vec3(.62, .022, .014), rk); c = mix(c, k, m); }
     c *= 1. - (.42 + drama * .3) * (1. - .7 * paper) * smoothstep(.30, .92, length(d * vec2(1.05, .92)));
     c = mix(c, vec3(1., .95, .92), flash); c = mix(c * 12.92, 1.055 * pow(max(c, .0031308), vec3(1. / 2.4)) - .055, step(.0031308, c));
