@@ -38,6 +38,8 @@ The dead have habits, and they fall like bodies.
   wind, your breath in the cold, rain off the brim of your hat.
 - A blade cuts the pale grass, and shakes blossom out of a tree it hits.
 - No trunk stands across the moon any more.
+- The path of a blade is dry brush, hair by hair, and no longer a pale sheet: dark
+  ink for the dead, white for you.
 
 ## v10 — 2026-12-23
 

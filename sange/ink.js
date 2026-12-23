@@ -55,13 +55,13 @@ export class Stroke {
     const g = this.g = new THREE.BufferGeometry(), idx = [], n = ROWS * K; this.scene = scene;
     this.P = new Float32Array(n * 3); this.A = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.A, 3));
     for (let i = 0; i < ROWS - 1; i++) for (let j = 0; j < K - 1; j++) { const a = i * K + j; idx.push(a, a + 1, a + K, a + 1, a + K + 1, a + K); } g.setIndex(idx);
-    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ink: { value: mine ? new V3(.95, .80, .80) : new V3(.42, .27, .21) }, edge: { value: mine ? new V3(2.3, 1.9, 1.85) : new V3(.85, .5, .36) }, body: { value: mine ? .62 : .42 }, seed: { value: Math.random() * 50 } },
-      vertexShader: 'attribute vec3 a; varying vec3 v; void main(){ v = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform vec3 ink, edge; uniform float body, seed; varying vec3 v; ${BRUSH}
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ink: { value: mine ? new V3(.95, .80, .80) : new V3(.050, .028, .026) }, edge: { value: mine ? new V3(2.3, 1.9, 1.85) : new V3(.40, .13, .08) }, body: { value: mine ? .56 : .62 }, seed: { value: Math.random() * 50 } },
+      vertexShader: 'attribute vec3 a; varying vec3 v; varying float off; void main(){ v = a; vec4 p = modelViewMatrix * vec4(position, 1.); off = -p.z; gl_Position = projectionMatrix * p; }',
+      fragmentShader: `uniform vec3 ink, edge; uniform float body, seed; varying vec3 v; varying float off; ${BRUSH}
         void main(){ float u = v.x, w = v.y; float hair = bN(vec2(w * 30. + seed, u * 2.2)) * .65 + bN(vec2(w * 70., u * 5. + seed)) * .35;
-          float wet = smoothstep(u * 1.25 - .30, u * 1.25 + .06, hair) * smoothstep(1., .55, u), far = smoothstep(.0, .75, w) * smoothstep(1., .965, w);
-          float rim = smoothstep(.86, .95, w) * smoothstep(1., .97, w) * smoothstep(.75, .1, u); vec3 c = mix(ink, edge, rim);
-          gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
+          float dry = .50 + .75 * u - .42 * w * w, wet = smoothstep(dry - .07, dry + .13, hair) * smoothstep(1., .55, u), far = pow(w, 1.7) * smoothstep(1., .965, w);      // never a solid sheet: hairs, and fewer of them towards the hand
+          float rim = smoothstep(.90, .955, w) * smoothstep(1., .975, w) * smoothstep(.75, .1, u) * smoothstep(.34, .56, bN(vec2(w * 90. + seed, u * 7.))); vec3 c = mix(ink, edge, rim);
+          gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
     this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;
   }
   step(dt, base, tip, want, cx, cz) {
