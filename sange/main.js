@@ -3,7 +3,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=9';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=9';
-import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
+import { crawling, raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
 import { Puppet, loadPuppets, rehearse } from './puppet.js?v=9';
 import { Marks, Splash, Twig, Ripples } from './ink.js?v=9';
 import { Voices } from './voices.js?v=9';
@@ -1609,7 +1609,7 @@ let last = performance.now();
 let idle = 0, still = 0;
 // the picture moves over, or up, to leave room for writing
 function aside(u, lift = 0) { const e = u * u * (3 - 2 * u); slideUp(cam.aspect < 0.8 ? (document.body.classList.contains('touch') ? 0.15 : 0) + 0.05 * e : lift * e, false, cam.aspect > 1.2 ? 0.17 * e : 0); }
-function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) frame(now); }
+function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { crawling(now - last); frame(now); } }
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
   if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; if (still < 1 || !idle) aside(still); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool

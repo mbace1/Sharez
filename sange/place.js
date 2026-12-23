@@ -137,8 +137,21 @@ const lensM = pass(`uniform sampler2D t, b, y; uniform float rays, time, drama, 
 // how fine the picture is. It starts sharp and gives ground if the machine cannot keep up;
 // on a phone it is also held to a steady 60, whatever the glass can do
 export const pacer = createPacer({ name: 'sange', onScale: () => resize() });
+// A machine with no graphics card draws this in seconds, not milliseconds, and the pacer takes a
+// gap that long for a tab coming back. Three of them running and the picture goes coarse at once.
+// If it was only the start that was slow, it gets its sharpness back, once
+let coarse = 1, crawl = 0, brisk = 0, forgiven = false;
+export function crawling(ms) {
+  if (document.hidden) { crawl = 0; return; }
+  if (coarse === 1) { crawl = ms > 280 ? crawl + (ms > 1000 ? 1.5 : 1) : 0; if (crawl >= 3) { crawl = brisk = 0; roughen(true); } }
+  else if (!forgiven) { brisk = ms < 50 ? brisk + 1 : 0; if (brisk > 90) { forgiven = true; roughen(false); } }
+}
+function roughen(on) {
+  coarse = on ? .36 : 1; main.samples = on || light3D ? 0 : 4; main.dispose();
+  sun.shadow.mapSize.setScalar(on ? 512 : few ? 1024 : 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize();
+}
 export function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale;
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale * coarse;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);
   down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); if (ray) ray.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
   cam.aspect = w / h; slideUp(raised, true, aside);

@@ -37,6 +37,9 @@ dawn), and hands can tell a warning, a cut, a block and a parry apart by touch.
 **On an upright phone** the camera no longer leans so far ahead that your feet go
 under the buttons, and the how-to-play talks about thumbs.
 
+**A computer with no graphics card** gets a coarse picture within a few frames instead
+of a sharp one every two seconds: about six times faster there.
+
 ## v8 — 2026-12-22
 
 The living against the dead, in a cherry wood. `PLAN.md` says why.
