@@ -1,5 +1,28 @@
 # SANGE — versions
 
+## v10 — 2026-12-23
+
+The blossom wood. One arena now: a clearing in a tall, dark forest, with cherry
+trees standing inside it and fog lying over the ground.
+
+**The place**
+- Trunks taller than the picture close the clearing in on every side, and the
+  only light comes from the sky beyond them.
+- The cherry trees are in the ring with you: you fight round them, under them
+  and through what they drop.
+
+**The fog is a thing, not a tint.** It flows. A cut parts it, a dodge drags it,
+a heavy blow throws it back in a ring, and it closes again behind whoever walks
+through it. It thins where a foe winds up, so the warning is never hidden.
+
+**The motion and the marks**
+- A dodge leaves a double of you standing in smoke.
+- Steel on steel flashes: two crossed lines and a broken brush ring. A thrust
+  draws a needle, and blood leaves in threads.
+- Everybody is edged with the light of the fog behind them, so black figures no
+  longer sink into a black wood.
+- Petals already on the ground lift when something passes over them.
+
 ## v9 — 2026-12-23
 
 One clearing, one blade. The reference was *Tuesday Morning* (Fear Ahead

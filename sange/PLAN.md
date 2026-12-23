@@ -136,7 +136,7 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 
 | | what | done when |
 |---|---|---|
-| 1 | v9 live | the owner says merge |
+| 1 | v10 live (the blossom wood; v9 went live on 23 December) | the owner says merge |
 | 2 | Played on a phone, and by two people on one sofa | we know what is slow, unclear or dull |
 | 3 | A look for each act, from the pitch board | the owner has picked |
 | 4 | One new idea from the board, built and measured | it is fun with the plain dead, before any boss uses it |

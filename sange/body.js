@@ -197,7 +197,10 @@ function dress(mat, u, solid) {
           normal = normalize(normal * sqrt(max(.05, 1. - dot(s, s))) - (T * s.x + Bt * s.y) * k * faceDirection); }`)
       .replace('#include <emissivemap_fragment>', `
         float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);
-        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * edge * uRim.a * vShade + uGlow.rgb * uGlow.a * (.25 + edge);
+        // the lit fog behind him comes round his edges, most of all when he stands between you and the light
+        vec3 seen = normalize(vFogW - cameraPosition); float toward = max(dot(seen, airSun), 0.), high = .45 + .55 * (vec4(normal, 0.) * viewMatrix).y, brim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.4);
+        vec3 halo = brim * max(high, .0) * (.35 + .65 * vShade) * (airGlow * (.10 + 1.15 * toward * toward) + fogColor * .34) * (.35 + .65 * min(vec3(1.), diffuseColor.rgb * 5.));
+        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * edge * uRim.a * vShade + halo + uGlow.rgb * uGlow.a * (.25 + edge);
         if (uGone > 0.) totalEmissiveRadiance += uAsh * smoothstep(uGone + .05, uGone, eaten);`);
   };
   return mat;

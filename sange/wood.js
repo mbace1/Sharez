@@ -1,7 +1,7 @@
 // Who else is in the wood: crows on the path and along the gate, which leave when
 // somebody comes; and what leaves the dead when they are put down.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=9';
+import { GATE, LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=10';
 
 const rand = (a, b) => a + Math.random() * (b - a), N = light3D ? 6 : 12;
 // ---------- crows ----------
@@ -35,7 +35,7 @@ export const crows = {
   // they are there before you are: most on the path ahead, and a few along the gate
   settle(n = N) {
     birds.forEach((b, i) => { b.bold = false; b.on = i < n ? 1 : 0; b.beat = rand(0, 6); b.nod = rand(0, 5); b.wait = 0; b.vx = b.vy = b.vz = 0; b.turn = rand(-3, 3); b.yaw = rand(0, 6.28); if (!b.on) { b.y = -9; return; }
-      if (i % 4 === 3 && Math.abs(Math.sin(VIEW.yaw)) < .1 && Math.cos(VIEW.yaw) < 0) { b.x = rand(-2.6, 2.6); b.z = -9.4 + rand(-.05, .1); b.y = ground(0, -9.4) + 4.89 + .2 * Math.abs(b.x / 3.6) ** 3; b.high = true; b.yaw = rand(-.7, .7); return; }
+      if (i % 4 === 3 && Math.abs(Math.sin(VIEW.yaw)) < .1 && Math.cos(VIEW.yaw) < 0) { b.x = rand(-2.6, 2.6); b.z = GATE.z + rand(-.05, .1); b.y = ground(0, GATE.z) + 4.89 * GATE.s + .2 * Math.abs(b.x / 3.6) ** 3; b.high = true; b.yaw = rand(-.7, .7); return; }
       b.high = false; const a = VIEW.yaw + rand(-.62, .62), r = rand(4.2, 10.5); b.x = Math.sin(a) * r; b.z = Math.cos(a) * r; b.y = ground(b.x, b.z) + .19; });
   },
   // something frightened them: a man, a blow, a gust

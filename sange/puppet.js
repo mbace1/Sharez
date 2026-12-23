@@ -4,9 +4,9 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE, few, ground, pall } from './place.js?v=9';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=9';
-import { Stroke } from './ink.js?v=9';
+import { LIE, few, ground, pall } from './place.js?v=10';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=10';
+import { Stroke } from './ink.js?v=10';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };

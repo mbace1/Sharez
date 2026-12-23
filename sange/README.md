@@ -24,7 +24,8 @@ On a phone: the left thumb is a stick wherever it lands; the right one has the c
 | | |
 |---|---|
 | `main.js` | the game |
-| `place.js` | the wood: renderer, lens, ground, plants, fog, wind, petals |
+| `place.js` | the wood: renderer, lens, ground, plants, wind, petals |
+| `fog.js` | the fog: a small fluid lying over the ground, which bodies and blades push about |
 | `looks.js` | the seasons |
 | `puppet.js`, `body.js` | who wears what, and how they move |
 | `models/` | the bodies and the moves, and the scripts that make them |
@@ -45,11 +46,11 @@ From the repository root, run `node tools/serve.mjs 8000`, then open `http://loc
 
 ```sh
 npm install --no-save --no-package-lock esbuild@0.27.0 playwright@1.58.2
-ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v9.html
+ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v10.html
 npx playwright install chromium
 node sange/test/run.mjs
 node sange/test/run.cjs
-node sange/test/boot.cjs Sange-v9.html
+node sange/test/boot.cjs Sange-v10.html
 node sange/test/watches.cjs
 node sange/test/cast.cjs
 node sange/test/motion.cjs
