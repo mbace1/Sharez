@@ -1,160 +1,111 @@
-// player.js — the drifter: a rig assembled from the Sculta parts (each one
-// already pivots on its joint), how it moves over sand and rock, and the noise
-// it makes doing so. Poses are procedural: a run, a creep, a throw, a sinking.
+// player.js — the drifter as the world feels him: a capsule Rapier moves for us, so
+// he climbs steps, slides along walls, leans on barrels and tips planks. Running,
+// sneaking, jumping, climbing onto ledges, vaulting on a pole, carrying, sinking,
+// being thrown about and getting up again. What it all looks like is rig.js.
+//
+// The numbers that set the feel are the first lines.
 
 import * as THREE from 'three';
+import { RAPIER, GROUPS } from './physics.js';
+import { clamp, damp, turnTo, wrapAngle } from './util.js';
 
-const RUN = 6.4, SNEAK = 1.9, STEP_UP = 0.62, WALL = 0.95, GRAV = 24, MAX_DYN = 6;
-const lerpAngle = (a, b, k) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
+const RUN = 6.3, WALK = 3.1, SNEAK = 1.8, JUMP = 7.1, GRAV = 21, VAULT = 9.8, VAULT_UP = 8.7, COYOTE = 0.12, BUFFER = 0.14;
+const R = 0.30, HALF = 0.56, MID = R + HALF;             // the capsule: 1.72 m tall, its middle 0.86 up
 
-export function createPlayer({ scene, assets, world, sand, fx }) {
-  // ── the rig ──
-  const src = assets.player.clone(true);
-  const root = new THREE.Group(); root.name = 'player';
-  scene.add(root); root.add(src); root.updateMatrixWorld(true);
-  const parts = {};
-  src.traverse((o) => { if (o.name) parts[o.name] = o; });
-  const part = (n) => parts[n];
-  const joint = (parent, y) => { const g = new THREE.Group(); g.position.set(0, y, 0); parent.add(g); parent.updateMatrixWorld(true); return g; };
-  const hips = joint(root, 0.96), chest = joint(hips, 0.08), neck = joint(chest, 0.48);
-  root.updateMatrixWorld(true);
-  const hang = (parent, ...names) => names.forEach((n) => parent.attach(part(n)));
-  hang(hips, 'pelvis', 'thigh_l', 'thigh_r');
-  hang(chest, 'torso', 'belt', 'scarf', 'pack', 'pack_tnt', 'uarm_l', 'uarm_r');
-  hang(neck, 'head', 'hat', 'hatband');
-  for (const s of ['l', 'r']) { part('uarm_' + s).attach(part('farm_' + s)); part('thigh_' + s).attach(part('shin_' + s)); part('shin_' + s).attach(part('boot_' + s)); }
-  root.remove(src);
-  root.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = false; } });
-  const J = {
-    armL: part('uarm_l'), armR: part('uarm_r'), foreL: part('farm_l'), foreR: part('farm_r'),
-    thighL: part('thigh_l'), thighR: part('thigh_r'), shinL: part('shin_l'), shinR: part('shin_r'),
-  };
-  // the stick in the throwing hand
-  const held = new THREE.Group();
-  for (const n of ['stick', 'fuse']) { const m = assets.props.getObjectByName(n).clone(); m.position.set(0, 0, 0); held.add(m); }
-  held.scale.setScalar(1.7); held.position.set(0, -0.33, 0.03); held.rotation.x = Math.PI / 2; held.visible = false;
-  J.foreR.add(held);
+export function createPlayer({ G, physics, land, rig }) {
+  const { world } = physics;
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()), col = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, R).setCollisionGroups(GROUPS.PLAYER).setFriction(0), body);
+  physics.owner.set(col.handle, { kind: 'player', surface: 'flesh' });
+  const cc = world.createCharacterController(0.02); cc.setUp({ x: 0, y: 1, z: 0 }); cc.enableAutostep(0.55, 0.15, true); cc.enableSnapToGround(0.35); cc.setMaxSlopeClimbAngle(0.98); cc.setMinSlopeSlideAngle(1.05); cc.setSlideEnabled(true); cc.setApplyImpulsesToDynamicBodies(true); cc.setCharacterMass(80);
+  const mv = { x: 0, y: 0, z: 0 }, vel = new THREE.Vector3(), tmp = new THREE.Vector3();
 
-  const g0 = {}, g1 = {};
   const P = {
-    root, x: 0, y: 0, z: 0, vy: 0, yaw: 0, speed: 0, alive: true, cause: '', god: false,
-    onGround: true, rock: true, cover: 0, quick: false, sink: 0, dyn: 0, maxDyn: MAX_DYN,
-    sneaking: false, moving: false, loud: 0, phase: 0, aim: 0, throwT: 0, idleT: 0, deadT: 0,
-    place(x, z, yaw = 0) {
-      this.x = x; this.z = z; this.yaw = yaw; this.vy = 0; this.sink = 0; this.speed = 0;
-      this.y = world.ground(x, z, g0).y; this.alive = true; this.cause = ''; this.deadT = 0; this.aim = 0;
-      root.visible = true; this.pose(0);
-    },
-    die(cause) { if (!this.alive || this.god) return; this.alive = false; this.cause = cause; this.deadT = 0; this.aim = 0; if (cause === 'worm') root.visible = false; },
+    x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vel, yaw: 0, moveYaw: 0, speed: 0, alive: true, cause: '', god: false, hp: 100, hurtT: 9, cloaked: false,
+    ground: true, onSand: false, onThing: null, surface: 'sand', air: 0, jumpT: 9, fallY: 0, phase: 0, sneaking: false, aim: 0, gun: false, held: null, mantle: null, sink: 0, vaulting: 0, down: 0, lookPitch: 0, body, radius: R, stepK: 0, spring: 0, ride: null,
+    place(x, y, z, yaw = 0) { if (rig.ragged) rig.rise(); this.x = this.px = x; this.y = this.py = y; this.z = this.pz = z; this.yaw = yaw; vel.set(0, 0, 0); this.alive = true; this.cause = ''; this.hp = 100; this.sink = 0; this.mantle = null; this.vaulting = 0; this.down = 0; this.speed = 0; this.aim = 0; this.ground = true; this.air = 0; this.fallY = y; this.ride = null; body.setTranslation({ x, y: y + MID, z }, true); body.setNextKinematicTranslation({ x, y: y + MID, z }); rig.show(true); if (this.held) this.let(); },
+    feet: (o) => o.set(P.x, P.y, P.z), eye(o, a = 1) { return o.set(P.px + (P.x - P.px) * a, P.py + (P.y - P.py) * a + 1.62 - 0.55 * rig.st.crouch * 0.8 - P.sink * 0.9 + P.spring, P.pz + (P.z - P.pz) * a); },
 
-    /** move: mx (right +), my (forward +) relative to camYaw; returns nothing, makes noise through G.vibe */
-    update(dt, inp, G) {
-      const BOUNDS = world.route.bounds;
-      if (!this.alive) { this.deadT += dt; if (this.cause === 'sand') this.sink = Math.min(2.2, this.sink + dt * 0.7); this.pose(dt); return; }
-      const cy = inp.camYaw, fx_ = Math.sin(cy), fz = Math.cos(cy);
-      let dx = fx_ * inp.my - fz * inp.mx, dz = fz * inp.my + fx_ * inp.mx;
-      let mag = Math.min(1, Math.hypot(dx, dz));
-      if (mag > 0.01) { const L = Math.hypot(dx, dz); dx /= L; dz /= L; }
-      const here = world.ground(this.x, this.z, g0);
-      this.rock = here.rock; this.cover = here.cover;
-      this.quick = !here.rock && here.cover > 0.6 && sand.quick(this.x, this.z) > 0.5;
-      this.sneaking = inp.sneak || (mag > 0.01 && mag < 0.6);
-      this.moving = mag > 0.12;
-      let target = !this.moving ? 0 : this.sneaking ? SNEAK * Math.min(1, mag / 0.55 + (inp.sneak ? 1 : 0)) : RUN;
-      if (this.aim > 0.3) target = Math.min(target, SNEAK * 1.3);
-      if (this.quick) {
-        target *= 0.26;
-        this.sink += dt * (this.moving ? (this.sneaking ? 0.085 : 0.3) : 0.13);
-        if (this.sink > 1.3) { this.sink = 1.3; this.die('sand'); if (!this.alive) { G.sfx.gulp(); return; } }
-      } else this.sink = Math.max(0, this.sink - dt * 1.1);
-      this.speed += (target - this.speed) * Math.min(1, dt * (target > this.speed ? 9 : 12));
+    // ── harm ──
+    hurt(n, kx = 0, ky = 0, kz = 0, why = 'hit') { if (!this.alive || this.god && n < 1e3) { if (this.alive && ky > 3) this.knock(kx, ky, kz, 0); return; } this.hp -= n; this.hurtT = 0; G.hurtFlash(n); G.sfx.hurt(); if (this.hp <= 0) { this.die(why, { x: kx, y: ky, z: kz }); return; } if (Math.hypot(kx, ky, kz) > 4.5) this.knock(kx, ky, kz, 0); },
+    /** off your feet: the body goes to the physics for a moment */
+    knock(kx, ky, kz, n = 0) { if (!this.alive || this.down > 0 || this.ride) return; if (n) { this.hurt(n); if (!this.alive) return; } this.let(); this.mantle = null; this.vaulting = 0; this.down = 0.01; rig.drop({ x: vel.x * 0.5 + kx, y: ky, z: vel.z * 0.5 + kz }, 7); col.setEnabled(false); },
+    die(why, v = { x: 0, y: 2, z: 0 }) { if (!this.alive || (this.god && why !== 'fall')) return; this.alive = false; this.cause = why; this.let(); this.mantle = null; if (!rig.ragged && why !== 'sand' && why !== 'worm') rig.drop({ x: vel.x + v.x, y: vel.y + v.y, z: vel.z + v.z }, 9); col.setEnabled(false); G.onDeath(why); },
+    /** it has you */
+    taken(w) { if (this.god || !this.alive) return; this.let(); rig.drop({ x: vel.x, y: 9, z: vel.z }, 12); this.takenBy = w; this.alive = false; this.cause = 'worm'; col.setEnabled(false); G.sfx.gulp(0); G.onDeath('worm', w); },
 
-      if (this.moving && this.speed > 0.05) {
-        // climbing a dune face is slow going
-        const ahead = world.ground(this.x + dx * 0.8, this.z + dz * 0.8, g1);
-        const slope = (ahead.y - here.y) / 0.8;
-        const v = this.speed * (ahead.rock ? 1 : Math.max(0.5, 1 - Math.max(0, slope) * 0.9));
-        let nx = this.x + dx * v * dt, nz = this.z + dz * v * dt;
-        // a step you can take, or a wall you cannot: the wall is felt a little ahead of the feet
-        const blocked = (x, z) => world.ground(x + dx * 0.3, z + dz * 0.3, g1).y - this.y > WALL || world.ground(x, z, g1).y - this.y > STEP_UP;
-        if (this.onGround && blocked(nx, nz)) {
-          if (!blocked(nx, this.z)) nz = this.z; else if (!blocked(this.x, nz)) nx = this.x; else { nx = this.x; nz = this.z; this.speed *= 0.5; }
-        }
-        for (const c of world.colliders) {
-          const ex = nx - c.x, ez = nz - c.z, d = Math.hypot(ex, ez), r = c.r + 0.32;
-          if (d < r && d > 1e-4) { nx = c.x + ex / d * r; nz = c.z + ez / d * r; }
-        }
-        this.x = Math.max(-BOUNDS.x, Math.min(BOUNDS.x, nx)); this.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, nz));
-        if (this.aim < 0.3) this.yaw = lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 11));
-      }
-      if (this.aim > 0.3) this.yaw = lerpAngle(this.yaw, cy, Math.min(1, dt * 14));
-
-      // feet on the ground, or falling to it
-      const g = world.ground(this.x, this.z, g0);
-      if (this.y > g.y + 0.06) {
-        this.onGround = false; this.vy -= GRAV * dt; this.y += this.vy * dt;
-        if (this.y <= g.y) {
-          this.y = g.y; this.onGround = true;
-          if (this.vy < -7) { fx.dust(this.x, this.y, this.z, 8, 1.1); G.vibe(this.x, this.z, g.rock ? 0.25 : 1.6, 'land'); G.sfx.step(g.rock, 1.6); }
-          this.vy = 0;
-        }
-      } else { this.onGround = true; this.vy = 0; this.y += (g.y - this.y) * Math.min(1, dt * 20); }
-
-      // footfalls: this is what the dredgers hear
-      const stride = this.sneaking ? 0.62 : 1.25;
-      const before = Math.floor(this.phase);
-      this.phase += this.speed * dt / stride;
-      if (this.onGround && Math.floor(this.phase) !== before && this.speed > 0.3) {
-        const run = !this.sneaking && this.speed > 3;
-        const s = g.rock ? (run ? 0.1 : 0.02) : this.quick ? 0.55 : run ? 1 : world.route.creep;
-        G.vibe(this.x, this.z, s, 'step');
-        G.sfx.step(g.rock, run ? 1 : 0.45);
-        if (!g.rock) {
-          const side = (before & 1) ? 0.13 : -0.13;
-          fx.mark(this.x + Math.cos(this.yaw) * side, this.y, this.z - Math.sin(this.yaw) * side, 0.3, 0.44, this.yaw, 0.5, 9, true);
-          if (run) fx.dust(this.x, this.y, this.z, 5, 0.8);
-        }
-        this.loud = Math.max(this.loud, s);
-      }
-      this.loud = Math.max(0, this.loud - dt * 1.4);
-      this.throwT = Math.max(0, this.throwT - dt);
-      this.pose(dt);
+    // ── hands ──
+    pick(T) { if (this.held || !T || T.gone) return; this.held = T; T.held = true; T.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); T.group(GROUPS.GHOST); T.awake = true; G.sfx.grab(T.surface); if (T.onPick) T.onPick(T); },
+    /** let go of it, with a velocity */
+    let(v = null, spin = 0) { const T = this.held; if (!T) return null; this.held = null; T.held = false; if (T.gone) return null; T.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); T.group(GROUPS.PROP); T.body.setLinvel(v || { x: vel.x * 0.6, y: 0.5, z: vel.z * 0.6 }, true); T.body.setAngvel({ x: spin * Math.cos(this.yaw), y: 0, z: -spin * Math.sin(this.yaw) }, true); T.v = { ...(v || { x: 0, y: 0, z: 0 }) }; T.hush = 0.1; T.awake = true; T.thrown = v ? 2 : 0; return T; },
+    /** where the thing in his arms is */
+    carryPose(o, q) {
+      const T = this.held, c = T.carry || {}, s = Math.sin(this.yaw), k = Math.cos(this.yaw), f = c.mode === 'long' ? 0.35 : c.mode === 'pole' ? 0.55 : 0.36 + T.r * 0.72, up = (c.mode === 'long' ? 1.42 : c.mode === 'pole' ? 0.98 : 1.12) - 0.38 * rig.st.crouch - this.sink * 0.9, side = c.mode === 'long' ? 0.30 : c.mode === 'pole' ? 0.16 : 0;
+      o.set(this.x + s * f - k * side, this.y + up, this.z + k * f + s * side);
+      q.setFromAxisAngle(Y, this.yaw); if (c.mode === 'pole') q.multiply(q2.setFromAxisAngle(X, Math.PI / 2 - 0.16 - (this.vaulting > 0 ? 0.9 : 0))); else if (c.mode === 'long') q.multiply(q2.setFromAxisAngle(X, -0.05)); return o;
     },
 
-    pose(dt) {
-      this.idleT += dt;
-      const run = Math.min(1, this.speed / RUN), creep = this.sneaking && this.alive ? 1 : 0;
-      const amp = this.speed < 0.2 ? 0 : creep ? 0.55 : 0.4 + 0.6 * run;
-      const ph = this.phase * Math.PI;
-      const s = Math.sin(ph), c = Math.cos(ph);
-      const crouch = this._crouch = (this._crouch || 0) + ((creep ? 1 : 0) - (this._crouch || 0)) * Math.min(1, dt * 10);
-      root.position.set(this.x, this.y - this.sink, this.z);
-      root.rotation.y = this.yaw;
-      hips.position.y = 0.96 - 0.17 * crouch + 0.045 * Math.abs(s) * amp + 0.008 * Math.sin(this.idleT * 2);
-      hips.rotation.x = 0.1 * crouch;
-      chest.rotation.set(0.1 * amp + 0.42 * crouch + 0.02 * Math.sin(this.idleT * 2), 0.2 * s * amp, 0);
-      neck.rotation.x = -0.3 * crouch;
-      J.thighL.rotation.x = -0.9 * s * amp - 0.55 * crouch; J.thighR.rotation.x = 0.9 * s * amp - 0.55 * crouch;
-      J.shinL.rotation.x = (0.3 + 0.85 * Math.max(0, c)) * amp + 0.95 * crouch; J.shinR.rotation.x = (0.3 + 0.85 * Math.max(0, -c)) * amp + 0.95 * crouch;
-      let aL = 0.75 * s * amp, aR = -0.75 * s * amp, fL = -(0.35 + 0.5 * amp), fR = -(0.35 + 0.5 * amp), zL = 0.08, zR = -0.08;
-      if (this.aim > 0.02 || this.throwT > 0) {                    // wind up, then let go
-        const k = this.throwT > 0 ? 1 - this.throwT / 0.28 : 0;
-        aR = THREE.MathUtils.lerp(aR, this.throwT > 0 ? -3.3 + 2.5 * k : -3.3, Math.max(this.aim, this.throwT > 0 ? 1 : 0));
-        fR = this.throwT > 0 ? -0.9 + 0.8 * k : -1.1;
-        chest.rotation.y += this.throwT > 0 ? 0.5 - 0.9 * k : 0.45 * this.aim;
+    step(dt, inp) {
+      this.px = this.x; this.py = this.y; this.pz = this.z; this.jumpT += dt; this.hurtT += dt; if (this.alive && this.hurtT > 4) this.hp = Math.min(100, this.hp + dt * 22);
+      this.spring += (0 - this.spring) * damp(9, dt);
+      if (this.takenBy) { const w = this.takenBy; w.at(-0.0, tmp).addScaledVector(w.dir, 1.4 * w.size); if (rig.ragged) for (const b of rig.ragged.parts) { const T = b.th; T.body.setLinvel({ x: (tmp.x - T.p.x) * 14, y: (tmp.y - T.p.y) * 14, z: (tmp.z - T.p.z) * 14 }, true); T.group(GROUPS.GHOST); } this.x = tmp.x; this.y = tmp.y; this.z = tmp.z; if (!w.act || tmp.y < land.height(tmp.x, tmp.z) - 1.5) rig.show(false); return; }
+      if (!this.alive) { if (this.cause === 'sand') { this.sink = Math.min(2.3, this.sink + dt * 0.7); } else if (rig.ragged) { rig.middle(tmp); this.x = tmp.x; this.y = tmp.y - 0.3; this.z = tmp.z; } return; }
+      if (this.down > 0) {                       // on the floor, or on the way to it
+        this.down += dt; rig.middle(tmp); this.x = tmp.x; this.z = tmp.z; const f = G.world.floor(tmp.x, tmp.y + 0.4, tmp.z), fy = f ? f.y : tmp.y - 0.2; this.y = Math.max(fy, tmp.y - 0.5); this.speed = 0; const v = rig.velocity(), slow = Math.hypot(v.x, v.y, v.z) < 1.4; this.onSand = !!f && !f.solid && tmp.y - fy < 0.8; if (this.onSand && !slow && Math.random() < dt * 8) G.vibe(this.x, this.z, 0.7, 'land');
+        if ((this.down > 0.75 && slow) || this.down > 2.6) { rig.rise(); col.setEnabled(true); this.down = 0; this.y = fy + 0.02; this.px = this.x; this.py = this.y; this.pz = this.z; vel.set(0, 0, 0); body.setTranslation({ x: this.x, y: this.y + MID, z: this.z }, true); this.fallY = this.y; } return;
       }
-      if (this.quick || this.sink > 0.15) {                         // thrashing in quicksand
-        const t = this.idleT * 7;
-        aL = -2.5 + 0.35 * Math.sin(t); aR = -2.5 + 0.35 * Math.sin(t + 2); fL = fR = -0.5; zL = 0.5; zR = -0.5;
+      if (this.ride) { this.ride.seat(this, dt); body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); this.speed = 0; this.ground = true; this.onSand = false; return; }
+      if (this.mantle) { const m = this.mantle; m.t += dt / m.len; const k = Math.min(1, m.t), up = Math.min(1, k * 1.6), fw = clamp((k - 0.45) / 0.55, 0, 1); this.x = m.x0 + (m.x1 - m.x0) * fw; this.z = m.z0 + (m.z1 - m.z0) * fw; this.y = m.y0 + (m.y1 - m.y0) * (up * (2 - up)); body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); if (k >= 1) { this.mantle = null; this.ground = true; vel.set(Math.sin(this.yaw) * 1.5, 0, Math.cos(this.yaw) * 1.5); this.fallY = this.y; } return; }
+
+      // what he wants
+      const cy = inp.camYaw, sx = Math.sin(cy), cz = Math.cos(cy); let dx = sx * inp.my - cz * inp.mx, dz = cz * inp.my + sx * inp.mx, mag = Math.min(1, Math.hypot(inp.mx, inp.my)); if (mag > 0.01) { const L = Math.hypot(dx, dz); dx /= L; dz /= L; }
+      const quick = this.ground && this.onSand ? land.quickAt(this.x, this.z) : 0, heavy = this.held ? clamp(1 - this.held.mass / 130, 0.72, 1) : 1; this.sneaking = !!inp.sneak && this.ground;
+      let want = mag < 0.06 ? 0 : this.sneaking ? SNEAK * Math.min(1, mag * 1.4) : mag < 0.62 ? WALK * mag / 0.62 : RUN * heavy; if (this.aim > 0.3 || (this.gun && inp.aim)) want = Math.min(want, WALK);
+      if (quick > 0.5) { want *= 0.30; this.sink += dt * (mag > 0.1 ? (this.sneaking ? 0.06 : 0.28) : 0.11); if (inp.jump) { this.sink = Math.max(0, this.sink - 0.10); G.sfx.step('quick', 1); G.vibe(this.x, this.z, 0.5, 'step'); } if (this.sink > 1.25) { this.sink = 1.25; if (!this.god) { this.cause = 'sand'; this.alive = false; col.setEnabled(false); G.sfx.gulp(0); G.onDeath('sand'); return; } } } else this.sink = Math.max(0, this.sink - dt * 1.3);
+      const hv = Math.hypot(vel.x, vel.z), acc = this.ground ? (want > hv ? 34 : 44) : this.vaulting > 0 ? 3 : 13, tx = dx * want, tz = dz * want, ex = tx - vel.x, ez = tz - vel.z, el = Math.hypot(ex, ez), m = Math.min(el, acc * dt); if (el > 1e-5 && (this.ground || mag > 0.06 || this.vaulting <= 0)) { if (this.ground || mag > 0.06) { vel.x += ex / el * m; vel.z += ez / el * m; } }
+      if (mag > 0.06) this.moveYaw = Math.atan2(dx, dz); const face = inp.face !== undefined ? inp.face : this.aim > 0.3 || this.gun ? cy : mag > 0.06 ? this.moveYaw : null; if (face !== null) this.yaw = turnTo(this.yaw, face, damp(inp.face !== undefined ? 40 : this.aim > 0.3 || this.gun ? 18 : 12, dt));
+
+      // jump, vault, climb
+      if (inp.jump) this.jumpT = 0; const can = (this.ground || this.air < COYOTE) && quick < 0.5;
+      if (this.jumpT < BUFFER && !this.vaulting) {
+        const ledge = this.ledge(dx || Math.sin(this.yaw), dz || Math.cos(this.yaw), mag); if (ledge && !(this.held && this.held.carry.mode)) { this.jumpT = 9; this.climb(ledge); return; }
+        if (can) { this.jumpT = 9; const pole = this.held && this.held.def && this.held.def.vault; if (pole && hv > 3.2) { vel.x = Math.sin(this.moveYaw) * VAULT; vel.z = Math.cos(this.moveYaw) * VAULT; vel.y = VAULT_UP; this.vaulting = 0.01; G.sfx.vault(); G.vaulted(); if (this.onSand) G.vibe(this.x, this.z, 0.8, 'step'); } else { vel.y = JUMP * (this.held && this.held.mass > 10 ? 0.86 : 1); G.sfx.jump(); } this.ground = false; this.air = COYOTE; this.fallY = this.y; if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 5, 0.9); G.prints.dent(this.x, this.z, 0.2, 0.5); } }
+      } else if (!this.ground && vel.y < 3 && mag > 0.4 && !this.vaulting) { const l = this.ledge(dx, dz, 1); if (l && l.y - this.y > 0.35 && !(this.held && this.held.carry.mode)) { this.climb(l); return; } }
+
+      // walking into something knee-high, he just steps up
+      if (this.ground && want > 1.5 && this.speed < want * 0.35) { this.shove = (this.shove || 0) + dt; if (this.shove > 0.14) { this.shove = 0; const l = this.ledge(dx, dz, 1, true); if (l && l.up < 1.3 && !(this.held && this.held.carry.mode === 'long')) { this.climb(l); return; } } } else this.shove = 0;
+      vel.y -= GRAV * dt; if (this.ground && vel.y < 0) vel.y = Math.max(vel.y, -4); vel.y = Math.max(vel.y, -34); if (this.vaulting) this.vaulting += dt;
+      mv.x = vel.x * dt; mv.y = vel.y * dt; mv.z = vel.z * dt; if (vel.y > 0) cc.disableSnapToGround(); else cc.enableSnapToGround(this.ground ? 0.35 : 0.02);
+      cc.computeColliderMovement(col, mv, undefined, GROUPS.PLAYER, undefined); const got = cc.computedMovement(), was = this.ground, vy0 = vel.y; this.ground = cc.computedGrounded();
+      this.x += got.x; this.y += got.y; this.z += got.z; if (!this.ground && got.y > mv.y + 0.01 && vel.y < 0) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 0.25) this.ground = true; } else this.stuck = 0; if (vel.y > 0 && got.y < mv.y * 0.5) vel.y = 0;
+      const rx = got.x / dt, rz = got.z / dt; vel.x += (rx - vel.x) * 0.35; vel.z += (rz - vel.z) * 0.35; this.speed = Math.hypot(rx, rz);
+      // the controller can catch on a lip a few centimetres high: lift him over it
+      if (this.ground && want > 1 && this.speed < want * 0.45) { const ax = this.x + dx * (R + 0.10), az = this.z + dz * (R + 0.10), t = physics.cast(ax, this.y + 1.05, az, 0, -1, 0, 1.2, GROUPS.R_SOLID, this.held); if (t && t.ny > 0.45 && t.y - this.y > 0.015 && t.y - this.y < 0.62) { this.y += Math.min(t.y - this.y + 0.03, dt * 5.5); this.x += dx * dt * 1.6; this.z += dz * dt * 1.6; } }
+      const lim = G.world.limit; if (lim) { this.x = clamp(this.x, lim.x0, lim.x1); this.z = clamp(this.z, lim.z0, lim.z1); }
+      body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); if (this.y < -30) { this.god = false; this.die('fall'); return; }
+
+      // what is under him
+      const f = physics.cast(this.x, this.y + 0.5, this.z, 0, -1, 0, 1.3, GROUPS.R_SOLID, this.held); this.onThing = null;
+      if (this.ground) { const w = f ? f.who : null, sand = !w || w.kind === 'ground' ? land.rockAt(this.x, this.z) < 0.5 : false; this.onSand = sand; this.surface = quick > 0.5 ? 'quick' : sand ? 'sand' : w && w.kind !== 'ground' ? w.surface : 'rock'; if (w && w.thing) { this.onThing = w.thing; if (w.thing.body.isDynamic()) w.thing.push(0, -80 * 9 * dt, 0, { x: this.x, y: f.y, z: this.z }); } }
+      else this.onSand = false;
+      if (this.ground) { if (!was) { const drop = Math.max(0, -vy0); this.vaulting = 0; if (drop > 5.5) { const k = clamp(drop / 16, 0.2, 1); rig.st.land = k; this.spring = -0.28 * k; G.sfx.land(this.surface, k); if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 10, 1.3); G.prints.dent(this.x, this.z, 0.34, 0.8); } G.vibe(this.x, this.z, this.onSand ? 0.9 + k * 1.4 : 0.15, 'land'); if (drop > 19) this.hurt((drop - 19) * 9, 0, 0, 0, 'fall'); } vel.y = 0; } this.air = 0; this.fallY = this.y; } else this.air += dt;
+
+      // footsteps: what they hear
+      const stride = this.sneaking ? 0.66 : 0.95 + 0.67 * clamp(this.speed / 6.2, 0, 1), before = Math.floor(this.phase); if (this.ground) this.phase += this.speed * dt / stride;
+      if (this.ground && Math.floor(this.phase) !== before && this.speed > 0.35) {
+        const run = this.speed > 3.6, s = this.surface === 'sand' ? (this.sneaking ? G.level.creep ?? 0.12 : run ? 1 : 0.42) : this.surface === 'quick' ? 0.55 : run ? 0.09 : 0.02, side = before & 1 ? 0.12 : -0.12, bx = this.x + Math.cos(this.moveYaw) * side, bz = this.z - Math.sin(this.moveYaw) * side;
+        G.vibe(this.x, this.z, s * (this.held && this.held.mass > 15 ? 1.15 : 1), 'step'); G.sfx.step(this.surface, run ? 1 : this.sneaking ? 0.35 : 0.6); if (this.onSand && quick < 0.5) { G.prints.boot(bx, bz, this.moveYaw, run ? 0.95 : 0.7); if (run) { G.fx.dust(bx, this.y, bz, 2, 0.7); G.fx.spray(bx, this.y, bz, -Math.sin(this.moveYaw), -Math.cos(this.moveYaw), 3, 0.7); } }
       }
-      if (!this.alive && this.cause === 'blast') { root.rotation.x = -Math.min(1.5, this.deadT * 6); aL = aR = -2.8; }
-      else root.rotation.x = 0;
-      J.armL.rotation.set(aL, 0, zL); J.armR.rotation.set(aR, 0, zR);
-      J.foreL.rotation.x = fL; J.foreR.rotation.x = fR;
-      held.visible = this.alive && this.aim > 0.3 && this.dyn > 0;
+      if (this.held) this.hold();
     },
-    /** where a thrown stick leaves the hand */
-    hand(out) { return out.set(this.x - Math.cos(this.yaw) * 0.3, this.y + 1.75 - this.sink, this.z + Math.sin(this.yaw) * 0.3); },
+    hold() { const T = this.held; this.carryPose(tmp, q1); if (T.gone) { this.held = null; return; } T.body.setNextKinematicTranslation(tmp); T.body.setNextKinematicRotation(q1); T.v.x = vel.x; T.v.y = vel.y; T.v.z = vel.z; },
+    /** something he could pull himself onto, straight ahead */
+    ledge(dx, dz, mag, low = false) {
+      if (!mag) return null; for (const h of low ? [0.22, 0.45, 0.8] : [0.55, 1.15, 1.75]) { const w = physics.cast(this.x, this.y + h, this.z, dx, 0, dz, R + 0.42, GROUPS.R_SOLID, this.held); if (!w || Math.abs(w.ny) > (low ? 0.9 : 0.65)) continue; if (w.who.thing && w.who.thing.body.isDynamic() && w.who.thing.mass < 20) continue;
+        const ax = w.x + dx * 0.30, az = w.z + dz * 0.30, t = physics.cast(ax, this.y + 2.75, az, 0, -1, 0, 2.6, GROUPS.R_SOLID, this.held); if (!t || t.t < 0.05 || t.ny < 0.6) continue; const up = t.y - this.y; if (up < (low ? 0.16 : 0.45) || up > 2.32) continue;
+        if (physics.cast(ax, t.y + 0.1, az, 0, 1, 0, 1.55, GROUPS.R_SOLID, this.held)) continue; return { x: ax + dx * 0.05, y: t.y + 0.02, z: az + dz * 0.05, up }; } return null; },
+    climb(l) { this.mantle = { t: 0, len: l.up < 0.6 ? 0.16 : 0.20 + l.up * 0.13, x0: this.x, y0: this.y, z0: this.z, x1: l.x, y1: l.y, z1: l.z }; vel.set(0, 0, 0); this.yaw = Math.atan2(l.x - this.x, l.z - this.z); this.vaulting = 0; this.ground = false; if (l.up > 0.6) G.sfx.climb(); if (this.onSand) G.vibe(this.x, this.z, 0.3, 'step'); },
+    dispose() { physics.owner.delete(col.handle); world.removeRigidBody(body); world.removeCharacterController(cc); },
   };
-  return P;
+  const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  void wrapAngle; return P;
 }

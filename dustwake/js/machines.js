@@ -1,0 +1,64 @@
+// machines.js — the set pieces: things with moving parts that levels put down whole.
+
+import * as THREE from 'three';
+import { RAPIER, GROUPS } from './physics.js';
+import { clamp, rnd, damp, smooth } from './util.js';
+
+const C = () => RAPIER.ColliderDesc, UP = new THREE.Vector3(0, 1, 0);
+export function createMachines({ G, scene, models, physics, land, world, flock }) {
+  const api = {
+    /** an old pump: put fuel in, throw the switch, and it pounds until it runs dry */
+    thumper({ x, z, rot = 0, run = 25, fuel = 1, name = 'THE PUMP', onStart = null }) {
+      const g = world.fixture('pump', ['frame', 'gearbox', 'arms', 'switch'], x, z, { rot, shapes: [['box', 2.8, 0.25, 0.75, 0, 0.2, 0], ['box', 0.6, 1.4, 0.5, 0, 1.5, 0], ['box', 0.9, 0.6, 0.5, -2.8, 0.8, 0], ['box', 0.12, 0.7, 0.12, 1.2, 0.7, 1.5]] }), part = (n) => { const s = models.get('pump', n), m = s.clone(); m.position.copy(s.position); g.add(m); return m; }, beam = part('beam'), crank = part('crank'), lever = part('lever');
+      const at = (lx, lz) => new THREE.Vector3(lx, 0, lz).applyAxisAngle(UP, rot).add(new THREE.Vector3(x, land.height(x, z), z)), sw = at(1.2, 2.0), T = { x, z, name, on: false, left: 0, t: 0, beat: 0, fuel, sw, lamp: world.lamp(x, land.height(x, z) + 4.4, z, { color: 0xffa648, power: 70, size: 3 }) };
+      T.start = () => { T.on = true; T.left = run; T.fuel--; G.sfx.click(); T.t = 5.8; for (const w of G.worms) if (!w.act) w.lose(); if (onStart) onStart(T); G.solved('start'); };
+      world.use({ x: sw.x, z: sw.z, r: 2.0, label: () => (T.fuel > 0 ? 'START IT' : G.player.held && G.player.held.def && G.player.held.def.fuel ? 'FUEL IT' : null), hint: () => (T.fuel > 0 ? null : 'IT NEEDS FUEL'), when: () => !T.on, fn() { if (T.fuel > 0) T.start(); else { const H = G.player.held; if (H && H.def && H.def.fuel) { G.player.let(); H.remove(); T.fuel++; G.sfx.gulp(0); T.start(); } } } });
+      world.tick((dt) => { T.lamp.on = T.on ? !(T.left < 5 && (T.left * 3) % 1 < 0.4) : (G.time + x) % 2.4 < 0.35; lever.rotation.z += ((T.on ? -1.9 : 0) - lever.rotation.z) * damp(9, dt); if (!T.on) return; T.left -= dt; T.t += dt * 5; crank.rotation.z = -T.t; beam.rotation.z = 0.2 * Math.sin(T.t); const b = Math.floor(T.t / 6.2832); if (b !== T.beat) { T.beat = b; G.vibe(x, z, 3.4, 'machine', T); G.sfx.thump(G.earAt(x, z)); G.fx.dust(x, land.height(x, z) + 0.2, z, 5, 1.2); G.shake(0.12, x, z, true); } if (T.left <= 0) { T.on = false; } });
+      return T;
+    },
+    /** a steel gate between two posts, and the eye the chain hooks into */
+    gate({ x, z, rot = 0, w = 6 }) {
+      const y = land.height(x, z), q = new THREE.Quaternion().setFromAxisAngle(UP, rot), o = new THREE.Vector3(); for (const s of [-1, 1]) { o.set(s * (w / 2 + 0.45), 0, 0).applyQuaternion(q); world.fixture('town', ['gatepost'], x + o.x, z + o.z, { rot, y, shapes: [['box', 0.45, 2.2, 0.45, 0, 2.0, 0]], surface: 'rock' }); }
+      const g = models.group('town', 'gate'); g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); g.scale.x = w / 6; const h = new THREE.Group(); h.add(g); scene.add(h);
+      const T = physics.thing({ shapes: [C().cuboid(w / 2, 1.55, 0.08)], obj: h, x, y: y + 1.85, z, q, mass: 160, fixed: true, kind: 'gate', surface: 'metal', noise: 1.2, angDamp: 0.6, data: { r: 1.5, h: 1.6, def: { loud: 1.2 } } }); T.open = false; return T;
+    },
+    bell({ x, z, rot = 0, y = null, onRing = null }) {
+      const gy = y ?? land.height(x, z); world.fixture('kit', ['bellpost'], x, z, { rot, y: gy, shapes: [['box', 0.09, 1.4, 0.09, -0.55, 1.35, 0]], surface: 'wood' }); const o = new THREE.Vector3(0.22, 2.52, 0).applyAxisAngle(UP, rot), b = models.group('kit', 'bell'); b.position.set(x + o.x, gy + o.y, z + o.z); world.root.add(b);
+      const B = { x: x + o.x, y: gy + 2.25, z: z + o.z, swing: 0, v: 0, col: physics.fixed(C().cylinder(0.22, 0.24).setTranslation(x + o.x, gy + 2.28, z + o.z), { kind: 'bell', surface: 'metal', onShot: () => B.ring(1) }), ring(k = 1) { this.v += 5 * k; G.sfx.bell(G.earAt(x, z)); G.vibe(x, z, 4.2 * k, 'machine', B); G.solved('bell'); if (onRing) onRing(B); } };
+      world.tick((dt) => { B.v += (-B.swing * 38 - B.v * 0.9) * dt; B.swing += B.v * dt; b.rotation.x = B.swing * 0.7; }); world.use({ x: B.x, z: B.z, y: gy, r: 1.9, label: 'RING IT', fn: () => B.ring(1) }); return B;
+    },
+    /** a tank of water on four legs. Take a leg away and the rest is up to gravity */
+    tower({ x, z, rot = 0 }) {
+      const y = land.height(x, z), g = new THREE.Group(), q = new THREE.Quaternion().setFromAxisAngle(UP, rot), legs = [], shapes = []; scene.add(g);
+      for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const m = models.group('town', 'tower_leg'); m.position.set(sx * 1.35, 0, sz * 1.35); g.add(m); legs.push({ m, sx, sz, gone: false }); shapes.push(C().cuboid(0.13, 3.1, 0.13).setTranslation(sx * 1.35, 2.3, sz * 1.35)); }
+      for (let i = 0; i < 4; i++) for (const h of [1.5, 3.9]) { const b = models.group('town', 'tower_brace'), a = i * Math.PI / 2; b.position.set(Math.sin(a) * 1.42, h, Math.cos(a) * 1.42); b.rotation.y = a; b.scale.y = 0.88; g.add(b); }
+      const top = models.group('town', 'tower_top', 'tower_iron'); top.position.y = 5.45; g.add(top); g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); shapes.push(C().cylinder(1.35, 1.62).setTranslation(0, 6.95, 0), C().cuboid(1.75, 0.1, 1.75).setTranslation(0, 5.5, 0));
+      const T = physics.thing({ shapes, obj: g, x, y, z, q, fixed: true, density: 150, kind: 'tower', surface: 'wood', noise: 2.5, angDamp: 0.05, linDamp: 0, data: { r: 2.4, h: 0, def: { loud: 2.2 }, legs, fell: false } }); T.x = x; T.z = z; world.tall.push({ x, z, r: 1.6, y1: y + 8.4 });
+      /** a blast, a ram or enough bullets at (px, pz) */
+      T.strike = (px, pz, k = 1) => { if (T.fell) return; let best = null, bd = 9; const lq = new THREE.Vector3(px - x, 0, pz - z).applyAxisAngle(UP, -rot); for (const l of legs) { const d = Math.hypot(l.sx * 1.35 - lq.x, l.sz * 1.35 - lq.z); if (d < bd) { bd = d; best = l; } } if (bd > 4.2) return; T.fell = true; const drop = legs.filter((l) => l === best || Math.hypot(l.sx * 1.35 - lq.x, l.sz * 1.35 - lq.z) < bd + 1.2).slice(0, 2); for (const l of drop) { l.gone = true; l.m.visible = false; const i = legs.indexOf(l), c = T.colliders[i]; physics.owner.delete(c.handle); physics.world.removeCollider(c, true); const w = new THREE.Vector3(l.sx * 1.35, 0.8, l.sz * 1.35).applyAxisAngle(UP, rot); const L = G.things.spawn('leg', x + w.x, z + w.z, { y: y + 0.1, yaw: rot, asleep: false }); L.push(rnd(2) * L.mass + (w.x) * 2 * L.mass, 3 * L.mass, rnd(2) * L.mass + (w.z) * 2 * L.mass); } T.release(); T.awake = true; const dx = drop.reduce((s, l) => s + l.sx, 0), dz = drop.reduce((s, l) => s + l.sz, 0), d = new THREE.Vector3(dx, 0, dz).normalize().applyAxisAngle(UP, rot); T.body.setAngvel({ x: d.z * 0.35, y: 0, z: -d.x * 0.35 }, true); G.sfx.crash(G.earAt(x, z), 1); G.fx.splinters(px, y + 1, pz, 3, 0, 4, 0); G.solved('tower'); };
+      T.shots = 0; T.onShot = () => { if (++T.shots >= 4) { const p = G.player; T.strike(x + (p.x - x) * 0.1, z + (p.z - z) * 0.1); } };
+      world.tick(() => { if (T.fell && !T.landed && T.p) { const up = 1 - 2 * (T.q.x * T.q.x + T.q.z * T.q.z); if (up < 0.35) { T.landed = true; const c = new THREE.Vector3(0, 6.9, 0).applyQuaternion(new THREE.Quaternion(T.q.x, T.q.y, T.q.z, T.q.w)); const px = T.p.x + c.x, pz = T.p.z + c.z, gy = land.height(px, pz); G.fx.burst(px, gy, pz, 2.4); G.fx.ring(px, gy, pz, 2, 0.4); land.crater(px, pz, 3, 0.7); G.shake(1, px, pz); G.sfx.boom(G.earAt(px, pz), 0.8); for (let i = 0; i < 60; i++) G.fx.puff(px + rnd(1.5), gy + 0.5 + Math.random(), pz + rnd(1.5), rnd(9), 3 + Math.random() * 6, rnd(9), 0.8 + Math.random() * 0.7, 0.10, 0.4, 0.35, 0.45, 0.50, 0.7, 0.8, 14); G.crush(px, pz, 4.2, 'tower'); G.vibe(px, pz, 5, 'crash'); if (T.onLand) T.onLand(px, pz); } } });
+      return T;
+    },
+    /** narrow-gauge track along points [[x, z], ...]; returns { len, at(s) } */
+    track(pts, { gap = null } = {}) {
+      const c = new THREE.CatmullRomCurve3(pts.map(([x, z, h]) => new THREE.Vector3(x, h ?? 0, z)), false, 'centripetal'), len = c.getLength(), v = new THREE.Vector3(), t = new THREE.Vector3(), T = { len, curve: c, at(s, o = {}) { const u = clamp(s / len, 0, 1); c.getPointAt(u, v); c.getTangentAt(u, t); o.x = v.x; o.z = v.z; o.y = (pts[0].length > 2 ? v.y : land.height(v.x, v.z)); o.yaw = Math.atan2(t.x, t.z); const e = 0.8; if (pts[0].length > 2) o.pitch = Math.asin(clamp(t.y, -0.9, 0.9)); else { const a = land.height(v.x + t.x * e, v.z + t.z * e), b = land.height(v.x - t.x * e, v.z - t.z * e); o.pitch = Math.atan2(a - b, 2 * e); } return o; } };
+      const n = Math.round(len / 4), o = {}; for (let i = 0; i < n; i++) { const s = (i + 0.5) * len / n; if (gap && s > gap[0] && s < gap[1]) continue; T.at(s, o); const sl = flock.slot('town', ['rails', 'sleepers']); sl.position.set(o.x, o.y + 0.06, o.z); sl.quaternion.setFromEuler(new THREE.Euler(-o.pitch, o.yaw, 0, 'YXZ')); sl.scale.set(1, 1, len / n / 4 * 1.01); sl.commit(); } return T;
+    },
+    /** a cart on a track. It rolls by itself downhill, or because somebody pushed it */
+    cart(track, s0, { rideable = true, brake = true } = {}) {
+      const g = models.group('kit', 'cart', 'cart_wheels'); g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); const sp = new THREE.Vector3(), h = new THREE.Group(); h.add(g); scene.add(h); const body = physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); const cols = [C().cuboid(0.5, 0.08, 0.85).setTranslation(0, -0.32, 0), C().cuboid(0.06, 0.38, 0.9).setTranslation(-0.56, 0.05, 0).setRotation({ x: 0, y: 0, z: 0.14, w: 0.99 }), C().cuboid(0.06, 0.38, 0.9).setTranslation(0.56, 0.05, 0).setRotation({ x: 0, y: 0, z: -0.14, w: 0.99 }), C().cuboid(0.55, 0.38, 0.06).setTranslation(0, 0.05, -0.85), C().cuboid(0.55, 0.38, 0.06).setTranslation(0, 0.05, 0.85)].map((d) => { const c = physics.world.createCollider(d.setCollisionGroups(GROUPS.PROP), body); physics.owner.set(c.handle, { kind: 'cart', surface: 'metal', cart: null }); return c; });
+      const K = { s: s0, v: 0, v0: 0, brake, track, g: h, body, o: {}, p0: new THREE.Vector3(), p1: new THREE.Vector3(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), rider: null, power: 0, clack: 0, jolt: 0, off: false, drag: 0.05, load: null, lean: 0,
+        seat(P, dt) { P.x = this.p1.x; P.y = this.p1.y - 0.22; P.z = this.p1.z; if (dt) P.yaw = G.camYaw; }, hop() { this.jolt = 1; } };
+      const place = () => { track.at(K.s, K.o); K.p1.set(K.o.x, K.o.y + 0.98 + 0.05 * K.jolt * Math.sin(G.time * 60), K.o.z); K.q1.setFromEuler(new THREE.Euler(-K.o.pitch, K.o.yaw, K.lean + 0.012 * Math.sin(K.s * 2.1) * Math.min(1, Math.abs(K.v) / 6), 'YXZ')); };
+      place(); K.p0.copy(K.p1); K.q0.copy(K.q1); body.setTranslation(K.p1, true); body.setRotation(K.q1, true);
+      world.tick((dt) => { K.p0.copy(K.p1); K.q0.copy(K.q1); K.jolt = Math.max(0, K.jolt - dt * 3); if (K.off) return; track.at(K.s, K.o); if (!K.brake) { K.v += (-Math.sin(K.o.pitch) * 15 + K.power - K.v * K.drag) * dt; if (Math.abs(K.v) < 0.05 && !K.power && Math.abs(K.o.pitch) < 0.03) K.v = 0; } else K.v *= 1 - Math.min(1, dt * 3); K.s += K.v * dt; if (K.s < 0) { K.s = 0; K.v = 0; } if (K.s > track.len) { K.s = track.len; if (K.onEnd) { const f = K.onEnd; K.onEnd = null; f(K); } else K.v = 0; } place(); body.setNextKinematicTranslation(K.p1); body.setNextKinematicRotation(K.q1);
+        if (Math.abs(K.v) > 0.6) { K.clack += Math.abs(K.v) * dt; if (K.clack > 2) { K.clack = 0; G.sfx.knock('metal', G.earAt(K.p1.x, K.p1.z), 0.10 + Math.min(0.35, Math.abs(K.v) / 30)); if (land.rockAt(K.p1.x, K.p1.z) < 0.5) G.vibe(K.p1.x, K.p1.z, clamp(0.5 + Math.abs(K.v) / 7, 0, 2.6), 'cart', K); if (Math.abs(K.v) > 6) { G.fx.spark(K.p1.x + rnd(0.5), K.p1.y - 0.8, K.p1.z + rnd(0.5), 2, 1.2); G.fx.dust(K.p1.x, K.p1.y - 0.8, K.p1.z, 2, 0.9); } } } });
+      K.draw = (a) => { h.position.lerpVectors(K.p0, K.p1, a); h.quaternion.slerpQuaternions(K.q0, K.q1, a); }; G.drawn.push(K);
+      if (rideable) K.use = world.use({ get x() { return K.p1.x; }, get z() { return K.p1.z; }, get y() { return K.p1.y - 1; }, r: 2.3, label: () => (K.rider ? (K.brake ? 'LET THE BRAKE OFF' : null) : 'GET IN'), when: () => !K.off && !K.locked, fn: () => { if (!K.rider) { if (G.player.held) G.player.let(); K.rider = G.player; G.player.ride = K; G.sfx.climb(); if (K.onBoard) K.onBoard(K); } else if (K.brake) { K.brake = false; G.sfx.click(); K.v = 1.2; if (K.onGo) K.onGo(K); } } });
+      K.leave = (v) => { const P = G.player; if (P.ride !== K) return; P.ride = null; K.rider = null; P.y = K.p1.y + 0.7; if (v) P.vel.set(v.x, v.y, v.z); P.ground = false; }; return K;
+    },
+  };
+  void sp0; void smooth; return api;
+}
+const sp0 = 0;

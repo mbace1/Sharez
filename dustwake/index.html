@@ -3,89 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<title>DUSTWAKE — get to Kelso Wells</title>
-<link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<meta name="theme-color" content="#140b07">
+<title>DUSTWAKE</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="app.webmanifest">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
 </head>
 <body>
-<!-- the whole game lives in a 9:16 stage, so it frames the same on every screen -->
 <div id="stage">
   <canvas id="c"></canvas>
 
   <div id="hud" class="hide">
-    <div id="top">
-      <div id="obj"></div>
-      <div id="dist"></div>
-    </div>
-    <div id="sticks" aria-label="dynamite"></div>
-    <div id="clock" aria-label="time"></div>
-    <div id="split"></div>
-    <div id="seisBox"><canvas id="seis" width="220" height="44"></canvas><span id="seisLbl">QUIET</span></div>
-    <div id="hears"></div>
+    <div id="goal"><b id="chap"></b><span id="obj"></span></div>
+    <div id="ear"><canvas id="seis" width="360" height="60"></canvas><i id="earWord">QUIET</i></div>
+    <div id="kit"><div id="tnt"></div><div id="ammo"></div></div>
+    <div id="wave" class="hide"></div>
+    <div id="cross"><i></i></div><div id="mark"></div>
     <div id="threat"><i></i></div>
-    <div id="toast"></div>
     <div id="prompt"></div>
-    <button id="pauseBtn" aria-label="Pause">II</button>
+    <div id="radio"><b></b><span></span></div>
+    <div id="note"></div>
+    <button id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
   </div>
 
-  <!-- on-screen controls: stick bottom left, buttons bottom right, drag anywhere else to look -->
   <div id="touch" class="hide">
     <div id="look"></div>
     <div id="stickZone"><div id="stick"><i id="knob"></i></div></div>
-    <button id="btnUse" class="tb hide">USE</button>
-    <button id="btnSneak" class="tb">SNEAK</button>
-    <button id="btnThrow" class="tb big">THROW<small>hold · aim · let go</small></button>
+    <button id="bView" class="tb small" aria-label="Change view"></button>
+    <button id="bUse" class="tb use hide">GRAB</button>
+    <button id="bSneak" class="tb mid">SNEAK</button>
+    <button id="bTnt" class="tb mid hide">TNT</button>
+    <button id="bJump" class="tb jump">JUMP</button>
+    <button id="bFire" class="tb big">THROW</button>
   </div>
 
-  <div id="title" class="ov">
-    <h1>DUST<span>WAKE</span></h1>
-    <p class="sub" id="sub"></p>
-    <div id="routes" role="group" aria-label="Route"></div>
-    <div class="ctl">
-      <b>TOUCH</b><span>left thumb moves · drag to look · hold THROW, drag to aim, let go</span>
-      <b class="desk">KEYS</b><span class="desk">WASD move · mouse or arrows look · SHIFT sneak · SPACE throw · E use</span>
-      <b class="desk">PAD</b><span class="desk">sticks move and look · A throw · B sneak · X use · START pause</span>
+  <div id="card" class="hide"><small></small><h2></h2><p></p></div>
+  <div id="black"></div>
+
+  <div id="title" class="ov hide">
+    <div class="panel">
+      <p id="tag">Something under the sand is listening.</p>
+      <div id="chapters" role="group" aria-label="Chapters"></div>
+      <div class="row"><button id="goBtn" class="main">PLAY</button><button id="optBtn">OPTIONS</button><button id="quitBtn" class="hide">QUIT</button></div>
+      <p id="hint"></p>
     </div>
-    <p class="rule" id="rule"></p>
-    <div id="load"><i id="loadBar"></i></div>
-    <div class="go" id="go">LOADING</div>
   </div>
 
   <div id="pause" class="ov hide">
-    <h1>PAUSED</h1>
-    <div class="btnRow">
-      <button id="resumeBtn">RESUME</button>
-      <button id="retryBtn">BACK TO CHECKPOINT</button>
-      <button id="restartBtn">START OVER</button>
-      <button id="titleBtn">PICK A ROUTE</button>
-      <button id="muteBtn">SOUND: ON</button>
-    </div>
-    <p class="rule">Hold START on a pad to leave for SHAREZ.</p>
+    <div class="panel"><h2>Paused</h2><p id="pauseObj"></p>
+      <div class="col"><button id="resumeBtn" class="main">RESUME</button><button id="retryBtn">BACK TO THE LAST ROCK</button><button id="restartBtn">START THE CHAPTER OVER</button><button id="opt2Btn">OPTIONS</button><button id="titleBtn">LEAVE</button></div>
+      <p id="keys"></p></div>
   </div>
 
-  <div id="dead" class="ov hide">
-    <h1 id="deadH">TAKEN</h1>
-    <p class="sub" id="deadS"></p>
-    <div class="go">TAP · ANY KEY</div>
+  <div id="options" class="ov hide">
+    <div class="panel"><h2>Options</h2><div id="opts"></div><div class="row"><button id="backBtn" class="main">DONE</button></div></div>
   </div>
 
-  <div id="win" class="ov hide">
-    <h1 id="winH"></h1>
-    <p class="sub" id="winS"></p>
-    <div id="winBest"></div>
-    <div class="ctl" id="winStats"></div>
-    <div class="btnRow">
-      <button id="againBtn">RUN IT AGAIN</button>
-      <button id="routesBtn">PICK A ROUTE</button>
-    </div>
+  <div id="dead" class="ov hide"><h2 id="deadH"></h2><p id="deadS"></p><small id="deadGo"></small></div>
+
+  <div id="end" class="ov hide">
+    <div class="panel"><small id="endK"></small><h2 id="endH"></h2><p id="endS"></p><dl id="endD"></dl>
+      <div class="row"><button id="nextBtn" class="main">NEXT</button><button id="againBtn">AGAIN</button><button id="homeBtn">CHAPTERS</button></div></div>
   </div>
+
+  <div id="boot"><h1>DUST<br>WAKE</h1><div id="bar"><i></i></div><p id="bootMsg"></p></div>
 </div>
-
 <script type="module" src="js/main.js"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
