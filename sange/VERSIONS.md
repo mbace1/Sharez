@@ -1,5 +1,42 @@
 # SANGE — versions
 
+## v9 — 2026-12-23
+
+One clearing, one blade. The reference was *Tuesday Morning* (Fear Ahead
+Studios): strip away the clutter, explain nothing, and let the player find out
+what each foe has no answer to.
+
+**Learn them.** Each kind of the dead has one thing it cannot meet. Do it and
+he falls to a single blow, and the pause screen writes it down; until then it
+asks you a question. Nothing in the game tells you the answer.
+
+**The picture**
+- A sun or a moon hangs in the mist, with crows, rain, lightning over the
+  dragon, and shafts of light through the branches.
+- A telling blow turns the world to ink and paper for a breath. Pausing and
+  falling do the same and stay there, with the writing on the empty half.
+- The dead bleed ink, thrown with a brush, and it falls.
+- At night fires hang over the grass. One dives into the ground: somebody is
+  about to get up there.
+- The dragon is new: hide, mane, whiskers, and coals between its ribs.
+- Titles are painted down the side in a brush typeface, blessings hang from a
+  shrine rope as slips of paper, and your life is petals at your feet.
+
+**The motion**
+- Everybody breathes, shifts and gives when struck. The weight goes back before
+  a blow and into it.
+- The killing blow takes the hat, the helmet or the monk's basket off, and it
+  turns over in the air and settles. The ground answers a body.
+- When a place is quiet you flick the blade clean, sheathe it, and draw it again
+  at the next. Between them you walk off into the mist and out of it.
+- Two crows land beside you if you fall.
+
+**The sound**: each hour has its own voices (crickets, then an owl, then a warbler at
+dawn), and hands can tell a warning, a cut, a block and a parry apart by touch.
+
+**On an upright phone** the camera no longer leans so far ahead that your feet go
+under the buttons, and the how-to-play talks about thumbs.
+
 ## v8 — 2026-12-22
 
 The living against the dead, in a cherry wood. `PLAN.md` says why.

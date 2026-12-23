@@ -1,5 +1,5 @@
 // SANGE on the TV: the dead walk out of the mist and are cut down; the troll
-// swings and misses; a ninja comes in with two sai; the kiai, all the way round.
+// swings and misses; the kiai, all the way round; and the dragon, at night, in the rain.
 // Every blow is a real key press. The fights are set up through handles appended to
 // main.js as it is served (nothing on disk changes) and filmed through the game's
 // own camera seam, window.__camO.
@@ -40,30 +40,27 @@ const shots = [
       if (this.did && i === this.did + 14) await tap(p, 'KeyK');
     },
   },
-  { // two sai
-    frames: 44,
-    async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 8, foes: [['shinobi', 1.9, .3], ['ghost', 4.3, -1.2], ['headless', 5.2, 1.6]] }); await quiet(p, 500); await p.eval(() => { const e = foes[0]; e.atk = null; e.attack('saix'); }); },
-    async frame(p, i) {
-      await lens(p, i / 44, [-2.6, 1.3, 1.25, .9, .1, 1.2], [-2.5, .8, 1.15, .9, .2, 1.15]);
-      const left = await p.eval(() => { const a = foes[0].atk; return a && a.phase === 'w' ? a.dw - a.t : 9; });
-      if (!this.did && left < .09) { this.did = i; await p.down('Space'); }
-      if (this.did && i === this.did + 6) await p.up('Space');
-      if (this.did && i === this.did + 9) await tap(p, 'KeyJ');
-    },
-  },
   { // surrounded, and the kiai
     frames: 50,
     async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 5, ki: 100, foes: [['ronin', 1.5, .9], ['zombie', .5, 1.8], ['bandit', 1.6, -.9], ['zombie', .3, -1.7], ['gaki', 2.3, 0], ['spear', 2.9, 1.7], ['zombie', 3, -1.7]] }); await quiet(p, 300); },
     async frame(p, i) { await lens(p, i / 50, [-3.4, .1, 1.7, .4, .2, .95], [-3.9, .5, 2.0, .4, .2, .9]); await play(p, i, [[4, 'KeyG']]); },
+  },
+  { // the dragon breathes, and you are not there. Seen the way the player sees it
+    frames: 62,
+    async setup(p) {
+      await p.eval(() => { __reseed(21); T.wyrm(); }); await quiet(p, 5200);
+      for (let i = 0; i < 90 && !await p.eval(() => T.dragon.state === 'breathe' && T.dragon.phase === 'warn' && T.dragon.pT > .25); i++) await quiet(p, 100);
+    },
+    async frame(p, i) { await play(p, i, [[12, 'KeyD', 1], [16, 'ShiftLeft'], [34, 'KeyD', 0]]); },
   },
 ];
 
 module.exports = {
   async ready(p) {
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
-      const __place = await import('./place.js?v=8'); pacer.due = () => true;                    // the tape has its own clock
+      const __place = await import('./place.js?v=9'); pacer.due = () => true;                    // the tape has its own clock
       { const R = __place.renderer, real = R.render.bind(R); let blind = false; R.render = (s, c) => { if (!blind) real(s, c); };
-        window.T = { get players() { return players; }, spawn: SPAWN, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
+        window.T = { get players() { return players; }, get dragon() { return dragon; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
           field() { if (mode !== 'play') start({ kind: 'kb' }, 'horde'); for (const e of enemies) e.remove(); enemies.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; players[0].mercy = 1e9; players[0].atk = null; window.__camO = null; } }; }` }));
     await p.page.addInitScript(() => {
       let a = 1; window.__reseed = (n) => { a = n * 7919 | 0; };

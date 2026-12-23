@@ -26,6 +26,9 @@ What they have said since, 22 December, in order:
 - *"You can replace Sange. Go all in on Sange, it's yours."*
 - *"Mobile 9:16 version needed with onscreen controls and pixel 10 pro
   optimization."*
+- 22 December, late: *"focus on refining Sange. Look, feel, design. What's the
+  Tuesday Morning game. Use as reference"*, and then *"Keep working on look,
+  animations, atmosphere."*
 
 **In one line: faceless swordsmen, side by side, against the dead, in falling
 blossom and mist.**
@@ -36,6 +39,20 @@ blossom and mist.**
 - **Red belongs to the living.** The dead are bone, rust and indigo gone grey.
 - **The place tells you things.** From *Ghost of Yōtei*: wind and grass point the
   way instead of an arrow on the screen. Ours points at whoever is coming.
+
+## What v9 took from Tuesday Morning
+
+Read about, not played, and no picture of it seen: a short, strict melee game for
+PlayStation 5 with one arena, where you study the enemies and test what you
+think you know. Four things came over, none of its content did:
+
+- **Take things away.** Nothing on the screen that the wood can say itself: life
+  is petals at your feet, an arrival is wind, a rising is a fire going into the
+  ground, a warning is ink.
+- **Nothing is explained.** Every kind of the dead has one thing it cannot meet,
+  and the pause screen only asks the question until you have done it.
+- **Hands know things.** A warning, a cut, a block and a parry each feel different.
+- **Ceremony.** Putting the blade away is part of the fight.
 
 ## What v8 taught
 
@@ -119,7 +136,7 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 
 | | what | done when |
 |---|---|---|
-| 1 | v8 live | the owner says merge |
+| 1 | v9 live | the owner says merge |
 | 2 | Played on a phone, and by two people on one sofa | we know what is slow, unclear or dull |
 | 3 | A look for each act, from the pitch board | the owner has picked |
 | 4 | One new idea from the board, built and measured | it is fun with the plain dead, before any boss uses it |
