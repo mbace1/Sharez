@@ -100,6 +100,17 @@ function outfit(m, wear) {
     for (const k in m.geo.attributes) g.setAttribute(k, m.geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
   })();
 }
+// what sits on a head, by itself, turning about its own middle. `half`: how far it reaches along its height, and out
+function off(m, parts) {
+  const key = 'off ' + parts.join(); return m.cuts[key] ||= (() => {
+    const A = m.geo.attributes, all = m.geo.index.array, was = new Map(), ix = [], put = { position: [], normal: [], uv: [], shade: [], layer: [] }, h = m.W[m.at.head], q = h.q.clone().invert(), v = new THREE.Vector3(), up0 = UP.clone().applyQuaternion(q), mid = new THREE.Vector3(), box = new THREE.Box3();
+    for (const p of parts) { const [from, n] = m.parts[p]; for (let i = from; i < from + n; i++) { const o = all[i]; if (!was.has(o)) { was.set(o, was.size); box.expandByPoint(v.fromBufferAttribute(A.position, o)); for (const k in put) for (let j = 0; j < A[k].itemSize; j++) put[k].push(A[k].array[o * A[k].itemSize + j]); } ix.push(was.get(o)); } }
+    box.getCenter(mid); const size = box.getSize(new THREE.Vector3());
+    for (let i = 0; i < put.position.length; i += 3) { v.fromArray(put.position, i).sub(mid).applyQuaternion(q).toArray(put.position, i); v.fromArray(put.normal, i).applyQuaternion(q).toArray(put.normal, i); }
+    const g = new THREE.BufferGeometry(); for (const k in put) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(put[k]), A[k].itemSize)); g.setIndex(ix); g.half = [size.y / 2, Math.max(size.x, size.z) / 2]; g.up0 = up0;
+    return { g, mid: mid.sub(h.p).applyQuaternion(q) };
+  })();
+}
 // where a blade starts and ends, measured in the sword bone
 function edgeOf(m, P) {
   const w = m.W[m.at.sword], q = w.q.clone().invert(), out = {};
@@ -205,7 +216,7 @@ const left = (C, i, t) => Math.max(0, ((((C[i] * t + C[i + 1]) * t + C[i + 2]) *
 // ---------- one figure ----------
 export class Body {
   constructor(model, { dye = {}, off = [], wear = null, old = [0, 0, 0, 0], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
-    this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; }); if (wear) this.mesh.geometry = outfit(model, wear);
+    this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; }); this.wear = wear || Object.keys(model.parts); if (wear) this.mesh.geometry = outfit(model, wear);
     this.bones = this.mesh.skeleton.bones; this.B = this.bones.length;
     const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uLit: { value: model.lit }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 }, uHem: { value: 0 }, uAsh: { value: new THREE.Vector3(1.5, .40, .13) }, uOld: { value: new THREE.Vector4(...old) }, uCloth: { value: Array.from({ length: MAXL }, (_, i) => CLOTH[model.layers[i]] || 0) } };
     this.dye(dye); for (const n of off) this.layer(n, null);
@@ -220,6 +231,13 @@ export class Body {
     this.low = new Set(['hips', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'].map(n => this.i[n]));
   }
   bone(n) { return this.bones[this.i[n]]; }
+  // take these off him, and hand them back as a thing of its own. It wears the same dirt, and goes when he goes
+  shed(parts) {
+    parts = parts.filter(p => this.wear.includes(p) && this.model.parts[p]); if (!parts.length) return null;
+    this.mesh.geometry = outfit(this.model, this.wear = this.wear.filter(p => !parts.includes(p)));
+    const { g, mid } = off(this.model, parts), m = new THREE.Mesh(g, dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), this.u, true)); m.receiveShadow = true;
+    const h = this.bone('head'); h.updateWorldMatrix(true, false); m.position.copy(mid).applyMatrix4(h.matrixWorld); h.getWorldQuaternion(m.quaternion); m.scale.copy(this.root.scale); m.half = g.half; m.up0 = g.up0; return m;
+  }
   has(n) { return !!this.model.clips[n]; }
   layer(n, rgb) { const l = this.model.layers.indexOf(n); if (l >= 0) rgb ? this.u.uDye.value[l].set(...rgb) : this.u.uDye.value[l].set(-1, 0, 0); }
   dye(d) { for (const k in d) this.layer(k, d[k]); }

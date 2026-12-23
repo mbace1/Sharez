@@ -101,6 +101,29 @@ class Nerves {
   }
 }
 
+// ---------- what comes off ----------
+// The blow that kills him takes the hat off his head. It turns over in the air, comes down, and settles
+// the way such a thing does: a hat on its rim or its crown, a basket on its side, rolling
+const OFF = [HAT, ['basket', 'basketin'], ['helm', 'neckguard', 'crest']], _s = new V3(), _w = new THREE.Quaternion(), _y = new THREE.Quaternion(), YUP = new V3(0, 1, 0);
+class Loose {
+  constructor(scene, mesh, S, long, vx, vz) { Object.assign(this, { scene, mesh, S, long, t: 0, down: false, roll: 0 }); this.v = new V3(vx + rand(-.5, .5), rand(2.3, 3.4), vz + rand(-.5, .5)); this.w = new V3(rand(-1, 1), rand(-.5, .5), rand(-1, 1)).normalize().multiplyScalar(rand(4, 8)); this.flip = some(.45) ? -1 : 1; scene.add(mesh); }
+  update(dt) {
+    const { mesh: m, v } = this, p = m.position; if (dt <= 0 || this.still) return; this.t += dt;
+    const [h, r] = m.half.map(n => n * this.S), lie = this.long ? r : h; v.y -= 9.8 * dt; p.addScaledVector(v, dt); const g = ground(p.x, p.z) + lie * .92;
+    if (p.y < g) { p.y = g; if (v.y < -1.2) { v.y *= -.30; v.x *= .7; v.z *= .7; } else v.y = 0; this.down = true; }
+    if (!this.down) { const a = this.w.length() * dt; m.quaternion.premultiply(_w.setFromAxisAngle(_s.copy(this.w).normalize(), a)); return; }
+    const sp = Math.hypot(v.x, v.z), drag = Math.exp(-(this.long ? 1.3 : 4) * dt); v.x *= drag; v.z *= drag; if (sp > .05) this.go = Math.atan2(v.x, v.z); else if (this.t > 2.2) this.still = true;
+    // where it wants to come to rest: its own height up or down, or along the ground and across the way it rolls
+    this.roll += sp * dt / r; _w.setFromUnitVectors(m.up0, YUP); if (this.long) { _s.set(Math.cos(this.go || 0), 0, -Math.sin(this.go || 0)); _w.premultiply(_y.setFromUnitVectors(YUP, _s)).premultiply(_y.setFromAxisAngle(_s, this.roll)); }
+    else { this.spin ??= rand(0, 6); this.spin += sp * dt * 2; _w.premultiply(_y.setFromAxisAngle(_s.set(1, 0, 0), this.flip < 0 ? Math.PI - .16 : .10)).premultiply(_y.setFromAxisAngle(YUP, this.spin)); }
+    m.quaternion.slerp(_w, 1 - Math.exp(-8 * dt));
+  }
+  free() { this.scene.remove(this.mesh); this.mesh.material.dispose(); }
+}
+
+// one drawn once, too small to see, so that the first real one does not stop the picture
+export function rehearse(scene) { const b = new Body(stuff.crowd, { wear: ['basket', 'basketin'] }), m = b.shed(['basket', 'basketin']); if (!m) return; m.scale.setScalar(1e-4); m.position.set(0, 1, 0); m.frustumCulled = false; scene.add(m); setTimeout(() => scene.remove(m), 4000); }
+
 // ---------- one puppet ----------
 const _a = new V3(), _b = new V3(), blob = new THREE.RingGeometry(0, 1, 20, 3).rotateX(-Math.PI / 2);
 const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d); }' });
@@ -127,7 +150,7 @@ export class Puppet {
     const go = (key, fade, rate = 1) => { if (key !== this.key) { this.key = key; this.T = 0; this.fade = fade; } else this.T += dt * rate; return this.T; };
     const say = (clip, t, extra) => ({ clip, t, ...extra });
     if (f.dead) {
-      if (!this.fell) this.fell = hero ? 'Die' : own.fell || pick(own.big ? FELL.sweep : FELL[f.fall] || FELL.front);
+      if (!this.fell) this.fell = hero ? 'Die' : own.fell || pick(own.big ? FELL.sweep : FELL[f.fall] || FELL.front), this.unhat();
       if (this.fell === 'Wail') return say('Wail', Math.min(.7, go('dead', .15, .8)));
       if (own.big) return say(this.fell, go('dead', .22, .8) + .05);
       return say(this.fell, go('dead', .10, hero ? 1.1 : 1.15) + (hero ? .12 : .1));
@@ -195,7 +218,7 @@ export class Puppet {
     // ---- steel
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
     if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
-    if (this.string) this.draw();
+    if (this.string) this.draw(); if (this.loose) this.loose.update(dt);
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise';
     // ---- light from inside: a blow, the kiai, the last few in the row
     const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
@@ -205,6 +228,10 @@ export class Puppet {
     if (this.eye) { const a = f.atk, k = this.eye * (f.dead ? Math.max(0, 1 - f.deadT * 1.6) : a && a.phase === 'w' ? 1 + 2.6 * a.t / a.dw : f.state === 'lurk' ? .8 + .3 * Math.sin(this.clock * 2) : 1); if (Math.abs(k - this.lk) > .02 || this.lk === undefined) { this.lk = k; u.uLit.value.forEach((v, i) => v.copy(this.lit[i]).multiplyScalar(k)); } }
     if (f.dead && !f.isPlayer) { const g = clamp((f.deadT - (f.lie ?? 4.5)) / 1.5, 0, 1); u.uGone.value = g; this.shadow.visible = g < .4; if (f.deadT > 2.4 && g === 0) this.rest = true; }
   }
+  unhat() {
+    const f = this.f, b = this.body; if (this.hero || this.own.big) return; const what = OFF.find(o => o.some(p => b.wear.includes(p))); if (!what || what[0] === 'helm' && some(.4)) return;
+    const m = b.shed(what); if (m) this.loose = new Loose(this.scene, m, f.S, what[0] === 'basket', -Math.sin(f.yaw) * 1.3, -Math.cos(f.yaw) * 1.3);
+  }
   // the bowstring, from tip to tip by way of the hand that draws it
   draw() {
     const h = this.bone('handL'), P = this.string.geometry.attributes.position, S = this.f.S, W = this.body.model.W[this.body.i.handL];
@@ -212,7 +239,7 @@ export class Puppet {
     h.updateWorldMatrix(false, false); const [p, q] = this.ends.map(e => h.localToWorld(e.clone())), drawn = this.f.drawT > .3 && !this.f.dead, m = drawn ? this.bone('handR').getWorldPosition(_b).addScaledVector(_a.set(Math.sin(this.f.yaw), 0, Math.cos(this.f.yaw)), .06 * S) : _b.lerpVectors(p, q, .5);
     P.setXYZ(0, p.x, p.y, p.z); P.setXYZ(1, m.x, m.y, m.z); P.setXYZ(2, q.x, q.y, q.z); P.needsUpdate = true; this.string.visible = !(this.f.dead && this.f.deadT > 3);
   }
-  free() { this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
+  free() { this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.loose) this.loose.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
 }
 function bowEnds(m) {
   if (m.bowEnds) return m.bowEnds; const r = m.parts.bow, P = m.geo.attributes.position, I = m.geo.index.array, lo = new V3(0, 9, 0), hi = new V3(0, -9, 0), v = new V3();

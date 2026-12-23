@@ -4,12 +4,12 @@ import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong,
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=9';
 import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
-import { Puppet, loadPuppets } from './puppet.js?v=9';
+import { Puppet, loadPuppets, rehearse } from './puppet.js?v=9';
 import { Marks, Splash, Twig, Ripples } from './ink.js?v=9';
 import { Voices } from './voices.js?v=9';
 import { buildRyu } from './ryu.js?v=9';
 
-await loadPuppets(new URL('./models/', import.meta.url).href, light3D);
+await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
 // ---------- utilities ----------
 const rand = (a, b) => a + (b - a) * Math.random();
@@ -63,6 +63,7 @@ const SFX = {
   clash: () => { [1320, 1987, 2710, 3530, 4410].forEach((f, i) => tone(f * rand(0.97, 1.03), 0.9 - i * 0.13, 0.07, 'triangle')); nz(0.08, 'highpass', 3000, 6000, 0.7, 0.4); },
   block: () => { [880, 1510, 2390].forEach((f, i) => tone(f * rand(0.98, 1.02), 0.5 - i * 0.1, 0.06, 'triangle')); nz(0.06, 'bandpass', 2400, 1400, 1, 0.3); },
   cut: () => { nz(0.22, 'lowpass', 3000, 320, 0.8, 0.5); tone(rand(120, 150), 0.2, 0.3, 'sine', 0, 48); },
+  drop: () => { tone(82, 0.16, 0.10, 'sine', 0, 44); nz(0.16, 'lowpass', 520, 160, 0.8, 0.12); },
   fell: () => { SFX.cut(); SFX.rattle(); nz(0.5, 'highpass', 5200, 2600, 0.5, 0.05, 0.05); tone(74, 0.45, 0.22, 'sine', 0.04, 36); },
   hurt: () => { nz(0.3, 'lowpass', 1400, 160, 0.7, 0.6); tone(196, 0.5, 0.16, 'sawtooth', 0, 92); tone(62, 0.6, 0.35, 'sine', 0, 30); },
   kill: () => { SFX.cut(); tone(55, 1.8, 0.25, 'sine', 0.05, 33); nz(1.6, 'lowpass', 900, 110, 0.5, 0.18, 0.1); },
@@ -696,6 +697,7 @@ function die(def, att, mid, dirv, a, final) {
   if (def.rock) { scene.remove(def.rock); def.rock = null; }
   if (def.kind === 'ghost') { def.lie = 0.35; SFX.sigh(); }
   if (def.K.club) after(0.75, () => { SFX.slam(); shake = Math.max(shake, 0.12 * def.S); dust.emit(new V3(def.pos.x, 0.2, def.pos.z), 20, 1.6, null, 0.4); petals.stir(def.pos.x, def.pos.z, 60, 0, 0); });
+  if (!def.K.club && def.kind !== 'ghost') after(def.fall === 'front' ? 0.62 : 0.52, () => { petals.stir(def.pos.x, def.pos.z, 26, 0, 0); mist.part(def.pos.x, def.pos.z, 1.1, 0.6); SFX.drop(); });          // and the ground knows it
   fellIn(def);
 }
 // the fallen lie where they fell a while, and then go to petals and ash. That also keeps the clearing clear
