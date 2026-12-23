@@ -110,6 +110,10 @@ export class Fear {
       if (e.t === 'bonk' && by && by !== r) this._smug(by, e.id, 1.4);
     } else if (e.t === 'reel') {
       if (r) { r.fear = Math.max(r.fear, .7); r.reeling = true; this.say('whoa', e.id); if (r.age > SHORT && !BODY.includes(r.mood) && this.rnd() < .35) this._put(r, 'uhoh'); }
+    } else if (e.t === 'steal') {                                             // theirs now, and look at that face
+      if (by) { by.glee = 1.8; by.gladOf = e.id; by.smugT = 0; }
+    } else if (e.t === 'rim') { if (r) r.fear = Math.max(r.fear, .7); if (by) { by.strain = .8; this.say('grunt', e.by); }
+    } else if (e.t === 'thunk') { if (r) { r.fear = Math.max(r.fear, .6); this.say('yelp', e.id); }
     } else if (e.t === 'highside' && r) { r.afterT = .8; r.big = 1; }
     else if (e.t === 'boom') for (const q of this.riders) {
       const p = this.sim.tubers[q.id].rider.translation();
@@ -203,6 +207,8 @@ export class Fear {
     this._scream(r, tu);
     this._look(r, tu, p, dt, lead, run);
   }
+  /** whoever has a plunger on them */
+  _hook(tu) { return this.sim.scuffle && this.sim.tubers.find(o => o.line?.to === tu) || null; }
   _inDrop(s) { for (const f of this.threats) if (f.k === 'drop' && s > f.s - 1 && s < f.s + 3 + f.h * 1.4) return f.h; return 0; }
   _behind(tu) { const o = this.sim.tubers.find(q => q.rank === tu.rank + 1); return o ? o.id : -1; }
 
@@ -220,13 +226,20 @@ export class Fear {
     if (bad && !r.danger) r.due = r.own.slow * (.5 + this.rnd());          // the penny takes a while to drop
     r.danger = bad; if (bad) r.dangerT += dt; else r.dangerT = 0;
     if (r.due > 0) r.due -= dt;
-    if (r.age < SHORT) return;
+    if (tu.rim && (r.strain -= dt) < 0) { r.strain = .75; this.say('grunt', r.id); }      // up, and up
+    const hook = this._hook(tu)?.seated && tu.seated;
+    if (r.age < SHORT && !(r.glee > 1.75)) return;
 
-    const must = r.wetT && !r.gasped && (under || r.sunk > .08 && r.mood !== 'puffer') ? r.wetT < 1.6 ? 'gargle' : 'puffer'
+    if (r.glee > 0) {
+      if (r.glee > 1.75) { this._put(r, 'smug'); r.smugAt = r.gladOf; r.hold = 1.8; if (!tu.bot) { r.gl = 'lens'; r.glT = 1.7; r.glCool = LENS; } }
+      r.glee -= dt; if (tu.seated) return; r.glee = 0;
+    }
+    const must = tu.rim ? tu.rim.k > .72 ? 'toowide' : 'grit'                 // nearly up, and they know it
+      : r.wetT && !r.gasped && (under || r.sunk > .08 && r.mood !== 'puffer') ? r.wetT < 1.6 ? 'gargle' : 'puffer'
       : r.wetT && under && r.sunk > .35 ? 'puffer'
       : r.wetT && !r.gasped ? 'gasp'
       : scream ? 'terror'
-      : tu.dizzyT > .1 ? 'dazed' : '';
+      : tu.dizzyT > .1 ? 'dazed' : tu.guest || hook ? 'uhoh' : '';
     if (must) { if (must === 'gasp') r.gasped = true; if (must !== r.mood) this._put(r, must); return; }
     if (r.mood === 'gargle' || r.mood === 'puffer') return r.sunk > .2 ? undefined : this._pick(r, r.own.like, .8);
     if (r.glT > 0 && !tu.bot && r.mood !== 'terror') return;               // the player is showing you this one
@@ -306,7 +319,7 @@ export class Fear {
       if (go) { r.glT = go; r.gl = k; r.glId = id; }
     }
     L.k = 'ahead'; L.id = -1;
-    const hand = this.sim.scuffle && tu.seated && (tu.grip?.other || tu.grippedBy || tu.reach?.to);
+    const hand = this.sim.scuffle && (tu.rim?.host || tu.seated && (tu.grip?.other || tu.grippedBy || tu.guest || tu.line?.to || this._hook(tu) || tu.reach?.to));
     if (hand) { L.k = 'rider'; L.id = hand.id; }                             // hands on each other: eyes on each other
     else if (r.mood === 'stare' && r.age > .1 && (human ? r.age < 1.9 : lead)) L.k = 'lens';
     else if (r.menace >= 0 && r.mood === 'uhoh') { L.k = 'rider'; L.id = r.menace; }

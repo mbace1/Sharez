@@ -1,10 +1,11 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=20';
-import { HOLD, alone } from './homecoming.js?v=20';
-import { friend, leant } from './holding.js?v=20';
-import { chase, river, walls, trees, rain } from './lite-canyon.js?v=20';
+import { COLORS, CREW } from './palette.js?v=21';
+import { HOLD, alone } from './homecoming.js?v=21';
+import { friend, leant } from './holding.js?v=21';
+import { adrift, climb, gear, line } from './lite-toys.js?v=21';
+import { chase, river, walls, trees, rain } from './lite-canyon.js?v=21';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -41,6 +42,7 @@ for (let i=0;i<U;i++) for (let j=0;j<V;j++) {
 
 export class ViewCompatible {
   constructor(host) {
+    this.BALL=[OCT,OCT_FACES];
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-label', 'Tooberz 3D river, compatibility graphics');
     // Prefer a CPU-backed Canvas on Chromium. A GPU reset must not put
@@ -288,7 +290,7 @@ export class ViewCompatible {
       this.mesh(ring,ringFaces,p.x,p.y,p.z,1,1,1,color,q,i=>shade((i/V|0)%3===1?'#fff5dc':color,[6,7,5,3,2][i%V]));
     }
     for(const t of sim.tubers){
-      const {p,q,turn}=leant(sim.scuffle,t), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
+      const {p,q,turn}=t.rim?climb(t,w.t):leant(sim.scuffle,t), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
       if(!visible(-p.z)||inLens(t))continue;
       const piece=(points, faces, a,b,c, sx,sy,sz,col)=>{
         const u=2*(q.y*c-q.z*b),v=2*(q.z*a-q.x*c),w=2*(q.x*b-q.y*a);
@@ -331,8 +333,10 @@ export class ViewCompatible {
         const sip=Math.max(0,1-Math.abs(((w.t+t.id*2.27)%10)-5.9)*1.32);
         const lift=r.rapid(t.s)<.25&&!t.charging?sip*sip:0;
         const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
-        if(t.beerBack<=0){box(x,y+.1,z,.12,.28,.12,person.cup);box(x,y+.1,z,.125,.08,.125,'#ffffff');box(x,y+.395,z,.1,.02,.1,'#e4e6dc');}
+        if(t.beerBack<=0&&!t.rim){box(x,y+.1,z,.12,.28,.12,person.cup);box(x,y+.1,z,.125,.08,.125,'#ffffff');box(x,y+.395,z,.1,.02,.1,'#e4e6dc');}
       }
+      if(sim.scuffle)gear(this,t,turn,close,person);
+      if(t.rim)continue;                                    // gear() has drawn both arms, on the rim
       const o=sim.scuffle&&friend(t);                       // the arm that has hold of somebody stretches
       if(o){
         const b=o.rider.translation(), dx=b.x-p.x, dy=b.y-p.y, dz=b.z-p.z, l=Math.hypot(dx,dy,dz)||1, k=t.grip?.5:.27;
@@ -343,6 +347,7 @@ export class ViewCompatible {
         const v=turn(a.translation());this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,turn.q(a.rotation()));
       }
     }
+    if(sim.scuffle){for(const t of sim.tubers)line(this,t);adrift(this,visible);}
     this.faces.sort((a,b)=>b.d-a.d);
     for(const m of this.faces)this.polygon(m.f,m.c,true);
     const c=this.ctx;
@@ -353,9 +358,9 @@ export class ViewCompatible {
   }
   event(e) {
     if(e.t==='splash' && !(e.slam>.35 || e.big))return;
-    if(!['drop','dunk','boom','bump','rescue','beer','grab','pileup','splash'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
+    if(!['drop','dunk','boom','bump','rescue','beer','grab','pileup','splash','steal','freshtube','rim','rimoff','thunk','snapitem'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
     if(this.sprays.length>=18)this.sprays.shift();
-    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:e.t==='pileup'?1.26+(e.power??0)*.62:e.t==='splash'?1.12+(e.slam??0)*.56:1, beer:e.t==='beer'&&(CREW[(this.sim.tubers[e.id]?.color??0)%CREW.length].cup), impact:e.t==='pileup'||e.t==='splash'});
+    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:e.t==='steal'||e.t==='freshtube'?1.4:/^(rim|thunk|snapitem)/.test(e.t)?.6:e.t==='pileup'?1.26+(e.power??0)*.62:e.t==='splash'?1.12+(e.slam??0)*.56:1, beer:e.t==='beer'&&(CREW[(this.sim.tubers[e.id]?.color??0)%CREW.length].cup), impact:e.t==='pileup'||e.t==='splash'});
   }
   foam(dt) {
     const c=this.ctx;

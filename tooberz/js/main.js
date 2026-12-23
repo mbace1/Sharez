@@ -1,18 +1,19 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=20';
-import { ViewCompatible } from './view-lite.js?v=20';
-import { COLORS, CREW } from './palette.js?v=20';
-import { Input } from './input.js?v=20';
-import { Audio, LEVELS } from './audio.js?v=20';
-import { Fear } from './fear.js?v=20';
-import { Voices } from './voice.js?v=20';
-import { CouchHud, SHORT } from './couch-hud.js?v=20';
-import { homeLeft } from './homecoming.js?v=20';
-import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=20';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=21';
+import { ViewCompatible } from './view-lite.js?v=21';
+import { COLORS, CREW } from './palette.js?v=21';
+import { Input } from './input.js?v=21';
+import { Audio, LEVELS } from './audio.js?v=21';
+import { Fear } from './fear.js?v=21';
+import { Voices } from './voice.js?v=21';
+import { CouchHud, SHORT } from './couch-hud.js?v=21';
+import { effort, idle, marks, urgent } from './words.js?v=21';
+import { homeLeft } from './homecoming.js?v=21';
+import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=21';
 
-export const VERSION = 20;
+export const VERSION = 21;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -223,7 +224,9 @@ function option(act) {
   drawMenu('options');
 }
 
+const late = new Map(), tight = new Set();        // drain(): cups that break when they come off, and cords already heard
 function newSim(players, countdown, seed = seedN) {
+  late.clear(); tight.clear();
   R = selectedRiver();
   landmarks = courseLandmarks(R);
   $('pace').classList.remove('release', 'bypass');
@@ -418,7 +421,7 @@ function showResults() {
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -447,7 +450,10 @@ function flash() { const f = $('flash'); f.classList.remove('go'); void f.offset
 const nameOf = t => t.name + (t.bot ? ' ' + (t.id + 1 - seats.length) : '');
 
 function drain() {
-  for (const e of sim.events) {
+  for (let e of sim.events) {
+    // a plunger's last cup holds on until it lets go: it breaks then, not when it stuck
+    if (e.t === 'snapitem' && sim.tubers[e.id].line) { late.set(e.id, e); continue; }
+    if (e.t === 'plungeoff' && late.has(e.id)) { e = { ...e, t: 'snapitem', kind: 'plunger' }; late.delete(e.id); }
     view.event(e);
     fear.event(e);
     if (mode === 'lobby') continue;        // the attract river is silent
@@ -456,6 +462,9 @@ function drain() {
     else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'toss' && !e.in && (devOf[e.id] || devOf[e.by])) { hitStop(.05); for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 150, .6); }
     else if (e.t === 'tell' && devOf[e.to]) input.rumble(devOf[e.to], 60, .3);
+    else if (e.t === 'rim') { if (devOf[e.id]) input.rumble(devOf[e.id], 120, .5); if (devOf[e.by]) input.rumble(devOf[e.by], 60, .3); }
+    else if (e.t === 'thunk' || e.t === 'yank') { if (devOf[e.id]) input.rumble(devOf[e.id], 110, .6); if (devOf[e.by]) input.rumble(devOf[e.by], 60, .35); }
+    else if (e.t === 'snapitem' && devOf[e.id]) input.rumble(devOf[e.id], 90, .5);
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
     else if (e.t === 'pileup' && devOf[e.id]) {
       if (e.hard) hitStop(.04+.035*(e.power??0));
@@ -468,6 +477,11 @@ function drain() {
     else if (e.t === 'finish' && e.place === 1) { slow = 1.3; big(nameOf(sim.tubers[e.id]) + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'thunk' && e.id >= 0) pop('PLUNGED!', { ...e, y: e.y + .9 }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'rimoff' && (e.why === 'hop' || e.why === 'hit')) pop('SHAKEN OFF!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'yank' && !e.in) pop('YANKED!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'snapitem') pop('SNAP!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'mend' && devOf[e.id]) pop('MENDED!', e, 'gold');
     else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
     else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e);
     else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
@@ -479,6 +493,8 @@ function drain() {
     else if (e.t === 'done') resultsAt = performance.now() + (cup ? 2600 : 4200) + homeLeft(sim) * 1000;    // long enough to see the podium
   }
   sim.events.length = 0;
+  // a cord going tight is a sound and nothing else, so nobody says it
+  if (sim.scuffle && mode !== 'lobby') for (const t of sim.tubers) { const on = t.line?.phase === 'stuck' && t.line.taut > .2; if (on && !tight.has(t.id)) audio.event({ t: 'taut' }); if (on) tight.add(t.id); else if (!(t.line?.phase === 'stuck')) tight.delete(t.id); }
 }
 
 function hud() {
@@ -500,12 +516,13 @@ function hud() {
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
     // the marks are the part that changes: in a span of their own, so a long name can never push them out
-    const held = $('it' + i), name = it && (couch && touch && SHORT[it.kind] || WEAPONS[it.kind].name), marks = it && (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses)));
-    if (it) { if (held.textContent !== name + ' ' + marks) held.innerHTML = `<span>${name}</span> <span class="am">${marks}</span>`; }
+    const held = $('it' + i), name = it && (couch && touch && SHORT[it.kind] || WEAPONS[it.kind].name), says = it && marks(it, WEAPONS[it.kind].hold);
+    if (it) { if (held.said !== name + says || !held.firstElementChild) { held.said = name + says; held.innerHTML = `<span>${name}</span> <span class="am">${says}</span>`; } }
     else held.textContent = t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
     held.classList.toggle('none', !it);
-    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
-    $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
+    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
+    if (couch) $('st' + i).classList.toggle('long', $('st' + i).textContent.length > 12);
+    $('pl' + i).style.width = (effort(t) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
   // A CPU crossing first should not hide the rest of the race.
@@ -541,7 +558,7 @@ function placeTags() {
     const el = tags[i];
     if (!el) return;
     const p = t.rider.translation();
-    view.toScreen(p.x, p.y + 1.15, p.z, scr);
+    view.toScreen(p.x, p.y + 1.15 + (t.rim ? .75 : 0), p.z, scr);                    // on a rim, clear of the face over it
     el.style.display = scr.on && !view.panes?.on && sim.phase !== 'done' ? '' : 'none';     // on the podium the drawing has left the body behind
     el.style.left = scr.x + 'px'; el.style.top = scr.y + 'px';
   });
@@ -649,7 +666,7 @@ function frame(now) {
   if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
   else audio.setRiver(null);
   // the canyon's weather; view.storm stays 0 everywhere else
-  if (sim.scuffle || audio.creak) audio.setCreak(sim.scuffle && mode === 'play' ? Math.max(0, ...sim.tubers.map(t => t.grip && (devOf[t.id] || devOf[t.grip.other.id]) ? .15 + t.grip.brace / .6 * .85 : 0)) : 0);
+  if (sim.scuffle || audio.creak) audio.setCreak(sim.scuffle && mode === 'play' ? Math.max(0, ...sim.tubers.map(t => t.grip && (devOf[t.id] || devOf[t.grip.other.id]) ? .15 + t.grip.brace / .6 * .85 : t.line?.phase === 'stuck' && t.line.taut > .1 && (devOf[t.id] || devOf[t.line.to?.id]) ? .1 + t.line.taut * .6 : 0)) : 0);
   audio.setStorm(mode === 'play' ? view.storm || 0 : 0);
   if (view.thunder && view.thunder.n !== heard) { if (mode === 'play' && view.thunder.n > heard) audio.thunder(view.thunder.near); heard = view.thunder.n; }
   // the score runs hotter in rough water and over the last 150 m
@@ -685,7 +702,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=20'),
+      import('./view.js?v=21'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -714,7 +731,14 @@ await initPhysics();
 await setup3D();
 addEventListener('resize', () => view.resize());
 input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), grab: $('tgrab'), pause: $('tpause') });
-input.onTouch = () => { document.body.classList.add('touch'); audio.wake(); };
+// The touch help is longer than the keyboard's, so showing it moves the buttons. On the first touch
+// ever that happened under the finger, and the click landed beside what was tapped: it waits for the click.
+input.onTouch = () => {
+  audio.wake(); const show = () => document.body.classList.add('touch');
+  if (mode === 'play') return show();
+  addEventListener('click', show, { once: true, capture: true });
+  addEventListener('touchend', () => setTimeout(show, 700), { once: true, capture: true });
+};
 document.addEventListener('click', e => {
   const a = e.target instanceof Element && e.target.closest('[data-act]');
   if (!a) return;

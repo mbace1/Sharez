@@ -87,6 +87,39 @@ MEASURED, FIRST TIPPY BUILD (six bots. First plan step: 200 runs, and 68 more fo
 
 The two costs come from running a race twice, the same to the last bit until one throw, and comparing: 75 pairs, 42 with the victim behind. The spread between single races is still bigger than the averages. "Seen" is worked out from the sim's own state. It says the pose was there, not that a person looked at it or that nothing stood in front. Bots cannot say whether any of it is funny.
 
+## Steps 3 and 4 as built (v21)
+
+Owner, 2026-12-23. Taking tubes: *"sure, maybe the other spawns a tube soon or can hit back"*. The plunger for the slingshot: *"yes"*. *"Maybe some weapons are available longer, extrapolate on best designs"*.
+
+Rules in `js/rim.js` (numbers in `RIM`), `js/plunger.js` (`PLUNGE`) and `js/toys.js` (`TOYS`). Pictures in `js/toybox.js`, `js/lite-toys.js` and `js/holding.js`; every word on the cards in `js/words.js`. Checks in `test/rim.mjs` and `test/toys.mjs`.
+
+- TAKING A TUBE. Hold HANDS within 1.9 m of an occupied tube. 1.25 s pushing toward it, 1.55 s just holding on, half speed while the owner leans away. The owner goes over the far side first and the guest sits down after, or the two bodies overlap. Letting go after 0.35 s is a yank, which obeys the one rule: steady people reel, shaky people go in. 3 s at most, 1 s of rest.
+- PAYBACK. The robbed may take the thief's rim at once, through the thief's safe time. After that the first thief leaves that person alone for 8 s, so it goes back and forth once.
+- THE NEW TUBE. The one empty tube comes up beside them 2.1 s after the robbery. It waits for clear water, and for a hand to come off a rim.
+- THE PLUNGER. One press fires and holds on. It is the hand grip on a long line: tow, pull away, let go. Reeled right in it becomes a hand grip. Bots never swing round boulders on purpose.
+- KEEPERS (paddle 7 hits, noodle 8, plunger 5 that stick, squirt gun 14 s in all with a tank that refills) stay in your hand until you go in. Then they float for 10 s, for anybody. BANGS (balloon 3, mine 2, horn 2, bubble 1, homing duck 1) stay short.
+- A crate mends a toy that is worn by half. It never swaps one.
+- No bot aims a keeper at the same person twice in 6 s. Without that, toys that last doubled the hits on a person who does not fight.
+- In the water, however you got there, 6 s is the most (9 elsewhere).
+
+DIFFERENT FROM THE PLAN: friends are not towed by hand while swimming (the plunger does it), the squirt gun, bubble wand and homing duck are still in the crates, and there is no keg, no grabbable ball or duck.
+
+MEASURED, 42 runs of six bots, the same seeds before (v20) and after. The 6 s limit came after this table.
+
+| | v20 | v21 | target |
+|---|---|---|---|
+| winning time | 88.9 s | 90.5 s (84 to 98) | 80 to 95 |
+| dunks a rider | 3.54 | 4.14 | 3.5 to 4.7 |
+| hand grabs a rider | 2.85 | 2.95 | no fewer |
+| rim hangs / steals a run | | 4.6 / 1.5 | 4 to 10 / 1 to 4 |
+| plunger shots / yanks a run | | 11.1 / 3.4 | |
+| something in hand | not measured | 51% | 45 to 65% |
+| one hold of a keeper, median | | 10 s | 18 to 30, not met |
+| a keeper's whole life, all owners | | 22 s | |
+| bodies over 25 m/s | 0 | 0, fastest 24 | 0 |
+
+One hold cannot reach 18 s while people go in every 13 s: going in is what ends it, and only 1 hold in 14 ends by wearing out. 24 more runs with one to four people mashing buttons found no lost tube, no hand left on somebody who was gone, and the same race twice from the same seed. Nobody has played it on a couch, a real pad or a real phone yet.
+
 ## The idea
 
 THE PLAN IN ONE LINE: steady people wobble, wobbly people swim. Players start the scuffle, the river usually ends it, and one hand does everything.
@@ -338,7 +371,7 @@ WITH REAL PEOPLE (the only test that counts)
 ## Questions for the owner
 
 - **ANSWERED: no, it is a theme (see Beer).** The question was: should beer be ** better at people, worse at rivers? An earlier release note promised there would be no drinking bonus or intoxication mechanic, and it may raise the age rating on stores.** Recommended: Yes, as a trade and never a reward: no points, no contest, nobody sick or passed out. Build the fizzy pop switch at the same time, with identical rules, and keep the Daily Rush dry.
-- **Can a swimmer climb aboard and take your tube, leaving you in the water? It is the strongest betrayal in the plan, and the one most likely to annoy someone.** Recommended: Yes, in step 3. It takes 1.4 s, you see and hear it coming, and one hop throws them off. If people groan instead of laugh, a guest only gets a tow.
+- **ANSWERED: yes, with payback and a new tube (see the top).** The question was: **can a swimmer climb aboard and take your tube, leaving you in the water? It is the strongest betrayal in the plan, and the one most likely to annoy someone.** Recommended: Yes, in step 3. It takes 1.4 s, you see and hear it coming, and one hop throws them off. If people groan instead of laugh, a guest only gets a tow.
 - **Fights read best up close, and with 2 to 4 players the sofa camera is still undecided. Do we settle that before building fights, or after the first step?** Recommended: After step 1. Build and judge it with one player and bots on the close camera. Then use that scuffle to compare split screen, a closer shared view and the mix, before step 2 adds beer.
 
 ## Pictures to make

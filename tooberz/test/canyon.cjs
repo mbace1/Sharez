@@ -233,13 +233,13 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
         await race(['touch', 'pad0', 'pad1', 'kb1'].slice(0, n), 2); await pump(20);
         cut.push(...await p.evaluate(n => { const out = [], C = [...document.querySelectorAll('#cards .card:not(.cpu)')];
           for (const cup of [0, 1]) { if (cup) for (const c of C) c.querySelector('small').innerHTML += ' <span class="cup-score">30 pt</span>';
-            for (const k of ['sling', 'balloon', 'paddle', 'squirt', 'mine', 'noodle', 'horn', 'bubble', 'homing']) for (const lead of [0, 1, 2]) {
+            for (const k of ['sling', 'plunger', 'balloon', 'paddle', 'squirt', 'mine', 'noodle', 'horn', 'bubble', 'homing']) for (const lead of [0, 1, 2]) {
               for (let i = 0; i < n; i++) __tz.debug.give(i, k); __pump(1); if (lead) for (const c of C) { c.classList.add('lead'); c.querySelector('b').textContent = lead < 2 ? '1st' : '2nd'; if (lead > 1) c.classList.remove('lead'); }
-              for (const c of C) { const R = c.getBoundingClientRect(), it = c.querySelector('.it'), am = it.querySelector('.am'); if (!am?.textContent || [it, ...it.children].some(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > R.right) || R.right > innerWidth) out.push(n + (cup ? ' cup ' : ' ') + it.textContent); }
+              for (const c of C) { const R = c.getBoundingClientRect(), it = c.querySelector('.it'), am = it.querySelector('.am'); if (!(am?.textContent || am?.children.length) || [it, ...it.children].some(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > R.right) || R.right > innerWidth) out.push(n + (cup ? ' cup ' : ' ') + it.textContent); }
             } }
           return out; }, n));
       }
-      ok(!cut.length && !errs.length, `${w} x ${h}, 2 to 4 players, all nine items: no name and no mark is cut ${[...new Set(cut)].join(', ')}`); await p.close();
+      ok(!cut.length && !errs.length, `${w} x ${h}, 2 to 4 players, all ten items: no name and no mark is cut ${[...new Set(cut)].join(', ')}`); await p.close();
     }
     const boxes = p => p.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, on = q => [...document.querySelectorAll(q)].filter(e => e.offsetWidth); return { cards: on('#cards .card').map(R), words: on('#cards .st').map(R), rest: on('.tbtn, .arcade-home').map(R), hud: R(document.getElementById('hud')), w: innerWidth, h: innerHeight }; });
     const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];

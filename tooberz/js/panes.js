@@ -9,8 +9,9 @@
 // Eye, and the view reads whichever Eye it has been handed.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=20';
-import { COLORS } from './palette.js?v=20';
+import { createPost } from './post.js?v=21';
+import { COLORS } from './palette.js?v=21';
+import { tied } from './holding.js?v=21';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -186,7 +187,7 @@ export class Panes {
     if (this.apart > 0) for (let i = 0; i < n; i++) {
       const e = v.eye = this.own[i], who = this._who(i);
       if (e.mine !== who.id) e.chasing = false;             // a new subject is a cut, not a flight up the river
-      e.mine = who.id; e.hold = !!(who.grip || who.grippedBy); this._undo(e); v._chase(who, dt, t); v._fov(dt); this._place(e, [who], dt);
+      e.mine = who.id; e.hold = !!tied(v.sim, who); this._undo(e); v._chase(who, dt, t); v._fov(dt); this._place(e, [who], dt);
       if (this.apart < 1) this._between(i, ease(this.apart), dt);
     } else for (const e of this.own) e.chasing = false;
     // what is drawn, rearmost first: a sheet of water or a shadow can then serve the next one too
@@ -212,7 +213,7 @@ export class Panes {
       const lip = D.some(([d]) => t.s > d - NEAR_DROP && t.s < d + 4), air = t.tube && t.tube.wet === 0;
       this.locks[i] = lip || air ? 1 : Math.max(0, this.locks[i] - dt);
       if (far ? air || D.some(([d]) => Math.abs(t.s - d) < 6) : this.locks[i] > 0) ok = false;
-      if (t.grip || t.grippedBy) ok = false;
+      if (t.grip || t.grippedBy || t.rim || t.guest) ok = false;
       if (t.charging || t.wind) held = true;
     });
     return ok && !(held && this.gap < 24);         // a shot held for ever does not keep two people on one lens
@@ -249,7 +250,7 @@ export class Panes {
     const v = this.view, R = v.sim.river, W = v.sim.water, c = e.camera, h = e.head, o = e.off, first = e.y0 === undefined, s = k => first ? 1 : 1 - Math.exp(-dt * k);
     e.y0 = c.position.y; const me = men[0], group = e === this.group;
     // a grip: both bodies belong in the picture, a little closer
-    const him = !group && (me.grip?.other || me.grippedBy) || null; if (him) e.him = him; e.duo += ((him ? 1 : 0) - e.duo) * s(5);
+    const him = !group && tied(v.sim, me) || null; if (him) e.him = him; e.duo += ((him ? 1 : 0) - e.duo) * s(5);
     let mu = 0, mf = 0;
     if (e.duo > .02 && e.him) { const p = me.rider.translation(), q = e.him.rider.translation(), dx = clamp(q.x - p.x, -4, 4), dz = clamp(q.z - p.z, -4, 4); mu = (-dx * h.z + dz * h.x) * .5 * e.duo; mf = (.5 + Math.min(0, dx * h.x + dz * h.z) * .8) * e.duo; }
     if (him) men = [me, him];
@@ -276,7 +277,7 @@ export class Panes {
   }
   _parts(id) {
     const v = this.view, r = id < 100 ? v.riders[id] : null, out = [];
-    for (const g of r ? [r.g, ...r.arms, r.cup] : [v.tubes[id - 100]?.g]) g?.traverse(m => { if (m.isMesh && !Array.isArray(m.material)) out.push(m); });
+    for (const g of r ? [r.g, ...r.arms, r.cup, ...(r.limbs || []).flatMap(l => [l.arm, l.hand]), ...(v.box?.on(id) || [])] : [v.tubes[id - 100]?.g]) g?.traverse(m => { if (m.isMesh && !Array.isArray(m.material)) out.push(m); });
     return out;
   }
   _glass(e, on) {
@@ -294,7 +295,7 @@ export class Panes {
   _subject(dt) {
     const s = this.view.sim, T = s.tubers, P = t => t.rider.translation(), who = t => t.bot ? 0 : .4; let best = null;
     const offer = (a, b, k) => { if (!best || k > best.k) best = { a, b, k }; };
-    for (const t of T) if (t.grip) offer(t, t.grip.other, 3 + who(t) + who(t.grip.other));
+    for (const t of T) { const o = t.grip?.other || t.rim?.host; if (o) offer(t, o, 3 + who(t) + who(o)); else if (t.line?.phase === 'stuck' && t.line.to) offer(t, t.line.to, 2 + who(t) + who(t.line.to)); }
     if (this.dunk && s.clock - this.dunk.t < 3.5) offer(T[this.dunk.id], null, 2.5 + who(T[this.dunk.id]));
     for (const a of T) for (const b of T) if (a.id < b.id && !a.finished && !b.finished) { const p = P(a), q = P(b), d = Math.hypot(p.x - q.x, p.z - q.z); if (d < 9) offer(a, b, 1 + who(a) + who(b) - d * .1); }
     for (const t of T) if (!t.finished) offer(t, null, .1 + who(t) + t.s * 1e-4);
@@ -330,7 +331,7 @@ export class Panes {
   // off until the widest pair fits and rises until the one behind does not cover the one in front.
   _group(dt, t) {
     const v = this.view, R = v.sim.river, W = v.sim.water, T = v.sim.tubers, E = v.eye = this.group, first = !E.chasing, e = k => first ? 1 : 1 - Math.exp(-dt * k);
-    this._undo(E); E.chasing = true; E.mine = -1; E.hold = this.people.some(i => T[i].grip || T[i].grippedBy);
+    this._undo(E); E.chasing = true; E.mine = -1; E.hold = this.people.some(i => tied(v.sim, T[i]));
     let men = this.people.map(i => T[i]).filter(q => !q.finished).map(q => { const p = q.rider.translation(), l = q.rider.linvel(); return { id: q.id, p, l, s: -p.z }; });
     // too strung out to hold: keep the stretch of river with most of them in it, and stay with it
     let best = null, top = -1; for (const m of men) { const k = men.filter(o => o.s >= m.s && o.s <= m.s + REACH).length + (E.last === m.id ? .5 : 0) + m.s * 1e-4; if (k > top) { top = k; best = m; } }
