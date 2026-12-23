@@ -4,7 +4,7 @@
 import { LAND, buildTown } from './town.js';
 
 export default {
-  id: 'mainstreet', n: '2', kicker: 'CHAPTER 2', name: 'Main Street', line: 'Five buildings, one street, and all of it on stilts.', when: 'Sundown', outro: 'Somebody answered. They are sending a truck up the pump line.', key: 38, look: 'dusk', sticks: 0, ...LAND,
+  id: 'mainstreet', n: '2', kicker: 'CHAPTER 2', name: 'Main Street', line: 'Five buildings, one street, and all of it on stilts.', when: 'Sundown', outro: 'Somebody answered. They are sending a truck up the pump line.', key: 38, look: 'dusk', sticks: 0, weather: { tumble: 4 }, ...LAND,
   intro: (G) => { const y = G.land.height(0, 60); return [{ p: [20, y + 13, 66], l: [-2, y + 3, 24] }, { p: [5, y + 7, 40], l: [-6, y + 2, 10] }]; }, introLen: 5.5,
   build(G, W) {
     const T = (this.T = buildTown(G, W)); this.killed = false; this.armed = false; this.said = {}; W.limit = { x0: -48, x1: 48, z0: -22, z1: 122 };

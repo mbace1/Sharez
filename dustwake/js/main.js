@@ -102,7 +102,7 @@ async function boot() {
   };
   const tv = new THREE.Vector3(), tm = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), tracerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), transparent: true, opacity: 0.55, depthWrite: false }));
   let scene = new THREE.Scene(), cam = { fov: 60, yaw: 0, fpK: 0 }, hands = null;
-  const controls = createControls(stage, { touch: TOUCH, save, playing: () => state === 'play', onUnlock: () => { if (state === 'play' && !HOLD) pause(); } }); G.controls = controls;
+  const controls = createControls(stage, { touch: TOUCH, save, playing: () => state === 'play', lifting: () => !!(L && L.hook && L.hook.T), onUnlock: () => { if (state === 'play' && !HOLD) pause(); } }); G.controls = controls;
   addEventListener('resize', resize); resize(); if (TOUCH) stage.addEventListener('pointerup', () => goFull());
 
   // ── a chapter goes up ──
@@ -130,7 +130,7 @@ async function boot() {
 
   // ── states ──
   function go(id, { quiet = false } = {}) { const lv = byId(id); if (!lv) return; hud.black(true); state = 'wait'; hud.overlay(null); hud.hush(); const run = () => { load(lv); if (lv.menu) { state = 'title'; menus.title(); hud.show(false); controls.show(false); controls.unlock(); keepAwake(false); } else { save.last = id; keep(); state = 'play'; hud.show(true); controls.quiet(); controls.show(true); keepAwake(true); if (lv.intro && !quiet) cam.intro = { t: 0, len: lv.introLen || 5.2, path: lv.intro(G) }; hud.card(lv.kicker, lv.name, lv.line); if (lv.start) lv.start(G); } hud.black(false); }; if (HOLD) run(); else setTimeout(run, 380); }
-  function pause() { if (state !== 'play') return; state = 'pause'; back = 'pause'; controls.show(false); controls.unlock(); keepAwake(false); menus.pause(L.level, L.goal); }
+  function pause() { if (state !== 'play') return; state = 'pause'; back = 'pause'; controls.show(false); controls.unlock(); keepAwake(false); menus.pause(L.level, L.goal, { dev: controls.device, hook: L.weapons.hook, rifle: L.weapons.rifle, glyph: (b) => controls.input.glyph(b) }); }
   function resume() { state = 'play'; hud.overlay(null); controls.show(true); controls.quiet(); if (!TOUCH) controls.lock(); keepAwake(true); }
   const menus = createMenus({ hud, controls, save, keep, sfx, chapters: CHAPTERS, holdout: HOLDOUT, touch: TOUCH, act: { play: go, resume, retry: () => { resume(); respawn(); }, restart: () => go(L.level.id, { quiet: true }), home: () => go('title'), next: () => { const i = CHAPTERS.indexOf(L.level), n = CHAPTERS[i + 1]; go(n ? n.id : 'title'); }, options(from) { back = from; state = 'options'; }, closed() { state = back; }, changed(k) { sfx.volumes(); if (k === 'fov' || k === 'view') { if (k === 'view') fpWant = save.view === 'first'; if (L && !L.level.menu) G.setFp(save.view === 'first'); resize(); } } } });
   document.getElementById('pauseBtn').addEventListener('pointerup', (e) => { e.preventDefault(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !HOLD) pause(); });
@@ -204,6 +204,8 @@ async function boot() {
   hud.load(0.85); await new Promise((r) => setTimeout(r, 0)); const first = qs.get('chapter'); go(byId(first) ? first : 'title'); const wait = () => new Promise((r) => { const f = () => (L ? r() : setTimeout(f, 30)); f(); }); await wait(); hud.load(1); draw(1); hud.booted(); G.ready = true;
   // installed from the web it should also start with no signal; the packaged builds carry everything already
   if (!HOLD && location.protocol === 'https:' && 'serviceWorker' in navigator && !window.Capacitor) navigator.serviceWorker.register('sw.js').catch(() => {});
-  if (!HOLD) { const loop = (now) => { requestAnimationFrame(loop); if (!pacer.due(now)) return; let d = Math.min(0.1, (now - t0) / 1000); t0 = now; while (d > 0) { const s = Math.min(d, 1 / 30); step(s); d -= s; } draw(); }; let t0 = performance.now(); requestAnimationFrame(loop); }
+  // ?fps: how fast it is really going, for somebody holding a phone we do not have
+  const meter = !qs.has('fps') ? null : (() => { const e = document.body.appendChild(document.createElement('div')); e.id = 'fps'; let n = 0, worst = 0, cpu = 0, from = performance.now(), last = from; return (now, ms) => { n++; worst = Math.max(worst, now - last); last = now; cpu += ms; if (now - from < 1000) return; e.textContent = `${Math.round(n * 1000 / (now - from))} fps · worst ${worst.toFixed(0)} ms · script ${(cpu / n).toFixed(1)} ms · ${quality.name} ${renderer.domElement.width}×${renderer.domElement.height} · ${renderer.info.render.calls} calls ${(renderer.info.render.triangles / 1000).toFixed(0)}k`; n = worst = cpu = 0; from = now; }; })();
+  if (!HOLD) { const loop = (now) => { requestAnimationFrame(loop); if (!pacer.due(now)) return; let d = Math.min(0.1, (now - t0) / 1000); t0 = now; const c0 = performance.now(); while (d > 0) { const s = Math.min(d, 1 / 30); step(s); d -= s; } draw(); if (meter) meter(now, performance.now() - c0); }; let t0 = performance.now(); requestAnimationFrame(loop); }
 }
 boot().catch((e) => { console.error(e); hud.fail('Could not start: ' + (e && e.message ? e.message : e)); });

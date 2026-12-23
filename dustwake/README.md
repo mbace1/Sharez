@@ -1,6 +1,6 @@
-# DUSTWAKE 2.0
+# DUSTWAKE 2.1
 
-Something under the sand is listening. Five chapters and an endless mode, in third
+Something under the sand is listening. Six chapters and an endless mode, in third
 person or first, upright on a phone and wide on a desktop or a TV. Three.js for the
 picture, Rapier for the physics, no build step.
 
@@ -9,8 +9,9 @@ picture, Rapier for the physics, no build step.
 | **1 Breakdown** | the truck is dead. Stones, a pole vault, a radio thrown the other way, and a gate on a chain that you cannot open and something else can |
 | **2 Main Street** | a town on stilts. Up is safe until it is not. A plank, a rifle, a bell and a water tower |
 | **3 Pump Line** | night. Cold sand carries, so make a louder noise somewhere else. Then the ore cart |
-| **4 The Quarry** | two of them, one bell, a boulder with a wedge under it, a wrecking ball on a chain |
-| **5 Old Mother** | she has heard dynamite before and gives it back. She pulls the rocks down |
+| **4 The Boneyard** | a scrapyard with three holes in it and no bridges. The skyhook lifts anything loose: span a crack, raft a lake of quicksand on what floats, weigh a plank down with an engine and jump off the end, then cross live sand while the wind covers you |
+| **5 The Quarry** | two of them, one bell, a boulder with a wedge under it, a wrecking ball on a chain |
+| **6 Old Mother** | she has heard dynamite before and gives it back. She pulls the rocks down |
 | **Holdout** | the town after dark, first person, waves |
 
 ## Playing
@@ -25,12 +26,19 @@ picture, Rapier for the physics, no build step.
 | dynamite | TNT, drag to aim, let go | G or right mouse | Y or LT |
 | sneak | SNEAK | SHIFT (hold), C (toggle) | B |
 | first or third person | the eye | V | SELECT |
+| skyhook: lift, then fling | LIFT / FLING | left mouse | RT |
+| skyhook: set it down | SET | E | X |
+| skyhook: turn it | TURN | R | RB |
+| skyhook: push out, pull in | the two arrows | wheel, or X and Z | up and down |
+| skyhook or rifle | the round arrow | Q, or 1 and 2 | LB |
 | reload, torch | by itself | R, F | RB, up |
 | pause | II | ESC or P | START |
 
 What there is to know: they hear, they do not see. Rock carries nothing. Anything
 loud that is not you is a friend. Plates stop bullets, the mouth does not. Anything
-one of them swallows is still going to go off.
+one of them swallows is still going to go off. When the wind gets up they cannot hear a
+boot. Wood floats in quicksand, an empty drum floats better, iron goes down. Whatever
+hangs from the skyhook touches nothing, so nothing hears it.
 
 `localStorage['dustwake2']` keeps best times, the last chapter and the options.
 
@@ -42,14 +50,16 @@ js/levels/*.js    the chapters as data and a little code: land, stones, things, 
 js/physics.js     Rapier: thing(), fixed(), cast(), near()     js/things.js   everything you can lift, break or tie
 js/terrain.js     the sand: a height field you can dig, sink, plough and crater, and dunes that walk
 js/build.js       houses out of loose pieces, and how they come down      js/machines.js  bell, tower, cart, gate, pump
+js/hook.js        the skyhook: it steers the real body, so it swings, bumps and drags      js/soup.js   what floats in quicksand, and how much it carries
+js/weather.js     gusts (which cover footsteps), thunder, dust devils, the storm wall      js/cloth.js, birds.js   flags, washing, crows
 js/worm.js        the dredgers: what they hear, what they decide, and the acts (breach, snap, rear, ram, chase...)
 js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero's bones, reach and rag doll
-js/weapons.js     dynamite and the rifle   js/hands.js   first person arms      js/camera.js   both views and the cut scenes
+js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/camera.js   both views and the cut scenes
 js/env.js, looks.js   sky, sun, times of day       js/materials.js   sand, wood, hide and rust      js/post.js   the finishing pass
 js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
 models/*.glb      what the game loads      models/src/*.sculta   what they are built from: sh models/build.sh
 vendor/           three.js and Rapier, with their licences      fonts/   lettering, with its licences
-test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it
+test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it      test/pad.cjs   a pretend gamepad, from the title to LEAVE
 sw.js, app.webmanifest   so that an installed copy starts with no signal
 ```
 
@@ -69,6 +79,7 @@ The same files, packaged. `tools/bundle-dustwake.py` decides what goes in.
 chapter to its end, then a phone-sized and a desktop page are driven by real taps and keys.
 
 `?chapter=quarry` starts there · `?view=first` · `?quality=low|medium|high` ·
+`?fps` shows how fast it is running, for a phone in the hand ·
 `?debug` puts the game on `window.__dw` · `?hold` stops the clock, then
 `__dw.step(60)` runs a second of it and `__dw.draw()` draws one picture ·
 `__dw.warp(2)` goes to a checkpoint · `__dw.info()` says what is going on.

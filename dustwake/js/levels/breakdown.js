@@ -14,7 +14,7 @@ const TALK = (G, who, t, o) => G.say(who, t, o);
 
 export default {
   id: 'breakdown', n: '1', kicker: 'CHAPTER 1', name: 'Breakdown', line: 'The truck is dead. So is whoever stopped to help.', when: 'Late afternoon', outro: 'Population 41. It said so on the sign, before somebody crossed it out.', key: 40,
-  look: 'golden', size: [128, 304], z0: -32, sticks: 0,
+  look: 'golden', size: [128, 304], z0: -32, sticks: 0, weather: { tumble: 2, devils: { every: [32, 55], x0: -32, x1: 32, z0: 70, z1: 196 } },
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return 2.0 * dunes(x, z) * (1 - k) * s + 0.55 * k * s + wall(d, x, z, 21, 1); },
   rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: (x, z) => QUICK.reduce((m, q) => Math.max(m, ell(x, z, ...q)), 0),
   intro: (G) => { const y = G.land.height(0, 0); return [{ p: [-15, y + 9, 26], l: [0, y + 1, 4] }, { p: [-9, y + 4, 12], l: [2, y + 1.2, 0] }]; }, introLen: 5.5,

@@ -1,5 +1,26 @@
 # DUSTWAKE — versions
 
+## v7 — 2026-12-23
+
+**2.1.** Bridges, and weather.
+
+- **A new chapter 4, The Boneyard**, and **the skyhook** in it: look at something loose and lift it,
+  push it out, pull it in, turn it, set it down softly or fling it. There is no bridge over anything.
+  There is a mine timber, pallets, drums, doors, planks, a bath and two engine blocks. Quarry and
+  Old Mother are 5 and 6, and the skyhook comes along to both, and to Holdout.
+- **Quicksand floats things.** Wood stays up and carries you for as long as it is big enough, an empty
+  drum carries more, iron goes down. Pick your raft up behind you and lay it in front.
+- **Beams balance.** Walk out on one with nothing on the other end and it tips. He keeps his feet over
+  the middle of anything narrow.
+- **Wind.** It comes in gusts, flags lift first, and while it blows they cannot hear a boot. Tumbleweeds,
+  thunder a long way off, dust devils that throw things about (and that dredgers cannot help
+  following), and a wall of dust that comes over the horizon and arrives.
+- Crows that leave when something moves under them. Washing on a line. Clouds that look like clouds.
+- Old Mother gives you longer: more warning before she comes down, and more time after it while her ears ring.
+- The rifle is in his hands in third person. It never was in 2.0.
+- Things lying on rough ground lie still now, which also makes everything run lighter.
+- Pause says what the buttons do for the thing you are holding, on keys, a pad or glass.
+
 ## v6 — 2026-12-23
 
 **2.0.** Made again from the ground up. The two old routes are gone; this is what they wanted to be.

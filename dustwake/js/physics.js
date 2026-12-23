@@ -113,6 +113,11 @@ export function createPhysics() {
         const v = T.body.linvel(), dv = Math.hypot(v.x - T.v.x, v.y - T.v.y + GRAVITY * dt, v.z - T.v.z);
         T.v.x = v.x; T.v.y = v.y; T.v.z = v.z; T.speed = Math.hypot(v.x, v.y, v.z); T.hush -= dt;
         if (dv > 1.7 && T.hush <= 0 && !T.held) { T.hush = 0.11; onImpact(T, dv, clamp(dv / 11, 0, 1)); }
+        // things lying on rough ground shiver for ever if they are let: when one has gone nowhere for a while, it is at rest
+        if (T.speed < 0.4 && !T.float && !T.held && !T.tied && !(T.wet > 0.02) && !T.keepAwake) {
+          if (!T.still) { T.still = 1e-6; T.r0 = { x: T.p.x, y: T.p.y, z: T.p.z, qx: T.q.x, qy: T.q.y, qz: T.q.z, qw: T.q.w }; } T.still += dt;
+          if (T.still > 0.6) { const r = T.r0; if (Math.hypot(T.p.x - r.x, T.p.y - r.y, T.p.z - r.z) < 0.025 && Math.abs(r.qx * T.q.x + r.qy * T.q.y + r.qz * T.q.z + r.qw * T.q.w) > 0.9998) { T.body.setLinvel({ x: 0, y: 0, z: 0 }, false); T.body.setAngvel({ x: 0, y: 0, z: 0 }, false); T.v.x = T.v.y = T.v.z = 0; T.speed = 0; T.body.sleep(); } T.still = 0; }
+        } else T.still = 0;
         if (T.p.y < -60) T.remove();
       }
     },

@@ -1,7 +1,7 @@
 // bot.js — somebody to play the game. It runs inside the page, steps the clock itself
 // (?hold), and gets through each chapter the way a person is meant to: over the
-// stones, past the decoys, up the crates, with the bell, the boulder and the cart.
-// Chapter five is walked with damage off: it is there to prove the way through works.
+// stones, past the decoys, up the crates, with the skyhook, the bell, the boulder and
+// the cart. Nothing is switched off for it: it can be eaten, and it comes back.
 // the bot: walks to places, jumps, throws
 window.B={G:__dw,log:[],
  go(x,z,{tol=0.6,max=20,sneak=false,run=1,until=null,jumpAt=null}={}){const G=this.G,P=G.player;let t=0;while(t<max){if(!P.alive||G.state!=='play')return 'dead:'+P.cause;if(until&&until())break;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d<tol)break;G.cam.yaw=Math.atan2(dx,dz);const o={mx:0,my:run,sneak,jump:false};if(jumpAt&&jumpAt(P)){o.jump=true;jumpAt=null}G.auto=o;G.step(1);t+=1/60}G.auto={mx:0,my:0,sneak};return t>=max?'timeout '+P.x.toFixed(1)+','+P.z.toFixed(1):'ok '+t.toFixed(1)},
@@ -96,14 +96,30 @@ L.push(B.go(1,106,{max:6})); L.push(B.go(0,126,{max:9})); say('end');
 return L.join('\n');
 },
 mother() {
-const G=__dw,P=G.player,lv=G.level; G.cam.intro=null;const L=[]; const w=lv.w,K=lv.cart; const say=(m)=>L.push(B.st(m)+' fuel='+lv.fuel+' ph='+lv.phase);
-P.god=true;P.knock=()=>{};P.hurt=()=>{};
-const to=(x,z,o)=>L.push('to '+[x.toFixed(0),z.toFixed(0)]+' '+B.go(x,z,{max:14,tol:1.0,...o}));
-to(-20,33);L.push(B.grab('can'));to(0,57);to(K.p1.x,K.p1.z,{tol:2.2});B.use();G.step(5);say('p1');to(27,79);L.push(B.grab('can'));to(K.p1.x,K.p1.z,{tol:2.2});B.use();G.step(5);say('p2');
-to(9.2,103);for(let i=0;i<4&&!lv.points;i++){B.use();G.step(20)}say('points='+lv.points+' held='+(P.held&&P.held.type));
-to(K.p1.x,K.p1.z,{tol:2.2});B.use();G.step(5);say('launch');to(0,57);
-for(let i=0;i<60&&G.state==='play';i++){G.auto={mx:0,my:0};G.step(60); if(i%3===0||lv.phase==='over')L.push('t'+i+' s='+K.s.toFixed(0)+'/'+K.track.len.toFixed(0)+' v='+K.v.toFixed(1)+' '+lv.phase+' w '+[w.H.x,w.H.y,w.H.z].map(v=>v.toFixed(0))+' '+w.state+' '+(w.act&&w.act.type)+' cart '+[K.p1.x,K.p1.y,K.p1.z].map(v=>v.toFixed(0)));}
-say('end'); return L.join('\n');
+// damage on: from rock to rock, going when she has struck or is far off or the wind is up, stepping aside when she rears
+const G=__dw,P=G.player,lv=G.level; G.cam.intro=null;const L=[]; const w=lv.w,K=lv.cart; const say=(m)=>L.push(B.st(m)+' fuel='+lv.fuel+' ph='+lv.phase+' hp '+P.hp.toFixed(0));
+G.weapons.hook=true;
+const dead=()=>!P.alive||G.state!=='play'; let bites=0;
+// one frame of moving toward (x,z), stepping out of the way of whatever is coming
+const frame=(x,z,run=1)=>{ let yaw=Math.atan2(x-P.x,z-P.z),my=run; const A=w.act; if(A){ const ax=(A.to?A.to.x:A.type==='rear'?P.x:A.x),az=(A.to?A.to.z:A.type==='rear'?P.z:A.z); const d=Math.hypot(P.x-A.x,P.z-A.z);
+  if(A.type==='rear'&&!A.bang){ const isl=lv.isles.filter(s=>!s.gone).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0]; const rx=P.x-isl.x,rz=P.z-isl.z,r=Math.hypot(rx,rz)||1; frame.dir=frame.dir||(Math.random()<0.5?1:-1); const tx=isl.x+(rx/r*Math.cos(1.1)-frame.dir*rz/r*Math.sin(1.1))*2.4,tz=isl.z+(rz/r*Math.cos(1.1)+frame.dir*rx/r*Math.sin(1.1))*2.4; if(A.to||A.roar){yaw=Math.atan2(tx-P.x,tz-P.z);my=1}else my=0; }
+  else if((A.type==='breach'||A.type==='snap')&&d<9&&!A.bit&&A.t<(A.tell||0.85)+0.5){ const side=Math.atan2(P.x-A.x,P.z-A.z); yaw=d<1.5?P.moveYaw+1.7:side; my=1; } } else frame.dir=0;
+  G.cam.yaw=yaw; G.auto={mx:0,my}; G.step(1); };
+const at=(x,z,tol=1)=>Math.hypot(P.x-x,P.z-z)<tol;
+const go=(x,z,tol=1,max=16)=>{ let t=0; while(!dead()&&!at(x,z,tol)&&t++<max*60) frame(x,z); return dead()?'dead':'ok '+(t/60).toFixed(1); };
+// on a rock: wait for a moment to go. she has struck, or is a long way off, or the wind is up
+const wait=(x,z,tx,tz,max=22)=>{ let t=0; while(!dead()&&t++<max*60){ const d=Math.hypot(w.x-P.x,w.z-P.z), run=Math.hypot(tx-P.x,tz-P.z)/6.3, mx=(P.x+tx)/2,mz=(P.z+tz)/2,dm=Math.hypot(w.x-mx,w.z-mz); if(!w.act&&(w.deaf>run*0.55||(G.weather.cover>0.85&&dm>14)||(dm>42&&w.state!=='hunt')))break; const c=at(x,z,0.7); if(c&&!w.act){G.auto={mx:0,my:0};G.step(1)} else frame(x,z,c?0:0.6); } return 'waited '+(t/60).toFixed(1); };
+const hop=(x,z,tx,tz,tol=1)=>{ L.push(wait(x,z,tx,tz)); const r=go(tx,tz,tol); L.push('-> '+tx.toFixed(0)+','+tz.toFixed(0)+' '+r+' hp '+P.hp.toFixed(0)+(dead()?' '+P.cause+' by '+(w.act&&w.act.type):'')); return !dead(); };
+const revive=()=>{ let i=0; while(G.state!=='play'||!P.alive){G.auto={mx:0,my:0};G.step(1);if(i++>1200)break} };
+const can=()=>[...G.things.list].filter(t=>t.type==='can'&&!t.gone&&!t.held);
+const grab=()=>{ const T=can().sort((a,b)=>Math.hypot(a.p.x-P.x,a.p.z-P.z)-Math.hypot(b.p.x-P.x,b.p.z-P.z))[0]; if(!T)return; for(let k=0;k<200&&!P.held&&!dead();k++){ const d=Math.hypot(T.p.x-P.x,T.p.z-P.z); if(d>1.3) frame(T.p.x,T.p.z); else { G.cam.yaw=Math.atan2(T.p.x-P.x,T.p.z-P.z); G.auto={mx:0,my:0,use:k%8===0}; G.step(1);} } };
+let tries=0; while(G.state!=='won'&&tries++<10&&lv.phase!=='over'){ revive(); say('life '+tries);
+  while(!dead()&&lv.fuel<2){ const c=can().sort((a,b)=>Math.hypot(a.p.x-P.x,a.p.z-P.z)-Math.hypot(b.p.x-P.x,b.p.z-P.z)); if(!P.held){ const T=c[0]; const isl=[[-20,34],[27,80],[0,58]].sort((a,b)=>Math.hypot(a[0]-T.p.x,a[1]-T.p.z)-Math.hypot(b[0]-T.p.x,b[1]-T.p.z))[0]; if(!hop(P.x,P.z,isl[0],isl[1],1.5))break; grab(); if(dead())break; L.push('held '+(P.held&&P.held.type)); if(!P.held)break; }
+    if(!hop(P.x,P.z,0,58,1.5))break; go(K.p1.x,K.p1.z,2.0,5); if(dead())break; B.use();G.step(4); L.push('fuel '+lv.fuel); }
+  if(dead()||lv.fuel<2)continue;
+  if(!lv.points){ go(0,58,1); hop(0,58,9.2-0.9,104-2.0,0.7); for(let k=0;k<5&&!lv.points&&!dead();k++){B.use();G.step(6)} L.push('points '+lv.points); if(dead())continue; if(!hop(P.x,P.z,0,58,1.5))continue; }
+  go(K.p1.x,K.p1.z,2.0,6); B.use(); G.step(5); say('launch'); go(0,58,1); for(let i=0;i<60*70&&G.state==='play'&&P.alive;i++)frame(0,58,at(0,58,1)?0:1); }
+say('end'); return L.join('\n').replace(/^end: over/m,'end: won');
 },
 holdout() {
 const G=__dw,P=G.player,lv=G.level; G.cam.intro=null; P.god=true; const L=[]; let t=0;

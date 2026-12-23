@@ -1,8 +1,8 @@
 # Dustwake | Steam candidate
 
-**Short description (draft):** Something under the sand is listening. Cross five chapters of desert by staying on the rock and making the noise somewhere else, in a creature feature where every board, boulder and stick of dynamite is physics.
+**Short description (draft):** Something under the sand is listening. Cross six chapters of desert by staying on the rock and making the noise somewhere else, in a creature feature where every board, boulder and stick of dynamite is physics.
 
-**About (draft):** The truck is dead and Kelso Wells is five hundred metres away over open sand. The things under it cannot see you, but they hear everything. Vault the gaps. Throw a radio the wrong way. Hold a town on stilts for as long as the stilts hold. Drop a water tower on one, a boulder on two, and outrun three in an ore cart with a rifle in your hands. Then there is Old Mother, who has heard dynamite before and spits it back. Third person or first, whenever you like. Plus Holdout: the town after dark, in waves.
+**About (draft):** The truck is dead and Kelso Wells is five hundred metres away over open sand. The things under it cannot see you, but they hear everything. Vault the gaps. Throw a radio the wrong way. Hold a town on stilts for as long as the stilts hold. Build bridges out of scrap with a tool that lifts engines, and raft a lake of quicksand on whatever floats. Drop a water tower on one, a boulder on two, and outrun three in an ore cart with a rifle in your hands. Then there is Old Mother, who has heard dynamite before and spits it back. Third person or first, whenever you like. Plus Holdout: the town after dark, in waves.
 
 ## Build and test
 
