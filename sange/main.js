@@ -232,7 +232,7 @@ class Fighter {
     const k = (this.isPlayer ? 1 : 0.55) * (this.S || 1), x = this.pos.x, z = this.pos.z, s = a.ch === 1 ? -1 : 1;
     if (!this.hush) { const n = this.isPlayer ? 5 : 3, w = a.spin ? 7 : a.type === 'sweep' ? 4 : 2; for (let i = 0; i < w; i++) { const u = a.spin ? i / w * 6.283 : this.yaw + (w > 1 ? (i / (w - 1) - 0.5) * 1.5 : 0); petals.stir(x + Math.sin(u) * 1.35, z + Math.cos(u) * 1.35, n, (Math.cos(u) * s * 0.8 + Math.sin(u) * 0.6) * 9 * k, (-Math.sin(u) * s * 0.8 + Math.cos(u) * 0.6) * 9 * k); } }
     if (a.spin) return mist.part(x, z, 2.1 * k, 0.8);
-    if (a.type === 'thrust' || a.type === 'pike' || a.type === 'stab') { if (!this.hush) needles.at(x + sy * 0.45, ground(x, z) + 1.18 * (this.S || 1), z + cy * 0.45, sy, cy, (a.type === 'stab' ? 1.5 : a.spec.reach + 0.55) * (this.isPlayer ? 1.15 : 1), this.isPlayer ? 0.085 : 0.05, this.isPlayer); for (const d of [1.1, 2.1]) mist.part(x + sy * d, z + cy * d, 0.7 * k, 0.45, sy * 9 * k, cy * 9 * k); return; }
+    if (a.type === 'thrust' || a.type === 'pike' || a.type === 'stab') { const tip = this.pup && this.pup.tipW; if (tip && !this.hush) a.line = needles.from(tip, this.isPlayer ? 0.05 : 0.035, this.isPlayer); for (const d of [1.1, 2.1]) mist.part(x + sy * d, z + cy * d, 0.7 * k, 0.45, sy * 9 * k, cy * 9 * k); return; }
     if (a.type === 'wail') { for (const d of [0.7, 1.5, 2.4]) mist.part(x + sy * d, z + cy * d, 0.55 + d * 0.3, 0.8, sy * 13, cy * 13); petals.stir(x + sy, z + cy, 16, sy * 16, cy * 16); return; }
     if (a.type === 'pounce' || a.type === 'leap') { dust.emit(_w[0].set(x, 0.06, z), 7, 0.9, _w[1].set(-sy, 0, -cy), 0.2); return mist.part(x + sy * 0.6, z + cy * 0.6, 1.2, 0.6, sy * 9, cy * 9); }
     if (a.type === 'sweep') { for (const o of [-0.8, 0, 0.8]) { const u = this.yaw + o * s; mist.part(x + Math.sin(u) * 1.4, z + Math.cos(u) * 1.4, 0.9 * k, 0.4, Math.cos(u) * 7 * s * k, -Math.sin(u) * 7 * s * k); } return; }
@@ -253,7 +253,7 @@ class Fighter {
     const ch = this.chain = basic && this.chainT < 0.5 ? (this.chain + 1) % 3 : 0, spin = type === 'kiai' || (type === 'sweep' && ch === 2);
     const a = this.atk = { type, ch, spin, rip, dash: dash && !ch, phase: 'w', t: 0, T: 0, n: 0, done: new Set(), hit: false, spec: s,
       dw: s.w * m * wind * (ch ? 0.72 : 1) * (rip ? 0.4 : 1) * (dash ? 1.2 : 1), da: spin ? 0.3 : dash ? 0.17 : s.a, dr: s.r * m * (ch === 2 ? 1.25 : 1) / (me ? 1 : this.quick),
-      aim: aim ? aim.yaw : null, yaw0: this.yaw, v0: me ? Math.min(6, this.evT > 0 ? 3 : Math.hypot(this.vx || 0, this.vz || 0)) : 0,
+      aim: aim ? aim.yaw : null, on: aim && aim.on || (type === 'thrust' ? 0.6 : 0.84), yaw0: this.yaw, v0: me ? Math.min(6, this.evT > 0 ? 3 : Math.hypot(this.vx || 0, this.vz || 0)) : 0,
       lunge: step === null ? s.lunge * (ch === 2 ? 1.4 : 1) : step, arc: mine ? (spin ? 4 : mine[1] + (ch === 2 ? 0.25 : 0)) : s.arc, reachB: mine ? mine[0] - s.reach + (ch === 2 ? 0.3 : 0) : 0 };
     if (me && type === 'kiai') this.mercy = Math.max(this.mercy, 0.8);                  // once the breath is drawn nothing stops it
     if (rip) { this.riposteT = 0; sparks.emit(_w[0].set(this.pos.x, 1.2, this.pos.z), 10, 1.6, null, 0.8); }
@@ -303,6 +303,7 @@ class Fighter {
       const u = Math.min(1, a.t / a.da), s = u * (2 - u), l = far * (s - (a.went || 0)); if (l) this.move(sy * l, cy * l); a.went = s;
     }
     if (a.phase === 'w' && !a.swung && a.t >= a.dw - 0.07) { a.swung = true; if (!this.display) { this.fan(a, sy, cy); SFX.swing(this.isPlayer ? 1 : 0.5); } }          // you hear it coming
+    if (a.line) { if (a.phase === 'r' || a.line.t.value > 1) a.line = null; else a.line.b.value.copy(this.pup.tipW); }          // the streak a point leaves is where the point has been
     if (a.phase === 'w' && a.t >= a.dw) {
       a.phase = 'a'; a.t = 0;
       if (this.isPlayer && a.ch === 2 && lvl('crescent')) throwCrescent(this, this.yaw, lvl('crescent'), true);
@@ -517,7 +518,8 @@ function aimFor(p, type) {
   if (dragon && !dragon.dead && dragon.head.position.y < 3) see(dragon.head.position.x, dragon.head.position.z, 0.7, dragon);
   if (!best) return { yaw: want, step: ATK[type].lunge + (push ? (type === 'thrust' ? 2.2 : 0.35) : 0) };
   // a thrust goes through; the others stop at arm's length
-  return { yaw: best.yaw, step: type === 'thrust' ? Math.min(most * more, Math.max(1.1, best.d + 0.5)) : clamp(best.d - 1.3, 0.05, most * more) };
+  const step = type === 'thrust' ? Math.min(most * more, Math.max(1.1, best.d + 0.5)) : clamp(best.d - 1.3, 0.05, most * more);
+  return { yaw: best.yaw, step, on: type === 'thrust' ? clamp((best.d - 1.45) / step, 0.12, 0.84) : 0.84 };          // and is at the length of a sword when the point goes in
 }
 // ---- what undoes them. Every kind of the dead has one thing it has no answer to. Nothing on
 // screen says what: there is only the question it asks. Find it and the thing falls to one
@@ -556,8 +558,9 @@ function power(att, a) {
   if (lvl('last') && att.hp === 1) n *= 2;
   return n;
 }
-// a blade that goes across meets them one after another, not all at once
+// a blade that goes across meets them one after another, not all at once; and a spear is not there until its point is
 function dueAt(att, a, def) {
+  if (!att.isPlayer) return a.type === 'pike' || a.type === 'stab' ? 0.034 : 0;
   if (a.type !== 'cut' && a.type !== 'sweep') return 0; const off = (a.ch === 1 ? -1 : 1) * angDiff(Math.atan2(def.pos.x - att.pos.x, def.pos.z - att.pos.z), att.yaw);
   return Math.min(a.da * 0.8, a.spin ? wrapTo(off) / (Math.PI * 2) * a.da : Math.max(0, off - 0.2) / 17);
 }
@@ -568,7 +571,7 @@ function checkHit(att, a) {
   const me = att.isPlayer, reach = (a.spec.reach + a.reachB + (att.S - 1) * 0.6 + Math.max(0, me ? 0 : att.blade - 1) * 0.6) * TUNE.reach * (me ? 1 + 0.12 * lvl('reach') : 1);
   if (me && dragon && !dragon.dead && !a.dragonHit) dragon.tryHit(att, a, reach);
   for (const def of me ? [...enemies] : [...players]) {
-    if (def.dead || def.down || a.done.has(def) || me && a.t < dueAt(att, a, def) || def.fade > 0.5 || (def.state === 'rise' && def.riseT > 0.6) || def.alt > 1.4) continue;
+    if (def.dead || def.down || a.done.has(def) || a.t < dueAt(att, a, def) || def.fade > 0.5 || (def.state === 'rise' && def.riseT > 0.6) || def.alt > 1.4) continue;
     const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, d = Math.hypot(dx, dz);
     if (d > reach + (def.S - 1) * 0.6 || (d > 0.75 && Math.abs(angDiff(Math.atan2(dx, dz), att.yaw)) > a.arc)) continue;
     a.done.add(def);
@@ -578,11 +581,10 @@ function checkHit(att, a) {
 }
 // a player's step into a blow, 0 to 1. `v0` is how fast he was already going. Most of it is behind him when
 // the steel arrives; the rest goes with the cut
-const STEPPED = 0.84;
 function stepOf(a, far) {
-  const rest = a.da + 0.12, on = a.phase === 'a' ? a.t : a.da + a.t;
-  if (a.phase !== 'w') { const x = Math.min(1, on / rest); return STEPPED + (1 - STEPPED) * x * (2 - x); }
-  const u = Math.min(1, a.t / a.dw), m0 = clamp(a.v0 * a.dw / Math.max(0.05, STEPPED * far), 0, 2.6), m1 = 2 * (1 - STEPPED) / rest * a.dw / STEPPED; return STEPPED * ((u * u * u - 2 * u * u + u) * m0 + (3 - 2 * u) * u * u + (u * u * u - u * u) * m1);
+  const F = a.on, rest = a.da + 0.12, on = a.phase === 'a' ? a.t : a.da + a.t;
+  if (a.phase !== 'w') { const x = Math.min(1, on / rest); return F + (1 - F) * x * (2 - x); }
+  const u = Math.min(1, a.t / a.dw), m0 = clamp(a.v0 * a.dw / Math.max(0.05, F * far), 0, 2.6), m1 = Math.min(2.8, 2 * (1 - F) / rest * a.dw / F); return F * ((u * u * u - 2 * u * u + u) * m0 + (3 - 2 * u) * u * u + (u * u * u - u * u) * m1);
 }
 // a player's strike arrives at a foe
 function struck(att, a, def) {
@@ -624,8 +626,9 @@ function spill(f, at, n, spd, dirv, up) { if (f.isPlayer) return blood.emit(at, 
 function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (def.dead) return;
   def.hitA = a ? a.type : ''; def.hitCh = a ? a.ch : 0; def.hitX = dirv.x; def.hitZ = dirv.z; def.showT = 0; if (def.K.club && !def.enraged && def.hp - n <= def.maxHp / 2) def.enraged = 1;
-  def.hp -= n; def.flinch = 1; def.kv.addScaledVector(dirv, push / def.S);
-  slash(mid, def.S); if (def.hp > 0) bleed(def, mid, dirv, a, 0.62); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
+  const way = a && att.pup && att.pup.tipV && att.pup.tipV.lengthSq() > 4 ? att.pup.tipV : null;           // the blade, as it went in
+  def.hp -= n; def.flinch = 1; def.kv.addScaledVector(dirv, push / def.S); if (way) { const l = Math.hypot(way.x, way.z) || 1, k = push * 0.4 / def.S; def.kv.x += way.x / l * k; def.kv.z += way.z / l * k; }
+  slash(mid, def.S, way); if (def.hp > 0) bleed(def, mid, dirv, a, 0.62); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
   if (def.hp <= 0) return die(def, att, mid, dirv, a);
   SFX.cut(); SFX.bone(); def.stagSide = Math.random() < 0.5 ? 1 : -1;
   // the big ones shrug a cut off until their balance goes, and then not again for a while
@@ -837,7 +840,7 @@ function bleed(f, at, dirv, a, far = 1) {
 let paper = 9, paperAt = -9;
 function onPaper(at) { if (reduceMotion.matches || mode !== 'play' || time - paperAt < 2) return; paperAt = time; paper = 0; spreadFrom(at); }
 function spreadFrom(at) { _w[2].set(at.x, at.y, at.z).project(cam); lens.from.x = _w[2].x * 0.5 + 0.5; lens.from.y = _w[2].y * 0.5 + 0.5; }
-function slash(at, S = 1) { const s = slashes.next(); s.t = 0; s.roll = rand(-1.1, 1.1) + (Math.random() < 0.5 ? Math.PI : 0); s.S = S; s.m.position.copy(at); s.m.position.y += ground(at.x, at.z); s.m.visible = true; }
+function slash(at, S = 1, way = null) { const s = slashes.next(); s.t = 0; s.roll = rand(-1.1, 1.1) + (Math.random() < 0.5 ? Math.PI : 0); s.way = way ? (s.way0 ||= new V3()).copy(way) : null; s.S = S; s.m.position.copy(at); s.m.position.y += ground(at.x, at.z); s.m.visible = true; }
 // a star on the point of a blade: the last warning, and the only one that is timed
 const glintGeo = (() => { const p = [], n = 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, r = k => k % 2 ? 0.09 : 1; p.push(0, 0, 0, Math.cos(a) * r(i), Math.sin(a) * r(i), 0, Math.cos(b) * r(i + 1), Math.sin(b) * r(i + 1), 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; })();
 const glints = fresh(12, () => { const m = new THREE.Mesh(glintGeo, adds(new THREE.Color(2.4, 0.62, 0.3))); m.visible = false; m.material.depthTest = false; m.renderOrder = 6; scene.add(m); return { m, t: 1 }; });
@@ -899,7 +902,7 @@ function drawEdges() {
   for (; n < edges.length; n++) if (edges[n].className) edges[n].className = '';
 }
 function updateMarks(dt) {
-  splash.update(dt); needles.update(dt); shades.update(dt); flares.update(dt); for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
+  splash.update(dt); needles.update(dt); shades.update(dt); flares.update(dt); for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; if (s.way) { const e = cam.matrixWorld.elements, x = s.way.x * e[0] + s.way.y * e[1] + s.way.z * e[2], y = s.way.x * e[4] + s.way.y * e[5] + s.way.z * e[6]; s.roll = Math.atan2(y, x); } s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
   for (const g of glints.all) if (g.m.visible) { g.t += dt / 0.26; g.m.visible = g.t < 1 && !g.f.dead && !!g.f.pup.tipW; if (g.m.visible) { g.m.position.copy(g.f.pup.tipW); g.m.quaternion.copy(cam.quaternion); g.m.rotateZ(0.4 + g.t); g.m.scale.setScalar(0.21 * Math.sin(Math.PI * Math.min(1, g.t * 1.1 + 0.1))); } }
   waves.update(dt);
   for (const w of words.all) if (w.m.visible) { w.t += dt / 0.8; w.m.visible = w.t < 1; const k = Math.min(1, w.t * 9), S = w.f.S; w.m.scale.setScalar((w.f.isPlayer ? 0.62 : 0.56) * (1.35 - 0.35 * k)); _w[0].set(1, 0, 0).applyQuaternion(cam.quaternion); w.m.position.set(w.f.pos.x + _w[0].x * 0.62 * S, ground(w.f.pos.x, w.f.pos.z) + 1.92 * S + w.t * 0.12, w.f.pos.z + _w[0].z * 0.62 * S); w.m.material.opacity = Math.min(1, (1 - w.t) * 3); }

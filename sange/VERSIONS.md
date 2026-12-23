@@ -16,6 +16,10 @@ The steel is there when the hit is.
 - He comes round with the blade instead of snapping to face where it is going.
 - A dodge asked for a moment too soon still comes.
 - You hear the swing just before it arrives.
+- A thrust goes in at the length of a sword. He used to be standing inside them
+  before the point was. A spear counts when its point arrives, too.
+- The mark a cut leaves runs the way the blade ran, and pushes them that way. The
+  streak behind a thrust is where the point has been, not where it is going.
 
 ## v11 — 2026-12-23
 
