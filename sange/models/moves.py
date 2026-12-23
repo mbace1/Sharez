@@ -1,6 +1,8 @@
 # moves.py - every move in the game, for every body on our skeleton, in one small file.
 #   python moves.py            -> moves.bin
 #   python moves.py Cut2 Run   -> only those are worked out again; the rest come from the last run
+#   python moves.py -p         -> none are; moves.bin is only put together again
+# How the dead fall is not here: fall.py lets go of them and saves what happens.
 # Strikes are posed by hand, because a strike is a promise about time. Walking, running, rising and falling
 # are captured from people (see fetch_capture.sh and the credit in HANDOFF.md).
 # A clip holds each bone's turn from its rest, against its parent, in the body's own frame, so it does not
@@ -175,7 +177,6 @@ def crawl(w):
     o['pel'] = o['pel'] + V(.012 * np.sin(w), 0, .022 * np.sin(2 * w + .6)); o['hip'] = o['hip'] + V(9 * np.sin(w), 4 * np.sin(2 * w), 5 * np.cos(w)); o['tr'] = o['tr'] + V(-13 * np.sin(w), 0, -7 * np.cos(w)); o['hd'] = o['hd'] + np.array([5 * np.sin(w), 3 * np.sin(2 * w)]); return o
 POUNCE = [(0, GAKI), on(GAKI, .30, pel=(0, -.52, .380), hip=(0, 44, 0), tr=(0, 26, 0), hd=(0, -20), fR=(.22, -.46, 0, -30, 34), fL=(-.22, -.46, 0, 30, 34)), on(GAKI, .50, pel=(0, -.55, .370), hip=(0, 42, 0), tr=(0, 26, 0), hd=(0, -24), fR=(.22, -.46, 0, -30, 34), fL=(-.22, -.46, 0, 30, 34)), on(GAKI, .64, pel=(0, .16, .860), hip=(0, 40, 0), tr=(0, -8, 0), hd=(0, -14), g=(.260, .86, 1.300), b=(-.5, .2, .85), e=(0, -.3, .9), lh=(-.260, .86, 1.300), lb=(.5, .2, .85), ld=(0, .9, .3), fR=(.16, -.50, .24, -10, 80), fL=(-.16, -.56, .20, 10, 80), root=(.44,)),
   on(GAKI, .76, pel=(0, .52, .800), hip=(0, 56, 0), tr=(0, 10, 0), hd=(0, -4), g=(.140, 1.24, .880), b=(-.7, .3, .6), e=(0, -.6, .7), lh=(-.140, 1.24, .880), lb=(.7, .3, .6), ld=(0, .8, -.5), fR=(.18, .0, .30, -16, 70), fL=(-.18, -.06, .28, 16, 70), root=(.76,)), on(GAKI, .92, pel=(0, .52, .430), hip=(0, 52, 0), tr=(0, 18, 0), hd=(0, 4), g=(.24, 1.20, .075), lh=(-.24, 1.20, .075), fR=(.22, .40, 0, -26, 30), fL=(-.22, .40, 0, 26, 30), root=(.86,)), (1.25, ahead(GAKI, .88)), (1.4, ahead(GAKI, .88))]
-DIEL = [(0, GAKI), on(GAKI, .14, pel=(0, -.46, .600), hip=(16, 40, 10), tr=(12, -6, 12), hd=(10, -30)), on(GAKI, .42, pel=(.04, -.46, .200), hip=(20, 74, 24), tr=(10, 8, 14), hd=(24, -14), g=(.42, .22, .075), lh=(-.30, .42, .075), fR=(.26, -.86, 0, -40, 60), fL=(-.12, -.92, 0, 30, 70)), on(GAKI, .60, pel=(.05, -.46, .130), hip=(20, 82, 28), tr=(8, 6, 12), hd=(30, 2), g=(.44, .22, .060), lh=(-.30, .46, .060), fR=(.26, -.92, 0, -46, 64), fL=(-.12, -.98, 0, 34, 74)), on(GAKI, 1.0, pel=(.05, -.46, .125), hip=(20, 83, 28), tr=(8, 7, 12), hd=(32, 4), g=(.44, .22, .060), lh=(-.30, .46, .060), fR=(.26, -.92, 0, -46, 64), fL=(-.12, -.98, 0, 34, 74))]
 # weight. Everything starts late and stops later
 HULK = {**SLUMP, **dict(pel=(.0, -.02, .830), hip=(-8, 8, 0), tr=(-6, 18, 3), hd=(4, 14), g=(.420, .10, .760), b=(.20, .66, -.72), e=(0, -.72, -.66), lh=(-.40, .16, .74), ld=(-.05, .25, -.96), fR=(.22, .10, 0, -24, 0), fL=(-.22, -.10, 0, 24, 2))}
 SLAM = [(0, HULK), on(HULK, .55, pel=(0, -.10, .850), hip=(-14, -2, 0), tr=(-14, -8, 2), hd=(8, 4), g=(.400, .02, 1.420), b=(.20, -.30, .93), e=(0, .93, .3), lh=(-.300, .10, 1.360), ld=(.1, .1, .98)), on(HULK, 1.05, pel=(0, -.14, .870), hip=(-12, -6, 0), tr=(-10, -20, 1), hd=(6, 10), g=(.240, -.04, 1.760), b=(.08, -.66, .74), e=(0, .74, .66), lh=(-.200, .0, 1.700), ld=(.2, -.1, .97), fR=(.22, .14, .06, -24, 0)), on(HULK, 1.22, pel=(0, -.15, .870), hip=(-12, -7, 0), tr=(-10, -22, 1), hd=(6, 10), g=(.240, -.07, 1.770), b=(.08, -.70, .71), e=(0, .71, .70), lh=(-.200, -.02, 1.710), ld=(.2, -.1, .97), fR=(.22, .20, .14, -24, 0)),
@@ -261,9 +262,6 @@ def rise(name, a, b, face, pose, secs=.9, keys=None):
 def drop(name, a, b, face, pose, keys, secs=.25, lay=True):
     """a fall: out of a pose, quickly"""
     T = take(name, a, b, face=face, lay=lay, feet=False); T = turnto(T, 0); G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); T = warp(T, keys); n = T.n; w = smooth(0, int(secs * FPS), np.arange(n)); return blend(still(G, n), T, w), {}
-def undo(name, a, b, face, pose, keys, secs=.3):
-    """a rise, run backwards: a collapse"""
-    T = take(name, a, b, face=face, lay=True, feet=False); T = turnto(T, T.n - 1); T = Take({k: v[::-1].copy() for k, v in T.X.items()}, {k: v[::-1].copy() for k, v in T.R.items()}, {k: v[::-1].copy() for k, v in T.hold.items()}); T = warp(T, keys); G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); n = T.n; w = smooth(0, int(secs * FPS), np.arange(n)); return blend(still(G, n), T, w), {}
 
 CLIPS = {
   # the living one
@@ -276,7 +274,6 @@ CLIPS = {
   'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), {}), 'Hit': (lambda: (play(FLINCH), {}), {}),
   'Fall': (lambda: (play(FALLK), {}), {}), 'Down': (lambda: (cycle(sway(KNEEL, pel=[((0, 0, .006), 0, 1)], tr=[((0, -2.2, 0), .3, 1)], hd=[((0, 2.5), .9, 1)]), 2.6), {}), dict(loop=1)), 'Stand': (lambda: (play(STAND), {}), {}),
   'Flick': (lambda: (play(FLICK), {}), {}), 'Noto': (lambda: (play(NOTO), {}), {}), 'Nuki': (lambda: (play(NUKI), {}), {}),
-  'Die': (lambda: undo('140_01', .3, 5.2, 5.0, GUARD, [(0, 0), (.45, 1.2), (.85, 2.3), (1.25, 3.4), (1.7, 4.4), (2.0, 4.88)]), {}),
   # the dead
   'Sway': (lambda: (cycle(sway(SLUMP, pel=[((.018, .006, .004), 0, 1), ((0, 0, .004), 1, 2)], hip=[((2, 0, 1.2), .3, 1)], tr=[((3.5, 2, 2.4), .7, 1), ((0, 1.5, 0), 2, 3)], hd=[((7, 3), 1.4, 1), ((3, 2), .3, 3)], g=[((.01, .012, .006), .9, 1)], lh=[((.012, .02, .006), 1.6, 1)]), 5.), {}), dict(loop=1)),
   'Shamble1': (lambda: shamble('120_22', 1.6, 8, (1., 1.6), low=.05, pose=SLUMP), dict(loop=1)), 'Shamble2': (lambda: shamble('91_25', 4, 12, (1., 1.5), bow=10, low=.03, pose=SLUMP), dict(loop=1)), 'Shamble3': (lambda: shamble('137_33', 2, 10, (.6, 1.1), pose=SLUMP, w=.6, mix=.15), dict(loop=1)),
@@ -289,8 +286,6 @@ CLIPS = {
   'DHit': (lambda: (play(DHIT), {}), {}),
   'Rise1': (lambda: rise('140_01', .6, 5.2, 5.0, SLUMP, 1.1, [(0, 0), (.9, .9), (2.6, 4.3), (2.9, 4.6)]), {}), 'Rise2': (lambda: rise('139_18', .3, 6., 5.8, SLUMP, 1.1), {}), 'Rise3': (lambda: rise('140_08', 1.0, 5.6, 5.5, SLUMP, 1.0, [(0, 0), (.5, .5), (2.7, 4.3), (3.0, 4.6)]), {}),
   'DieBack': (lambda: drop('90_18', .42, 2.0, .5, SLUMP, [(0, 0), (.62, .66), (.9, .98), (1.4, 1.5)], .14), {}),
-  'DieFront': (lambda: undo('140_01', .3, 5.2, 5.0, SLUMP, [(0, .2), (.22, 1.4), (.5, 2.6), (.82, 3.9), (1.2, 4.7), (1.4, 4.88)], .2), {}),
-  'DieKnees': (lambda: undo('139_16', .6, 4.0, 3.9, SLUMP, [(0, 0), (.3, .7), (.55, 1.1), (.95, 1.5), (1.25, 2.2), (1.5, 2.9), (1.8, 3.38)], .25), {}),
   # the odd ones
   'SaiIdle': (lambda: (cycle(sway(SAI, pel=[((.014, .0, .008), 0, 1), ((0, 0, .006), 1, 2)], tr=[((3, 2, 0), .6, 1)], hd=[((4, 2), 1.2, 1)], g=[((.012, .018, .014), .8, 1)], lh=[((-.014, .016, .012), 1.9, 1)]), 2.4), {}), dict(loop=1)), 'SaiWalk': (saiwalk, dict(loop=1)), 'SaiRun': (lambda: saigait(20, SAIBACK, (.5, .85)), dict(loop=1)),
   'SaiX': (lambda: (play(SAIX), {}), dict(load=.44, strike=1)), 'SaiStab': (lambda: (play(SAIS), {}), dict(load=.38, strike=1)), 'SaiLeap': (lambda: (play(SAIL), {}), dict(load=.38, strike=1)), 'SaiCatch': (lambda: (play(SAIC), {}), {}),
@@ -298,9 +293,10 @@ CLIPS = {
   'MonkIdle': (lambda: (cycle(sway(MONK, pel=[((.006, .006, .004), 0, 1)], tr=[((1, 2, 1), .7, 1)], hd=[((5, 2), 1.4, 1)]), 5.), {}), dict(loop=1)), 'Ring': (lambda: (play(RING), {}), {}),
   'Float': (lambda: (cycle(sway(FLOAT, pel=[((.03, .02, .035), 0, 1)], tr=[((4, 4, 3), .8, 1)], hd=[((7, 4), 1.6, 1)], g=[((.01, .012, .03), 1.1, 1)], lh=[((.01, .012, .03), 1.8, 1)], fR=[((0, .03, .02, 0, 6), 2.2, 1)], fL=[((0, .03, .02, 0, 6), 2.9, 1)]), 4.), {}), dict(loop=1)), 'Wail': (lambda: (play(WAIL), {}), dict(load=.72, strike=1)),
   'Crawl': (lambda: (cycle(crawl, CRAWL_T), dict(speed=round(4 * CRAWL_A / CRAWL_T, 3))), dict(loop=1)), 'CrawlIdle': (lambda: (cycle(sway(GAKI, pel=[((.02, .02, .012), 0, 1)], tr=[((6, 3, 3), .5, 1)], hd=[((16, 6), 1.1, 1), ((8, 5), .2, 3)]), 3.), {}), dict(loop=1)), 'Pounce': (lambda: (play(POUNCE), {}), dict(load=.50, strike=1)),
-  'DieLow': (lambda: (play(DIEL), {}), {}), 'Hulk': (lambda: (cycle(sway(HULK, pel=[((.022, .006, .010), 0, 1), ((0, 0, .008), 1, 2)], hip=[((2, 0, 1.5), .3, 1)], tr=[((3, 3, 2.5), .7, 1)], hd=[((8, 4), 1.4, 1)], g=[((.01, .02, .01), .9, 1)], lh=[((.014, .025, .01), 1.6, 1)]), 5.), {}), dict(loop=1)), 'Tread': (lambda: shamble('136_09', 1.4, 6., (.8, 1.8), bow=9, head=(0, -6), low=.02, pose=HULK, w=.7), dict(loop=1)),
+  'Hulk': (lambda: (cycle(sway(HULK, pel=[((.022, .006, .010), 0, 1), ((0, 0, .008), 1, 2)], hip=[((2, 0, 1.5), .3, 1)], tr=[((3, 3, 2.5), .7, 1)], hd=[((8, 4), 1.4, 1)], g=[((.01, .02, .01), .9, 1)], lh=[((.014, .025, .01), 1.6, 1)]), 5.), {}), dict(loop=1)), 'Tread': (lambda: shamble('136_09', 1.4, 6., (.8, 1.8), bow=9, head=(0, -6), low=.02, pose=HULK, w=.7), dict(loop=1)),
   'Slam': (lambda: (play(SLAM), {}), dict(load=1.22, strike=1)), 'Haul': (lambda: (play(HAUL), {}), dict(load=1.05, strike=1)), 'Hurl': (lambda: (play(HURL), {}), {}),
 }
+FALLS = ['Die', 'Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnees', 'Kneels', 'OnFace', 'Rolls', 'Heap', 'Timber', 'Topples']      # out of fall.py
 def work(n):
     f, o = CLIPS[n]; fr, m = f(); T = of(fr) if isinstance(fr, list) else fr; root = T.X['root'].copy(); tr = -root[:, 1]
     fps = 60 if o.get('strike') else 30; idx = np.arange(0, T.n, FPS // fps)
@@ -317,9 +313,9 @@ def work(n):
 if __name__ == '__main__':
     os.makedirs(WORK, exist_ok=True); a = [x for x in sys.argv[1:] if not x.startswith('-')]
     if '-w' in sys.argv: [work(n) for n in a]; sys.exit()
-    t0 = time.time(); todo = a or list(CLIPS); jobs = 4; ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '-w', *todo[i::jobs]]) for i in range(jobs) if todo[i::jobs]]; bad = [p.wait() for p in ps]
+    t0 = time.time(); todo = [] if '-p' in sys.argv else a or list(CLIPS); jobs = 4; ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '-w', *todo[i::jobs]]) for i in range(jobs) if todo[i::jobs]]; bad = [p.wait() for p in ps]
     head = {}; data = []; off = 0
-    for n in CLIPS:
+    for n in [*CLIPS, *FALLS]:
         f = f'{WORK}/{n}.npz'
         if not os.path.exists(f): print('missing', n); continue
         z = np.load(f); m = json.loads(str(z['meta'])); m['at'] = off; head[n] = m; data.append(z['rows']); off += len(z['rows'])

@@ -4,7 +4,7 @@ import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong,
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=10';
 import { GLOWS, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=10';
-import { Puppet, loadPuppets, rehearse } from './puppet.js?v=10';
+import { Puppet, fallOf, loadPuppets, rehearse, told } from './puppet.js?v=10';
 import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=10';
 import { Voices } from './voices.js?v=10';
 import { buildRyu } from './ryu.js?v=10';
@@ -63,6 +63,9 @@ const SFX = {
   clash: () => { [1320, 1987, 2710, 3530, 4410].forEach((f, i) => tone(f * rand(0.97, 1.03), 0.9 - i * 0.13, 0.07, 'triangle')); nz(0.08, 'highpass', 3000, 6000, 0.7, 0.4); },
   block: () => { [880, 1510, 2390].forEach((f, i) => tone(f * rand(0.98, 1.02), 0.5 - i * 0.1, 0.06, 'triangle')); nz(0.06, 'bandpass', 2400, 1400, 1, 0.3); },
   cut: () => { nz(0.22, 'lowpass', 3000, 320, 0.8, 0.5); tone(rand(120, 150), 0.2, 0.3, 'sine', 0, 48); },
+  steel: (k = 1) => { const f = rand(0.92, 1.1), v = 0.030 + 0.045 * Math.min(1, k); [2140, 3310, 4720].forEach((h, i) => { tone(h * f, 0.42 - i * 0.1, v * (1 - i * 0.25), 'triangle'); tone(h * f * 0.98, 0.2, v * 0.6, 'triangle', rand(0.09, 0.15)); }); nz(0.04, 'highpass', 2600, 5000, 0.8, 0.12 * k); },
+  knock: (k = 1) => { const f = k > 1 ? 0.45 : rand(0.9, 1.15), v = Math.min(1.6, k + 0.3); tone(310 * f, 0.09, 0.10 * v, 'triangle', 0, 170 * f); tone(240 * f, 0.08, 0.06, 'triangle', rand(0.10, 0.15), 150 * f); nz(0.07, 'bandpass', 900 * f, 420 * f, 1.4, 0.16 * v); },
+  knee: () => { tone(96, 0.10, 0.05, 'sine', 0, 58); nz(0.10, 'lowpass', 380, 150, 0.8, 0.07); },
   drop: () => { tone(82, 0.16, 0.10, 'sine', 0, 44); nz(0.16, 'lowpass', 520, 160, 0.8, 0.12); },
   fell: () => { SFX.cut(); SFX.rattle(); nz(0.5, 'highpass', 5200, 2600, 0.5, 0.05, 0.05); tone(74, 0.45, 0.22, 'sine', 0.04, 36); },
   hurt: () => { nz(0.3, 'lowpass', 1400, 160, 0.7, 0.6); tone(196, 0.5, 0.16, 'sawtooth', 0, 92); tone(62, 0.6, 0.35, 'sine', 0, 30); },
@@ -709,8 +712,9 @@ function raising(dt) {
 function bleedOut(p) { p.down = false; die(p, { pos: p.pos.clone() }, new V3(p.pos.x, 0.6, p.pos.z), new V3(0, 0, 1), null, true); }
 function die(def, att, mid, dirv, a, final) {
   if (def.isPlayer && !final && players.some(p => p !== def && alive(p))) return goDown(def, mid, dirv);
+  const ran = def.speedNow > 1.7 || def.running && def.speedNow > 1;
   Object.assign(def, { dead: true, down: false, atk: null, deadT: 0, speedNow: 0, spin: 0, drawT: 0, running: false, guarding: false, tok: false });
-  def.fall = a && (a.type === 'thrust' || a.ch === 2 || a.type === 'kiai') ? 'back' : a && a.type === 'sweep' ? 'sweep' : Math.random() < 0.3 ? 'back' : 'front'; def.lie = rand(3.6, 5.4);
+  def.fell = fallOf(def, dirv.x, dirv.z, a, ran); def.lie = rand(3.8, 5.6) + (/^(Kneels|ToKnees|Topples)/.test(def.fell) ? 0.9 : 0);
   spill(def, mid, 46, 2.3, dirv, 1.7); petals.burst(mid.x, mid.y + 0.4, mid.z, 26); bleed(def, mid, dirv, a, 1.15);
   if (def.isPlayer) {
     SFX.kill(); shake = 0.3; flash = 0.35; if (!players.some(alive)) slowT = 1.1;
@@ -723,19 +727,24 @@ function die(def, att, mid, dirv, a, final) {
   if (def.burnT > 0 && lvl('ember')) for (const e of enemies) if (!e.dead && e.pos.distanceTo(def.pos) < 2.4) { e.burnT = 2.2; e.burnBy = def.burnBy; }
   if (att && att.isPlayer) { att.killsN++; gainKi(att, def.K.ki); }
   if (lvl('dew') && felled % (32 - 7 * lvl('dew')) === 0) for (const p of players) if (alive(p)) heal(p, 1);
-  if (def.raised) for (const z of def.raised) if (!z.dead) after(rand(0.1, 0.7), () => { if (!z.dead) die(z, null, new V3(z.pos.x, 1, z.pos.z), new V3(0, 0, 1), { type: 'kiai' }); });
+  if (def.raised) for (const z of def.raised) if (!z.dead) after(rand(0.1, 0.7), () => { if (!z.dead) die(z, null, new V3(z.pos.x, 1, z.pos.z), new V3(0, 0, 1), { type: 'strings' }); });
   if (def.rock) { scene.remove(def.rock); def.rock = null; }
   if (def.kind === 'ghost') { def.lie = 0.35; SFX.sigh(); }
-  if (def.K.club) after(0.75, () => { SFX.slam(); shake = Math.max(shake, 0.12 * def.S); dust.emit(new V3(def.pos.x, 0.2, def.pos.z), 20, 1.6, null, 0.4); petals.stir(def.pos.x, def.pos.z, 60, 0, 0); });
-  if (!def.K.club && def.kind !== 'ghost') after(def.fall === 'front' ? 0.62 : 0.52, () => { petals.stir(def.pos.x, def.pos.z, 26, 0, 0); mist.part(def.pos.x, def.pos.z, 1.1, 0.6); SFX.drop(); });          // and the ground knows it
   fellIn(def);
 }
+// ---- a body, or what it was holding, meets the ground: and the ground knows it
+told.land = (what, p, k, f) => {
+  if (what === 'steel') { SFX.steel(k); if (k > 0.35) sparks.emit(new V3(p.x, p.y + 0.03, p.z), 5, 1.2, null, 0.8); petals.stir(p.x, p.z, 5, 0, 0); return; }
+  if (what === 'wood') { SFX.knock(k); petals.stir(p.x, p.z, k > 1 ? 24 : 6, 0, 0); if (k > 1) { shake = Math.max(shake, 0.12); dust.emit(new V3(p.x, 0.15, p.z), 12, 1.3, null, 0.4); } return; }
+  const S = f.S, big = f.K.club; petals.stir(p.x, p.z, Math.round(big ? 40 + 40 * k : 10 + 20 * k), 0, 0); mist.part(p.x, p.z, (big ? 1.7 : 0.7) + 0.5 * k, 0.3 + 0.35 * k); dust.emit(new V3(p.x, 0.12, p.z), Math.ceil((big ? 16 : 5) * k), 0.7 + 0.5 * S * k, null, 0.3);
+  if (big && k > 0.4) { SFX.slam(); shake = Math.max(shake, 0.14 * S * k); wave(p.x, p.z, 2.6, 0xcbb9a4); } else if (k > 0.5) SFX.drop(); else SFX.knee();
+};
 // the fallen lie where they fell a while, and then go to petals and ash. That also keeps the clearing clear
 function updateCorpses(dt) {
   if (corpses.length > (light3D ? 7 : 11)) { const c = corpses.find(q => !q.isPlayer && q.deadT < q.lie); if (c) c.lie = Math.max(1.2, Math.min(c.lie, c.deadT)); }
   for (let i = corpses.length - 1; i >= 0; i--) {
     const c = corpses[i]; if (c.isPlayer) continue; const was = c.deadT; c.tick(dt);
-    if (was < c.lie && c.deadT >= c.lie) petals.burst(c.pos.x, 0.35, c.pos.z, 22);
+    if (was < c.lie && c.deadT >= c.lie) petals.burst(c.pup.shadow.position.x, 0.35, c.pup.shadow.position.z, 22);
     if (!c.pup.rest || c.deadT >= c.lie) c.visual(dt);
     if (c.deadT > c.lie + 1.6) { c.remove(); corpses.splice(i, 1); }
   }
@@ -990,7 +999,7 @@ function bossUpdate(dt) {
   if (run.adds <= 0) { run.adds = low ? 9 : 13; const kind = act.boss === 'master' && low ? 'bandit' : 'zombie', n = (low && act.boss !== 'master' ? 3 : 2) + players.length; if (enemies.length < 7 + players.length) for (let i = 0; i < n; i++) after(i * 0.2, () => { if (run.phase === 'fight' && !bossGone()) SPAWN[kind](); }); }
 }
 // whoever is left when it is over goes with it
-function scatter() { run.queue.length = 0; for (const e of [...enemies]) if (!e.dead && !e.leaving) { e.leaving = true; after(rand(0.05, 0.6), () => { if (!e.dead) die(e, null, new V3(e.pos.x, 1.1, e.pos.z), new V3(0, 0, 1), { type: 'kiai' }); }); } }
+function scatter() { run.queue.length = 0; for (const e of [...enemies]) if (!e.dead && !e.leaving) { e.leaving = true; after(rand(0.05, 0.6), () => { if (!e.dead) die(e, null, new V3(e.pos.x, 1.1, e.pos.z), new V3(0, 0, 1), { type: 'strings' }); }); } }
 function clearStage(t = 3) {
   if (run.phase !== 'fight') return;
   run.phase = 'won'; run.t = t; SFX.win(); reviveFallen();
