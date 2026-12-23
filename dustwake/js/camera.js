@@ -19,7 +19,7 @@ export function createCamera({ G, camera, physics }) {
     },
     place(a, dt, P, rig) {
       const wide = camera.aspect > 1.05, fp = G.fp && P.alive && !P.down && !P.takenBy; this.fpK += ((fp ? 1 : 0) - this.fpK) * (fp ? damp(16, dt) : damp(9, dt)); if (Math.abs(this.fpK - (fp ? 1 : 0)) < 0.01) this.fpK = fp ? 1 : 0;
-      const aim = P.aim, x = lerp(P.px, P.x, a), yy = lerp(P.py, P.y, a), z = lerp(P.pz, P.z, a); if (this.y === null) this.y = yy; this.y += (yy - this.y) * damp(P.ride ? 30 : Math.abs(yy - this.y) > 1.2 ? 14 : 9, dt); const by = P.mantle || !P.alive ? this.y : lerp(yy, this.y, 0.7);
+      const aim = P.aim, x = lerp(P.px, P.x, a), yy = lerp(P.py, P.y, a) + P.sag, z = lerp(P.pz, P.z, a); if (this.y === null) this.y = yy; this.y += (yy - this.y) * damp(P.ride ? 30 : Math.abs(yy - this.y) > 1.2 ? 14 : 9, dt); const by = P.mantle || !P.alive ? this.y : lerp(yy, this.y, 0.7);
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); rt.set(-cy, 0, sy);
       // third person
       const gunny = P.gun ? 1 : 0, sh = (wide ? 0.62 : 0.28) * (1 + 0.25 * gunny), crouch = rig.st.crouch; f.set(x, by + (wide ? 1.52 : 1.62) - 0.40 * crouch - P.sink * 0.8, z);

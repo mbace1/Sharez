@@ -6,24 +6,25 @@
 // The numbers that set the feel are the first lines.
 
 import * as THREE from 'three';
-import { RAPIER, GROUPS } from './physics.js';
+import { RAPIER, GROUPS, GRAVITY, NOBODY } from './physics.js';
 import { clamp, damp, turnTo, wrapAngle } from './util.js';
 
 const RUN = 6.3, WALK = 3.1, SNEAK = 1.8, JUMP = 7.1, GRAV = 21, VAULT = 9.8, VAULT_UP = 8.7, COYOTE = 0.12, BUFFER = 0.14;
 const R = 0.30, HALF = 0.56, MID = R + HALF;             // the capsule: 1.72 m tall, its middle 0.86 up
+const KG = 80;                                            // and what he weighs, on anything he stands on
 
 export function createPlayer({ G, physics, land, rig }) {
   const { world } = physics;
-  const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()), col = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, R).setCollisionGroups(GROUPS.PLAYER).setFriction(0), body);
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()), col = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, R).setCollisionGroups(GROUPS.PLAYER).setSolverGroups(GROUPS.PLAYER).setFriction(0), body);
   physics.owner.set(col.handle, { kind: 'player', surface: 'flesh' });
-  const cc = world.createCharacterController(0.02); cc.setUp({ x: 0, y: 1, z: 0 }); cc.enableAutostep(0.55, 0.15, true); cc.enableSnapToGround(0.35); cc.setMaxSlopeClimbAngle(0.98); cc.setMinSlopeSlideAngle(1.05); cc.setSlideEnabled(true); cc.setApplyImpulsesToDynamicBodies(true); cc.setCharacterMass(80);
-  const mv = { x: 0, y: 0, z: 0 }, vel = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const cc = world.createCharacterController(0.02); cc.setUp({ x: 0, y: 1, z: 0 }); cc.enableAutostep(0.55, 0.15, true); cc.enableSnapToGround(0.35); cc.setMaxSlopeClimbAngle(0.98); cc.setMinSlopeSlideAngle(1.05); cc.setSlideEnabled(true); cc.setApplyImpulsesToDynamicBodies(false);
+  const under = new Set(), mv = { x: 0, y: 0, z: 0 }, vel = new THREE.Vector3(), tmp = new THREE.Vector3();
 
   const P = {
     x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vel, yaw: 0, moveYaw: 0, speed: 0, alive: true, cause: '', god: false, hp: 100, hurtT: 9, cloaked: false,
-    ground: true, onSand: false, onThing: null, surface: 'sand', air: 0, jumpT: 9, fallY: 0, phase: 0, sneaking: false, aim: 0, gun: false, held: null, mantle: null, sink: 0, vaulting: 0, down: 0, lookPitch: 0, body, radius: R, stepK: 0, spring: 0, ride: null,
+    ground: true, onSand: false, onThing: null, surface: 'sand', air: 0, jumpT: 9, fallY: 0, phase: 0, sneaking: false, aim: 0, gun: false, held: null, mantle: null, sink: 0, sag: 0, vaulting: 0, down: 0, lookPitch: 0, body, radius: R, stepK: 0, spring: 0, ride: null,
     place(x, y, z, yaw = 0) { if (rig.ragged) rig.rise(); this.x = this.px = x; this.y = this.py = y; this.z = this.pz = z; this.yaw = yaw; vel.set(0, 0, 0); this.alive = true; this.cause = ''; this.hp = 100; this.sink = 0; this.mantle = null; this.vaulting = 0; this.down = 0; this.speed = 0; this.aim = 0; this.ground = true; this.air = 0; this.fallY = y; this.ride = null; body.setTranslation({ x, y: y + MID, z }, true); body.setNextKinematicTranslation({ x, y: y + MID, z }); rig.show(true); if (this.held) this.let(); },
-    feet: (o) => o.set(P.x, P.y, P.z), eye(o, a = 1) { return o.set(P.px + (P.x - P.px) * a, P.py + (P.y - P.py) * a + 1.62 - 0.55 * rig.st.crouch * 0.8 - P.sink * 0.9 + P.spring, P.pz + (P.z - P.pz) * a); },
+    feet: (o) => o.set(P.x, P.y, P.z), eye(o, a = 1) { return o.set(P.px + (P.x - P.px) * a, P.py + (P.y - P.py) * a + P.sag + 1.62 - 0.55 * rig.st.crouch * 0.8 - P.sink * 0.9 + P.spring, P.pz + (P.z - P.pz) * a); },
 
     // ── harm ──
     hurt(n, kx = 0, ky = 0, kz = 0, why = 'hit') { if (!this.alive || this.god && n < 1e3) { if (this.alive && ky > 3) this.knock(kx, ky, kz, 0); return; } this.hp -= n; this.hurtT = 0; G.hurtFlash(n); G.sfx.hurt(); if (this.hp <= 0) { this.die(why, { x: kx, y: ky, z: kz }); return; } if (Math.hypot(kx, ky, kz) > 4.5) this.knock(kx, ky, kz, 0); },
@@ -68,14 +69,14 @@ export function createPlayer({ G, physics, land, rig }) {
       if (inp.jump) this.jumpT = 0; const can = (this.ground || this.air < COYOTE) && quick < 0.5;
       if (this.jumpT < BUFFER && !this.vaulting) {
         const ledge = this.ledge(dx || Math.sin(this.yaw), dz || Math.cos(this.yaw), mag); if (ledge && !(this.held && this.held.carry.mode)) { this.jumpT = 9; this.climb(ledge); return; }
-        if (can) { this.jumpT = 9; const pole = this.held && this.held.def && this.held.def.vault; if (pole && hv > 3.2) { vel.x = Math.sin(this.moveYaw) * VAULT; vel.z = Math.cos(this.moveYaw) * VAULT; vel.y = VAULT_UP; this.vaulting = 0.01; G.sfx.vault(); G.vaulted(); if (this.onSand) G.vibe(this.x, this.z, 0.8, 'step'); } else { vel.y = JUMP * (this.held && this.held.mass > 10 ? 0.86 : 1); G.sfx.jump(); } this.ground = false; this.air = COYOTE; this.fallY = this.y; if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 5, 0.9); G.prints.dent(this.x, this.z, 0.2, 0.5); } }
+        if (can) { this.jumpT = 9; const pole = this.held && this.held.def && this.held.def.vault; if (pole && hv > 3.2) { vel.x = Math.sin(this.moveYaw) * VAULT; vel.z = Math.cos(this.moveYaw) * VAULT; vel.y = VAULT_UP; this.vaulting = 0.01; G.sfx.vault(); G.vaulted(); if (this.onSand) G.vibe(this.x, this.z, 0.8, 'step'); } else { vel.y = JUMP * (this.held && this.held.mass > 10 ? 0.86 : 1); G.sfx.jump(); const T = this.onThing; if (T && !T.gone && T.body.isDynamic()) { T.push(0, -KG * vel.y * 0.5, 0, { x: this.x, y: this.y, z: this.z }); G.flex.kick(3); } } this.ground = false; this.air = COYOTE; this.fallY = this.y; if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 5, 0.9); G.prints.dent(this.x, this.z, 0.2, 0.5); } }
       } else if (!this.ground && vel.y < 3 && mag > 0.4 && !this.vaulting) { const l = this.ledge(dx, dz, 1); if (l && l.y - this.y > 0.35 && !(this.held && this.held.carry.mode)) { this.climb(l); return; } }
 
       // walking into something knee-high, he just steps up
       if (this.ground && want > 1.5 && this.speed < want * 0.35) { this.shove = (this.shove || 0) + dt; if (this.shove > 0.14) { this.shove = 0; const l = this.ledge(dx, dz, 1, true); if (l && l.up < 1.3 && !(this.held && this.held.carry.mode === 'long')) { this.climb(l); return; } } } else this.shove = 0;
       vel.y -= GRAV * dt; if (this.ground && vel.y < 0) vel.y = Math.max(vel.y, -4); vel.y = Math.max(vel.y, -34); if (this.vaulting) this.vaulting += dt;
       mv.x = vel.x * dt; mv.y = vel.y * dt; mv.z = vel.z * dt; if (vel.y > 0) cc.disableSnapToGround(); else cc.enableSnapToGround(this.ground ? 0.35 : 0.02);
-      cc.computeColliderMovement(col, mv, undefined, GROUPS.PLAYER, undefined); const got = cc.computedMovement(), was = this.ground, vy0 = vel.y; for (let i = cc.numComputedCollisions() - 1; i >= 0; i--) { const h = cc.computedCollision(i), w = h && h.collider && physics.owner.get(h.collider.handle), T = w && w.thing; if (T && T.calm && T !== this.onThing) physics.rouse(T); } this.ground = cc.computedGrounded();
+      cc.computeColliderMovement(col, mv, undefined, GROUPS.PLAYER, undefined); const got = cc.computedMovement(), was = this.ground, vy0 = vel.y; for (let i = cc.numComputedCollisions() - 1; i >= 0; i--) { const h = cc.computedCollision(i), w = h && h.collider && physics.owner.get(h.collider.handle), T = w && w.thing; if (T && T.calm && T !== this.onThing) physics.rouse(T); if (T && !T.held && T.body.isDynamic()) this.lean(T, h, dt); } this.ground = cc.computedGrounded();
       this.x += got.x; this.y += got.y; this.z += got.z; if (!this.ground && got.y > mv.y + 0.01 && vel.y < 0) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 0.25) this.ground = true; } else this.stuck = 0; if (vel.y > 0 && got.y < mv.y * 0.5) vel.y = 0;
       const rx = got.x / dt, rz = got.z / dt; vel.x += (rx - vel.x) * 0.35; vel.z += (rz - vel.z) * 0.35; this.speed = Math.hypot(rx, rz);
       // the controller can catch on a lip a few centimetres high: lift him over it
@@ -85,13 +86,13 @@ export function createPlayer({ G, physics, land, rig }) {
       // quicksand has no floor for the controller to find: its surface holds him, for a while
       if (land.quickAt(this.x, this.z) > 0.02) { const s = land.height(this.x, this.z); if (this.y < s) { this.y = s; if (vel.y < 0) { this.ground = true; } } }
       // a beam no wider than his boots: walking along it, or about to, he keeps his feet over the middle of it
-      if (this.ground && mag > 0.1) this.beam(dx, dz, dt);
+      if (this.ground && mag > 0.1) this.beam(dx, dz, dt); else this.onBeam = null;
       const lim = G.world.limit; if (lim) { this.x = clamp(this.x, lim.x0, lim.x1); this.z = clamp(this.z, lim.z0, lim.z1); }
       body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); if (this.y < (lim && lim.pit !== undefined ? lim.pit : -30)) { this.god = false; this.die('fall'); return; }
 
       // what is under him
       const f = physics.cast(this.x, this.y + 0.5, this.z, 0, -1, 0, 1.3, GROUPS.R_SOLID, skip); this.onThing = null;
-      if (this.ground) { const w = f ? f.who : null, sand = !w || w.kind === 'ground' ? land.rockAt(this.x, this.z) < 0.5 : false; this.onSand = sand; this.surface = quick > 0.5 ? 'quick' : sand ? 'sand' : w && w.kind !== 'ground' ? w.surface : 'rock'; if (w && w.thing) { this.onThing = w.thing; if (w.thing.body.isDynamic()) w.thing.push(0, -80 * 9 * dt, 0, { x: this.x, y: f.y, z: this.z }); } }
+      if (this.ground) { const w = f ? f.who : null, sand = !w || w.kind === 'ground' ? land.rockAt(this.x, this.z) < 0.5 : false; this.onSand = sand; this.surface = quick > 0.5 ? 'quick' : sand ? 'sand' : w && w.kind !== 'ground' ? w.surface : 'rock'; if (w && w.thing) { this.onThing = w.thing; if (w.thing.body.isDynamic()) w.thing.push(0, -KG * (GRAVITY * dt + (was ? 0 : clamp(-vy0, 0, 9) * 0.4)), 0, { x: this.x, y: f.y, z: this.z }); } }
       else this.onSand = false;
       if (this.ground) { if (!was) { const drop = Math.max(0, -vy0); this.vaulting = 0; if (drop > 5.5) { const k = clamp(drop / 16, 0.2, 1); rig.st.land = k; this.spring = -0.28 * k; G.sfx.land(this.surface, k); if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 10, 1.3); G.prints.dent(this.x, this.z, 0.34, 0.8); } G.vibe(this.x, this.z, this.onSand ? 0.9 + k * 1.4 : 0.15, 'land'); if (drop > 19) this.hurt((drop - 19) * 9, 0, 0, 0, 'fall'); } vel.y = 0; } this.air = 0; this.fallY = this.y; } else this.air += dt;
 
@@ -101,7 +102,15 @@ export function createPlayer({ G, physics, land, rig }) {
         const run = this.speed > 3.6, s = this.surface === 'sand' ? (this.sneaking ? G.level.creep ?? 0.12 : run ? 1 : 0.42) : this.surface === 'quick' ? 0.55 : run ? 0.09 : 0.02, side = before & 1 ? 0.12 : -0.12, bx = this.x + Math.cos(this.moveYaw) * side, bz = this.z - Math.sin(this.moveYaw) * side;
         G.vibe(this.x, this.z, s * (this.held && this.held.mass > 15 ? 1.15 : 1), 'step'); G.sfx.step(this.surface, run ? 1 : this.sneaking ? 0.35 : 0.6); if (this.onSand && quick < 0.5) { G.prints.boot(bx, bz, this.moveYaw, run ? 0.95 : 0.7); if (run) { G.fx.dust(bx, this.y, bz, 2, 0.7); G.fx.spray(bx, this.y, bz, -Math.sin(this.moveYaw), -Math.cos(this.moveYaw), 3, 0.7); } }
       }
-      if (this.held) this.hold();
+      this.tread(); if (this.held) this.hold();
+    },
+    /** what is under his boots feels his weight (above) and nothing else: the capsule is moved by hand and would shove it about like a bulldozer */
+    tread() { for (const T of under) if (T !== this.onThing && T !== this.onBeam) { under.delete(T); if (!T.gone && !(T.def && T.def.turns === 'long')) for (const c of T.colliders) c.setSolverGroups(0xffffffff); } for (const T of [this.onThing, this.onBeam]) if (T && !T.gone && !under.has(T)) { under.add(T); for (const c of T.colliders) c.setSolverGroups(NOBODY); } },
+    /** walking into something moves it, as far as its weight lets it. Only sideways: what he does to a thing he
+        stands on is his weight and nothing else (Rapier's own version of this stamps on it, and he weighs a quarter of a ton) */
+    lean(T, h, dt) {
+      const n = h.normal1, r = h.translationDeltaRemaining, at = h.witness1, d = T.def; if (!n || Math.abs(n.y) > 0.6 || T === this.onThing || T === this.onBeam || (d && T.p.y + (d.box ? Math.min(...d.box) : T.h || 0.3) - this.y < (d.turns === 'long' ? 0.75 : 0.45))) return; /* what lies flat he steps onto */ const s = r.x * n.x + r.z * n.z < 0 ? -1 : 1, dx = n.x * s, dz = n.z * s, v = T.body.linvel(), w = T.body.angvel(), ox = at.x - T.p.x, oy = at.y - T.p.y, oz = at.z - T.p.z;
+      const dv = (r.x * dx + r.z * dz) / dt - ((v.x + w.y * oz - w.z * oy) * dx + (v.z + w.x * oy - w.y * ox) * dz); if (dv > 0) { const J = dv * T.mass * KG / (T.mass + KG); T.push(dx * J, 0, dz * J, { x: at.x, y: at.y, z: at.z }); }
     },
     hold() { const T = this.held; this.carryPose(tmp, q1); if (T.gone) { this.held = null; return; } T.body.setNextKinematicTranslation(tmp); T.body.setNextKinematicRotation(q1); T.v.x = vel.x; T.v.y = vel.y; T.v.z = vel.z; },
     /** the controller gives up in two places it should not: in the crease of a hole left in the sand, and wedged in under a rock the sand was dug away from */
@@ -117,7 +126,7 @@ export function createPlayer({ G, physics, land, rig }) {
     },
     beam(dx, dz, dt) {
       let b = null, bs = 0.75, bx = 0, bz = 0, by = 0; for (const T of physics.things) { const d = T.def; if (T.gone || T.float || !d || !(d.half >= 2) || !d.box || d.box[0] > 0.35 || Math.abs(T.p.x - this.x) > 5 || Math.abs(T.p.z - this.z) > 5) continue; q1.set(T.q.x, T.q.y, T.q.z, T.q.w); tmp.set(0, 0, 1).applyQuaternion(q1); const h = Math.hypot(tmp.x, tmp.z); if (h < 0.8) continue; const ax = tmp.x / h, az = tmp.z / h, along = dx * ax + dz * az; if (Math.abs(along) < 0.7) continue; const ox = this.x - T.p.x, oz = this.z - T.p.z, u = ox * ax + oz * az, s = ox * az - oz * ax, y = T.p.y + tmp.y * u / h; if (Math.abs(u) > d.half + 0.5 || u * Math.sign(along) > d.half - 0.05 || Math.abs(y - this.y) > 0.45 || Math.abs(s) >= Math.abs(bs)) continue; b = T; bs = s; bx = ax; bz = az; by = y + d.box[1]; }
-      this.onBeam = b; if (!b) return; const c = clamp(bs, -0.35, 0.35) * damp(10, dt); this.x -= bz * c; this.z += bx * c; const up = by - this.y; if (up > 0.02 && up < 0.5 && Math.abs(bs) < 0.5) this.y += Math.min(up + 0.02, dt * 5);
+      this.onBeam = b; if (!b) return; const c = clamp(bs, -0.35, 0.35) * damp(10, dt); this.x -= bz * c; this.z += bx * c; const up = by - this.y; if (up > 0.02 && up < 0.5 && Math.abs(bs) < 0.74) this.y += Math.min(up + 0.02, dt * 5);
     },
     /** something he could pull himself onto, straight ahead */
     ledge(dx, dz, mag, low = false) {

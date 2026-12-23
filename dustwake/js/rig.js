@@ -88,7 +88,7 @@ export function createRig({ scene, models, physics, world }) {
 
     pose(P, dt, a = 1) {
       if (rag) { this.follow(a); return; }
-      const s = st, x = lerp(P.px, P.x, a), y = lerp(P.py, P.y, a), z = lerp(P.pz, P.z, a), k = (r) => damp(r, dt);
+      const s = st, x = lerp(P.px, P.x, a), y = lerp(P.py, P.y, a) + P.sag, z = lerp(P.pz, P.z, a), k = (r) => damp(r, dt);
       const v = P.speed, run = clamp(v / 6.2, 0, 1.25), moving = v > 0.25 && P.ground;
       s.crouch += ((P.sneaking && P.ground ? 1 : 0) - s.crouch) * k(10); s.air += ((P.ground ? 0 : 1) - s.air) * k(P.ground ? 16 : 11); s.gun += ((P.gun ? 1 : 0) - s.gun) * k(12); s.aim += ((P.aim > 0.3 ? 1 : 0) - s.aim) * k(14); s.hold += ((P.held ? 1 : 0) - s.hold) * k(12);
       s.land = Math.max(0, s.land - dt * 3.4); s.idle += dt; s.climb += ((P.mantle ? 1 : 0) - s.climb) * k(18); s.sink += ((P.sink > 0.1 ? 1 : 0) - s.sink) * k(6); s.throwT = Math.max(0, s.throwT - dt * 3.2);
@@ -114,7 +114,7 @@ export function createRig({ scene, models, physics, world }) {
         }
         const spread = side * (0.115 + 0.05 * s.crouch + 0.03 * s.aim), tuck = s.air * (i ? 0.34 : 0.16);
         foot.set(x, 0, z).addScaledVector(fwd, fz * stride * (moving ? 1 : 0) * 0.62 + (moving ? 0 : side * 0.05 + (s.aim || s.gun ? side * 0.12 : 0)) + s.air * (i ? 0.26 : -0.20) + s.climb * (i ? 0.25 : 0)).addScaledVector(right, spread);
-        const gy = P.ground ? world.footing(foot.x, y + 0.6, foot.z, y) : y; const base = P.ground ? clamp(gy, y - 0.45, y + 0.45) : y + tuck;
+        const gy = P.ground ? world.footing(foot.x, y + 0.6, foot.z, y) + P.sag : y; const base = P.ground ? clamp(gy, y - 0.45, y + 0.45) : y + tuck;
         foot.y = base + 0.09 + lift + s.climb * (i ? 0.5 : 0) - (P.sink || 0) * 0.9;
         reach(leg, 'shin' + S, 'foot' + S, foot, t2.copy(fwd).addScaledVector(right, side * 0.12).clone(), L1, L2);
         R[IX['foot' + S]].copy(yq).multiply(eu(pitch + s.air * 0.5 + 0.0, side * 0.10, 0));

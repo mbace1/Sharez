@@ -2,8 +2,8 @@
 # lifted with the skyhook; what each thing weighs and whether it floats is in js/things.js.
 smooth(35)
 
-# --- a mine timber, 8 m: the longest thing in the yard ---
-timber = [box(0.52, 8.0, 0.24) | bevel(all, 0.02), box(0.545, 0.10, 0.265, at=(0, 3.4, 0)), box(0.545, 0.10, 0.265, at=(0, -3.4, 0)), box(0.545, 0.10, 0.265, at=(0, 0.0, 0))] + [cyl(0.03, 0.30, segs=8, at=(0.0, -3.4 + 3.4 * i, 0)) for i in range(3)] | vcolor(low=(0.70, 0.62, 0.55), high=(1.0, 0.96, 0.9), axis=y, ao=0.0) | mat("timber", color=(0.36, 0.24, 0.15), roughness=0.9)
+# --- a mine timber, 10.4 m: the longest thing in the yard ---
+timber = [box(0.52, 10.4, 0.24) | bevel(all, 0.02), box(0.545, 0.10, 0.265, at=(0, 4.7, 0)), box(0.545, 0.10, 0.265, at=(0, -4.7, 0)), box(0.545, 0.10, 0.265, at=(0, 0.0, 0))] + [cyl(0.03, 0.30, segs=8, at=(0.0, -4.7 + 4.7 * i, 0)) for i in range(3)] | vcolor(low=(0.70, 0.62, 0.55), high=(1.0, 0.96, 0.9), axis=y, ao=0.0) | mat("timber", color=(0.36, 0.24, 0.15), roughness=0.9)
 
 # --- a loading pallet, 2.4 m square ---
 pallet = [box(0.26, 2.4, 0.05, at=(-1.05 + 0.30 * i, 0, 0.10)) | bevel(all, 0.008) for i in range(8)] + [box(2.36, 0.16, 0.16, at=(0, -1.05 + 1.05 * i, 0.0)) for i in range(3)] + [box(0.28, 2.3, 0.04, at=(-1.0 + 1.0 * i, 0, -0.10)) for i in range(3)] | move(3, 0, 0) | vcolor(low=(0.72, 0.64, 0.56), high=(1.0, 0.96, 0.9), axis=y, ao=0.0) | mat("palletwood", color=(0.55, 0.40, 0.25), roughness=0.9) | pivot((3, 0, 0))
@@ -33,3 +33,7 @@ door = [box(1.0, 2.1, 0.06) | bevel(all, 0.01), box(0.70, 0.62, 0.075, at=(0, 0.
 _leg = [box(0.16, 0.16, 11.2, at=(-1.5 + 3.0 * floor(i / 2), -1.5 + 3.0 * (i % 2), 5.5)) for i in range(4)]
 _lace = [box(0.09, 3.6, 0.09, at=(-1.5, 0, 1.2 + 2.6 * i), rot=(38, 0, 0)) for i in range(4)] + [box(0.09, 3.6, 0.09, at=(1.5, 0, 1.2 + 2.6 * i), rot=(-38, 0, 0)) for i in range(4)] + [box(3.6, 0.09, 0.09, at=(0, -1.5, 1.2 + 2.6 * i), rot=(0, 38, 0)) for i in range(4)] + [box(3.6, 0.09, 0.09, at=(0, 1.5, 1.2 + 2.6 * i), rot=(0, -38, 0)) for i in range(4)]
 crane = _leg + _lace + [box(3.6, 3.6, 0.25, at=(0, 0, 11.2)), box(2.4, 2.6, 2.0, at=(0, 0.7, 12.3)) | bevel(all, 0.05), box(0.30, 16.0, 0.30, at=(-0.7, -7.0, 13.0)), box(0.30, 16.0, 0.30, at=(0.7, -7.0, 13.0)), box(0.22, 16.0, 0.22, at=(0, -7.0, 14.2)), box(2.0, 2.2, 1.3, at=(0, 5.4, 12.2)) | bevel(all, 0.05), box(0.24, 6.0, 0.24, at=(0, 3.0, 13.0))] + [box(1.5, 0.10, 0.10, at=(0, -14.4 + 1.6 * i, 13.0)) for i in range(9)] + [box(0.10, 0.10, 1.6, at=(0.35, -14.4 + 1.6 * i, 13.6), rot=(26, 0, 0)) for i in range(9)] | move(24, 0, 0) | mat("craneiron", color=(0.44, 0.24, 0.12), metallic=0.6, roughness=0.65) | pivot((24, 0, 0))
+
+# --- what is left of a footbridge: the stone it stood on, its bolts, and two stubs of angle iron ---
+sill = [box(3.0, 0.9, 1.3, at=(0, 0, -0.65)) | bevel(all, 0.045), box(3.16, 0.84, 0.5, at=(0, 0, -0.95)) | bevel(all, 0.05)] | move(30, 0, 0) | mat("sillstone", color=(0.60, 0.53, 0.44), roughness=0.95) | pivot((30, 0, 0))
+sill_iron = [cyl(0.03, 0.22, segs=8, at=(-0.82 + 1.64 * floor(i / 2), -0.22 + 0.44 * (i % 2), 0.05), rot=(-9 + 18 * (i % 2), -14 + 28 * floor(i / 2), 0)) for i in range(4)] + [box(0.12, 0.03, 0.34, at=(1.22, 0.10, 0.12), rot=(-16, 0, 6)), box(0.12, 0.03, 0.22, at=(-1.22, -0.12, 0.07), rot=(22, 0, -5)), box(0.12, 0.34, 0.03, at=(1.22, 0.26, 0.0)), box(0.12, 0.34, 0.03, at=(-1.22, 0.05, 0.0))] | move(30, 0, 0) | mat("iron", color=(0.30, 0.17, 0.10), metallic=0.7, roughness=0.7) | pivot((30, 0, 0))

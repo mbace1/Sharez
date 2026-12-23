@@ -25,6 +25,9 @@ export const GROUPS = {
   R_SOLID: mk(0xffff, SOLID), R_FIXED: mk(0xffff, B.GROUND | B.STONE), R_SHOT: mk(0xffff, SOLID | B.WORM | B.RAG), R_CAM: mk(0xffff, B.GROUND | B.STONE),
 };
 
+/** solver groups for what his body must not shove: he still cannot walk through it */
+export const NOBODY = mk(0xffff, 0xffff ^ B.PLAYER);
+
 let ready = null;
 export const initPhysics = () => (ready ||= RAPIER.init());
 

@@ -7,7 +7,7 @@
 //   loud        how much noise it makes when it lands (1 = an empty drum)
 
 import * as THREE from 'three';
-import { RAPIER } from './physics.js';
+import { RAPIER, NOBODY } from './physics.js';
 import { clamp, rnd } from './util.js';
 
 // ── many copies, one draw call ──
@@ -16,7 +16,7 @@ export function createFlock({ scene, models }) {
   function pool(file, names) {
     const key = file + '/' + names.join('+'); if (pools.has(key)) return pools.get(key);
     const P = { key, cap: 0, n: 0, free: [], slots: [], src: names.map((n) => models.get(file, n)), ms: [], tris: 0 };
-    P.grow = (cap) => { const old = P.ms; P.ms = P.src.map((s) => { const m = new THREE.InstancedMesh(s.geometry, s.material, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = key; return m; }); P.cap = cap; old.forEach((o, i) => { P.ms[i].instanceMatrix.array.set(o.instanceMatrix.array); P.ms[i].instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); }); for (const m of P.ms) { m.count = P.n; scene.add(m); } };
+    P.grow = (cap) => { const old = P.ms; P.ms = P.src.map((s) => { const m = new THREE.InstancedMesh(s.geometry, s.material, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = key; if (s.material.userData.depth) m.customDepthMaterial = s.material.userData.depth; return m; }); P.cap = cap; old.forEach((o, i) => { P.ms[i].instanceMatrix.array.set(o.instanceMatrix.array); P.ms[i].instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); }); for (const m of P.ms) { m.count = P.n; scene.add(m); } };
     pools.set(key, P); return P;
   }
   // things that never move and are too many to draw all of: only the near ones are
@@ -48,7 +48,7 @@ export const TYPES = {
   fuel: { file: 'kit', parts: ['drum_red'], shapes: () => [C().cylinder(0.45, 0.3)], mass: 30, carry: { w: 0.31 }, surface: 'metal', loud: 1, h: 0.45, r: 0.32, boom: 1.15, tough: 10, name: 'FUEL DRUM', rel: 0.5, turns: 'round', box: [0.3, 0.45, 0.3] },
   tank: { file: 'kit', parts: ['tank', 'tank_band'], shapes: () => [C().capsule(0.22, 0.18).setTranslation(0, -0.03, 0), C().cylinder(0.05, 0.10).setTranslation(0, 0.42, 0)], mass: 20, carry: { w: 0.20 }, surface: 'metal', loud: 0.9, h: 0.45, r: 0.2, boom: 1.0, tough: 12, jet: true, name: 'GAS BOTTLE', rel: 0.42, turns: 'round', box: [0.18, 0.4, 0.18] },
   can: { file: 'kit', parts: ['can'], shapes: () => [C().cuboid(0.17, 0.23, 0.085)], mass: 12, carry: { w: 0.18 }, surface: 'metal', loud: 0.6, h: 0.23, r: 0.2, fuel: 1, name: 'FUEL CAN', rel: 0.55, turns: 'round' },
-  plank: { file: 'kit', parts: ['plank'], shapes: () => [C().cuboid(0.20, 0.0375, 2.6)], mass: 24, carry: { mode: 'long' }, surface: 'wood', loud: 0.5, h: 0.06, r: 0.3, friction: 1.1, lay: 5.2, name: 'PLANK', rel: 0.5, turns: 'long', half: 2.6, box: [0.2, 0.05, 2.6] },
+  plank: { file: 'kit', parts: ['plank'], shapes: () => [C().cuboid(0.20, 0.0375, 2.6)], mass: 24, carry: { mode: 'long' }, surface: 'wood', loud: 0.5, h: 0.06, r: 0.3, friction: 1.1, lay: 5.2, name: 'PLANK', rel: 0.5, turns: 'long', half: 2.6, box: [0.2, 0.0375, 2.6], flex: 0.045 },
   pole: { file: 'kit', parts: ['pole', 'pole_tape'], shapes: () => [C().capsule(2.16, 0.036)], mass: 5, carry: { mode: 'pole' }, surface: 'wood', loud: 0.25, h: 0.05, r: 0.2, vault: true, angDamp: 1.2, name: 'POLE', rel: 0.6, turns: 'long', half: 2.16, box: [0.04, 2.16, 0.04] },
   tyre: { file: 'kit', parts: ['tyre'], shapes: () => [C().cylinder(0.10, 0.375)], mass: 12, carry: { w: 0.38 }, surface: 'rubber', loud: 0.45, h: 0.1, r: 0.38, bounce: 0.6, name: 'TYRE', rel: 0.6, turns: 'round', box: [0.36, 0.1, 0.36] },
   crate: { file: 'kit', parts: ['crate'], shapes: () => [C().cuboid(0.45, 0.45, 0.45)], mass: 22, carry: { w: 0.46 }, surface: 'wood', loud: 0.7, h: 0.45, r: 0.46, breaks: 14, name: 'CRATE', rel: 0.36, turns: 'flat', box: [0.45, 0.45, 0.45] },
@@ -60,7 +60,7 @@ export const TYPES = {
   skull: { file: 'growth', parts: ['skull'], shapes: () => [C().ball(0.17)], mass: 4, carry: { w: 0.18 }, surface: 'wood', loud: 0.4, h: 0.12, r: 0.2, angDamp: 1.5, name: 'SKULL', rel: 0.9 },
   leg: { file: 'town', parts: ['tower_leg'], shapes: () => [C().cuboid(0.13, 3.1, 0.13).setTranslation(0, 2.3, 0)], mass: 90, surface: 'wood', loud: 1, h: 0.8, r: 0.3, rel: 0.62, turns: 'long' },
   // ── Hollis's boneyard: most of it is too heavy for hands ──
-  timber: { file: 'yard', parts: ['timber'], shapes: () => [C().cuboid(0.26, 0.12, 4.0)], mass: 130, surface: 'wood', loud: 1, h: 0.13, r: 0.5, friction: 1.1, angDamp: 0.9, rel: 0.62, turns: 'long', half: 4.0, box: [0.26, 0.12, 4.0], name: 'TIMBER' },
+  timber: { file: 'yard', parts: ['timber'], shapes: () => [C().cuboid(0.26, 0.12, 5.2)], mass: 170, surface: 'wood', loud: 1, h: 0.13, r: 0.5, friction: 1.1, angDamp: 0.9, rel: 0.62, turns: 'long', half: 5.2, box: [0.26, 0.12, 5.2], flex: 0.007, name: 'TIMBER' },
   pallet: { file: 'yard', parts: ['pallet'], shapes: () => [C().cuboid(1.18, 0.12, 1.2)], mass: 62, surface: 'wood', loud: 0.8, h: 0.12, r: 1.1, friction: 1.0, angDamp: 0.8, rel: 0.30, turns: 'flat', half: 1.2, box: [1.18, 0.12, 1.2], name: 'PALLET' },
   engine: { file: 'yard', parts: ['engine', 'engine_cover'], shapes: () => [C().cuboid(0.40, 0.38, 0.42)], mass: 230, surface: 'metal', loud: 1.4, h: 0.38, r: 0.5, angDamp: 0.8, rel: 3, turns: 'round', box: [0.4, 0.38, 0.42], name: 'ENGINE BLOCK' },
   fridge: { file: 'yard', parts: ['fridge', 'fridge_trim'], shapes: () => [C().cuboid(0.39, 0.775, 0.34)], mass: 48, surface: 'metal', loud: 1, h: 0.775, r: 0.5, rel: 0.34, turns: 'round', half: 0.78, box: [0.39, 0.775, 0.34], name: 'REFRIGERATOR' },
@@ -81,7 +81,7 @@ export function createThings({ G, physics, scene, models, flock, land }) {
       const Q = q || new THREE.Quaternion().setFromAxisAngle(UP, yaw); if (lie) Q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
       const h = lie ? (t.r || t.h) : t.h * scale; if (y === null) y = G.world.top(x, z) + h + 0.02; else y += h;
       const T = physics.thing({ shapes: t.shapes(scale), obj, x, y, z, q: Q, mass: t.mass || 0, density: t.density || 200, friction: t.friction || 0.8, bounce: t.bounce || 0.1, angDamp: t.angDamp ?? 0.4, kind: 'thing', surface: t.surface, noise: t.loud, asleep, data: { type, def: t, carry: t.carry || null, scale, r: (t.r || 0.3) * scale, h: t.h * scale, hot: t.tough || 0, ...data } });
-      T.onGone = () => list.delete(T); list.add(T); return T;
+      T.onGone = () => list.delete(T); list.add(T); if (t.turns === 'long') for (const c of T.colliders) c.setSolverGroups(NOBODY); return T;
     },
     /** something goes off */
     ignite(T, secs = 0.02) { if (T.gone || T.fuse !== undefined || !T.def.boom) return; T.fuse = secs; },

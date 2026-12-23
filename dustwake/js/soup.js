@@ -5,7 +5,7 @@
 // and a plank alone will not.
 //
 //   rel    in things.js TYPES: how heavy it is for its size. Under 1 floats. The lower,
-//          the more it can carry: about mass * 17 * (1 / rel - 1) newtons, and a man is 720.
+//          the more it can carry: about mass * 17 * (1 / rel - 1) newtons, and a man is 1360.
 
 import * as THREE from 'three';
 import { GRAVITY } from './physics.js';

@@ -11,7 +11,7 @@
 // nothing touches the sand, so nothing hears it.
 
 import * as THREE from 'three';
-import { GROUPS } from './physics.js';
+import { RAPIER, GROUPS } from './physics.js';
 import { clamp, damp, wrapAngle } from './util.js';
 
 const FAR = 12, MOST = 470, NEAR = 1.7, REACH = 7.5, H = Math.PI / 2;
@@ -33,6 +33,8 @@ export function createHook({ G, scene, physics, land }) {
   const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)), new THREE.LineBasicMaterial({ color: 0xffb13d, transparent: true, opacity: 0.35, depthWrite: false })); lines.frustumCulled = false; lines.visible = false; lines.renderOrder = 16; scene.add(lines);
 
   const can = (T) => T && !T.gone && !T.swallowed && !T.held && !T.lit && T.mass <= MOST && (T.kind === 'thing' ? !T.noLift : T.kind === 'piece' && (T.loose || (T.house && T.house.scrap)));
+  // while it hangs, what it brushes against does not grip it: hold it too low and it slides over the ground instead of sticking there
+  const slick = (T, on) => { const R = RAPIER.CoefficientCombineRule; for (const c of T.colliders) { if (on) { T.grip = c.friction(); c.setFriction(0.02); } else if (T.grip !== undefined) c.setFriction(T.grip); c.setFrictionCombineRule(on ? R.Min : R.Average); } if (!on) T.grip = undefined; };
   const lowering = [];
   const K = {
     T: null, reach: 4, turn: 0, yaw: 0, over: null, strain: 0, k: 0, pull: 0, cool: 0, tip,
@@ -48,7 +50,7 @@ export function createHook({ G, scene, physics, land }) {
     grab(T) {
       if (!can(T) || this.T) return false; if (G.player.onThing === T) { G.note('YOU ARE STANDING ON IT', 1.6); return false; } if (T.kind === 'piece' && !T.loose) { G.build.free(T); G.sfx.crack(G.ear(T.p), 1); G.vibe(T.p.x, T.p.z, 0.8, 'thing', T); } if (T.body.isFixed()) T.release();
       const i = lowering.findIndex((l) => l.T === T); if (i >= 0) lowering.splice(i, 1);
-      physics.rouse(T); this.T = T; T.float = true; T.awake = true; T.body.wakeUp(); T.body.setGravityScale(0, true); T.body.setAngularDamping(3); T.group(GROUPS.FLOAT); this.line(); this.reach = clamp(Math.hypot(T.p.x - eye.x, T.p.y - eye.y, T.p.z - eye.z), NEAR + (T.r || 0.3), REACH); this.strain = 0; this.pull = 1; this.stuck = 0; this.slipping = false;
+      physics.rouse(T); this.T = T; T.float = true; T.awake = true; T.body.wakeUp(); T.body.setGravityScale(0, true); T.body.setAngularDamping(3); T.group(GROUPS.FLOAT); slick(T, true); this.line(); this.reach = clamp(Math.hypot(T.p.x - eye.x, T.p.y - eye.y, T.p.z - eye.z), NEAR + (T.r || 0.3), REACH); this.strain = 0; this.pull = 1; this.stuck = 0; this.slipping = false;
       // keep it the way it is lying, near enough: the turn that is closest
       Q.set(T.q.x, T.q.y, T.q.z, T.q.w); let bd = -1; TURNS[this.shape(T)].forEach((r, n) => { for (const f of [0, Math.PI]) { q2.setFromEuler(e.set(r[0], G.cam.yaw + r[1] + f, r[2], 'YXZ')); const d = Math.abs(q2.dot(Q)); if (d > bd) { bd = d; this.turn = n; this.flip = f; } } }); this.yaw = 0;
       G.sfx.hook('take', clamp(T.mass / 300, 0, 1)); if (T.onPick) T.onPick(T); if (G.level.onLift) G.level.onLift(G, T); return true;
@@ -56,7 +58,7 @@ export function createHook({ G, scene, physics, land }) {
     next() { if (!this.T) return; this.turn = (this.turn + 1) % 3; G.sfx.hook('turn'); },
     /** ends of it, in its own frame, for the rings */
     ends(T) { const L = T.def && T.def.lay ? T.def.lay / 2 - 0.2 : T.def && T.def.half ? T.def.half - 0.15 : 0; return L ? [[0, 0, L], [0, 0, -L]] : [[0, 0, 0]]; },
-    free(T) { T.float = false; if (T.gone) return; T.body.setGravityScale(1, true); T.group(GROUPS.PROP); T.body.setAngularDamping(T.def && T.def.angDamp !== undefined ? T.def.angDamp : 0.4); T.awake = true; },
+    free(T) { T.float = false; if (T.gone) return; T.body.setGravityScale(1, true); T.group(GROUPS.PROP); slick(T, false); T.body.setAngularDamping(T.def && T.def.angDamp !== undefined ? T.def.angDamp : 0.4); T.awake = true; },
     drop(v = null) { const T = this.T; if (!T) return null; this.T = null; this.free(T); if (!T.gone) { const u = T.body.linvel(), k = v ? 1 : 0.25; T.body.setLinvel(v || { x: u.x * k, y: u.y * k, z: u.z * k }, true); if (!v) T.body.setAngvel({ x: 0, y: 0, z: 0 }, true); T.v = { ...(v || { x: 0, y: 0, z: 0 }) }; T.hush = 0.12; } return T; },
     /** let it down gently, wherever down is */
     set() { const T = this.T; if (!T) return; this.T = null; if (T.gone) return; lowering.push({ T, t: 0, still: 0, y: T.p.y, yaw: Q.clone().setFromEuler(this.angle(T)) }); G.sfx.hook('set'); if (G.level.onLay) G.level.onLay(G, T); },

@@ -9,6 +9,10 @@
 // On the GPU the grid is one texture, RGBA16F: height, slope x, slope z, and what it
 // is made of (1 rock, 0 sand, -1 quicksand). Near things that are too small for the
 // grid (a boot, a dragged barrel) are pressed into prints.js instead.
+//
+// Three things ask how high the ground is and all three must get the same answer, or
+// things look sunk or floating: the solid ground (Rapier cuts every cell from corner
+// 1,0 to corner 0,1), height(), and the picture. So both of the others cut it that way.
 
 import * as THREE from 'three';
 import { RAPIER, GROUPS } from './physics.js';
@@ -97,8 +101,8 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
     W, D, x0, z0, dunes, level,
     inside: (x, z) => x > x0 + 1 && x < -x0 - 1 && z > z0 + 1 && z < z0 + D - 1,
     height(x, z) {
-      const fx = clamp((x - x0) / CELL, 0, nx - 1.001), fz = clamp((z - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * nx + i;
-      return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + nx] * (1 - u) + H[k + nx + 1] * u) * v;
+      const fx = clamp((x - x0) / CELL, 0, nx - 1.001), fz = clamp((z - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * nx + i, b = H[k + 1], c = H[k + nx];
+      if (u + v <= 1) return H[k] + (b - H[k]) * u + (c - H[k]) * v; const d = H[k + nx + 1]; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
     },
     at(a, x, z) { const i = clamp(Math.round((x - x0) / CELL), 0, nx - 1), j = clamp(Math.round((z - z0) / CELL), 0, nz - 1); return a[j * nx + i]; },
     rockAt(x, z) { return this.at(rock, x, z); }, quickAt(x, z) { return this.at(quick, x, z); }, dugAt(x, z) { return this.at(delta, x, z); },
@@ -165,7 +169,7 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
   const geos = [], lods = quality.landLods.map((seg) => {
     const g = new THREE.InstancedBufferGeometry(), n = seg + 3, pos = new Float32Array(n * n * 3), idx = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const sk = i === 0 || j === 0 || i === n - 1 || j === n - 1, k = (j * n + i) * 3; pos[k] = clamp((i - 1) / seg, 0, 1) * TILE; pos[k + 1] = sk ? -3 : 0; pos[k + 2] = clamp((j - 1) / seg, 0, 1) * TILE; }
-    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if ((i + j) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, d, b, a, c, d); }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const off = new THREE.InstancedBufferAttribute(new Float32Array(cx * cz * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTile', off); g.instanceCount = 0;
     const m = new THREE.Mesh(g, sand); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 1; root.add(m); geos.push(g);
@@ -206,8 +210,8 @@ function sandMaterial({ tiles }) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n varying vec3 vW; varying float vRk; ${tiles ? 'attribute vec2 aTile; uniform sampler2D tGround; uniform vec4 uRect; uniform vec4 uBulge[4]; varying vec2 vBul;' : 'attribute float aRock;'}`)
-      .replace('#include <beginnormal_vertex>', tiles ? `vec2 sp = position.xz + aTile; vec4 sg = texture2D(tGround, (sp - uRect.xy) * uRect.zw); vBul = vec2(0.0); float bh = 0.0; for (int i = 0; i < 4; i++) { vec2 d = sp - uBulge[i].xy; float r2 = uBulge[i].z * uBulge[i].z, e = uBulge[i].w * exp(-dot(d, d) / r2) * (1.0 - clamp(sg.a, 0.0, 1.0)); bh += e; vBul -= 2.0 * d / r2 * e; } vec3 objectNormal = normalize(vec3(-sg.g - vBul.x, 1.0, -sg.b - vBul.y));` : 'vec3 objectNormal = normal;')
+      .replace('#include <common>', `#include <common>\n varying vec3 vW; varying float vRk; ${tiles ? 'attribute vec2 aTile; uniform sampler2D tGround; uniform vec4 uRect; uniform vec4 uBulge[4]; varying vec2 vBul;\n vec4 dwCell(vec2 p) { ivec2 n = textureSize(tGround, 0); vec2 g = clamp((p - uRect.xy) * uRect.zw * vec2(n) - 0.5, vec2(0.0), vec2(n) - 1.001), f = fract(g); ivec2 i = ivec2(g); vec4 b = texelFetch(tGround, i + ivec2(1, 0), 0), c = texelFetch(tGround, i + ivec2(0, 1), 0); if (f.x + f.y <= 1.0) { vec4 a = texelFetch(tGround, i, 0); return a + (b - a) * f.x + (c - a) * f.y; } vec4 d = texelFetch(tGround, i + 1, 0); return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y); }' : 'attribute float aRock;'}`)
+      .replace('#include <beginnormal_vertex>', tiles ? `vec2 sp = position.xz + aTile; vec4 sg = dwCell(sp); vBul = vec2(0.0); float bh = 0.0; for (int i = 0; i < 4; i++) { vec2 d = sp - uBulge[i].xy; float r2 = uBulge[i].z * uBulge[i].z, e = uBulge[i].w * exp(-dot(d, d) / r2) * (1.0 - clamp(sg.a, 0.0, 1.0)); bh += e; vBul -= 2.0 * d / r2 * e; } vec3 objectNormal = normalize(vec3(-sg.g - vBul.x, 1.0, -sg.b - vBul.y));` : 'vec3 objectNormal = normal;')
       .replace('#include <begin_vertex>', tiles ? 'vec3 transformed = vec3(sp.x, sg.r + bh + position.y, sp.y); vRk = sg.a;' : 'vec3 transformed = position; vRk = aRock;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vW = transformed;')
       .replace('#include <fog_vertex>', '');
@@ -245,7 +249,7 @@ function sandMaterial({ tiles }) {
         sN = normalize(vec3(-slope.x, 1.0, -slope.y));
         // ── rock ──
         if (rock > 0.01) {
-          vec3 n0 = normalize(vec3(-slope.x, 1.0, -slope.y)), w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z;
+          vec3 n0 = normalize(vec3(-slope.x, 1.0, -slope.y)), nf = normalize(cross(dFdx(vW), dFdy(vW))), w = pow(abs(mix(n0, nf.y < 0.0 ? -nf : nf, smoothstep(0.5, 1.4, steep))), vec3(4.0)); w /= w.x + w.y + w.z;      // on a lip, go by the face itself or the picture smears down it
           vec4 dx = texture2D(tDetail, vW.zy * vec2(0.13, 0.15)), dy = texture2D(tDetail, vW.xz * 0.14), dz = texture2D(tDetail, vW.xy * vec2(0.13, 0.15)), d = dx * w.x + dy * w.y + dz * w.z;
           vec4 gx = texture2D(tDetail, vW.zy * vec2(0.052, 0.016)), gz = texture2D(tDetail, vW.xy * vec2(0.052, 0.016)); vec4 flute = gx * w.x + gz * w.z + vec4(0.5) * w.y; d = mix(d, flute, 0.42 * (1.0 - w.y));
           vec4 fx = texture2D(tDetail, vW.zy * 0.62), fz = texture2D(tDetail, vW.xy * 0.62), f = fx * w.x + texture2D(tDetail, p * 0.62) * w.y + fz * w.z;

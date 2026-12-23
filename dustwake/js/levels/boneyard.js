@@ -6,7 +6,7 @@
 // nothing here is scripted, it is only weight, length and what floats.
 import { dunes, wall, disc, smooth, noise2, fbm2 } from './land.js';
 
-const G1 = 30.4, G2 = 110.2, wob = (x, c) => c + 0.8 * noise2(x * 0.07, c), crack = (x, z, c, w) => smooth(w / 2 + 0.35, w / 2 - 0.35, Math.abs(z - wob(x, c)));
+const G1 = 30.22, G2 = 110.32, wob = (x, c) => c + 0.8 * noise2(x * 0.07, c), crack = (x, z, c, w) => smooth(w / 2 + 0.35, w / 2 - 0.35, Math.abs(z - wob(x, c)));
 const ISLES = [[-4, 63.5, 3.6], [6.5, 81.5, 3.6]], isle = (x, z) => ISLES.reduce((k, [a, b, r]) => Math.max(k, disc(x, z, a, b, r, 1.6)), 0);
 const width = (z) => 21 + 19 * smooth(114, 126, z) - 26 * smooth(170, 180, z), past = (x, z) => Math.max(Math.abs(x) - width(z) + 2.4 * noise2(z * 0.06, x > 0 ? 4 : 8), -z - 22);
 const shore = (x, z) => smooth(49.5, 51.5, z + 1.2 * noise2(x * 0.12, 3)) * smooth(92.5, 90.5, z + 1.2 * noise2(x * 0.12, 6));
@@ -19,7 +19,7 @@ export default {
   height(x, z) {
     const d = past(x, z), b = shore(x, z), i = isle(x, z), s1 = smooth(49.5, 44, z), s2 = smooth(90, 96, z) * smooth(118, 113, z), flat = smooth(116, 124, z);
     let y = 2.0 * s1 + 1.7 * s2 - 1.2 * smooth(110, 112, z) * s2 + 0.30 * fbm2(x * 0.16, z * 0.16, 3) * (1 - b); y += (0.12 * noise2(x * 0.3, z * 0.3) - y) * b * (1 - i); y += (0.62 + 0.12 * noise2(x, z) - y) * i * b; y += (1.7 * dunes(x, z, { seed: 21 }) - y) * flat * (1 - smooth(168, 173, z)); y += 1.3 * smooth(168, 174, z);
-    y -= 19 * Math.max(crack(x, z, G1, 6.4), crack(x, z, G2, 7.3)); return y + wall(d, x, z, 17, 23);
+    y -= 19 * Math.max(crack(x, z, G1, 7.25), crack(x, z, G2, 7.75)); return y + wall(d, x, z, 17, 23);
   },
   rock(x, z) { return Math.max(smooth(-1.4, 0.6, past(x, z) - 2.6 * shore(x, z)), (1 - shore(x, z)) * smooth(118.5, 116.5, z), isle(x, z), smooth(170, 172, z)); }, quick: (x, z) => bog(x, z),
   intro: () => [{ p: [15, 15, 118], l: [0, 1, 84] }, { p: [-12, 9, 46], l: [0, 1, 70] }, { p: [9, 6, 14], l: [-3, 2, 4] }], introLen: 8,
@@ -31,6 +31,8 @@ export default {
     const hk = (this.model = G.models.group('arms', 'hook_iron', 'hook_wood', 'hook_brass', 'hook_coil', 'hook_dial')); hk.position.set(bx + 0.15, by + 1.10, bz + 0.02); hk.rotation.set(0, Math.PI / 2, 1.45); hk.scale.setScalar(1.25); hk.traverse((o) => { o.castShadow = true; }); W.root.add(hk); const lit = W.lamp(bx, by + 1.5, bz, { color: 0xffa040, power: 0, size: 1.8 }); W.tick(() => { hk.visible = !G.weapons.hook; lit.on = !G.weapons.hook && G.time % 1.2 < 0.7; });
     W.use({ x: bx, z: bz, r: 2.4, label: 'TAKE THE SKYHOOK', when: () => !G.weapons.hook, fn: () => { const w = G.weapons; w.hook = true; w.tool = 'hook'; G.L.kit.hook = true; if (G.L.saved) G.L.saved.hook = true; G.setFp(true); G.sfx.pick(); G.note('THE SKYHOOK', 2.4); G.goal('Look at something loose and lift it'); this.say(G, 'got', 'You ever been sent to fetch a skyhook? Hollis went and built one. Look at something, and squeeze.'); } });
     // ── the crack ──
+    // the old footbridge left its footings: level seats, a boot high, on both rims, so a beam laid over them is seen to be over them
+    const sill = (x, z, up) => { const y = L.height(x, z) + up; W.fixture('yard', ['sill', 'sill_iron'], x, z, { y, shapes: [['box', 1.5, 0.65, 0.45, 0, -0.65, 0]], surface: 'rock' }); }; sill(0, 26.0, 0.30); sill(0, 35.0, 0.26); sill(0, 105.5, 0.40); sill(0, 115.0, 0.16);
     K('timber', 7.5, 15, { yaw: 1.35 }); S('girder', 9, 10.5, { yaw: 1.2 }); S('wreck', -13, 19, { yaw: 0.5 }); S('crate', 3.4, 9); S('crate', 4.3, 9.3); S('tyre', 2.4, 13); S('tyre', 2.5, 13.1, {}); S('drum', 5, 12); S('fridge', 13.5, 6, { yaw: -0.6 }); S('juke', 12.5, 3.2, { yaw: -1 }); S('bath', 11.5, 21, { yaw: 0.4 });
     W.zone({ x: 0, z: 23, w: 40, d: 5 }, () => { G.goal('Get across the crack'); this.say(G, 'crack', 'The footbridge went in the spring. There is a mine timber in that pile as long as a bus.'); }); W.fixture('growth', ['pole'], -2.6, 26.0, { s: 0.42 }); W.fixture('growth', ['pole'], 2.2, 35.2, { s: 0.42 });
     // ── the soup ──

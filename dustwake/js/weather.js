@@ -27,11 +27,12 @@ export function createWeather({ G, scene, env, land, physics, sfx, quality }) {
         float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
         // round shoulders with dark creases between them: what the front of a haboob is made of
-        float bil(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * abs(vn(p) * 2.0 - 1.0); p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.3; a *= 0.52; } return clamp(s * 1.9, 0.0, 1.0); }
+        float bil(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { float q = vn(p) * 2.0 - 1.0; s += a * sqrt(q * q + 0.012); p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.3; a *= 0.44; } return clamp(s * 1.75 - 0.08, 0.0, 1.0); }
         float field(vec2 u, float t) { vec2 w = vec2(vn(u * 0.8 + t), vn(u * 0.8 + 9.1 - t)); return bil(u * 1.15 + w * 0.9 + vec2(t * 0.6, -t * 1.5)); }
-        void main() { vec2 u = vec2(vU.x * 2.7 * size.x, vU.y * size.y) / 46.0; float t = uTime * 0.05, n = field(u, t), up = field(u + vec2(0.10, 0.16), t);
-          float big = vn(vec2(vU.x * 9.0, t * 0.6)) * 0.6 + vn(vec2(vU.x * 23.0, t)) * 0.4, top = smoothstep(1.0, 0.86, vU.y + (1.0 - n) * 0.34 + (1.0 - big) * 0.42), ends = smoothstep(0.0, 0.10, vU.x) * smoothstep(1.0, 0.90, vU.x);
-          float light = clamp(0.45 + (n - up) * 1.9, 0.0, 1.0) * (0.35 + 0.65 * smoothstep(0.05, 0.6, n)); vec3 cc = mix(col * (0.80 + 0.45 * n), lit, 0.78 * light * (0.35 + 0.65 * smoothstep(0.0, 0.7, vU.y))) + vec3(0.8, 0.9, 1.2) * bolt * n * n;
+        void main() { vec2 u = vec2((vU.x - 0.5) * 2.7 * size.x, vU.y * size.y) / 46.0; float t = uTime * 0.05, n = field(u, t), up = field(u + vec2(0.10, 0.16), t);
+          float big = vn(vec2(vU.x * 9.0, t * 0.6)) * 0.6 + vn(vec2(vU.x * 23.0, t)) * 0.4, top = smoothstep(1.0, 0.60, vU.y + (1.0 - n) * 0.20 + (1.0 - big) * 0.42), ends = smoothstep(0.0, 0.10, vU.x) * smoothstep(1.0, 0.90, vU.x);
+          float light = clamp(0.48 + (n - up) * 1.05, 0.0, 1.0) * (0.55 + 0.45 * smoothstep(0.05, 0.6, n)); vec3 cc = mix(col * (0.92 + 0.24 * n), lit, 0.70 * light * (0.30 + 0.70 * smoothstep(0.0, 0.7, vU.y)));
+          cc = mix(cc, mix(col, lit, 0.42), 0.38 + 0.30 * smoothstep(0.35, 0.0, vU.y)) + vec3(0.8, 0.9, 1.2) * bolt * n * n * 0.6;      // there are hundreds of metres of dusty air in front of it
           gl_FragColor = vec4(cc, top * ends * clamp(k * 6.0, 0.0, 1.0) * 0.985); }` });
     wall = new THREE.Mesh(g, m); wall.frustumCulled = false; wall.renderOrder = -4; scene.add(wall);
   }
@@ -73,7 +74,7 @@ export function createWeather({ G, scene, env, land, physics, sfx, quality }) {
     },
     draw(dt, eye) {
       void dt; bolts.material.opacity = bolt > 0.55 ? 1 : bolt * 0.6; bolts.visible = bolt > 0.02;
-      if (wall) { const k = Math.max(0.12, front), d = 520 - 470 * smooth(0, 1, front), h = 130 + 190 * smooth(0, 0.6, front); wall.visible = front < 0.995; wall.position.set(eye.x, h * 0.5 - 14, eye.z); wall.scale.set(d, h, d); wall.material.uniforms.size.value.set(260 + d * 0.5, h); wall.rotation.y = Math.atan2(-wd.x, -wd.y); const m = wall.material.uniforms, L = env.look; m.k.value = cfg.wallK === undefined ? k * smooth(0.90, 0.64, front) : cfg.wallK; m.bolt.value = env.bolt; m.col.value.set(L.fogA[0] * 0.40, L.fogA[1] * 0.36, L.fogA[2] * 0.34); m.lit.value.set(L.fogB[0] * 0.85, L.fogB[1] * 0.80, L.fogB[2] * 0.74); }
+      if (wall) { const k = Math.max(0.12, front), d = 520 - 470 * smooth(0, 1, front), h = 130 + 190 * smooth(0, 0.6, front); wall.visible = front < 0.995; wall.position.set(eye.x, h * 0.5 - 14, eye.z); wall.scale.set(d, h, d); wall.material.uniforms.size.value.set(d, h); wall.rotation.y = Math.atan2(-wd.x, -wd.y); const m = wall.material.uniforms, L = env.look; m.k.value = cfg.wallK === undefined ? k * smooth(0.90, 0.64, front) : cfg.wallK; m.bolt.value = env.bolt; m.col.value.set(L.fogA[0] * 0.40, L.fogA[1] * 0.36, L.fogA[2] * 0.34); m.lit.value.set(L.fogB[0] * 0.85, L.fogB[1] * 0.80, L.fogB[2] * 0.74); }
     },
     clear() { devils.length = 0; },
     dispose() { if (wall) { scene.remove(wall); wall.geometry.dispose(); wall.material.dispose(); } scene.remove(bolts); bolts.geometry.dispose(); bolts.material.dispose(); },
