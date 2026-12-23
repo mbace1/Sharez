@@ -113,3 +113,32 @@ export class Twig {
   }
   free() { this.scene.remove(this.m); this.m.material.dispose(); }
 }
+
+// ---------- what leaves a body ----------
+// One throw of a loaded brush, from the wound outward along the cut: long hairs, then drops,
+// then it sags and dries away. Black out of the dead. Red is only ever yours.
+const spray = new THREE.PlaneGeometry(1, 1);
+export class Splash {
+  constructor(scene, n = 8) {
+    this.i = 0; this.all = Array.from({ length: n }, () => {
+      const m = new THREE.Mesh(spray, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 9 }, seed: { value: 0 }, ax: { value: new V3() }, ink: { value: new V3() }, wide: { value: .5 }, big: { value: 1 } },
+        vertexShader: 'uniform vec3 ax; uniform float big; varying vec2 q; void main(){ q = vec2(position.x + .5, position.y) * vec2(2.2, 2.2); vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); vec2 d = (viewMatrix * vec4(ax, 0.)).xy; d = length(d) < .02 ? vec2(0., 1.) : normalize(d); vec2 p = vec2(q.x - .12, q.y) * big; c.xy += d * p.x + vec2(-d.y, d.x) * p.y; c.z += .25; gl_Position = projectionMatrix * c; }',
+        fragmentShader: `uniform float t, seed, wide; uniform vec3 ink; varying vec2 q; ${BRUSH}
+          void main(){
+            vec2 p = q - vec2(.12, 0.); float out1 = 1. - exp(-t * 15.), dry = smoothstep(.14, .64, t), k = 0.; if (length(p) > 1.95) discard;
+            p += (vec2(bN(p * 5. + seed), bN(p * 5. - seed)) - .5) * .07 + (vec2(bN(p * 21. + seed), bN(p * 21. - seed)) - .5) * .022;           // nothing wet has a straight edge
+            for (float i = 0.; i < 11.; i++) {                                                  // tongues of it, long ones in the middle
+              float h1 = bH(vec2(i, seed)), h2 = bH(vec2(i + 31., seed)), h3 = bH(vec2(i + 67., seed)), an = (i / 10. - .5) * 2.6 * wide + (h1 - .5) * .35, L = (.30 + 1.35 * h2 * h2 + .35 * (1. - abs(i / 5. - 1.))) * out1;
+              vec2 d = vec2(cos(an), sin(an)); float x = dot(p, d), y = dot(p, vec2(-d.y, d.x)) + (h3 - .5) * .34 * x * x, u = clamp(x / max(L, .01), 0., 1.), w = (.060 + .050 * h3) * (1. - .82 * smoothstep(.0, .75, u)) * smoothstep(1.04, .90, u) + .004;
+              k = max(k, smoothstep(w, w * .55, abs(y)) * step(-.03, x) * smoothstep(L * 1.02, L * .97, x));
+              float bead = (.018 + .034 * h1) * smoothstep(.05, .3, t + .12); k = max(k, smoothstep(bead, bead * .7, length((vec2(x, y) - vec2(L, 0.)) * vec2(.62, 1.))));                                                                 // each ends in a drop
+              float go = L * (1.12 + .38 * h3) , s2 = .008 + .020 * h2; k = max(k, smoothstep(s2, s2 * .6, length((vec2(x, y) - vec2(go, (h1 - .5) * .16)) * vec2(.5, 1.)))); }
+            k = max(k, smoothstep(.17 * out1, .11 * out1, length(p * vec2(.8, 1.))));
+            float hair = bN(vec2(p.y * 46. + seed, p.x * 5.)), worn = bN(q * 6. + seed) * .55 + hair * .45; k *= smoothstep(dry * 1.2 - .16, dry * 1.2, worn);
+            if (k < .02) discard; gl_FragColor = vec4(ink * (.75 + .6 * hair), k * .94); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.scale.setScalar(1); scene.add(m); return m; });
+  }
+  // `ax`: which way it goes, in the world
+  at(p, ax, { red = false, big = 1, wide = .5 } = {}) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.position.copy(p); m.updateMatrixWorld(); m.visible = true; u.t.value = 0; u.seed.value = Math.random() * 60; u.ax.value.copy(ax); u.big.value = big; u.wide.value = wide; red ? u.ink.value.set(.62, .018, .012) : u.ink.value.set(.016, .013, .016); }
+  update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt) > .66) m.visible = false; }
+  clear() { for (const m of this.all) m.visible = false; }
+}

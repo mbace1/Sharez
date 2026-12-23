@@ -189,7 +189,7 @@ export class Puppet {
     if (this.string) this.draw();
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise';
     // ---- light from inside: a blow, the kiai, the last few in the row
-    const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .3 : .34); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
+    const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
     // ---- some are not there, and then are
     if (this.veil > 0 && !f.dead) { if (f.state !== 'lurk' || f.riseN) this.veil = Math.max(0, this.veil - dt * .8); u.uGone.value = this.veil; if (!this.veil) u.uAsh.value.set(...this.kind === 'ghost' ? [.10, .20, .30] : [1.5, .40, .13]); this.shadow.visible = this.veil < .5; } else if (!f.dead) { u.uGone.value = f.fade; if (f.fade > 0) this.shadow.visible = f.fade < .5; }
     // ---- the eyes: brighter as the arm goes back

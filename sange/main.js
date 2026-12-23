@@ -1,11 +1,12 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=9';
+import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=9';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, souls } from './wood.js?v=9';
-import { COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
+import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
 import { Puppet, loadPuppets } from './puppet.js?v=9';
-import { Marks, Twig } from './ink.js?v=9';
+import { Marks, Splash, Twig } from './ink.js?v=9';
+import { Voices } from './voices.js?v=9';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D);
 
@@ -38,6 +39,7 @@ function initAudio() {
   const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
   const wg = AC.createGain(); wg.gain.value = 0.07; src.connect(lp).connect(wg).connect(master); src.start();
   const lfo = AC.createOscillator(); lfo.frequency.value = 0.07; const lg = AC.createGain(); lg.gain.value = 230; lfo.connect(lg).connect(lp.frequency); lfo.start();
+  voices = new Voices(AC, master, NOISE);
 }
 function nz(dur, type, f0, f1, q, vol, delay = 0) {
   if (!AC || !soundOn) return; const t = AC.currentTime + delay;
@@ -97,6 +99,11 @@ const SFX = {
 function taiko(v, f, delay = 0) { tone(f, 0.42, v, 'sine', delay, f * 0.52); nz(0.05, 'bandpass', 900, 300, 0.8, v * 0.35, delay); }
 const KOTO = [220, 233.1, 293.7, 329.6, 349.2, 440, 466.2, 587.3];
 let beatAt = 0, beatN = 0, heat = 0;
+let voices = null, boltT = 6;
+function wood(dt) {
+  if (raining() > 0.8 && mode === 'play' && !paused && (boltT -= dt) <= 0) { boltT = rand(7, 16); sheet(); if (soundOn && AC) { const far = rand(0.5, 1.7); nz(2.6, 'lowpass', 420, 60, 0.6, 0.5 / (0.6 + far), far); nz(1.4, 'lowpass', 900, 90, 0.5, 0.22 / (0.6 + far), far + 0.1); } }
+  if (voices) voices.update(dt, { act: mode === 'title' ? 1 : +document.body.dataset.act || 1, calm: mode !== 'play' || !!panel || run.phase !== 'fight' || enemies.length < 2, rain: raining(), on: soundOn && !paused });
+}
 function drums() {
   if (!AC || !soundOn || mode !== 'play' || paused) { beatAt = 0; return; }
   const calm = panel || (gameMode === 'horde' && run.phase !== 'fight'), boss = dragon && !dragon.dead || run.marked && !run.marked.dead;
@@ -457,7 +464,7 @@ function learn(kind) { const k = pageOf(kind); if (!k || book.read.has(k)) retur
 const understood = (p, a, e) => !!READ[e.kind] && p.isPlayer && READ[e.kind][4](p, a, e);
 function trueCut(att, e, mid, dirv, a) {
   const boss = ['lord', 'marked', 'master'].includes(e.kind), big = !!e.K.poise, first = !book.read.has(pageOf(e.kind)), n = boss ? power(att, a) + 2 : e.kind === 'troll' ? 7 : big ? Math.max(4, power(att, a) * 2) : e.hp;
-  word(e, '見'); feel(att, 'read'); hitStop = first ? 0.13 : 0.08; if (first) slowT = Math.max(slowT, 0.25); punch = Math.max(punch, first ? 0.6 : 0.25); SFX.read(); gainKi(att, boss ? 3 : 10); att.past = null; learn(e.kind);
+  word(e, '見'); feel(att, 'read'); hitStop = first ? 0.13 : 0.08; if (first) slowT = Math.max(slowT, 0.25); punch = Math.max(punch, first ? 0.6 : 0.25); SFX.read(); onPaper(mid); gainKi(att, boss ? 3 : 10); att.past = null; learn(e.kind);
   for (const o of enemies) if (o !== e && !o.dead && o.kind === e.kind) { o.cd = Math.max(o.cd, 1.4); o.tok = false; if (o.atk && o.atk.phase === 'w') o.atk = null; o.kv.set(o.pos.x - att.pos.x, 0, o.pos.z - att.pos.z).normalize().multiplyScalar(2.2); }
   if (e.kind === 'troll' && e.rock) { const at = new V3(e.pos.x, 2.4, e.pos.z); dust.emit(at, 24, 1.8, null, 0.3); chips.emit(at, 40, 2.6, null, 1.4); SFX.slam(); scene.remove(e.rock); e.rock = null; }
   if (big && !boss) { e.poise = 0; e.steady = 0; }
@@ -523,7 +530,7 @@ function spill(f, at, n, spd, dirv, up) { if (f.isPlayer) return blood.emit(at, 
 function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (def.dead) return;
   def.hp -= n; def.flinch = 1; def.kv.addScaledVector(dirv, push / def.S);
-  slash(mid, def.S); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
+  slash(mid, def.S); if (def.hp > 0) bleed(def, mid, dirv, a, 0.62); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
   if (def.hp <= 0) return die(def, att, mid, dirv, a);
   SFX.cut(); SFX.bone(); def.stagSide = Math.random() < 0.5 ? 1 : -1;
   // the big ones shrug a cut off until their balance goes, and then not again for a while
@@ -568,7 +575,7 @@ function turned(p, from, att) {
   const front = Math.abs(angDiff(Math.atan2(from.x - p.pos.x, from.z - p.pos.z), p.yaw)) < 1.5, at = new V3(p.pos.x + Math.sin(p.yaw) * 0.5, 1.25, p.pos.z + Math.cos(p.yaw) * 0.5);
   if (p.stagger > 0 || p.state !== 'fight' || !front) return false;
   if (p.parryT < TUNE.parryWin * (1 + 0.25 * lvl('wrist'))) {
-    sparks.emit(at, 36, 2.8, null, 1.3); SFX.clash(); hitStop = Math.max(hitStop, 0.09); shake = Math.max(shake, 0.12); p.kick(1.2, 0.6, 0.8);
+    sparks.emit(at, 36, 2.8, null, 1.3); SFX.clash(); onPaper(at); hitStop = Math.max(hitStop, 0.10); shake = Math.max(shake, 0.12); p.kick(1.2, 0.6, 0.8);
     feel(p, 'parry'); jolt(p.pos.x - from.x, p.pos.z - from.z, 0.07); p.riposteT = 1.3; p.parryT = 9; p.mercy = Math.max(p.mercy, 0.3); p.guardP = 1; gainKi(p, 9); word(p, '弾'); taught('guard');
     if (att && att.stagger !== undefined && !att.dead) { att.atk = null; att.plan.length = 0; att.tok = false; att.guardP = 0; att.guardT = -1; att.guarding = false; att.stagger = att.K.poise ? 1.5 : 1.25; att.stagSide = 1; att.kick(-2.5, 2.4, -2); }
     if (lvl('echo')) {
@@ -639,7 +646,7 @@ function harm(p, kind, from, n = 1, by = null) {
   if (turnedByMail(p, mid)) return true;
   feel(p, 'hurt'); jolt(dirv.x, dirv.z, 0.2); p.lastBy = by; p.hp = Math.max(0, p.hp - n); p.mercy = 1.1; p.stagger = 0.32; p.atk = null; p.buffer = null; p.spin = 0; p.guarding = false; p.flinch = 1; p.stagSide = Math.random() < 0.5 ? 1 : -1;
   if (p.state === 'busy') { p.state = 'fight'; p.onDone = null; }
-  p.kv.addScaledVector(dirv, 4); combo = 0; petals.burst(mid.x, mid.y, mid.z, 40); blood.emit(mid, 24, 1.4, dirv, 1.2); SFX.hurt(); shake = Math.max(shake, 0.26); flash = 0.07; drama = Math.max(drama, 0.55); hitStop = Math.max(hitStop, 0.07);
+  p.kv.addScaledVector(dirv, 4); combo = 0; petals.burst(mid.x, mid.y, mid.z, 40); blood.emit(mid, 24, 1.4, dirv, 1.2); if (p.hp > 0) bleed(p, mid, dirv, null, 0.85); SFX.hurt(); shake = Math.max(shake, 0.26); flash = 0.07; drama = Math.max(drama, 0.55); hitStop = Math.max(hitStop, 0.07);
   if (p.hp <= 0) die(p, { pos: from.clone() }, mid, dirv);
   return true;
 }
@@ -670,7 +677,7 @@ function die(def, att, mid, dirv, a, final) {
   if (def.isPlayer && !final && players.some(p => p !== def && alive(p))) return goDown(def, mid, dirv);
   Object.assign(def, { dead: true, down: false, atk: null, deadT: 0, speedNow: 0, spin: 0, drawT: 0, running: false, guarding: false, tok: false });
   def.fall = a && (a.type === 'thrust' || a.ch === 2 || a.type === 'kiai') ? 'back' : a && a.type === 'sweep' ? 'sweep' : Math.random() < 0.3 ? 'back' : 'front'; def.lie = rand(3.6, 5.4);
-  spill(def, mid, 46, 2.3, dirv, 1.7); petals.burst(mid.x, mid.y + 0.4, mid.z, 26);
+  spill(def, mid, 46, 2.3, dirv, 1.7); petals.burst(mid.x, mid.y + 0.4, mid.z, 26); bleed(def, mid, dirv, a, 1.15);
   if (def.isPlayer) {
     SFX.kill(); shake = 0.3; flash = 0.35; if (!players.some(alive)) slowT = 1.1;
     if (!players.some(alive)) { for (const q of players) if (q.down) { q.down = false; q.dead = true; q.deadT = 0; } const r = runId; after(1.5, () => { if (r === runId) gameOver(); }); }
@@ -678,7 +685,7 @@ function die(def, att, mid, dirv, a, final) {
   }
   removeEnemy(def); corpses.push(def); kills++; felled++; souls.leave(def.pos.x, def.pos.z, Math.min(2, def.S)); crows.startle(def.pos.x, def.pos.z, 7);
   const last = !enemies.some(o => !o.dead) && !(gameMode === 'horde' && run.queue.length), big = ['lord', 'marked', 'master', 'troll'].includes(def.kind);
-  if (big || (last && gameMode !== 'watches') || gameMode === 'duel') { slowT = big ? 1.1 : 0.45; punch = 1; hitStop = 0.1; SFX.kill(); shake = Math.max(shake, 0.2); } else SFX.fell();
+  if (big || (last && gameMode !== 'watches') || gameMode === 'duel') { slowT = big ? 1.1 : 0.45; punch = 1; hitStop = 0.1; SFX.kill(); shake = Math.max(shake, 0.2); onPaper(mid); } else SFX.fell();
   if (def.burnT > 0 && lvl('ember')) for (const e of enemies) if (!e.dead && e.pos.distanceTo(def.pos) < 2.4) { e.burnT = 2.2; e.burnBy = def.burnBy; }
   if (att && att.isPlayer) { att.killsN++; gainKi(att, def.K.ki); }
   if (lvl('dew') && felled % (32 - 7 * lvl('dew')) === 0) for (const p of players) if (alive(p)) heal(p, 1);
@@ -705,6 +712,16 @@ const adds = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transp
 // a white line across whoever was cut
 const slashGeo = new THREE.CircleGeometry(1, 4).scale(1, 0.022, 1);      // four corners: a blade of light, thick in the middle
 const slashes = fresh(14, () => { const m = new THREE.Mesh(slashGeo, adds(new THREE.Color(1.5, 1.1, 0.9))); m.visible = false; m.material.depthTest = false; m.renderOrder = 5; scene.add(m); return { m, t: 1, roll: 0 }; });
+// ink out of the wound, along the cut that made it
+const splash = new Splash(scene, light3D ? 5 : 9);
+function bleed(f, at, dirv, a, far = 1) {
+  const s = a && a.type !== 'thrust' && a.type !== 'kiai' ? a.ch === 1 ? -0.9 : 0.9 : 0, ax = _w[2].set(dirv.z * s + dirv.x * (s ? 0.35 : 1), 0.62, -dirv.x * s + dirv.z * (s ? 0.35 : 1));
+  splash.at(_w[3].set(at.x, at.y + ground(at.x, at.z), at.z), ax, { red: f.isPlayer, big: far * Math.min(1.7, f.S || 1), wide: s ? a.type === 'sweep' ? 0.42 : 0.55 : a && a.type === 'thrust' ? 0.3 : 0.7 });
+}
+// A few moments are worth stopping for: for a breath there is only ink, paper and what is red.
+// Never twice within two seconds, and never for anyone who asked for less movement
+let paper = 9, paperAt = -9;
+function onPaper(at) { if (reduceMotion.matches || time - paperAt < 2) return; paperAt = time; paper = 0; _w[2].set(at.x, at.y, at.z).project(cam); lens.from.x = _w[2].x * 0.5 + 0.5; lens.from.y = _w[2].y * 0.5 + 0.5; }
 function slash(at, S = 1) { const s = slashes.next(); s.t = 0; s.roll = rand(-1.1, 1.1) + (Math.random() < 0.5 ? Math.PI : 0); s.S = S; s.m.position.copy(at); s.m.position.y += ground(at.x, at.z); s.m.visible = true; }
 // a star on the point of a blade: the last warning, and the only one that is timed
 const glintGeo = (() => { const p = [], n = 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, r = k => k % 2 ? 0.09 : 1; p.push(0, 0, 0, Math.cos(a) * r(i), Math.sin(a) * r(i), 0, Math.cos(b) * r(i + 1), Math.sin(b) * r(i + 1), 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; })();
@@ -715,10 +732,15 @@ const waves = fresh(8, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0
 function wave(x, z, r, color) { const w = waves.next(); w.t = 0; w.r = r; w.m.position.set(x, 0.06, z); w.m.material.color.setHex(color); w.m.visible = true; }
 // one character over somebody's head: 弾 parried, 崩 guard broken, 気 the kiai is ready
 const wordTex = {}, words = fresh(10, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 6; scene.add(m); return { m, t: 9 }; });
-function glyph(k, col = '#fff', edge = '#1a1014') {
-  return wordTex[k + col] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '800 48px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = edge; g.strokeText(k, 32, 35); g.fillStyle = col; g.fillText(k, 32, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function glyph(k, col = '#fff', halo = '#0b070c') {
+  return wordTex[k + col] ||= (() => {
+    const c = document.createElement('canvas'), n = 160; c.width = c.height = n; const g = c.getContext('2d'); g.font = '500 116px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = halo + 'cc'; g.shadowBlur = 20; g.fillStyle = col; g.fillText(k, n / 2, n * 0.54); g.shadowBlur = 6; g.fillText(k, n / 2, n * 0.54); g.shadowBlur = 0;
+    // the brush was running dry: a few hairs of it did not touch the paper
+    g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(0,0,0,${rand(0.15, 0.6)})`; g.lineWidth = rand(0.6, 2.2); const y = rand(0, n), x = rand(0, n * 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(20, 80), y - rand(4, 18)); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 }
-function word(f, k) { const w = words.next(); w.f = f; w.t = 0; w.m.material.map = glyph(k, f.isPlayer ? '#ffd9e2' : '#ffd08a'); w.m.material.needsUpdate = true; w.m.visible = true; }
+function word(f, k) { const w = words.next(); w.f = f; w.t = 0; w.m.material.map = glyph(k, ...document.body.dataset.act === '3' ? [f.isPlayer ? '#1d100c' : '#7c1409', '#ffe9c6'] : [f.isPlayer ? '#fff4ee' : '#ffcf9a']); w.m.material.needsUpdate = true; w.m.visible = true; }
 const bolts = fresh(6, () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(10 * 3), 3)); const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xe8f2ff, transparent: true, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 1 }; });
 function bolt(at) {
   const b = bolts.next(), p = b.m.geometry.attributes.position; b.t = 0; b.m.visible = true;
@@ -761,10 +783,10 @@ function drawEdges() {
   for (; n < edges.length; n++) if (edges[n].className) edges[n].className = '';
 }
 function updateMarks(dt) {
-  for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
+  splash.update(dt); for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
   for (const g of glints.all) if (g.m.visible) { g.t += dt / 0.26; g.m.visible = g.t < 1 && !g.f.dead && !!g.f.pup.tipW; if (g.m.visible) { g.m.position.copy(g.f.pup.tipW); g.m.quaternion.copy(cam.quaternion); g.m.rotateZ(0.4 + g.t); g.m.scale.setScalar(0.21 * Math.sin(Math.PI * Math.min(1, g.t * 1.1 + 0.1))); } }
   for (const w of waves.all) if (w.m.visible) { w.t += dt / 0.42; w.m.visible = w.t < 1; w.m.scale.setScalar(0.3 + w.r * (1 - (1 - w.t) ** 3)); w.m.material.opacity = 0.9 * (1 - w.t); }
-  for (const w of words.all) if (w.m.visible) { w.t += dt / 0.8; w.m.visible = w.t < 1; const k = Math.min(1, w.t * 7); w.m.scale.setScalar((w.f.isPlayer ? 0.8 : 0.6) * (1.5 - 0.5 * k)); w.m.position.set(w.f.pos.x, ground(w.f.pos.x, w.f.pos.z) + 2.15 * w.f.S + w.t * 0.35, w.f.pos.z); w.m.material.opacity = Math.min(1, (1 - w.t) * 3); }
+  for (const w of words.all) if (w.m.visible) { w.t += dt / 0.8; w.m.visible = w.t < 1; const k = Math.min(1, w.t * 9), S = w.f.S; w.m.scale.setScalar((w.f.isPlayer ? 0.62 : 0.56) * (1.35 - 0.35 * k)); _w[0].set(1, 0, 0).applyQuaternion(cam.quaternion); w.m.position.set(w.f.pos.x + _w[0].x * 0.62 * S, ground(w.f.pos.x, w.f.pos.z) + 1.92 * S + w.t * 0.12, w.f.pos.z + _w[0].z * 0.62 * S); w.m.material.opacity = Math.min(1, (1 - w.t) * 3); }
   for (const b of bolts.all) if (b.m.visible) { b.t += dt / 0.2; b.m.visible = b.t < 1; b.m.material.opacity = 1 - b.t; }
 }
 
@@ -856,7 +878,7 @@ function beginRun(seed) {
 function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
-  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear();
+  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear();
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = [];
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
@@ -1358,7 +1380,7 @@ function renderBook() {
   $('bookList').innerHTML = met.map(k => { const [g, name, ask, is] = READ[k], r = book.read.has(k); return `<li class="${r ? 'read' : ''}"><b>${g}</b><span>${name}</span><small>${r ? is : ask}</small></li>`; }).join('');
 }
 function toTitle() {
-  setPause(false); runId++; mode = 'title'; document.body.classList.remove('playing'); setPhase(1, true); setView(0); clearField(); watchRun = null; roster = []; hideCard(); $('msg').classList.remove('pop'); renderBest(); $('fade').style.opacity = 0;
+  setPause(false); runId++; mode = 'title'; document.body.classList.remove('playing'); setPhase(1, true); setView(0); setWeather({}, true); clearField(); watchRun = null; roster = []; hideCard(); $('msg').classList.remove('pop'); renderBest(); $('fade').style.opacity = 0;
   $('title').classList.remove('hide'); $('over').classList.add('hide'); $('hud').classList.remove('on'); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
 }
 $('resumeBtn').addEventListener('click', () => setPause(false));
@@ -1592,7 +1614,7 @@ function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
   if (paused) { pollPads(); if (!(idle++ % 6)) shoot(now / 1000); return; }          // nothing is moving: let the machine cool
   let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; }
-  const dt = rdt * ts; time += dt; drums();
+  const dt = rdt * ts; time += dt; drums(); wood(rdt);
   pollPads();
   if (mode === 'title') { cut.x = 0; slideUp(0); setFov(innerWidth > 730 ? 40 : 56); opening(dt); }
   else {
@@ -1628,10 +1650,10 @@ function frame(now) {
   jog.vx += (-jog.x * 320 - jog.vx * 26) * rdt; jog.vz += (-jog.z * 320 - jog.vz * 26) * rdt; jog.x += jog.vx * rdt; jog.z += jog.vz * rdt; camPos.x += jog.x; camPos.z += jog.z; camLook.x += jog.x * 0.5; camLook.z += jog.z * 0.5;
   cam.position.copy(camPos).add(_w[1].set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake * (reduceMotion.matches ? 0.08 : 0.34)));
   cam.lookAt(camLook); cam.updateMatrixWorld(); camPos.x -= jog.x; camPos.z -= jog.z; camLook.x -= jog.x * 0.5; camLook.z -= jog.z * 0.5;
-  lens.drama = drama; lens.flash = flash; lens.bars = mode === 'title' ? 0.06 : drama * 0.05;
+  lens.drama = drama; lens.flash = flash; paper += rdt; lens.paper = paper < 0.05 ? 0.35 + paper * 13 : paper < 0.17 ? 1 : Math.max(0, 1 - (paper - 0.17) / 0.34); lens.bars = mode === 'title' ? 0.06 : drama * 0.05;
   breathe(rdt, dt, now / 1000, mode === 'title' ? camLook : centroid(), camPos.distanceTo(camLook), mode === 'title'); shoot(now / 1000);
 }
-setPhase(1, true); setView(0);
+setPhase(1, true); setView(0); setWeather({}, true);
 renderBest(); setSound(soundOn);
 requestAnimationFrame(loop);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
