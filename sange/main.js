@@ -2,10 +2,10 @@ import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=9';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { crows, souls } from './wood.js?v=9';
+import { crows, fires, souls } from './wood.js?v=9';
 import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
 import { Puppet, loadPuppets } from './puppet.js?v=9';
-import { Marks, Splash, Twig } from './ink.js?v=9';
+import { Marks, Splash, Twig, Ripples } from './ink.js?v=9';
 import { Voices } from './voices.js?v=9';
 import { buildRyu } from './ryu.js?v=9';
 
@@ -730,8 +730,7 @@ const glintGeo = (() => { const p = [], n = 8; for (let i = 0; i < n; i++) { con
 const glints = fresh(12, () => { const m = new THREE.Mesh(glintGeo, adds(new THREE.Color(2.4, 0.62, 0.3))); m.visible = false; m.material.depthTest = false; m.renderOrder = 6; scene.add(m); return { m, t: 1 }; });
 function glint(f) { const g = glints.next(); g.f = f; g.t = 0; g.m.visible = true; nz(0.09, 'highpass', 5200, 7800, 2, 0.06); }
 // a ring running out along the ground
-const waves = fresh(8, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), lying(adds(0xffffff), 0.05)); m.visible = false; scene.add(m); return { m, t: 1, r: 1 }; });
-function wave(x, z, r, color) { const w = waves.next(); w.t = 0; w.r = r; w.m.position.set(x, 0.06, z); w.m.material.color.setHex(color); w.m.visible = true; }
+const waves = new Ripples(scene), wave = (x, z, r, color) => waves.put(x, z, r, color);
 // one character over somebody's head: 弾 parried, 崩 guard broken, 気 the kiai is ready
 const wordTex = {}, words = fresh(10, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 6; scene.add(m); return { m, t: 9 }; });
 document.fonts?.load('116px Yuji', '斬').then(() => { for (const k in wordTex) { wordTex[k].dispose(); delete wordTex[k]; } }, () => 0);      // anything written before the brush arrived is written again
@@ -789,7 +788,7 @@ function drawEdges() {
 function updateMarks(dt) {
   splash.update(dt); for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
   for (const g of glints.all) if (g.m.visible) { g.t += dt / 0.26; g.m.visible = g.t < 1 && !g.f.dead && !!g.f.pup.tipW; if (g.m.visible) { g.m.position.copy(g.f.pup.tipW); g.m.quaternion.copy(cam.quaternion); g.m.rotateZ(0.4 + g.t); g.m.scale.setScalar(0.21 * Math.sin(Math.PI * Math.min(1, g.t * 1.1 + 0.1))); } }
-  for (const w of waves.all) if (w.m.visible) { w.t += dt / 0.42; w.m.visible = w.t < 1; w.m.scale.setScalar(0.3 + w.r * (1 - (1 - w.t) ** 3)); w.m.material.opacity = 0.9 * (1 - w.t); }
+  waves.update(dt);
   for (const w of words.all) if (w.m.visible) { w.t += dt / 0.8; w.m.visible = w.t < 1; const k = Math.min(1, w.t * 9), S = w.f.S; w.m.scale.setScalar((w.f.isPlayer ? 0.62 : 0.56) * (1.35 - 0.35 * k)); _w[0].set(1, 0, 0).applyQuaternion(cam.quaternion); w.m.position.set(w.f.pos.x + _w[0].x * 0.62 * S, ground(w.f.pos.x, w.f.pos.z) + 1.92 * S + w.t * 0.12, w.f.pos.z + _w[0].z * 0.62 * S); w.m.material.opacity = Math.min(1, (1 - w.t) * 3); }
   for (const b of bolts.all) if (b.m.visible) { b.t += dt / 0.2; b.m.visible = b.t < 1; b.m.material.opacity = 1 - b.t; }
 }
@@ -868,7 +867,7 @@ function spawnZombie(x, z) {
     const rr = Math.hypot(x, z); if (rr > RING - 0.6) { x *= (RING - 0.6) / rr; z *= (RING - 0.6) / rr; }
   }
   const c = centroid(), e = enlist({ x, z, yaw: Math.atan2(c.x - x, c.z - z) + rand(-1, 1), kind: 'zombie', name: 'the restless dead' }, { quick: quickness() * rand(0.85, 1.5), bound: true, state: 'rise', riseT: rand(1.7, 2.3), cd: rand(0.2, 0.9) });
-  dust.emit(new V3(x, 0.1, z), 9, 0.7, null, 0.25); chips.emit(new V3(x, 0.05, z), 8, 1, null, 1.6); SFX.rise(); return e;
+  dust.emit(new V3(x, 0.1, z), 9, 0.7, null, 0.25); chips.emit(new V3(x, 0.05, z), 8, 1, null, 1.6); SFX.rise(); fires.call(x, z); return e;
 }
 const SPAWN = { zombie: spawnZombie, bandit: spawnBandit, ronin: spawnRonin, spear: spawnSpear, archer: spawnArcher, shinobi: spawnShinobi, oni: spawnOni, glaive: spawnGlaive, gaki: spawnGaki, headless: spawnHeadless, monk: spawnMonk, ghost: spawnGhost, troll: spawnTroll };
 
@@ -882,7 +881,7 @@ function beginRun(seed) {
 function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
-  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear();
+  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear(); fires.settle(act.phase === 2);
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = [];
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
@@ -1541,10 +1540,11 @@ function camFollow(dt, snap) {
   if (n) { const m = tall ? 0.7 : 1.4; lx = clamp(lx / n * 0.3, -m, m); lz = clamp(lz / n * 0.3, -1.4, 1.4); }
   const big = run.marked && !run.marked.dead && run.marked.K.club && gameMode === 'horde' ? 1 : 0, wyrm = dragon && !dragon.dead && dragon.state !== 'arrive' ? 1 : 0, high = wyrm ? clamp((dragon.head.position.y - 1.5) / 4, 0, 1) : 0;
   if (wyrm) { const h = dragon.head.position; lx = clamp((h.x - c.x) * 0.34, -3, 3); lz = clamp((h.z - c.z) * 0.34, -3, 3); }
+  if (tall) { const on = lx * fx + lz * fz, over = on - clamp(on, -1.2, wyrm ? 1.1 : 0.35); lx -= fx * over; lz -= fz * over; }      // the thumbs have the bottom of the glass: never lean so far ahead that your feet go under them
   const half = (tall ? 2.9 : 3.4) + R, wide = Math.tan(fov * Math.PI / 360) * cam.aspect, near = Math.min(1.5, n * 0.14 + behind * 0.22);
   const dist = Math.max((tall ? 6.4 : 5.9) + near + R * 1.2 + big * 1.6 + wyrm * 3.6 + high * 1.6, half * (tall ? 0.92 : 1) / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16;
   look.set(c.x + lx + fx * 1.0, (tall ? 1.42 : 1.14) + big * 0.3 + high * 1.3 + ground(c.x, c.z), c.z + lz + fz * 1.0);
-  if (snap) camLook.copy(look); else camLook.lerp(look, 1 - Math.exp(-5.5 * dt));
+  if (snap) camLook.copy(look); else camLook.lerp(look, 1 - Math.exp(-(tall ? 8 : 5.5) * dt));
   camDist += (dist - camDist) * (snap ? 1 : 1 - Math.exp(-(punch > 0.1 ? 9 : 2.6) * dt));
   camPos.set(camLook.x - fx * Math.cos(pitch) * camDist, camLook.y + Math.sin(pitch) * camDist, camLook.z - fz * Math.cos(pitch) * camDist);
   camPos.y = Math.max(camPos.y, ground(camPos.x, camPos.z) + 0.7);
@@ -1614,7 +1614,7 @@ function frame(now) {
     updateArrows(dt); updateRocks(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
     raising(dt); separate();
     for (const f of [...players, ...enemies]) f.visual(dt);
-    updateCorpses(dt); souls.update(dt); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
+    updateCorpses(dt); souls.update(dt); fires.update(dt, players); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
     for (const p of players) {
       p.tag.visible = players.length > 1 && !p.dead; p.tag.position.set(p.pos.x, 2.3 + ground(p.pos.x, p.pos.z), p.pos.z);
       // the ring at your feet is who you are, and how much guard you have left

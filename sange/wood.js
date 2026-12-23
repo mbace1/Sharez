@@ -1,7 +1,7 @@
 // Who else is in the wood: crows on the path and along the gate, which leave when
 // somebody comes; and what leaves the dead when they are put down.
 import * as THREE from './vendor/three.module.min.js';
-import { Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=9';
+import { LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=9';
 
 const rand = (a, b) => a + Math.random() * (b - a), N = light3D ? 6 : 12;
 // ---------- crows ----------
@@ -61,10 +61,53 @@ export const souls = {
   leave(x, z, s = 1) { if (kept.length < (light3D ? 5 : 12)) kept.push({ x, z, y: .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0 }); },
   update(dt) {
     for (let i = kept.length - 1; i >= 0; i--) {
-      const k = kept[i]; if ((k.t += dt) < 0) continue; const T = k.t / 3.4; if (T >= 1) { kept.splice(i, 1); continue; }
+      const k = kept[i]; if ((k.t += dt) < 0) continue; const T = k.t / 3.4; if (T >= 1 || T > .5 && fires.on && fires.keep(k)) { kept.splice(i, 1); continue; }
       const rise = .35 + 1.5 * Math.min(1, k.t * .8); k.y += rise * dt; k.w += dt * 2.6; k.x += (Math.sin(k.yaw) * .7 * T + Math.cos(k.w) * .34) * dt; k.z += (Math.cos(k.yaw) * .7 * T + Math.sin(k.w * .8) * .34) * dt;
       for (k.n += dt * (phone || light3D ? 26 : 44) * (1 - T * .6); k.n > 1; k.n--) soft.throw(k.x + rand(-.02, .02), k.y, k.z + rand(-.02, .02), rand(-.1, .1), rand(-.1, .25), rand(-.1, .1), rand(.45, .9), .085 * k.s * (1 - T) * rand(.6, 1.2));
     }
   },
   clear() { kept.length = 0; },
+};
+
+// ---------- the fires over the grass ----------
+// Only at night. What leaves the dead does not get far: it hangs over the grass and burns.
+// When one of them goes into the ground, that is where the next of them gets up.
+const F = phone || light3D ? 5 : 8, quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]); quad.instanceCount = F;
+const fa = new THREE.InstancedBufferAttribute(new Float32Array(F * 4), 4), fb = new THREE.InstancedBufferAttribute(new Float32Array(F * 4), 4); quad.setAttribute('at', fa); quad.setAttribute('how', fb);         // at: where, and how big.  how: time, how bright, lean, kind
+const glowing = o => { const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...o })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; };
+const flames = glowing({
+  vertexShader: `attribute vec4 at, how; varying vec2 p; varying vec3 h; void main(){ p = position.xy; vec4 v = viewMatrix * vec4(at.xyz, 1.); float up = p.y * .5 + .5; h = vec3(how.x, how.y * exp(.030 * v.z), how.w); v.xy += vec2(p.x * 1.5 + how.z * up * up * 1.2, p.y * 1.5 + .45) * at.w; gl_Position = projectionMatrix * v; }`,
+  fragmentShader: `varying vec2 p; varying vec3 h; float H(vec2 q){ return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); } float B(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(H(i), H(i + vec2(1, 0)), f.x), mix(H(i + vec2(0, 1)), H(i + vec2(1, 1)), f.x), f.y); }
+    void main(){ float y = p.y * .72 + .52, X = p.x * 1.65, a = B(vec2(X * 1.8 + h.z * 7., y * 2.6 - h.x * 1.9)) - .5, b = B(vec2(X * 4. - h.z * 3., y * 5.5 - h.x * 3.6)) - .5; vec2 q = vec2(X + (a * .9 + b * .35) * y * y * 1.7, y);
+      float w = .40 * pow(max(0., 1. - q.y / .98), .60) * smoothstep(-.02, .24, q.y - .05), d = w - abs(q.x), body = smoothstep(-.05, .10, d) * smoothstep(1.02, .55, q.y + a * .5), core = smoothstep(.02, .20, d) * smoothstep(.72, .16, q.y);
+      float r = length(vec2(p.x, p.y + .28) ) / .72, halo = pow(max(0., 1. - r), 2.2);
+      gl_FragColor = vec4((vec3(.10, .40, 1.15) * body * .85 + vec3(.95, 1.35, 1.5) * core * .9 + vec3(.07, .19, .42) * halo) * h.y, 1.); }` });
+const pools = glowing({ polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  vertexShader: LIE + `attribute vec4 at, how; varying vec2 p; varying float k; void main(){ p = position.xy; float up = 1., s = 1.9; k = how.y * 1.5 / (1. + up * up * .8); vec4 w = lie(vec4(at.x + p.x * s, 0., at.z + p.y * s, 1.), .03); vec4 v = viewMatrix * w; k *= exp(.030 * v.z); gl_Position = projectionMatrix * v; }`,
+  fragmentShader: 'varying vec2 p; varying float k; void main(){ float d = max(0., 1. - length(p)); gl_FragColor = vec4(vec3(.05, .17, .42) * d * d * k, 1.); }' });
+const lit = Array.from({ length: F }, (_, i) => ({ x: 0, y: 1, z: 0, vx: 0, vz: 0, k: 0, want: 0, wait: 0, a: i * 2.4, t: i * 3.7, down: 0, lean: 0 }));
+export const fires = {
+  on: false,
+  place(f) { const wide = innerWidth < innerHeight ? .36 : .75, a = VIEW.yaw + rand(-wide, wide), r = rand(6.5, 13); f.x = Math.sin(a) * r; f.z = Math.cos(a) * r; f.high = rand(.55, 1.5); f.y = f.high; f.vx = f.vz = 0; f.k = 0; f.want = rand(.65, 1); f.s = rand(.34, .56); f.down = 0; f.wait = 0; },
+  settle(on) { this.on = flames.visible = pools.visible = on; for (const f of lit) { this.place(f); f.k = f.want; } },
+  // one that was put down stays: if there is a gap, it burns here
+  keep(k) { const f = lit.find(f => f.wait > 0); if (!f) return false; this.place(f); f.x = k.x; f.z = k.z; f.y = k.y - ground(k.x, k.z); return true; },
+  // somebody is about to get up at x, z
+  call(x, z) { if (!this.on) return; let b = null, n = 1e9; for (const f of lit) if (!f.wait && !f.down) { const d = Math.hypot(f.x - x, f.z - z); if (d < n) { n = d; b = f; } } if (b && n < 14) { b.down = .001; b.tx = x; b.tz = z; b.fx = b.x; b.fz = b.z; b.fy = b.y; b.take = .45 + n * .045; } },
+  update(dt, people) {
+    if (!this.on || dt <= 0) return; const calm = reduceMotion.matches ? .3 : 1;
+    lit.forEach((f, i) => {
+      f.t += dt; const ox = f.x, oz = f.z;
+      if (f.wait > 0) { if ((f.wait -= dt) <= 0) this.place(f); }
+      else if (f.down) { f.down += dt; const u = Math.min(1, f.down / f.take), e = u * u * (3 - 2 * u); f.x = f.fx + (f.tx - f.fx) * e; f.z = f.fz + (f.tz - f.fz) * e; f.y = f.fy * (1 - e) + Math.sin(u * 3.14) * .35 - .25 * Math.max(0, u - .8) * 5; f.k += ((u < .9 ? 1.5 : 0) - f.k) * (1 - Math.exp(-(u < .9 ? 6 : 14) * dt)); if (f.down > f.take + .3) { f.wait = rand(5, 9); f.k = 0; f.down = 0; } }
+      else {
+        f.a += (Math.sin(f.t * .23 + i * 2) * .5 + .12) * dt; let ax = Math.sin(f.a) * .34, az = Math.cos(f.a) * .34; const R = Math.hypot(f.x, f.z); if (R > 12) { ax -= f.x / R * .5; az -= f.z / R * .5; }
+        for (const p of people) { const dx = f.x - p.pos.x, dz = f.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 3.4) { const q = (3.4 - d) * 1.5 / (d || 1); ax += dx * q; az += dz * q; } }                       // shy of the living
+        const k = 1 - Math.exp(-1.4 * dt); f.vx += (ax * calm - f.vx) * k; f.vz += (az * calm - f.vz) * k; f.x += f.vx * dt; f.z += f.vz * dt; f.y = f.high + .16 * Math.sin(f.t * .9 + i) * calm; f.k += (f.want * (.84 + .16 * Math.sin(f.t * 5.3 + i) * Math.sin(f.t * 2.1)) - f.k) * (1 - Math.exp(-1.6 * dt));
+      }
+      const sx = ((f.x - ox) * Math.cos(VIEW.yaw) - (f.z - oz) * Math.sin(VIEW.yaw)) / dt; f.lean += (Math.max(-.7, Math.min(.7, sx * .30)) - f.lean) * (1 - Math.exp(-5 * dt));
+      fa.setXYZW(i, f.x, ground(f.x, f.z) + f.y, f.z, f.s || .4); fb.setXYZW(i, f.t, f.wait > 0 ? 0 : f.k, f.lean, i * .37);
+    });
+    fa.needsUpdate = fb.needsUpdate = true;
+  },
 };

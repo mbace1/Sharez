@@ -142,3 +142,25 @@ export class Splash {
   update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt) > .66) m.visible = false; }
   clear() { for (const m of this.all) m.visible = false; }
 }
+
+// ---------- a bell, a shout, a stone coming down ----------
+// One turn of a loaded brush, thrown wide: wet where it starts, split into hairs by the time it comes round
+const hoop = new THREE.RingGeometry(.5, 1, 72, 3).rotateX(-Math.PI / 2);
+export class Ripples {
+  constructor(scene, n = 8) { this.i = 0; this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(hoop, new THREE.ShaderMaterial(flat({ uniforms: { t: { value: 1 }, seed: { value: 0 }, wide: { value: .2 }, color: { value: new THREE.Color() } },
+    vertexShader: LIE + 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .055); }',
+    fragmentShader: `uniform float t, seed, wide; uniform vec3 color; varying vec2 p; ${BRUSH}
+      void main(){
+        float q = fract(atan(p.y, p.x) / 6.2831853 + seed), r = length(p) + .012 * sin(q * 19. + seed * 40.);
+        float w = wide * mix(1., .38, q) * (1. - .55 * t) * (.8 + .4 * bN(vec2(q * 9., seed * 30.))), v = (.985 - r) / w; if (v < 0. || v > 1.) discard;
+        float hair = bN(vec2(v * 15. + seed * 70., q * 8.)) * .62 + bN(vec2(v * 43., q * 23. + seed * 9.)) * .38, dry = .30 + q * .46 + t * .50 + .26 * abs(v - .3);
+        float a = smoothstep(dry - .16, dry + .12, hair + .20) * smoothstep(0., .10, v) * smoothstep(1., .72, v) * smoothstep(0., .012, q) * smoothstep(1., .93, q);
+        gl_FragColor = vec4(color, a * (1. - t * t) * .92);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m); return { m, u: m.material.uniforms, t: 1, r: 1, d: 1 }; }); }
+  put(x, z, r, color) { const w = this.all[this.i = (this.i + 1) % this.all.length], u = w.u; w.t = 0; w.r = r; w.d = .40 + .055 * r; w.m.position.set(x, .06, z); w.m.visible = true; u.seed.value = Math.random(); u.wide.value = Math.min(.34, .42 / r + .10); u.color.value.setHex(color).lerp(_white, .35); u.t.value = 0; w.m.scale.setScalar(.25); }
+  update(dt) { for (const w of this.all) if (w.m.visible) { w.t += dt / w.d; w.m.visible = w.t < 1; w.u.t.value = Math.min(1, w.t); w.m.scale.setScalar(.25 + w.r * (1 - (1 - Math.min(1, w.t)) ** 3)); } }
+  clear() { for (const w of this.all) w.m.visible = false; }
+}
+const _white = new THREE.Color(0xfff6ea);
