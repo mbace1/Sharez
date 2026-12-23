@@ -3,7 +3,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=9';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=9';
-import { crawling, raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
+import { crawling, warm, raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
 import { Puppet, loadPuppets, rehearse } from './puppet.js?v=9';
 import { Marks, Splash, Twig, Ripples } from './ink.js?v=9';
 import { Voices } from './voices.js?v=9';
@@ -1657,6 +1657,7 @@ function frame(now) {
 }
 setPhase(1, true); setView(0); setWeather({}, true);
 renderBest(); setSound(soundOn);
+setFov(innerWidth > 730 ? 40 : 56); opening(0); cam.position.copy(camPos); cam.lookAt(camLook); cam.updateMatrixWorld(); await warm(); last = performance.now();
 requestAnimationFrame(loop);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
 window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, held, watchRun, kills, combo, won, arrows, crescents, dragon, view: VIEW }; }, start, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };

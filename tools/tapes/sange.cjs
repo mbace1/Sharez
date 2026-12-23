@@ -56,6 +56,7 @@ const shots = [
 ];
 
 module.exports = {
+  url: '?graphics=full',          // sharp, however slow the machine that films it
   async ready(p) {
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
       const __place = await import('./place.js?v=9'); pacer.due = () => true;                    // the tape has its own clock

@@ -13,7 +13,7 @@ const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
 const V3 = THREE.Vector3, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + (b - a) * Math.random();
 let seed = 41; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, R = (a = 0, b = 1) => a + (b - a) * rnd();   // the place is the same place every night
-export const light3D = new URLSearchParams(location.search).get('graphics') === 'compatible';
+const asked = new URLSearchParams(location.search).get('graphics'); export const light3D = asked === 'compatible';          // `?graphics=full`: sharp whatever it costs, for filming on a slow machine
 // a phone keeps the standard look (the bloom, the smooth edges, the full crowd) and pays for it
 // with what a small glass cannot show: half the grass, a smaller shadow map, fewer pixels
 export const phone = touch && !light3D, few = light3D || phone;
@@ -142,7 +142,7 @@ export const pacer = createPacer({ name: 'sange', onScale: () => resize() });
 // If it was only the start that was slow, it gets its sharpness back, once
 let coarse = 1, crawl = 0, brisk = 0, forgiven = false;
 export function crawling(ms) {
-  if (document.hidden) { crawl = 0; return; }
+  if (document.hidden || asked === 'full') { crawl = 0; return; }
   if (coarse === 1) { crawl = ms > 280 ? crawl + (ms > 1000 ? 1.5 : 1) : 0; if (crawl >= 3) { crawl = brisk = 0; roughen(true); } }
   else if (!forgiven) { brisk = ms < 50 ? brisk + 1 : 0; if (brisk > 90) { forgiven = true; roughen(false); } }
 }
@@ -178,6 +178,26 @@ export function shoot(now) {
   }
   if (ray) { _p.set(AIR.sun.x, AIR.sun.y, AIR.sun.z).multiplyScalar(50).add(cam.position).project(cam); const off = Math.max(Math.abs(_p.x), Math.abs(_p.y)), k = _p.z < 1 ? shafts * Math.max(0, Math.min(1, (1.7 - off) / .7)) : 0; u.rays.value = k; if (k > .01) { rayM.uniforms.t.value = down[0].texture; rayM.uniforms.c.value.set(_p.x * .5 + .5, _p.y * .5 + .5); rayM.uniforms.wide.value = cam.aspect; rayM.uniforms.r.value = u.orb.value.z; rayM.uniforms.cold.value = AIR.orb.y; rayM.uniforms.jog.value = (now * 60 % 64) | 0; blit(rayM, ray); } }
   blit(lensM, null); renderer.shadowMap.autoUpdate = auto;
+}
+
+// Every material has to be built before it can be drawn, and all of them at once is one long frozen
+// picture. So they are drawn a kind at a time, very small, behind the loading screen, and the page
+// gets to breathe in between: the way home answers, and the first real frame has nothing left to build
+export async function warm(say = () => {}) {
+  const kinds = new Map(), dot = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), px = new Uint8Array(4), breath = () => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 250); });
+  renderer.setRenderTarget(dot); renderer.clear();          // it has to exist before it can be read
+  // one plain full-size pass, timed: no graphics card, no sense in starting sharp
+  let ms = 1e9; downM.uniforms.t.value = down.length ? down[0].texture : null; for (let i = 0; i < 3; i++) { const t = performance.now(); blit(downM, main); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); ms = Math.min(ms, performance.now() - t); } warm.ms = ms; if (ms > 20 && asked !== 'full') roughen(true); await breath();
+  scene.traverse(o => { if (!o.material || !o.geometry) return; const k = [].concat(o.material)[0].uuid + (o.isInstancedMesh ? 'i' : o.isSkinnedMesh ? 's' : '') + o.castShadow; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push([o, o.layers.mask, o.frustumCulled, o.visible]); });
+  const every = [...kinds.values()]; for (const k of every) for (const [o] of k) { o.layers.mask = 0; o.frustumCulled = false; }
+  main.viewport.set(0, 0, 8, 8); let t = performance.now(), n = 0;
+  for (const k of every) {
+    for (const q of k) { q[0].layers.mask = q[1]; q[0].visible = true; } renderer.setRenderTarget(main); renderer.render(scene, cam);
+    for (const q of k) { q[0].layers.mask = 0; q[0].visible = q[3]; } renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); n++;          // reading one dot back waits until it is really done
+    if (performance.now() - t > 24) { say(n / every.length); await breath(); t = performance.now(); }
+  }
+  for (const k of every) for (const [o, m, f] of k) { o.layers.mask = m; o.frustumCulled = f; }
+  main.viewport.set(0, 0, main.width, main.height); dot.dispose(); await breath();
 }
 
 // ---------- surfaces, painted once by the card itself ----------

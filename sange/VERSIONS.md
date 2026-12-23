@@ -37,8 +37,10 @@ dawn), and hands can tell a warning, a cut, a block and a parry apart by touch.
 **On an upright phone** the camera no longer leans so far ahead that your feet go
 under the buttons, and the how-to-play talks about thumbs.
 
-**A computer with no graphics card** gets a coarse picture within a few frames instead
-of a sharp one every two seconds: about six times faster there.
+**It no longer freezes on the first picture.** Everything is made ready a little at a
+time behind "entering the wood…", so the way home answers while it loads. And a
+computer with no graphics card starts with a coarse picture instead of a sharp one
+every two seconds, about six times faster there. (`?graphics=full` keeps it sharp.)
 
 ## v8 — 2026-12-22
 
