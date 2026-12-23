@@ -92,6 +92,7 @@ const SFX = {
   ring: (v = 1) => { for (let i = 0; i < 6; i++) tone(rand(2300, 4600), rand(0.3, 0.9), 0.035 * v, 'triangle', i * 0.035); },
   rattle: () => { for (let i = 0; i < 7; i++) nz(0.035, 'bandpass', rand(1500, 3200), 1100, 5, rand(0.05, 0.16), i * rand(0.02, 0.05)); },
   bone: () => { nz(0.05, 'bandpass', 2300, 900, 3, 0.5); tone(rand(300, 420), 0.09, 0.14, 'triangle', 0.01, 170); SFX.rattle(); },
+  foot: (v = 1) => { nz(0.075, 'lowpass', rand(420, 560), 150, 0.7, 0.085 * v); nz(0.05, 'bandpass', rand(1500, 2100), 900, 0.9, 0.022 * v, 0.012); },
   thud: (v = 1) => { nz(0.16, 'lowpass', 320, 60, 0.7, 0.35 * v); tone(58, 0.22, 0.22 * v, 'sine', 0, 32); },
   // one plucked string, and everything else a little further away
   read: () => { tone(587, 2.4, 0.13, 'triangle'); tone(1174, 1.4, 0.04, 'sine', 0.01); tone(293, 2.8, 0.07, 'sine', 0.02); nz(0.05, 'highpass', 4200, 6800, 0.8, 0.22); },
@@ -126,37 +127,38 @@ function drums() {
 // ---------- live tuning, and who the foes are ----------
 const TUNE_DEF = [
   ['atkSpeed', 'Strike tempo (×, lower is faster)', 0.6, 1.6, 0.01, 1], ['reach', 'Blade reach (×)', 0.7, 1.4, 0.01, 1], ['step', 'Step into a strike (×)', 0, 2, 0.05, 1],
-  ['parryWin', 'Parry window (s)', 0.08, 0.4, 0.01, 0.2], ['run', 'Run speed (m/s)', 3, 8, 0.1, 5.4],
+  ['parryWin', 'Parry window (s)', 0.08, 0.4, 0.01, 0.2], ['run', 'Run speed (m/s)', 3, 8, 0.1, 4.8],
   ['dodgeSpeed', 'Dodge speed (m/s)', 5, 20, 0.5, 14], ['dodgeTime', 'Dodge duration (s)', 0.15, 0.5, 0.01, 0.3], ['dodgeCD', 'Dodge recovery (s)', 0, 1, 0.01, 0.26],
   ['foeSpeed', 'Foe speed (×)', 0.5, 1.6, 0.05, 1], ['foeWind', 'Foe wind-up (×, higher is kinder)', 0.6, 1.8, 0.05, 1], ['strikers', 'More strikers at once', -2, 4, 1, 0]];
 const TUNE = Object.fromEntries(TUNE_DEF.map(d => [d[0], d[5]]));
-try { Object.assign(TUNE, JSON.parse(localStorage.getItem('sange-tune-8') || '{}')); } catch (e) {}
+try { Object.assign(TUNE, JSON.parse(localStorage.getItem('sange-tune-9') || '{}')); } catch (e) {}
 // how far a player's strike may step to find somebody, and how far it looks
 const STEP = { cut: [2.1, 3.7], sweep: [1.5, 3.4], thrust: [3.6, 5.4] };
 const PETALS = 5;                                     // a life
 // Who they are. All of them are dead. `ring` is where they wait, `reach` where they
 // strike from. `run` is how they walk, which is slowly; `rush` is what they do the
-// moment they are let go, and it is not slow. `wind` stretches the wind-up: that
+// moment they are let go, and it is not slow. `push` is how hard they lean on the ground to
+// get there: a giant takes his time. `wind` stretches the wind-up: that
 // stretch is the time you are given to read it.
 const KIND = {
-  zombie: { hp: 1, run: 1.1, rush: 0, turn: 3.2, ring: 0, reach: 1.35, wind: 1.6, rest: [0.7, 1.5], atk: ['claw'], ki: 4 },
-  bandit: { hp: 1, run: 1.35, rush: 4.0, turn: 7, ring: 3.3, reach: 1.95, wind: 2.45, rest: [1.0, 2.2], atk: ['cut'], ki: 5 },
-  ronin: { hp: 2, run: 1.3, rush: 3.5, turn: 6, ring: 3.0, reach: 2.05, wind: 2.25, rest: [1.2, 2.2], atk: ['cut', 'cut', 'sweep'], guards: true, ki: 7 },
-  spear: { hp: 2, run: 1.3, rush: 3.0, turn: 5, ring: 4.0, reach: 3.35, wind: 1.3, rest: [1.4, 2.4], atk: ['pike'], ki: 7 },
-  archer: { hp: 1, run: 1.3, turn: 5, ring: 8, reach: 14, wind: 1, rest: [2.4, 4.0], atk: [], ki: 6 },
-  shinobi: { hp: 1, run: 3.4, rush: 4.8, turn: 11, ring: 4, reach: 1.9, wind: 1.5, rest: [1.2, 2.2], atk: ['saix', 'stab'], guards: true, wrist: 0.6, ki: 8 },
+  zombie: { hp: 1, run: 1.1, push: 4, rush: 0, turn: 3.2, ring: 0, reach: 1.35, wind: 1.6, rest: [0.7, 1.5], atk: ['claw'], ki: 4 },
+  bandit: { hp: 1, run: 1.35, push: 8, rush: 4.0, turn: 7, ring: 3.3, reach: 1.95, wind: 2.45, rest: [1.0, 2.2], atk: ['cut'], ki: 5 },
+  ronin: { hp: 2, run: 1.3, push: 7, rush: 3.5, turn: 6, ring: 3.0, reach: 2.05, wind: 2.25, rest: [1.2, 2.2], atk: ['cut', 'cut', 'sweep'], guards: true, ki: 7 },
+  spear: { hp: 2, run: 1.3, push: 7, rush: 3.0, turn: 5, ring: 4.0, reach: 3.35, wind: 1.3, rest: [1.4, 2.4], atk: ['pike'], ki: 7 },
+  archer: { hp: 1, run: 1.3, push: 6, turn: 5, ring: 8, reach: 14, wind: 1, rest: [2.4, 4.0], atk: [], ki: 6 },
+  shinobi: { hp: 1, run: 3.4, push: 26, rush: 4.8, turn: 11, ring: 4, reach: 1.9, wind: 1.5, rest: [1.2, 2.2], atk: ['saix', 'stab'], guards: true, wrist: 0.6, ki: 8 },
   // catches the first cut in the sai and answers from behind; the second goes through
   // (his row is above) and the rest are what the wood itself sent
-  glaive: { hp: 2, run: 1.3, rush: 3.0, turn: 5, ring: 4.0, reach: 3.0, wind: 1.35, rest: [1.4, 2.4], atk: ['reap', 'reap', 'pike'], ki: 8 },
-  gaki: { hp: 1, run: 2.5, rush: 4.2, turn: 7, ring: 3.6, reach: 2.9, wind: 1.15, rest: [1.0, 2.4], atk: ['pounce'], ki: 5, mid: 0.5 },
-  headless: { hp: 6, run: 0.95, rush: 1.9, turn: 1.7, ring: 0, reach: 3.1, wind: 1, rest: [0.9, 1.7], atk: ['nodsweep', 'nodsweep', 'nodcut'], poise: 3, ki: 14 },
-  monk: { hp: 3, run: 1.3, turn: 4, ring: 7, reach: 0, wind: 1, rest: [3.2, 5.0], atk: [], ki: 12 },
-  ghost: { hp: 2, run: 1.7, turn: 5, ring: 4.4, reach: 2.3, wind: 1, rest: [1.8, 3.0], atk: ['wail'], ki: 10 },
-  troll: { club: true, hp: 16, run: 1.5, turn: 2.1, ring: 0, reach: 3.5, wind: 1.55, rest: [0.9, 1.7], atk: ['smash', 'smash', 'swipe'], poise: 7, ki: 30 },
-  oni: { club: true, hp: 7, run: 1.35, turn: 2.6, ring: 0, reach: 2.75, wind: 1.25, rest: [0.9, 1.6], atk: ['smash', 'smash', 'swipe'], poise: 5, ki: 20 },
-  lord: { club: true, hp: 48, run: 1.7, rush: 2.6, turn: 2.6, ring: 0, reach: 3.3, wind: 1.65, rest: [1.2, 2.0], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
-  marked: { hp: 14, run: 1.7, rush: 3.9, turn: 8, ring: 2.8, reach: 2.2, wind: 2.0, rest: [0.8, 1.6], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 6, ki: 20 },
-  master: { hp: 104, run: 2.0, rush: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.9, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
+  glaive: { hp: 2, run: 1.3, push: 7, rush: 3.0, turn: 5, ring: 4.0, reach: 3.0, wind: 1.35, rest: [1.4, 2.4], atk: ['reap', 'reap', 'pike'], ki: 8 },
+  gaki: { hp: 1, run: 2.2, push: 16, rush: 3.9, turn: 7, ring: 3.6, reach: 2.9, wind: 1.15, rest: [1.0, 2.4], atk: ['pounce'], ki: 5, mid: 0.5 },
+  headless: { hp: 6, run: 0.95, push: 3.5, rush: 1.9, turn: 1.7, ring: 0, reach: 3.1, wind: 1, rest: [0.9, 1.7], atk: ['nodsweep', 'nodsweep', 'nodcut'], poise: 3, ki: 14 },
+  monk: { hp: 3, run: 1.3, push: 5, turn: 4, ring: 7, reach: 0, wind: 1, rest: [3.2, 5.0], atk: [], ki: 12 },
+  ghost: { hp: 2, run: 1.7, push: 5, turn: 5, ring: 4.4, reach: 2.3, wind: 1, rest: [1.8, 3.0], atk: ['wail'], ki: 10 },
+  troll: { club: true, hp: 16, run: 1.5, push: 3.2, turn: 2.1, ring: 0, reach: 3.5, wind: 1.55, rest: [0.9, 1.7], atk: ['smash', 'smash', 'swipe'], poise: 7, ki: 30 },
+  oni: { club: true, hp: 7, run: 1.35, push: 3.6, turn: 2.6, ring: 0, reach: 2.75, wind: 1.25, rest: [0.9, 1.6], atk: ['smash', 'smash', 'swipe'], poise: 5, ki: 20 },
+  lord: { club: true, hp: 48, run: 1.7, push: 3.6, rush: 2.6, turn: 2.6, ring: 0, reach: 3.3, wind: 1.65, rest: [1.2, 2.0], atk: ['smash', 'swipe'], poise: 24, ki: 40 },
+  marked: { hp: 14, run: 1.7, push: 14, rush: 3.9, turn: 8, ring: 2.8, reach: 2.2, wind: 2.0, rest: [0.8, 1.6], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 6, ki: 20 },
+  master: { hp: 104, run: 2.0, push: 16, rush: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.9, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
 };
 
 const WIND = wind.now;
@@ -185,10 +187,10 @@ class Fighter {
     const kind = o.kind || 'ronin', K = KIND[kind] || KIND.ronin;
     Object.assign(this, { isPlayer: !!o.isPlayer, display: !!o.display, slot: o.slot || 0, name: o.name || '', blade: o.blade || 1, pos: new V3(o.x || 0, 0, o.z || 0), yaw: o.yaw || 0, kind, K, S: o.S || 1,
       state: 'fight', atk: null, dead: false, deadT: 0, parryT: 9, stagger: 0, stagSide: 1, flinch: 0, speedNow: 0, buffer: null, bowT: 0, running: false, bound: !!o.isPlayer,
-      hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, guards: !o.isPlayer && !!K.guards, guarding: false, guardP: K.wrist || 1, fade: 0, ringT: 0, raised: null, rock: null, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), vel: new V3(),
+      hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, guards: !o.isPlayer && !!K.guards, guarding: false, guardP: K.wrist || 1, fade: 0, ringT: 0, raised: null, rock: null, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), wv: new V3(), vel: new V3(),
       cd: 1, think: 0, strafe: 0, tok: false, tokT: 0, plan: [], quick: 1, seenAtk: null, wantStep: false, dashT: 0, onDone: null, busyKeys: null, busyT: 0,
       riseT: 0, riseN: 0, evT: 0, evCD: 0, evDir: 'back', evV: new V3(), evHit: null, evTot: 0.3, chain: 0, chainT: 9, spin: 0, riposteT: 0, drawT: 0,
-      down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, hitsN: 0, burnT: 0, mail: 0, fall: 'front', lie: 4.5, tread: 0 });
+      down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, hitsN: 0, burnT: 0, mail: 0, fall: 'front', lie: 4.5 });
     this.pup = new Puppet(scene, this);
   }
   remove() {
@@ -250,6 +252,14 @@ class Fighter {
     this.running = false; this.guarding = false;
     return true;
   }
+  // a body has weight: it takes a moment to get to a pace, and it does not stop dead. `push` is how
+  // hard this one can lean on the ground, in metres a second, a second
+  pace(vx, vz, dt) {
+    const w = this.wv, on = Math.hypot(w.x, w.z), most = (this.K.push || 8) * (Math.hypot(vx, vz) < on ? 1.7 : 1) * dt; let dx = vx - w.x, dz = vz - w.z; const l = Math.hypot(dx, dz); if (l > most) { dx *= most / l; dz *= most / l; }
+    this.move((w.x + dx / 2) * dt, (w.z + dz / 2) * dt); w.x += dx; w.z += dz; this.speedNow = Math.hypot(w.x, w.z);
+  }
+  // what is left of a run when he does something else
+  coast(dt, k = 14) { const w = this.wv; if (w.x * w.x + w.z * w.z < 1e-4) { w.x = w.z = 0; return; } const e = (1 - Math.exp(-k * dt)) / k; this.move(w.x * e, w.z * e); const q = Math.exp(-k * dt); w.x *= q; w.z *= q; }
   move(dx, dz) {
     this.pos.x += dx; this.pos.z += dz;
     for (const c of COLS) {
@@ -276,8 +286,11 @@ class Fighter {
     if ((this.state === 'bow' || this.state === 'busy') && this.isPlayer) { this.bowT -= dt; if (this.bowT <= 0) { const f = this.onDone; this.state = 'fight'; this.onDone = null; if (f) f(); } }
     const a = this.atk; if (!a) { this.spin = 0; if (this.buffer && this.isPlayer && this.evT <= 0.06 && this.stagger <= 0) this.again(); return; }
     a.t += dt; a.T += dt;
-    const part = this.isPlayer ? 0.35 : 0, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), far = a.lunge * (this.isPlayer ? TUNE.step : 1);
-    if (a.phase === 'w' && part) this.move(sy * far * part / a.dw * dt, cy * far * part / a.dw * dt);
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), far = a.lunge * (this.isPlayer ? TUNE.step : 1);
+    if (a.phase !== 'r') {                             // he gathers, goes, and arrives: a player from the first moment, the dead only once the blow has started, so that leaving the mark works
+      const u = this.isPlayer ? Math.min(1, (a.phase === 'w' ? Math.min(a.t, a.dw) : a.dw + a.t) / (a.dw + a.da)) : a.phase === 'a' ? Math.min(1, a.t / a.da) : 0, s = this.isPlayer ? u * u * (3 - 2 * u) : u * (2 - u), l = far * (s - (a.went || 0));
+      if (l) this.move(sy * l, cy * l); a.went = s;
+    }
     if (a.phase === 'w' && a.t >= a.dw) {
       a.phase = 'a'; a.t = 0; if (!this.display) this.fan(a, sy, cy); if (!this.display) SFX.swing(this.isPlayer ? 1 : 0.5);
       if (this.isPlayer && a.ch === 2 && lvl('crescent')) throwCrescent(this, this.yaw, lvl('crescent'), true);
@@ -285,9 +298,7 @@ class Fighter {
       if (a.moon) for (const k of [-0.42, 0, 0.42]) throwCrescent(this, this.yaw + k, 1, false);
     }
     else if (a.phase === 'a') {
-      const l = far * (1 - part) / a.da * dt;
       if (a.spin) this.spin = Math.PI * 2 * ease(Math.min(1, a.t / a.da));
-      this.move(sy * l, cy * l);
       if (!this.display) checkHit(this, a);
       if (this.atk === a && a.t >= a.da) { a.phase = 'r'; a.t = 0; this.spin = 0; }
     } else if (a.phase === 'r' && (a.t >= a.dr || (this.buffer && this.isPlayer && a.ch < 2 && a.t >= a.dr * 0.34))) {   // a queued strike cuts the recovery short: that is the chain
@@ -303,9 +314,13 @@ class Fighter {
     // whoever moves faster than the eye leaves the ink of himself behind
     const quick = this.evT > this.evTot * 0.4 ? this.evV : this.atk && this.atk.dash && this.atk.phase === 'a' ? _w[4].set(Math.sin(this.yaw), 0, Math.cos(this.yaw)) : null;
     if (quick && !this.hush && this.pup.body && (this.shadeT = (this.shadeT || 0) - dt) <= 0) { this.shadeT = light3D ? 0.14 : 0.055; shades.leave(this.pup.body, quick.x * 0.4, quick.z * 0.4, this.isPlayer ? 1 : 0.7); } else if (!quick) this.shadeT = 0;
-    if (this.isPlayer) { if (this.speedNow > 2.5 && (this.tread += this.speedNow * dt) > 1.25) { this.tread = 0; petals.stir(this.pos.x, this.pos.z, 2, this.go.x * 3, this.go.z * 3); } return; }
-    // the heavy ones are heard before they are seen
-    if (this.K.club && this.speedNow > 0.3 && this.state === 'fight' && !this.atk && (this.tread += this.speedNow * dt) > 0.85 * this.S) { this.tread = 0; SFX.thud(this.S > 1.5 ? 1 : 0.6); shake = Math.max(shake, 0.03 * this.S); dust.emit(_w[0].set(this.pos.x, 0.05, this.pos.z), 3, 0.4, null, 0.1); }
+    // a foot comes down: straw on earth for a man, and the heavy ones are heard before they are seen
+    if (this.pup.body.standing && this.pup.body.sole2) for (const F of this.pup.body.sole2) if (F.land) {
+      F.land = false; if (this.hush) continue;
+      if (this.isPlayer) { const v = Math.min(1, this.speedNow / 4.8); SFX.foot(0.45 + 0.55 * v); if (v > 0.4) petals.stir(F.at.x, F.at.z, 2, this.go.x * 3, this.go.z * 3); }
+      else if (this.K.club && this.state === 'fight') { SFX.thud(this.S > 1.5 ? 1 : 0.6); shake = Math.max(shake, 0.03 * this.S); dust.emit(_w[0].set(F.at.x, 0.05, F.at.z), 3, 0.4, null, 0.1); petals.stir(F.at.x, F.at.z, 5, 0, 0); }
+    }
+    if (this.isPlayer) return;
     // the instant his aim is fixed, light runs down the edge: from here he cannot follow you
     const a = this.atk; if (a && a.phase === 'w' && !a.told && a.t > a.dw * 0.55) { a.told = true; if (this.pup.tipW) glint(this); const q = foeOf(this); if (q && q.pos.distanceTo(this.pos) < 5) feel(q, 'told'); }
   }
@@ -324,17 +339,17 @@ class Fighter {
     if (!p) { e.tok = e.guarding = e.running = false; e.speedNow = 0; e.drawT = 0; return; }
     const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.max(0.01, Math.hypot(dx, dz)), fx = dx / d, fz = dz / d, face = Math.atan2(dx, dz);
     if (e.dashT > 0) { // a shinobi between two places
-      e.dashT -= dt; e.move(e.dv.x * dt, e.dv.z * dt); e.speedNow = 5; e.yaw = turn(e.yaw, Math.atan2(e.dv.x, e.dv.z), 14 * dt);
+      e.dashT -= dt; e.move(e.dv.x * dt, e.dv.z * dt); e.wv.copy(e.dv).multiplyScalar(0.25); e.speedNow = 5; e.yaw = turn(e.yaw, Math.atan2(e.dv.x, e.dv.z), 14 * dt);
       if (e.dashT <= 0) dust.emit(_w[0].set(e.pos.x, 0.6, e.pos.z), 9, 0.9, null, 0.4); return;
     }
     e.cd -= dt; e.think -= dt;
     // the aim is fixed for the last part of a wind-up, so leaving the mark works
-    if (e.atk) { e.yaw = turn(e.yaw, face, (e.atk.phase === 'w' && e.atk.t < e.atk.dw * 0.55 ? 3.4 : 0) * dt); e.speedNow = 0; e.running = false; return; }
-    if (e.stagger > 0) { e.speedNow = 0; e.running = e.guarding = e.tok = false; e.plan.length = 0; e.drawT = 0; return; }
+    if (e.atk) { e.yaw = turn(e.yaw, face, (e.atk.phase === 'w' && e.atk.t < e.atk.dw * 0.55 ? 3.4 : 0) * dt); e.coast(dt); e.speedNow = 0; e.running = false; return; }
+    if (e.stagger > 0) { e.wv.set(0, 0, 0); e.speedNow = 0; e.running = e.guarding = e.tok = false; e.plan.length = 0; e.drawT = 0; return; }
     if (e.evT > 0) return;
     if (e.state === 'enter' || e.state === 'bow') { // a duel begins with a bow
       e.yaw = turn(e.yaw, face, 5 * dt);
-      if (e.state === 'enter') { const s = 1.3; e.move(fx * s * dt, fz * s * dt); e.speedNow = s; if (d < 5.4) { e.state = 'bow'; e.bowT = 1.5; e.speedNow = 0; SFX.bell(); } }
+      if (e.state === 'enter') { const s = 1.3; e.pace(fx * s, fz * s, dt); if (d < 5.4) { e.state = 'bow'; e.bowT = 1.5; e.speedNow = 0; SFX.bell(); } }
       else { e.speedNow = 0; e.bowT -= dt; if (e.bowT <= 0) { e.state = 'fight'; e.cd = 0.5; } }
       return;
     }
@@ -356,7 +371,7 @@ class Fighter {
     e.rushing = may && !!K.rush && radial > 0 && (e.rushing || d > reach + 0.9);
     const pace = (e.rushing ? K.rush : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? 0.1 : 0.7);
     const vx = (fx * radial - fz * side) * pace, vz = (fz * radial + fx * side) * pace;
-    e.move(vx * dt, vz * dt); e.speedNow = Math.hypot(vx, vz); e.running = e.rushing;
+    e.pace(vx, vz, dt); e.running = e.rushing;
   }
   // which strike, now that one is allowed
   choose(d) {
@@ -390,7 +405,7 @@ class Fighter {
   monkAI(dt, d, fx, fz) {
     const e = this; e.raised = (e.raised || []).filter(z => !z.dead);
     if (e.ringT > 0) {
-      const was = e.ringT; e.ringT += dt; e.speedNow = 0;
+      const was = e.ringT; e.ringT += dt; e.coast(dt); e.speedNow = 0;
       if (was < 0.66 && e.ringT >= 0.66) { SFX.ring(0.6); wave(e.pos.x, e.pos.z, 2.2, 0x9fc4ff); }
       if (was < 1.42 && e.ringT >= 1.42) { SFX.ring(1); SFX.toll(); wave(e.pos.x, e.pos.z, 5, 0x9fc4ff); for (let i = 0; i < 3; i++) { const an = e.yaw + (i - 1) * 0.8, r = rand(1.7, 2.8); e.raised.push(spawnZombie(e.pos.x + Math.sin(an) * r, e.pos.z + Math.cos(an) * r)); } }
       if (e.ringT > 2.3) { e.ringT = 0; e.cd = rand(...e.K.rest) * e.rush; }
@@ -398,7 +413,7 @@ class Fighter {
     }
     if (e.cd <= 0 && e.bound && d < 12 && !e.raised.length && enemies.length < 18) { e.ringT = 0.001; return; }
     const radial = !e.bound || d > 8.5 ? 1 : d < 5.5 ? -1 : 0, sp = e.K.run * (radial < 0 ? 1.15 : 0.8) * TUNE.foeSpeed, side = e.strafe * 0.4;
-    const vx = (fx * radial - fz * side) * sp, vz = (fz * radial + fx * side) * sp; e.move(vx * dt, vz * dt); e.speedNow = radial || side ? Math.hypot(vx, vz) : 0;
+    const vx = (fx * radial - fz * side) * sp, vz = (fz * radial + fx * side) * sp; e.pace(vx, vz, dt);
   }
   // She is only there when she wants something. Gone, nothing touches her; when she comes
   // back it is beside you, with her arms already going up, and that is the moment to cut
@@ -417,14 +432,14 @@ class Fighter {
   archerAI(dt, p, d, fx, fz) {
     const e = this;
     if (e.drawT > 0) {
-      e.drawT += dt; e.speedNow = 0; e.running = false;
+      e.drawT += dt; e.coast(dt); e.speedNow = 0; e.running = false;
       if (d < 2.4) { e.drawT = 0; e.cd = 1; e.evade('back'); return; }
       if (e.drawT > 1.15) { loose(e, p); e.drawT = 0; e.cd = rand(...e.K.rest) * e.rush; e.kick(0, 0.4, -1.5); }
       return;
     }
     const radial = !e.bound || d > 10 ? 1 : d < 5.5 ? -1 : 0, sp = (radial < 0 ? 1.7 : 1.4) * e.quick * TUNE.foeSpeed;
     const vx = (fx * radial - fz * e.strafe * 0.5) * sp, vz = (fz * radial + fx * e.strafe * 0.5) * sp;
-    e.move(vx * dt, vz * dt); e.speedNow = radial || e.strafe ? sp : 0; e.running = false;
+    e.pace(vx, vz, dt); e.running = false;
     if (e.cd <= 0 && e.bound && d < 13 && d > 3 && enemies.filter(o => o.kind === 'archer' && o.drawT > 0).length < 2) { e.drawT = 0.001; SFX.draw(); }
   }
 }
@@ -1496,7 +1511,7 @@ function taught(a) { if (!known.has(a)) { known.add(a); store('sange-known', [..
 {
   const list = $('tuneList');
   const render = () => { list.innerHTML = TUNE_DEF.map(([k, label, mn, mx, st]) => `<label class="srow"><span>${label}</span><input type="range" min="${mn}" max="${mx}" step="${st}" data-t="${k}" value="${TUNE[k]}"><output id="to-${k}">${(+TUNE[k]).toFixed(2)}</output></label>`).join(''); };
-  const save = () => store('sange-tune-8', TUNE), toggle = on => { $('tune').classList.toggle('hide', !on); if (on) render(); };
+  const save = () => store('sange-tune-9', TUNE), toggle = on => { $('tune').classList.toggle('hide', !on); if (on) render(); };
   list.addEventListener('input', e => { const k = e.target.dataset.t; if (!k) return; TUNE[k] = +e.target.value; $('to-' + k).textContent = TUNE[k].toFixed(2); save(); });
   $('tuneClose').addEventListener('click', () => toggle(false));
   $('tuneReset').addEventListener('click', () => { for (const d of TUNE_DEF) TUNE[d[0]] = d[5]; save(); render(); });
@@ -1532,7 +1547,7 @@ function playerControl(p, dt) {
   if (p.state === 'busy' && !p.onDone && len > 0.3 && p.busyT > 0.25) p.state = 'fight';      // nothing holds you to a flourish
   const still = p.atk || p.stagger > 0 || p.state !== 'fight' || p.evT > 0;
   p.guarding = p.hold && hold && !still && p.guardT > -0.8 && p.guardP > 0.02;
-  const top = p.guarding ? 1.9 : TUNE.run * (1 + 0.08 * lvl('wind')), k = 1 - Math.exp(-(still ? 30 : 13) * dt);
+  const top = p.guarding ? 1.7 : TUNE.run * (1 + 0.08 * lvl('wind')), k = 1 - Math.exp(-(still ? 26 : len > 0.05 ? 11 : 13) * dt);
   p.vx = (p.vx || 0) + ((still ? 0 : p.go.x * top) - (p.vx || 0)) * k; p.vz = (p.vz || 0) + ((still ? 0 : p.go.z * top) - (p.vz || 0)) * k;
   p.move(p.vx * dt, p.vz * dt); const sp = Math.hypot(p.vx, p.vz); if (p.evT <= 0) p.speedNow = sp;
   p.running = !still && !p.guarding && sp > 2.8;

@@ -19,7 +19,7 @@ const seam = { w: 320, h: 200, seed: 'LOOK', seam: SEAM };
         // a boss waits until you are there; and leaving in the middle of it leaves no mist behind
         s.run.next = { type: 'boss', view: 0 }; s.run.stage = 10; s.run.phase = 'travel'; s.run.t = 0; steps = 0; while (s.run.next && steps++ < 200) tick(1, 16); const e = __sange.s.enemies[0], stood = e.pos.clone(); while (s.run.phase === 'travel' && steps++ < 400) tick(1, 16); R.waited = e.pos.distanceTo(stood); R.mercy = P.mercy;
         s.run.next = roadsFor(s.run.seed, 1)[0]; s.run.phase = 'travel'; s.run.t = .8; tick(2, 16); R.mid = pall.k; toTitle(); tick(3, 16); R.title = [pall.k, +document.getElementById('fade').style.opacity]; return R; });
-      assert.equal(r.busy, 'busy'); assert.equal(r.key, 'noto', 'the blade goes home when a place is quiet'); assert.ok(r.home); assert.equal(r.top[0], 'W', 'he walks');
+      assert.equal(r.busy, 'busy'); assert.equal(r.key, 'noto', 'the blade goes home when a place is quiet'); assert.ok(r.home); assert.equal(r.top, 'way', 'he walks');
       assert.ok(r.most > .99 && r.cover > .98, 'the mist closes: ' + JSON.stringify(r)); assert.ok(r.walked > 2.5, 'and he walked through it'); assert.ok(r.secs < 3, 'without keeping anybody waiting'); assert.equal(r.stage, 1); assert.equal(r.clear, 0); assert.equal(r.fade, 0);
       assert.ok(r.nuki > 20, 'and draws again'); assert.equal(r.end, 'stay'); assert.ok(r.waited < .05, 'the boss waits: ' + r.waited); assert.ok(r.mercy > .8); assert.ok(r.mid > .5); assert.deepEqual(r.title, [0, 0], 'no mist left on the title'); assert.deepEqual(p.errors, []); said.push(`the blade away, ${r.secs.toFixed(1)}s through the mist, and drawn`);
     })(),

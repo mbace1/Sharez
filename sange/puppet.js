@@ -55,13 +55,23 @@ const MOVE = { cut: ['Cut', 'Cut2', 'Cut3'], sweep: ['Sweep', 'Cut2', 'Sweep'], 
 const DMOVE = { cut: ['DCut', 'DSweep', 'DClaw'], sweep: ['DSweep', 'DCut', 'DSweep'], thrust: ['DCut'], claw: ['DClaw'], smash: ['DClaw'], swipe: ['DSweep'], pike: ['DPike'], kiai: ['DSweep'] };
 // the ones with a way of their own: how they stand, how they go, what each blow is
 const OWN = {
-  shinobi: { stand: 'SaiIdle', run: 'SaiRun', from: 1.5, block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
+  shinobi: { stand: 'SaiIdle', go: ['SaiWalk', 'SaiRun'], block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
   headless: { stand: 'NodIdle', nodsweep: ['NodSweep'], nodcut: ['NodCut'], edge: 'nodachi' }, glaive: { stand: 'PikeIdle', reap: ['PikeSweep'], pike: ['DPike'], edge: 'glaive' },
-  monk: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', walk: 'Float', wail: ['Wail'], fell: 'Wail', edge: 'blade' },
-  gaki: { stand: 'CrawlIdle', walk: 'Crawl', run: 'Crawl', from: 9, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'DieLow', edge: 'blade' },
-  ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', walk: 'Tread', smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
+  monk: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', float: true, wail: ['Wail'], fell: 'Wail', edge: 'blade' },
+  gaki: { stand: 'CrawlIdle', go: ['Crawl'], four: true, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'DieLow', edge: 'blade' },
+  ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', go: ['Tread'], smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
 };
-const WALKS = ['Shamble1', 'Shamble2', 'Shamble3'];
+const WALKS = ['Shamble1', 'Shamble2', 'Shamble3', 'Reach'];
+// ---------- how they go ----------
+// Every walk was made at one speed. In between two of them it is some of both, in step with each
+// other; and what is left over is shared: half of it a longer stride, half of it a quicker one.
+const wrap = v => v - Math.floor(v), rampTo = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+function gaitAt(C, set, v) {
+  let i = 0; while (i < set.length - 2 && v > C[set[i + 1]].speed) i++; const a = C[set[i]], b = C[set[i + 1]], w = b ? rampTo(Math.min(a.speed * 1.45, b.speed * .6), b.speed * .84, v) : 0;
+  const beat = b ? (1 - w) / a.T + w / b.T : 1 / a.T, own = b ? (a.speed * a.T * (1 - w) + b.speed * b.T * w) * beat : a.speed, q = v / own; return { a, b: w > 0 ? b : null, w, k: clamp(Math.sqrt(q), .55, 1.36), rate: beat * clamp(q / clamp(Math.sqrt(q), .55, 1.36), .3, 1.7) };
+}
+const LONG = new Set(['spear', 'glaive', 'archer', 'monk']);       // what is long is carried in both hands, also at a run
+const HERO = ['Walk', 'Jog', 'Run'], DOWN = [[[0, .6]], [[.5, 1.1]]], onOf = c => (c.down || DOWN)[0][0][0], bears = (c, ph, side) => (c.down || DOWN)[side].some(([on, off]) => wrap(ph + onOf(c) - on) < off - on);
 const FELL = { back: ['DieBack'], front: ['DieFront', 'DieKnees'], sweep: ['DieKnees', 'DieFront', 'DieBack'] };
 
 // ---------- what goes on under the moves ----------
@@ -139,12 +149,17 @@ export class Puppet {
     this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
     if (kind === 'ghost') { this.body.limp = true; this.body.u.uHem.value = .92; for (const n of ['shinL', 'shinR']) this.bone(n).scale.setScalar(.02); }      // the drowned have no feet, and there is less of them the further down you look
     this.trail = ['zombie', 'archer', 'monk', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
-    this.walk = pick(WALKS); this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
+    this.gaits = [pick(WALKS), 'Stride', 'Lope']; this.beat = 0; this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
     if (kind === 'archer') this.string = this.strung(); this.nerves = new Nerves(this);
   }
   strung() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xb8ae9a, transparent: true, opacity: .8 })); l.frustumCulled = false; this.scene.add(l); return l; }
   bone(n) { return this.body.bone(n); }
   // the clip, the moment in it, and how long to take getting there
+  // steel does not go into the ground: a club too long for the arm that carries it trails along on top
+  above(sword) {
+    const o = _a.setFromMatrixPosition(sword.matrixWorld), t = this.tipG = sword.localToWorld((this.tipG || new V3()).copy(this.tip)), y = ground(t.x, t.z) + (this.own.big ? .055 * this.f.S : .015); if (t.y >= y) return;
+    const d = t.sub(o), L = d.length(), up = clamp(y - o.y, -L * .995, L * .6), flat = Math.hypot(d.x, d.z) || 1e-4, k = Math.sqrt(L * L - up * up) / flat; _s.copy(d).divideScalar(L); d.set(d.x * k, up, d.z * k).divideScalar(L); this.body.aim(sword, _s, d);
+  }
   choose(dt) {
     const f = this.f, a = f.atk, b = this.body, C = b.model.clips, hero = this.hero, own = this.own, S = f.S, sp = this.speed;
     const go = (key, fade, rate = 1) => { if (key !== this.key) { this.key = key; this.T = 0; this.fade = fade; } else this.T += dt * rate; return this.T; };
@@ -182,9 +197,10 @@ export class Puppet {
     const guard = f.guarding, bow = !!this.string, stand = own.stand || (this.weapon === 'spear' ? 'PikeIdle' : bow ? 'BowIdle' : null);
     if (guard && f.guardT < (own.caught ? .5 : .28)) return own.caught ? say(own.caught, go('bh' + f.guardP.toFixed(2), .03)) : say('BlockHit', go('bh' + f.guardP.toFixed(2), .03));
     if (sp > (guard ? .12 : .22)) {
-      const run = hero ? sp > 2.5 && !guard : sp > (own.from || 2.7), clip = hero ? run ? 'Run' : 'Walk' : run ? own.run || 'Lope' : own.walk || this.walk, c = C[clip], rev = Math.abs(this.hip) > 1.9 || this.backwards ? -1 : 1;
-      this.step += dt * (c.speed ? clamp(sp / (c.speed * S), .45, hero ? 2.3 : 2.6) : 1) * rev; go(clip + (guard ? 'g' : ''), run ? .26 : .36);
-      return say(clip, this.step + this.off, { topT: hero && f.sheath && f.sheathed ? C.Noto.T : null, top: hero && f.sheath && f.sheathed ? 'Noto' : guard ? own.block || 'Block' : own.walk || run && own.run ? null : stand, moving: !own.walk || own.big });
+      if (own.float) { go('stay', .42); return say(stand, this.T + this.off); }
+      const set = own.go || (hero ? HERO : this.gaits), g = gaitAt(C, set, sp / S), was = this.key; go(guard ? 'wayg' : 'way', hero ? .20 : .30); if (was !== this.key && was.slice(0, 3) !== 'way') this.beat = Math.random() < .5 ? .28 : .78;      // the first step is one already begun
+      this.beat = wrap(this.beat + dt * g.rate * (this.backwards ? -1 : 1)); this.step += dt * g.rate; const fast = g.b && g.w > .6, on = side => (g.w > .85 || bears(g.a, this.beat, side)) && (g.w < .15 || bears(g.b, this.beat, side)); g.down = own.four ? null : [on(0), on(1)];
+      return say(g.a.name, (this.beat + onOf(g.a)) * g.a.T, { gait: g, topT: hero && f.sheath && f.sheathed ? C.Noto.T : null, top: hero && f.sheath && f.sheathed ? 'Noto' : guard ? own.block || 'Block' : own.go || fast && !LONG.has(this.kind) ? null : stand, moving: !own.four });
     }
     if (guard && !own.block) return say('Block', go('block', hero ? .07 : .22)); this.step = 0;
     return say(hero ? 'Guard' : stand || 'Sway', go('stay', .42) + this.off);
@@ -198,15 +214,17 @@ export class Puppet {
     if (f.evT > this.evT + .05) { this.evA = 0; this.evN = (this.evN || 0) + 1; } else this.evA += dt; this.evT = f.evT;
     if (f.stagger > this.stag + .08) { this.hits = (this.hits || 0) + 1; this.stagN = f.stagger; } this.stag = f.stagger;
     const p = this.choose(dt), quick = 1 - Math.exp(-10 * dt); let top = null;
-    b.read(p.clip, p.t); if (p.top) { top = p.top; b.read(top, p.topT ?? this.clock, 1, this.high); }
+    b.read(p.clip, p.t); if (p.gait && p.gait.b) b.read(p.gait.b.name, (this.beat + onOf(p.gait.b)) * p.gait.b.T, p.gait.w); if (p.top) { top = p.top; b.read(top, p.topT ?? this.clock, 1, this.high); }
     b.settle(dt, this.key + (top || ''), this.fade);
     // ---- where he faces, and where his hips go when he does not walk where he faces
     let yaw = f.yaw + (f.spin || 0), hip = 0; this.backwards = false;
     if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = angDiff(to, f.yaw); } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
-    if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > 1.75) { hip = angDiff(hip, Math.PI); this.backwards = true; } hip = clamp(hip, -1.15, 1.15); }
-    this.hip += (hip - this.hip) * quick;
+    if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > (this.back0 ? 1.35 : 1.85)) { hip = angDiff(hip, Math.PI); this.backwards = true; } } this.back0 = this.backwards;
+    this.hip += clamp((hip - this.hip) * quick, -9 * dt, 9 * dt);
     b.root.position.set(f.pos.x, ground(f.pos.x, f.pos.z), f.pos.z); b.root.rotation.y = yaw; b.root.updateMatrixWorld(true);
-    if (Math.abs(this.hip) > .02 && !f.dead) { b.bend('hips', 0, this.hip, 0); b.bend('spine', 0, -this.hip * .55, 0); b.bend('chest', 0, -this.hip * .45, 0); }
+    // ---- his feet, where the move has them; they are put on the ground at the end
+    const own = this.own, firm = !own.float && !own.four && !f.dead && !f.down && this.up > .9 && f.state !== 'rise' && f.state !== 'lurk'; if (firm) b.feet(); else b.loose();
+    if (Math.abs(this.hip) > .02 && !f.dead) { const h = firm ? this.hip * .5 : clamp(this.hip, -1.15, 1.15); b.bend('hips', 0, h, 0); b.bend('spine', 0, -h * .55, 0); b.bend('chest', 0, -h * .45, 0); }
     // ---- he leans into a turn and a start, and looks at whoever matters
     if (dt > 0) { const w = clamp(angDiff(f.yaw, this.yaw0) / dt, -8, 8); this.yaw0 = f.yaw; this.yawV += (w - this.yawV) * quick; }
     const calm = !f.atk && !f.dead && !f.down && f.stagger <= 0 && f.state !== 'rise' ? 1 : 0; this.lean += (clamp(-this.yawV * this.speed * .012, -.22, .22) * calm - this.lean) * quick;
@@ -214,9 +232,10 @@ export class Puppet {
     const o = calm ? f.lock : null; let look = 0; if (o && !o.dead) { look = angDiff(Math.atan2(o.pos.x - f.pos.x, o.pos.z - f.pos.z), yaw); look = Math.abs(look) > 1.9 ? 0 : clamp(look, -.75, .75); }
     this.look += (look - this.look) * (1 - Math.exp(-5 * dt)); if (Math.abs(this.look) > .03) { b.bend('neck', 0, this.look * .45, 0); b.bend('head', 0, this.look * .45, 0); }
     this.nerves.update(dt);
+    this.way = firm ? p.gait : null; if (firm) { const g = p.gait; b.stand(dt, g ? { S, down: g.down, k: g.k, turn: this.hip, dir: yaw + this.hip } : { S, free: this.key[0] === 'e' && f.evT > 0, busy: !!f.atk || f.stagger > 0 }, ground); }
     this.clock += dt; b.swing(dt, wind);
     // ---- steel
-    const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
+    const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); if (f.state !== 'rise' && f.state !== 'lurk') this.above(sword); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
     if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
     if (this.string) this.draw(); if (this.loose) this.loose.update(dt);
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
