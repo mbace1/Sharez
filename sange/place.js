@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=10';
-import { Fog } from './fog.js?v=10';
+import { LOOK } from './looks.js?v=11';
+import { Fog } from './fog.js?v=11';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -298,7 +298,7 @@ export function ground(x, z) {
   h += sm(13.8, 22, r) * (1.25 + .55 * Math.sin(x * .23 + z * .11) + .4 * Math.cos(z * .27 - x * .16)) * sm(2.4, 7, p);
   const k = 1 - sm(3.4, 6.6, Math.hypot((x + 13.4) * .92, z + 12.7)); return h + (-.75 - h) * k;
 }
-const WATER = -.30;
+export const WATER = -.30, POND = { x: -13.4, z: -12.7 };
 
 // ---------- building ----------
 const GROVE = Array.from({ length: 8 }, () => new V3()); let planted = 0;      // where the cherry trees stand, and how far each one drops: the petals lie thickest there
@@ -315,7 +315,7 @@ function limb(P, rad, n = 6, k = .5) {
     for (let j = 0; j <= n; j++) { const w = j / n * 6.2832, c = Math.cos(w), s = Math.sin(w), r = rad[i] * (1 + .13 * Math.sin(w * 3 + i * 1.7 + o)); pos.push(p.x + (a.x * c + b.x * s) * r, p.y + (a.y * c + b.y * s) * r, p.z + (a.z * c + b.z * s) * r); nor.push(a.x * c + b.x * s, a.y * c + b.y * s, a.z * c + b.z * s); uv.push(j / n * wrap, run * k + o); if (i && j) { const q = (i - 1) * (n + 1) + j - 1; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
-const stone = mat('stone', 26), wood = mat('wood', 20), old = mat('wood', 20, { color: 0xc4574a }), bark = mat('bark', 26, { color: 0xd8c8c4 }), flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 2.3, .75), fog: false }), paper = plain({ color: 0xb9b2a4, side: THREE.DoubleSide }), straw = mat('wood', 20, { color: 0xffe2a8 }), steel = plain({ color: 0x6d6a68, metalness: .8, roughness: .5 }), rag = plain({ color: 0x5a1613, side: THREE.DoubleSide });
+const stone = mat('stone', 26), wood = mat('wood', 20), old = mat('wood', 20, { color: 0xc4574a }), bark = mat('bark', 26, { color: 0xd8c8c4 }), flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 2.3, .75), fog: false }), paper = plain({ color: 0xb9b2a4, side: THREE.DoubleSide }, Object.assign(sh => { sh.uniforms.sway = sway; sh.uniforms.gale = gale; sh.vertexShader = `uniform float sway; uniform vec4 gale; ${BEND}\n` + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float d = uv.y * .115, w = front(position.xz), a = sin(sway * 1.8 + position.x * 1.3 + position.z * .9 - uv.y * .5) + .45 * sin(sway * 4.7 + position.x * 3. - uv.y * .9); transformed.xz += vec2(.7, .45) * a * d * .20 + gale.xy * w * d * 1.5; transformed.y += w * d * .5; }'); }, { key: 'shide' })), straw = mat('wood', 20, { color: 0xffe2a8 }), steel = plain({ color: 0x6d6a68, metalness: .8, roughness: .5 }), rag = plain({ color: 0x5a1613, side: THREE.DoubleSide });
 
 { // ---- the ground: earth, moss where it is damp, water where it dips, and petals over all of it
   const rings = [], n = few ? 96 : 144; for (let r = 0; r < 16; r += few ? .42 : .28) rings.push(r); for (let r = 16; r < 60; r *= 1.07) rings.push(r);
@@ -364,7 +364,7 @@ for (const [x, z, s] of [[7.6, -8.4, .62], [8.5, -8.0, .36], [-6.6, 9.6, .55], [
 for (let i = 0; i < 60; i++) { const a = R(0, 6.283), r = R(14.6, 24), x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 3.2 || z > 13 && Math.abs(x) < 9) continue; rock(x, z, R(.25, 1.15), R(.5, .8)); }
 for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + R(-.1, .1), r = R(4.9, 5.7); rock(-13.4 + Math.sin(a) * r / .92, -12.7 + Math.cos(a) * r, R(.2, .6), R(.5, .75), .1); }
 
-const homes = [];                                            // where a lantern burns
+export const homes = [], HOLLOWS = [], GAPS = [], PLUMES = { at: [], cut: null };                                            // where a lantern burns
 function lantern(x, z, s = 1, lit = true, yaw = R(-.15, .15)) {
   stand(x, z); const tilt = R(-.035, .035), at = (g, y, ry = 0) => place(stone, g, x - tilt * y * s, y * s, z, 0, yaw + ry, tilt, new V3(s, s, s));
   at(new THREE.CylinderGeometry(.34, .42, .30, 6), .03); at(new THREE.CylinderGeometry(.24, .33, .12, 6), .22); at(pole(.125, .105, .72, 10, 1), .26); at(new THREE.CylinderGeometry(.27, .15, .14, 6), 1.04);
@@ -377,7 +377,8 @@ for (const [x, z, s, lit] of [[-3.3, -10.9, 1.06, 1], [3.3, -10.9, 1.06, 1], [-2
 
 // folded paper, hung where something should not cross
 export const GATE = { z: -12.7, s: 1.14 };                    // the only one there is, where the path goes in under the trees
-function shide(p, yaw, s = 1) { for (let i = 0; i < 4; i++) place(paper, new THREE.PlaneGeometry(.10 * s, .13 * s), p.x + Math.cos(yaw) * (i % 2 ? .035 : -.035) * s, p.y - (.13 + i * .115) * s, p.z - Math.sin(yaw) * (i % 2 ? .035 : -.035) * s, i % 2 ? .35 : -.35, yaw, .05); }
+const strip = (i, s) => { const g = new THREE.PlaneGeometry(.10 * s, .13 * s), u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setY(k, (i + 1.1 - u.getY(k)) * s); return g; };      // each strip knows how far down it hangs
+function shide(p, yaw, s = 1) { for (let i = 0; i < 4; i++) place(paper, strip(i, s), p.x + Math.cos(yaw) * (i % 2 ? .035 : -.035) * s, p.y - (.13 + i * .115) * s, p.z - Math.sin(yaw) * (i % 2 ? .035 : -.035) * s, i % 2 ? .35 : -.35, yaw, .05); }
 { // ---- the gates down the path, old paint gone to rust
   const gate = (z, s, lean = 0) => { const w = 2.5 * s, h = 4.3 * s; stand(0, z); for (const k of [-1, 1]) { place(old, pole(.20 * s, .165 * s, h + .3, 14, .5), k * w, -.3, z, 0, 0, k * .035 + lean); place(stone, new THREE.CylinderGeometry(.27 * s, .34 * s, .5 * s, 10), k * w, .12 * s, z); COLS.push({ x: k * w, z, r: .32 * s }); }
     const up = x => .20 * s * x * x * Math.abs(x); place(old, slab(w * 2 + 2.0 * s, .30 * s, .38 * s, .5, up), 0, h + .12 * s, z, 0, 0, lean); place(wood, slab(w * 2 + 2.3 * s, .12 * s, .52 * s, .5, up), 0, h + .34 * s, z, 0, 0, lean); place(old, slab(w * 2 + .9 * s, .20 * s, .17 * s, .5), 0, h - .72 * s, z, 0, 0, lean); place(old, slab(.24 * s, .62 * s, .14 * s, .5), 0, h - .32 * s, z, 0, 0, lean);
@@ -402,7 +403,7 @@ function shide(p, yaw, s = 1) { for (let i = 0; i < 4; i++) place(paper, new THR
 // Blossom is a few thousand small cards that take the light through them.
 const bloom = [], tips = new V3(), lerp3 = (a, b) => a * .62 + b * .38;
 function sakura(x, z, s, weep = 0, lean = .5, rise = 2.5) {
-  GROVE[planted++ % 8].set(x, z, 2.9 * s); TRUNKS.push(x, z, .34 * s); COLS.push({ x, z, r: .36 * s });
+  GROVE[planted++ % 8].set(x, z, 2.9 * s); TRUNKS.push(x, z, .34 * s); COLS.push({ x, z, r: .36 * s, bloom: s });
   stand(x, z); const base = new V3(x, lift - .15, z), home = Math.atan2(-x, -z), top = new V3(x + Math.sin(home) * .7 * s, lift + (rise + 1.7) * s, z + Math.cos(home) * .7 * s), save = lift; lift = 0;
   // a puff is round, thick in the middle and loose outside; each has its own light and dark
   const puff = (p, n, spread) => { for (let i = 0; i < n; i++) { const a = R(0, 6.283), h = R(-1, 1), k = spread * 1.25 * rnd() ** .55, w = Math.sqrt(1 - h * h), q = new V3(p.x + Math.sin(a) * w * k, p.y + h * k * .85 + .06, p.z + Math.cos(a) * w * k); bloom.push([q.x, q.y, q.z, R(.13, .27) * (1.15 - .4 * k / (spread * 1.25)) * Math.min(1.15, s), lerp3(p.x, top.x), lerp3(p.y - .25, top.y - .8), lerp3(p.z, top.z)]); } };
@@ -468,8 +469,9 @@ const BEND = `float front(vec2 p){ float d = gale.z - dot(p, gale.xy); return ga
   const deep = [], grow = (n, r0, r1, a0, a1) => { for (let i = 0; i < n; i++) for (let t = 0; t < 16; t++) { const a = R(0, 6.283), d = r0 + (r1 - r0) * rnd(), x = Math.sin(a) * d, z = Math.cos(a) * d, r = a0 + (a1 - a0) * rnd() ** 1.6; if (!away(x, z, r) || spots.some(q => Math.hypot(q[0] - x, q[1] - z) < (q[2] + r) * 1.35 + .7)) continue; const q = [x, z, r, a]; spots.push(q); deep.push(q); break; } };
   grow(few ? 26 : 32, 19.5, 27, .55, 1.6); grow(few ? 44 : 78, 27, 42, .6, 1.9);
   const kinds = [[1.32, 5, 2.5], [1.30, 7, 0], [.74, 5, 0], [1.40, 6, 1.7]].map(([r, n, c]) => ({ r, c, g: redwood(r, few ? 30 : 54, few ? 16 : 26, n, c), of: [] })), slim = redwood(1, few ? 11 : 16, few ? 7 : 11, 5);
-  edge.forEach((e, i) => { if (e) kinds[e[2] < .9 ? 2 : [0, 1, 3][i % 3]].of.push(e); }); const put = (l, r) => (d, i) => { const q = l[i], s = q[2] / r; d.position.set(q[0], ground(q[0], q[1]) - .22, q[1]); d.rotation.set(R(-.012, .012), q[3] + Math.PI + R(-.55, .55), R(-.012, .012)); d.scale.set(s, R(.95, 1.1), s); };
-  for (const k of kinds) if (k.of.length) many(k.g, skin, k.of.length, put(k.of, k.r)); many(slim, skin, deep.length, put(deep, 1)); for (const q of spots) TRUNKS.push(q[0], q[1], q[2] * 1.2);
+  edge.forEach((e, i) => { if (e) kinds[e[2] < .9 ? 2 : [0, 1, 3][i % 3]].of.push(e); }); const put = (l, r, cave) => (d, i) => { const q = l[i], s = q[2] / r; d.position.set(q[0], ground(q[0], q[1]) - .22, q[1]); d.rotation.set(R(-.012, .012), q[3] + Math.PI + R(-.55, .55), R(-.012, .012)); d.scale.set(s, R(.95, 1.1), s); if (cave) HOLLOWS.push({ x: q[0], z: q[1], r: q[2], yaw: d.rotation.y, h: cave * d.scale.y }); };
+  for (const k of kinds) if (k.of.length) many(k.g, skin, k.of.length, put(k.of, k.r, k.c)); many(slim, skin, deep.length, put(deep, 1)); for (const q of spots) TRUNKS.push(q[0], q[1], q[2] * 1.2);
+  edge.forEach((e, i) => { const q = edge[(i + 1) % N]; if (!e || !q) return; const a = Math.atan2(e[0] + q[0], e[1] + q[1]), x = Math.sin(a) * 17.6, z = Math.cos(a) * 17.6; if (away(x, z, .3) && !spots.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] * 1.5)) GAPS.push({ x, z, h: 2.3, yaw: a + Math.PI }); });
   // the one they were all here before. It has a rope round it
   { const g = redwood(2.05, few ? 44 : 84, few ? 18 : 32, 8), y0 = ground(0, 19.4) - .3; g.translate(0, y0, 19.4); const m = new THREE.Mesh(g, skin); m.castShadow = m.receiveShadow = true; scene.add(m);
     const ring = new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => { const a = i / 26 * 6.283, y = 2.45 - .12 * Math.cos(a); let q = 0; for (let k = -2; k < 3; k++) q = Math.max(q, g.reach(a + k * .14, y)); return new V3(Math.sin(a) * (q + .09), y0 + y, 19.4 + Math.cos(a) * (q + .09)); }), true), rope = new THREE.Mesh(new THREE.TubeGeometry(ring, 96, .17, 8, true), straw); rope.castShadow = true; scene.add(rope); }
@@ -526,7 +528,10 @@ const blow = blowing(1.9);
   }
   const g = new THREE.BufferGeometry(); for (const [k, q] of [['position', v], ['color', c], ['normal', n]]) g.setAttribute(k, new THREE.Float32BufferAttribute(q, 3));
   // it grows in beds, not everywhere: a pale bank here and there for somebody to be standing in
-  many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }, blowing(.20, ['.12', '.10', '.8'])), few ? 220 : 560, d => { const a = R(0, 6.283), r = 9.6 + 5 * rnd() ** 1.1, x = Math.sin(a) * r, z = Math.cos(a) * r, y = ground(x, z); if (y < WATER - .02 || Math.abs(x + Math.sin(z * .16) * .7) < 2.6 || Math.sin(x * .42 + 1.3) * Math.cos(z * .38 - .6) + .22 * Math.sin(x * 1.3 + z) < R(.12, .42)) return false; const s = R(.72, 1.15); d.position.set(x, y - .03, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(s); }, false);
+  // steel goes through it: each one knows how high up it has been cut
+  const bent = blowing(.20, ['.12', '.10', '.8']), short = sh => { bent(sh); sh.vertexShader = 'attribute float aCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (position.y > aCut) transformed *= aCut / position.y;'); }; short.key = 'plume';
+  const beds = many(g, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }, short), few ? 220 : 560, d => { const a = R(0, 6.283), r = 9.6 + 5 * rnd() ** 1.1, x = Math.sin(a) * r, z = Math.cos(a) * r, y = ground(x, z); if (y < WATER - .02 || Math.abs(x + Math.sin(z * .16) * .7) < 2.6 || Math.sin(x * .42 + 1.3) * Math.cos(z * .38 - .6) + .22 * Math.sin(x * 1.3 + z) < R(.12, .42)) return false; const s = R(.72, 1.15); d.position.set(x, y - .03, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(s); }, false);
+  g.setAttribute('aCut', PLUMES.cut = new THREE.InstancedBufferAttribute(new Float32Array(beds.count).fill(9), 1)); { const m = new THREE.Matrix4(), e = m.elements; for (let i = 0; i < beds.count; i++) { beds.getMatrixAt(i, m); PLUMES.at.push(e[12], e[13], e[14], Math.hypot(e[4], e[5], e[6])); } }
 }
 { // ---- the red ones that come up where somebody is buried
   const v = [], c = [], n = [], tri = (A, B, C, k) => { v.push(...A, ...B, ...C); for (const q of k) c.push(...q); for (let i = 0; i < 3; i++) n.push(0, 1, .2); }, red = [.62, .020, .016], hot = [.95, .07, .04], stem = [.05, .07, .03];
@@ -544,7 +549,7 @@ const blow = blowing(1.9);
 // Every loose thing is thrown once and then falls by arithmetic on the card: a
 // burst writes a few numbers and is never touched again.
 export class Motes {
-  constructor(n, { size = .02, color = [1, 1, 1], add = false, grav = 9, drag = 1.2, life = 1, grow = 0, streak = 0, soft = 1, alpha = 1, lit = 0, leaf = 0 }) {
+  constructor(n, { size = .02, color = [1, 1, 1], add = false, grav = 9, drag = 1.2, life = 1, grow = 0, streak = 0, soft = 1, alpha = 1, lit = 0, leaf = 0, wide = .62 }) {
     this.n = n; this.i = 0; this.life = life; this.t = 0; this.size = size;
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); this.a.array.fill(-99); g.setAttribute('a', this.a); g.setAttribute('b', this.b); g.setAttribute('c', this.c);
@@ -555,7 +560,7 @@ export class Motes {
           float f = (1. - exp(-k.y * T)) / k.y; vec3 p = a.xyz + b.xyz * f + vec3(0., ${leaf ? '-k.x * max(0., T - f) ' : '-.5 * k.x * T * T '}, 0.); vec3 v = b.xyz * exp(-k.y * T) + vec3(0., -k.x * T, 0.);
           ${leaf ? 'p.xz += vec2(sin(T * 2.1 + c.y * 9.), cos(T * 1.7 + c.y * 7.)) * .22 * min(1., T) + blow * T;' : ''}
           float gy = land(p.xz) + .02, down = step(p.y, gy); p.y = max(p.y, gy); v *= 1. - down; float s = c.x * (1. + k.z * age);
-          ${leaf ? `float r = c.y * 40. + (1. - down) * T * (2. + c.y * 3.); vec3 e1 = vec3(cos(r), 0., sin(r)), e2 = mix(normalize(vec3(-sin(r) * .5, sin(r * 1.7 + c.y * 5.), cos(r) * .5) + .001), vec3(-sin(r), 0., cos(r)), down); vec4 mv = viewMatrix * vec4(p + (e1 * q.x * .62 + e2 * q.y) * s, 1.); dim = .75 + .25 * sin(r * 1.7);`
+          ${leaf ? `float r = c.y * 40. + (1. - down) * T * (2. + c.y * 3.); vec3 e1 = vec3(cos(r), 0., sin(r)), e2 = mix(normalize(vec3(-sin(r) * .5, sin(r * 1.7 + c.y * 5.), cos(r) * .5) + .001), vec3(-sin(r), 0., cos(r)), down); vec4 mv = viewMatrix * vec4(p + (e1 * q.x * ${wide} + e2 * q.y) * s, 1.); dim = .75 + .25 * sin(r * 1.7);`
             : 'vec4 mv = viewMatrix * vec4(p, 1.); vec3 vv = mat3(viewMatrix) * v; vec2 d = vv.xy; float l = length(d); d = l > .01 ? d / l : vec2(1., 0.); float w = c.y * 6.28; vec2 o = k.w > 0. ? d * q.x * (s + min(l * k.w, .5)) * (1. - down * .5) + vec2(-d.y, d.x) * q.y * s : vec2(cos(w) * q.x - sin(w) * q.y, sin(w) * q.x + cos(w) * q.y) * s; mv.xy += o;'}
           W = p; ${leaf ? 'dim *= smoothstep(.5, 1.6, -mv.z); if (-mv.z < 1.) { gl_Position = vec4(2., 2., 2., 1.); return; } ' : ''}gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 col, amb, fogColor; uniform float near, far; varying vec2 q; varying float age, dim; varying vec3 W; ${AIRF}
@@ -611,7 +616,7 @@ const _c = new THREE.Color(), _v = new V3(), _w2 = new V3(); let air = 0;
 if (thick) fog = new Fog({ renderer, few, rnd, ground, trunks: TRUNKS, pond: [-13.4, -12.7], sun, AIRF, air: { fogColor: { value: scene.fog.color }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airDisc: { value: AIR.disc }, airOrb: { value: AIR.orb }, airHole: { value: HOLES } } });
 export const fogOf = () => fog, wade = (list, dt) => { if (fog) fog.wade(list, dt); };
 // `pall.k`: the mist closing on you, between one place and the next
-export const pall = { k: 0 };
+export const pall = { k: 0 }, gutter = { k: 0 };      // and a breath strong enough to lay every flame here flat
 // `at` is where the fight is, `far` how far the lens stands from it, `title` the opening shot
 export function breathe(rdt, dt, t, at, far, title) {
   const P = PHASES[hour], k = snap ? 1 : 1 - Math.exp(-.45 * rdt), F = scene.fog; air += dt;
@@ -627,8 +632,8 @@ export function breathe(rdt, dt, t, at, far, title) {
   const g = 22 / (few ? 1024 : 2048) * 8, sx = Math.round(at.x / g) * g, sz = Math.round(at.z / g) * g; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(_v, 22); rim.target.position.copy(at); rim.position.set(at.x + Math.sin(VIEW.yaw - .9) * 6, 4.2, at.z + Math.cos(VIEW.yaw - .9) * 6);
   F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; if (pall.k > 0) { const q = 1 - (1 - pall.k) ** 2; F.near += (.6 - F.near) * q; F.far += (far + .8 - F.far) * q; } AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); if (banks) { banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78; }
   lit.set(F.color.r + sun.color.r * .5, F.color.g + sun.color.g * .5, F.color.b + sun.color.b * .5).multiplyScalar(1.15);
-  const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar(.5 + burn * .045);
-  const near = homes.map(h => [h, h.distanceToSquared(at)]).sort((x, y) => x[1] - y[1]); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = burn * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
+  const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar((.5 + burn * .045) * (1 - .75 * gutter.k));
+  const near = homes.map(h => [h, h.distanceToSquared(at)]).sort((x, y) => x[1] - y[1]); gutter.k = Math.max(0, gutter.k - dt * .8); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = burn * (1 - .8 * gutter.k) * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
   const wk = 1 - Math.exp(-.5 * dt); sky2.rain += (sky2.wantRain - sky2.rain) * wk; sky2.fall += (sky2.wantFall - sky2.fall) * wk; SOAK.value = sky2.rain; rain.visible = drips.visible = sky2.rain > .02; if (rain.visible) { rain.material.uniforms.at.value.copy(at); rain.material.uniforms.t.value = air; rain.material.uniforms.hard.value = Math.min(1, sky2.rain); rain.geometry.instanceCount = Math.ceil((few ? 700 : 1700) * Math.min(1, .25 + sky2.rain)); }
   sky2.bolt += dt; { const b = sky2.bolt, L = b < 1.6 && !reduceMotion.matches ? Math.max(Math.exp(-b * 8) * .62, b > .20 ? Math.exp(-(b - .20) * 3.2) : 0) : 0; AIR.cut.z = L > .01 ? L : 0; if (L > .01) { rim.intensity += 7 * L; hemi.intensity += .5 * L; } }
   if (fog) fog.update(dt, { wind: _w2.set(Math.sin(t * .043) * .34, 0, Math.cos(t * .031) * .30), gale: gale.value, pall: pall.k, calm: reduceMotion.matches ? .45 : 1 });

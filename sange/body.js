@@ -168,7 +168,7 @@ export function teach(model, moves, only) {
       const h = o + N * 4; v.set(moves.rows[h] * (c.flip ? -1 : 1), moves.rows[h + 1], moves.rows[h + 2]).multiplyScalar(model.tall / 8192).sub(root.p).applyQuaternion(ri).toArray(hip, f * 3);
       v.set(moves.rows[h + 3], moves.rows[h + 4], moves.rows[h + 5]).multiplyScalar(model.tall / 8192).applyQuaternion(hi).toArray(sword, f * 3);
     }
-    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids, ...c.down && walks(model, moves, c, S, ids) };
+    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids, ...c.down && walks(model, moves, c.flip ? { ...c, down: [c.down[1], c.down[0]] } : c, S, ids) };
   }
   return model;
 }
