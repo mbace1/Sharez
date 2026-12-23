@@ -1,7 +1,7 @@
 // Three things drawn over the wood, all with the same brush: the ground a blow is
 // about to land on, the path of a blade, and a life. Nothing here decides anything.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE } from './place.js?v=10';
+import { GLOWS, LIE } from './place.js?v=10';
 
 const V3 = THREE.Vector3;
 const BRUSH = `
@@ -102,7 +102,7 @@ export class Needles {
 export class Flares {
   constructor(scene, n = 5) {
     const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
-    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, ring: { value: 1 } },
+    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, ...GLOWS, uniforms: { t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, ring: { value: 1 } },
       vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += q * big; gl_Position = projectionMatrix * c; }',
       fragmentShader: `uniform float t, seed, ring; varying vec2 q; ${BRUSH}
         float beam(vec2 p, float an, float L, float w){ vec2 d = vec2(cos(an), sin(an)); float x = abs(dot(p, d)) / L, y = abs(dot(p, vec2(-d.y, d.x))); return x > 1. ? 0. : smoothstep(w * (1. - x) + .001, 0., y) * (1. - x * x); }

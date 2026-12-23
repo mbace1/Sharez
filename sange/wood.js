@@ -1,7 +1,7 @@
 // Who else is in the wood: crows on the path and along the gate, which leave when
 // somebody comes; and what leaves the dead when they are put down.
 import * as THREE from './vendor/three.module.min.js';
-import { GATE, LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=10';
+import { GLOWS, GATE, LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=10';
 
 const rand = (a, b) => a + Math.random() * (b - a), N = light3D ? 6 : 12;
 // ---------- crows ----------
@@ -97,7 +97,7 @@ export const souls = {
 // When one of them goes into the ground, that is where the next of them gets up.
 const F = phone || light3D ? 5 : 8, quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]); quad.instanceCount = F;
 const fa = new THREE.InstancedBufferAttribute(new Float32Array(F * 4), 4), fb = new THREE.InstancedBufferAttribute(new Float32Array(F * 4), 4); quad.setAttribute('at', fa); quad.setAttribute('how', fb);         // at: where, and how big.  how: time, how bright, lean, kind
-const glowing = o => { const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...o })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; };
+const glowing = o => { const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...GLOWS, ...o })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; };
 const flames = glowing({
   vertexShader: `attribute vec4 at, how; varying vec2 p; varying vec3 h; void main(){ p = position.xy; vec4 v = viewMatrix * vec4(at.xyz, 1.); float up = p.y * .5 + .5; h = vec3(how.x, how.y * exp(.030 * v.z), how.w); v.xy += vec2(p.x * 1.5 + how.z * up * up * 1.2, p.y * 1.5 + .45) * at.w; gl_Position = projectionMatrix * v; }`,
   fragmentShader: `varying vec2 p; varying vec3 h; float H(vec2 q){ return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); } float B(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(H(i), H(i + vec2(1, 0)), f.x), mix(H(i + vec2(0, 1)), H(i + vec2(1, 1)), f.x), f.y); }

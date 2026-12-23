@@ -3,7 +3,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=10';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=10';
-import { crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=10';
+import { GLOWS, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=10';
 import { Puppet, loadPuppets, rehearse } from './puppet.js?v=10';
 import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=10';
 import { Voices } from './voices.js?v=10';
@@ -586,7 +586,7 @@ function shadeCut(p) {
 }
 // ---- crescents: a cut that leaves the blade. Yours pass through foes, theirs can be parried
 const crescents = [], moonGeo = new THREE.RingGeometry(0.85, 1.25, 18, 1, -1.05, 2.1).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);
-const moonMats = [0xffe6ee, 0xff4a36].map(color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+const moonMats = [0xffe6ee, 0xff4a36].map(color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, ...GLOWS, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 function throwCrescent(by, yaw, n, mine) {
   const m = new THREE.Mesh(moonGeo, moonMats[mine ? 0 : 1]); m.position.set(by.pos.x + Math.sin(yaw) * 0.8, 0.95, by.pos.z + Math.cos(yaw) * 0.8); m.rotation.y = yaw; scene.add(m);
   crescents.push({ m, by, yaw, n, mine, t: 0, sp: mine ? 15 : 7.5, life: mine ? 0.6 : 1.7, done: new Set() }); SFX.moon();
@@ -743,7 +743,7 @@ function updateCorpses(dt) {
 
 // ---------- marks: small things drawn for a moment ----------
 const fresh = (n, make) => { const all = Array.from({ length: n }, make); let i = 0; return { all, next: () => all[i++ % n] }; };
-const adds = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const adds = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, ...GLOWS, depthWrite: false, side: THREE.DoubleSide, fog: false });
 // a white line across whoever was cut
 const slashGeo = new THREE.CircleGeometry(1, 4).scale(1, 0.022, 1);      // four corners: a blade of light, thick in the middle
 const slashes = fresh(14, () => { const m = new THREE.Mesh(slashGeo, adds(new THREE.Color(1.5, 1.1, 0.9))); m.visible = false; m.material.depthTest = false; m.renderOrder = 5; scene.add(m); return { m, t: 1, roll: 0 }; });
