@@ -11,6 +11,19 @@ entries below keep that name. On this disk it is Lipquids.
   release number shown by the arcade.
 -->
 
+## v8 — 2026-12-23
+
+**An Xmas level: Pikkujoulut.** Beside PLAY there is a red button, and behind it
+a party: Ari and Markus, two friends on a sledge made of soap, down a bar dressed
+for the office Christmas do. Five toasts, a drink that glows, fireworks at the
+end, two and three quarter minutes. The game itself has not changed.
+
+- It is its own page, `xmas.html`, with everything it needs in `xmas/`.
+  `xmas/DESIGN.md` says how it fits together; `node xmas/test/rules.mjs` runs
+  the level without a browser and `xmas/test/play.cjs` plays the page.
+- The button never starts a run. Tab or a pad reaches it like PLAY, and it is
+  only on the title.
+
 ## v7 — 2026-12-23
 
 **The river along the bar.** The Horizon Mesh had good bones and no picture: a
