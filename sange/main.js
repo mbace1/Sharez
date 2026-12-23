@@ -886,7 +886,7 @@ function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
   run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear(); fires.settle(act.phase === 2);
-  if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = [];
+  if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = []; splash.clear(); waves.clear();
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
     const u = i - (players.length - 1) / 2; p.pos.set(-Math.sin(VIEW.yaw) * 3 + Math.cos(VIEW.yaw) * u * 1.5, 0, -Math.cos(VIEW.yaw) * 3 - Math.sin(VIEW.yaw) * u * 1.5);
@@ -912,7 +912,7 @@ function runUpdate(dt) {
     const w = 1.9 * (out ? sm(-0.1, 0.25) : 1 - sm(1.62, 1.98)), fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw);
     for (const p of players) if (alive(p)) { p.yaw += angDiff(VIEW.yaw, p.yaw) * (1 - Math.exp(-6 * dt)); p.running = false; p.vx = p.vz = 0; p.speedNow = w; p.move(fx * w * dt, fz * w * dt); }
     if (out && run.t >= 1) { const r = run.next; run.next = null; run.stage++; enterStage(r); run.phase = 'travel'; run.t = 1; run.after = r.type === 'shrine' ? 'won' : 'fight'; for (const p of players) { p.pos.x -= Math.sin(VIEW.yaw) * 1.7; p.pos.z -= Math.cos(VIEW.yaw) * 1.7; } snapCamera(); camDist += 1.5; }
-    if (run.t >= 2) { run.fade = pall.k = 0; run.phase = run.after; run.t = run.phase === 'won' ? 1.4 : 0; }
+    if (run.t >= 2) { for (const p of players) p.mercy = Math.max(p.mercy, 1); run.fade = pall.k = 0; run.phase = run.after; run.t = run.phase === 'won' ? 1.4 : 0; }
     return;
   }
   run.fade = pall.k = 0; if (run.phase !== 'fight' && run.phase !== 'won') return;
@@ -1144,7 +1144,7 @@ function renderBest() {
   else $('best').textContent = (askedSeed ? `Tonight’s seed: ${askedSeed} · ` : '') + (NIGHT.wins ? `${NIGHT.wins} ${NIGHT.wins > 1 ? 'nights' : 'night'} survived · fastest ${minutes(NIGHT.best)}` : NIGHT.far ? `Furthest: stage ${NIGHT.far} of ${LENGTH}` : 'Twelve stages, dusk to dawn');
 }
 function clearField() {
-  for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null;
+  for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; pall.k = run.fade = 0; $('fade').style.opacity = 0; if (run.phase === 'travel') run.phase = '';
   if (dragon) { dragon.remove(); dragon = null; }
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   timers.length = 0; clearHeld(); drawMarks();
@@ -1622,7 +1622,7 @@ function frame(now) {
     runTimers(dt); if (panel && panel.lock > 0) panel.lock -= rdt;
     if (cardT > 0 && (cardT -= rdt) <= 0) $('card').classList.remove('on');
     if (mode === 'play') for (const p of players) playerControl(p, dt);
-    for (const e of [...enemies]) e.ai(dt);
+    if (gameMode !== 'horde' || run.phase !== 'travel') for (const e of [...enemies]) e.ai(dt);          // whoever is waiting for you waits until you are there
     for (const f of [...players, ...enemies]) f.tick(dt);
     if (dragon) dragon.update(dt);
     updateArrows(dt); updateRocks(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;

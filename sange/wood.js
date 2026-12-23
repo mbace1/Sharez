@@ -45,6 +45,7 @@ export const crows = {
     [[1.05, .75, 1.1], [-.85, 1.7, 2.6]].forEach(([side, on, wait], i) => { const b = birds[i], c = Math.cos(VIEW.yaw), n = Math.sin(VIEW.yaw); b.tx = x + c * side * -1 + n * on; b.tz = z + n * side + c * on; b.ty = ground(b.tx, b.tz) + .19;
       const a = VIEW.yaw + (i ? .7 : -.9); b.fx = b.tx + Math.sin(a) * 7; b.fz = b.tz + Math.cos(a) * 7; b.fy = b.ty + 4.6; b.on = 3; b.t = -wait; b.wait = 0; b.high = false; b.bold = true; b.x = b.fx; b.z = b.fz; b.y = -9; b.yaw = Math.atan2(b.tx - b.fx, b.tz - b.fz); });
   },
+  near: (x, z, r) => birds.filter(b => b.on === 1 && Math.hypot(b.x - x, b.z - z) < r).length,
   update(dt, people) {
     this.up = 0; if (dt <= 0) return;
     birds.forEach((b, i) => {
