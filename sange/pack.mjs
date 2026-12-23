@@ -14,6 +14,8 @@ try {
   execFileSync(esbuild,['--bundle','--format=esm','--platform=browser','--target=es2022','--minify','--legal-comments=inline','--outfile='+bundle,join(base,'boot.js')],{stdio:'inherit'});
   const src=readFileSync(bundle,'utf8').replace(/<\/script/gi,'<\\/script');
   let html=readFileSync(join(base,'index.html'),'utf8');
+  // the bodies and their moves travel inside the page
+  const models=Object.fromEntries(['ronin.glb','dead.glb','crowd.glb','troll.glb','moves.bin'].map(n=>[n,'data:application/octet-stream;base64,'+readFileSync(join(base,'models',n)).toString('base64')]));
   function replaceOnce(pattern,replacement) {
     if (!pattern.test(html)) throw Error('Sange preview input no longer matches '+pattern);
     html=html.replace(pattern,()=>replacement);
@@ -21,7 +23,9 @@ try {
   for(const name of ['style','boot']) {
     replaceOnce(new RegExp('<link rel="stylesheet" href="'+name+'\\.css(?:\\?[^"]*)?">'),'<style>\n'+readFileSync(join(base,name+'.css'),'utf8')+'\n</style>');
   }
-  replaceOnce(/<script type="module" src="boot\.js(?:\?[^"]*)?"><\/script>/,'<script type="module">\n'+src+'\n</script>');
+  replaceOnce(/<link rel="preload" href="font\/yuji\.woff2"[^>]*>\n/,'');
+  replaceOnce(/url\(font\/yuji\.woff2\)/,'url(data:font/woff2;base64,'+readFileSync(join(base,'font/yuji.woff2')).toString('base64')+')');
+  replaceOnce(/<script type="module" src="boot\.js(?:\?[^"]*)?"><\/script>/,'<script>globalThis.SANGE_MODELS='+JSON.stringify(models)+'</script>\n<script type="module">\n'+src+'\n</script>');
   replaceOnce(/<script type="module" src="\.\.\/hub\/shell\.js"><\/script>/,'');
   writeFileSync(dest,html);
   console.log(dest);

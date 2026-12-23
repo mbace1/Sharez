@@ -1,323 +1,125 @@
-// fx.js — sky, sun, haze, and everything that is sand in the air: dust puffs,
-// the wake a dredger throws up, blast fountains, blown grit along the ground,
-// and the marks left on the surface (footprints, furrows, scorch).
+// fx.js — everything in the air. Two pools, two draw calls:
+//
+//   puffs    soft cards that face the lens: dust, smoke, fire, sparks. Each is lit
+//            from the sun's side by a small baked normal map, and fades where it
+//            meets the ground, so it reads as a volume and not as a sticker
+//   clods    lumps of earth, stone and splinter that fly, bounce once and lie there
+//
+// The calls at the bottom are what the rest of the game asks for: dust, burst,
+// breach, column, blast, spark, splash, muzzle, ring.
 
 import * as THREE from 'three';
-import { WIND } from './sand.js';
+import { U, GLSL } from './materials.js';
+import { rnd, clamp } from './util.js';
 
-// late afternoon: the sun low and ahead of you, so everything throws a long shadow back toward the lens
-export const SUN_DIR = new THREE.Vector3(-0.50, 0.27, 0.82).normalize();
-const HAZE = new THREE.Color(0xcf9d6c);
-
-function softDisc() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.45, 'rgba(255,255,255,0.55)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace;
-  return t;
-}
-
-// A pool of soft points. Everything airborne is one draw call per blend mode.
-class Puffs {
-  constructor(n, additive, tex) {
-    this.n = n; this.live = 0;
-    this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
-    this.life = new Float32Array(n); this.max = new Float32Array(n);
-    this.s0 = new Float32Array(n); this.s1 = new Float32Array(n);
-    this.col = new Float32Array(n * 4); this.a0 = new Float32Array(n);
-    this.drag = new Float32Array(n); this.grav = new Float32Array(n);
-    const geo = new THREE.BufferGeometry();
-    this.aPos = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.aSize = new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage);
-    this.aCol = new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('position', this.aPos); geo.setAttribute('aSize', this.aSize); geo.setAttribute('aColor', this.aCol);
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uScale: { value: 600 } }]),
-      vertexShader: /* glsl */`
-        attribute float aSize; attribute vec4 aColor; uniform float uScale; varying vec4 vCol;
-        #include <fog_pars_vertex>
-        void main() {
-          vCol = aColor;
-          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mvPosition;
-          gl_PointSize = min(aSize * uScale / max(-mvPosition.z, 0.5), 420.0);
-          #include <fog_vertex>
-        }`,
-      fragmentShader: /* glsl */`
-        uniform sampler2D uMap; varying vec4 vCol;
-        #include <fog_pars_fragment>
-        void main() {
-          float a = texture2D(uMap, gl_PointCoord).a * vCol.a;
-          if (a < 0.004) discard;
-          gl_FragColor = vec4(vCol.rgb, a);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          #include <fog_fragment>
-        }`,
-      transparent: true, depthWrite: false, fog: true,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    });
-    this.mat.uniforms.uMap.value = tex;
-    this.points = new THREE.Points(geo, this.mat);
-    this.points.frustumCulled = false; this.points.renderOrder = additive ? 6 : 5;
-  }
-  spawn(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drag = 1.2, grav = 0) {
-    let i = this.live;
-    if (i >= this.n) i = (Math.random() * this.n) | 0; else this.live++;
-    this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z;
-    this.v[i * 3] = vx; this.v[i * 3 + 1] = vy; this.v[i * 3 + 2] = vz;
-    this.life[i] = life; this.max[i] = life; this.s0[i] = s0; this.s1[i] = s1;
-    this.col[i * 4] = r; this.col[i * 4 + 1] = g; this.col[i * 4 + 2] = b; this.a0[i] = a;
-    this.drag[i] = drag; this.grav[i] = grav;
-  }
-  update(dt, windX, windZ) {
-    const { p, v, life, max } = this;
-    for (let i = 0; i < this.live; i++) {
-      life[i] -= dt;
-      if (life[i] <= 0) {                               // swap the last live one into this slot
-        const j = --this.live;
-        if (j !== i) {
-          for (let k = 0; k < 3; k++) { p[i * 3 + k] = p[j * 3 + k]; v[i * 3 + k] = v[j * 3 + k]; }
-          for (let k = 0; k < 3; k++) this.col[i * 4 + k] = this.col[j * 4 + k];
-          life[i] = life[j]; max[i] = max[j]; this.s0[i] = this.s0[j]; this.s1[i] = this.s1[j];
-          this.a0[i] = this.a0[j]; this.drag[i] = this.drag[j]; this.grav[i] = this.grav[j];
-        }
-        i--; continue;
-      }
-      const d = Math.exp(-this.drag[i] * dt);
-      v[i * 3] = v[i * 3] * d + windX * (1 - d); v[i * 3 + 1] = v[i * 3 + 1] * d - this.grav[i] * dt; v[i * 3 + 2] = v[i * 3 + 2] * d + windZ * (1 - d);
-      p[i * 3] += v[i * 3] * dt; p[i * 3 + 1] += v[i * 3 + 1] * dt; p[i * 3 + 2] += v[i * 3 + 2] * dt;
-    }
-    const P = this.aPos.array, S = this.aSize.array, C = this.aCol.array;
-    for (let i = 0; i < this.live; i++) {
-      const k = 1 - life[i] / max[i];
-      P[i * 3] = p[i * 3]; P[i * 3 + 1] = p[i * 3 + 1]; P[i * 3 + 2] = p[i * 3 + 2];
-      S[i] = this.s0[i] + (this.s1[i] - this.s0[i]) * k;
-      C[i * 4] = this.col[i * 4]; C[i * 4 + 1] = this.col[i * 4 + 1]; C[i * 4 + 2] = this.col[i * 4 + 2];
-      C[i * 4 + 3] = this.a0[i] * Math.min(1, k * 8) * (1 - k) * (1 - k);
-    }
-    this.aPos.needsUpdate = this.aSize.needsUpdate = this.aCol.needsUpdate = true;
-    this.points.geometry.setDrawRange(0, this.live);
-  }
-}
-
-export function createFx({ scene, sand, mobile }) {
-  const softTexture = softDisc();
-  const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
-
-  // ── light ──
-  scene.fog = new THREE.FogExp2(HAZE.getHex(), 0.0034);
-  const hemi = new THREE.HemisphereLight(0xb9c9f2, 0xc8884e, 1.15);
-  const sun = new THREE.DirectionalLight(0xffc98a, 4.3);
-  sun.castShadow = true;
-  const sm = mobile ? 1024 : 2048;
-  sun.shadow.mapSize.set(sm, sm);
-  const sc = sun.shadow.camera;
-  sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42; sc.near = 1; sc.far = 260;
-  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.06;
-  const flash = new THREE.PointLight(0xffa24a, 0, 46, 1.4);
-  scene.add(hemi, sun, sun.target, flash);
-
-  // ── sky ──
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1600, 24, 14), new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SUN_DIR }, uHaze: { value: HAZE } },
-    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: /* glsl */`
-      uniform vec3 uSun; uniform vec3 uHaze; varying vec3 vDir;
-      void main() {
-        vec3 d = normalize(vDir);
-        float up = max(d.y, 0.0);
-        vec3 zen = vec3(0.10, 0.22, 0.52), mid = vec3(0.40, 0.52, 0.74);
-        vec3 c = mix(mid, zen, smoothstep(0.08, 0.75, up));
-        float s = max(dot(d, uSun), 0.0);
-        // a band of dust along the horizon, hot toward the sun and going rose away from it
-        vec3 dustBand = mix(vec3(0.86, 0.60, 0.52), vec3(1.0, 0.70, 0.40), pow(s, 2.0));
-        c = mix(mix(uHaze, dustBand, 0.6), c, smoothstep(0.0, 0.34, up));
-        // thin cloud streaks, lit from underneath
-        float st = sin(d.x * 9.0 / (up + 0.25) + 2.0 * sin(d.z * 5.0)) * sin(d.z * 6.0 / (up + 0.3) + 1.7);
-        c += vec3(1.0, 0.62, 0.42) * smoothstep(0.55, 1.0, st) * smoothstep(0.05, 0.2, up) * (1.0 - smoothstep(0.25, 0.6, up)) * 0.22;
-        c += vec3(1.0, 0.66, 0.34) * (0.3 * pow(s, 6.0) + 0.6 * pow(s, 50.0)) + vec3(1.0, 0.93, 0.8) * 9.0 * smoothstep(0.9988, 0.9996, s);
-        gl_FragColor = vec4(c, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-    side: THREE.BackSide, depthWrite: false, fog: false,
-  }));
-  sky.frustumCulled = false; sky.renderOrder = -10;
-  scene.add(sky);
-
-  // ── airborne sand ──
-  const dustP = new Puffs(mobile ? 900 : 1600, false, softTexture);
-  const fireP = new Puffs(260, true, softTexture);
-  scene.add(dustP.points, fireP.points);
-  const TAN = [0.80, 0.62, 0.40];
-
-  // blown grit: a box of motes carried along the ground with the wind
-  const NM = mobile ? 110 : 190;
-  const motes = [];
-  for (let i = 0; i < NM; i++) motes.push({ x: rnd(30), z: rnd(30), h: 0.08 + Math.random() * 0.9, s: 0.7 + Math.random() * 0.8 });
-  const moteGeo = new THREE.BufferGeometry();
-  const mPos = new THREE.BufferAttribute(new Float32Array(NM * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  const mSize = new THREE.BufferAttribute(new Float32Array(NM), 1), mCol = new THREE.BufferAttribute(new Float32Array(NM * 4), 4);
-  for (let i = 0; i < NM; i++) { mSize.array[i] = 0.16 + Math.random() * 0.2; mCol.array.set([0.93, 0.80, 0.60, 0.16 + Math.random() * 0.2], i * 4); }
-  moteGeo.setAttribute('position', mPos); moteGeo.setAttribute('aSize', mSize); moteGeo.setAttribute('aColor', mCol);
-  const motePts = new THREE.Points(moteGeo, dustP.mat);
-  motePts.frustumCulled = false; motePts.renderOrder = 4;
-  scene.add(motePts);
-
-  // ── marks on the surface ──
-  const ND = 220;
-  const decalGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const aFade = new THREE.InstancedBufferAttribute(new Float32Array(ND), 1).setUsage(THREE.DynamicDrawUsage);
-  decalGeo.setAttribute('aFade', aFade);
-  const decalMat = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null } }]),
-    vertexShader: /* glsl */`
-      attribute float aFade; varying float vFade; varying vec2 vUv;
-      #include <fog_pars_vertex>
-      void main() {
-        vFade = aFade; vUv = uv;
-        vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }`,
-    fragmentShader: /* glsl */`
-      uniform sampler2D uMap; varying float vFade; varying vec2 vUv;
-      #include <fog_pars_fragment>
-      void main() {
-        float a = texture2D(uMap, vUv).a * vFade;
-        if (a < 0.01) discard;
-        gl_FragColor = vec4(vec3(0.045, 0.028, 0.014), a);
-        #include <fog_fragment>
-      }`,
-    transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+const TAN = [0.70, 0.46, 0.25];
+export function createFx({ scene, quality, puffTexture, env, land }) {
+  const N = quality.puffs, g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const at = (n) => new THREE.InstancedBufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage), aP = at(4), aC = at(4), aD = at(4);
+  g.setAttribute('aP', aP); g.setAttribute('aC', aC); g.setAttribute('aD', aD); g.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ...U, tPuff: { value: puffTexture }, uAmb: { value: new THREE.Vector3() } }, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: /* glsl */`attribute vec4 aP, aC, aD; varying vec2 vUv; varying vec4 vC, vD; varying vec3 vW, vX, vY;
+      void main() { float c = cos(aD.x), s = sin(aD.x); vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        vX = X * c + Y * s; vY = Y * c - X * s; vec2 q = position.xy; vec3 w = aP.xyz + (vX * q.x + vY * q.y * (1.0 + aD.w)) * aP.w; vW = w; vC = aC; vD = aD; vUv = (q * 0.5 + 0.5) * 0.5 + 0.5 * vec2(mod(aD.y, 2.0), floor(aD.y * 0.5)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+    fragmentShader: /* glsl */`uniform sampler2D tPuff; uniform vec3 uAmb; varying vec2 vUv; varying vec4 vC, vD; varying vec3 vW, vX, vY;\n${GLSL}
+      void main() { vec4 t = texture2D(tPuff, vUv); float a = t.a * vC.a, glowing = vD.z; 
+        if (glowing < 0.5) { a *= smoothstep(-0.05, 0.75, vW.y - dwGround(vW.xz).r); }
+        a *= smoothstep(0.35, 2.2, length(vW - cameraPosition)) * (glowing > 0.5 ? 1.0 : 1.0); if (a < 0.004) discard;
+        vec3 V = normalize(cameraPosition - vW); vec2 m = t.rg * 2.0 - 1.0; vec3 n = normalize(vX * m.x + vY * m.y + V * sqrt(max(1.0 - dot(m, m), 0.05)));
+        float sun = 0.5 + 0.5 * dot(n, uSunDir), back = pow(max(dot(-V, uSunDir), 0.0), 6.0) * (1.0 - 0.75 * t.b);
+        vec3 c = glowing > 0.5 ? vC.rgb : vC.rgb * (uAmb + uSunCol * (sun * sun * 0.85 + back * 1.1)); 
+        if (glowing < 0.5) { vec4 hz = dwHaze(vW); c = mix(c, hz.rgb, hz.a); }
+        gl_FragColor = vec4(c * a, glowing > 0.5 ? a * 0.15 : a); }`,
   });
-  decalMat.uniforms.uMap.value = softTexture;
-  const decals = new THREE.InstancedMesh(decalGeo, decalMat, ND);
-  decals.frustumCulled = false; decals.renderOrder = 2;
-  const dec = [];
-  for (let i = 0; i < ND; i++) dec.push({ life: 0, max: 1, a: 0, x: 0, z: 0, y: 0, sx: 1, sz: 1, rot: 0, sand: true });
-  let decNext = 0;
-  const dM = new THREE.Matrix4(), dQ = new THREE.Quaternion(), dP = new THREE.Vector3(), dS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  scene.add(decals);
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; scene.add(mesh);
+  // position, velocity, life, sizes, colour, spin …
+  const F = 20, d = new Float32Array(N * F); let live = 0;
+  function puff(x, y, z, vx, vy, vz, life, s0, s1, r, gr, b, a, drag = 1.2, grav = 0, glow = 0, stretch = 0) {
+    let i = live; if (i >= N) i = (Math.random() * N) | 0; else live++; i *= F;
+    d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = vx; d[i + 4] = vy; d[i + 5] = vz; d[i + 6] = life; d[i + 7] = life; d[i + 8] = s0; d[i + 9] = s1; d[i + 10] = r; d[i + 11] = gr; d[i + 12] = b; d[i + 13] = a; d[i + 14] = drag; d[i + 15] = grav; d[i + 16] = glow; d[i + 17] = Math.random() * 6.28; d[i + 18] = rnd(0.8) * (glow ? 0 : 1); d[i + 19] = ((Math.random() * 4) | 0) + stretch * 0.01;
+  }
 
-  let flashT = 0, flashMax = 260, gust = 0, gustT = 0;
+  // ── clods ──
+  const NC = quality.clods, cg = new THREE.DodecahedronGeometry(1, 0), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const k = 0.75 + 0.5 * Math.abs(Math.sin(cp.getX(i) * 12.9 + cp.getY(i) * 78.2 + cp.getZ(i) * 37.7)); cp.setXYZ(i, cp.getX(i) * k, cp.getY(i) * k * 0.8, cp.getZ(i) * k); } cg.computeVertexNormals();
+  const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), clods = new THREE.InstancedMesh(cg, cm, NC); clods.frustumCulled = false; clods.castShadow = quality.clodShadow; clods.receiveShadow = true; clods.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NC * 3).fill(1), 3); scene.add(clods);
+  const C = Array.from({ length: NC }, () => ({ t: 0, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sx: 1, q: new THREE.Quaternion(), w: new THREE.Vector3(), rest: false })); let nextC = 0;
+  const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = new THREE.Color();
+  for (let i = 0; i < NC; i++) clods.setMatrixAt(i, M.makeScale(0, 0, 0));
+  function clod(x, y, z, vx, vy, vz, s, r, gr, b, long = 1) { const c = C[nextC]; nextC = (nextC + 1) % NC; c.t = 5 + Math.random() * 5; c.x = x; c.y = y; c.z = z; c.vx = vx; c.vy = vy; c.vz = vz; c.s = s; c.sx = long; c.rest = false; c.w.set(rnd(9), rnd(9), rnd(9)); clods.setColorAt(C.indexOf(c), col.setRGB(r, gr, b)); clods.instanceColor.needsUpdate = true; }
 
-  return {
-    softTexture, sun, hemi,
-    /** a mark on the ground: footprints, furrows, scorch */
-    mark(x, y, z, sx, sz, rot, alpha, life, onSand = true) {
-      const d = dec[decNext]; decNext = (decNext + 1) % ND;
-      Object.assign(d, { x, y, z, sx, sz, rot, a: alpha, life, max: life, sand: onSand });
+  const X = {
+    puff, clod,
+    /** a little dust kicked up */
+    dust(x, y, z, n = 5, k = 1, up = 1) { for (let i = 0; i < n; i++) { const s = 0.8 + Math.random() * 0.4; puff(x + rnd(0.25 * k), y + 0.06, z + rnd(0.25 * k), rnd(1.1 * k), (0.3 + Math.random() * 1.1) * k * up, rnd(1.1 * k), 0.8 + Math.random() * 0.9, 0.14 * k, 0.85 * k, TAN[0] * s, TAN[1] * s, TAN[2] * s, 0.34, 1.8, -0.15); } },
+    /** sand thrown forward off a boot or a landing */
+    spray(x, y, z, dx, dz, n = 8, k = 1) { for (let i = 0; i < n; i++) puff(x, y + 0.05, z, dx * (1 + Math.random() * 2) + rnd(k), 1 + Math.random() * 2.4 * k, dz * (1 + Math.random() * 2) + rnd(k), 0.35 + Math.random() * 0.35, 0.05, 0.10 * k, TAN[0], TAN[1], TAN[2], 0.8, 0.5, 11); },
+    /** a ring of sand running outward along the ground */
+    ring(x, y, z, k = 1, a = 0.36) { const n = Math.round(quality.ring * Math.min(1.5, k)); for (let i = 0; i < n; i++) { const t = i / n * 6.283 + rnd(0.1), s = (6 + Math.random() * 4) * k, c = 0.8 + Math.random() * 0.35; puff(x + Math.cos(t) * k, y + 0.12, z + Math.sin(t) * k, Math.cos(t) * s, 0.4 + Math.random(), Math.sin(t) * s, 0.8 + Math.random() * 0.8, 0.35 * k, 2.1 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, a, 1.7, 0.4); } },
+    /** something big hits or leaves the sand */
+    burst(x, y, z, k = 1) {
+      for (let i = 0; i < 22 * k * quality.fxk; i++) { const t = Math.random() * 6.283, s = 1.5 + Math.random() * 6 * k, c = 0.75 + Math.random() * 0.4; puff(x + Math.cos(t) * 0.7 * k, y + 0.2, z + Math.sin(t) * 0.7 * k, Math.cos(t) * s, 1.5 + Math.random() * 8 * k, Math.sin(t) * s, 1.1 + Math.random() * 1.5, 0.45 * k, 2.4 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.52, 1.1, 5); }
+      for (let i = 0; i < 9 * k * quality.fxk; i++) { const t = Math.random() * 6.283, s = 2 + Math.random() * 6; this.lump(x + Math.cos(t) * 0.5, y + 0.3, z + Math.sin(t) * 0.5, Math.cos(t) * s, 5 + Math.random() * 8 * k, Math.sin(t) * s, 0.06 + Math.random() * 0.12 * k); }
     },
-    /** a puff of dust */
-    dust(x, y, z, n = 6, scale = 1) {
-      for (let i = 0; i < n; i++) {
-        const k = 0.75 + Math.random() * 0.5;
-        dustP.spawn(x + rnd(0.3 * scale), y + 0.1, z + rnd(0.3 * scale), rnd(1.3 * scale), 0.5 + Math.random() * 1.6 * scale, rnd(1.3 * scale),
-          0.9 + Math.random() * 0.9, 0.5 * scale, 2.4 * scale, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.5, 1.6, -0.2);
+    lump(x, y, z, vx, vy, vz, s) { const c = 0.5 + Math.random() * 0.5, A = U.uSandB.value; clod(x, y, z, vx, vy, vz, s, A.x * c, A.y * c, A.z * c); },
+    /** the ground opens: the worm coming up through (x, z) */
+    breach(x, y, z, dx, dz, k = 1) {
+      this.burst(x, y, z, 1.9 * k); this.ring(x, y, z, 1.5 * k, 0.42);
+      for (let i = 0; i < 26 * quality.fxk; i++) { const t = Math.random() * 6.283, s = Math.random() * 3.5, c = 0.8 + Math.random() * 0.4; puff(x + Math.cos(t) * 1.4 * k, y, z + Math.sin(t) * 1.4 * k, Math.cos(t) * s + dx * 3, 8 + Math.random() * 11 * k, Math.sin(t) * s + dz * 3, 1.5 + Math.random() * 1.4, 0.4, 2.8 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.55, 0.7, 11); }
+      for (let i = 0; i < 40 * quality.fxk; i++) { const t = Math.random() * 6.283, s = 2 + Math.random() * 8; this.lump(x + Math.cos(t), y + 0.4, z + Math.sin(t), Math.cos(t) * s + dx * 4, 8 + Math.random() * 13, Math.sin(t) * s + dz * 4, 0.07 + Math.random() * 0.26 * k); }
+    },
+    /** dust lifting off ground that is about to open */
+    column(x, y, z, dt, k) { if (Math.random() > dt * 44 * quality.fxk) return; const c = 0.8 + Math.random() * 0.4; puff(x + rnd(1.8), y + 0.1, z + rnd(1.8), rnd(0.7), 2 + 7 * k + Math.random() * 2, rnd(0.7), 1.3 + Math.random() * 1.2, 0.4, 2.2 + 2 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.36, 0.7, -0.3); },
+    /** the bow wave over something running under the surface */
+    wake(x, y, z, dx, dz, p) { for (let i = 0; i < (p > 0.6 ? 3 : 1); i++) { const s = Math.random() < 0.5 ? -1 : 1, c = 0.8 + Math.random() * 0.4; puff(x + dz * s * 1.1 + rnd(0.5), y + 0.15, z - dx * s * 1.1 + rnd(0.5), dz * s * (1.5 + 3 * p) - dx, 1 + Math.random() * 3.4 * p, -dx * s * (1.5 + 3 * p) - dz, 1 + Math.random() * 1.2, 0.35, 1.7 + 1.1 * p, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.42, 1.1, 1.6); } },
+    /** sand running off a back in the air */
+    shed(x, y, z) { const c = 0.8 + Math.random() * 0.35; puff(x + rnd(0.9), y, z + rnd(0.9), rnd(0.9), -1 - Math.random() * 2, rnd(0.9), 0.8 + Math.random() * 0.6, 0.25, 1.4, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.40, 0.6, 8); },
+    /** dynamite, a tank */
+    blast(x, y, z, k = 1) {
+      for (let i = 0; i < 16 * k; i++) puff(x + rnd(0.5), y + 0.4 + Math.random(), z + rnd(0.5), rnd(7 * k), 2 + Math.random() * 7 * k, rnd(7 * k), 0.22 + Math.random() * 0.34, 0.8 * k, 2.8 * k, 14, 5.2, 1.3, 0.9, 3.4, -2, 1);
+      for (let i = 0; i < 8 * k; i++) puff(x + rnd(0.8), y + 1 + Math.random(), z + rnd(0.8), rnd(3), 3 + Math.random() * 5, rnd(3), 0.5 + Math.random() * 0.5, 0.8 * k, 2.4 * k, 4.5, 1.1, 0.22, 0.8, 2.2, -3, 1);
+      for (let i = 0; i < 24 * k * quality.fxk; i++) { const t = Math.random() * 6.283, s = 3 + Math.random() * 10, c = 0.6 + Math.random() * 0.5; puff(x, y + 0.3, z, Math.cos(t) * s, 4 + Math.random() * 13, Math.sin(t) * s, 1.2 + Math.random() * 1.6, 0.35, 2.6 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.62, 0.9, 11); }
+      for (let i = 0; i < 16 * k; i++) { const c = 0.07 + Math.random() * 0.06; puff(x + rnd(1), y + 0.8, z + rnd(1), rnd(2.4), 2.5 + Math.random() * 5, rnd(2.4), 2.4 + Math.random() * 2.4, 0.9, 4.6 * k, c * 1.1, c, c * 0.92, 0.62, 0.9, -0.7); }
+      for (let i = 0; i < 26 * k * quality.fxk; i++) { const t = Math.random() * 6.283, s = 4 + Math.random() * 11; this.lump(x, y + 0.4, z, Math.cos(t) * s, 5 + Math.random() * 12, Math.sin(t) * s, 0.05 + Math.random() * 0.15); }
+      for (let i = 0; i < 30 * k; i++) puff(x, y + 0.5, z, rnd(16), 3 + Math.random() * 14, rnd(16), 0.5 + Math.random() * 0.8, 0.07, 0.02, 16, 7, 2, 1, 0.9, 13, 1);
+      env.burst(x, y + 1.8, z, 420 * k, 0.4); this.ring(x, y, z, 1.7 * k, 0.4);
+    },
+    spark(x, y, z, n = 1, k = 1) { for (let i = 0; i < n; i++) puff(x, y, z, rnd(1.8 * k), (0.6 + Math.random() * 2.2) * k, rnd(1.8 * k), 0.16 + Math.random() * 0.26, 0.045, 0.01, 15, 8, 2.6, 1, 2, 8, 1); },
+    /** a bullet or a blow on something: nx.. is the way out */
+    chip(x, y, z, nx, ny, nz, surface) {
+      if (surface === 'metal') { for (let i = 0; i < 9; i++) puff(x, y, z, nx * 5 + rnd(4), ny * 5 + rnd(4) + 1, nz * 5 + rnd(4), 0.12 + Math.random() * 0.25, 0.035, 0.008, 16, 9, 3.4, 1, 1.4, 14, 1); return; }
+      const wood = surface === 'wood', r = wood ? 0.42 : TAN[0], gr = wood ? 0.28 : TAN[1], b = wood ? 0.15 : TAN[2];
+      for (let i = 0; i < 6; i++) puff(x, y, z, nx * 3 + rnd(1.4), ny * 3 + rnd(1.4) + 0.5, nz * 3 + rnd(1.4), 0.5 + Math.random() * 0.5, 0.06, 0.55, r, gr, b, 0.5, 3, 1.5);
+      for (let i = 0; i < 4; i++) clod(x, y, z, nx * 4 + rnd(2), ny * 4 + rnd(2) + 1.5, nz * 4 + rnd(2), 0.018 + Math.random() * 0.03, r * 0.7, gr * 0.7, b * 0.7, wood ? 3.5 : 1);
+    },
+    /** boards breaking */
+    splinters(x, y, z, k = 1, vx = 0, vy = 0, vz = 0) { for (let i = 0; i < 10 * k * quality.fxk; i++) { const c = 0.6 + Math.random() * 0.5; clod(x + rnd(0.7), y + rnd(0.7), z + rnd(0.7), vx * 0.5 + rnd(5), vy * 0.5 + 2 + Math.random() * 6, vz * 0.5 + rnd(5), 0.025 + Math.random() * 0.045, 0.40 * c, 0.27 * c, 0.15 * c, 5 + Math.random() * 5); } this.dust(x, y, z, 5 * k, 1.4 * k, 1); },
+    /** blood of a dredger: it is orange and there is a lot of it */
+    gore(x, y, z, k = 1, vx = 0, vy = 2, vz = 0) { for (let i = 0; i < 26 * k; i++) puff(x + rnd(0.5 * k), y + rnd(0.5 * k), z + rnd(0.5 * k), vx + rnd(6 * k), vy + Math.random() * 7 * k, vz + rnd(6 * k), 0.6 + Math.random() * 0.8, 0.16 * k, 0.34 * k, 0.75, 0.24, 0.03, 0.95, 0.8, 13); for (let i = 0; i < 8 * k; i++) clod(x, y, z, vx + rnd(7), vy + 3 + Math.random() * 7, vz + rnd(7), 0.08 + Math.random() * 0.2 * k, 0.34, 0.09, 0.03); },
+    muzzle(x, y, z, dx, dy, dz) { for (let i = 0; i < 6; i++) puff(x + dx * 0.1 * i, y + dy * 0.1 * i, z + dz * 0.1 * i, dx * 6 + rnd(1), dy * 6 + rnd(1), dz * 6 + rnd(1), 0.05 + Math.random() * 0.04, 0.10, 0.22, 20, 10, 3.2, 0.9, 6, 0, 1); for (let i = 0; i < 4; i++) puff(x, y, z, dx * 3 + rnd(0.6), dy * 3 + 0.5, dz * 3 + rnd(0.6), 0.6 + Math.random() * 0.5, 0.07, 0.6, 0.30, 0.28, 0.26, 0.26, 3, -0.4); env.burst(x, y, z, 60, 0.07, 0xffc070); },
+    get count() { return live; },
+    clear() { live = 0; for (const c of C) c.t = 0; },
+    update(dt, eye, storm = 0.2) {
+      const gust = U.uGust.value, wx = U.uWindDir.value.x * (1.4 + 3.4 * gust), wz = U.uWindDir.value.y * (1.4 + 3.4 * gust);
+      // grit blowing past
+      if (Math.random() < dt * 60 * (0.25 + storm) * quality.fxk) { const a = Math.random() * 6.283, r = 5 + Math.random() * 26, x = eye.x + Math.cos(a) * r - wx * 1.5, z = eye.z + Math.sin(a) * r - wz * 1.5; if (land.inside(x, z)) { const y = land.height(x, z); if (Math.random() < 0.55) puff(x, y + 0.05 + Math.random() * 0.5, z, wx * 3, 0.3, wz * 3, 1 + Math.random(), 0.35, 1.7 + 1.5 * storm, TAN[0], TAN[1], TAN[2], 0.10 + 0.10 * storm, 0.2, 0); else puff(x, y + 0.2 + Math.random() * 2.2, z, wx * 3 + rnd(1), rnd(0.5), wz * 3 + rnd(1), 1.6, 0.014, 0.014, TAN[0] * 1.6, TAN[1] * 1.6, TAN[2] * 1.6, 0.8, 0.1, 0.1); } }
+      for (let n = 0; n < live; n++) {
+        let i = n * F; d[i + 6] -= dt; if (d[i + 6] <= 0) { live--; if (n !== live) d.copyWithin(i, live * F, live * F + F); n--; continue; }
+        const e = Math.exp(-d[i + 14] * dt), glow = d[i + 16] > 0.5; d[i + 3] = d[i + 3] * e + (glow ? 0 : wx * (1 - e)); d[i + 4] = d[i + 4] * e - d[i + 15] * dt; d[i + 5] = d[i + 5] * e + (glow ? 0 : wz * (1 - e));
+        d[i] += d[i + 3] * dt; d[i + 1] += d[i + 4] * dt; d[i + 2] += d[i + 5] * dt; d[i + 17] += d[i + 18] * dt;
       }
+      const A = aP.array, B = aC.array, D = aD.array;
+      for (let n = 0; n < live; n++) { const i = n * F, o = n * 4, k = 1 - d[i + 6] / d[i + 7], glow = d[i + 16]; A[o] = d[i]; A[o + 1] = d[i + 1]; A[o + 2] = d[i + 2]; A[o + 3] = d[i + 8] + (d[i + 9] - d[i + 8]) * (1 - (1 - k) * (1 - k)); B[o] = d[i + 10]; B[o + 1] = d[i + 11]; B[o + 2] = d[i + 12]; B[o + 3] = d[i + 13] * clamp(k * (glow ? 30 : 9), 0, 1) * (1 - k) * (glow ? 1 : (1.25 - k * 0.7)); D[o] = d[i + 17]; D[o + 1] = d[i + 19] | 0; D[o + 2] = glow; D[o + 3] = 0; }
+      g.instanceCount = live; for (const a of [aP, aC, aD]) { a.clearUpdateRanges(); a.addUpdateRange(0, live * 4); a.needsUpdate = true; }
+      let any = false;
+      for (let i = 0; i < NC; i++) { const c = C[i]; if (c.t <= 0) continue; any = true; c.t -= dt; if (!c.rest) { c.vy -= 17 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; const h = land.inside(c.x, c.z) ? land.height(c.x, c.z) + c.s * 0.35 : -50; if (c.y < h) { c.y = h; if (c.vy < -3.5) { c.vy *= -0.28; c.vx *= 0.5; c.vz *= 0.5; } else c.rest = true; } const w = c.w.length(); if (w > 0) { Q.setFromAxisAngle(P.copy(c.w).divideScalar(w), w * dt); c.q.premultiply(Q); } }
+        const s = c.s * clamp(c.t * 1.5, 0, 1); clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), c.q, S.set(s, s * c.sx, s))); if (c.t <= 0) clods.setMatrixAt(i, M.makeScale(0, 0, 0)); }
+      if (any) clods.instanceMatrix.needsUpdate = true;
     },
-    /** the spray off a dredger's back as it runs under the surface */
-    wake(x, y, z, dx, dz, power) {
-      const n = power > 0.6 ? 3 : 1;
-      for (let i = 0; i < n; i++) {
-        const side = rnd(1), k = 0.7 + Math.random() * 0.5;
-        dustP.spawn(x + rnd(1.2), y + 0.2, z + rnd(1.2), -dx * 2 + -dz * side * 2.5, 1.2 + Math.random() * 3.2 * power, -dz * 2 + dx * side * 2.5,
-          1.1 + Math.random() * 1.2, 0.9, 3.6 + 2 * power, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.55, 1.2, 1.5);
-      }
-    },
-    /** a dredger breaking the surface, or anything heavy landing */
-    burst(x, y, z, scale = 1) {
-      for (let i = 0; i < 26 * scale; i++) {
-        const a = Math.random() * 6.283, s = 2 + Math.random() * 7 * scale, k = 0.65 + Math.random() * 0.5;
-        dustP.spawn(x + Math.cos(a) * 0.8, y + 0.2, z + Math.sin(a) * 0.8, Math.cos(a) * s, 2 + Math.random() * 9 * scale, Math.sin(a) * s,
-          1.2 + Math.random() * 1.4, 0.8, 4.5 * scale, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.7, 1.0, 7);
-      }
-    },
-    /** a ring of sand thrown outward along the ground: the swell before a breach, the slap after */
-    shock(x, y, z, scale = 1) {
-      const n = (mobile ? 22 : 40) * scale;
-      for (let i = 0; i < n; i++) {
-        const a = i / n * 6.283 + rnd(0.1), s = (7 + Math.random() * 4) * scale, k = 0.7 + Math.random() * 0.4;
-        dustP.spawn(x + Math.cos(a) * 1.4, y + 0.15, z + Math.sin(a) * 1.4, Math.cos(a) * s, 0.5 + Math.random() * 1.2, Math.sin(a) * s,
-          0.9 + Math.random() * 0.7, 1.0, 4.2 * scale, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.45, 1.6, 0.6);
-      }
-    },
-    /** dust lifting straight off the swelling ground, taller the nearer the breach */
-    column(x, y, z, dt, k) {
-      if (Math.random() > dt * (mobile ? 26 : 46)) return;
-      const c = 0.7 + Math.random() * 0.45;
-      dustP.spawn(x + rnd(2.2), y + 0.2, z + rnd(2.2), rnd(0.8), 3 + 9 * k + Math.random() * 3, rnd(0.8),
-        1.6 + Math.random() * 1.4, 1.2, 5.5 + 4 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.42, 0.5, -0.4);
-    },
-    /** clods and stones thrown up when it breaks the surface */
-    chunks(x, y, z, dir) {
-      for (let i = 0; i < (mobile ? 26 : 54); i++) {
-        const a = Math.random() * 6.283, s = 3 + Math.random() * 9, k = 0.22 + Math.random() * 0.2;
-        dustP.spawn(x + Math.cos(a) * 1.2, y + 0.4, z + Math.sin(a) * 1.2, Math.cos(a) * s + dir.x * 5, 9 + Math.random() * 14, Math.sin(a) * s + dir.z * 5,
-          1.5 + Math.random() * 1.2, 0.32 + Math.random() * 0.4, 0.2, k * 1.25, k, k * 0.8, 0.95, 0.15, 22);
-      }
-      flash.color.set(0xffd7a0); flash.position.set(x, y + 3, z); flash.intensity = 90; flashT = 0.32; flashMax = 90;
-    },
-    /** sand pouring off a dredger's back while it is in the air */
-    shed(x, y, z) {
-      const k = 0.75 + Math.random() * 0.35;
-      dustP.spawn(x + rnd(0.9), y, z + rnd(0.9), rnd(1.2), -1 - Math.random() * 2, rnd(1.2), 0.9 + Math.random() * 0.6, 0.7, 2.6, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.5, 0.6, 9);
-    },
-    /** dynamite */
-    blast(x, y, z) {
-      for (let i = 0; i < 16; i++) fireP.spawn(x + rnd(0.6), y + 0.5 + Math.random(), z + rnd(0.6), rnd(7), 2 + Math.random() * 8, rnd(7), 0.25 + Math.random() * 0.35, 1.5, 5.5, 1.0, 0.62, 0.22, 0.9, 3, 0);
-      for (let i = 0; i < 40; i++) {
-        const a = Math.random() * 6.283, s = 3 + Math.random() * 11, k = 0.55 + Math.random() * 0.5;
-        dustP.spawn(x, y + 0.3, z, Math.cos(a) * s, 5 + Math.random() * 15, Math.sin(a) * s, 1.4 + Math.random() * 1.6, 0.7, 5, TAN[0] * k, TAN[1] * k, TAN[2] * k, 0.8, 0.7, 12);
-      }
-      for (let i = 0; i < 18; i++) {
-        const k = 0.16 + Math.random() * 0.12;
-        dustP.spawn(x + rnd(1.2), y + 0.8, z + rnd(1.2), rnd(2.5), 2.5 + Math.random() * 4, rnd(2.5), 2.6 + Math.random() * 2, 2, 9, k, k * 0.92, k * 0.85, 0.6, 0.8, -0.5);
-      }
-      flash.color.set(0xffa24a); flash.position.set(x, y + 2.2, z); flash.intensity = 260; flashT = 0.32; flashMax = 260;
-      this.mark(x, y + 0.03, z, 6.5, 6.5, Math.random() * 3, 0.8, 30, true);
-    },
-    /** the burning end of a fuse */
-    spark(x, y, z) {
-      fireP.spawn(x, y, z, rnd(1.6), 0.6 + Math.random() * 2, rnd(1.6), 0.18 + Math.random() * 0.2, 0.34, 0.06, 1.0, 0.86, 0.45, 1, 2, 6);
-    },
-    get gust() { return gust; },
-    update(dt, focus, cam, pixelScale) {
-      // gusts come and go; they thicken the haze and the blown grit
-      gustT += dt;
-      gust = 0.5 + 0.5 * Math.sin(gustT * 0.13) * Math.sin(gustT * 0.047 + 1.3);
-      scene.fog.density = 0.0030 + 0.0013 * gust;
-      const wx = WIND.x * (2.5 + 3 * gust), wz = WIND.z * (2.5 + 3 * gust);
-      dustP.mat.uniforms.uScale.value = fireP.mat.uniforms.uScale.value = pixelScale;
-      dustP.update(dt, wx, wz); fireP.update(dt, 0, 0);
-      const sp = 7 + 9 * gust;
-      for (let i = 0; i < NM; i++) {
-        const m = motes[i];
-        m.x += WIND.x * sp * m.s * dt; m.z += WIND.z * sp * m.s * dt;
-        if (m.x > 30) m.x -= 60; if (m.z > 30) m.z -= 60;
-        const x = focus.x + m.x, z = focus.z + m.z;
-        mPos.array[i * 3] = x; mPos.array[i * 3 + 1] = sand.height(x, z) + m.h; mPos.array[i * 3 + 2] = z;
-      }
-      mPos.needsUpdate = true;
-      // marks fade, and ride the sand as it moves under them
-      for (let i = 0; i < ND; i++) {
-        const d = dec[i];
-        if (d.life > 0) {
-          d.life -= dt;
-          const y = d.sand ? sand.height(d.x, d.z) + 0.04 : d.y;
-          dM.compose(dP.set(d.x, y, d.z), dQ.setFromAxisAngle(UP, d.rot), dS.set(d.sx, 1, d.sz));
-          decals.setMatrixAt(i, dM);
-          aFade.array[i] = d.a * Math.min(1, d.life / (d.max * 0.5));
-        } else if (aFade.array[i] !== 0) { aFade.array[i] = 0; }
-      }
-      decals.instanceMatrix.needsUpdate = true; aFade.needsUpdate = true;
-      if (flashT > 0) { flashT -= dt; flash.intensity = Math.max(0, flashMax * (flashT / 0.32) ** 2); }
-      sun.target.position.set(focus.x, focus.y, focus.z + 6);
-      sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 90);
-      sky.position.copy(cam.position);
-    },
+    setLook(L) { mat.uniforms.uAmb.value.set(L.mid[0] * 0.42 + L.hor[0] * 0.10, L.mid[1] * 0.42 + L.hor[1] * 0.10, L.mid[2] * 0.42 + L.hor[2] * 0.10).multiplyScalar(L.env); this.clear(); },
+    dispose() { scene.remove(mesh, clods); g.dispose(); mat.dispose(); cg.dispose(); cm.dispose(); },
   };
+  return X;
 }

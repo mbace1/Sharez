@@ -7,10 +7,10 @@
 // things that work"). The arena is 1.x's, so every 1.x number ports as it is
 // instead of through a rescale. Axes: x across the screen (right +), y up,
 // z toward the bottom of the screen. The arena is centred on the origin.
-import { SPECIES } from './tuning/species/index.js?v=188';
-import WAVES from './tuning/waves.js?v=188';
-import PICKUPS from './tuning/pickups.js?v=188';
-import MUSIC from './tuning/music.js?v=188';
+import { SPECIES } from './tuning/species/index.js?v=193';
+import WAVES from './tuning/waves.js?v=193';
+import PICKUPS from './tuning/pickups.js?v=193';
+import MUSIC from './tuning/music.js?v=193';
 
 export const TUNING = {
   render: {
@@ -80,15 +80,15 @@ export const TUNING = {
       // v163 (owner, 23 Nov: world-specific enemies): a world's own kind at `speciesWeight` 6 (was 3-4), about a third
       // of what it brings, and one shared kind that belongs to its place drawn more there (`favour`, arcade.js schedule)
       { id: 'grid', heavy: 0 },
-      { id: 'driveway', trial: 'gates', heavy: 0.35, species: [['hoppa', 0, 3]], speciesWeight: 4, favour: [['redd', 4]], arena: { landscape: { hx: 27.5, hz: 16 }, portrait: { hx: 16, hz: 27.5 } } },
-      { id: 'sewer', trial: 'hold', heavy: 0.5, species: [['worma', 0, 3]], speciesWeight: 3, favour: [['sludge', 4]], arena: { landscape: { hx: 30, hz: 11 }, portrait: { hx: 11, hz: 30 } } },
+      { id: 'driveway', giant: { kinds: ['hoppa'], make: true }, trial: 'gates', heavy: 0.35, species: [['hoppa', 0, 3]], speciesWeight: 4, favour: [['redd', 4]], arena: { landscape: { hx: 27.5, hz: 16 }, portrait: { hx: 16, hz: 27.5 } } },
+      { id: 'sewer', giant: { kinds: ['sludge'] }, trial: 'hold', heavy: 0.5, species: [['worma', 0, 3]], speciesWeight: 3, favour: [['sludge', 4]], arena: { landscape: { hx: 30, hz: 11 }, portrait: { hx: 11, hz: 30 } } },
       // v27 (owner, 2026-10-23: "let's do both and make it 9 worlds"): down
       // the pipes, then out to sea. Each world past the sewer plays under one
       // of 1.x's world rules (sim/rules.js; TUNING.campaign.rules), and has a
       // floor of its own (render/floor.js, TUNING.worlds.floor[id])
-      { id: 'cistern', trial: 'collect', squeeze: 0.72, heavy: 0.5, species: [['bubbla', 0, 3]], speciesWeight: 6, favour: [['splitta', 4]], rule: 'sweep', rail: 0x3fb8d0,
+      { id: 'cistern', giant: { kinds: ['splitta', 'bubbla'] }, trial: 'collect', squeeze: 0.72, heavy: 0.5, species: [['bubbla', 0, 3]], speciesWeight: 6, favour: [['splitta', 4]], rule: 'sweep', rail: 0x3fb8d0,
         arena: { landscape: { hx: 26, hz: 14 }, portrait: { hx: 14, hz: 26 } } },
-      { id: 'boiler', trial: 'protect', squeeze: 0.78, heavy: 0.55, species: [['steama', 0, 3]], speciesWeight: 6, favour: [['pyra', 4]], rule: 'updraft', rail: 0xff8a33,
+      { id: 'boiler', giant: { kinds: ['steama'] }, trial: 'protect', squeeze: 0.78, heavy: 0.55, species: [['steama', 0, 3]], speciesWeight: 6, favour: [['pyra', 4]], rule: 'updraft', rail: 0xff8a33,
         arena: { landscape: { hx: 23, hz: 14 }, portrait: { hx: 14, hz: 23 } } },
       { id: 'river', trial: 'hold', heavy: 0.55, species: [['salma', 0, 3]], speciesWeight: 6, favour: [['ribbon', 4]], rule: 'current', rail: 0x44ddbb,
         // its third wave the banks breathe in and out (sim/floorshift.js, v44)
@@ -96,16 +96,16 @@ export const TUNING = {
         arena: { landscape: { hx: 34, hz: 12 }, portrait: { hx: 12, hz: 34 } } },
       // v110 `room` 0.92: the ice's blocks drift (TUNING.posts), and a floor that moves under a fight costs a sharp
       // player ~10 points of its clears (scripts/curve.mjs, 48 seeds); 8% fewer bodies gives them back
-      { id: 'ice', trial: 'combo', heavy: 0.6, room: 0.92, species: [['skata', 0, 3]], speciesWeight: 6, favour: [['yela', 4]], rule: 'slip', rail: 0xbfe6ff,
+      { id: 'ice', giant: { kinds: ['skata'], make: true }, trial: 'combo', heavy: 0.6, room: 0.92, species: [['skata', 0, 3]], speciesWeight: 6, favour: [['yela', 4]], rule: 'slip', rail: 0xbfe6ff,
         // its seventh wave, the breather before its boss, the floor is a round floe drifting round the
         // middle (v59: it was the third, a swarm — on a third of the floor, on ice, that one wave took 40%
         // of the six skilled bots' lives in the world, 62% of the expert's; the river's and the core's
         // shifts fall on breathers too)
         shift: { at: 7, kind: 'floe', room: 0.54, parts: [{ kind: 'circle', c: [0, 0], r: 0.78, orbit: { r: 0.32, period: 16 } }] },
         arena: { landscape: { hx: 28, hz: 17 }, portrait: { hx: 17, hz: 28 } } },
-      { id: 'deep', trial: 'collect', heavy: 0.6, species: [['glowa', 0, 3]], speciesWeight: 6, favour: [['cloaker', 4]], rule: 'dark', rail: 0x4455cc,
+      { id: 'deep', giant: { kinds: ['glowa'], make: true }, trial: 'collect', heavy: 0.6, species: [['glowa', 0, 3]], speciesWeight: 6, favour: [['cloaker', 4]], rule: 'dark', rail: 0x4455cc,
         arena: { landscape: { hx: 24, hz: 16 }, portrait: { hx: 16, hz: 24 } } },
-      { id: 'core', squeeze: 0.7, heavy: 0.65, species: [['mirra', 0, 3]], speciesWeight: 6, favour: [['magna', 4]], rule: 'cycle', rail: 0xee44dd,
+      { id: 'core', giant: { kinds: ['mirra', 'magna'] }, squeeze: 0.7, heavy: 0.65, species: [['mirra', 0, 3]], speciesWeight: 6, favour: [['magna', 4]], rule: 'cycle', rail: 0xee44dd,
         // its third wave the floor is two discs going round each other: cross the gap when they meet
         shift: { at: 3, kind: 'twins', room: 0.51, combine: 'union', parts: [{ kind: 'circle', r: 0.55, orbit: { r: 0.42, period: 14 } }, { kind: 'circle', r: 0.55, orbit: { r: 0.42, period: 14, phase: 3.14159 } }] },
         arena: { landscape: { hx: 19, hz: 11 }, portrait: { hx: 11, hz: 19 } } },
@@ -202,7 +202,7 @@ export const TUNING = {
       // v123 (owner, 2026-11-08: "push for more lights"): in the neon world the bullets throw `shots` × their light,
       // and every body is a light of its own (render/light.js `bodies`)
       grid:     { sun: 0xffffff, sunI: 1.3, at: [8, 20, 10],    ambient: 0xffffff, ambientI: 0.45, env: 1.0,
-                  shots: 2.0, bodies: { r: 2.4, add: 0.7, k: 0.3, boss: 1.6 } },
+                  shots: 2.0, bodies: { r: 2.4, add: 0.7, k: 0.3, boss: 1.6 }, core: 1.9 },   // v192 `core`: a big yellow cube over the dark grid was khaki
       // v93: the sun from the near left, lower (38°): the long curb on the left throws its shadow onto the slab, every
       // body's shadow falls away toward the far right, and the bodies are lit from the camera's side
       // v121: `hero`, how strong the light the hero carries is in this world (TUNING.light.arena.hero × it): in the sun a
@@ -227,13 +227,13 @@ export const TUNING = {
                   caustic: { at: 1.0, long: 0.42, wide: 0.36, k: 0.7, ring: 0, soft: 1 },
                   sky: { zenith: [0.16, 0.3, 0.62], horizon: [1.0, 0.66, 0.36], ground: [0.09, 0.11, 0.05], curve: 0.45,
                          sun: { color: [1.0, 0.8, 0.52], size: 0.05, radiance: 40, halo: 1.4, haloWidth: 0.22 } } },
-      sewer:    { sun: 0xd4ecdc, sunI: 1.0, at: [3, 22, 4],     ambient: 0x9cc6c0, ambientI: 0.42, env: 0.85 },
-      cistern:  { sun: 0xffc98e, sunI: 1.0, at: [-6, 10, -14],  ambient: 0x7fa2aa, ambientI: 0.40, env: 0.9 },
-      boiler:   { sun: 0xffbd7a, sunI: 1.3, at: [4, 9, -16],    ambient: 0xb49070, ambientI: 0.38, env: 0.8 },
-      river:    { sun: 0xfff4e2, sunI: 1.5, at: [8, 24, 10],     ambient: 0xd8ecff, ambientI: 0.62, env: 1.08, hero: 0.6 },
-      ice:      { sun: 0xfff8ee, sunI: 1.5, at: [-10, 22, 10],   ambient: 0xdceeff, ambientI: 0.66, env: 1.12, hero: 0.3 },
-      deep:     { sun: 0x6a8cff, sunI: 1.0, at: [0, 20, 2],     ambient: 0x4a5c8c, ambientI: 0.50, env: 0.7 },
-      core:     { sun: 0xff6ae0, sunI: 1.0, at: [-10, 18, -10], ambient: 0x6c48a8, ambientI: 0.42, env: 1.1 },
+      sewer:    { sun: 0xd4ecdc, sunI: 1.0, at: [3, 22, 4],     ambient: 0x9cc6c0, ambientI: 0.42, env: 0.85, core: 1.6 },
+      cistern:  { sun: 0xffc98e, sunI: 1.0, at: [-6, 10, -14],  ambient: 0x7fa2aa, ambientI: 0.40, env: 0.9, heroKey: [0.90, 0.90, 0.90], core: 1.7 },
+      boiler:   { sun: 0xffbd7a, sunI: 1.3, at: [4, 9, -16],    ambient: 0xb49070, ambientI: 0.38, env: 0.8, heroKey: [0.90, 0.90, 0.90], core: 1.7 },
+      river:    { sun: 0xfff4e2, sunI: 1.5, at: [8, 24, 10],     ambient: 0xd8ecff, ambientI: 0.62, env: 1.08, hero: 0.6, core: 1.8 },
+      ice:      { sun: 0xfff8ee, sunI: 1.5, at: [-10, 22, 10],   ambient: 0xdceeff, ambientI: 0.66, env: 1.12, hero: 0.3, core: 2.4 },   // v191 `core`: a big gel over the blue ice went brown; its own colour shows
+      deep:     { sun: 0x6a8cff, sunI: 1.0, at: [0, 20, 2],     ambient: 0x4a5c8c, ambientI: 0.50, env: 0.7, heroKey: [0.62, 0.74, 0.90], core: 2.0 },
+      core:     { sun: 0xff6ae0, sunI: 1.0, at: [-10, 18, -10], ambient: 0x6c48a8, ambientI: 0.42, env: 1.1, core: 1.6 },
     },
     // the floors (render/floor.js `style`), linear rgb. The swirl winds the
     // floor `twist` rad at the drain, falling off as (1 − r/R)^falloff, and
@@ -847,7 +847,9 @@ export const TUNING = {
     // v156 (owner, 19 Nov: the controls are "not responsive enough"): 1.x's camera stood still over the whole arena;
     // 2.0's (v104's zoom) eases after the hero, and at tau 0.22 s a start or a turn slid the hero across the screen
     // before the view caught up, which reads as lag. 0.1 s keeps the view with the hero without the drag
-    follow: { tau: 0.1, edge: 2.5 },
+    // v189 `throe`: while a world's boss plays out its death the view leans `k` of the way to it, `max` m at most, at
+    // `tau` s; k: 0 is v188's camera
+    follow: { tau: 0.1, edge: 2.5, throe: { k: 0.5, max: 6, tau: 0.35 } },
     // v104 (owner, 2026-11-02: "We need a slight zoom in"): in play the camera fits this share of the run's
     // arena, not all of it, and follows the hero over the rest (main.js viewBox), as it does over a bigger world
     zoom: 0.88,
@@ -966,6 +968,9 @@ export const TUNING = {
     shapes: {
       spittor: { x: 1.02, y: 0.78, z: 1.26 },     // snouty
       fanner:  { x: 1.30, y: 0.66, z: 1.08 },     // wide flat pancake
+      // v193: two worlds' own gels had no outline of theirs (a GLOBBO in another colour)
+      salma: { x: 0.92, y: 0.7, z: 1.32 },        // a long drop, nose upstream
+      mirra: { x: 1.32, y: 0.92, z: 0.9 },        // a pane, broad side to you
     },
     // v131 (owner: "They should be flatter and close to the ground"): 2.0 SQUATS every dome by this much as it is
     // drawn (render/actors.js, on the body's squash); 1 from v132, whose lower cut (domeCut) stands it about one
@@ -1038,6 +1043,10 @@ export const TUNING = {
   // gels, with black eyes that face the last shot. Times are seconds; the
   // blinks are 1.x's opacity curves, base + amp·|sin(rate·t)| on the timer.
   heroLook: {
+    key: { on: true, heat: 0.45 },   // v189: the world's own light on him alone (worlds.light[…].heroKey); false is v188's look. `heat`: how much of the heat's colour it takes while the × is up
+    // v189: his own death. He bursts as the goo he is: `drops` of it and `chunks` thrown out, a `puddle` left, and his two
+    // eyes hop out (`eyes`: m/s out and up, how much of a bounce stays) and come to rest. All inside flow.deathBeat; on: false is v188's
+    burst: { on: true, drops: 14, chunks: 12, size: [0.12, 0.24], speed: [2, 6.5], up: [3, 7.5], puddle: 1.0, vol: 0.035, eyes: { out: [1.6, 2.6], up: [5, 6.5], keep: 0.45, scale: 1.35 } },
     wobble: 0.6,            // 1.x uWobble on the hero (player.js:65); the gels wear 1.0
     // 1.x's black ovals (player.js:81-93, 478-494): r 0.13 scaled (0.55, 1.15,
     // 0.4), a 0.042 glint. 1.x set them 0.4 forward and 0.16 up, which buried
@@ -1385,9 +1394,9 @@ export const TUNING = {
       { name: 'THE SURFACE', look: 'driveway', rail: 0x5555cc, base: [0.079, 0.079, 0.169], gridHi: [0.0, 0.55, 0.50], rule: null, rooms: [{ id: 'first-light' }, { id: 'high-ground' }, { id: 'three-rings', look: 'grid' }, { id: 'first-swarm' }, { id: 'hands-up' }, { id: 'gate-run' }] },
       { name: 'THE WELL', look: 'river', rail: 0x33ccbb, base: [0.030, 0.105, 0.115], gridHi: [0.10, 0.70, 0.60], rule: 'current', rooms: [{ id: 'in-order' }, { id: 'eddy', look: 'grid' }, { id: 'the-sludge', look: 'grid' }, { id: 'flotsam', look: 'grid' }, { id: 'slug-run' }, { id: 'undertow' }] },
       { name: 'THE VEIN', look: 'cistern', rail: 0xdd3344, base: [0.130, 0.030, 0.040], gridHi: [0.85, 0.16, 0.22], rule: 'sweep', rooms: [{ id: 'splitter' }, { id: 'clot', look: 'grid' }, { id: 'pulse', look: 'grid' }, { id: 'spike' }, { id: 'needle', look: 'sewer' }, { id: 'crossfire', look: 'grid' }] },
-      { name: 'THE VOID', look: 'deep', rail: 0x8866cc, base: [0.012, 0.012, 0.022], gridHi: [0.18, 0.10, 0.32], rule: 'dark', rooms: [{ id: 'the-pull', look: 'grid' }, { id: 'lights-out' }, { id: 'six-shots' }, { id: 'orbit', look: 'grid' }, { id: 'deep-end', look: 'grid' }, { id: 'siren', look: 'grid' }] },
+      { name: 'THE VOID', look: 'deep', rail: 0x8866cc, base: [0.012, 0.012, 0.022], gridHi: [0.18, 0.10, 0.32], rule: 'dark', rooms: [{ id: 'the-pull', look: 'grid' }, { id: 'lights-out' }, { id: 'six-shots' }, { id: 'deep-end', look: 'grid' }, { id: 'orbit', look: 'grid' }, { id: 'siren', look: 'grid' }] },
       { name: 'THE FOAM', look: 'ice', rail: 0x99ffee, base: [0.055, 0.105, 0.125], gridHi: [0.60, 1.00, 0.92], rule: 'slip', rooms: [{ id: 'rink', look: 'grid' }, { id: 'salmon' }, { id: 'pack-ice' }, { id: 'breath', look: 'grid' }, { id: 'skate' }, { id: 'bubble-bath', look: 'grid' }] },
-      { name: 'THE KILN', look: 'boiler', rail: 0xffaa33, base: [0.130, 0.060, 0.018], gridHi: [1.00, 0.62, 0.14], rule: 'updraft', rooms: [{ id: 'forge', look: 'grid' }, { id: 'anvil' }, { id: 'bellows' }, { id: 'boil-over', look: 'grid' }, { id: 'crucible', look: 'grid' }, { id: 'the-core', look: 'core' }] },
+      { name: 'THE KILN', look: 'boiler', rail: 0xffaa33, base: [0.130, 0.060, 0.018], gridHi: [1.00, 0.62, 0.14], rule: 'updraft', rooms: [{ id: 'forge', look: 'grid' }, { id: 'anvil' }, { id: 'bellows' }, { id: 'crucible', look: 'grid' }, { id: 'boil-over', look: 'grid' }, { id: 'the-core', look: 'core' }] },
     ],
     // A ROOM IS GRADED ON ITS SCORE (v51, owner 2026-10-27: "Campaign room
     // goals should be score based"; "F is a small but still challenging
@@ -1506,7 +1515,9 @@ export const TUNING = {
     // the arcade's draw (sim/director/arcade.js drawSize): world 1's weights [mite, —, brute, tank]; past it a
     // `mite` share, and the world's HEAVY share (TUNING.worlds.list[].heavy) split `tank` of it into tanks and
     // the rest brutes. A GIANT is a wave's event: from world `from`, `chance` + `perWorld` a world past it
-    draw: { first: [0.15, 0.8, 0.05, 0], mite: 0.15, tank: 0.25, giant: { from: 2, chance: 0.2, perWorld: 0.025 } },
+    // v193 `show`: ARCADE's second wave always has one big cube to carve (its first plain walker, `hp` shots deep); world 1 had
+    // a big body in one wave of four, and it is what most people see of the game
+    draw: { show: { on: true, world: 1, wave: 2, kind: 'yela', size: 4, hp: 18 }, first: [0.15, 0.8, 0.05, 0], mite: 0.15, tank: 0.25, giant: { from: 2, chance: 0.2, perWorld: 0.025 } },
     // what a class costs a wave, in ordinary bodies (a giant counts the two brutes it splits into), the share of
     // what the big ones cost over that the wave pays back in ordinary bodies off its end (what one is `worth`,
     // by its variant), never thinning its mob under `keep`
@@ -1636,7 +1647,12 @@ export const TUNING = {
     dur: 2.0, shudder: 0.14, swell: 0.22, flash: [3, 16], flashCalm: 3, whiten: 0.85,   // v180: `flashCalm` — the most flashes a second under REDUCE MOTION
     cracks: 6, crackLen: 3.4, crackEvery: 0.07, crackLight: { r: 1.6, k: 0.9, life: 0.35 }, crackGoo: { rad: 0.16, vol: 0.05 },
     pops: [0.35, 0.7, 1.0, 1.25, 1.45, 1.62, 1.76, 1.88], popN: 8, popSize: [0.12, 0.26], popLight: { r: 2.6, k: 1.2, life: 0.3 },
-    final: 1.6, shake: [0.12, 0.7] },
+    final: 1.6, shake: [0.12, 0.7],
+    // v193: a boss of one gel comes APART as you carved it (v190): at each of `pops` a bite of its flesh goes, from the rim
+    // in, `cut` × its radius wide; `whiten`, `swell` and `tint` (× the coloured flash) in place of the ones above, so the
+    // holes are seen, and the last burst `final` × its size; no cracks, and `light` of a kill's light: the break is the show. MAW, OMEGA
+    // and a boss with no single gel die as they did
+    flesh: { on: true, final: 1, light: 0.25, cut: 0.4, whiten: 0.12, swell: 0.05, tint: 0.25 } },
 
   death: {
     chunks: [7, 9], chunkSize: 0.22, chunkSpeed: [3, 7], chunkUp: [3, 8],
@@ -1666,6 +1682,57 @@ export const TUNING = {
     whiten: 0.4,                           // a dying body glows its colour, this far toward white
     hitFlash: 1.0,                         // 1.x: emissive #ffffff for the flash (enemy.js:2650-2652)
     hitFlashJelly: 0.4,                    // 2.0: a jelly body flashes at 0.4, so the dent (blob.dent) reads through it
+    // v190 THE FLESH of a big body (render/flesh.js): size class `from` and up, or a radius of `r` m (v191: 0.97, so the campaign's first boss, a 150 hp cube, is cut too). Owner, 22 Dec 2026:
+    // "think of a machine gun cutting into … a gelatin cube … actually physical deformation"; firm; it falls at death; then,
+    // of v190's first try, whose shots ploughed it open from above: "it should be a 3d cube with holes and chunks. Imagine
+    // what it would look like from a 3rd person cam. Then we need to simplify that to an isometric view".
+    // So: a shot dents the face it hits (`dent`: `deep`, over `wide` × its width, for `give` s), then tears a round hole in it,
+    // `cut` m half across (the more of its hp a shot takes the wider: `share` of it is gone at its last), `deep` × that deep, at a
+    // height in `high` (shares of its height); `chunk` of them take a piece `big` × as wide off its top edge (`edge`), which
+    // flies (`fling`). The body is a lattice of `cells` a side: `stiff`, `damp`, `gravity`, `punch` a shot's shove (m/s, over
+    // `reach` m), `hold` how it keeps its stance, `rip` the stretch it gives at, `threads` what holds it while it lives. It dies
+    // ripped in two through its last hole (`die`: `open` to the sides, `push` along the shot, `up`). `life` s on the floor
+    flesh: { on: true, from: 3, r: 0.97, share: 0.42, cut: [0.22, 0.4], deep: 1.7, high: [0.3, 0.93], edge: 0.8, wander: 0.1, grid: 40, cells: 7,
+      dent: { give: 0.05, deep: 0.2, wide: 2.1, ring: 0.5, damp: 9, rate: 32, max: 8 }, lip: 0.05, chunk: 0.2, big: 1.35, threads: 0.3, lump: 0.05,
+      fling: { back: [0.8, 2.4], side: 1.8, up: [3, 5] },
+      stiff: 0.09, damp: 0.8, gravity: 12, punch: 26, reach: 0.95, hold: 0.008, rip: 0.8, tears: 14, life: [0.95, 1.2], melt: 0.6, max: 10, small: 0.012,
+      die: { stiff: 1, rip: 0.7, open: 4, up: 1.6, push: 1.2 }, goo: { n: 2, speed: [2, 5], up: [1, 4], cone: 0.5, size: { min: 0.04, max: 0.09, skew: 1.3 } },
+      flash: 0.1, shade: 0.75, dark: 0.42, rich: 0.25 },
+    // v191 WHERE IT IS TORN (render/place.js; owner, 22 Dec 2026: "look into the enemies and the arenas. How can we tie all
+    // these features and feels in?"). What is cut out of a gel obeys the floor it lies on, as the hero and the living do.
+    // Each world's numbers are × the pieces' own: `soft` how hard they pull back to their shape, `gravity`, `friction`,
+    // `life`, `thread` (how far a thread stretches; 0: none), `shatter` (the size they break as: over 1, in more pieces),
+    // `chunk` (how often a shot knocks one off), `puddle` (the goo they leave), `pop` (how high they jump); `melt` is
+    // when in their life they start to sink; `drag` is added, 1/s. `rule`: a rule brings its own world's jelly wherever it
+    // is played. `carry`: the share of the current and of the updraft they take. A look only. on: false is v190
+    place: { on: true,
+      of: {
+        sewer:   { soft: 0.75, melt: 0.8, thread: 1.5, puddle: 1.6 },                                                        // slime: long threads, wide puddles
+        cistern: { friction: 0.35, thread: 1.2, puddle: 1.3 },                                                                 // wet tiles: they skid a little
+        boiler:  { soft: 0.4, melt: 0.35, life: 0.9, thread: 1.4, chunk: 0.6, puddle: 2 },                                    // hot plates: limp, and running at once
+        river:   { friction: 0.5, life: 1.15, puddle: 0.7 },                                                                   // carried off
+        ice:     { soft: 2.6, friction: 0.03, melt: 1.7, life: 1.3, thread: 0, shatter: 1.8, chunk: 1.8, puddle: 0.4 },        // frozen: it shatters, and the bits skate
+        deep:    { gravity: 0.22, drag: 2.6, soft: 0.8, life: 1.45, melt: 1.3, thread: 1.6, pop: 1.25, puddle: 0.5 },          // under water: slow, and floating
+      },
+      rule: { slip: 'ice', current: 'river', sweep: 'cistern', dark: 'deep', updraft: 'boiler' },
+      carry: { current: 0.9, updraft: 0.45 } },
+    // v189 THE TEAR (render/tear.js, render/fracture.js; owner, 22 Dec 2026: "way too busy … it should feel really gelatin
+    // physics and ripping into these shapes and real breaks rather than random confetti"). A gel dies in a few big pieces
+    // of ITSELF: 2 of a small one, 3, then 5 (`ways`: from this radius, these ways of breaking, fracture.js BREAKS), each a
+    // soft body of its own, held to its neighbours by threads that stretch and snap from where the shot went in to where
+    // it goes out. In their place go the chunks, the crown and most of the drops (`goo`: what a kill throws instead of
+    // goo.emit.kill's). on: false is v188's death.
+    // `push`: what it takes from the shot, m/s; `open`: how hard the near side parts; `up`; `spring` the jelly's set (a
+    // share a substep: higher is firmer), `damp` 1/s; `melt`: from this share of its life it sinks into its own puddle, dimming to `dim` of its colour, so what is dead never
+    // passes for a gel
+    tear: { on: true, max: 72, ways: [[0, [0]], [0.5, [1, 2]], [0.95, [3]]], grid: 22, rough: 0.13, round: 0.1,
+            push: 2.8, open: 5.2, up: [2.4, 4.0], jitter: 1.2, spin: 2.6, stretch: 8, gravity: 14, spring: 0.05, damp: 0.9, wobble: 2.6, friction: 0.12, substeps: 2,
+            life: [0.75, 1.0], melt: 0.38, spread: 1.35, dim: 0.5, flash: 0.07,
+            bond: { pull: 0.02, near: 0.4, far: 1.6, hold: [0.1, 0.4], w: 0.17, drops: 0.12 },   // a thread snaps at near … far × the body's radius, or after `hold` s, entry … exit; w × the radius thick
+            flesh: 0.34, core: 0.2,                                           // how much paler and brighter a torn face is than the skin
+            edge: { on: true, deep: 7, away: 0.25, fade: 0.32 },             // v192: past the edge of a floor that is a shape, a piece or a half falls: gone `deep` m down, smaller by `away` and darker by `fade` a metre
+            hero: 0.62,                                                       // m: he shoves a piece out of his way, so none lies over him
+            goo: { base: 0, perR: 4, size: { min: 0.03, max: 0.075, skew: 1.4 } } },
     // 2.0's jelly death (render/jelly.js; the owner's melon-jelly reference,
     // ported from toko-drop-godot Q-052's scripts/jelly_body.gd): a big blob
     // (`minRadius`, 1.x's own `big`) dies as a soft body of tetrahedra cut in
@@ -1749,6 +1816,12 @@ export const TUNING = {
                        worldLand: { amp: 0.3, size: 2.2, r: 0.8 } } },
   },
   goo: {
+    // v189 (owner, 22 Dec: "keep clear of the hero"): what flies thins out where it would hide him. A drop, a chunk or
+    // a strand is drawn at `min` of its size where it stands over him ON SCREEN (within r[0] m of him) and in full
+    // from r[1] on; its flight, and what it lays on the floor, are as they were. `shots`: a gel's bullet is drawn this
+    // many metres nearer the camera, the same size and place on screen, so nothing that flies covers it.
+    // on: false is v188's
+    clear: { on: true, r: [1.1, 2.6], min: 0.12, shots: 1.4 },
     cap: 2400,              // drops alive at once (all of them step in ~0.6 ms in bare node: test/goo.mjs)
     budget: 320,            // drops one frame may throw: a boss's death cannot stall a frame
     stampCap: 4096,         // what drops lay into the film between two film steps
@@ -1869,7 +1942,7 @@ export const TUNING = {
               // as a ring before they fall round the puddle
               crown: { n: 12, perR: 22, at: 0.85, y: 0.08, speed: [2.4, 3.6], up: [3.2, 4.6], size: { min: 0.045, max: 0.1, skew: 1.2 } } },
       // a hit: back-spray out of the entry toward the gun, a few out of the far side
-      hit: { count: 5, cone: 0.8, speed: [2, 6], up: [1, 4], size: { min: 0.016, max: 0.04, skew: 1.6 }, through: 1 },
+      hit: { count: 3, cone: 0.8, speed: [2, 6], up: [1, 4], size: { min: 0.016, max: 0.04, skew: 1.6 }, through: 1 },
       lob: { count: 26, speed: [2.5, 6.5], up: [2, 5], puddle: 0.04, puddleR: 0.6 },          // a lob's splashdown
       shove: { count: 8, cone: 1.0, speed: [1.5, 4], up: [1, 3], inherit: 0.5 },                // the dash shoves a body: it slops forward
       cut: { count: 16, along: 6, cone: 0.5, speed: [3, 7], up: [1.5, 4], streak: 0.012 },        // the CUT dash: two sheets out of the sides, a streak along the cut

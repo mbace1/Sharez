@@ -3,12 +3,15 @@
   "exe": "DUSTWAKE.EXE",
   "author": "mbace1",
   "year": 2026,
-  "genre": "DESERT SURVIVAL RUN",
-  "blurb": "The truck is dead and Kelso Wells is 430 m north, across sand that listens. Run and the dredgers hear you; rock is safe. Hop the stones, start the old thumper, ride a walking dune onto the ledge, keep out of the quicksand, and drop a rock fin across the trench with dynamite. Third person, late-afternoon light; portrait on a phone, wide on a desktop.",
+  "genre": "DESERT CREATURE FEATURE",
+  "line": "They hear, they do not see. Stay on the rock, and make the noise somewhere else.",
+  "players": "1",
+  "blurb": "2.0. The truck is dead and something under the sand is listening. Five chapters of getting across: vault the gaps, throw a radio the wrong way, drop a water tower on one, outrun three in an ore cart, and lead Old Mother off a cliff. Everything is physics, down to the boards of the houses. Third person or first, whenever you like, plus Holdout: the town after dark, waves, a rifle.",
   "keys": [
-    "touch: left thumb moves, drag to look, hold THROW and drag to aim, let go to throw",
-    "WASD move, mouse or arrows look, SHIFT sneak (C toggles), SPACE throw, E use, M sound",
-    "pad: sticks move and look, A (or RT) throw, B sneak, X use, START pause"
+    "title: left and right pick a chapter, or tap its card; ENTER, A or PLAY starts",
+    "touch: left thumb moves, drag to look, buttons do the rest; the eye changes the view",
+    "WASD move, mouse looks, SPACE jump, E grab, LEFT MOUSE throw or fire, G dynamite, SHIFT sneak, V view",
+    "pad: sticks move and look, A jump, X grab, RT throw or fire, Y dynamite, B sneak, SELECT view, START pause"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"

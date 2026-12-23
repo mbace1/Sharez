@@ -4,11 +4,14 @@
   "author": "sharez",
   "year": 2026,
   "genre": "STARTER + PAD TEST",
+  "line": "The starter. Copy it, change it, and your own game is on the disk.",
+  "players": "1",
+  "starter": true,
   "blurb": "The starter. Copy this folder to begin your own (node tools/new-game.mjs). Copper bars, a starfield, a scroller, a ship you fly, and a live readout of every button on whatever you are holding.",
   "keys": [
     "arrows / WASD or the left stick fly the ship",
     "A (Z / SPACE) fires a blip and a rumble · B (X) toggles sound",
-    "touch: left half is a stick, buttons bottom right"
+    "touch: left thumb is a stick, FIRE and SND under the right one"
   ],
   "log": "VERSIONS.md",
   "license": "CC0-1.0"

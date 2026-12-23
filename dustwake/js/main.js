@@ -1,328 +1,200 @@
-// DUSTWAKE — get from the dead truck to the mast at Kelso Wells, across sand
-// that listens. This file boots the page, owns the camera and the game states,
-// and wires the parts together through one object, G.
+// DUSTWAKE 2.0 — this file boots the page, puts a chapter up and takes it down, and
+// runs the clock. Everything talks through one object, G. Where to look:
 //
-//   sand.js      the desert floor: walking dunes, quicksand, craters (JS + GLSL twins)
-//   level.js     the run, as data
-//   world.js     models, the valley, the solid map, the thumper, the fin, the mast
-//   player.js    the drifter      worm.js   the dredgers      dynamite.js   the tool
-//   fx.js        sky, light, dust, marks      hud.js / controls.js / sfx.js
+//   the ground    terrain.js (heights, digging, dunes), prints.js (boots)
+//   solid things  physics.js (Rapier), things.js (loose), build.js (houses), machines.js
+//   people        player.js (how he moves), rig.js (how he looks), hands.js (first person)
+//   the enemy     worm.js             tools   weapons.js
+//   the picture   looks.js env.js materials.js models.js fx.js post.js camera.js quality.js
+//   the chapters  levels/*.js, listed in levels/index.js; world.js is what they build with
+//   the rest      controls.js hud.js menu.js audio.js save.js
 //
-// Debug: add ?debug to the address for 1-6 (warp to a checkpoint), G (nothing can
-// kill you) and a state readout. ?hold boots without starting the loop, for tests.
+// Address: ?chapter=breakdown starts one · ?view=first · ?quality=low|medium|high
+//          ?debug  1-9 warp to a checkpoint, 0 cannot be killed, B a stick, N rifle
+//          ?hold   boots without a clock; a test calls __dw.step(n) and __dw.draw()
 
 import * as THREE from 'three';
-import { run } from '../../lib/loop.js';
-import { createSand } from './sand.js';
-import { paintMask, GOAL, LINES, WORMS } from './level.js';
-import { loadAssets, buildWorld } from './world.js';
-import { createFx, SUN_DIR } from './fx.js';
+import { goFull, keepAwake, createPacer, touch as TOUCH } from '../../lib/phone.js';
+import { initPhysics, createPhysics, GROUPS } from './physics.js';
+import { bake, U } from './materials.js';
+import { createTerrain } from './terrain.js';
+import { createPrints } from './prints.js';
+import { LOOKS } from './looks.js';
+import { createEnv } from './env.js';
 import { createPost } from './post.js';
-import { createPlayer } from './player.js';
+import { createFx } from './fx.js';
+import { loadModels } from './models.js';
+import { createFlock, createThings, createTethers } from './things.js';
+import { createBuilder } from './build.js';
+import { createWorld } from './world.js';
+import { createMachines } from './machines.js';
 import { createWorm } from './worm.js';
-import { createDynamite } from './dynamite.js';
+import { createRig } from './rig.js';
+import { createPlayer } from './player.js';
+import { createHands } from './hands.js';
+import { createWeapons } from './weapons.js';
+import { createCamera } from './camera.js';
 import { createControls } from './controls.js';
 import { createHud } from './hud.js';
-import { createSfx } from './sfx.js';
+import { createMenus } from './menu.js';
+import { createSfx } from './audio.js';
+import { save, keep, record } from './save.js';
+import { pickQuality } from './quality.js';
+import { CHAPTERS, title as TITLE, holdout as HOLDOUT, byId } from './levels/index.js';
+import { clamp, rnd, damp } from './util.js';
 
-const qs = new URLSearchParams(location.search);
-const HOLD = qs.has('hold'), DEBUG = qs.has('debug');
-const mobile = matchMedia('(pointer: coarse)').matches;
-const stage = document.getElementById('stage'), canvas = document.getElementById('c');
-const hud = createHud();
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const OBJECTIVES = ['FOLLOW THE WIRE NORTH', 'CROSS THE PAN TO DRY FORK', 'RIDE A DUNE ONTO THE LEDGE', 'BRING DOWN THE FIN', 'THE LAST MILE', 'THROW THE LEVER AT THE MAST'];
-
-function fail(msg) { hud.el.go.textContent = msg; hud.el.go.style.animation = 'none'; hud.el.load.classList.add('hide'); }
+const qs = new URLSearchParams(location.search), HOLD = qs.has('hold'), DEBUG = qs.has('debug');
+const hud = createHud(), stage = document.getElementById('stage'), canvas = document.getElementById('c');
+document.body.classList.toggle('thumb', TOUCH);
 
 async function boot() {
-  const probe = document.createElement('canvas').getContext('webgl2');
-  if (!probe) return fail('THIS NEEDS WEBGL 2');
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene();
-  // a portrait frame: a tall field of view so the lens stays wide across the short side
-  const camera = new THREE.PerspectiveCamera(76, 9 / 16, 0.3, 2600);
-  let dpr = Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2), pixelScale = 600;
-  const post = createPost(renderer, { mobile });
-  post.on = qs.get('post') !== '0';
+  if (!document.createElement('canvas').getContext('webgl2')) { hud.fail('This needs WebGL 2.'); return; }
+  const quality = { ...pickQuality(qs.get('quality') || save.quality, TOUCH) };
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+  const camera = new THREE.PerspectiveCamera(60, 9 / 16, 0.12, 2600), post = createPost(renderer, { quality });
+  const pacer = createPacer({ name: 'dustwake2', min: 0.5, onScale: () => resize() }); const sharp = Math.min(devicePixelRatio || 1, quality.dpr); let slow = 0, scale = 1, avg = 16;
   function resize() {
-    // a wide window gets a wide picture; a tall one keeps the 9:16 frame the game was built in
-    const wide = innerWidth > innerHeight * 1.05;
-    document.body.classList.toggle('wide', wide);
-    const r = stage.getBoundingClientRect();
-    if (!r.width) return;
-    renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false);
-    camera.fov = wide ? 58 : 76;
-    camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    post.resize();
-    stage.style.fontSize = `${clamp(Math.min(r.width, r.height * 9 / 16) * 0.044, 11, 30)}px`;
-    pixelScale = r.height * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
+    const w = innerWidth, h = innerHeight, wide = w > h * 1.05; document.body.classList.toggle('wide', wide); if (!w || !h) return; renderer.setPixelRatio(sharp * (TOUCH ? pacer.scale : scale)); renderer.setSize(w, h, false); camera.aspect = w / h;
+    cam.fov = (wide ? 52 : Math.min(78, 2 * Math.atan(Math.tan(34 * Math.PI / 180) * (9 / 16) / camera.aspect) * 180 / Math.PI)) * save.fov; if (G.fp) cam.fov *= wide ? 1.16 : 1.0; camera.fov = cam.fov; camera.updateProjectionMatrix(); post.resize(); document.documentElement.style.setProperty('--u', `${clamp(Math.min(w, h * (wide ? 1 : 9 / 16)) / 100, 3, wide ? 8 : 9) * (wide ? 0.86 : 1)}px`);
   }
-  addEventListener('resize', resize); resize();
 
-  const sand = createSand({ mobile });
-  paintMask(sand);
-  scene.add(sand.mesh);
-  const fx = createFx({ scene, sand, mobile });
-  const assets = await loadAssets((p) => hud.loading(p));
-  const world = buildWorld({ scene, assets, sand, fx });
-  const player = createPlayer({ scene, assets, world, sand, fx });
-  const worms = WORMS.map((home, index) => createWorm({ scene, assets, sand, world, fx, index, home }));
-  const dynamite = createDynamite({ scene, assets, sand, world, fx });
-  const controls = createControls(stage);
-  const sfx = createSfx();
-
-  let camYaw = 0, camPitch = 0.34, camDist = 7.6, lookIdle = 0, trauma = 0, noise = 0;
-  const focus = new THREE.Vector3(), camPos = new THREE.Vector3(), lookAt = new THREE.Vector3(), cg = {};
-  let cp = 0, cpDyn = 0, deadT = 0, winT = 0, frameMs = 16, slow = 0, noStick = 0;
-  let introT = 0, deathCam = 0, punch = 0, danger = 0, bars = 0, fade = 0, realDt = 1 / 60;
-  const INTRO = 3.2, ease = (k) => k * k * (3 - 2 * k);
-  const said = new Set();
-  const say = (key, secs) => { if (!said.has(key)) { said.add(key); hud.toast(LINES[key], secs); } };
+  await initPhysics(); hud.load(0.15); const baked = bake(renderer, { size: quality.bake }), models = await loadModels((p) => hud.load(0.15 + p * 0.6)), sfx = createSfx(save);
+  let L = null;                                 // everything that belongs to the chapter that is up
+  let state = 'boot', back = 'title', noise = 0, punch = 0, hurt = 0, fade = 0, bars = 0, slowmo = 1, tracers = [], fpWant = (qs.get('view') || save.view) === 'first', tntAim = false, fireAim = false, near = null, nearD = 99;
 
   const G = {
-    renderer, scene, camera, sand, fx, world, player, worms, dynamite, controls, hud, sfx,
-    time: 0, state: 'title', stats: { time: 0, thrown: 0, deaths: 0, kills: 0 },
-    /** something shook the ground at (x, z) */
-    vibe(x, z, s, kind) {
-      for (const w of worms) w.hear(x, z, s, kind);
-      if (kind === 'step' || kind === 'land') {
-        let best = 0;
-        for (const w of worms) if (!w.dead) { const d = Math.hypot(x - w.x, z - w.z); best = Math.max(best, s * clamp(1 - d / (40 + 70 * s), 0, 1)); }
-        noise = Math.max(noise, best * 1.3 + s * 0.12);
-      }
+    THREE, renderer, camera, models, sfx, hud, save, quality, time: 0, real: 0, deadT: 0, dangerK: 0, drawn: [], worms: [], stats: null, fp: fpWant, camBack: 0, touch: TOUCH, post, pacer,
+    get state() { return state; }, get camYaw() { return cam.yaw; }, get cam() { return cam; },
+    // ── hearing ──
+    earAt(x, z) { const c = camera.position, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); return { d, pan: d < 0.5 ? 0 : (-Math.cos(cam.yaw) * dx + Math.sin(cam.yaw) * dz) / d }; }, ear(p) { return this.earAt(p.x, p.z); },
+    /** something shook the sand at (x, z). kind: step land thing machine cart blast crash */
+    vibe(x, z, s, kind, src) { if (!L || s <= 0) return; for (const w of this.worms) w.hear(x, z, s, kind, src); if (kind === 'step' || kind === 'land') noise = Math.max(noise, Math.min(1, s * 0.75)); if (s >= 0.9 && kind !== 'step' && kind !== 'crash') this.fx.ring(x, L.land.height(x, z), z, 0.22 + 0.10 * Math.min(4, s), 0.16); if (L.level.onVibe) L.level.onVibe(this, x, z, s, kind, src); },
+    shake(a, x, z, soft) { const d = x === undefined ? 0 : Math.hypot(x - this.player.x, z - this.player.z), k = a * clamp(1.15 - d / 46, 0, 1); if (k < 0.01) return; cam.shake(k, soft); if (!soft) controls.rumble(180, Math.min(1, k), Math.min(1, k * 0.6)); }, punch(x, z, k = 1) { const d = Math.hypot(x - this.player.x, z - this.player.z); punch = Math.max(punch, k * clamp(1 - d / 34, 0, 0.8)); }, hurtFlash(n) { hurt = Math.min(1, hurt + n / 40); this.shake(0.5); }, vaulted() { cam.pitch *= 0.6; },
+    hitMark(good) { hud.mark(good); }, solved() {},
+    // ── big events ──
+    boom(x, y, z, k = 1, src = null) {
+      const { land, things, build, world, fx, player: P } = this, gy = land.height(x, z), low = y - gy < 1.6; fx.blast(x, y, z, k); sfx.boom(this.earAt(x, z), 0.8 + 0.3 * k); if (low && !world.stoneAt(x, z)) { land.crater(x, z, 2.3 * k, 1.05 * k); } this.shake(1.1 * k, x, z); this.punch(x, z, 0.7 * k); this.vibe(x, z, 6, 'blast', src); if (low) this.prints.dent(x, z, 1.9 * k, 0.5);
+      L.physics.near(x, y, z, 8 * k, (T, d, dx, dy, dz) => { if (T.swallowed || T.held) return; const f = (1 - d / (8 * k)) ** 1.3 * 15 * k, m = T.kind === 'rag' ? T.mass : Math.min(T.mass, 90 + T.mass * 0.25); if (T.kind === 'piece') return; if (T.body.isFixed()) { if (T.strike && d < 5.5) T.strike(x, z, k); if (T.onBlast) T.onBlast(T, d, k); return; } T.push(dx / (d + 0.3) * f * m, (dy / (d + 0.3) * 0.6 + 0.65) * f * m, dz / (d + 0.3) * f * m, { x: T.p.x + rnd(0.15), y: T.p.y + rnd(0.15), z: T.p.z + rnd(0.15) }); if (T.def) things.hit(T, f * 1.6, 'blast'); });
+      build.strike(x, y, z, 4.6 * k, 1.5 * k); for (const w of this.worms) { if (w.dead || w.state === 'limp') continue; const m = w.above ? w.H : { x: w.x, y: land.height(w.x, w.z) - w.depth, z: w.z }, d = Math.min(Math.hypot(m.x - x, (m.y - y) * 0.6, m.z - z), w.above ? Math.hypot(w.at(4 * w.size, tv).x - x, tv.y - y, tv.z - z) : 99); if (d < 5.2 * k * Math.max(1, w.size)) w.hurt(w.kind === 'pup' ? 9 : 2.2 * k, 'blast', x, z); }
+      if (P.alive) { const d = Math.hypot(P.x - x, P.y + 0.8 - y, P.z - z); if (d < 5.6 * k) { const f = 1 - d / (5.6 * k), n = d < 2.0 * k ? 130 : 78 * f, dx = (P.x - x) / (d + 0.2), dz = (P.z - z) / (d + 0.2); P.hurt(n, dx * 11 * f, 4 + 6 * f, dz * 11 * f, 'blast'); } } if (L.level.onBoom) L.level.onBoom(this, x, y, z, k);
     },
-    listenerDist: (x, z) => Math.hypot(x - player.x, z - player.z),
-    /** the frame smears for a beat: a dredger breaking the surface, a blast */
-    punch(a) { punch = Math.min(1, punch + a); },
-    shake(a) { trauma = Math.min(1.3, trauma + a); controls.input.rumble(160, Math.min(1, a), Math.min(1, a * 0.6)); },
-    onHunt() { say('hunted', 3.5); sfx.sting(); },
-    /** a dredger comes up: any stick lying where it does goes down with it */
-    swallow(w) { for (const s of dynamite.sticks) if (s.rest && s.sand && !s.inside && Math.hypot(s.p.x - w.E.x, s.p.z - w.E.z) < 2.8) { s.inside = w; s.o.visible = false; hud.toast('It took the dynamite down with it.'); } },
+    /** something very heavy came down here */
+    crush(x, z, r, why) { for (const w of this.worms) if (!w.dead && w.state !== 'limp') { const d = Math.min(Math.hypot(w.x - x, w.z - z), Math.hypot(w.H.x - x, w.H.z - z)); if (d < r + w.size) w.hurt(99, why); } const P = this.player; if (P.alive && Math.hypot(P.x - x, P.z - z) < r * 0.6) P.hurt(120, 0, 2, 0, 'crush'); },
+    spitBack(w, T) { if (T.gone) return; T.letGo = false; w.carry = null; T.spat = true; T.swallowed = null; T.held = false; const m = w.H, P = this.player, y = L.land.height(m.x, m.z) + 0.8; T.body.setBodyType(L.physics.RAPIER.RigidBodyType.Dynamic, true); T.group(GROUPS.PROP); T.body.setTranslation({ x: m.x, y: Math.max(y, m.y), z: m.z }, true); T.read(); T.p0 = { ...T.p }; const d = Math.hypot(P.x - m.x, P.z - m.z), v = Math.min(17, 5 + d * 0.62); T.body.setLinvel({ x: (P.x - m.x) / d * v, y: 7.5, z: (P.z - m.z) / d * v }, true); T.lit.fuse = Math.max(T.lit.fuse, 1.35); sfx.spit(this.earAt(m.x, m.z)); this.fx.gore(m.x, y, m.z, 0.5, 0, 5, 0); if (L.level.onSpit) L.level.onSpit(this, w); },
+    onHunt(w) { if (w.onYou && state === 'play') { sfx.sting('hunt'); if (L.level.onHunt) L.level.onHunt(this, w); } }, onKill(w, why) { sfx.sting('kill'); if (L.level.onKill) L.level.onKill(this, w, why); }, onDead(w) { if (L.level.onDead) L.level.onDead(this, w); }, onSwallow(w, T) { if (L.level.onSwallow) L.level.onSwallow(this, w, T); }, onWormHurt(w) { if (L.level.onWormHurt) L.level.onWormHurt(this, w); },
+    onDeath(why, w) { if (state !== 'play') return; this.stats.deaths++; state = 'dead'; this.deadT = 0; sfx.sting('dead'); controls.show(false); if (why === 'worm') punch = 0.9; if (L.level.onDeath) L.level.onDeath(this, why, w); },
+    muzzle(d) { const m = tv.set(0, 0, 0); if (this.fp && cam.fpK > 0.9) hands.muzzle(m); else { m.copy(L.rig.at('handR')).addScaledVector(d, 0.85); } this.muzzleAt = m.clone(); this.fx.muzzle(m.x, m.y, m.z, d.x, d.y, d.z); cam.recoil = 1; cam.pitch -= 0.012; this.shake(0.16); },
+    tracer(to) { const a = this.muzzleAt, g = tracerMesh.clone(); g.position.copy(a).lerp(to, 0.5); g.scale.set(1, a.distanceTo(to), 1); g.quaternion.setFromUnitVectors(UP, tv.subVectors(to, a).normalize()); scene.add(g); tracers.push({ g, t: 0.07 }); },
+    lineHits(o, d, q) { const p = q.m; for (let i = 0; i < p.count; i += 1) { p.getMatrixAt(i, tm); tv.setFromMatrixPosition(tm).sub(o); const t = tv.dot(d); if (t > 0 && tv.addScaledVector(d, -t).length() < 0.22) return true; } return false; },
+    say: (who, text, o) => { if (save.subs) hud.say(who, text, o); }, note: (t, s) => hud.note(t, s), goal(t) { L.goal = t; },
+    /** Holdout: the run is over */
+    over() { if (state === 'end') return; state = 'end'; controls.unlock(); controls.show(false); menus.end(L.level, this.stats, { best: false, old: { t: 0 } }, L.level.over(G)); },
+    /** the chapter is done */
+    win(extra = {}) { if (state !== 'play') return; state = 'won'; sfx.sting('win'); controls.show(false); keepAwake(false); const s = this.stats, r = L.level.score ? L.level.score(this) : record(L.level.id, { t: s.time, deaths: s.deaths }); setTimeout(() => { state = 'end'; controls.unlock(); menus.end(L.level, s, r, extra); }, HOLD ? 0 : extra.wait ?? 1800); },
+    setFp(on) { this.fp = fpWant = on; resize(); controls.button('view').classList.toggle('lit', on); if (on) cam.pitch = clamp(cam.pitch, -0.6, 0.6); },
   };
+  const tv = new THREE.Vector3(), tm = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), tracerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6), transparent: true, opacity: 0.55, depthWrite: false }));
+  let scene = new THREE.Scene(), cam = { fov: 60, yaw: 0, fpK: 0 }, hands = null;
+  const controls = createControls(stage, { touch: TOUCH, save, playing: () => state === 'play', onUnlock: () => { if (state === 'play' && !HOLD) pause(); } }); G.controls = controls;
+  addEventListener('resize', resize); resize(); if (TOUCH) stage.addEventListener('pointerup', () => goFull());
 
-  function respawn() {
-    const c = world.checkpoints[cp];
-    player.place(c.x, c.z, 0); player.dyn = cpDyn;
-    camYaw = 0; camPitch = 0.34; trauma = 0; noise = 0; deathCam = 0; G.killer = null; fade = 0;
-    dynamite.clear(); controls.resetSneak();
-    worms.forEach((w, i) => { if (!w.dead) { w.x = WORMS[i].x; w.z = WORMS[i].z; w.state = 'patrol'; w.t = 0; w.alert = 0; w.iS = 0; w.amp = 0; } });
-    snapCamera();
-    setState('play');
+  // ── a chapter goes up ──
+  function load(level) {
+    if (L) unload(); scene = new THREE.Scene(); const physics = createPhysics(), look = LOOKS[level.look]; G.worms = []; G.drawn = []; G.scene = scene; G.level = level;
+    const land = createTerrain({ physics, renderer, scene, level, quality }), env = createEnv({ scene, renderer, quality }), prints = createPrints({ renderer, size: quality.prints }), fx = createFx({ scene, quality, puffTexture: baked.puff, env, land }), flock = createFlock({ scene, models });
+    Object.assign(G, { physics, land, env, prints, fx, flock }); const world = createWorld({ G, scene, models, physics, land, flock, env }); G.world = world; env.set(look); post.setLook(look); fx.setLook(look);
+    const things = createThings({ G, physics, scene, models, flock, land }), build = createBuilder({ G, physics, flock, land, scene, models }), tethers = createTethers({ G, models, scene }); Object.assign(G, { things, build, tethers }); const rig = createRig({ scene, models, physics, world }), player = createPlayer({ G, physics, land, rig }), weapons = createWeapons({ G, scene, models, physics, land }); Object.assign(G, { rig, player, weapons }); G.machines = createMachines({ G, scene, models, physics, land, world, flock });
+    cam = createCamera({ G, camera, physics }); hands = createHands({ scene, models }); G.hands = hands; G.stats = { time: 0, deaths: 0, kills: 0, shots: 0, thrown: 0 }; L = { level, physics, land, env, prints, fx, flock, world, things, build, tethers, rig, player, weapons, goal: '', cp: 0, stock: [], kit: { sticks: level.sticks || 0, rifle: !!level.rifle, ammo: level.rifle ? 8 : 0, spare: level.spare || 0 } }; G.L = L;
+    G.addWorm = (o) => { const w = createWorm({ G, scene, models, physics, land, index: G.worms.length, ...o }); G.worms.push(w); return w; };
+    /** something the chapter cannot do without: if it is lost, there is another one */
+    G.stock = (type, x, z, o = {}) => { const S = { type, x, z, o, T: things.spawn(type, x, z, o), t: 0 }; S.y = S.T.p.y; if (o.onMake) o.onMake(S.T); L.stock.push(S); return S; };
+    physics.onImpact = (T, dv, k) => { const x = T.p.x, z = T.p.z, gy = land.height(x, z), onSand = T.p.y - gy < (T.r || 0.3) + 0.45 && land.rockAt(x, z) < 0.5 && land.inside(x, z) && !world.stoneAt(x, z, -0.1), m = T.mass, loud = (T.def ? T.def.loud : T.noise) || 0.5, big = clamp(Math.sqrt(m / 25), 0.25, 3.2); sfx.knock(onSand ? 'sand' : T.surface, G.earAt(x, z), k * Math.min(1.4, 0.35 + big * 0.5) * (onSand ? 0.8 : 1)); if (onSand && T.surface === 'metal') sfx.knock('metal', G.earAt(x, z), k * 0.35 * big);
+      if (onSand && k > 0.12) { const s = clamp(k * loud * big * 2.1, 0, 5); if (s > 0.2 && T.kind !== 'rag') G.vibe(x, z, s, 'thing', T); fx.dust(x, gy, z, Math.min(9, 2 + 5 * k * big), 0.6 + 0.5 * big); prints.dent(x, z, Math.min(1.2, (T.r || 0.3) * 1.1), clamp(0.3 + k, 0, 0.95)); if (big > 1.6 && k > 0.3) { fx.ring(x, gy, z, 0.5 * big, 0.3); G.shake(0.16 * big * k, x, z); land.crater(x, z, T.r * 1.1, 0.16 * big * k); } } else if (k > 0.35 && T.surface === 'wood') fx.dust(x, T.p.y - 0.2, z, 2, 0.6);
+      if (T.def) things.hit(T, dv, 'fall'); if (T.kind === 'thing' && m > 700 && dv > 3) G.crush(x, z, T.r * 0.9, 'boulder'); };
+    level.build(G, world); physics.sync(); for (let i = 0; i < 40; i++) physics.step(1 / 60); for (const w of G.worms) w.lose(); L.land.settle(); land.bakeLight(U.uSunDir.value, world.tall);
+    const s = world.checkpoints[0] || { x: 0, z: 0 }; stand(s); L.saved = snapshot(); rig.pose(player, 0.016, 1); G.setFp(level.view ? level.view === 'first' : fpWant && !level.menu); sfx.music(true, level.key || 40);
+    scene.traverse((o) => { if (o.isMesh && o.material && !o.material.userData.dressed && o.material.isMeshStandardMaterial && !o.material.userData.plain) o.material.userData.plain = true; });
   }
-  function setState(s) {
-    G.state = s;
-    hud.overlay(s === 'title' ? 'title' : s === 'pause' ? 'pause' : s === 'dead' ? 'dead' : s === 'win' ? 'win' : null);
-    hud.show(s !== 'title'); controls.showTouch(s === 'play');
-  }
-  function cameraGoal() {
-    const aim = player.aim;
-    focus.set(player.x, player.y + 1.5 - Math.min(player.sink, 1.3), player.z);
-    // the last moment: the lens leaves you and frames what came up
-    const kd = ease(deathCam), ki = introT > 0 ? ease(introT / INTRO) : 0;
-    if (kd > 0 && G.killer) focus.lerp(cg2.set(G.killer.E.x + G.killer.Ed.x * 4, G.killer.E.y + 2.6, G.killer.E.z + G.killer.Ed.z * 4), kd);
-    const pitch = camPitch + (0.16 - camPitch) * kd + (0.9 - camPitch) * ki, yaw = camYaw + 0.6 * kd + 0.7 * ki;
-    const fx_ = Math.sin(yaw), fz = Math.cos(yaw), cpz = Math.cos(pitch), spz = Math.sin(pitch);
-    // the boom shortens when a wall or a dune crest comes between the camera and the drifter
-    for (const k of [1, 0.8, 0.62, 0.46, 0.32]) {
-      const d = (camDist - 1.4 * aim + 4.5 * kd + 30 * ki) * k;
-      camPos.set(focus.x - fx_ * d * cpz, focus.y + d * spz, focus.z - fz * d * cpz);
-      const clear = camPos.y > world.ground(camPos.x, camPos.z, cg).y + 0.7
-        && (camPos.y + focus.y) / 2 > world.ground((camPos.x + focus.x) / 2, (camPos.z + focus.z) / 2, cg).y + 0.3
-        && !world.camBlock.some((b) => Math.hypot(camPos.x - b.x, camPos.z - b.z) < b.r);
-      if (clear || k === 0.32) break;
-    }
-    const gy = world.ground(camPos.x, camPos.z, cg).y + 0.7;
-    if (camPos.y < gy) camPos.y = gy;
-    const ahead = 3.4 * (1 - kd) * (1 - ki);
-    lookAt.set(focus.x + fx_ * ahead, focus.y + 0.35, focus.z + fz * ahead);
-  }
-  function snapCamera() { cameraGoal(); camera.position.copy(camPos); camera.lookAt(lookAt); }
+  function unload() { hud.hush(); L.weapons.dispose(); L.tethers.clear(); L.things.clear(); L.build.clear(); for (const w of G.worms) w.dispose(); hands.dispose(); L.rig.dispose(); L.player.dispose(); L.fx.dispose(); L.flock.dispose(); L.world.dispose(); L.land.dispose(); L.physics.dispose(); for (const t of tracers) scene.remove(t.g); tracers = []; scene.traverse((o) => { if (o.shadow && o.shadow.dispose) o.shadow.dispose(); }); renderer.renderLists.dispose(); L = null; }
+  const snapshot = () => { const W = L.weapons; return { sticks: W.sticks, rifle: W.rifle, ammo: W.ammo, spare: W.spare }; };
+  function stand(c) { const y = c.y ?? L.world.top(c.x, c.z); L.player.place(c.x, y + 0.03, c.z, c.yaw || 0); cam.yaw = c.yaw || 0; cam.pitch = 0.1; cam.snap(); const W = L.weapons, k = L.saved || L.kit; W.sticks = Math.max(k.sticks, c.sticks || 0); W.rifle = k.rifle; W.ammo = k.rifle ? Math.max(k.ammo, 4) : 0; W.spare = k.rifle ? Math.max(k.spare, c.spare || 0) : 0; W.reload = 0; }
+  function respawn() { hud.black(true); state = 'wait'; const back = () => { L.weapons.clear(); if (L.player.takenBy) L.player.takenBy = null; const c = L.world.checkpoints[L.cp]; stand(c); for (const w of G.worms) if (!w.dead && w.state !== 'limp' && !w.dying && !w.keep) { w.place(w.home.x, w.home.z); w.hp = Math.max(w.hp, w.hpMax * 0.5); w.belly.length = 0; w.gas = 0; } for (const S of L.stock) if (S.T.gone || Math.hypot(S.T.p.x - S.x, S.T.p.z - S.z) > (S.o.leash || 7)) { if (!S.T.gone) S.T.remove(); remake(S); } if (L.level.onRespawn) L.level.onRespawn(G, c); L.fx.clear(); state = 'play'; hud.overlay(null); controls.show(true); controls.quiet(); hud.black(false); }; if (HOLD) back(); else setTimeout(back, 340); }
+  function remake(S) { S.t = 0; S.T = L.things.spawn(S.type, S.x, S.z, S.o); if (S.o.onMake) S.o.onMake(S.T); }
 
-  const cg2 = new THREE.Vector3();
+  // ── states ──
+  function go(id, { quiet = false } = {}) { const lv = byId(id); if (!lv) return; hud.black(true); state = 'wait'; hud.overlay(null); hud.hush(); const run = () => { load(lv); if (lv.menu) { state = 'title'; menus.title(); hud.show(false); controls.show(false); controls.unlock(); keepAwake(false); } else { save.last = id; keep(); state = 'play'; hud.show(true); controls.quiet(); controls.show(true); keepAwake(true); if (lv.intro && !quiet) cam.intro = { t: 0, len: lv.introLen || 5.2, path: lv.intro(G) }; hud.card(lv.kicker, lv.name, lv.line); if (lv.start) lv.start(G); } hud.black(false); }; if (HOLD) run(); else setTimeout(run, 380); }
+  function pause() { if (state !== 'play') return; state = 'pause'; back = 'pause'; controls.show(false); controls.unlock(); keepAwake(false); menus.pause(L.level, L.goal); }
+  function resume() { state = 'play'; hud.overlay(null); controls.show(true); controls.quiet(); if (!TOUCH) controls.lock(); keepAwake(true); }
+  const menus = createMenus({ hud, controls, save, keep, sfx, chapters: CHAPTERS, holdout: HOLDOUT, touch: TOUCH, act: { play: go, resume, retry: () => { resume(); respawn(); }, restart: () => go(L.level.id, { quiet: true }), home: () => go('title'), next: () => { const i = CHAPTERS.indexOf(L.level), n = CHAPTERS[i + 1]; go(n ? n.id : 'title'); }, options(from) { back = from; state = 'options'; }, closed() { state = back; }, changed(k) { sfx.volumes(); if (k === 'fov' || k === 'view') { if (k === 'view') fpWant = save.view === 'first'; if (L && !L.level.menu) G.setFp(save.view === 'first'); resize(); } } } });
+  document.getElementById('pauseBtn').addEventListener('pointerup', (e) => { e.preventDefault(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !HOLD) pause(); });
+
+  // ── one step of the world ──
   function step(dt) {
-    realDt = dt;
-    const inp = controls.read(dt, player.aim > 0.3);
-    // the world slows while a dredger has you, so you see it happen
-    const taken = G.state === 'dead' && player.cause === 'worm';
-    if (taken && deadT < 2.6) dt *= 0.3;
-    deathCam = clamp(deathCam + (taken ? realDt * 1.4 : -realDt * 3), 0, 1);
-    if (introT > 0) introT = Math.max(0, introT - realDt);
-    punch = Math.max(0, punch - realDt * 1.8);
-    bars += ((introT > 0 || taken || G.state === 'win' ? 0.085 : 0) - bars) * Math.min(1, realDt * 5);
-    fade += ((G.state === 'title' ? 0.86 : 1) - fade) * Math.min(1, realDt * 2.5);
-    if (G.auto) { Object.assign(inp, G.auto); G.auto.release = G.auto.use = false; }      // tests drive the game through this
-    frameMsCheck();
-    if (G.state === 'title') {
-      G.time += dt; sand.setTime(G.time); sand.update(dt);
-      camYaw = 0.3 * Math.sin(G.time * 0.11); camPitch = 0.3;
-      player.pose(dt); world.update(dt, G); fx.update(dt, focus, camera, pixelScale);
-      if (inp.any) { sfx.click(); setState('play'); introT = INTRO; hud.toast(LINES.start, 5.5); }
-      return;
-    }
-    if (G.state === 'pause') { if (inp.pause) setState('play'); return; }
-    if (G.state === 'win') { winT += dt; G.time += dt; sand.setTime(G.time); world.update(dt, G); fx.update(dt, focus, camera, pixelScale); if (winT > 2 && inp.any) restart(); return; }
-    if (inp.pause) { setState('pause'); hud.muteLabel(sfx.muted); return; }
-
-    G.time += dt; if (G.state === 'play') G.stats.time += dt;
-    sand.setTime(G.time);
-
-    // camera: drag, stick or arrows; it drifts back behind you when you leave it alone
-    camYaw += inp.yaw; camPitch = clamp(camPitch + inp.pitch, 0.07, 1.08);
-    lookIdle = inp.yaw || inp.pitch ? 0 : lookIdle + dt;
-    if (lookIdle > 1.6 && player.moving && player.aim < 0.3) {
-      const d = ((player.yaw - camYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      if (Math.abs(d) < 2.4) camYaw += d * Math.min(1, dt * 0.9);
-    }
-
-    // aim and throw
-    const wantAim = inp.aim && player.alive && player.dyn > 0;
-    if (inp.aim && player.alive && player.dyn === 0 && (noStick -= dt) <= 0) { noStick = 3; hud.toast('No dynamite.', 1.5); }
-    player.aim += ((wantAim ? 1 : 0) - player.aim) * Math.min(1, dt * 12);
-    if (wantAim) dynamite.range += inp.range;
-    if (inp.release && player.alive && player.dyn > 0 && player.aim > 0.4) {
-      dynamite.throw(player, camYaw, G); player.dyn--; player.throwT = 0.28; G.stats.thrown++;
-    }
-    dynamite.aim(player, camYaw, wantAim && player.aim > 0.4);
-
-    inp.camYaw = camYaw; inp.sneak = inp.sneak;
-    player.update(dt, inp, G);
-    for (const w of worms) w.update(dt, G);
-    dynamite.update(dt, G);
-    world.update(dt, G);
-    sand.update(dt);
-
-    if (G.state === 'play') {
-      if (!player.alive) { G.stats.deaths++; deadT = 0; sfx.die(); G.state = 'dead'; controls.showTouch(false); }
-      else progress(inp);
-    } else if (G.state === 'dead') {
-      deadT += realDt;
-      const wait = player.cause === 'worm' ? 2.9 : 1.3;
-      if (deadT > wait && hud.el.dead.classList.contains('hide')) hud.dead(player.cause);
-      if ((deadT > wait + 0.7 && inp.any) || deadT > wait + 5) respawn();
-    }
-
-    // what the nearest dredger is up to: the seismograph, the rumble, the arrow
-    let near = null, nd = 1e9;
-    for (const w of worms) { if (w.dead) continue; const d = Math.hypot(w.x - player.x, w.z - player.z); if (d < nd) { nd = d; near = w; } }
-    if (near && nd < 16 && !near.hunting && near.state !== 'flee' && !player.rock && G.state === 'play') say('close', 4.5);
-    noise = Math.max(0, noise - dt * 1.6);
-    const st = near ? near.state : 'dead';
-    hud.update(dt, Math.max(noise, near && near.hunting ? 0.35 + 0.65 * clamp(1 - nd / 60, 0, 1) : 0), st);
-    const rum = near && near.state !== 'flee' ? clamp(1 - nd / 42, 0, 1) * (near.state === 'lunge' || near.state === 'breach' ? 1 : clamp(near.speed / 9, 0.12, 1)) : 0;
-    sfx.ambience(fx.gust, rum);
-    if (rum > 0.45) trauma = Math.max(trauma, 0.16 * rum);
-    danger += ((near && near.hunting && G.state === 'play' ? clamp(1.15 - nd / 55, 0.25, 1) : 0) - danger) * Math.min(1, realDt * 3);
-    if (near && near.hunting && nd < 90 && G.state === 'play') hud.threat(-(Math.atan2(near.x - player.x, near.z - player.z) - camYaw)); else hud.threat(null);
-    trauma = Math.max(0, trauma - dt * 1.5);
-    fx.update(dt, focus, camera, pixelScale);
+    const inp = controls.read(dt); G.real += dt; if (!L) return; if (inp.any && sfx.ctx && sfx.ctx.state !== 'running') sfx.ctx.resume().catch(() => {});
+    if (state === 'title' || state === 'pause' || state === 'options' || state === 'end') { menus.step(inp, state); if (state === 'pause' && (inp.pause || inp.back)) resume(); if (state !== 'title' && !(state === 'options' && back === 'title') && state !== 'end') return; }
+    if (state === 'play' && inp.pause) { pause(); return; }
+    const P = L.player, W = L.weapons; let live = state === 'play'; if (cam.intro) { if (inp.any && cam.intro.t > 0.5 && !HOLD) cam.intro.t = Math.max(cam.intro.t, cam.intro.len - 0.5); inp.mx = inp.my = 0; inp.jump = inp.use = inp.fire = inp.fired = inp.tnt = false; }
+    if (G.auto) { Object.assign(inp, G.auto); for (const k of ['jump', 'use', 'fired', 'view']) if (G.auto[k]) G.auto[k] = false; }
+    // the world slows for the worst moments
+    const want = state === 'dead' && P.takenBy && G.deadT < 1.8 ? 0.34 : G.slowT > 0 ? 0.35 : 1; if (G.slowT > 0) G.slowT -= dt; slowmo += (want - slowmo) * 0.2; const sd = dt * slowmo; acc += sd; if (state === 'dead') { G.deadT += dt; const w = P.cause === 'worm' ? 1.9 : 1.25; if (G.deadT > w && !shown && !L.level.over) { shown = true; menus.dead(P.cause, L.level); } if (shown && ((G.deadT > w + 0.35 && inp.any) || G.deadT > w + 6)) { shown = false; respawn(); return; } } else shown = false;
+    if (live) { G.stats.time += dt; inp.camYaw = cam.yaw; if (inp.view) { G.setFp(!G.fp); save.view = G.fp ? 'first' : 'third'; keep(); sfx.tick(); } play(inp, dt, P, W); } else { inp.mx = inp.my = 0; inp.jump = false; inp.camYaw = cam.yaw; W.aim(false); }
+    while (acc >= 1 / 60 - 1e-6) { acc -= 1 / 60; tick(1 / 60, inp); inp.jump = false; }
+    // how bad is it
+    near = null; nearD = 999; for (const w of G.worms) { if (w.dead || w.state === 'limp' || w.asleep) continue; const d = Math.hypot(w.x - P.x, w.z - P.z); if (d < nearD) { nearD = d; near = w; } } const hunted = near && G.worms.some((w) => w.hunting && !w.dead && w.state !== 'limp'), you = G.worms.find((w) => w.onYou && !w.dead && w.state !== 'limp'); noise = Math.max(0, noise - dt * 1.5); const cl = near ? clamp(1 - nearD / 40, 0, 1) : 0, dg = live || state === 'dead' ? (you ? 0.62 + 0.38 * cl : hunted ? 0.42 : cl > 0.55 ? 0.28 : 0.08) : 0; G.dangerK += ((you ? clamp(1.1 - nearD / 45, 0.25, 1) : 0) - G.dangerK) * damp(3, dt); G.danger = dg;
+    sfx.update(L.env.gust, cl * (near && near.speed > 1 ? clamp(near.speed / 9, 0.25, 1) : 0.6), L.level.menu ? 0 : Math.max(dg, L.level.tension || 0), dt); if (cl > 0.6 && live) cam.shake(0.10 * cl, true);
+    hud.ear(dt, clamp(Math.max(noise, cl * 0.55 + (hunted ? 0.35 : 0)), 0, 1), you ? 2 : hunted || (near && near.state === 'curious') ? 1 : 0, you ? 'IT HEARS YOU' : hunted ? 'IT HEARS SOMETHING' : near && near.state === 'curious' ? 'LISTENING' : noise > 0.5 ? 'LOUD' : 'QUIET');
+    const tw = you && live && nearD < 80 && !cam.intro ? you : null; hud.threat(tw ? -(Math.atan2(tw.x - P.x, tw.z - P.z) - cam.yaw) : null, 0.9); hud.update(dt, () => sfx.radio());
+    punch = Math.max(0, punch - dt * 1.7); hurt = Math.max(0, hurt - dt * 1.1); hud.cine(!!cam.intro || state === 'won'); bars += (((cam.intro && !cam.intro.bare) || (state === 'dead' && P.takenBy) || state === 'won' ? 0.075 : 0) - bars) * damp(5, dt); fade += (1 - fade) * damp(3, dt);
+    if (DEBUG) debug(P, W);
   }
+  let acc = 0, shown = false;
+  const input0 = { mx: 0, my: 0 };
 
-  function progress(inp) {
-    // checkpoints: the shelves
-    for (let i = cp + 1; i < world.checkpoints.length; i++) {
-      const c = world.checkpoints[i];
-      if (player.rock && Math.hypot(player.x - c.cx, player.z - c.cz) < c.r) { cp = i; cpDyn = player.dyn; say(c.id, 6); sfx.pick(); }
-    }
-    hud.objective(cp === 3 && world.fin.state === 'down' ? 'CROSS THE FIN' : OBJECTIVES[cp]);
-    hud.distance(Math.hypot(GOAL.x - player.x, GOAL.z - player.z));
-    hud.sticks(player.dyn, player.maxDyn);
-    if (!player.rock && player.cover > 1.2 && player.moving) say('sand', 5);
-    if (player.quick) say('quick', 5);
-    if (world.fin.state === 'down') said.add('fin');
-    if (player.rock && player.y > world.ledgeTop - 0.3 && Math.abs(player.z - 232) < 18 && Math.abs(player.x) < 7) say('ledge', 4);
-
-    // dynamite crates
-    for (const c of world.crates) {
-      if (c.refill && c.left === 0 && player.dyn === 0 && world.fin.state === 'up') c.setLeft(1);
-      if (c.left > 0 && player.dyn < player.maxDyn && Math.hypot(player.x - c.x, player.z - c.z) < 2.0) {
-        const n = Math.min(c.left, player.maxDyn - player.dyn);
-        player.dyn += n; c.setLeft(c.left - n); cpDyn = Math.max(cpDyn, player.dyn);
-        sfx.pick(); hud.toast(`+${n} DYNAMITE`, 2); say('crate', 6);
-      }
-    }
-
-    // things to use
-    const lab = inp.device === 'touch' ? 'USE' : inp.device === 'pad' ? controls.input.glyph('x') : 'E';
-    let use = null;
-    if (!world.pump.on && Math.hypot(player.x - world.pump.sw.x, player.z - world.pump.sw.z) < 2.5) use = ['START THE THUMPER', () => { world.pump.start(); sfx.click(); hud.toast(LINES.pump, 5); }];
-    if (Math.hypot(player.x - world.mast.use.x, player.z - world.mast.use.z) < 2.8) use = ['THROW THE LEVER', () => { world.mast.done = true; world.mast.lever.rotation.x = 1.7; sfx.radio(); winT = 0; setState('win'); hud.win(G.stats); }];
-    hud.prompt(use ? `${lab}: ${use[0]}` : null); controls.showUse(!!use);
-    if (use && inp.use) use[1]();
+  function play(inp, dt, P, W) {
+    // aim: the thing in your hands, or a stick; the rifle is point and shoot
+    const T = P.held, busy = P.down || P.mantle || P.sink > 0.3, hasTnt = W.sticks > 0, gun = W.rifle && !T; W.range = 9 + 16 * clamp(0.55 - cam.pitch * 0.9, 0, 1.15);
+    const wantTnt = !busy && !T && ((inp.tnt && true) || (!W.rifle && inp.fire)), wantToss = !busy && T && inp.fire && !P.ride; if (wantTnt && !hasTnt) { if (!tntAim && (inp.fired || !tntDry)) { tntDry = true; if (W.maxSticks) hud.note('NO DYNAMITE', 1); } } else if (!inp.tnt && !inp.fire) tntDry = false;
+    const aiming = (wantTnt && hasTnt) || wantToss; P.aim += ((aiming ? 1 : 0) - P.aim) * damp(12, dt); W.aim(aiming && P.aim > 0.25, cam.yaw, cam.pitch, G.fp, wantToss ? T : null);
+    if (tntAim && !wantTnt) { if (P.aim > 0.3 && !busy && !T) { W.throwStick(cam.yaw, cam.pitch, G.fp); W.sticks--; G.stats.thrown++; L.rig.st.throwT = 1; } } if (fireAim && !wantToss && T && P.held === T) { const v = W.toss(T, cam.yaw, cam.pitch, G.fp); P.let(v, T.carry && T.carry.mode ? 0.5 : 5); L.rig.st.throwT = 1; sfx.toss(); if (L.level.onThrow) L.level.onThrow(G, T); } tntAim = wantTnt && hasTnt; fireAim = wantToss;
+    P.gun = gun && !aiming && !P.down; cam.zoom += (((gun && inp.sneak && G.fp) ? 0.5 : 0) - cam.zoom) * damp(12, dt); if (gun && !inp.tnt && inp.fire && !busy) W.fire(camera); if (inp.reload) W.load();
+    // hands: the nearest thing worth touching
+    let act = null, bd = 1e9; const look = (x, y, z) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz), a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - cam.yaw), Math.cos(Math.atan2(dx, dz) - cam.yaw))); return d * (1 + a * 0.55) + Math.abs(y - P.y - 0.8) * 0.4; };
+    for (const u of L.world.uses) { if (!u.when()) continue; const d = Math.hypot(u.x - P.x, u.z - P.z); if (d > u.r || (u.y !== undefined && Math.abs(u.y - P.y) > 2.4)) continue; const lb = typeof u.label === 'function' ? u.label() : u.label, k = look(u.x, u.y ?? P.y, u.z) - 0.8; if (k < bd) { bd = k; act = { text: lb || (u.hint && u.hint()), dim: !lb, fn: lb ? u.fn : null }; if (!act.text) { act = null; bd = 1e9; } } }
+    if (T && !act) act = { text: T.carry.mode === 'long' ? 'LAY IT DOWN' : 'PUT IT DOWN', fn: () => lay(P, T), quiet: true };
+    if (!T && !P.ride) for (const t of L.things.list) { if (!t.carry || t.held || t.gone || t.lit || t.noPick) continue; const dx = t.p.x - P.x, dz = t.p.z - P.z, r = t.carry.mode === 'long' ? 3.0 : t.carry.mode === 'pole' ? 2.6 : 1.75 + t.r, d = Math.hypot(dx, dz); if (d > r || t.p.y - P.y > 2.3 || t.p.y - P.y < -1.2) continue; const k = look(t.p.x, t.p.y, t.p.z); if (k < bd) { bd = k; act = { text: `GRAB ${t.label || t.def.name}`, fn: () => P.pick(t), t }; } }
+    ghostPlank(P, T); hud.prompt(act && act.text ? (act.dim ? '' : controls.label('use')) : '', act && !act.quiet ? act.text : T && !fireAim ? `HOLD ${controls.label('fire')} TO THROW` : '', act && act.dim); const ub = controls.button('use'); ub.classList.toggle('hide', !(act && act.fn)); if (act && act.fn) ub.textContent = act.quiet ? (T && T.carry.mode === 'long' ? 'LAY' : 'DROP') : act.t ? 'GRAB' : 'USE'; if (inp.use && act && act.fn && !busy) act.fn();
+    const fb = controls.button('fire'), tb = controls.button('tnt'); fb.textContent = T ? 'THROW' : W.rifle ? 'FIRE' : 'TNT'; fb.classList.toggle('off', !T && !W.rifle && !hasTnt); tb.classList.toggle('hide', !(W.rifle && !T && W.sticks > 0)); hud.kit(W.sticks, (W.had = W.had || W.sticks > 0) ? W.maxSticks : 0, W.rifle, W.ammo, W.spare); hud.goal(L.level.kicker, L.goal); hud.cross((G.fp || P.gun) && !P.takenBy);
+    // checkpoints
+    for (let i = L.cp + 1; i < L.world.checkpoints.length; i++) { const c = L.world.checkpoints[i]; if (c.off) continue; if (P.ground && !P.onSand && Math.hypot(P.x - c.x, P.z - c.z) < c.r) { L.cp = i; L.saved = snapshot(); hud.note(c.name, 2.2); sfx.sting('solve'); if (c.fn) c.fn(c); } }
+    for (const S of L.stock) if (S.T.gone && !S.o.once) { S.t += dt; if (S.t > (S.o.again || 4)) { remake(S); L.fx.dust(S.x, S.T.p.y, S.z, 8, 1); } }
   }
+  let tntDry = false, ghost = null;
+  /** where a plank would lie if he let go of it now */
+  function lie(P, T) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), L2 = T.def.lay / 2, h1 = P.y + 0.09, fx_ = P.x + s * (0.45 + T.def.lay - 0.25), fz = P.z + c * (0.45 + T.def.lay - 0.25), hit = L.physics.cast(fx_, P.y + 1.7, fz, 0, -1, 0, 4.2, GROUPS.R_SOLID, T), h2 = hit ? hit.y + 0.07 : h1 - 1.2, pitch = Math.asin(clamp((h2 - h1) / T.def.lay, -0.5, 0.5)); return { x: P.x + s * (0.45 + L2 * Math.cos(pitch)), y: (h1 + h2) / 2 + 0.05, z: P.z + c * (0.45 + L2 * Math.cos(pitch)), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, P.yaw, 0, 'YXZ')), ok: !!hit && h2 - h1 > -1.6 && hit.who.kind !== 'ground' }; }
+  function lay(P, T) { if (T.carry.mode === 'long') { const k = lie(P, T); P.let({ x: 0, y: 0, z: 0 }); T.put(k.x, k.y, k.z, k.q); T.body.setAngularDamping(1.2); sfx.knock('wood', 0, 0.5); if (L.level.onLay) L.level.onLay(G, T, k); } else { P.let({ x: Math.sin(P.yaw) * 1.2, y: 0.3, z: Math.cos(P.yaw) * 1.2 }); } }
+  function ghostPlank(P, T) { const on = T && T.carry && T.carry.mode === 'long' && P.ground && !P.ride; if (!on) { if (ghost) ghost.visible = false; return; } if (!ghost || ghost.parent !== scene) { ghost = new THREE.Mesh(models.get('kit', 'plank').geometry, new THREE.MeshBasicMaterial({ color: 0xffb13d, transparent: true, opacity: 0.32, depthWrite: false })); scene.add(ghost); } const k = lie(P, T); ghost.visible = true; ghost.position.set(k.x, k.y, k.z); ghost.quaternion.copy(k.q); ghost.material.color.setHex(k.ok ? 0xffc65a : 0xff4a2a); ghost.material.opacity = k.ok ? 0.42 : 0.20; }
 
-  function restart() { try { sessionStorage.setItem('dustwakeGo', '1'); } catch {} location.reload(); }
+  function tick(dt, inp) { G.time += dt; if (HOLD) { L.fx.update(dt, camera.position, L.env.look.storm); L.rig.pose(L.player, dt, 1); } const { physics, land, env, things, build, tethers, weapons, world, player, level } = L; void env; player.step(dt, inp || input0); for (const w of G.worms) w.step(dt); things.update(dt); weapons.update(dt); tethers.update(dt); build.update(dt); world.update(dt); if (level.update) level.update(G, dt); land.update(dt); physics.step(dt); }
 
-  // keep the frame rate: if frames run long, render fewer pixels
-  let lastDraw = performance.now(), lastDraw0 = lastDraw;
-  function frameMsCheck() {
-    if (frameMs > 26) {
-      if (++slow > 90) {
-        // give up sharpness first, then the finishing pass, then the rest of the sharpness
-        if (dpr > 1.25) { dpr = Math.max(1.25, dpr - 0.25); slow = 0; resize(); }
-        else if (post.on && frameMs > 32 && !qs.has('post')) { post.on = false; slow = 0; }
-        else if (dpr > 1) { dpr = 1; slow = 0; resize(); }
-      }
-    } else slow = Math.max(0, slow - 1);
+  // ── one picture ──
+  let last = performance.now();
+  function draw(alpha = 1, fixed = 0) {
+    const now = performance.now(), dt = fixed || Math.min(0.1, (now - last) / 1000); last = now; if (!L || state === 'boot') return; const P = L.player, lk = controls.look(dt), a = clamp(acc * 60 + (HOLD ? 1 : 0), 0, 1), menu = L.level.menu;
+    if (state === 'play' && !cam.intro) cam.turn(lk, dt, P); L.physics.show(a); for (const k of G.drawn) k.draw(a); for (const w of G.worms) w.draw(a); P.lookPitch = P.gun || P.aim > 0.3 ? -cam.pitch * -1 : 0; L.rig.pose(P, dt * slowmo, a); if (menu) L.level.lens(G, camera, dt); else cam.place(a, dt, P, L.rig);
+    const fpOn = G.fp && cam.fpK > 0.85 && P.alive && !P.down && !cam.intro; L.rig.ghost(fpOn); if (!menu) hands.draw(camera, dt, P, L.weapons, { on: fpOn, tnt: tntAim && P.aim > 0.1, look: lk, ads: cam.zoom > 0.2 }); else hands.root.visible = false; G.camBack = G.fp ? 0 : camera.position.distanceTo(tv.set(P.x, P.y + 1.5, P.z)) - 0.3; if (P.held && fpOn && P.held.obj) carryFp(P);
+    if (L.weapons.kick > 0.95 && G.fp) { /* the muzzle is lit by env.burst */ } torch(P, fpOn); L.tethers.draw(); if (!HOLD) L.fx.update(dt * slowmo, camera.position, L.env.look.storm); L.env.update(dt * slowmo); for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.t -= dt; if (t.t <= 0) { scene.remove(t.g); tracers.splice(i, 1); } }
+    renderer.info.reset(); L.prints.draw(P.x, P.z, dt); L.land.cull(camera); L.flock.near(camera.position.x, camera.position.z, quality.far); const pu = post.U; pu.uDanger.value = G.dangerK * (state === 'play' ? 1 : 0.3); pu.uPunch.value = punch; pu.uHurt.value = Math.max(hurt, P.alive && P.hp < 55 && !menu ? (55 - P.hp) / 90 : 0); pu.uBars.value = bars; pu.uFade.value = fade; pu.uHeat.value = L.env.look.moon || menu ? 0 : 1; pu.uSharp.value = renderer.getPixelRatio() < 1.3 ? 0.28 : 0; post.render(scene, camera, dt, U.uSunDir.value);
+    if (!TOUCH && !HOLD) { avg += (Math.min(80, now - lastNow) - avg) * 0.05; if (avg > 22) { if (++slow > 80) { slow = 0; if (scale > 0.55) { scale *= 0.86; resize(); } else if (post.ao) post.ao = false; } } else if (avg < 14 && scale < 1) { if (--slow < -600) { slow = 0; scale = Math.min(1, scale * 1.1); resize(); } } } lastNow = now;
   }
-  function render() {
-    const now = performance.now(); frameMs += (Math.min(100, now - lastDraw) - frameMs) * 0.08; lastDraw = now;
-    cameraGoal();
-    const k = G.state === 'title' || introT > 0 ? 1 : 0.22;
-    camera.position.lerp(camPos, k);
-    const t = trauma * trauma, tt = G.time * 31;
-    camera.position.x += t * 0.5 * Math.sin(tt * 1.3); camera.position.y += t * 0.4 * Math.sin(tt * 1.7 + 1); camera.position.z += t * 0.5 * Math.sin(tt * 1.1 + 2);
-    camera.lookAt(lookAt);
-    camera.rotation.z += t * 0.03 * Math.sin(tt * 0.9);
-    const pu = post.U;
-    pu.uDanger.value = danger; pu.uPunch.value = punch; pu.uBars.value = bars; pu.uFade.value = fade;
-    post.render(scene, camera, Math.min(0.1, (now - lastDraw0) / 1000), SUN_DIR); lastDraw0 = now;
-  }
+  let lastNow = 0; const cq = new THREE.Quaternion(), co = new THREE.Vector3();
+  function carryFp(P) { const T = P.held, c = T.carry, o = T.obj, m = c.mode; co.set(m === 'long' ? 0.42 : m === 'pole' ? 0.34 : 0, m === 'long' ? -0.42 : m === 'pole' ? -0.36 : -0.46 - T.h * 0.4, m === 'long' ? -1.9 : m === 'pole' ? -1.2 : -0.85 - T.r * 0.5).applyQuaternion(camera.quaternion).add(camera.position); o.position.copy(co); cq.set(T.q.x, T.q.y, T.q.z, T.q.w); o.quaternion.copy(cq); if (o.commit) o.commit(); }
+  let torchOn = true; function torch(P, fpOn) { const t = L.env.torch; if (!L.level.torch) { t.intensity = 0; return; } const want = torchOn && P.alive ? 90 : 0; t.intensity += (want - t.intensity) * 0.3; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), h = Math.cos(cam.pitch), f = fpOn ? 1.15 : 0.35; t.position.set(P.x + s * f - c * (fpOn ? 0.25 : 0.2), P.y + 1.45, P.z + c * f + s * (fpOn ? 0.25 : 0.2)); t.target.position.set(t.position.x + s * h * 10, t.position.y - Math.sin(cam.pitch) * 10 - 0.6, t.position.z + c * h * 10); t.target.updateMatrixWorld(); }
+  const dk = new Set(); addEventListener('keydown', (e) => dk.add(e.code)); function debug(P, W) { for (const c of dk) { const n = /^Digit(\d)$/.exec(c); if (n && +n[1] > 0 && L.world.checkpoints[+n[1] - 1]) { L.cp = +n[1] - 1; stand(L.world.checkpoints[L.cp]); } if (c === 'Digit0') { P.god = !P.god; hud.note(P.god ? 'CANNOT DIE' : 'CAN DIE', 1); } if (c === 'KeyB') W.sticks = 6; if (c === 'KeyN') { W.rifle = true; W.ammo = 8; W.spare = 40; } } dk.clear(); }
 
-  // buttons on the overlays
-  const tap = (id, fn) => document.getElementById(id).addEventListener('pointerup', (e) => { e.preventDefault(); sfx.click(); fn(); });
-  tap('pauseBtn', () => { if (G.state === 'play') { setState('pause'); hud.muteLabel(sfx.muted); } });
-  tap('resumeBtn', () => setState('play'));
-  tap('retryBtn', () => respawn());
-  tap('restartBtn', () => restart());
-  tap('muteBtn', () => { sfx.mute(!sfx.muted); hud.muteLabel(sfx.muted); });
-  addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM') sfx.mute(!sfx.muted);
-    if (!DEBUG) return;
-    if (e.code === 'KeyG') { player.god = !player.god; hud.toast(`NOTHING CAN KILL YOU: ${player.god ? 'ON' : 'OFF'}`, 1.5); }
-    const n = +e.key;
-    if (n >= 1 && n <= world.checkpoints.length) G.warp(n - 1);
-  });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') { setState('pause'); hud.muteLabel(sfx.muted); } });
-
-  // debug and test hooks
-  G.warp = (i) => { cp = i; cpDyn = Math.max(cpDyn, 3); respawn(); };
-  G.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); };
-  G.render = render;
-  G.snap = snapCamera;
-  G.cam = (yaw, pitch, dist) => { camYaw = yaw; if (pitch !== undefined) camPitch = pitch; if (dist) camDist = dist; snapCamera(); };
-  G.info = () => ({ state: G.state, cp, x: +player.x.toFixed(1), y: +player.y.toFixed(2), z: +player.z.toFixed(1), rock: player.rock, cover: +player.cover.toFixed(2), dyn: player.dyn, alive: player.alive, cause: player.cause,
-    post: post.on, wide: document.body.classList.contains('wide'), deathCam: +deathCam.toFixed(2),
-    worms: worms.map((w) => ({ s: w.state, x: +w.x.toFixed(0), z: +w.z.toFixed(0), hp: w.hp, alert: +w.alert.toFixed(2) })), fin: world.fin.state, pump: world.pump.on, dpr, frameMs: +frameMs.toFixed(1) });
-  window.__dustwake = G;
-
-  player.place(world.checkpoints[0].x, world.checkpoints[0].z, 0);
-  player.dyn = 0; cpDyn = 0;
-  hud.sticks(0, player.maxDyn); hud.objective(OBJECTIVES[0]);
-  snapCamera();
-  renderer.compile(scene, camera);
-  hud.ready();
-  let go = false;
-  try { go = sessionStorage.getItem('dustwakeGo') === '1'; sessionStorage.removeItem('dustwakeGo'); } catch {}
-  setState('title');
-  if (go) { setState('play'); hud.toast(LINES.start, 5.5); }
-  G.post = post;
-  if (!HOLD) run({ update: step, draw: render });
-  G.ready = true;
+  Object.assign(G, { step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); }, draw: () => draw(1, 1 / 60), go, load: (id) => go(id, { quiet: true }), warp(i) { L.cp = i; stand(L.world.checkpoints[i]); }, stand, U, shoot: () => L.weapons.fire(camera), menus, info: () => ({ state, chapter: L && L.level.id, cp: L && L.cp, goal: L && L.goal, x: +L.player.x.toFixed(2), y: +L.player.y.toFixed(2), z: +L.player.z.toFixed(2), ground: L.player.ground, sand: L.player.onSand, surf: L.player.surface, alive: L.player.alive, cause: L.player.cause, held: L.player.held && L.player.held.type, sticks: L.weapons.sticks, ammo: L.weapons.ammo, worms: G.worms.map((w) => ({ s: w.state, a: w.act && w.act.type, x: +w.x.toFixed(1), z: +w.z.toFixed(1), hy: +w.H.y.toFixed(1), hp: +w.hp.toFixed(1), k: w.iKind, al: +w.alert.toFixed(2) })), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, t: +G.stats.time.toFixed(1), deaths: G.stats.deaths, fp: G.fp }) }); window.__dw = window.__dustwake = G;
+  hud.load(0.85); await new Promise((r) => setTimeout(r, 0)); const first = qs.get('chapter'); go(byId(first) ? first : 'title'); const wait = () => new Promise((r) => { const f = () => (L ? r() : setTimeout(f, 30)); f(); }); await wait(); hud.load(1); draw(1); hud.booted(); G.ready = true;
+  // installed from the web it should also start with no signal; the packaged builds carry everything already
+  if (!HOLD && location.protocol === 'https:' && 'serviceWorker' in navigator && !window.Capacitor) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!HOLD) { const loop = (now) => { requestAnimationFrame(loop); if (!pacer.due(now)) return; let d = Math.min(0.1, (now - t0) / 1000); t0 = now; while (d > 0) { const s = Math.min(d, 1 / 30); step(s); d -= s; } draw(); }; let t0 = performance.now(); requestAnimationFrame(loop); }
 }
-
-boot().catch((e) => fail('COULD NOT START: ' + (e && e.message ? e.message : e)));
+boot().catch((e) => { console.error(e); hud.fail('Could not start: ' + (e && e.message ? e.message : e)); });

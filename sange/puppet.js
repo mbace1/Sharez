@@ -1,0 +1,250 @@
+// Puppets: what a fighter looks like. The game decides (where he stands, what he is
+// doing, how far through it he is); a puppet reads that and never decides anything.
+//
+// One rule holds it together: a strike lands when the rules say, so the clock of a
+// blow is the game's and the body is told which moment of its move to show.
+import * as THREE from './vendor/three.module.min.js';
+import { LIE, few, ground, pall } from './place.js?v=9';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=9';
+import { Stroke } from './ink.js?v=9';
+
+const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
+const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], some = p => Math.random() < p;
+
+let stuff = null;
+export async function loadPuppets(base, light) {
+  const at = n => globalThis.SANGE_MODELS?.[n] || base + n;                       // the single-file build carries them inside
+  const [moves, [ronin, , crowd, troll]] = await Promise.all([loadMoves(at('moves.bin')), loadWardrobe(['ronin.glb', 'dead.glb', 'crowd.glb', 'troll.glb'].map(at), { size: light ? 256 : 512, aniso: light ? 1 : 8 })]);
+  Object.assign(moves.clips.Hurl, { load: 1.24, live: [1.33, 1.42] });
+  for (const m of [ronin, crowd, troll]) teach(m, moves); return stuff = { ronin, crowd, troll, moves };
+}
+
+// ---------- what they wear ----------
+// Red belongs to the living. The dead are bone, rust, indigo gone grey.
+const RIBS = ['bone', 'bonein', 'sinew'], BONES = [...RIBS, 'ember', 'void', 'skull', 'jaw'], SWORD = ['blade', 'ito'], HAT = ['straw', 'strawin'], HELM = ['helm', 'neckguard'], ARMOUR = ['lame', 'iron', 'leather'];
+const RUST = { blade: [.42, .34, .28] }, GREY = () => { const g = rand(.5, .95); return [g, g * .97, g * .88]; };
+const BIG = ['hide', 'bone', 'void', 'ember', 'tusk', 'skirt', 'rope'];
+const DEAD = {
+  zombie: () => ({ wear: [...BONES, 'hakama', ...some(.5) ? ['sash'] : [], ...some(.3) ? ['kimono'] : [], ...some(.4) ? ['wrap'] : []], torn: rand(.62, .86) }),
+  bandit: () => ({ wear: [...BONES, ...SWORD, 'hakama', 'sash', ...some(.7) ? ['kimono'] : [], ...some(.10) ? HAT : [], ...some(.5) ? ['wrap', 'zori'] : []], torn: rand(.45, .72) }),
+  ronin: () => ({ wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...some(.85) ? HELM : [], ...some(.3) ? ['crest'] : []], torn: rand(.35, .6) }),
+  spear: () => ({ wear: [...BONES, 'haft', 'spike', 'hakama', 'kimono', 'sash', 'wrap', 'zori', ...some(.55) ? ['helm'] : [], ...some(.6) ? ['lame'] : []], torn: rand(.4, .65) }),
+  archer: () => ({ wear: [...BONES, 'bow', 'hakama', 'sash', 'wrap', ...some(.3) ? HAT : [], ...some(.5) ? ['kimono'] : []], torn: rand(.5, .7) }),
+  shinobi: () => ({ wear: [...BONES, 'sai', 'saiwrap', 'cowl', 'hakama', 'wrap', 'collar', 'sash', 'tabi', ...some(.45) ? ['kimono'] : []], torn: rand(.3, .55), dark: .5, dye: { tabi: [.6, .6, .8] } }),
+  glaive: () => ({ wear: [...BONES, 'haft', 'glaive', 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', 'helm', ...some(.5) ? ['lame', 'leather', 'iron'] : []], torn: rand(.35, .55) }),
+  monk: () => ({ wear: [...RIBS, 'skull', 'jaw', 'basket', 'basketin', 'staff', 'rings', 'beads', 'coat', 'kimono', 'hakama', 'sash', 'wrap', 'zori'], torn: rand(.35, .5), dark: .7 }),
+  headless: () => ({ wear: [...RIBS, 'nodachi', 'longito', 'tsuba', 'trophy', 'trophyeye', 'trophyvoid', 'trophyhair', 'wisp', 'hakama', 'kimono', 'sash', 'wrap', 'tabi', ...ARMOUR], torn: rand(.35, .5), dye: { lame: [.75, .22, .16] } }),
+  gaki: () => ({ wear: [...BONES, 'gskin', ...some(.7) ? ['sash'] : []], torn: rand(.5, .8), dye: { hide: [[.95, .9, .8], [.72, .78, .70], [.85, .72, .66]][Math.random() * 3 | 0] } }),
+  ghost: () => ({ wear: [...RIBS, 'skull', 'shroud', 'shroudbelt', 'longhair'], torn: .4, dye: { sash: [1.25, 1.32, 1.4], collar: [.7, .75, .8], hair: [.55, .6, .7] } }),
+  troll: () => ({ of: 'troll', wear: [...BIG, 'moss', 'twig', 'bloom', 'stuck', 'log'], torn: 0, dye: { hide: [.86, .9, .86] } }),
+  oni: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip'], torn: 0, dye: { hide: some(.5) ? [.92, .40, .32] : [.42, .52, .74] } }),
+  lord: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip', 'stuck'], torn: 0, dye: { hide: [.98, .30, .22] } }),
+  marked: () => ({ wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...HELM, 'crest'], torn: .3, eyes: 3 }),
+};
+// the players: the same man in four coats, told apart by the cloth that moves
+const LIVE = [
+  {}, { scarf: [.34, .62, .95], coat: [1.15, .95, .8], hakama: [.7, .6, .55], kimono: [1.1, .9, .75] },
+  { scarf: [.30, .95, .62], coat: [.72, 1.05, .9], hakama: [.62, .72, .66], kimono: [.7, 1, .85] },
+  { scarf: [1.35, 1.6, .5], coat: [1.35, 1.2, .8], hakama: [.95, .85, .6], kimono: [1.3, 1.1, .7] }];
+// the last of them wears what you wear, and has worn it longer
+const PALE = { coat: [2.6, 2.5, 2.4], hakama: [.45, .42, .42], kimono: [1.7, 1.6, 1.5], scarf: [.22, .2, .24], straw: [.5, .46, .44], strawin: [.4, .4, .4], lame: [.35, .32, .35], collar: [.5, .5, .5] };
+
+// ---------- which move is which strike ----------
+const MOVE = { cut: ['Cut', 'Cut2', 'Cut3'], sweep: ['Sweep', 'Cut2', 'Sweep'], thrust: ['Thrust', 'Thrust', 'Thrust'], kiai: ['Sweep'], smash: ['Cut3'], swipe: ['Sweep'], claw: ['Cut'], pike: ['Thrust'] };
+const DMOVE = { cut: ['DCut', 'DSweep', 'DClaw'], sweep: ['DSweep', 'DCut', 'DSweep'], thrust: ['DCut'], claw: ['DClaw'], smash: ['DClaw'], swipe: ['DSweep'], pike: ['DPike'], kiai: ['DSweep'] };
+// the ones with a way of their own: how they stand, how they go, what each blow is
+const OWN = {
+  shinobi: { stand: 'SaiIdle', run: 'SaiRun', from: 1.5, block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
+  headless: { stand: 'NodIdle', nodsweep: ['NodSweep'], nodcut: ['NodCut'], edge: 'nodachi' }, glaive: { stand: 'PikeIdle', reap: ['PikeSweep'], pike: ['DPike'], edge: 'glaive' },
+  monk: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', walk: 'Float', wail: ['Wail'], fell: 'Wail', edge: 'blade' },
+  gaki: { stand: 'CrawlIdle', walk: 'Crawl', run: 'Crawl', from: 9, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'DieLow', edge: 'blade' },
+  ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', walk: 'Tread', smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
+};
+const WALKS = ['Shamble1', 'Shamble2', 'Shamble3'];
+const FELL = { back: ['DieBack'], front: ['DieFront', 'DieKnees'], sweep: ['DieKnees', 'DieFront', 'DieBack'] };
+
+// ---------- what goes on under the moves ----------
+// The moves are what he means to do. This is what happens to him anyway: he breathes, his
+// weight goes from one foot to the other, a blow goes through him and he sways after it,
+// and in the dead something now and then pulls the wrong string.
+const spring = (s, dt, w, z, to = 0) => { const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n; for (let i = 0; i < n; i++) { s.v += ((to - s.x) * w * w - 2 * z * w * s.v) * h; s.x += s.v * h; } return s.x; };
+const POKE = { pike: 1, thrust: 1, stab: 1 }, WIDE = { sweep: 1, reap: 1, swipe: 1, nodsweep: 1 }, HELD = { kiai: 1, draw: 1, hurl: 1, ring: 1, vanish: 1, wail: 1, leap: 1, pounce: 1 };
+class Nerves {
+  constructor(p) { this.p = p; for (const k of ['pitch', 'roll', 'twist', 'nod', 'tip', 'turn', 'hx', 'hy', 'hz']) this[k] = { x: 0, v: 0 }; this.ph = rand(0, 9); this.air = rand(0, 6); this.work = 0; this.next = rand(1, 6); this.was = 0; this.phase = ''; this.acc = new V3(); this.v0 = new V3(); this.tilt = p.hero || p.own.big ? 0 : rand(-.24, .24); this.droop = p.hero || p.own.big ? 0 : rand(0, .16); }
+  // struck: `x`, `z` is which way, in his own frame
+  struck(x, z, k) { this.pitch.v += z * 7.5 * k; this.roll.v -= x * 6.5 * k; this.twist.v += (Math.abs(x) > .3 ? Math.sign(x) : pick([-1, 1])) * 3.2 * k; this.nod.v -= z * 9 * k; this.tip.v += x * 7 * k; this.turn.v += rand(-3, 3) * k; this.hx.v += x * 1.15 * k; this.hz.v += z * 1.15 * k; this.hy.v -= 1.25 * k; }
+  update(dt) {
+    const p = this.p, f = p.f, b = p.body, big = p.own.big, a = f.atk; if (dt <= 0 && !this.on) return; const on = !f.dead && !f.down && f.state !== 'rise' && f.state !== 'lurk'; this.on = on; const s = Math.sin(f.yaw), c = Math.cos(f.yaw);
+    // a blow arrives
+    if (f.flinch > this.was + .25) { const l = Math.hypot(f.kv.x, f.kv.z) || 1, x = f.kv.x / l, z = f.kv.z / l; this.struck(x * c - z * s, x * s + z * c, (big ? .42 : f.isPlayer ? 1.75 : 1.1) * Math.min(1, f.flinch) * (l > .4 ? 1 : .6)); } this.was = f.flinch;
+    // and one is given: the arms stop, and the rest of him has not yet
+    const ph = a ? a.phase : ''; if (ph !== this.phase) { if (ph === 'r' && this.phase === 'a') { const k = big ? .5 : 1; if (a.type === 'sweep' || a.type === 'reap' || a.type === 'swipe') { this.twist.v += 2.2 * k; this.hx.v -= .30 * k; } else this.pitch.v += (a.type === 'thrust' || a.type === 'pike' ? 1.1 : 2.4) * k; this.hy.v -= .55 * k; this.nod.v += 1.2 * k; this.work = Math.min(1, this.work + .3); } this.phase = ph; }
+    this.work *= Math.exp(-.16 * dt); this.air += dt * (1.7 + 3.4 * this.work); this.ph += dt;
+    // starting, stopping, turning on the spot: the body is late
+    if (dt > 0) { _a.subVectors(p.vel, this.v0).divideScalar(dt); this.v0.copy(p.vel); this.acc.lerp(_a, 1 - Math.exp(-11 * dt)); } const ax = clamp((this.acc.x * c - this.acc.z * s) * .0105, -.2, .2), az = clamp((this.acc.x * s + this.acc.z * c) * .0105, -.24, .24), free = !a && f.evT <= 0 ? 1 : .25;
+    // the dead: a head that snaps over, a shoulder that jumps
+    if (!p.hero && !big && p.kind !== 'ghost' && on && (this.next -= dt) <= 0) { this.next = rand(1.2, 6.5) * (some(.3) ? .12 : 1); const k = rand(.5, 1.2) * pick([-1, 1]); if (some(.65)) { this.tip.v += 11 * k; this.turn.v += rand(-5, 5); } else { this.twist.v += 4.5 * k; this.roll.v += 3 * k; } }
+    // before a blow the weight goes back and down, and shakes a little at the end of it; then all of it goes in, over feet that stay where they are
+    let ez = 0, ey = 0, ep = 0, et = 0, go = 0; if (a && ph && !HELD[a.type] && f.evT <= 0) { const T = POKE[a.type] ? 1 : 0, W = WIDE[a.type] ? 1 : 0, m = p.hero ? .34 : big ? .8 : 1;
+      if (ph === 'w') { const u = clamp(a.t / (a.dw * .82), 0, 1), k = u * u * (3 - 2 * u) * m, q = u > .7 ? (u - .7) * .055 * m : 0; ez = -(.15 + .13 * T) * k; ey = -(.06 + .04 * T) * k; ep = (T ? .10 : -.20) * k + q * Math.sin(this.ph * 61); et = (W ? -.42 : T ? -.12 : -.10) * k + q * Math.sin(this.ph * 47); }
+      else { const k = (ph === 'a' ? 1 : (1 - clamp(a.t / (a.dr * .8), 0, 1)) ** 2) * m; go = ph === 'a' ? 1 : 0; ez = (.17 + .11 * T) * k; ey = -(.09 + .05 * T) * k; ep = (T ? .20 : .26) * k; et = (W ? .30 : .06) * k; } }
+    const w = big ? 8.5 : 14.5, z = big ? .5 : .34; spring(this.pitch, dt, w + go * 9, z + go * .3, az * free + ep); spring(this.roll, dt, w, z, -ax * free); spring(this.twist, dt, w + go * 9, z + go * .3, et); spring(this.nod, dt, w * .8, .3, -this.pitch.x * .55); spring(this.tip, dt, w * .8, .3, this.tilt - this.roll.x * .5); spring(this.turn, dt, w * .8, .4); spring(this.hx, dt, 11, .55); spring(this.hy, dt, 12 + go * 14, .6, ey); spring(this.hz, dt, 11 + go * 20, .55 + go * .25, ez);
+    if (!on) return;
+    const still = clamp(1 - p.speed * 1.4, 0, 1) * (a ? .15 : 1), br = Math.sin(this.air), hold = big ? .7 : 1, lift = .5 + .5 * br, C = v => clamp(v, -.62, .62);
+    const sx = still * (.044 * Math.sin(this.ph * .62) + .014 * Math.sin(this.ph * 1.47 + 1)), sz = still * (.030 * Math.sin(this.ph * .47 + 2) + .010 * Math.sin(this.ph * 1.13)), sy = -still * (.006 + .008 * (1 - lift)) * (1 + this.work);
+    const hx = clamp(this.hx.x + sx, -.16, .16), hy = clamp(this.hy.x + sy, -.17, .03), hz = clamp(this.hz.x + sz, -.30, .30);
+    if (Math.abs(hx) + Math.abs(hy) + Math.abs(hz) > (few && !p.hero ? .03 : .003) && p.kind !== 'ghost' && p.kind !== 'gaki' && f.evT <= 0) b.shift(hx, hy, hz);
+    const P = C(this.pitch.x) - .030 * br * (1 + 1.6 * this.work) * hold, R = C(this.roll.x) - sx * 1.6 * hold, Y = C(this.twist.x) + still * .03 * Math.sin(this.ph * .39);
+    b.bend('spine', P * .45, Y * .4, R * .45); b.bend('chest', P * .55, Y * .6, R * .55); const sh = (.026 + .026 * this.work) * br * hold; b.bend('clavL', 0, 0, sh); b.bend('clavR', 0, 0, -sh);
+    b.bend('neck', C(this.nod.x) * .4 + this.droop * .5, C(this.turn.x) * .4, C(this.tip.x) * .4); b.bend('head', C(this.nod.x) * .6 + this.droop * .5 + .012 * br, C(this.turn.x) * .6, C(this.tip.x) * .6);
+  }
+}
+
+// ---------- what comes off ----------
+// The blow that kills him takes the hat off his head. It turns over in the air, comes down, and settles
+// the way such a thing does: a hat on its rim or its crown, a basket on its side, rolling
+const OFF = [HAT, ['basket', 'basketin'], ['helm', 'neckguard', 'crest']], _s = new V3(), _w = new THREE.Quaternion(), _y = new THREE.Quaternion(), YUP = new V3(0, 1, 0);
+class Loose {
+  constructor(scene, mesh, S, long, vx, vz) { Object.assign(this, { scene, mesh, S, long, t: 0, down: false, roll: 0 }); this.v = new V3(vx + rand(-.5, .5), rand(2.3, 3.4), vz + rand(-.5, .5)); this.w = new V3(rand(-1, 1), rand(-.5, .5), rand(-1, 1)).normalize().multiplyScalar(rand(4, 8)); this.flip = some(.45) ? -1 : 1; scene.add(mesh); }
+  update(dt) {
+    const { mesh: m, v } = this, p = m.position; if (dt <= 0 || this.still) return; this.t += dt;
+    const [h, r] = m.half.map(n => n * this.S), lie = this.long ? r : h; v.y -= 9.8 * dt; p.addScaledVector(v, dt); const g = ground(p.x, p.z) + lie * .92;
+    if (p.y < g) { p.y = g; if (v.y < -1.2) { v.y *= -.30; v.x *= .7; v.z *= .7; } else v.y = 0; this.down = true; }
+    if (!this.down) { const a = this.w.length() * dt; m.quaternion.premultiply(_w.setFromAxisAngle(_s.copy(this.w).normalize(), a)); return; }
+    const sp = Math.hypot(v.x, v.z), drag = Math.exp(-(this.long ? 1.3 : 4) * dt); v.x *= drag; v.z *= drag; if (sp > .05) this.go = Math.atan2(v.x, v.z); else if (this.t > 2.2) this.still = true;
+    // where it wants to come to rest: its own height up or down, or along the ground and across the way it rolls
+    this.roll += sp * dt / r; _w.setFromUnitVectors(m.up0, YUP); if (this.long) { _s.set(Math.cos(this.go || 0), 0, -Math.sin(this.go || 0)); _w.premultiply(_y.setFromUnitVectors(YUP, _s)).premultiply(_y.setFromAxisAngle(_s, this.roll)); }
+    else { this.spin ??= rand(0, 6); this.spin += sp * dt * 2; _w.premultiply(_y.setFromAxisAngle(_s.set(1, 0, 0), this.flip < 0 ? Math.PI - .16 : .10)).premultiply(_y.setFromAxisAngle(YUP, this.spin)); }
+    m.quaternion.slerp(_w, 1 - Math.exp(-8 * dt));
+  }
+  free() { this.scene.remove(this.mesh); this.mesh.material.dispose(); }
+}
+
+// one drawn once, too small to see, so that the first real one does not stop the picture
+export function rehearse(scene) { const b = new Body(stuff.crowd, { wear: ['basket', 'basketin'] }), m = b.shed(['basket', 'basketin']); if (!m) return; m.scale.setScalar(1e-4); m.position.set(0, 1, 0); m.frustumCulled = false; scene.add(m); setTimeout(() => scene.remove(m), 4000); }
+
+// ---------- one puppet ----------
+const _a = new V3(), _b = new V3(), blob = new THREE.RingGeometry(0, 1, 20, 3).rotateX(-Math.PI / 2);
+const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 1 } }, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d * k); }' });
+export class Puppet {
+  constructor(scene, f) {
+    this.f = f; this.scene = scene; const kind = f.isPlayer || f.display ? 'live' : f.kind; this.hero = kind === 'live' || kind === 'master' || kind === 'marked';
+    if (kind === 'live' || kind === 'master') this.body = new Body(stuff.ronin, { dye: kind === 'master' ? PALE : LIVE[f.slot || 0], old: kind === 'master' ? [.4, .32, .55, .35] : [0, 0, 0, 0], rim: kind === 'master' ? [1, .3, .2, .5] : [.62, .7, .92, .30] });
+    else { const d = (DEAD[kind] || DEAD.bandit)(), k = d.dark || 1, g = GREY(); this.body = new Body(stuff[d.of || 'crowd'], { wear: d.wear, old: [Math.random(), d.torn, rand(.55, .9), rand(.1, .4)], rim: [.5, .58, .75, .4], dye: { ...RUST, hakama: g.map(v => v * k), kimono: GREY().map(v => v * k), coat: GREY().map(v => v * .85), wrap: [.62 * k, .58 * k, .5 * k], straw: [.62, .56, .5], strawin: [.6, .55, .5], bone: [.86, .8, .7], lame: [.8, .72, .7], ...d.dye } }); this.eyes = d.eyes || 1; }
+    this.eye = kind === 'live' ? 0 : ({ oni: 2.2, lord: 3.6, marked: 2.6, master: 2 })[kind] || 1; if (this.eye) this.body.u.uLit.value = (this.lit = this.body.model.lit).map(v => v.clone().multiplyScalar(this.eye)); this.veil = f.state === 'lurk' ? 1 : 0; if (this.veil) this.body.u.uAsh.value.set(0, 0, 0);
+    const b = this.body, own = this.own = kind === 'live' || kind === 'master' ? {} : OWN[kind] || {}, w = this.weapon = kind === 'spear' ? 'spear' : own.edge || 'blade'; this.kind = kind; b.root.scale.setScalar(f.S); scene.add(b.root);
+    const tip = b.model.edge[w] || new V3(0, 1, 0); this.tip = tip.clone(); this.base = tip.clone().multiplyScalar(w === 'spear' ? .84 : w === 'glaive' ? .74 : .36);
+    this.high = new Set([...Array(b.B).keys()].filter(j => !b.low.has(j)));
+    this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
+    if (kind === 'ghost') for (const n of ['shinL', 'shinR']) this.bone(n).scale.setScalar(.02), this.body.u.uHem.value = .92;      // the drowned have no feet, and there is less of them the further down you look
+    this.trail = ['zombie', 'archer', 'monk', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
+    this.walk = pick(WALKS); this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
+    if (kind === 'archer') this.string = this.strung(); this.nerves = new Nerves(this);
+  }
+  strung() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xb8ae9a, transparent: true, opacity: .8 })); l.frustumCulled = false; this.scene.add(l); return l; }
+  bone(n) { return this.body.bone(n); }
+  // the clip, the moment in it, and how long to take getting there
+  choose(dt) {
+    const f = this.f, a = f.atk, b = this.body, C = b.model.clips, hero = this.hero, own = this.own, S = f.S, sp = this.speed;
+    const go = (key, fade, rate = 1) => { if (key !== this.key) { this.key = key; this.T = 0; this.fade = fade; } else this.T += dt * rate; return this.T; };
+    const say = (clip, t, extra) => ({ clip, t, ...extra });
+    if (f.dead) {
+      if (!this.fell) this.fell = hero ? 'Die' : own.fell || pick(own.big ? FELL.sweep : FELL[f.fall] || FELL.front), this.unhat();
+      if (this.fell === 'Wail') return say('Wail', Math.min(.7, go('dead', .15, .8)));
+      if (own.big) return say(this.fell, go('dead', .22, .8) + .05);
+      return say(this.fell, go('dead', .10, hero ? 1.1 : 1.15) + (hero ? .12 : .1));
+    }
+    if (f.down) { this.up0 = true; const t = go('down', .12, 1); return t < C.Fall.T ? say('Fall', t) : say('Down', t - C.Fall.T); }
+    if (this.up0) { this.up0 = false; this.up = 0; }
+    this.up += dt; if (this.up < 1 && !a && f.evT <= 0 && (sp < .6 || this.up < .3)) return say('Stand', go('stand', .1, 1.1));
+    if (f.state === 'rise') { const c = C[this.rise]; go('rise', 0); return say(this.rise, c.T * (1 - clamp(f.riseT / (f.riseN ||= f.riseT), 0, 1)) ** .9); }
+    if (a) {
+      if (a !== this.a) { this.a = a; this.n++; }
+      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, clip = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
+      const from = f.isPlayer ? c.load - .04 : a.ch ? Math.max(0, c.load - .35) : Math.min(.12, c.load); let t;
+      if (a.phase === 'w') { const u = clamp(a.t / a.dw, 0, 1); t = f.isPlayer ? lerp(from, c.live[0], u * u * .4 + u * .6) : u < .8 ? lerp(from, c.load, ease(u / .8)) : lerp(c.load, c.live[0], (u - .8) / .2); }     // the dead raise it, hold it there a moment, and then
+      else if (a.phase === 'a') t = lerp(c.live[0], c.live[1], clamp(a.t / a.da, 0, 1));
+      else t = c.live[1] + a.t * clamp((c.T - c.live[1]) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5);
+      return say(clip, t);
+    }
+    if (f.evT > 0 || this.evA < .5) {
+      const back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
+    }
+    if (f.stagger > 0) { const clip = hero ? 'Hit' : own.hit || 'DHit', t = go('h' + this.hits, .10); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
+    if (f.riposteT > .75 && f.isPlayer) return say('Parry', go('parry', .08) + .1);
+    if (f.state === 'busy' && f.busyKeys) return say('Flick', go('flick', .2, 1.25));
+    if (f.drawT > 0) return say('Draw', (go('draw', .2), f.drawT)); if (this.key === 'draw' && this.T < .7) return say('Draw', 1.15 + (this.T += dt));
+    if (f.ringT > 0) return say('Ring', (go('ring', .2), f.ringT));
+    // it is over: the blade goes home. And when it is not over any more, out again
+    if (hero && f.sheath && sp < .22 && !f.guarding) { const t = go('noto', f.sheathed ? this.key[0] === 'W' ? .4 : .02 : .34, 1.12); f.notoT = f.sheathed ? 0 : t; if (t > C.Noto.T - .1) f.sheathed = true; return say('Noto', f.sheathed ? C.Noto.T : Math.min(C.Noto.T, t)); }
+    if (hero && sp < .6 && !f.guarding && (this.key === 'noto' && (this.T > 1.5 || f.sheathed) || this.key === 'nuki' && this.T < C.Nuki.T - .04)) { if (this.key === 'noto') f.drawn = true; return say('Nuki', go('nuki', .06)); }
+    const guard = f.guarding, bow = !!this.string, stand = own.stand || (this.weapon === 'spear' ? 'PikeIdle' : bow ? 'BowIdle' : null);
+    if (guard && f.guardT < (own.caught ? .5 : .28)) return own.caught ? say(own.caught, go('bh' + f.guardP.toFixed(2), .03)) : say('BlockHit', go('bh' + f.guardP.toFixed(2), .03));
+    if (sp > (guard ? .12 : .22)) {
+      const run = hero ? sp > 2.5 && !guard : sp > (own.from || 2.7), clip = hero ? run ? 'Run' : 'Walk' : run ? own.run || 'Lope' : own.walk || this.walk, c = C[clip], rev = Math.abs(this.hip) > 1.9 || this.backwards ? -1 : 1;
+      this.step += dt * (c.speed ? clamp(sp / (c.speed * S), .45, hero ? 2.3 : 2.6) : 1) * rev; go(clip + (guard ? 'g' : ''), run ? .26 : .36);
+      return say(clip, this.step + this.off, { topT: hero && f.sheath && f.sheathed ? C.Noto.T : null, top: hero && f.sheath && f.sheathed ? 'Noto' : guard ? own.block || 'Block' : own.walk || run && own.run ? null : stand, moving: !own.walk || own.big });
+    }
+    if (guard && !own.block) return say('Block', go('block', hero ? .07 : .22)); this.step = 0;
+    return say(hero ? 'Guard' : stand || 'Sway', go('stay', .42) + this.off);
+  }
+  update(dt, wind) {
+    const f = this.f, b = this.body, S = f.S; if (this.still) return;
+    if (!this.last || this.last.distanceToSquared(f.pos) > 9) { this.last = f.pos.clone(); this.vel.set(0, 0, 0); this.yaw0 = f.yaw; b.wet = null; }
+    if (dt > 0) { _a.subVectors(f.pos, this.last).divideScalar(dt); if (_a.lengthSq() < 400) this.vel.lerp(_a, 1 - Math.exp(-14 * dt)); } this.last.copy(f.pos);
+    // what the game walked him at, not what a crowd shoved him by
+    this.speed = Math.min(Math.hypot(this.vel.x, this.vel.z), (f.speedNow || 0) + .5) * (f.speedNow > .05 || f.isPlayer || f.display ? 1 : 0);
+    if (f.evT > this.evT + .05) { this.evA = 0; this.evN = (this.evN || 0) + 1; } else this.evA += dt; this.evT = f.evT;
+    if (f.stagger > this.stag + .08) { this.hits = (this.hits || 0) + 1; this.stagN = f.stagger; } this.stag = f.stagger;
+    const p = this.choose(dt), quick = 1 - Math.exp(-10 * dt); let top = null;
+    b.read(p.clip, p.t); if (p.top) { top = p.top; b.read(top, p.topT ?? this.clock, 1, this.high); }
+    b.settle(dt, this.key + (top || ''), this.fade);
+    // ---- where he faces, and where his hips go when he does not walk where he faces
+    let yaw = f.yaw + (f.spin || 0), hip = 0; this.backwards = false;
+    if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = angDiff(to, f.yaw); } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
+    if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > 1.75) { hip = angDiff(hip, Math.PI); this.backwards = true; } hip = clamp(hip, -1.15, 1.15); }
+    this.hip += (hip - this.hip) * quick;
+    b.root.position.set(f.pos.x, ground(f.pos.x, f.pos.z), f.pos.z); b.root.rotation.y = yaw; b.root.updateMatrixWorld(true);
+    if (Math.abs(this.hip) > .02 && !f.dead) { b.bend('hips', 0, this.hip, 0); b.bend('spine', 0, -this.hip * .55, 0); b.bend('chest', 0, -this.hip * .45, 0); }
+    // ---- he leans into a turn and a start, and looks at whoever matters
+    if (dt > 0) { const w = clamp(angDiff(f.yaw, this.yaw0) / dt, -8, 8); this.yaw0 = f.yaw; this.yawV += (w - this.yawV) * quick; }
+    const calm = !f.atk && !f.dead && !f.down && f.stagger <= 0 && f.state !== 'rise' ? 1 : 0; this.lean += (clamp(-this.yawV * this.speed * .012, -.22, .22) * calm - this.lean) * quick;
+    if (Math.abs(this.lean) > .01) b.bend('spine', 0, 0, this.lean);
+    const o = calm ? f.lock : null; let look = 0; if (o && !o.dead) { look = angDiff(Math.atan2(o.pos.x - f.pos.x, o.pos.z - f.pos.z), yaw); look = Math.abs(look) > 1.9 ? 0 : clamp(look, -.75, .75); }
+    this.look += (look - this.look) * (1 - Math.exp(-5 * dt)); if (Math.abs(this.look) > .03) { b.bend('neck', 0, this.look * .45, 0); b.bend('head', 0, this.look * .45, 0); }
+    this.nerves.update(dt);
+    this.clock += dt; b.swing(dt, wind);
+    // ---- steel
+    const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
+    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
+    if (this.string) this.draw(); if (this.loose) this.loose.update(dt);
+    this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
+    // ---- light from inside: a blow, the kiai, the last few in the row
+    const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
+    // ---- some are not there, and then are
+    if (this.veil > 0 && !f.dead) { if (f.state !== 'lurk' || f.riseN) this.veil = Math.max(0, this.veil - dt * .8); u.uGone.value = this.veil; if (!this.veil) u.uAsh.value.set(...this.kind === 'ghost' ? [.10, .20, .30] : [1.5, .40, .13]); this.shadow.visible = this.veil < .5; } else if (!f.dead) { u.uGone.value = f.fade; if (f.fade > 0) this.shadow.visible = f.fade < .5; }
+    // ---- the eyes: brighter as the arm goes back
+    if (this.eye) { const a = f.atk, k = this.eye * (f.dead ? Math.max(0, 1 - f.deadT * 1.6) : a && a.phase === 'w' ? 1 + 2.6 * a.t / a.dw : f.state === 'lurk' ? .8 + .3 * Math.sin(this.clock * 2) : 1); if (Math.abs(k - this.lk) > .02 || this.lk === undefined) { this.lk = k; u.uLit.value.forEach((v, i) => v.copy(this.lit[i]).multiplyScalar(k)); } }
+    if (f.dead && !f.isPlayer) { const g = clamp((f.deadT - (f.lie ?? 4.5)) / 1.5, 0, 1); u.uGone.value = g; this.shadow.visible = g < .4; if (f.deadT > 2.4 && g === 0) this.rest = true; }
+  }
+  unhat() {
+    const f = this.f, b = this.body; if (this.hero || this.own.big) return; const what = OFF.find(o => o.some(p => b.wear.includes(p))); if (!what || what[0] === 'helm' && some(.4)) return;
+    const m = b.shed(what); if (m) this.loose = new Loose(this.scene, m, f.S, what[0] === 'basket', -Math.sin(f.yaw) * 1.3, -Math.cos(f.yaw) * 1.3);
+  }
+  // the bowstring, from tip to tip by way of the hand that draws it
+  draw() {
+    const h = this.bone('handL'), P = this.string.geometry.attributes.position, S = this.f.S, W = this.body.model.W[this.body.i.handL];
+    this.ends ||= bowEnds(this.body.model).map(e => e.clone().sub(W.p).applyQuaternion(W.q.clone().invert()));
+    h.updateWorldMatrix(false, false); const [p, q] = this.ends.map(e => h.localToWorld(e.clone())), drawn = this.f.drawT > .3 && !this.f.dead, m = drawn ? this.bone('handR').getWorldPosition(_b).addScaledVector(_a.set(Math.sin(this.f.yaw), 0, Math.cos(this.f.yaw)), .06 * S) : _b.lerpVectors(p, q, .5);
+    P.setXYZ(0, p.x, p.y, p.z); P.setXYZ(1, m.x, m.y, m.z); P.setXYZ(2, q.x, q.y, q.z); P.needsUpdate = true; this.string.visible = !(this.f.dead && this.f.deadT > 3);
+  }
+  free() { this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.loose) this.loose.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
+}
+function bowEnds(m) {
+  if (m.bowEnds) return m.bowEnds; const r = m.parts.bow, P = m.geo.attributes.position, I = m.geo.index.array, lo = new V3(0, 9, 0), hi = new V3(0, -9, 0), v = new V3();
+  // the ends are the two points farthest from the grip, either side
+  const g = m.W[m.at.handL].p, w = new V3(0, 0, 0); let best = 0; for (let i = r[0]; i < r[0] + r[1]; i++) { v.fromBufferAttribute(P, I[i]); const d = v.distanceToSquared(g); if (d > best) { best = d; hi.copy(v); } }
+  best = 0; for (let i = r[0]; i < r[0] + r[1]; i++) { v.fromBufferAttribute(P, I[i]); if (w.subVectors(v, g).dot(_a.subVectors(hi, g)) > 0) continue; const d = v.distanceToSquared(g); if (d > best) { best = d; lo.copy(v); } }
+  return m.bowEnds = [hi.clone(), lo.clone()];
+}

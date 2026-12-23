@@ -1,5 +1,70 @@
 # DUSTWAKE — versions
 
+## v6 — 2026-12-23
+
+**2.0.** Made again from the ground up. The two old routes are gone; this is what they wanted to be.
+
+- **Five chapters and an endless mode**, with things to work out in each: a pole vault, a radio
+  thrown the wrong way, a gate that only a dredger is strong enough to open, a town on stilts,
+  a bell under a water tower, a boulder on a wedge, a wrecking ball on a chain, an ore cart
+  chase, and Old Mother.
+- **First person**, any time: the eye on a phone, V on a keyboard, SELECT on a pad. Holdout starts in it.
+- **Real physics** (Rapier). Everything loose can be lifted, thrown, stacked, tied, blown up
+  or swallowed. Houses are made of boards and come down board by board. You fall over properly.
+- **Sand that remembers.** It craters, sinks, ploughs up behind whatever swims under it, and keeps your tracks.
+- **New picture**: sun, sky and shadow for five times of day, new models throughout, sand and
+  rock that hold up close to, dust, heat and glare.
+- A rifle, and a mouth to shoot it into. Dynamite still works best eaten; one of them has learned to spit it back.
+- **Upright and wide**, thumbs, keys or a pad, all through. Installs to a phone's home screen and
+  then starts without a signal.
+- Desktop (Steam) and Android builds are made from these same files: `desktop/dustwake`, `mobile/dustwake`.
+- Best times start again: they were for places that are not there any more.
+
+## v5 — 2026-12-22
+
+The whole phone.
+
+- An upright phone is filled from end to end; it used to be a 9:16 picture with
+  black above and below. The picture is as wide as it was, with more sky and sand.
+- One row at the top for the way out, the dynamite and pause, clear of the camera
+  hole. SNEAK no longer sits under THROW.
+- The title says only what a thumb needs. The first tap takes the whole screen,
+  and the screen stays lit while you run.
+- The phone shakes when the ground does.
+- Held to a steady 60 frames a second on a fast screen, giving up sharpness when
+  it cannot; the pause screen says where it settled.
+
+## v4 — 2026-12-22
+
+A second route, a clock on both, and a test. Kelso Wells plays as it did.
+
+- **PUMP LINE.** 380 m, at night, back to a truck that answered. There is
+  hardly any rock and creeping is loud on cold sand, so going quietly does not
+  work: you make a louder noise somewhere else. Three thumpers stand along the
+  line and four dredgers go to whichever is pounding. Start one, run while they
+  listen, and have the next going before it runs dry. At the tank there is no
+  thumper, only dynamite. The line under the seismograph says what they hear
+  and for how much longer.
+- **Pick a route** on the title: left and right on keys or a pad, a tap on a
+  card on a phone. The game remembers the last one; `?route=pumpline` in the
+  address picks it too.
+- **Menus:** TAB moves the highlight too, so ENTER always presses the button
+  that has the focus.
+- **BEST TIME**, one for each route, kept in your browser. The clock counts
+  play only: not the title, the opening shot or a pause. Being taken costs you
+  the way back from the checkpoint and the clock runs on. Each checkpoint shows
+  how far ahead or behind your best run you are.
+- **An end screen that says how it went:** the time, the best, times taken,
+  sticks thrown, dredgers killed; then run it again or pick a route.
+- Anything from `?debug` (a warp, unkillable) keeps that run off the board.
+- The pause menu and the end screen work from the keyboard and a pad.
+- Fixed: START or ENTER on the TAKEN card paused behind it and counted the
+  death twice; it now takes you back to the checkpoint. The glitter on the sand
+  no longer breaks into dashed lines far up the valley.
+- Fixed: pausing while aiming no longer throws the stick when you come back.
+- `test/run.cjs` plays both routes to the end with real key presses and checks
+  the rules around them, in about half a minute.
+
 ## v3 — 2026-12-20
 
 The dredger, rebuilt (Sculta, `models/src/worm.sculta`).

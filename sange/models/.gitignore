@@ -1,0 +1,7 @@
+cmu
+work
+try_*.npz
+__pycache__/
+three
+mc_*.png
+capture_test.glb

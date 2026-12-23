@@ -1,0 +1,9 @@
+{
+  "name": "dustwake-phone",
+  "version": "2.0.0",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": { "www": "python3 build.py", "android": "python3 build.py && npx cap sync android", "ios": "python3 build.py && npx cap sync ios" },
+  "dependencies": { "@capacitor/android": "9.2.1", "@capacitor/core": "9.2.1", "@capacitor/ios": "9.2.1" },
+  "devDependencies": { "@capacitor/cli": "9.2.1" }
+}

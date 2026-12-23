@@ -1,47 +1,74 @@
-# DUSTWAKE
+# DUSTWAKE 2.0
 
-A first demo: get from the dead truck (A) to the radio mast at Kelso Wells (B)
-across a desert valley where the sand listens. Third person, portrait 9:16,
-single player. Three.js, no build step.
+Something under the sand is listening. Five chapters and an endless mode, in third
+person or first, upright on a phone and wide on a desktop or a TV. Three.js for the
+picture, Rapier for the physics, no build step.
+
+| | |
+|---|---|
+| **1 Breakdown** | the truck is dead. Stones, a pole vault, a radio thrown the other way, and a gate on a chain that you cannot open and something else can |
+| **2 Main Street** | a town on stilts. Up is safe until it is not. A plank, a rifle, a bell and a water tower |
+| **3 Pump Line** | night. Cold sand carries, so make a louder noise somewhere else. Then the ore cart |
+| **4 The Quarry** | two of them, one bell, a boulder with a wedge under it, a wrecking ball on a chain |
+| **5 Old Mother** | she has heard dynamite before and gives it back. She pulls the rocks down |
+| **Holdout** | the town after dark, first person, waves |
 
 ## Playing
 
 | | touch | keys | pad |
 |---|---|---|---|
 | move | left thumb | WASD | left stick |
-| look | drag | mouse drag or arrows | right stick |
-| sneak | SNEAK (toggle), or a light push on the stick | SHIFT (hold), C (toggle) | B, or a light push |
-| dynamite | hold THROW, drag to aim, let go | hold SPACE, let go | hold A or RT |
-| use | USE | E | X |
-| pause | II | ENTER, ESC, P | START |
+| look | drag anywhere else | mouse, or arrows | right stick |
+| jump, climb, vault | JUMP | SPACE | A |
+| grab, lay, use | GRAB / USE | E | X |
+| throw what you hold, or fire | THROW / FIRE | left mouse | RT |
+| dynamite | TNT, drag to aim, let go | G or right mouse | Y or LT |
+| sneak | SNEAK | SHIFT (hold), C (toggle) | B |
+| first or third person | the eye | V | SELECT |
+| reload, torch | by itself | R, F | RB, up |
+| pause | II | ESC or P | START |
 
-While aiming, up and down set how far the throw goes.
+What there is to know: they hear, they do not see. Rock carries nothing. Anything
+loud that is not you is a friend. Plates stop bullets, the mouth does not. Anything
+one of them swallows is still going to go off.
+
+`localStorage['dustwake2']` keeps best times, the last chapter and the options.
 
 ## Where things are
 
 ```
-index.html, style.css   the 9:16 stage, the HUD, the on-screen controls
-js/main.js              boot, camera, game states: start here
-js/sand.js              the desert floor: one height function, in JS and in GLSL
-js/level.js             the run, as data: shelves, rocks, quicksand, crates, lines
-js/world.js             models, the valley, the solid map, thumper, fin, mast
-js/player.js            the drifter         js/worm.js      the dredgers
-js/dynamite.js          the tool            js/fx.js        sky, light, dust, marks
-js/controls.js, hud.js, sfx.js
-js/post.js              the finishing pass: glow, sun rays, heat, grade, danger, punch
-models/*.glb            what the game loads
-models/src/*.sculta     what they are built from: sh models/build.sh
-vendor/three/           three.js r187, unchanged
+js/main.js        boot, the loop, the game states, and G, the object everything hangs from: start here
+js/levels/*.js    the chapters as data and a little code: land, stones, things, zones, what Dot says
+js/physics.js     Rapier: thing(), fixed(), cast(), near()     js/things.js   everything you can lift, break or tie
+js/terrain.js     the sand: a height field you can dig, sink, plough and crater, and dunes that walk
+js/build.js       houses out of loose pieces, and how they come down      js/machines.js  bell, tower, cart, gate, pump
+js/worm.js        the dredgers: what they hear, what they decide, and the acts (breach, snap, rear, ram, chase...)
+js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero's bones, reach and rag doll
+js/weapons.js     dynamite and the rifle   js/hands.js   first person arms      js/camera.js   both views and the cut scenes
+js/env.js, looks.js   sky, sun, times of day       js/materials.js   sand, wood, hide and rust      js/post.js   the finishing pass
+js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
+models/*.glb      what the game loads      models/src/*.sculta   what they are built from: sh models/build.sh
+vendor/           three.js and Rapier, with their licences      fonts/   lettering, with its licences
+test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it
+sw.js, app.webmanifest   so that an installed copy starts with no signal
 ```
 
-To change the run, edit `js/level.js`: anything placed there is walkable and
-safe (or not) without touching other code, because `world.js` rasterises every
-rock into a height grid.
+To change a chapter edit its file in `js/levels/`; to add one, write a file beside
+the others and list it in `js/levels/index.js`.
 
-## Tuning and debug
+## Desktop and phone builds
 
-Add `?debug` to the address: **1 to 6** warp to a checkpoint, **G** makes you
-unkillable. `window.__dustwake.info()` in the console prints the state.
-The numbers that set the feel are at the top of their files: `RUN`, `SNEAK`,
-`STEP_UP` (player.js), `TELL` and the hunt speed (worm.js), `FUSE` (dynamite.js),
-dune sizes and speeds (sand.js, in both the JS and the GLSL).
+The same files, packaged. `tools/bundle-dustwake.py` decides what goes in.
+
+- **Steam / Windows**: `python desktop/dustwake/package.py --output dist/Dustwake`, see `desktop/dustwake/STEAM.md`.
+- **Android / iPhone**: `mobile/dustwake/`, see `PHONE.md` there.
+
+## Testing and debug
+
+`NODE_PATH=$(npm root -g) node dustwake/test/run.cjs [chapter]`: the bot plays every
+chapter to its end, then a phone-sized and a desktop page are driven by real taps and keys.
+
+`?chapter=quarry` starts there · `?view=first` · `?quality=low|medium|high` ·
+`?debug` puts the game on `window.__dw` · `?hold` stops the clock, then
+`__dw.step(60)` runs a second of it and `__dw.draw()` draws one picture ·
+`__dw.warp(2)` goes to a checkpoint · `__dw.info()` says what is going on.
