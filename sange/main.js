@@ -1159,7 +1159,7 @@ function start(input, gm) {
   $('title').classList.add('hide'); $('over').classList.add('hide'); $('hud').classList.add('on'); $('touch').classList.remove('title-hide'); document.body.classList.add('playing'); for (const k in hush) hush[k].sig = null; keepAwake(); snapCamera();
 }
 function gameOver() {
-  mode = 'over'; overT = 0; $('overMark').innerHTML = won || watchRun && watchRun.splits.length === WATCHES.length ? '暁' : '散<span>華</span>'; if (player) spreadFrom(player.pos); document.body.classList.remove('playing'); setPause(false); closePanel(); hideCard(); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
+  mode = 'over'; overT = 0; $('overMark').innerHTML = won || watchRun && watchRun.splits.length === WATCHES.length ? '暁' : '散<span>華</span>'; if (player) { spreadFrom(player.pos); if (!won) crows.land(player.pos.x, player.pos.z); } document.body.classList.remove('playing'); setPause(false); closePanel(); hideCard(); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
   const co = players.length > 1; let line = '';
   if (watchRun) watchResults();
   else if (gameMode === 'duel') {
@@ -1599,10 +1599,12 @@ function point(a) { if (a === pointed) return; pointed = a; for (const b of docu
 
 let last = performance.now();
 let idle = 0, still = 0;
+// the picture moves over, or up, to leave room for writing
+function aside(u, lift = 0) { const e = u * u * (3 - 2 * u); slideUp(cam.aspect < 0.8 ? (document.body.classList.contains('touch') ? 0.15 : 0) + 0.05 * e : lift * e, false, cam.aspect > 1.2 ? 0.17 * e : 0); }
 function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) frame(now); }
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
-  if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; const e = still * still * (3 - 2 * still); if (still < 1 || !idle) slideUp(cam.aspect < 0.8 ? (document.body.classList.contains('touch') ? 0.15 : 0) + 0.09 * e : 0, false, cam.aspect > 1.2 ? 0.17 * e : 0); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
+  if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; if (still < 1 || !idle) aside(still); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
   let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; }
   const dt = rdt * ts; time += dt; drums(); wood(rdt);
   pollPads();
@@ -1642,7 +1644,7 @@ function frame(now) {
   cam.position.copy(camPos).add(_w[1].set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake * (reduceMotion.matches ? 0.08 : 0.34)));
   cam.lookAt(camLook); cam.updateMatrixWorld(); camPos.x -= jog.x; camPos.z -= jog.z; camLook.x -= jog.x * 0.5; camLook.z -= jog.z * 0.5;
   lens.drama = drama; lens.flash = flash; paper += rdt; lens.paper = paper < 0.05 ? 0.35 + paper * 13 : paper < 0.17 ? 1 : Math.max(0, 1 - (paper - 0.17) / 0.34); lens.bars = mode === 'title' ? 0.06 : mode === 'over' ? 0 : drama * 0.05;
-  if (mode === 'over' && !$('over').classList.contains('won')) { const u = clamp((overT - 0.7) / 1.5, 0, 1); lens.paper = Math.max(lens.paper, u * u * (3 - 2 * u)); }      // you fell: it stays on paper
+  if (mode === 'over' && !$('over').classList.contains('won')) { const u = clamp((overT - 0.7) / 1.5, 0, 1); lens.paper = Math.max(lens.paper, u * u * (3 - 2 * u)); aside(u, 0.07); lens.drama *= 1 - u; }      // you fell: it stays on paper
   breathe(rdt, dt, now / 1000, mode === 'title' ? camLook : centroid(), camPos.distanceTo(camLook), mode === 'title'); shoot(now / 1000);
 }
 setPhase(1, true); setView(0); setWeather({}, true);

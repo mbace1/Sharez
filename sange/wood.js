@@ -8,9 +8,14 @@ const rand = (a, b) => a + Math.random() * (b - a), N = light3D ? 6 : 12;
 // One bird drawn a dozen times; what each is doing is six numbers.
 const bird = (() => {
   const P = [], W = [], tri = (a, b, c, w = [0, 0, 0]) => { P.push(...a, ...b, ...c); W.push(...w); };
-  const ring = [[0, .012, .20], [0, .030, .13], [0, .006, -.02], [0, .012, -.16]], rad = [.018, .042, .056, .022];       // beak end to tail end
+  const ring = [[0, .058, .175], [0, .036, .125], [0, .000, .02], [0, .012, -.17]], rad = [.026, .046, .070, .024];       // throat to tail end
   for (let i = 0; i < 3; i++) for (let k = 0; k < 6; k++) { const q = (n, j) => { const a = j / 6 * 6.2832, [x, y, z] = ring[n]; return [x + Math.cos(a) * rad[n], y + Math.sin(a) * rad[n] * .9, z]; }; tri(q(i, k), q(i, k + 1), q(i + 1, k)); tri(q(i, k + 1), q(i + 1, k + 1), q(i + 1, k)); }
-  tri([-.014, .012, .20], [.014, .012, .20], [0, .004, .275]); tri([-.02, .012, -.15], [.02, .012, -.15], [.05, .010, -.29]); tri([-.02, .012, -.15], [.05, .010, -.29], [-.05, .010, -.29]);
+  
+  // a head, a heavy beak, and two legs that are only there when he stands (w 9)
+  { const c = [0, .078, .186], r = .040, v = [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r * 1.25], [0, 0, -r * 1.2]].map(q => q.map((n, i) => n + c[i])); for (const [a, b, d] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) tri(v[a], v[b], v[d]); }
+  tri([-.012, .084, .215], [.012, .084, .215], [0, .062, .305]); tri([0, .092, .215], [0, .060, .215], [0, .062, .305]);
+  for (const s of [-1, 1]) { tri([s * .030, -.04, .035], [s * .030, -.04, .022], [s * .034, -.150, .030], [9, 9, 9]); tri([s * .026, -.150, .022], [s * .044, -.150, .022], [s * .036, -.150, .075], [9, 9, 9]); }
+   tri([-.02, .012, -.15], [.02, .012, -.15], [.042, .004, -.30]); tri([-.02, .012, -.15], [.042, .004, -.30], [-.042, .004, -.30]);
   // a wing: shoulder, wrist, tip. w is how far along it, signed by side
   for (const s of [-1, 1]) { const a = [s * .03, .03, .08], b = [s * .03, .03, -.09], c = [s, .03, .10], d = [s, .03, -.12]; tri(a, c, b, [0, s, 0]); tri(c, d, b, [s, s, 0]); tri(c, [s * 2, .03, .02], d, [s, s * 2, s]); tri(d, [s * 2, .03, .02], [s * 1.8, .03, -.13], [s, s * 2, s * 1.8]); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('w', new THREE.Float32BufferAttribute(W, 1)); g.instanceCount = N; return g;
@@ -19,8 +24,9 @@ const at = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), how =
 const flock = new THREE.Mesh(bird, veil({ side: THREE.DoubleSide,
   vertexShader: `attribute float w; attribute vec4 at, how; varying vec3 W;                 // at: where, and facing.  how: beat, folded 0..1, nose up, roll
     void main(){ vec3 p = position; float s = sign(w), t = abs(w);
-      if (t > 0.) { float a = sin(how.x) * .80 + .14, b = a + sin(how.x - 1.15) * .75 - .12; vec2 wrist = vec2(cos(a), sin(a)) * .20, tip = wrist + vec2(cos(b), sin(b)) * .26; vec2 o = t <= 1. ? wrist * t : mix(wrist, tip, t - 1.); vec3 open = vec3(s * (.03 + o.x), .03 + o.y, p.z - .05 * max(0., t - 1.)), shut = vec3(s * (.052 - .018 * t), .040 - .012 * t, p.z * .7 - .085 * t); p = mix(open, shut, how.y); }
-      float c = cos(how.z), n = sin(how.z); p = vec3(p.x, p.y * c + p.z * n, p.z * c - p.y * n); c = cos(how.w); n = sin(how.w); p = vec3(p.x * c - p.y * n, p.x * n + p.y * c, p.z); c = cos(at.w); n = sin(at.w); W = at.xyz + 1.6 * vec3(p.x * c + p.z * n, p.y, p.z * c - p.x * n); gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.); }`,
+      bool leg = t > 5.; if (leg) p *= how.y;
+      else if (t > 0.) { float a = sin(how.x) * .80 + .14, b = a + sin(how.x - 1.15) * .75 - .12; vec2 wrist = vec2(cos(a), sin(a)) * .20, tip = wrist + vec2(cos(b), sin(b)) * .26; vec2 o = t <= 1. ? wrist * t : mix(wrist, tip, t - 1.); vec3 open = vec3(s * (.03 + o.x), .03 + o.y, p.z - .05 * max(0., t - 1.)), shut = vec3(s * (.066 - .022 * t), .046 - .020 * t, p.z * .62 - .080 * t); p = mix(open, shut, how.y); }
+      float c = cos(how.z), n = sin(how.z); if (!leg) p = vec3(p.x, p.y * c + p.z * n, p.z * c - p.y * n); c = cos(how.w); n = sin(how.w); p = vec3(p.x * c - p.y * n, p.x * n + p.y * c, p.z); c = cos(at.w); n = sin(at.w); W = at.xyz + 1.3 * vec3(p.x * c + p.z * n, p.y, p.z * c - p.x * n); gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.); }`,
   fragment: 'vec3 c = vec3(.012, .012, .016);' })); flock.frustumCulled = false; scene.add(flock);
 
 const birds = Array.from({ length: N }, () => ({ on: 0, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, beat: 0, wait: 0, nod: 0, hop: 0, turn: 0 }));
@@ -28,25 +34,35 @@ export const crows = {
   up: 0,                                                    // how many left this frame, for the ear
   // they are there before you are: most on the path ahead, and a few along the gate
   settle(n = N) {
-    birds.forEach((b, i) => { b.on = i < n ? 1 : 0; b.beat = rand(0, 6); b.nod = rand(0, 5); b.wait = 0; b.vx = b.vy = b.vz = 0; b.turn = rand(-3, 3); b.yaw = rand(0, 6.28); if (!b.on) { b.y = -9; return; }
-      if (i % 4 === 3 && Math.abs(Math.sin(VIEW.yaw)) < .1 && Math.cos(VIEW.yaw) < 0) { b.x = rand(-2.6, 2.6); b.z = -9.4 + rand(-.05, .1); b.y = ground(0, -9.4) + 4.76 + .2 * Math.abs(b.x / 3.6) ** 3; b.high = true; b.yaw = rand(-.7, .7); return; }
-      b.high = false; const a = VIEW.yaw + rand(-.62, .62), r = rand(4.2, 10.5); b.x = Math.sin(a) * r; b.z = Math.cos(a) * r; b.y = ground(b.x, b.z) + .06; });
+    birds.forEach((b, i) => { b.bold = false; b.on = i < n ? 1 : 0; b.beat = rand(0, 6); b.nod = rand(0, 5); b.wait = 0; b.vx = b.vy = b.vz = 0; b.turn = rand(-3, 3); b.yaw = rand(0, 6.28); if (!b.on) { b.y = -9; return; }
+      if (i % 4 === 3 && Math.abs(Math.sin(VIEW.yaw)) < .1 && Math.cos(VIEW.yaw) < 0) { b.x = rand(-2.6, 2.6); b.z = -9.4 + rand(-.05, .1); b.y = ground(0, -9.4) + 4.89 + .2 * Math.abs(b.x / 3.6) ** 3; b.high = true; b.yaw = rand(-.7, .7); return; }
+      b.high = false; const a = VIEW.yaw + rand(-.62, .62), r = rand(4.2, 10.5); b.x = Math.sin(a) * r; b.z = Math.cos(a) * r; b.y = ground(b.x, b.z) + .19; });
   },
   // something frightened them: a man, a blow, a gust
-  startle(x, z, r, slow) { for (const b of birds) if (b.on === 1 && !b.wait && Math.hypot(b.x - x, b.z - z) < r) b.wait = rand(.01, slow || .45); },
+  startle(x, z, r, slow) { for (const b of birds) if (b.on === 1 && !b.wait && !b.bold && Math.hypot(b.x - x, b.z - z) < r) b.wait = rand(.01, slow || .45); },
+  // you are no trouble to them now: two come down beside you
+  land(x, z) {
+    [[1.05, .75, 1.1], [-.85, 1.7, 2.6]].forEach(([side, on, wait], i) => { const b = birds[i], c = Math.cos(VIEW.yaw), n = Math.sin(VIEW.yaw); b.tx = x + c * side * -1 + n * on; b.tz = z + n * side + c * on; b.ty = ground(b.tx, b.tz) + .19;
+      const a = VIEW.yaw + (i ? .7 : -.9); b.fx = b.tx + Math.sin(a) * 7; b.fz = b.tz + Math.cos(a) * 7; b.fy = b.ty + 4.6; b.on = 3; b.t = -wait; b.wait = 0; b.high = false; b.bold = true; b.x = b.fx; b.z = b.fz; b.y = -9; b.yaw = Math.atan2(b.tx - b.fx, b.tz - b.fz); });
+  },
   update(dt, people) {
     this.up = 0; if (dt <= 0) return;
     birds.forEach((b, i) => {
       if (b.on === 1) {
-        if (!b.wait) for (const p of people) if (Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < (b.high ? 0 : 2.6 + p.speedNow * .35)) { this.startle(b.x, b.z, 3.2); b.wait = b.wait || .01; break; }
+        if (!b.wait && !b.bold) for (const p of people) if (Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < (b.high ? 0 : 2.6 + p.speedNow * .35)) { this.startle(b.x, b.z, 3.2); b.wait = b.wait || .01; break; }
         b.nod += dt; if (b.wait > 0 && (b.wait -= dt) <= 0) { b.on = 2; b.wait = 0; this.up++; const sun = Math.atan2(sky.x, sky.z), a = sun + rand(-.55, .75); b.go = a; b.vx = Math.sin(b.yaw) * 1.2; b.vz = Math.cos(b.yaw) * 1.2; b.vy = rand(2.2, 3.4); b.fast = rand(4.6, 6.4); b.t = 0; }
-        else { const q = b.nod * .7 + i; if (!b.high && Math.sin(q * 1.3) > .96) { b.hop = 1; b.yaw += b.turn * dt * 2; b.x += Math.sin(b.yaw) * dt * .5; b.z += Math.cos(b.yaw) * dt * .5; } else b.hop *= Math.exp(-8 * dt); }
+        else { const q = b.nod * .7 + i; if (!b.high && !b.bold && Math.sin(q * 1.3) > .96) { b.hop = 1; b.yaw += b.turn * dt * 2; b.x += Math.sin(b.yaw) * dt * .5; b.z += Math.cos(b.yaw) * dt * .5; } else b.hop *= Math.exp(-8 * dt); }
       } else if (b.on === 2) {
         b.t += dt; const k = 1 - Math.exp(-1.5 * dt), climb = b.t < 2.2 ? 1.9 : .55; b.vx += (Math.sin(b.go) * b.fast - b.vx) * k; b.vz += (Math.cos(b.go) * b.fast - b.vz) * k; b.vy += (climb - b.vy) * k; b.go += Math.sin(b.t * .8 + i) * .25 * dt;
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.yaw = Math.atan2(b.vx, b.vz); b.beat += dt * (b.t < .8 ? 26 : 15 + 3 * Math.sin(b.t + i)); if (b.t > 11 || Math.hypot(b.x, b.z) > 46) { b.on = 0; b.y = -9; }
       }
-      const fly = b.on === 2, peck = !fly && !b.high ? Math.max(0, Math.sin(b.nod * 2.1 + i * 2) - .55) * 2.1 * (.5 + .5 * Math.sin(b.nod * 9)) : 0;
-      at.setXYZW(i, b.x, b.y + (b.hop > .1 ? Math.abs(Math.sin(b.nod * 14)) * .05 * b.hop : 0), b.z, b.yaw); how.setXYZW(i, b.beat, fly ? 0 : 1, fly ? .12 : .42 - peck, fly ? Math.sin(b.t * .8 + i) * .22 : 0);
+      else if (b.on === 3) {
+        b.t += dt; const u = Math.max(0, Math.min(1, b.t / 2.1)), e = 1 - (1 - u) ** 1.7; if (b.t > 0) { b.x = b.fx + (b.tx - b.fx) * e; b.z = b.fz + (b.tz - b.fz) * e; b.y = b.ty + (b.fy - b.ty) * (1 - u) ** 1.35 + .34 * Math.sin(Math.min(1, u * 1.02) * 3.14) * (u > .6 ? 1 : 0) * (1 - u); b.beat += dt * (u < .45 ? 5 : 20); }          // long glide in, and a flurry at the bottom
+        if (u > .55) { const side = VIEW.yaw + (i ? 1.25 : -1.25); b.yaw += Math.atan2(Math.sin(side - b.yaw), Math.cos(side - b.yaw)) * (1 - Math.exp(-6 * dt)); }          // side on, so it is a crow and not a stain
+        if (u >= 1) { b.on = 1; b.nod = rand(0, 2); b.turn = rand(-2, 2); }
+      }
+      const fly = b.on > 1, peck = !fly && !b.high ? Math.max(0, Math.sin(b.nod * 2.1 + i * 2) - .55) * 2.1 * (.5 + .5 * Math.sin(b.nod * 9)) : 0;
+      at.setXYZW(i, b.x, b.y + (b.hop > .1 ? Math.abs(Math.sin(b.nod * 14)) * .05 * b.hop : 0), b.z, b.yaw); how.setXYZW(i, b.beat, fly ? 0 : 1, b.on === 3 ? -.10 - .55 * Math.max(0, b.t / 2.1 - .6) : fly ? .12 : .30 - peck * 1.25, fly ? Math.sin(b.t * .8 + i) * .22 : 0);
     });
     at.needsUpdate = how.needsUpdate = true;
   },
