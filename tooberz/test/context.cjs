@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
  const p=await b.newPage({viewport:{width:412,height:891},deviceScaleFactor:2.625,hasTouch:true,isMobile:true});
  const errors = []; p.on('pageerror', e => errors.push(e.message));
  await p.addInitScript(()=>{window.requestAnimationFrame=f=>1});
- await p.goto('http://127.0.0.1:'+server.address().port+'/Sharez/tooberz/?seed=3');
+ await p.goto('http://127.0.0.1:'+server.address().port+'/Sharez/tooberz/?seed=3&course=classic');   // the shacks are on the old river
  await p.waitForFunction(()=>window.__tz?.view?.renderer,null,{polling:100});
  await p.evaluate(()=>{__tz.debug.start();__tz.debug.advance(200);__tz.view.update(.016)});
  const art=await p.evaluate(()=>({cups:__tz.view.riders.filter(r=>r.cup.visible).length,grid:__tz.view.wPos.length/3,particles:__tz.view.pN,shacks:__tz.view.shacks.length}));

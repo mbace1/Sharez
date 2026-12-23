@@ -32,6 +32,14 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   const mode = () => p.evaluate(() => __tz.mode);
 
   await boot();
+  // the help calls every button what it is called where you will press it
+  const says = course => p.evaluate(c => { document.querySelector(`[data-act=${c}]`).click(); }, course).then(() => frames(3)).then(() => p.evaluate(() => { const on = q => { const e = document.querySelector(q).cloneNode(true); e.querySelectorAll(document.body.classList.contains('hands') ? '.no-hands' : '.in-hands').forEach(x => x.remove()); return e.textContent; }; return { keys: on('#grip-help'), touch: on('#lobby-touch'), button: document.querySelector('#tuse').textContent, grab: !document.querySelector('#tgrab').hidden }; }));
+  for (const [course, name] of [['river', 'USE'], ['canyon', 'HANDS']]) { const h = await says(course); ok(h.button === name && h.touch.includes(name) && h.touch.includes('GRAB') === h.grab && h.keys.includes('SPACE') && !(name === 'HANDS' ? /\bUSE\b/ : /HANDS/).test(h.keys + h.touch), `${course}: the lobby and the button both say ${name}`); }
+  const race = () => p.evaluate(() => document.querySelector('[data-act=classic]').textContent);
+  await key('Space'); ok(await race() === 'Race', 'one seat taken: a Race');
+  await key('Enter'); ok(await race() === 'Couch race', 'two: a Couch race');
+  await p.evaluate(() => { document.querySelector('[data-act=river]').click(); }); await boot();
+
   await key('KeyO'); ok(await mode() === 'options' && await at('options') === 'o-music', 'O opens the options on the first line');
   await key('Enter'); ok(await p.evaluate(() => __tz.audio.musicVol) === 0.6, 'ENTER changes the line once, not twice');
   await key('Space'); ok(await p.evaluate(() => __tz.audio.musicVol) === 0.3, 'SPACE does the same');
@@ -42,9 +50,11 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   await pad(8); await pad(13); await stick(1); ok(await at('options') === 'o-mute', 'SELECT opens; d-pad and stick step one line a push');
   await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.post.on), 'A turns the screen effects off');
   await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.shakeOn && !__tz.view.post.on), 'camera shake off, and the effects stay off');
+  await stick(1); const views = []; for (let i = 0; i < 3; i++) { await pad(0); views.push(await p.locator('#o-couch').textContent()); }
+  ok(views.join() === 'SPLIT,SHARED,AUTO', 'the couch view goes split, shared and back to auto'); await pad(0);
   await pad(1); ok(await mode() === 'lobby' && await p.evaluate(() => __tz.seats.length) === 0, 'B goes back, and nobody joined by accident');
   await boot();
-  ok(await p.evaluate(() => __tz.audio.musicVol === 0.3 && !__tz.view.post.on && !__tz.view.shakeOn), 'all of it survives a reload');
+  ok(await p.evaluate(() => __tz.audio.musicVol === 0.3 && !__tz.view.post.on && !__tz.view.shakeOn && __tz.view.panes.pref === 'split'), 'all of it survives a reload');
 
   await p.evaluate(() => { __tz.audio.wake(); __tz.debug.start(['pad0'], 1); });
   ok(await until(() => __tz.audio.score?.mood === 'race'), 'the race has its own music');

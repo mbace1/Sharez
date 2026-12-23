@@ -13,12 +13,25 @@ ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
-race the 620 m Original River or the 370 m Dam Break course. Daily Rush
+race the 560 m Whitewater Canyon (the default), the 620 m Original River or the 370 m Dam Break course. Daily Rush
 is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
 `cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
 at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
 `VERSION` in `js/main.js` equal to it (the core gate checks).
+
+**Owner's direction, 2026-12-22 (newest wins).** *"Real 3d rafting type river
+with whitewater feel"*; one great single run, bots as rivals; the river wins
+first, then the characters, then betrayal. *"Close and fast is a cool base
+feel"*: the low solo camera and the speed are the base every course keeps.
+Style: *"C wilderness, slight poster stylings"*, light that changes along the
+run. Faces: *"Less scared faces. More weird ones, range of subtlety."*
+Next, in order: the trailer; couch play again (compare split screen, a closer
+shared camera and a mix); *"'Fights' and items first, then the new river
+portions (can be expanded to individual biomes later)"*. The fights are *"fun
+drinking beer and picking fights"*: a loose, clumsy, friendly brawl on water.
+That is a FEEL to reach (floppy bodies, grabs, slapstick), not a game to copy.
+The rivers are *"longer winding environments"*, built in portions.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
@@ -45,7 +58,11 @@ browser instantiates the module twice and its state splits.
 - `js/view.js` — three.js; only READS the sim. The terrain collider and the
   drawn ground are the same grid (`terrainGrid()`), and the drawn water is
   rebuilt each frame from the same `sim.water` the buoyancy uses.
+- `js/homecoming.js` — canyon, one player: about 3 s of lens and face for whoever crosses the line,
+  in any place, before the view watches the others. `HOLD` also delays the results.
 - `js/main.js` is the only file that touches the DOM: lobby, HUD, the loop.
+  A player IS a `CREW` index: `color` picks tube, body, temper and voice. `dress()` deals them out,
+  never two humans the same; `localStorage tooberz:who` remembers one per device.
   `js/input.js` reads every device; `js/audio.js` is synthesised, one master gain.
 
 **What is physical and what is a rule.** A tube is a ring of eight balls, each
@@ -95,6 +112,25 @@ to a camera that looks downstream: hence the white swim caps. And returning to
 the lobby with seats still taken must restart the lobby countdown, or the next
 run starts on the same frame.
 
+**HOLD ON** (`js/scuffle.js`, `sim.scuffle`: canyon with friends only, null on the old rivers and
+the Daily). Steady people wobble, wobbly people swim: every knock goes through `scuffle.knock`,
+never straight to `_unseat`; only a duck mine skips it. Wobbly is `t.reelT` or
+`t.risky` (from `t.tippy`), and the pose, the word TIPPY! and the rule all read that one state:
+never let the rule use something that is not drawn. Its dice are its own stream. HANDS is one
+button (`hands()` tells tap from hold); bots start fights only through its referee (`_fair`). The
+stretched arm and the solo lens in a grip are `js/holding.js`: it slides and backs off, never turns.
+`FIGHTS.md` has the plan, what changed from it and the measurements; `test/hold.mjs` holds the rules.
+
+**Couch cameras** (`js/panes.js`, `js/couch-hud.js`, canyon only). Two players
+share one close lens until 13 m apart, then get a pane each; three and four have
+fixed corners, and with three the spare corner films whatever is going on. A lens
+slides sideways or up to keep its owner in sight and turns the last blocker to
+glass. It never turns in a grip, because the stick means what the lens sees.
+No split or join in a grip or near a drop. A player's colour belongs to the
+PERSON (card, frame, tag, ring on the water): tubes get swapped. Slow frames
+step the panes down, never back up mid-race. `?couch=split|shared|mix|classic`
+beats the Options line; Original River and Dam Break keep the high camera.
+
 **Testing.** `window.__tz` is the seam; `__tz.debug.advance(n)` steps the SIM,
 not the clock — a software-rendered frame can take most of a second, so
 nothing long is timed off the wall. `test/smoke.cjs` serves the whole disk so the shell resolves. Real key events cover the lobby, paddling,
@@ -119,6 +155,6 @@ add `?v=N` to it, N being the shell token the other cabinets use — plus that c
 games). Bump `sw.js`'s VERSION there when the catalogue changes, then check
 the "pages build and deployment" run concludes `success`.
 
-**Honest state (v5).** Every number was tuned against bots; no real couch yet,
-and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
+**Honest state (v19).** Every number was tuned against bots; no real couch yet,
+and the touch layout, real graphics cards, real pads and the sound have never been tried by a person here. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

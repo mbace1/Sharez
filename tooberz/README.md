@@ -37,12 +37,14 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has two courses for up to four people. **Original River** is
+**Couch Race** has three courses for up to four people. **Whitewater Canyon**
+comes first: 560 m of rapids and drops, from dawn into a storm, with a close
+camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
 Choose a course in the lobby with the buttons, C, or the pad's left bumper.
-Use `?course=dam-break` to preselect Dam Break.
+Use `?course=dam-break` to preselect Dam Break, `?course=canyon` for the canyon.
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
 
 **Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
@@ -58,9 +60,9 @@ speed, while catching the edge of your tube slows you and can tip you.
 | Join | Space | Enter | A | Tap |
 | Paddle | WASD | Arrows | Left stick | Drag on the left |
 | Aim | where you paddle | where you paddle | Right stick | where you paddle |
-| Grab (hold) | E | / | LT | GRAB |
-| Use item (when empty-handed, hold to grab in Couch/Cup) | Space | Enter | RT / RB / X | USE |
-| Hop | Left Shift | Right Shift | A | HOP |
+| Use item (when empty-handed, hold to grab, not in Daily Rush) | Space | Enter | RT / RB / X | USE, called HANDS in the canyon |
+| Grab (hold) | E | / | LT | GRAB, in the canyon HANDS |
+| Hop | Q or Left Shift | . or Right Shift | A | HOP |
 
 `B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
 `M` mutes.
@@ -73,11 +75,16 @@ See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Window
 
 ```
 node test/core.mjs                              # the rules, bare node
+node test/pinned.mjs                            # Original River and Dam Break still replay v18 exactly
+node test/canyon.mjs                            # the canyon: course, light, water, whole races
+node test/canyon-ride.mjs                       # nothing traps you, and leaning keeps you in the tube
+node test/fear.mjs                              # faces and voices
 node test/rowdy.mjs                             # grappling physics and counterplay
 node test/impact.mjs                            # contact chains and impact tuning
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
 NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
-NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright)
+NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk phone] runs half
+NODE_PATH=$(npm root -g) node test/canyon.cjs   # course picker, who you are, solo camera, the finish, lost pad, phone, Compatible 3D
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
 

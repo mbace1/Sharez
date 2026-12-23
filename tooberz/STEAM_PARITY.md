@@ -3,13 +3,13 @@
 Owner, 2026-12-11: *"plan and execute this to be on visual and playability
 parity with Steam games."* The bar is a paid couch party game: Fall Guys, Gang
 Beasts, Overcooked. Two lines of work answered it at once; this table was
-rewritten against v17 on 2026-12-22, so it says what the live game has.
+rewritten against v17 on 2026-12-22, and touched up for v19, so it says what the live game has.
 
 | | Steam bar | Today |
 |---|---|---|
-| Picture | anti-aliased, glow, grade, cinematics | ✅ v12, v15 (desktop) |
-| A season | several tracks, points, podium, rematch | ✅ v8, v12, v17: two rivers, Float Cup |
-| Physical comedy | ragdolls, grabs, knockouts | ✅ v13, v14, v16, v17 |
+| Picture | anti-aliased, glow, grade, cinematics | ✅ v12, v15; v19: the canyon, live water, light that changes |
+| A season | several tracks, points, podium, rematch | ✅ v8, v12, v17, v19: three rivers, Float Cup |
+| Physical comedy | ragdolls, grabs, knockouts | ✅ v13, v14, v16, v17, v19 HOLD ON |
 | Music | a score that follows the game | ✅ v18 |
 | Settings | volumes, effects, shake, remembered | ✅ v18 |
 | Menus | walked with a pad | ✅ v18 pause and options; lobby and results still use hotkeys |
@@ -18,7 +18,7 @@ rewritten against v17 on 2026-12-22, so it says what the live game has.
 | Rebinding | keys and pads | ❌ |
 | Unlocks | hats, tubes, achievements, stats | ❌ two best times |
 | Accessibility | colour-blind marks, less flashing | ❌ shake can be turned off |
-| Content | more than an evening of tracks | ❌ two rivers |
+| Content | more than an evening of tracks | ❌ three rivers |
 
 ## Next, in order
 

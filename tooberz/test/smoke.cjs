@@ -1,6 +1,6 @@
 // The game in a real browser: the lobby, a real key press into a real run,
 // the pause, a whole river to the results screen.
-//   NODE_PATH=$(npm root -g) node test/smoke.cjs
+//   NODE_PATH=$(npm root -g) node test/smoke.cjs [desk phone]     (all of it, or one half)
 // Everything long is driven with __tz.debug.advance(n) — sim steps, not wall
 // clock — because a software-rendered frame can take most of a second.
 const { chromium } = require('playwright');
@@ -20,10 +20,9 @@ const server = http.createServer((req, res) => {
 let fails = 0, n = 0;
 const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if (!c) fails++; };
 
-(async () => {
-  await new Promise(r => server.listen(0, r));
-  const base = `http://localhost:${server.address().port}/tooberz`;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const only = process.argv.slice(2), want = k => !only.length || only.includes(k);
+
+async function desk(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
@@ -76,7 +75,7 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ok(u1 < u0 - 0.8, `and the tube goes left (${u0.toFixed(1)} → ${u1.toFixed(1)})`);
 
   // empty-handed until a crate: put P1 just upstream of one and let the river do it
-  ok(await page.evaluate(() => __tz.sim.tubers.every(t => !t.bot ? t.item === null : true)) && (await page.locator('#it0').textContent()) === 'hold USE to grab', 'the humans start empty-handed and the card explains the grab');
+  ok(await page.evaluate(() => __tz.sim.tubers.every(t => !t.bot ? t.item === null : true)) && (await page.locator('#it0').textContent()) === 'HOLD SPACE = GRAB', 'the humans start empty-handed and the card explains the grab');
   const got = await page.evaluate(() => {
     const s = __tz.sim, c = s.crates.find(c => c.respawn <= 0 && c.s > s.leadS + 5);
     s.teleport(s.tubers[0], c.x, c.z + 1.8, { x: 0, y: 0, z: -3 });
@@ -89,12 +88,13 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ok(await page.evaluate(() => __tz.sim.tubers[0].rank >= 1 && /^(1st|2nd|3rd|4th)/.test(document.getElementById('sc0').textContent)), 'and the card shows your place in the race');
 
   // a real key works a real weapon
-  await page.evaluate(() => __tz.debug.give(0, 'sling'));
+  // in flat water, sitting down: a wave that tips you out lets go of the sling too, and that is the game
+  await page.evaluate(() => { const { sim, R, debug } = __tz; sim.teleport(sim.tubers[0], R.cx(40), -40, { x: 0, y: 0, z: -3 }); debug.give(0, 'sling'); });
   await page.keyboard.down('Space');
   await page.waitForTimeout(200);
   await page.evaluate(() => __tz.debug.advance(70));
   const ch = await page.evaluate(() => __tz.sim.tubers[0].charge);
-  ok(ch === 1, 'holding SPACE pulls the sling back');
+  ok(ch === 1, `holding SPACE pulls the sling back (${ch})`);
   await page.keyboard.up('Space');
   await page.waitForTimeout(200);
   await page.evaluate(() => __tz.debug.advance(2));
@@ -127,7 +127,8 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   await page.waitForFunction(() => __tz.mode === 'results', null, { timeout: 30000 });
   ok(await vis('results') && await page.locator('#res-table tr').count() === 5, 'the results table lists all four');
   ok(/WINS!$/.test(await page.locator('#res-title').textContent()) && (await page.locator('#res-table tr').nth(1).textContent()).startsWith('1st'), 'the winner is named, and the table is in finishing order');
-  ok(await page.evaluate(() => +localStorage.getItem('tooberzBestTime') > 30), 'the river record is kept');
+  ok(await page.evaluate(() => __tz.R.id === 'canyon' && +localStorage.getItem('tooberzBestTime:canyon') > 30), 'the canyon record is kept');
+  ok(await page.evaluate(() => localStorage.getItem('tooberzBestTime') === null), 'and the Original River keeps its own');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => __tz.mode === 'lobby', null, { timeout: 15000 });
   ok(await page.evaluate(() => __tz.seats.length === 2), 'and the couch is still seated for the next river');
@@ -136,7 +137,7 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ok(await page.locator('[data-act=daily]').isDisabled(), 'Daily Rush cannot evict a second player');
   await page.keyboard.press('Delete');
   await page.waitForFunction(() => __tz.seats.length === 1);
-  await page.keyboard.press('KeyD');
+  await page.keyboard.press('KeyR');                       // D is a seated player's right hand now
   await page.waitForFunction(() => document.querySelector('[data-act=daily]').getAttribute('aria-pressed') === 'true');
   await page.locator('#count').click();
   await page.waitForFunction(() => __tz.mode === 'play');
@@ -170,8 +171,10 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ok(await page.evaluate(() => __tz.view.camera.aspect < 1 && document.documentElement.scrollWidth <= innerWidth), 'a tall window reframes without overflowing');
 
   await page.close(); // don't software-render two rivers at once
+}
 
-  // a phone: tap to sit down, a thumb on the glass to paddle, two buttons
+// a phone: tap to sit down, a thumb on the glass to paddle, two buttons
+async function phone(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const ph = await ctx.newPage();
   const perr = [];
@@ -219,6 +222,14 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
   ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), 'nothing overflows a phone held sideways');
   ok(perr.length === 0, 'no page errors on the phone' + (perr.length ? ': ' + perr.slice(0, 3).join(' | ') : ''));
 
+}
+
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const base = `http://localhost:${server.address().port}/tooberz`;
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  if (want('desk')) await desk(browser, base);
+  if (want('phone')) await phone(browser, base);
   await browser.close(); server.close();
   console.log(fails ? `\n${fails} of ${n} FAILED` : `\nall ${n} smoke checks passed`);
   process.exit(fails ? 1 : 0);

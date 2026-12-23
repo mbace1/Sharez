@@ -7,12 +7,15 @@
 //             stopper that holds a slow tube and spits out a fast one
 //   ripples   anything that lands throws a ring wave that travels, lifts
 //             what it passes under and shoves it outward
+//   surge     canyon only: a live height field on top of all that (surge.js),
+//             with waves that travel, bounce and break, and the foam they leave
 //
 // No three.js, no physics engine, no DOM. The sim floats bodies on height()
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import { CLASSIC } from './river.js?v=18';
+import { CLASSIC } from './river.js?v=19';
+import { Surge } from './surge.js?v=19';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 40;
@@ -27,6 +30,8 @@ function updateRing(r) {
   r.push = r.amp * f;
   r.lift = r.push * Math.sqrt(f);
 }
+
+const _p = { x: 0, z: 0 };
 
 export class Water {
   constructor(rocks = [], river = CLASSIC) {
@@ -43,9 +48,25 @@ export class Water {
         this.buckets.get(i).push(k);
       }
     }
+    // The grid is laid from the current at t = 0, whenever a row is first needed: the view may
+    // look at far water before the race gets there, and that must not change the race.
+    const calm = (x, z, out) => { const t = this.t; this.t = 0; this._flow(x, z, out); this.t = t; return out; };
+    this.surge = river.canyon ? new Surge(river, rocks, calm) : null;
   }
+  // which stretch of the river is worth simulating: from the last racer to the first
+  focus(tail, lead) { if (this.surge) this.surge.focus(tail, lead); }
+  // something afloat leans on the water at (x, z), moving at (vx, vz) over the ground
+  press(x, z, k, vx, vz) {
+    if (!this.surge) return;
+    const f = this.flow(x, z, _p);
+    this.surge.press(x, z, k, Math.max(-5, Math.min(5, vx - f.x)), Math.max(-5, Math.min(5, vz - f.z)));
+  }
+  // How white the water is, and how hard it is breaking this instant: 0..1. Canyon only.
+  foamAt(x, z) { return this.surge ? this.surge.foamAt(x, z) : 0; }
+  breakAt(x, z) { return this.surge ? this.surge.breakAt(x, z) : 0; }
   step(dt) {
     this.t += dt;
+    if (this.surge) this.surge.step(dt);
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const r = this.ripples[i];
       r.age += dt;
@@ -55,6 +76,7 @@ export class Water {
   }
   // a ring wave from (x, z): amp in metres at the source
   splash(x, z, amp = 0.4, speed = 4.5, life = 2.2) {
+    if (this.surge) { this.surge.kick(x, z, amp); return; }        // a real wave, that bounces and breaks
     if (this.ripples.length >= MAX_RIPPLES) this.ripples.shift();
     const r = { x, z, amp, speed, life, age: 0 };
     updateRing(r);
@@ -93,6 +115,7 @@ export class Water {
       const d = Math.hypot(dx, dz), q = (d - r.radius) / SPREAD;
       h += r.lift * Math.exp(-q * q) / (1 + 0.15 * d);
     }
+    if (this.surge) h += this.surge.height(x, z);
     return h;
   }
   // Slope of the surface with the river's own fall taken out: what is left is
@@ -108,6 +131,11 @@ export class Water {
     return out;
   }
   flow(x, z, out) {
+    this._flow(x, z, out);
+    if (this.surge && (out.x !== 0 || out.z !== 0)) this.surge.push(x, z, out);
+    return out;
+  }
+  _flow(x, z, out) {
     this.river.flow(x, z, out, this.t);
     if (out.x === 0 && out.z === 0) return out;
     const s = -z;
@@ -128,7 +156,9 @@ export class Water {
       }
     }
     const hole = this._hole(s, x - this.river.cx(s));
-    if (hole > 0) out.z *= 1 - 1.15 * hole;                   // past 0: the surface runs back upstream
+    // Past 0 the surface runs back upstream. Not in the canyon: BIG NOPE's reaches from wall to wall
+    // in slow water, and it kept anybody who was not paddling for half a minute.
+    if (hole > 0) out.z *= 1 - (this.surge ? .88 : 1.15) * hole;
     for (const r of this.ripples) {
       const dx = x - r.x, dz = z - r.z, d2 = dx * dx + dz * dz;
       if (d2 > r.outer2 || d2 < r.inner2 || d2 < 0.05 * 0.05) continue;
