@@ -157,6 +157,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
 
     /** it is there: what is it going to do about it? returns true if it began something */
     strike() {
+      for (const o of G.worms) if (o !== this && o.act && !o.dead && o.kind !== 'pup' && this.kind !== 'pup' && Math.hypot(o.act.x - this.ix, o.act.z - this.iz) < 4.2 * (size + o.size)) { this.cool = 0.5; return false; }      // one at a time in one place: two of them cannot come up through each other
       const P = G.player, k = this.iKind, sx = this.ix, sz = this.iz, me = k === 'step' || k === 'land', house = G.build.houseAt(sx, sz, 0.3);
       if (this.kind === 'pup') return this.leap();
       if (house && !house.gone && (k === 'machine' || me || k === 'thing')) { const px = me ? P.x : sx, pz = me ? P.z : sz; this.ram(px + rnd(0.8), pz + rnd(0.8), house.y); this.cool = 2.6; return true; }

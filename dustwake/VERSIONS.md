@@ -10,11 +10,19 @@
   Old Mother are 5 and 6, and the skyhook comes along to both, and to Holdout.
 - **Quicksand floats things.** Wood stays up and carries you for as long as it is big enough, an empty
   drum carries more, iron goes down. Pick your raft up behind you and lay it in front.
-- **Beams balance.** Walk out on one with nothing on the other end and it tips. He keeps his feet over
-  the middle of anything narrow.
+- **Beams balance, and bend.** He weighs what a man weighs on anything he stands on. Walk out on a plank with
+  nothing on the other end and it tips you off. Put an engine on its tail and it holds, gives under you, and
+  kicks back when you jump. He keeps his feet over the middle of anything narrow.
+- **The bridge reaches.** The mine timber is ten metres and lies on the two footings the old footbridge left.
+- **Nothing goes through anything.** Dredgers come up and go down in sand, never through a rock, a house or a post,
+  and never through each other. When one comes down on a rock, it lands on the rock. Boulders, wrecks and the
+  water tower meet its jaws as well as its back. The wrecking ball hits the boards. The ground you see is the
+  ground things lie on.
+- He can climb out of the quicksand onto a raft.
 - **Wind.** It comes in gusts, flags lift first, and while it blows they cannot hear a boot. Tumbleweeds,
   thunder a long way off, dust devils that throw things about (and that dredgers cannot help
   following), and a wall of dust that comes over the horizon and arrives.
+- The storm on the horizon is a wall of dust now, not a wall of marble.
 - Crows that leave when something moves under them. Washing on a line. Clouds that look like clouds.
 - Old Mother gives you longer: more warning before she comes down, and more time after it while her ears ring.
 - The rifle is in his hands in third person. It never was in 2.0.

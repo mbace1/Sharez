@@ -73,7 +73,7 @@ export function createPlayer({ G, physics, land, rig }) {
       } else if (!this.ground && vel.y < 3 && mag > 0.4 && !this.vaulting) { const l = this.ledge(dx, dz, 1); if (l && l.y - this.y > 0.35 && !(this.held && this.held.carry.mode)) { this.climb(l); return; } }
 
       // walking into something knee-high, he just steps up
-      if (this.ground && want > 1.5 && this.speed < want * 0.35) { this.shove = (this.shove || 0) + dt; if (this.shove > 0.14) { this.shove = 0; const l = this.ledge(dx, dz, 1, true); if (l && l.up < 1.3 && !(this.held && this.held.carry.mode === 'long')) { this.climb(l); return; } } } else this.shove = 0;
+      if (this.ground && want > 1.5 && this.speed < want * 0.35) { this.shove = (this.shove || 0) + dt; if (this.shove > 0.14) { this.shove = 0; const l = this.ledge(dx, dz, 1, true, quick > 0.3); if (l && l.up < 1.3 && !(this.held && this.held.carry.mode === 'long')) { this.climb(l); return; } } } else this.shove = 0;
       vel.y -= GRAV * dt; if (this.ground && vel.y < 0) vel.y = Math.max(vel.y, -4); vel.y = Math.max(vel.y, -34); if (this.vaulting) this.vaulting += dt;
       mv.x = vel.x * dt; mv.y = vel.y * dt; mv.z = vel.z * dt; if (vel.y > 0) cc.disableSnapToGround(); else cc.enableSnapToGround(this.ground ? 0.35 : 0.02);
       cc.computeColliderMovement(col, mv, undefined, GROUPS.PLAYER, undefined); const got = cc.computedMovement(), was = this.ground, vy0 = vel.y; for (let i = cc.numComputedCollisions() - 1; i >= 0; i--) { const h = cc.computedCollision(i), w = h && h.collider && physics.owner.get(h.collider.handle), T = w && w.thing; if (T && T.calm && T !== this.onThing) physics.rouse(T); if (T && !T.held && T.body.isDynamic()) this.lean(T, h, dt); } this.ground = cc.computedGrounded();
@@ -129,9 +129,11 @@ export function createPlayer({ G, physics, land, rig }) {
       this.onBeam = b; if (!b) return; const c = clamp(bs, -0.35, 0.35) * damp(10, dt); this.x -= bz * c; this.z += bx * c; const up = by - this.y; if (up > 0.02 && up < 0.5 && Math.abs(bs) < 0.74) this.y += Math.min(up + 0.02, dt * 5);
     },
     /** something he could pull himself onto, straight ahead */
-    ledge(dx, dz, mag, low = false) {
-      if (!mag) return null; for (const h of low ? [0.22, 0.45, 0.8] : [0.55, 1.15, 1.75]) { const w = physics.cast(this.x, this.y + h, this.z, dx, 0, dz, R + 0.42, GROUPS.R_SOLID, skip); if (!w || Math.abs(w.ny) > (low ? 0.9 : 0.65)) continue; if (w.who.thing && w.who.thing.body.isDynamic() && w.who.thing.mass < 20) continue;
-        const ax = w.x + dx * 0.30, az = w.z + dz * 0.30, t = physics.cast(ax, this.y + 2.75, az, 0, -1, 0, 2.6, GROUPS.R_SOLID, skip); if (!t || t.t < 0.05 || t.ny < 0.6) continue; const up = t.y - this.y; if (up < (low ? 0.16 : 0.45) || up > 2.32) continue;
+    ledge(dx, dz, mag, low = false, mud = false) {
+      if (!mag) return null;
+      if (mud) { const ax = this.x + dx * (R + 0.34), az = this.z + dz * (R + 0.34), t = physics.cast(ax, this.y + 0.95, az, 0, -1, 0, 1.15, GROUPS.R_SOLID, skip); if (t && t.who.thing && t.ny > 0.6) return { x: ax, y: t.y + 0.02, z: az, up: Math.max(0.05, t.y - this.y) }; }      // out of the mud onto whatever floats there
+      for (const h of mud ? [0.05, 0.13, 0.22, 0.45, 0.8] : low ? [0.22, 0.45, 0.8] : [0.55, 1.15, 1.75]) { const w = physics.cast(this.x, this.y + h, this.z, dx, 0, dz, R + 0.42, GROUPS.R_SOLID, skip); if (!w || Math.abs(w.ny) > (low ? 0.9 : 0.65)) continue; if (w.who.thing && w.who.thing.body.isDynamic() && w.who.thing.mass < 20) continue;
+        const ax = w.x + dx * 0.30, az = w.z + dz * 0.30, t = physics.cast(ax, this.y + 2.75, az, 0, -1, 0, 2.6, GROUPS.R_SOLID, skip); if (!t || t.t < 0.05 || t.ny < 0.6) continue; const up = t.y - this.y; if (up < (mud ? 0.02 : low ? 0.16 : 0.45) || up > 2.32) continue;
         if (physics.cast(ax, t.y + 0.1, az, 0, 1, 0, 1.55, GROUPS.R_SOLID, skip)) continue; return { x: ax + dx * 0.05, y: t.y + 0.02, z: az + dz * 0.05, up }; } return null; },
     climb(l) { this.mantle = { t: 0, len: l.up < 0.6 ? 0.16 : 0.20 + l.up * 0.13, x0: this.x, y0: this.y, z0: this.z, x1: l.x, y1: l.y, z1: l.z }; vel.set(0, 0, 0); this.yaw = Math.atan2(l.x - this.x, l.z - this.z); this.vaulting = 0; this.ground = false; if (l.up > 0.6) G.sfx.climb(); if (this.onSand) G.vibe(this.x, this.z, 0.3, 'step'); },
     dispose() { physics.owner.delete(col.handle); world.removeRigidBody(body); world.removeCharacterController(cc); },

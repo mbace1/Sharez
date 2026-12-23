@@ -1,8 +1,9 @@
-// run.cjs — Dustwake, played. Two parts:
+// run.cjs — Dustwake, played. Three parts:
 //   1. the bot (bot.js) finishes every chapter and holds a house in Holdout
-//   2. a phone-sized page and a desktop one, driven by real taps and keys: start,
+//   2. nothing goes through anything (solid.js): beams, boards, dredgers and what lies about
+//   3. a phone-sized page and a desktop one, driven by real taps and keys: start,
 //      move, change the view, pause, resume; nothing throws, nothing is off screen
-// node dustwake/test/run.cjs [chapter]      needs playwright; CHROMIUM=/path to use another browser
+// node dustwake/test/run.cjs [chapter | solid]      needs playwright; CHROMIUM=/path to use another browser
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..'), only = process.argv[2];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -19,6 +20,7 @@ let bad = 0; const ok = (yes, what) => { console.log(`${yes ? 'ok  ' : 'FAIL'}  
     while (!won && tries++ < 6) { const { c, p, errors } = await open({ viewport: { width: 480, height: 270 } }, `&hold&chapter=${id}`); await p.evaluate(bot); log = await p.evaluate((k) => PLAYS[k](), id).catch((e) => `threw ${e.message}`); won = /^end: won|^WON$/m.test(log); errs = errors; await c.close(); if (errors.length) break; }
     ok(won && !errs.length, `${id}: played to the end${tries > 1 ? ` (try ${tries})` : ''}`); if (!won || errs.length) console.log(log, errs);
   }
+  if (!only || only === 'solid') { const { c, p, errors } = await open({ viewport: { width: 320, height: 180 } }, '&hold&chapter=boneyard'), log = await p.evaluate(`(() => {${fs.readFileSync(path.join(__dirname, 'solid.js'), 'utf8')}})()`).catch((e) => `FAIL  solid: threw ${e.message}`); console.log(log); bad += (log.match(/^FAIL/gm) || []).length; ok(!errors.length, 'solid: nothing threw'); await c.close(); }
   if (!only) for (const [name, opts, touch] of [['phone 412x915', { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true], ['desktop 1280x720', { viewport: { width: 1280, height: 720 } }, false]]) {
     const { c, p, errors } = await open(opts, ''), press = async (sel) => { const r = await p.evaluate((s) => { const e = document.querySelector(s), b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, t = document.elementFromPoint(x, y); return { x, y, hit: !!t && (t === e || e.contains(t)), w: b.width, h: b.height, in: b.left >= -1 && b.right <= innerWidth + 1 && b.top >= -1 && b.bottom <= innerHeight + 1 }; }, sel); ok(r.hit && r.in && r.w >= 43 && r.h >= 43, `${name}: ${sel} can be pressed`); if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y); };
     const until = (f, what) => p.waitForFunction(f, null, { timeout: 60000 }).then(() => ok(true, `${name}: ${what}`), () => ok(false, `${name}: ${what}`));

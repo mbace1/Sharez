@@ -51,6 +51,7 @@ js/physics.js     Rapier: thing(), fixed(), cast(), near()     js/things.js   ev
 js/terrain.js     the sand: a height field you can dig, sink, plough and crater, and dunes that walk
 js/build.js       houses out of loose pieces, and how they come down      js/machines.js  bell, tower, cart, gate, pump
 js/hook.js        the skyhook: it steers the real body, so it swings, bumps and drags      js/soup.js   what floats in quicksand, and how much it carries
+js/flex.js        long wood gives under him: worked out from where it rests, drawn by the graphics chip
 js/weather.js     gusts (which cover footsteps), thunder, dust devils, the storm wall      js/cloth.js, birds.js   flags, washing, crows
 js/worm.js        the dredgers: what they hear, what they decide, and the acts (breach, snap, rear, ram, chase...)
 js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero's bones, reach and rag doll
@@ -60,6 +61,7 @@ js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
 models/*.glb      what the game loads      models/src/*.sculta   what they are built from: sh models/build.sh
 vendor/           three.js and Rapier, with their licences      fonts/   lettering, with its licences
 test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it      test/pad.cjs   a pretend gamepad, from the title to LEAVE
+test/solid.js     nothing goes through anything: measured in every chapter (`run.cjs solid`)
 sw.js, app.webmanifest   so that an installed copy starts with no signal
 ```
 
