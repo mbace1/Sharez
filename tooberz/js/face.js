@@ -122,6 +122,7 @@ const TWIST = {
 };
 // winding up a shot
 const AIM = { bucket: 'lipbite', trucker: 'flat', glasses: 'grit', visor: 'squint', bandana: 'tongue', braid: 'grit' };
+const LOST = new Set(['terror', 'gasp', 'gargle', 'dazed', 'puffer']);     // faces that outrank a wobble
 // Sunglasses: 1 up on the forehead, -1 down the nose so there are eyes to see, 0 where they belong
 const SPECS = { terror: 1, uhoh: 1, gargle: 1, gasp: 1, dazed: 1, puffer: 1, jelly: 1, drip: 1, apart: 1, flash: 1, toowide: 1, slowblink: -1, browcreep: -1, slide: -1, twitch: -1, swallow: -1, flat: -1, tongue: -1, sneer: -1, vacant: -1, holdin: -1, taste: -1, squint: -1, peer: -1, stare: -1, lipbite: -1, cheek: -1 };
 // where headwear starts on the forehead, and how much eye may go up behind it
@@ -134,7 +135,7 @@ export class Face {
   constructor(head, hat, kind, { skin, hair, phone }) {
     this.head = head; this.hat = hat; this.kind = kind;
     this.now = { ...POSE.calm }; this.on = 'calm'; this.age = 0; this.goal = { ...POSE.calm }; this.idle = { ...POSE.calm, ...IDLE[kind] }; this.yaw = this.pitch = this.vy = this.vp = 0;
-    this.lift = this.liftV = this.slap = this.slip = 0; this.flail = this.clutch = 0; this.force = ''; this.spill = 0;
+    this.lift = this.liftV = this.slap = this.slip = this.meet = 0; this.flail = this.clutch = 0; this.force = ''; this.spill = 0;
     this.off = kind === 'trucker' || kind === 'bandana' ? .022 : 0;      // the beard is in the way
     this.edge = EDGE[kind]; this.busy = 0;
     const pos = [], col = [], ix = [];
@@ -244,7 +245,7 @@ export class Face {
 
   // f: this rider's fear. v: the view's rider. Called after the physical arms are placed.
   pose(v, tu, f, { t, dt, cam, seen, view }) {
-    const low = f.mood === 'calm' || (EASY.has(f.mood)), mood = this.force || (low && (tu.charging || tu.grip) ? AIM[this.kind] || 'grit' : f.mood), i = tu.id, P = this.now, T = this.goal;
+    const low = f.mood === 'calm' || (EASY.has(f.mood)), mood = this.force || (low && (tu.charging || tu.grip) ? AIM[this.kind] || 'grit' : LOST.has(f.mood) || !(tu.reelT > 0 || tu.tippy > .5) ? f.mood : tu.reelT > 0 ? 'toowide' : 'uhoh'), i = tu.id, P = this.now, T = this.goal;
     this.force = '';                                            // (this.watch: they look into the lens; this.cheer: arms up)
     if (mood !== this.on) { this.on = mood; this.age = 0; } else this.age += Math.max(0, dt);
     Object.assign(T, mood === 'calm' ? this.idle : POSE[mood]); MOVE[mood]?.(T, this.age); if (!PLAIN.has(mood)) TWIST[this.kind](T, mood);
@@ -275,11 +276,16 @@ export class Face {
       if (this.lift < 0) { if (this.liftV < -1.2) this.slap = 1; this.lift = 0; this.liftV = 0; }
     }
     this.slap = Math.max(0, this.slap - dt * 5);
+    // two people on one arm: chins up and the hat pushed back, so there are eyes under the brim
+    // (only for a face the lens can see: from behind, a hat pushed back is a lid over the other one)
+    const pal = view.sim.scuffle && tu.seated && (tu.grip?.other || tu.grippedBy); let to = 0;
+    if (pal) { const p = tu.rider.translation(), q = pal.rider.translation(); to = (q.x - p.x) * (cam.x - p.x) + (q.z - p.z) * (cam.z - p.z) > -.25 * Math.hypot(q.x - p.x, q.z - p.z) * Math.hypot(cam.x - p.x, cam.z - p.z) ? 1 : 0; }
+    this.meet += (to - this.meet) * (1 - Math.exp(-dt * 9)); const meet = this.meet;
     // looking back over a life vest: chin up and out, or it hides the mouth
     const over = clamp((Math.abs(this.yaw) - 1.5) / .8, 0, 1);
     this.slip += ((this.kind === 'glasses' && SPECS[mood] === -1 ? 1 : 0) - this.slip) * k;
     const shake = (mood === 'uhoh' ? .035 : wild ? .06 : 0) * Math.sin(t * 58 + i);
-    this.head.rotation.set(this.pitch * (1 - .6 * over) + P.nod * (1 - .7 * over) - .2 * over + (mood === 'relief' ? -.22 + .07 * Math.sin(t * 24) : 0), this.yaw + shake, (mood === 'dazed' ? .3 * Math.sin(t * 5) : mood === 'smug' ? .14 : P.roll) + shake * .6, 'YXZ');
+    this.head.rotation.set(this.pitch * (1 - .6 * over) + P.nod * (1 - .7 * over) - .2 * over - .16 * meet + (mood === 'relief' ? -.22 + .07 * Math.sin(t * 24) : 0), this.yaw + shake, (mood === 'dazed' ? .3 * Math.sin(t * 5) : mood === 'smug' ? .14 : P.roll) + shake * .6, 'YXZ');
     this.head.position.z = -.07 * over; this.head.position.y = P.rise + .075 * over + (mood === 'relief' ? .02 * Math.sin(t * 24) : 0);
     const st = 1 + P.rise * .9 - .1 * this.slap; this.head.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
     const l = this.lift, flap = Math.sin(t * 23 + i);
@@ -292,6 +298,7 @@ export class Face {
       this.brim = this.edge ? this.edge[0] + l + push - .008 : l > .1 ? .27 + l : 9;
       this.hat.position.set(0, l + push - lean * .36 - this.slip * .008, l * -.12 + this.slip * .06 + lean * .46);
       this.hat.rotation.set(-l * .5 + flap * l * .16 - lean, 0, this.tip);
+      if (meet > .01 && this.kind !== 'glasses' && this.kind !== 'bandana') { this.hat.rotation.x -= .5 * meet; this.hat.position.z -= .2 * meet; this.hat.position.y += .05 * meet; if (this.brim < 1) this.brim += .1 * meet; }
       this.band = 1 - push * (this.kind === 'bandana' ? .9 : 0);
     }
     const fit = this.band ?? 1; this.hat.scale.set((1 + this.slap * .16) * fit, 1 - this.slap * .3 - .24 * this.slip, (1 + this.slap * .16) * fit);
@@ -300,7 +307,7 @@ export class Face {
     const busy = tu.swingT > 0 || tu.squirting || tu.grip || tu.grippedBy, e = q => 1 - Math.exp(-dt * q);
     const float = !tu.seated && (mood === 'gasp' || mood === 'gargle');
     this.flail += ((falling ? ARMS[mood] || 0 : float ? 1 : wild ? .55 : mood === 'relief' && (f.big || this.cheer) ? .9 : 0) - this.flail) * e(falling ? 14 : 9);
-    this.clutch += ((tu.seated && (mood === 'uhoh' || mood === 'jelly' || falling && !ARMS[mood] && mood !== 'serene' && mood !== 'yawn') ? 1 : 0) - this.clutch) * e(8);
+    this.clutch += ((tu.seated && !(tu.reelT > 0 || tu.tippy > .15) && (mood === 'uhoh' || mood === 'jelly' || falling && !ARMS[mood] && mood !== 'serene' && mood !== 'yawn') ? 1 : 0) - this.clutch) * e(8);
     for (let a = 0; a < 2; a++) {
       const arm = v.arms[a], sg = a ? 1 : -1, ph = t * (falling ? 21 : 13) + a * 2.2 + i, hold = busy || a && tu.charging;
       arm.position.y += P.rise * .9;                                     // shoulders up round the ears
