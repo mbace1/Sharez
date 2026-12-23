@@ -183,7 +183,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       const v = __tz.view, q = v.panes; let clk = 1e6; performance.now = () => clk; v.post.on = true; q.level = 0; q.known = {};
       const T = 1000 / 60, ms = () => Array.isArray(gain) ? Math.ceil(gain[q.level] / T - 1e-6) * T : 1000 / hz * gain ** q.level;     // a list: the work in each step, shown on a 60 Hz screen
       const pump = k => { while (k--) { clk += ms(); direct ? q._pace(0) : __pump(1); } };
-      __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); if (direct) { __tz.debug.advance(200); __pump(3); } const from = q.level, seen = new Set(); for (const end = clk + 24000; clk < end && !(q.fixed && q.level === from);) { pump(1); seen.add(q.level); }
+      __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); if (direct) { __tz.debug.advance(200); __pump(3); } const from = q.level, seen = new Set(); for (const end = clk + 24000; clk < end && !(q.fixed[q.count] && q.level === from);) { pump(1); seen.add(q.level); }
       const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(direct ? 0 : 300); const post = v.post.on, slow = v.slowFrames;
       __tz.debug.lobby(); const lobby = q.level; __tz.debug.start(['kb1'], 2); return { from, at, most: Math.max(...seen), post, slow, kept: lobby === at && q.level === at };
     }, [hz, gain, n, direct]);
@@ -212,6 +212,8 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       const o = await races(w, k); ok(o[0].at > 0 && o.every(r => r.ms <= o[0].ms * 1.02) && o.slice(1).every(r => r.moves <= 1 + (r.at === 4)), `${k} players, six races, ${w.join(' ')} ms: none ends slower than the first, and none tries it all again (${say(o)})`);
     }
     for (const c of [33.4, 25]) for (const k of [2, 4]) { const o = await races([c, c, c, c, c], k); ok(o.every(r => r.at === (k > 2 ? 1 : 0)) && o.slice(1).every(r => !r.moves), `${k} players, six races on a display held at ${c} ms: full quality, and no steps after the first race`); }
+    // a held display with one heavy stretch a race, where a frame misses a tick: the picture comes back, and is not tried for in vain again
+    for (const k of [2, 4]) { const o = await races((r, t, n) => [1, .93, .8, .7, .6].map(g => (t > 16 && t < 20 ? 1.25 : .8) * g > 1 ? 66.7 : 33.3), k); ok(o.every(r => r.at === (k > 2 ? 1 : 0)) && o.slice(2).every(r => !r.moves), `${k} players, a held display with a heavy stretch in every race: full quality at the end (${say(o)}, ${o.map(r => r.moves).join(' ')} moves)`); }
     const two = await races((r, t, n) => n < 2 ? [30, 29.5, 29, 28.8, 28.6] : [44, 36, 31, 26, 25.5]);
     ok(two.every(r => r.ms <= two[0].ms * 1.02) && two.slice(2).every(r => r.moves <= 2), `what one lens could not use does not keep two lenses from it (${say(two)})`);
     const bad1 = await races((r, t) => r < 1 ? [55, 44, 36, 34, 34] : [34, 34, 34, 34, 34]);
@@ -231,8 +233,8 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
         await race(['touch', 'pad0', 'pad1', 'kb1'].slice(0, n), 2); await pump(20);
         cut.push(...await p.evaluate(n => { const out = [], C = [...document.querySelectorAll('#cards .card:not(.cpu)')];
           for (const cup of [0, 1]) { if (cup) for (const c of C) c.querySelector('small').innerHTML += ' <span class="cup-score">30 pt</span>';
-            for (const k of ['sling', 'balloon', 'paddle', 'squirt', 'mine', 'noodle', 'horn', 'bubble', 'homing']) for (const lead of [0, 1]) {
-              for (let i = 0; i < n; i++) __tz.debug.give(i, k); __pump(1); if (lead) for (const c of C) { c.classList.add('lead'); c.querySelector('b').textContent = '1st'; }
+            for (const k of ['sling', 'balloon', 'paddle', 'squirt', 'mine', 'noodle', 'horn', 'bubble', 'homing']) for (const lead of [0, 1, 2]) {
+              for (let i = 0; i < n; i++) __tz.debug.give(i, k); __pump(1); if (lead) for (const c of C) { c.classList.add('lead'); c.querySelector('b').textContent = lead < 2 ? '1st' : '2nd'; if (lead > 1) c.classList.remove('lead'); }
               for (const c of C) { const R = c.getBoundingClientRect(), it = c.querySelector('.it'), am = it.querySelector('.am'); if (!am?.textContent || [it, ...it.children].some(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > R.right) || R.right > innerWidth) out.push(n + (cup ? ' cup ' : ' ') + it.textContent); }
             } }
           return out; }, n));

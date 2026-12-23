@@ -7,7 +7,7 @@ const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
 
 // what fits on a card half a phone wide
-export const SHORT = { sling: 'Sling', balloon: 'Balloon', squirt: 'Squirt', mine: 'Mine', noodle: 'Noodle', horn: 'Horn', bubble: 'Bubble', homing: 'Homing' };
+export const SHORT = { sling: 'Sling', balloon: 'Balloon', squirt: 'Squirt', mine: 'Mine', noodle: 'Noodle', horn: 'Horn', bubble: 'Bubble', homing: 'Duck' };
 const WARN = 25, NEAR = 6;
 const up = { x: 0, y: 0, z: 0 };
 const crown = (t, S) => { const o = S?.pose(t); if (o?.k > .01) { up.x = o.hx + 1.2 * o.ux; up.y = o.hy + 1.2 * o.uy + .2; up.z = o.hz + 1.2 * o.uz; return up; } const q = t.rider.rotation(), p = t.rider.translation(); up.x = p.x + 2 * (q.x * q.y - q.w * q.z); up.y = p.y + 1 - 2 * (q.x * q.x + q.z * q.z); up.z = p.z + 2 * (q.y * q.z + q.w * q.x); return up; };
@@ -128,7 +128,9 @@ export class CouchHud {
   /** a word off the river, in every pane that can see it */
   spots(view, x, y, z) {
     const P = view.panes; if (!P?.on || !P.shown || !this.panes) return null; const a = [];
-    P.shown.forEach((s, i) => { P.project(i, x, y, z, out); if (out.on && out.depth < 45) a.push({ x: out.x, y: out.y, host: P.shown.length < 2 ? this.all : s.spare ? this.third : this.panes[i] }); });
+    P.shown.forEach((s, i) => { P.project(i, x, y, z, out); if (!out.on || out.depth >= 45) return; const host = P.shown.length < 2 ? this.all : s.spare ? this.third : this.panes[i]; let up = out.y;
+      for (const d of host.querySelectorAll('.wob:not([hidden])')) { const wx = parseFloat(d.style.left), wy = parseFloat(d.style.top); if (Math.abs(wx - out.x) < 110 && up > wy - d.offsetHeight - 14 && up < wy + 14) up = Math.max(20, wy - d.offsetHeight - 14); }      // over a standing TIPPY!, never on it
+      a.push({ x: out.x, y: up, host }); });
     return a;
   }
 }

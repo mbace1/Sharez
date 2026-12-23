@@ -1750,7 +1750,7 @@ void main(){
         const ap = a.translation(), aq = a.rotation();
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
       });
-      if (sim.scuffle) { teeter(THREE, v, sim.scuffle.pose(tu)); if (v.over > .01 && tu.seated) v.legs.rotation.x -= v.over * (.5 + .3 * Math.sin(t * 9 + i)); }      // over they go, heels in the air
+      if (sim.scuffle) { teeter(THREE, v, sim.scuffle.pose(tu)); if (v.over > .01) v.legs.rotation.x -= v.over * (.5 + .3 * Math.sin(t * 9 + i)); }      // over they go, heels in the air
       // A sip here is a visual beat on slow water, never a physics penalty.
       const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
       const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip*(1-v.face.busy) : 0;

@@ -87,7 +87,7 @@ export class Scuffle {
     if (!was && t.tippy) t.tippyAt = this.sim.clock;
     // the body goes over the low side, a beat behind the tube. (tipX points at the HIGH side: where to throw your weight)
     const e = 1 - Math.exp(-DT * 7); if (t.tip > .2 || !t.risky) { t.overX += (-t.tipX - t.overX) * e || 0; t.overZ += (-t.tipZ - t.overZ) * e || 0; }
-    t.hang += ((this.shaky(t) ? 1 : .4 * Math.min(1, t.tippy)) - t.hang) * (1 - Math.exp(-DT * 12));
+    t.hang += ((this.shaky(t) ? 1 : .4 * Math.min(1, t.tippy)) - t.hang) * (1 - Math.exp(-DT * 40));
     if (t.tippy >= 1) { if (!t.risky) { const p = t.rider.translation(); this.sim.events.push({ t: 'tippy', id: t.id, x: p.x, y: p.y, z: p.z }); } t.risky = true; } else if (t.tippy < HOLD.calm) t.risky = false;
   }
   reel(t, x, z) {
@@ -108,7 +108,7 @@ export class Scuffle {
   step() {
     const sim = this.sim;
     for (const t of sim.tubers) {
-      t.reelT = Math.max(0, t.reelT - DT); t.knockT = Math.max(0, t.knockT - DT); this._tip(t);
+      t.reelT = Math.max(0, t.reelT - DT); t.knockT = Math.max(0, t.knockT - DT); this._tip(t); this._swing(t);
       t.soreT -= DT; t.surgeT = t.seated ? Math.max(0, t.surgeT - DT) : 0; if (t.climbT > 0 && (t.climbT -= DT) <= 0 && t.tube) t.tube.wallow = false;
       const g = t.grip; if (!g) continue;
       const o = g.other, p = t.rider.translation(), q = o.rider.translation();
@@ -242,16 +242,26 @@ export class Scuffle {
   // The rest of the lean, for the drawing only. A body heavy enough to read as going in would take the
   // tube over by itself, so the physics gets part of it and the view turns the rider about the hips
   // for the rest. Same state, no clock of its own: what you see is what the rule asks about.
+  _drawn(t) { return (this._pose ||= [])[t.id] ||= { k: 0, b: 0, lx: 0, lz: 0, x: 0, y: 0, z: 0, w: 1, hx: 0, hy: 0, hz: 0, ux: 0, uy: 1, uz: 0 }; }
+  // Once a step: which way and how far (lx, lz) and how much of it (b). Eased, because the end of a reel
+  // or a dunk changes what is wanted in one step, and a body must not jump. Quick to go over, slower to let go.
+  _swing(t) {
+    const o = this._drawn(t), hang = t.seated && !t.finished ? t.hang : 0; let l = 0;
+    if (hang > .01) {
+      let dx = t.overX, dz = t.overZ, a = .98 + .2 * Math.sin((this.sim.clock - t.tippyAt) * 6.5);         // teetering on the edge of it
+      if (t.reelT > 0) { const age = HOLD.reel - t.reelT, r = Math.atan2(t.reelX, t.reelZ) + age / HOLD.count * 6.283; dx = Math.sin(r); dz = Math.cos(r); a = .62 + .33 * Math.sqrt(t.reelT / HOLD.reel); }
+      l = Math.hypot(dx, dz); const e = o.b < .05 ? 1 : 1 - Math.exp(-DT * 13);
+      if (l > .02) { o.lx += (dx / l * a - o.lx) * e; o.lz += (dz / l * a - o.lz) * e; }
+    }
+    const b = .92 * hang * Math.min(1, l * 2.5); o.k += (hang - o.k) * (1 - Math.exp(-DT * (hang > o.k ? 30 : 13))); o.b += (b - o.b) * (1 - Math.exp(-DT * (b > o.b ? 30 : 13)));
+  }
   // Gives the extra turn (x y z w), the hip it turns about, and where the top of the head then points.
   pose(t) {
-    const o = (this._pose ||= [])[t.id] ||= { k: 0, x: 0, y: 0, z: 0, w: 1, hx: 0, hy: 0, hz: 0, ux: 0, uy: 1, uz: 0 };
-    const q = t.rider.rotation(), p = t.rider.translation(), ax = 2 * (q.x * q.y - q.w * q.z), ay = 1 - 2 * (q.x * q.x + q.z * q.z), az = 2 * (q.y * q.z + q.w * q.x);
-    o.k = t.seated && !t.finished ? t.hang : 0; o.x = o.y = o.z = 0; o.w = 1; o.hx = p.x - .4 * ax; o.hy = p.y - .4 * ay; o.hz = p.z - .4 * az; o.ux = ax; o.uy = ay; o.uz = az;
-    if (o.k < .01) return o;
-    let dx = t.overX, dz = t.overZ, a = .98 + .2 * Math.sin((this.sim.clock - t.tippyAt) * 6.5);         // teetering on the edge of it
-    if (t.reelT > 0) { const age = HOLD.reel - t.reelT, r = Math.atan2(t.reelX, t.reelZ) + age / HOLD.count * 6.283; dx = Math.sin(r); dz = Math.cos(r); a = .62 + .33 * Math.sqrt(t.reelT / HOLD.reel); }
-    const l = Math.hypot(dx, dz) || 1, k = .92 * o.k * Math.min(1, l * 2.5), s = Math.sin(a) / l;
-    let ux = ax + (dx * s - ax) * k, uy = ay + (Math.cos(a) - ay) * k, uz = az + (dz * s - az) * k; const n = Math.hypot(ux, uy, uz) || 1; ux /= n; uy /= n; uz /= n;
+    const o = this._drawn(t), q = t.rider.rotation(), p = t.rider.translation(), ax = 2 * (q.x * q.y - q.w * q.z), ay = 1 - 2 * (q.x * q.x + q.z * q.z), az = 2 * (q.y * q.z + q.w * q.x);
+    o.x = o.y = o.z = 0; o.w = 1; o.hx = p.x - .4 * ax; o.hy = p.y - .4 * ay; o.hz = p.z - .4 * az; o.ux = ax; o.uy = ay; o.uz = az;
+    if (o.b < .005) return o;
+    const a = Math.hypot(o.lx, o.lz), s = a > .001 ? Math.sin(a) / a : 1;
+    let ux = ax + (o.lx * s - ax) * o.b, uy = ay + (Math.cos(a) - ay) * o.b, uz = az + (o.lz * s - az) * o.b; const n = Math.hypot(ux, uy, uz) || 1; ux /= n; uy /= n; uz /= n;
     const w = 1 + ax * ux + ay * uy + az * uz, m = Math.sqrt(2 * w); if (w < .02) return o;
     o.x = (ay * uz - az * uy) / m; o.y = (az * ux - ax * uz) / m; o.z = (ax * uy - ay * ux) / m; o.w = m / 2; o.ux = ux; o.uy = uy; o.uz = uz;
     return o;

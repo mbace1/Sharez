@@ -51,6 +51,14 @@ await part('tippy', () => {
     ok(n > 10 && low > n * .9 && drawn > n * .9, `tipped to ${x},${z}${held ? ' in a grip' : ''}: the body goes the way the tube goes (${low} and ${drawn} of ${n})`);
     ok(clear > n * .85, `and far enough to see (${clear} of ${n})`); r.s.free();
   }
+  // whatever ends it (the reel runs out, they go in), the drawing swings back and never jumps
+  for (const how of ['reel', 'dunk']) {
+    const r = pair({ at: 128 }), o = r.b, G = r.s.scuffle, up = q => [2 * (q.x * q.y - q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z + q.w * q.x)], turn = (a, b) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 57.3;
+    G.reel(o, 1, 0); r.go(how === 'reel' ? Math.round((HOLD.reel - .2) * 60) : 45); let u = null, b = null, worst = 0; if (how === 'dunk') { o.knockT = 0; G.knock(o, 1, 1, 0, { x: 3, y: 2, z: 0 }, r.a, 'paddle'); }
+    const was = G.pose(o); u = [was.ux, was.uy, was.uz]; b = up(o.rider.rotation());
+    for (let k = 0; k < 40; k++) { r.go(1); const P = G.pose(o), v = [P.ux, P.uy, P.uz], c = up(o.rider.rotation()); worst = Math.max(worst, turn(u, v) - turn(b, c)); u = v; b = c; }
+    ok(worst < 16 && (how !== 'dunk' || !o.seated && G.pose(o).k < .02), `the end of a ${how}: the drawn body swings back, it does not jump (${worst.toFixed(0)} degrees a step at most)`); r.s.free();
+  }
   // sat still, nothing is added to the drawing
   const c = pair(); c.go(20); ok(c.s.scuffle.shaky(c.b) || c.s.scuffle.pose(c.b).k < .45, 'a steady rider is drawn as they sit'); c.s.free();
   // the word means a shove would work this moment

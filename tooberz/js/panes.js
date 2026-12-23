@@ -70,7 +70,7 @@ export class Panes {
     // a new race gives a slow machine one step back, in case it was only a bad minute
     // (the lobby and a race alone are not a new race: what this machine can carry is remembered through them)
     const n = this.people.length; if (n > 1) this.level = Math.max(n > 2 && this.mode !== 'shared' ? 1 : 0, this.level - 1);
-    this.slow = this.count = 0; this.ms = 16; this.last = 0; this.took = []; this.trial = null; this.fixed = false;
+    this.slow = this.count = 0; this.ms = 16; this.last = 0; this.took = []; this.trial = null; this.fixed = {};
     this._rings(sim); this._grade();
   }
   get thin() { return this.on && STEPS[this.level].thin; }
@@ -85,8 +85,8 @@ export class Panes {
     const now = performance.now(), ms = Math.min(250, now - this.last); this.last = now; if (PINNED) return;     // one hiccup, or a hidden tab, is not a trend
     // more or fewer lenses is a different amount of work: nothing measured before it counts,
     // and a step still on trial is taken back to be tried again
-    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.level = this.trial.from; this.trial = null; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; this.fixed = false; return; }
-    if (this.fixed) return;
+    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.level = this.trial.from; this.trial = null; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; return; }
+    if (this.fixed[n]) return;                                                    // tried in vain already in this race, with this many
     // A display that only shows 30 or 40 pictures a second looks just like a slow machine. So a step
     // has to pay. But one that does not proves little: the shadows may not be what is slow, and a frame
     // of 30 ms and one of 19 both wait for the same tick. So go on down, always measuring against the
@@ -96,11 +96,16 @@ export class Panes {
       if ((T.t += ms / 1000) < SETTLE) return;
       this.took.push(ms); if (T.t < SETTLE + PATIENCE) return;
       const got = usual(this.took), paid = got <= T.was * .9;
+      // A heavy stretch that ended while we were trying is not a step that paid: this is only the
+      // frame a better picture had before. Give that picture back and believe what we knew.
+      const c = paid && this._cap(got), k = this.known[n]?.end ? this.known[n] : null, was = c && (c === k ? k.at : T.from);
+      if (c && was < this.level) { this.known[n] = { at: was, ms: got, end: true, tried: Math.max(k?.tried || 0, T.was) }; this.level = was; this.fixed[n] = true; this.trial = null; this.slow = 0; this.took = []; this.ms = 16; this._grade(); return; }
       if (!paid) {
         if (this.level < STEPS.length - 1) { T.t = 0; this.took = []; this.level++; this._grade(); return; }
-        this.level = T.from; this.fixed = true; this._grade();
+        this.level = T.from; this.fixed[n] = true; this._grade();
       }
       this.known[n] = { at: this.level, ms: paid ? got : T.was, end: !paid };
+      if (!paid) for (const i in this.known) { const o = this.known[i]; if (o && !o.end && o.ms > T.was * .98 && o.ms < T.was * 1.02) delete this.known[i]; }      // that one was the display too
       this.trial = null; this.slow = 0; this.took = []; this.ms = 16; return;
     }
     this.ms += (ms - this.ms) * .06;
@@ -112,7 +117,7 @@ export class Panes {
       // stay, unless things have got a good deal worse. A guess a tenth too slow is out of date.
       const was = usual(this.took), k = this.known[n] ??= this._cap(was);
       if (k && this.level < k.at && was > k.ms * .9) { this.slow = 0; this.took = []; if (was > k.ms * 1.02) { this.level = k.at; this.ms = 16; this._grade(); } return; }
-      if (k && this.level >= k.at && k.end && was < k.ms * 1.2) { this.slow = 0; this.took = []; return; }
+      if (k && this.level >= k.at && k.end && was < Math.max(k.ms, k.tried || 0) * 1.2) { this.slow = 0; this.took = []; return; }
       this.trial = { was, t: 0, from: this.level }; this.took = []; this.level++; this._grade();
     }
   }

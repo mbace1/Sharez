@@ -521,12 +521,17 @@ const inReach = o => sim.tubers.some(t => devOf[t.id] && t.seated && !t.finished
 let wobs = [];
 // one lens: the word stands over whoever a shove would put in, for as long as that is true
 function wobbly() {
-  const put = []; for (const t of sim.tubers) {
+  const put = [], me = sim.tubers.find(t => devOf[t.id]); let head = null;
+  if (sim.scuffle && me) { const o = sim.scuffle.pose(me); view.toScreen(o.hx + 1.05 * o.ux, o.hy + 1.05 * o.uy + .5, o.hz + 1.05 * o.uz, scr); if (scr.on) head = { x: scr.x, y: scr.y }; }
+  for (const t of sim.tubers) {
     const on = sim.scuffle && !view.panes?.on && sim.phase === 'run' && sim.scuffle.ready(t) && (devOf[t.id] || inReach(t)), el = wobs[t.id];
     if (!on) { if (el) el.hidden = true; continue; }
     const d = el || (wobs[t.id] = Object.assign(document.createElement('div'), { className: 'wob', textContent: 'TIPPY!' })), o = sim.scuffle.pose(t);
     if (!d.isConnected) $('labels').appendChild(d);
-    view.toScreen(o.hx + 1.05 * o.ux, o.hy + 1.05 * o.uy + .65, o.hz + 1.05 * o.uz, scr); d.hidden = !scr.on || put.some(o => Math.abs(o.x - scr.x) < 90 && Math.abs(o.y - scr.y) < 52); d.style.left = scr.x + 'px'; d.style.top = scr.y + 'px';       // two on one spot are one word
+    view.toScreen(o.hx + 1.05 * o.ux, o.hy + 1.05 * o.uy + .65, o.hz + 1.05 * o.uz, scr);
+    // a rival's word on your own hat says it about you: out to their side of it, or not at all if they are right behind you
+    if (head && t !== me && Math.abs(scr.x - head.x) < 100 && scr.y > head.y - 45 && scr.y < head.y + 150) { const side = scr.x - head.x; if (Math.abs(side) < 40) scr.on = false; else scr.x = head.x + Math.sign(side) * 105; }
+    d.hidden = !scr.on || put.some(o => Math.abs(o.x - scr.x) < 90 && Math.abs(o.y - scr.y) < 52); d.style.left = scr.x + 'px'; d.style.top = scr.y + 'px';       // two on one spot are one word
     if (!d.hidden) put.push({ x: scr.x, y: scr.y }); if (tags[t.id]) tags[t.id].style.display = 'none';
   }
 }
