@@ -23,6 +23,8 @@ try {
   for(const name of ['style','boot']) {
     replaceOnce(new RegExp('<link rel="stylesheet" href="'+name+'\\.css(?:\\?[^"]*)?">'),'<style>\n'+readFileSync(join(base,name+'.css'),'utf8')+'\n</style>');
   }
+  replaceOnce(/<link rel="preload" href="font\/yuji\.woff2"[^>]*>\n/,'');
+  replaceOnce(/url\(font\/yuji\.woff2\)/,'url(data:font/woff2;base64,'+readFileSync(join(base,'font/yuji.woff2')).toString('base64')+')');
   replaceOnce(/<script type="module" src="boot\.js(?:\?[^"]*)?"><\/script>/,'<script>globalThis.SANGE_MODELS='+JSON.stringify(models)+'</script>\n<script type="module">\n'+src+'\n</script>');
   replaceOnce(/<script type="module" src="\.\.\/hub\/shell\.js"><\/script>/,'');
   writeFileSync(dest,html);

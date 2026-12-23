@@ -28,7 +28,7 @@ export class Voices {
   knock(v) { this.sing('triangle', [[0, 620, 0], [.004, 560, 1], [.05, 430, .35], [.22, 400, 0]], v, -.6); }
   update(dt, { act, calm, rain, on }) {
     const now = this.AC.currentTime, to = (p, v, k) => p.setTargetAtTime(v, now, k); this.t += dt; if (this.t < .2) return; const d = this.t; this.t = 0;
-    to(this.out.gain, on ? calm ? 1 : .34 : .15, 1.2); to(this.hiss.gain, on ? .055 * rain : 0, .8); to(this.drum.gain, on ? .16 * rain : 0, .8); if (!on) return;
+    to(this.out.gain, on ? calm ? 1.7 : .55 : .2, 1.2); to(this.hiss.gain, on ? .055 * rain : 0, .8); to(this.drum.gain, on ? .16 * rain : 0, .8); if (!on) return;
     const quiet = 1 - rain * .8; if ((this.next -= d) <= 0) { if (act === 1) { this.cicada(.045 * quiet * rand(.4, 1)); this.next = rand(1.2, 5); } else if (act === 2) { this.cricket(.030 * quiet * rand(.4, 1)); this.next = rand(1.4, 4.2); } else { Math.random() < .42 ? this.warbler(.055 * rand(.4, 1)) : this.chirp(.028 * rand(.4, 1)); this.next = rand(1.6, 5); } }
     if ((this.next2 -= d) <= 0) { this.next2 = rand(11, 22); if (act === 2 && Math.random() < .6) this.owl(.10 * quiet); else if (calm) this.knock(.12); }
   }

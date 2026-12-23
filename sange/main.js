@@ -722,7 +722,8 @@ function bleed(f, at, dirv, a, far = 1) {
 // A few moments are worth stopping for: for a breath there is only ink, paper and what is red.
 // Never twice within two seconds, and never for anyone who asked for less movement
 let paper = 9, paperAt = -9;
-function onPaper(at) { if (reduceMotion.matches || time - paperAt < 2) return; paperAt = time; paper = 0; _w[2].set(at.x, at.y, at.z).project(cam); lens.from.x = _w[2].x * 0.5 + 0.5; lens.from.y = _w[2].y * 0.5 + 0.5; }
+function onPaper(at) { if (reduceMotion.matches || mode !== 'play' || time - paperAt < 2) return; paperAt = time; paper = 0; spreadFrom(at); }
+function spreadFrom(at) { _w[2].set(at.x, at.y, at.z).project(cam); lens.from.x = _w[2].x * 0.5 + 0.5; lens.from.y = _w[2].y * 0.5 + 0.5; }
 function slash(at, S = 1) { const s = slashes.next(); s.t = 0; s.roll = rand(-1.1, 1.1) + (Math.random() < 0.5 ? Math.PI : 0); s.S = S; s.m.position.copy(at); s.m.position.y += ground(at.x, at.z); s.m.visible = true; }
 // a star on the point of a blade: the last warning, and the only one that is timed
 const glintGeo = (() => { const p = [], n = 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, r = k => k % 2 ? 0.09 : 1; p.push(0, 0, 0, Math.cos(a) * r(i), Math.sin(a) * r(i), 0, Math.cos(b) * r(i + 1), Math.sin(b) * r(i + 1), 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; })();
@@ -733,9 +734,10 @@ const waves = fresh(8, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0
 function wave(x, z, r, color) { const w = waves.next(); w.t = 0; w.r = r; w.m.position.set(x, 0.06, z); w.m.material.color.setHex(color); w.m.visible = true; }
 // one character over somebody's head: 弾 parried, 崩 guard broken, 気 the kiai is ready
 const wordTex = {}, words = fresh(10, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 6; scene.add(m); return { m, t: 9 }; });
+document.fonts?.load('116px Yuji', '斬').then(() => { for (const k in wordTex) { wordTex[k].dispose(); delete wordTex[k]; } }, () => 0);      // anything written before the brush arrived is written again
 function glyph(k, col = '#fff', halo = '#0b070c') {
   return wordTex[k + col] ||= (() => {
-    const c = document.createElement('canvas'), n = 160; c.width = c.height = n; const g = c.getContext('2d'); g.font = '500 116px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const c = document.createElement('canvas'), n = 160; c.width = c.height = n; const g = c.getContext('2d'); g.font = '116px Yuji, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = halo + 'cc'; g.shadowBlur = 20; g.fillStyle = col; g.fillText(k, n / 2, n * 0.54); g.shadowBlur = 6; g.fillText(k, n / 2, n * 0.54); g.shadowBlur = 0;
     // the brush was running dry: a few hairs of it did not touch the paper
     g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(0,0,0,${rand(0.15, 0.6)})`; g.lineWidth = rand(0.6, 2.2); const y = rand(0, n), x = rand(0, n * 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(20, 80), y - rand(4, 18)); g.stroke(); }
@@ -992,6 +994,7 @@ function chooseRoad() {
 // ---- the panel: blessings and roads are the same three cards ----
 let panel = null;
 function openPanel(kind, title, cards) {
+  hideCard();
   panel = { kind, cards, i: 0, lock: 0.7 }; if (kind === 'bless') run.phase = 'bless';
   $('boonHead').textContent = title; $('boons').dataset.kind = kind;
   $('boonList').innerHTML = cards.map((c, i) => `<button data-i="${i}" class="${c.rare ? 'rare' : ''}"><b>${c.k}</b><span>${c.name}</span><small>${c.desc}</small>${c.foot ? `<em>${c.foot}</em>` : ''}</button>`).join('');
@@ -1155,7 +1158,7 @@ function start(input, gm) {
   $('title').classList.add('hide'); $('over').classList.add('hide'); $('hud').classList.add('on'); $('touch').classList.remove('title-hide'); document.body.classList.add('playing'); for (const k in hush) hush[k].sig = null; keepAwake(); snapCamera();
 }
 function gameOver() {
-  mode = 'over'; overT = 0; document.body.classList.remove('playing'); setPause(false); closePanel(); hideCard(); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
+  mode = 'over'; overT = 0; $('overMark').innerHTML = won || watchRun && watchRun.splits.length === WATCHES.length ? '暁' : '散<span>華</span>'; if (player) spreadFrom(player.pos); document.body.classList.remove('playing'); setPause(false); closePanel(); hideCard(); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
   const co = players.length > 1; let line = '';
   if (watchRun) watchResults();
   else if (gameMode === 'duel') {
@@ -1633,7 +1636,8 @@ function frame(now) {
   jog.vx += (-jog.x * 320 - jog.vx * 26) * rdt; jog.vz += (-jog.z * 320 - jog.vz * 26) * rdt; jog.x += jog.vx * rdt; jog.z += jog.vz * rdt; camPos.x += jog.x; camPos.z += jog.z; camLook.x += jog.x * 0.5; camLook.z += jog.z * 0.5;
   cam.position.copy(camPos).add(_w[1].set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake * (reduceMotion.matches ? 0.08 : 0.34)));
   cam.lookAt(camLook); cam.updateMatrixWorld(); camPos.x -= jog.x; camPos.z -= jog.z; camLook.x -= jog.x * 0.5; camLook.z -= jog.z * 0.5;
-  lens.drama = drama; lens.flash = flash; paper += rdt; lens.paper = paper < 0.05 ? 0.35 + paper * 13 : paper < 0.17 ? 1 : Math.max(0, 1 - (paper - 0.17) / 0.34); lens.bars = mode === 'title' ? 0.06 : drama * 0.05;
+  lens.drama = drama; lens.flash = flash; paper += rdt; lens.paper = paper < 0.05 ? 0.35 + paper * 13 : paper < 0.17 ? 1 : Math.max(0, 1 - (paper - 0.17) / 0.34); lens.bars = mode === 'title' ? 0.06 : mode === 'over' ? 0 : drama * 0.05;
+  if (mode === 'over' && !$('over').classList.contains('won')) { const u = clamp((overT - 0.7) / 1.5, 0, 1); lens.paper = Math.max(lens.paper, u * u * (3 - 2 * u)); }      // you fell: it stays on paper
   breathe(rdt, dt, now / 1000, mode === 'title' ? camLook : centroid(), camPos.distanceTo(camLook), mode === 'title'); shoot(now / 1000);
 }
 setPhase(1, true); setView(0); setWeather({}, true);

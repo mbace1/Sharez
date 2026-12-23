@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
+<link rel="preload" href="font/yuji.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=9">
 <link rel="stylesheet" href="boot.css?v=9">
 </head>
@@ -11,6 +12,9 @@
 <canvas id="c"></canvas>
 
 <div id="fade"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="torn" x="-6%" y="-4%" width="112%" height="108%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="4" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
 <div id="hud">
   <div id="party"></div>
   <div id="held"></div>
@@ -42,7 +46,7 @@
   <p class="rule">Ink on the ground is where a blow will land, and it lands when the red has filled it. The blossoms at your feet are your life. Each kind of the dead has one thing it has no answer to; nobody will tell you what. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
   <p class="rule dim">The dead move the way people once did. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</p></details>
   <div class="modes" role="group" aria-label="Game mode">
-    <button class="modeBtn on" data-m="horde" aria-pressed="true">始<small>Begin the night</small><span>One to four blades, twelve stages</span></button>
+    <button class="modeBtn on" data-m="horde" aria-pressed="true"><b>始</b><small>Begin the night</small><span>One to four blades</span></button>
     <!-- resting, for now: ?modes=all brings these two back -->
     <button class="modeBtn" data-m="duel" aria-pressed="false" hidden>一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
     <button class="modeBtn" data-m="watches" aria-pressed="false" hidden>四刻<small>Four Watches</small><span>Timed gauntlet · W / B</span></button>
@@ -65,7 +69,7 @@
 </div>
 
 <div id="over" class="ov hide">
-  <h1>散<span>華</span></h1>
+  <h1 id="overMark">散<span>華</span></h1>
   <div class="stat" id="overStat"></div>
   <div class="stat2" id="overStat2"></div>
   <div class="ask" id="overAsk"></div>
