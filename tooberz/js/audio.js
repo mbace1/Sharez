@@ -1,7 +1,7 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=19';
+import { Score } from './music.js?v=20';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
@@ -127,7 +127,7 @@ export class Audio {
       case 'slipgrip': this.tone('sine', 420, 810, .16, .15); break;
       case 'toss': this.tone('sine', 880, 170, .09, .2); this.hiss(1450, .24, .26); this.tone('triangle', 270, 114, .22, .25);
         this.tone('sine', 608, 364, .14, .12, .035); break;
-      case 'beer': this.tone('triangle', 890, 530, .12, .11); this.tone('triangle', 680, 249, .18, .07, .065); break;
+      case 'beer': this.tone('triangle', 890, 530, .12, .11); this.hiss(6800, .42, .13, .03); [0, 1, 2].forEach(i => this.tone('sine', 1250 + 330 * i, 1900 + 330 * i, .05, .03, .16 + .07 * i)); break;      // a knock, the fizz, three bubbles
       case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;
       case 'pickup': [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
       case 'boom': this.hiss(500, 0.7, 0.7); this.tone('sine', 160, 40, 0.5, 0.45); if (e.why !== 'balloon') this.tone('sawtooth', 700, 350, 0.12, 0.14); break;

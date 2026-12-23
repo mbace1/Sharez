@@ -11,18 +11,18 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=19';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=19';
-import { createPost } from './post.js?v=19';
-import { Face, faceSeen, REST } from './face.js?v=19';
-import { gorgeGround, buildGorge } from './gorge.js?v=19';
-import { Weather } from './weather.js?v=19';
-import { Whitewater } from './whitewater.js?v=19';
-import { calm, comeHome, homeCamera } from './homecoming.js?v=19';
-import { room, hold, limb, teeter } from './holding.js?v=19';
-import { Eye, EYE, Panes } from './panes.js?v=19';
+import { CLASSIC } from './river.js?v=20';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=20';
+import { createPost } from './post.js?v=20';
+import { Face, faceSeen, REST } from './face.js?v=20';
+import { gorgeGround, buildGorge } from './gorge.js?v=20';
+import { Weather } from './weather.js?v=20';
+import { Whitewater } from './whitewater.js?v=20';
+import { calm, comeHome, homeCamera } from './homecoming.js?v=20';
+import { room, hold, limb, teeter } from './holding.js?v=20';
+import { Eye, EYE, Panes } from './panes.js?v=20';
 
-import { COLORS, CREW } from './palette.js?v=19';
+import { COLORS, CREW } from './palette.js?v=20';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -52,6 +52,23 @@ const DESKTOP_WATER = [176, 47, .85];
 const PHONE_WATER = [120, 33, 1.24];
 const WAKE_ROWS = 19;
 const _fl = { x: 0, z: 0 };
+// FIZZY GRANDE: the label that wraps the can everybody holds. Printed twice, so one side always faces you
+const fizzLabels = {};
+const fizzLabel = (color, flavour) => fizzLabels[flavour] ||= printLabel(color, flavour);
+const printLabel = (color, flavour) => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d'), type = (s, px, y, fill, sq = 1) => { g.save(); g.translate(0, y); g.scale(sq, 1); g.font = `900 ${px}px ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif`; g.lineWidth = px * .2; g.strokeStyle = '#23314f'; g.strokeText(s, 0, 0); g.fillStyle = fill; g.fillText(s, 0, 0); g.restore(); };
+  g.fillStyle = color; g.fillRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const x of [0, 256]) {
+    g.save(); g.beginPath(); g.rect(x, 0, 256, 256); g.clip(); g.translate(x + 128, 0);
+    g.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 16; i++) { g.beginPath(); g.arc((i * 83) % 250 - 125, (i * 57) % 250, 4 + (i * 7) % 11, 0, 7); g.fill(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-128, 214); g.bezierCurveTo(-50, 170, 50, 250, 128, 200); g.lineTo(128, 256); g.lineTo(-128, 256); g.fill();
+    g.rotate(-.1); type('FIZZY', 66, 66, '#fff', .84); type('GRANDE', 62, 132, '#fff36b', .68); g.rotate(.1);
+    g.font = '900 27px system-ui, sans-serif'; g.fillStyle = '#23314f'; g.fillText(flavour, 0, 234);
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+};
 const softDot = () => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -1492,22 +1509,18 @@ void main(){
       flat(side*.251,-.39,.79,.217,.063,.087,color),
     ])),this.crewMat);
     bean.add(legs);
-    const cup = add(new THREE.Mesh(merge([
-      disk(.129,.102,.32,0,0,0,profile.cup),
-      disk(.133,.133,.024,0,.159,0,'#e4e6dc'),
-      disk(.128,.128,.09,0,.034,0,'#fff0c1'),
-      flat(0,.174,0,.052,.009,.068,'#495256'),
-      flat(0,.034,.127,.072,.062,.015,'#9b4b42'),
-      ...(this.phone ? [] : [
-        disk(.108,.113,.018,0,-.154,0,'#dad8cd'),
-        disk(.123,.125,.025,0,-.071,0,'#512a55'),
-        disk(.112,.111,.008,0,.175,0,'#a2a3a0'),
-        oval(.036,0,.181,.05,1,.15,1.31,ink),
-        flat(0,.187,-.019,.051,.011,.09,cotton),
-        oval(.038,0,.032,-.129,1,.94,.19,'#eb7033'),
-      ]),
+    // the tall can: the printed wall is one mesh, the metal and the foam another riding on it
+    const cup = add(new THREE.Mesh(new THREE.CylinderGeometry(.134, .134, .43, this.phone ? 12 : 18, 1, true),
+      new THREE.MeshStandardMaterial({ map: fizzLabel(profile.cup, profile.fizz), roughness: .3, metalness: .1 })));
+    cup.add(new THREE.Mesh(merge([
+      disk(.112,.134,.034,0,.232,0,'#e4e6dc'),
+      disk(.134,.112,.034,0,-.232,0,'#cfd3d2'),
+      disk(.114,.114,.014,0,.254,0,'#b9bdbb'),
+      flat(0,.266,.018,.05,.009,.08,'#495256'),
+      oval(.05,.055,.262,-.045,1.1,.5,1,'#ffffff'),
+      ...(this.phone ? [] : [oval(.036,-.02,.264,-.075,1,.6,1,'#ffffff'), oval(.03,.1,.24,-.062,1,.9,1,'#ffffff')]),
     ]),this.vcMat));
-    cup.castShadow=true;
+    cup.castShadow=true; cup.scale.setScalar(1.45);      // grande
     const sipAt = new THREE.Vector3(), handAt = new THREE.Vector3();
     // the slingshot, held out front
     const wood = new THREE.MeshStandardMaterial({ color: '#b7783f', roughness: 0.7 });
@@ -1573,7 +1586,7 @@ void main(){
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { limb: this.sim.scuffle && limb(THREE, add, profile.skin, color), g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { limb: this.sim.scuffle && limb(THREE, add, profile.skin, color), fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1614,7 +1627,7 @@ void main(){
         this.shake = Math.max(this.shake, .15+.23*power);
         break;
       }
-      case 'beer': this.burst(e.x,e.y,e.z,10,3.8,.085,'#ffb233'); this.burst(e.x,e.y+.08,e.z,4,2.1,.10,'#fff0c1'); break;
+      case 'beer': this.burst(e.x,e.y,e.z,9,4.2,.085,this.riders[e.id].fizz); this.burst(e.x,e.y+.08,e.z,10,3.4,.10,'#ffffff'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
@@ -1761,15 +1774,15 @@ void main(){
       } else if (v.cup.visible) {
         v.handAt.set(0,-.29,.105).applyQuaternion(v.arms[0].quaternion).add(v.arms[0].position);
         // A seated rider keeps the can above the tube, including on idle water.
-        v.sipAt.set(-.65,.21,.045).applyQuaternion(v.g.quaternion).add(v.g.position);
+        v.sipAt.set(-.84,.36,.02).applyQuaternion(v.g.quaternion).add(v.g.position);
         v.cup.position.copy(v.sipAt);
-        v.sipAt.set(-.14,.28,.46).applyQuaternion(v.g.quaternion).add(v.g.position);
+        v.sipAt.set(-.2,.27,.6).applyQuaternion(v.g.quaternion).add(v.g.position);
         v.cup.position.lerp(v.sipAt,sipBlend);
         if (v.over > .01 && !tu.grip && !tu.grippedBy) v.cup.position.lerp(v.handAt, Math.min(1, v.over * 1.3));      // the can goes where the arm is flung
         v.arms[0].position.x += (v.cup.position.x-v.handAt.x)*.58;
         v.arms[0].position.y += (v.cup.position.y-.13-v.handAt.y)*.57;
         v.arms[0].position.z += (v.cup.position.z-v.handAt.z)*.58;
-        v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
+        v.cup.rotation.set(.08 + sipBlend*1.24, Math.PI/2 + .3*Math.sin(t*.7+i), v.bean.rotation.z*.78);
       }
       v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.nearLens(p), seen: faceSeen(p, this.nearLens(p)), view: this });
       hold(THREE, v, tu, dt, sim.scuffle);

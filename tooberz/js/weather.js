@@ -5,8 +5,8 @@
 //   view.thunder   { n, near } n goes up by one each time thunder should be heard
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight } from './daylight.js?v=19';
-import { gorgeLight } from './gorge.js?v=19';
+import { daylight } from './daylight.js?v=20';
+import { gorgeLight } from './gorge.js?v=20';
 
 const BOX = [30, 17, 34], POCK_T = .42;
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };

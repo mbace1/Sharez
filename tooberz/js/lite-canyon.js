@@ -1,8 +1,8 @@
 // The canyon in Compatible 3D: the one-player camera, rock walls, foam and the light down the run,
 // all as flat polygons on a 2D canvas. view-lite.js owns the canvas and the actors; the two older
 // rivers never come through here.
-import { daylight } from './daylight.js?v=19';
-import { room } from './holding.js?v=19';
+import { daylight } from './daylight.js?v=20';
+import { room } from './holding.js?v=20';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), NEAR = 1;
 // metres out from the water's edge where the wall is measured: close together where it is steep

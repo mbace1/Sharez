@@ -320,10 +320,10 @@ export class Face {
       tmp.applyQuaternion(v.g.quaternion).add(v.g.position);
       tmpQ.setFromUnitVectors(DOWN, dirV).premultiply(v.g.quaternion);
       arm.position.lerp(tmp, w); arm.quaternion.slerp(tmpQ, w);
-      if (!a && v.cup.visible && !tu.beer && this.flail > .05) {         // the can goes with the hand, the beer does not
+      if (!a && v.cup.visible && !tu.beer && this.flail > .05) {         // the can goes with the hand, the fizz does not
         tmp.set(0, -.3 * arm.scale.y, .1).applyQuaternion(arm.quaternion).add(arm.position);
         v.cup.position.lerp(tmp, Math.min(1, this.flail * 1.6)); v.cup.quaternion.copy(arm.quaternion); v.cup.rotateX(Math.PI + .5 * Math.sin(ph));
-        if (falling && seen && (this.spill -= dt) < 0) { this.spill = .09; view.burst(v.cup.position.x, v.cup.position.y + .2, v.cup.position.z, 2, 1.6, .1, '#ffb02e', 1.4); }
+        if (falling && seen && (this.spill -= dt) < 0) { this.spill = .09; view.burst(v.cup.position.x, v.cup.position.y + .2, v.cup.position.z, 2, 1.6, .1, v.fizz, 1.4); }
       }
     }
     this.mesh.visible = seen;

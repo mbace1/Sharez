@@ -1,5 +1,15 @@
 # TOOBERZ
 
+## v20 — 2026-12-23
+
+Fizzy Grande.
+
+- Everybody holds a **Fizzy Grande**: a can far too big for them, in six
+  flavours, one per person. The beer is gone. A knock sends the can flying in
+  its own colour of foam, with a fizz.
+- It is only a look. Nothing you drink changes how you race, and the rivers,
+  the fights and the Daily Rush play exactly as in v19.
+
 ## v19 — 2026-12-23
 
 A new river, a close camera, and fights. Original River, Dam Break and the

@@ -1,10 +1,10 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=19';
-import { HOLD, alone } from './homecoming.js?v=19';
-import { friend, leant } from './holding.js?v=19';
-import { chase, river, walls, trees, rain } from './lite-canyon.js?v=19';
+import { COLORS, CREW } from './palette.js?v=20';
+import { HOLD, alone } from './homecoming.js?v=20';
+import { friend, leant } from './holding.js?v=20';
+import { chase, river, walls, trees, rain } from './lite-canyon.js?v=20';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -315,8 +315,8 @@ export class ViewCompatible {
       }
       if (t.beer) {
         const b=t.beer, a=b.age*9, cup={ x: Math.sin(a/2), y: 0, z: 0, w: Math.cos(a/2) };
-        this.mesh(BOX,BOX_FACES,b.x,b.y,b.z,.10,.17,.10,person.cup,cup);
-        box(b.x,b.y+.08,b.z,.08,.04,.08,'#fff0c1');
+        this.mesh(BOX,BOX_FACES,b.x,b.y,b.z,.13,.29,.13,person.cup,cup);
+        this.mesh(BOX,BOX_FACES,b.x,b.y,b.z,.135,.08,.135,'#ffffff',cup);
       }
       const close = p.z>camera.z-24;
       const flail = Math.min(1,(t.flopT??0)/.32);
@@ -331,7 +331,7 @@ export class ViewCompatible {
         const sip=Math.max(0,1-Math.abs(((w.t+t.id*2.27)%10)-5.9)*1.32);
         const lift=r.rapid(t.s)<.25&&!t.charging?sip*sip:0;
         const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
-        if(t.beerBack<=0){box(x,y,z,.09,.16,.09,person.cup);box(x,y+.14,z,.095,.03,.095,'#e4e6dc');}
+        if(t.beerBack<=0){box(x,y+.1,z,.12,.28,.12,person.cup);box(x,y+.1,z,.125,.08,.125,'#ffffff');box(x,y+.395,z,.1,.02,.1,'#e4e6dc');}
       }
       const o=sim.scuffle&&friend(t);                       // the arm that has hold of somebody stretches
       if(o){
@@ -355,7 +355,7 @@ export class ViewCompatible {
     if(e.t==='splash' && !(e.slam>.35 || e.big))return;
     if(!['drop','dunk','boom','bump','rescue','beer','grab','pileup','splash'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
     if(this.sprays.length>=18)this.sprays.shift();
-    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:e.t==='pileup'?1.26+(e.power??0)*.62:e.t==='splash'?1.12+(e.slam??0)*.56:1, beer:e.t==='beer', impact:e.t==='pileup'||e.t==='splash'});
+    this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:e.t==='pileup'?1.26+(e.power??0)*.62:e.t==='splash'?1.12+(e.slam??0)*.56:1, beer:e.t==='beer'&&(CREW[(this.sim.tubers[e.id]?.color??0)%CREW.length].cup), impact:e.t==='pileup'||e.t==='splash'});
   }
   foam(dt) {
     const c=this.ctx;
@@ -367,7 +367,7 @@ export class ViewCompatible {
         const a=j*TAU/9, k=t*6*e.amp, l=e.impact?6.6:5;
         const p=this.toScreen(e.x+Math.sin(a)*k,e.y+l*t-10*t*t,e.z+Math.cos(a)*k);
         if(!p.on)continue;
-        c.fillStyle=e.beer?(j%3?'#ffc244':'#fff0c1'):'#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
+        c.fillStyle=e.beer?(j%3?'#fff':e.beer):'#e7fcff';c.beginPath();c.arc(p.x,p.y,clamp(this.focal*.12/p.depth,1,5),0,TAU);c.fill();
       }
     }
     c.globalAlpha=1;

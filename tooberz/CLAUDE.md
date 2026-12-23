@@ -31,6 +31,8 @@ shared camera and a mix); *"'Fights' and items first, then the new river
 portions (can be expanded to individual biomes later)"*. The fights are *"fun
 drinking beer and picking fights"*: a loose, clumsy, friendly brawl on water.
 That is a FEEL to reach (floppy bodies, grabs, slapstick), not a game to copy.
+The drink is *"just a theme"* (2026-12-23): soda cans called **Fizzy Grande** (`printLabel` in
+`view.js`, flavours in `palette.js`). It never changes play. The sim still calls the can `beer`.
 The rivers are *"longer winding environments"*, built in portions.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
