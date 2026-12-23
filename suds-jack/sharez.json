@@ -1,0 +1,18 @@
+{
+  "title": "SUDS JACK",
+  "exe": "SUDSJACK.EXE",
+  "author": "Toko Midori Games",
+  "year": 2026,
+  "genre": "SOAP SURF",
+  "players": "1",
+  "line": "Surf a bar of soap down the bar. Chase the lit bubble, mind the grime.",
+  "blurb": "A river of suds runs along a giant bar at night, and Jack rides it on a bar of soap. The lit bubble builds the chain, a full tank washes the river clean, and every wave ends with a wall of foam that throws you over the bar. A run takes a minute or two.",
+  "keys": [
+    "arrows or A D steer · SPACE jumps · P pauses · M mutes",
+    "pad: left stick steers · A jumps",
+    "touch: drag to steer, flick up to jump"
+  ],
+  "log": "VERSIONS.md",
+  "from": "mbace1/Suds-Jack sudz/ (v7)",
+  "license": "All rights reserved"
+}
