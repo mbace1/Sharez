@@ -324,6 +324,11 @@ body.couch.touch .card { min-width: 0; padding: 0 .4em 0 0; border-width: 4px; }
 body.couch.touch .card small { font-size: 1em; }
 body.couch.touch .card small:first-child { display: flex; margin: 0; }
 body.couch.touch .card b { font-size: 1.75em; }
+body.couch .card small:not(.st), body.couch .card b { white-space: nowrap; }
+body.couch.touch .card.small { font-size: 11.5px; }
+body.couch.touch .card.small b::after { content: ''; }
+body.over #tuse, body.over #thop, body.over #tgrab { display: none; }
+body.over.couch.touch .card .it, body.over.couch.touch .card .st { display: none; }      /* they are standing on the raft */
 body.couch.touch .card .it { font-size: .82em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 body.couch.touch .card .st { bottom: auto; top: calc(100% + 6px); font-size: 1.4em; }
 body.couch.touch #couch .drop { top: var(--under, 9%); }

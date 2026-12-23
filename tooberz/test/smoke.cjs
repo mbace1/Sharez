@@ -75,7 +75,7 @@ async function desk(browser, base) {
   ok(u1 < u0 - 0.8, `and the tube goes left (${u0.toFixed(1)} → ${u1.toFixed(1)})`);
 
   // empty-handed until a crate: put P1 just upstream of one and let the river do it
-  ok(await page.evaluate(() => __tz.sim.tubers.every(t => !t.bot ? t.item === null : true)) && (await page.locator('#it0').textContent()) === 'HOLD HANDS = GRAB', 'the humans start empty-handed and the card explains the grab');
+  ok(await page.evaluate(() => __tz.sim.tubers.every(t => !t.bot ? t.item === null : true)) && (await page.locator('#it0').textContent()) === 'HOLD SPACE = GRAB', 'the humans start empty-handed and the card explains the grab');
   const got = await page.evaluate(() => {
     const s = __tz.sim, c = s.crates.find(c => c.respawn <= 0 && c.s > s.leadS + 5);
     s.teleport(s.tubers[0], c.x, c.z + 1.8, { x: 0, y: 0, z: -3 });

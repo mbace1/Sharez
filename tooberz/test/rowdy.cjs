@@ -71,6 +71,8 @@ const { chromium } = require('playwright');
       }
       await p.keyboard.press('Escape'); await pump(2);
       await p.keyboard.press('q'); await pump(2);
+      assert.equal(await p.evaluate(()=>__tz.mode),'pause');      // Q is HOP: it never leaves anything
+      await p.locator('#pause [data-act=lobby]').click(); await pump(2);
       if (!touch) { await p.keyboard.press('Delete'); await pump(2); }
       await p.locator('[data-act=daily]').click(); await pump(2);
       assert(!(await p.locator('#grip-help').isVisible()));

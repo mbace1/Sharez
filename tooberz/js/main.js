@@ -151,7 +151,7 @@ function courseHud() {
 
 // ── screens ────────────────────────────────────────────────────────────────
 function show(m) {
-  mode = m;
+  mode = m; input.play(m === 'play');
   $('lobby').hidden = m !== 'lobby';
   $('pause').hidden = m !== 'pause';
   $('results').hidden = m !== 'results';
@@ -281,6 +281,7 @@ function changeCrew(i, step) {
 
 function drawLobby() {
   const daily = raceType === 'daily';
+  document.querySelector('[data-act=classic]').textContent = seats.length === 1 ? 'Race' : 'Couch race';
   const html = [], worn = dress();
   for (let i = 0; i < (daily ? 1 : 4); i++) {
     const d = seats[i];
@@ -315,7 +316,7 @@ function drawLobby() {
 function startRun() {
   const worn = dress(), rest = [...CREW.keys()].filter(c => !worn.includes(c));
   const players = seats.map((d, i) => ({ color: worn[i], name: 'P' + (i + 1), bot: false }));
-  devOf = seats.slice();
+  devOf = seats.slice(); input.fresh();
   if (raceType === 'cup' && !cup) cup = { round: 0, heats: [] };
   trial = raceType === 'daily' ? makeTrial() : null;
   splitUntil = resultsAt = 0;
@@ -369,7 +370,7 @@ function showCup(rows) {
   }
   const touch = seats.includes('touch');
   $('rematch').textContent = (last ? 'New cup' : 'Next heat') + (touch ? '' : ' · SPACE / A');
-  $('results-lobby').textContent = touch ? 'Lobby' : 'Lobby · Q / B';
+  $('results-lobby').textContent = touch ? 'Lobby' : 'Lobby · ESC / B';
   const columns = CUP.map((heat, i) => `<th class="${i === round ? 'current' : ''}">${heat.label}</th>`).join('');
   $('res-table').innerHTML = '<tr><th>Cup</th><th>Rider</th>' + columns + '<th>Total</th></tr>' +
     board.map(({ t, total }) => {
@@ -482,6 +483,7 @@ function drain() {
 
 function hud() {
   courseHud();
+  document.body.classList.toggle('over', sim.phase === 'done');      // nothing left to press
   const css = document.body.classList, couch = css.contains('couch'), touch = css.contains('touch');      // on glass there is a GRAB button
   $('time').textContent = trial ? hundredths(trial.time || sim.time) : fmt(sim.time);
   const targetS = seats.length === 1 ? sim.tubers[0].s : sim.leadS;
@@ -497,7 +499,7 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : sim.scuffle ? 'HOLD HANDS = GRAB' : 'HOLD USE = GRAB' : sim.scuffle ? 'hold HANDS to grab' : 'hold USE to grab') : 'no weapon';
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
     $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? sim.scuffle ? 'LET GO!' : 'RELEASE TO TOSS!' : sim.scuffle ? 'PULL AWAY!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.reelT > 0 ? 'WHOA!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
@@ -524,11 +526,11 @@ function placeTags() {
 }
 
 // ── the loop ───────────────────────────────────────────────────────────────
-function advance(steps, edge = true) {
+function advance(steps) {
   for (let k = 0; k < steps; k++) {
     for (let i = 0; i < sim.tubers.length; i++) {
       const d = devOf[i];
-      if (d) input.read(d, inputs[i] || (inputs[i] = noInput()), edge && k === 0);
+      if (d) input.read(d, inputs[i] || (inputs[i] = noInput()));
       // the solo camera turns with the river: UP on the stick is always away from the lens
       const yaw = view.panes?.yaw(i) ?? view.yaw;          // in a pane, the lens of your own
       if (d && yaw) { const n = inputs[i], c = Math.cos(yaw), q = Math.sin(yaw), x = n.mx, a = n.ax; n.mx = x * c - n.mz * q; n.mz = x * q + n.mz * c; n.ax = a * c - n.az * q; n.az = a * q + n.az * c; }
@@ -597,7 +599,7 @@ function frame(now) {
     if (pick === 'options') openOptions();
     else if (pick === 'resume' || input.anyPressed('pause') || input.padHit.some(h => h[1])) show('play');
     else if (pick === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3])) startRun();
-    else if (pick === 'lobby' || input.hit.has('KeyQ')) toLobby();
+    else if (pick === 'lobby') toLobby();
   } else if (mode === 'options') {
     const pick = menu('options', act);
     if (pick) option(pick);
@@ -605,7 +607,7 @@ function frame(now) {
   } else if (mode === 'results') {
     const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]);
     if (cup) {
-      if (act === 'lobby' || input.hit.has('KeyQ') || input.padHit.some(h => h[1])) toLobby();
+      if (act === 'lobby' || input.hit.has('Escape') || input.padHit.some(h => h[1])) toLobby();
       else if (proceed || input.devices().some(d => d !== 'touch' && input.pressed(d, 'join'))) nextCupHeat();
     } else if (proceed) startRun();
     else if (act === 'lobby' || input.anyPressed('join')) toLobby();
@@ -715,7 +717,7 @@ window.__tz = {
   get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; }, get crew() { return dress(); },
   debug: {
     start(humans = ['kb1'], nBots = 2) { seats = humans.slice(); bots = nBots; startRun(); },
-    advance(n) { advance(n, false); },
+    advance(n) { advance(n); },
     give(i, kind) { sim._give(sim.tubers[i], kind); sim.tubers[i].cool = 0; },
     lobby: toLobby,
     results: showResults,

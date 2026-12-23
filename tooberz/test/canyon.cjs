@@ -137,7 +137,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
   }
 
   // a real race down to the line with a bot's hands on the paddle, watched frame by frame
-  if (want('line')) for (const [seed, last, calm] of [[3, false, false], [6, true, false], [2, false, true]]) {
+  if (want('line')) for (const [seed, last, calm] of [[3, false, false], [6, true, false], [2, false, true], [8, false, false]]) {
     const { p, errs } = await open('?seed=' + seed, { viewport: { width: 640, height: 360 }, reducedMotion: calm ? 'reduce' : 'no-preference' });
     const o = await p.evaluate(last => {
       __tz.debug.start(['kb1'], 5); const s = __tz.sim, me = s.tubers[0], hands = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 }, st = s.step.bind(s), L = __tz.R.LENGTH, v = __tz.view, cam = v.camera;
@@ -145,12 +145,13 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       let k = 0; while (me.s < L - 22 && k++ < 9000) __tz.debug.advance(1); v.chasing = false;
       const look = () => { cam.updateMatrixWorld(); return cam.getWorldDirection(cam.position.clone()); }, out = { turn: [], cuts: [], head: 99 };
       const seen = () => s.tubers.filter(t => s.phase === 'done' || !t.finished).filter(t => { const g = v.riders[t.id].g.position, d = g.distanceTo(cam.position), q = g.clone().project(cam); return q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && d < 60; }).length;
-      let n, was = look(), at = cam.position.clone(), home = false, pod = false, cut = null;
+      let n, since = 99, was = look(), at = cam.position.clone(), home = false, pod = false, cut = null;
       for (k = 0, n = 0; k < 1500 && n < 40; k++) {
         __pump(1); const d = look(), a = Math.acos(Math.min(1, d.dot(was))) * 57.3, m = cam.position.distanceTo(at); was = d; at.copy(cam.position);
         if (v.home) out.turn.push(a);
         if (cut) { cut.drift = m; cut = null; }                       // the frame after a cut
-        if (home && !v.home || !v.home && v.podium && !pod) out.cuts.push(cut = { moved: m, seen: seen(), fov: cam.fov });
+        since++;
+        if (home && !v.home || !v.home && v.podium && !pod) { out.cuts.push(cut = { gap: since, moved: m, seen: seen(), fov: cam.fov }); since = 0; }
         home = !!v.home; if (!home && v.podium) { pod = true; for (const t of s.standings().slice(0, 3)) out.head = Math.min(out.head, v.riders[t.id].g.position.distanceTo(cam.position)); n++; }
       }
       return { ...out, place: me.place };
@@ -158,6 +159,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     const worst = Math.max(...o.turn.slice(calm ? 1 : 0));
     ok(o.turn.length > 60 && worst < (calm ? .5 : 5.5), calm ? `reduced motion: cut to the front, and nothing turns after it (${worst.toFixed(1)} degrees)` : `seed ${seed}, place ${o.place}: over the line the lens never turns more than ${worst.toFixed(1)} degrees in a frame`);
     ok(o.cuts.length && o.cuts.every(c => c.moved > 5 && c.drift < .3 && c.seen && c.fov < 46), 'then a real cut, with riders in it at once: ' + o.cuts.map(c => `${c.moved.toFixed(0)} m, ${c.seen} in the picture`).join('; '));
+    ok(o.cuts.every(c => c.gap >= 29), 'and nothing is only glimpsed between two cuts: ' + o.cuts.map(c => c.gap).join(', ') + ' frames');
     ok(o.head > 5, `and the lens never goes through the winners (${o.head.toFixed(1)} m)`);
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
@@ -176,15 +178,23 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
   if (want('pace')) {
     const { p, errs } = await open('?seed=2');
     // hz: what the display shows. gain: how much shorter a frame gets with each step
-    const run = (hz, gain, n = 2) => p.evaluate(([hz, gain, n]) => {
-      const v = __tz.view, q = v.panes; let clk = 1e6; performance.now = () => clk; v.post.on = true; q.level = 0;
-      const pump = k => { while (k--) { clk += 1000 / hz * gain ** q.level; __pump(1); } };
-      __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); const from = q.level, seen = new Set(); for (let i = 0; i < 10 * hz; i++) { pump(1); seen.add(q.level); }
-      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(300); const post = v.post.on, slow = v.slowFrames;
+    // direct: only the judge, without the rest of the frame round it
+    const run = (hz, gain, n = 2, direct = false) => p.evaluate(([hz, gain, n, direct]) => {
+      const v = __tz.view, q = v.panes; let clk = 1e6; performance.now = () => clk; v.post.on = true; q.level = 0; q.flat = 0;
+      const T = 1000 / 60, ms = () => Array.isArray(gain) ? Math.ceil(gain[q.level] / T - 1e-6) * T : 1000 / hz * gain ** q.level;     // a list: the work in each step, shown on a 60 Hz screen
+      const pump = k => { while (k--) { clk += ms(); direct ? q._pace(0) : __pump(1); } };
+      __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); if (direct) { __tz.debug.advance(200); __pump(3); } const from = q.level, seen = new Set(); for (const end = clk + 24000; clk < end && !(q.fixed && q.level === from);) { pump(1); seen.add(q.level); }
+      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(direct ? 0 : 300); const post = v.post.on, slow = v.slowFrames;
       __tz.debug.lobby(); const lobby = q.level; __tz.debug.start(['kb1'], 2); return { from, at, most: Math.max(...seen), post, slow, kept: lobby === at && q.level === at };
-    }, [hz, gain, n]);
-    const cap = await run(30, 1), four = await run(30, 1, 4), slow = await run(20, .75);
-    ok(cap.at === 0 && cap.most === 1 && four.at === 1 && four.most === 2, 'a display held at 30 a second: one step down, no gain, taken back for good');
+    }, [hz, gain, n, direct]);
+    const slow = await run(20, .75), four = await run(30, 1, 4, true), cap = await run(30, 1);
+    const again = await p.evaluate(() => { const v = __tz.view, q = v.panes; q.level = 0; let clk = performance.now(), most = 0; performance.now = () => clk; __tz.debug.start(['kb1', 'kb2'], 2); __tz.debug.advance(200); __pump(3); for (let i = 0; i < 300; i++) { clk += 1000 / 30; q._pace(0); most = Math.max(most, q.level); } return most; }), c40 = await run(40, 1, 2, true);
+    ok([cap, four, c40].every(o => o.at === o.from) && cap.from === 0 && four.from === 1, 'a display held at 30 or 40 a second: nothing helps, and every step is taken back');
+    ok(again === 0, 'and the next race does not try it all again');
+    // the work a slow machine does in each step, in ms, rounded up to whole ticks of a 60 Hz screen
+    for (const [w, k] of [[[45, 30, 29, 20, 15], 2], [[0, 30, 25, 19, 15], 4], [[0, 40, 39, 28, 15], 4], [[48, 47, 46, 30, 16], 2]]) {
+      const o = await run(0, w, k, true); ok(Math.ceil(w[o.at] / 16.67) === 1, `${k} players on a screen that rounds up, ${w.slice(k > 2 ? 1 : 0).join(' ')} ms: the steps that do nothing do not stop it (step ${o.at})`);
+    }
     ok(slow.at > 1, `a slow machine still gets its steps (${slow.at})`);
     ok([cap, four, slow].every(o => o.post && !o.slow), 'a couch race never costs the finishing pass, podium and all');
     ok(slow.kept, 'and what it can carry is remembered through the lobby and a race alone');
@@ -198,10 +208,29 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     for (const [w, h] of [[844, 390], [390, 844], [1180, 820]]) for (const n of [2, 4]) {
       const { p, errs, pump, race } = await open('?seed=2', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
       await p.evaluate(() => { __tz.input.touch.seen = true; document.body.classList.add('touch'); __plug(0); __plug(1); }); await race(['touch', 'pad0', 'pad1', 'kb1'].slice(0, n), 2); await pump(20);
-      const hint = await p.evaluate(() => /GRAB/.test(document.getElementById('it0').textContent));
+      const hint = await p.evaluate(() => /GRAB/i.test(document.getElementById('it0').textContent));
       await p.evaluate(n => { for (let i = 0; i < n; i++) { __tz.debug.give(i, 'squirt'); __tz.sim.tubers[i].dizzyT = 3; } }, n); await pump(2);
       const o = await boxes(p);
       ok(o.cards.length === n && o.words.length === n && clear(o) && o.cards.every(c => c[3] < h * .4) && !hint && !errs.length, `touch, ${n} players, ${w} x ${h}: cards at the top, nothing on top of anything`); await p.close();
+    }
+    // small glass: the countdown and the podium keep the middle free, and every card is one line
+    for (const [w, h] of [[667, 375], [360, 640]]) for (const n of [3, 4]) {
+      const { p, errs, pump, race } = await open('?seed=2', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), all = ['touch', 'pad0', 'pad1', 'kb1'].slice(0, n);
+      await p.evaluate(() => { __tz.input.touch.seen = true; document.body.classList.add('touch'); __plug(0); __plug(1); });
+      const row = o => new Set(o.cards.map(c => Math.round(c[1]))).size === 1 && Math.max(...o.cards.map(c => c[3] - c[1])) < 44, whole = () => p.evaluate(() => [...document.querySelectorAll('#cards .card b')].every(b => { const r = b.getBoundingClientRect(), c = b.closest('.card').getBoundingClientRect(); return r.right <= c.right + 1 && b.scrollWidth <= b.clientWidth + 1; }));
+      const big = () => p.evaluate(() => { const e = document.getElementById('big'), r = e.getBoundingClientRect(), air = (r.height - .8 * parseFloat(getComputedStyle(e).fontSize)) / 2; return [r.left, r.top + air, r.right, r.bottom - air]; });      // the figure, not the air in its line
+      await p.evaluate(d => __tz.debug.start(d, 2), all); await pump(40); const c = await boxes(p), g = await big();
+      ok(c.cards.length === n && row(c) && clear(c) && c.cards.every(x => !hit(x, g)) && await whole(), `touch, ${n} players, ${w} x ${h}: one row over the countdown`);
+      await race(all, 2); await pump(20); const r = await boxes(p); ok(clear(r) && await whole() && Math.max(...r.cards.map(x => x[3] - x[1])) < 44, 'nothing wraps in the race');
+      await p.evaluate(() => { const s = __tz.sim; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); s.phase = 'done'; }); await pump(5);
+      const o = await boxes(p), free = await p.evaluate(() => { const v = __tz.view; v.camera.updateMatrixWorld(); return __tz.sim.standings().slice(0, 3).map(t => { const q = v.riders[t.id].g.position.clone().project(v.camera); return (1 - q.y) / 2 * innerHeight; }); });
+      ok(row(o) && clear(o) && await whole() && o.cards.every(x => x[1] > Math.max(...free) + 10 && x[3] <= h) && await p.evaluate(() => ['tuse', 'thop', 'tgrab'].every(i => !document.getElementById(i).offsetWidth)) && !errs.length, 'and one row under the podium, where nothing is left to press'); await p.close();
+    }
+    for (const [w, h] of [[1180, 820], [1366, 768], [820, 1180]]) {
+      const { p, pump, race } = await open('?seed=2&post=1&couch=split', { viewport: { width: w, height: h }, hasTouch: true });
+      await p.evaluate(() => { __tz.input.touch.seen = true; document.body.classList.add('touch'); __plug(0); __plug(1); }); await race(['touch', 'pad0', 'pad1'], 2); await pump(20);
+      const o = await p.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }; return { split: document.body.classList.contains('quarters'), strip: ['time', 'course'].map(i => document.getElementById(i)).filter(Boolean).map(R), hud: R(document.getElementById('hud')), hands: ['tuse', 'thop'].map(i => R(document.getElementById(i))) }; });
+      ok(o.split && o.hands.every(b => !hit(b, o.hud)) && o.hud[1] > h / 2 - 2 && o.hud[3] < h * .75, `three on split glass, ${w} x ${h}: the clock is at the top of the empty corner, clear of the thumb`); await p.close();
     }
     const { p, errs, pump, race } = await open('?seed=2&post=1', { viewport: { width: 1280, height: 720 } });
     await p.evaluate(() => __tz.debug.start(['kb1', 'kb2', 'pad0'], 3)); await pump(20); const low = o => o.cards.slice(0, 3).every(c => c[1] > o.h * .85);

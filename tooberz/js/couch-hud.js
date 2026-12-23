@@ -16,7 +16,7 @@ export class CouchHud {
     this.root.textContent = ''; this.panes = null; this.tags = new Map(); this.sim = sim; this.colors = colors;
     const n = view.panes?.people.length ?? 0, c = document.body.classList; c.toggle('couch', n > 1); c.toggle('quarters', n > 2 && view.panes.mode !== 'shared');
     const s = document.getElementById('hud').style; s.left = s.top = s.bottom = '';
-    for (const d of document.querySelectorAll('#cards .card')) { d.style.left = d.style.top = d.style.bottom = d.style.maxWidth = ''; d.classList.remove('right'); }
+    for (const d of document.querySelectorAll('#cards .card')) { d.style.left = d.style.top = d.style.bottom = d.style.maxWidth = ''; d.classList.remove('right', 'small'); }
     document.body.style.removeProperty('--under');
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
@@ -31,14 +31,15 @@ export class CouchHud {
     // the card sits at the foot of your own pane, and along the bottom while everybody shares one picture:
     // the one lens, the countdown, the podium
     const split = on && P.shown.length > 1, half = P.rects[0].w < P.W;
-    if (document.body.classList.contains('touch')) this._glass(P, cards, split); else
+    const touch = document.body.classList.contains('touch'); if (touch) this._glass(P, cards, split, sim); else
     P.people.forEach((id, i) => {
       const r = P.rects[i], c = cards(id); if (!c) return; const right = !split && n === 2 && i === 1;
       c.style.setProperty('--me', this.color(id)); c.classList.toggle('right', right);
       c.style.left = (right ? P.W - c.offsetWidth - 24 : split || n < 3 && half ? r.x : P.W / n * i) + 12 + 'px'; c.style.bottom = (split ? P.H - r.y - r.h : 0) + 12 + 'px';
     });
-    // one clock for everybody. With three players it lives in the quarter nobody sits in.
-    const q = split && P.corner; strip.style.left = q ? q.x + q.w / 2 + 'px' : ''; strip.style.top = q ? 'auto' : ''; strip.style.bottom = q ? '14px' : '';
+    // one clock for everybody. With three players it lives in the quarter nobody sits in,
+    // at the foot of it, or at its top when the foot belongs to a thumb.
+    const q = split && P.corner; strip.style.left = q ? q.x + q.w / 2 + 'px' : ''; strip.style.top = q ? touch ? q.y + 14 + 'px' : 'auto' : ''; strip.style.bottom = q && !touch ? '14px' : '';
     if (!on) return;
     const k = split ? (P.apart < 1 ? P.shown[0].e.vig : 1) : 0;
     const box = (d, r) => { d.style.left = r.x + 'px'; d.style.top = r.y + 'px'; d.style.width = r.w + 'px'; d.style.height = r.h + 'px'; };
@@ -57,14 +58,20 @@ export class CouchHud {
   }
   // On glass the bottom belongs to the thumbs: cards go up under the way home, in columns that hold
   // still whatever is written in them, and the drop warning goes under the cards.
-  _glass(P, cards, split) {
+  // The countdown and the podium have something in the middle to look at: one row then, over the
+  // number, and under the winners once the buttons have gone.
+  _glass(P, cards, split, sim) {
     const n = P.people.length, home = document.querySelector('.arcade-home')?.getBoundingClientRect(), top = Math.max(home ? home.bottom : 0, 58) + 8;
-    const cols = split || P.W >= 700 ? n : 2; let under = 0;
+    const over = sim.phase === 'done', one = over || sim.phase === 'count' || sim.time < .9;      // GO! is still up
+    const cols = split || one || P.W >= 700 ? n : 2, small = !split && P.W / cols < 125, pad = small ? 4 : 10, high = []; let under = 0;
+    P.people.forEach((id, i) => { const c = cards(id), row = split ? 0 : i / cols | 0; if (!c) return; c.classList.toggle('small', small); high[row] = Math.max(high[row] || 0, c.offsetHeight); });
     P.people.forEach((id, i) => {
-      const c = cards(id); if (!c) return; const r = P.rects[i], w = split ? r.w : P.W / cols, x = split ? r.x : i % cols * w, row = split ? 0 : i / cols | 0, h = c.offsetHeight;
-      c.style.setProperty('--me', this.color(id)); c.classList.remove('right'); c.style.maxWidth = w - 20 + 'px'; c.style.bottom = 'auto';
-      const y = split && r.y > 0 ? 12 : top; c.style.left = x + 10 + 'px'; c.style.top = (split ? r.y : 0) + y + row * (h * 1.9 + 8) + 'px';
-      under = Math.max(under, y + (row + 1) * h * 1.9);
+      const c = cards(id); if (!c) return; const r = P.rects[i], w = split ? r.w : P.W / cols, x = split ? r.x : i % cols * w, row = split ? 0 : i / cols | 0, h = high[row];
+      c.style.setProperty('--me', this.color(id)); c.classList.remove('right'); c.style.maxWidth = w - 2 * pad + 'px'; c.style.left = x + pad + 'px';
+      if (over) { c.style.top = 'auto'; c.style.bottom = '12px'; return; }
+      c.style.bottom = 'auto';
+      const y = split && r.y > 0 ? 12 : top; const at = y + (row ? high[0] * 1.9 + 8 : 0); c.style.top = (split ? r.y : 0) + at + 'px';      // never more than two rows
+      under = Math.max(under, at + h * 1.9);
     });
     document.body.style.setProperty('--under', Math.round(under) + 'px');
   }

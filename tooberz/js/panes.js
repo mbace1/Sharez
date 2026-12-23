@@ -56,7 +56,7 @@ export class Panes {
     this.view = view; this.pref = 'auto'; this.mode = 'split'; this.main = view.eye;
     this.own = [0, 1, 2, 3].map(() => new Eye()); this.lens = [0, 1, 2, 3].map(() => new Eye()); this.group = new Eye(); this.spare = new Eye(); this.spare.turned = true;
     this.post = null; this.on = false; this.people = []; this.rects = []; this.apart = 0; this.want = 0; this.since = 9;
-    this.stats = null; this.level = 0; this.ratio = view.renderer.getPixelRatio(); this.rings = [];
+    this.stats = null; this.level = this.flat = 0; this.ratio = view.renderer.getPixelRatio(); this.rings = [];
   }
   get chosen() { return URL_MODE || this.pref; }
   begin(sim) {
@@ -84,19 +84,27 @@ export class Panes {
     if (this.fixed) return;
     // more or fewer lenses is a different amount of work: nothing measured before it counts,
     // and a step still on trial is taken back to be tried again
-    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.trial = null; this.level--; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; return; }
+    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.level = this.trial.from; this.trial = null; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; return; }
     // A display that only shows 30 or 40 pictures a second looks just like a slow machine. So a step
-    // has to pay: if the frames are no shorter after it, take it back and leave the picture alone.
+    // has to pay. But one that does not proves little: the shadows may not be what is slow, and a frame
+    // of 30 ms and one of 19 both wait for the same tick. So go on down, always measuring against the
+    // frames before the first step, and only when the last one has not helped either put it all back.
     const T = this.trial;
     if (T) {
       if ((T.t += ms / 1000) < SETTLE) return;
       this.took.push(ms); if (T.t < SETTLE + PATIENCE) return;
-      if (usual(this.took) > T.was * .9) { this.level--; this.fixed = true; this._grade(); }
+      if (usual(this.took) > T.was * .9) {
+        if (this.level < STEPS.length - 1) { T.t = 0; this.took = []; this.level++; this._grade(); return; }
+        this.level = T.from; this.fixed = true; this.flat = T.was; this._grade();
+      }
       this.trial = null; this.slow = 0; this.took = []; this.ms = 16; return;
     }
     this.ms += (ms - this.ms) * .06;
     if (this.ms > SLOW) { this.slow += ms / 1000; this.took.push(ms); } else { this.slow = 0; this.took = []; }
-    if (this.slow > PATIENCE && this.level < STEPS.length - 1) { this.trial = { was: usual(this.took), t: 0 }; this.took = []; this.level++; this._grade(); }
+    if (this.slow > PATIENCE && this.level < STEPS.length - 1) {
+      const was = usual(this.took); if (was < this.flat * 1.2) { this.fixed = true; return; }        // it did not help last race, and it is no slower now
+      this.trial = { was, t: 0, from: this.level }; this.took = []; this.level++; this._grade();
+    }
   }
   // Everybody's own colour, lying on the water under them. It goes with the PERSON: a tube can be swapped.
   _rings(sim) {

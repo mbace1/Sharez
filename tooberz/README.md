@@ -58,9 +58,9 @@ speed, while catching the edge of your tube slows you and can tip you.
 | Join | Space | Enter | A | Tap |
 | Paddle | WASD | Arrows | Left stick | Drag on the left |
 | Aim | where you paddle | where you paddle | Right stick | where you paddle |
-| Grab (hold) | E | / | LT | GRAB |
-| Use item (when empty-handed, hold to grab in Couch/Cup) | Space | Enter | RT / RB / X | USE |
-| Hop | Left Shift | Right Shift | A | HOP |
+| Use item (when empty-handed, hold to grab, not in Daily Rush) | Space | Enter | RT / RB / X | USE, called HANDS in the canyon |
+| Grab (hold) | E | / | LT | GRAB, in the canyon HANDS |
+| Hop | Q or Left Shift | . or Right Shift | A | HOP |
 
 `B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
 `M` mutes.

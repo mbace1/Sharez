@@ -55,7 +55,7 @@ function foamTexture() {
 }
 
 // spray and mist, six pictures on one sheet: a drop, two handfuls of drops, a rag of mist, and
-// (the right-hand column) two heaps of thrown water with holes in them, for the heaviest hits.
+// (the right-hand column) two torn sheets of thrown water, for the heaviest hits.
 // R is how much of it there is, G how brightly it is lit.
 function airTexture() {
   const c = document.createElement('canvas'); c.width = 384; c.height = 256;
@@ -74,26 +74,30 @@ function airTexture() {
     im.data[k] = 255 * r * r * clamp(.15 + 1.2 * n, 0, 1); im.data[k + 1] = 150 + 90 * n; im.data[k + 2] = 0; im.data[k + 3] = 255;
   }
   g.putImageData(im, 128, 128);
-  // A heavy sheet is a heap of round lumps, thick where it was torn off and thin at the rim, with
-  // round holes blown through it and loose beads ahead of it. R falls off slowly towards every edge:
-  // that is what lets light through the rim, and what the shader eats away as the sheet comes apart.
-  const S = 128, soft = q => q * q * (3 - 2 * q), wrap = Array.from({ length: 1024 }, Math.random);
-  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = soft(x - i), b = soft(y - j), h = (p, q) => wrap[(p * 37 + q * 101 & 1023)]; return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
+  const C = document.createElement('canvas'); C.width = 768; C.height = 512; const big = C.getContext('2d'); big.drawImage(c, 0, 0, 768, 512);     // the heavy ones are seen up close: they get twice the detail
+  // A heavy sheet is nothing but water in pieces, so it is drawn as that: a great many splats laid
+  // over each other, so thick at the root that they close up into one torn white sheet, drawn out
+  // the way they fly and thinning into single drops at the rim. Each splat holds a little longer
+  // or shorter than the next, so when the shader raises the bar it comes apart into drops.
+  const S = 256;
   for (let k = 0; k < 2; k++) {
-    const sh = g.createImageData(S, S), lumps = [], holes = [], r = Math.random;
-    for (let n = 0; n < 34; n++) { const t = r() ** .75, a = (r() * 2 - 1) * (.2 + .5 * t); lumps.push([a, -.72 + 1.2 * t - .5 * a * a, (.36 - .17 * t) * (.7 + .6 * r())]); }
-    for (let n = 0; n < 30; n++) { const a = (r() * 2 - 1) * 1.15, q = .62 + .3 * r(); lumps.push([Math.sin(a) * q * .92, -.05 + Math.cos(a) * q, .018 + .05 * r() ** 2]); }
-    for (let n = 0; n < 11; n++) { const t = r(); holes.push([(r() * 2 - 1) * (.2 + .5 * t), -.3 + .95 * t, .04 + .08 * r()]); }
-    for (let j = 0, o = 0; j < S; j++) for (let i = 0; i < S; i++, o += 4) {
-      const u = i / 63.5 - 1, v = 1 - j / 63.5, n = noise(i / 15 + k * 40, j / 15), m = noise(i / 6 + 9, j / 6 + k * 30), e = noise(i / 2.7, j / 2.7 + 17), x = u + .13 * (n - .5) + .06 * (m - .5), y = v + .13 * (m - .5);
-      let full = 0; for (const [a, b, q] of lumps) { const d = Math.max(0, 1 - ((x - a) ** 2 + (y - b) ** 2) / (q * q)); full += (1 - full) * d * (q < .07 ? .8 : .62); }
-      let gone = 0; for (const [a, b, q] of holes) gone = Math.max(gone, 1 - ((x - a) ** 2 + (y - b) ** 2) / (q * q));
-      const body = clamp(full * (1.25 - .45 * m * (.6 + .4 * v)) - 1.1 * Math.max(0, gone) - .16 * e * (1 - full), 0, 1), rim = clamp((1 - Math.max(Math.abs(u), Math.abs(v))) * 12, 0, 1);
-      sh.data[o] = 255 * body * rim; sh.data[o + 1] = 255 * clamp(.1 + .42 * n + .3 * m + .35 * full - .2, 0, 1); sh.data[o + 3] = 255;
+    const sh = big.createImageData(S, S), r = Math.random, arms = Array.from({ length: 7 }, (_, n) => [(n - 3 + (r() - .5) * .9) * .3, .75 + .4 * r()]);      // it goes further in some places
+    for (let o = 3; o < S * S * 4; o += 4) sh.data[o] = 255;
+    for (let n = 0; n < 1500; n++) {
+      const t = r() ** 1.25, [arm, reach] = arms[r() * 7 | 0], a = arm + (r() - .5) * .5, h = t * reach * (1 - .22 * a * a) * 1.72;
+      const w = r() - .5, x = Math.sin(a) * (.3 + h) * .62 + w * .75 * (1 - t), y = -.8 + (1.3 * w * w + .3 * (r() - .5)) * (1 - t) + h * Math.cos(a * .8) * .95, dx = Math.sin(a), dy = Math.cos(a);
+      const q = (1 - .8 * t) * (.022 + .07 * r() ** 2.2) + .007, long = 1 + 1.6 * r() * (1 - .5 * t), hold = .45 + .55 * r(), glow = clamp(.5 + .32 * Math.sin(a * 11 + k * 2 + 1.5 * Math.sin(h * 5)) + .5 * (r() - .5), .1, 1),      // light and shade run along it in folds
+         R = q * long;
+      if (Math.max(Math.abs(x), Math.abs(y)) + R > .96) continue;           // nothing may be cut off straight by the edge of the picture
+      const i0 = Math.max(3, (x - R + 1) * 127.5 | 0), i1 = Math.min(S - 4, (x + R + 1) * 127.5 + 1), j0 = Math.max(3, (1 - y - R) * 127.5 | 0), j1 = Math.min(S - 4, (1 - y + R) * 127.5 + 1);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const u = i / 127.5 - 1 - x, v = 1 - j / 127.5 - y, e = (u * dx + v * dy) / long, f = u * dy - v * dx, d = 1 - (e * e + f * f) / (q * q); if (d <= 0) continue;
+        const o = (j * S + i) * 4, c = 255 * Math.min(1, d * 1.8) * hold; if (c > sh.data[o]) { sh.data[o] = c; sh.data[o + 1] = 255 * glow * (.55 + .45 * d); }
+      }
     }
-    g.putImageData(sh, 256, k * S);
+    big.putImageData(sh, 512, k * S);
   }
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 2;
+  const t = new THREE.CanvasTexture(C); t.anisotropy = 2;
   return t;
 }
 
@@ -347,9 +351,9 @@ export class Whitewater {
         uniform sampler2D tAir; uniform vec3 uLit, uSoft, uHaze; varying vec2 vUv; varying float vA, vFog, vMist, vBig;
         void main() {
           // torn water goes by breaking up smaller, not by turning to glass
-          vec4 t = texture2D(tAir, vUv); float cut = .92 - .84 * vA, a = mix(smoothstep(cut, cut + mix(.3, .42, vBig), t.r) * min(1., vA * 4.), t.r * vA, vMist);
+          vec4 t = texture2D(tAir, vUv); float cut = .92 - .84 * vA, a = mix(smoothstep(cut, cut + mix(.3, .1, vBig), t.r) * min(1., vA * 4.), t.r * vA, vMist);
           if (a < .004) discard;
-          gl_FragColor = vec4(mix(mix(uLit * (.45 + .6 * t.g) * mix(vec3(1.), mix(vec3(.55, .82, .85), vec3(1.08), smoothstep(.2, .8, t.g)), vBig), uSoft, vMist), uHaze, vFog), a);
+          gl_FragColor = vec4(mix(mix(uLit * mix(vec3(.45 + .6 * t.g), mix(vec3(.5, .7, .76), vec3(1.14), smoothstep(.08, .62, t.g)), vBig), uSoft, vMist), uHaze, vFog), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -357,9 +361,10 @@ export class Whitewater {
     this.air.frustumCulled = false; this.air.renderOrder = 3;
   }
 
-  // kind: 0 a drop, 1 and 2 torn water, 3 mist, 4 and 5 a big sheet with holes
+  // kind: 0 a drop, 1 and 2 torn water, 3 mist, 4 and 5 a big torn sheet
   _add(kind, x, y, z, vx, vy, vz, size, a, life) {
-    const p = this.pool[this.next = (this.next + 1) % (this.v.panes?.people.length < 2 ? this.max / 2 : this.max)];
+    const room = this.v.panes?.people.length < 2 ? this.max / 2 : this.max; let p, n = 16;
+    do p = this.pool[this.next = (this.next + 1) % room]; while (p.life > 0 && p.kind > 3 && n--);      // spray may not cut a big sheet short
     p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.kind = kind; p.a = a; p.life = p.max = life; p.flip = Math.random() < .5 ? -1 : 1;
   }
   mist(x, y, z, size, a, vx = 0, vy = .5, vz = 0, life = 2.2) { this._add(3, x, y + size * .45, z, vx, vy, vz, size, a, life * (.7 + .6 * Math.random())); }
@@ -377,9 +382,10 @@ export class Whitewater {
   }
   // something heavy came down: a crown of torn water, thin at the lip
   crown(x, z, power) {
-    const y = this.sim.water.height(x, z), big = power > .5 ? this.lite ? 3 : 6 : 0, n = Math.round((this.lite ? 7 : big ? 9 : 15) * (.6 + power)), t0 = Math.random() * 6.28;
-    for (let i = 0; i < n; i++) { const a = t0 + i / n * 6.283, k = 1.7 + 1.4 * power * Math.random(); this.tear(x + Math.cos(a) * .85, y - .05, z + Math.sin(a) * .85, Math.cos(a) * k, 2 + 2.2 * power * (.5 + Math.random() * .6), Math.sin(a) * k, .24 + .24 * power * Math.random(), this.lite || big ? 0 : 2); }
-    for (let i = 0; i < big; i++) { const a = t0 + (i + Math.random() * .5) / big * 6.283, k = 1.3 + power; this.sheet(x + Math.cos(a) * 1.05, y - .1, z + Math.sin(a) * 1.05, Math.cos(a) * k, 2.4 + 1.9 * power, Math.sin(a) * k, .62 + .5 * power * (.6 + .6 * Math.random())); }
+    // small pieces thrown every which way, and for a hard one the sheets they were torn from between them
+    const y = this.sim.water.height(x, z), hard = power > .5, big = hard ? this.lite ? 4 : 7 : 0, n = Math.round((this.lite ? 9 : hard ? 20 : 15) * (.6 + power)), t0 = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) { const a = t0 + (i + Math.random()) / n * 6.283, q = Math.random(), k = 1 + 2.2 * q * power; this.tear(x + Math.cos(a) * .85, y - .05, z + Math.sin(a) * .85, Math.cos(a) * k, 1.8 + 3 * power * (1 - .5 * q), Math.sin(a) * k, .2 + .3 * power * Math.random(), this.lite ? 0 : hard ? 1 : 2); }
+    for (let i = 0; i < big; i++) { const a = t0 + (i + Math.random() * .6) / big * 6.283, k = 1.2 + power; this.sheet(x + Math.cos(a) * .95, y - .12, z + Math.sin(a) * .95, Math.cos(a) * k, 2.2 + 1.9 * power * (.7 + .5 * Math.random()), Math.sin(a) * k, .36 + .4 * power * (.5 + .7 * Math.random())); }
     this.ring(x, z, 1.8 + 1.4 * power, .7);
   }
 
@@ -427,7 +433,7 @@ export class Whitewater {
       const k = p.life / p.max, o = n++ * 4;
       A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.size;
       G[o] = p.vx; G[o + 1] = p.kind > 3 ? Math.max(1.5, p.vy) : p.vy; G[o + 2] = p.vz;      // a sheet does not turn over at the top
-      H[o] = p.kind; H[o + 1] = p.a * (p.kind !== 3 ? Math.min(1, k * 2.5) : Math.min(1, 4 * k * (1 - k))); H[o + 2] = p.kind === 0 ? 1 : p.flip;
+      H[o] = p.kind; H[o + 1] = p.a * (p.kind !== 3 ? Math.min(1, k * (p.kind > 3 ? 1.7 : 2.5)) : Math.min(1, 4 * k * (1 - k))); H[o + 2] = p.kind === 0 ? 1 : p.flip;
     }
     this.air.geometry.instanceCount = n; this.air.visible = n > 0;
     this.aAt.needsUpdate = this.aGo.needsUpdate = this.aHow.needsUpdate = true;

@@ -84,7 +84,8 @@ const { chromium } = require('playwright');
     assert.equal(await p.locator('#res-table tr:last-child td.current').textContent(), 'DNF');
     assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime')), null);
     assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime:canyon')), null);
-    await press('KeyQ'); await mode('lobby');
+    await press('KeyQ'); assert.equal(await p.evaluate(() => __tz.mode), 'results');      // Q is HOP: it never leaves anything
+    await press('Escape'); await mode('lobby');
     await p.locator('[data-act=classic]').tap();
     await p.waitForFunction(() => __tz.R.id === 'canyon');    // back to the couch, and to the river the couch had picked
     await p.locator('#count').tap(); await mode('play');

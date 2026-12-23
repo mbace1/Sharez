@@ -1896,7 +1896,8 @@ void main(){
 
     // THE PODIUM (v17): when it is over, the first three climb onto a raft at the finish and
     // bounce with their arms up. Only the drawing moves; the bodies stay in the river.
-    const raft = this.podium, podium = sim.phase === 'done' && !this.lost && !home ? this._podium(sim) : null;
+    const over = sim.phase === 'done' && !home && !(this.packT > 0);      // the race may end just as the lens has gone to the others: they get their second first
+    const raft = this.podium, podium = over && !this.lost ? this._podium(sim) : null;
     if (podium && !raft && R.canyon) this.cut = true;          // the raft is on the far side of them: a flight there goes through a head
     if (podium) {
       sim.standings().filter(tu => tu.finished).slice(0, 3).forEach((tu, k) => {
@@ -1917,7 +1918,7 @@ void main(){
       });
     }
     // the race is over: go and look at who won
-    const win = sim.phase === 'done' && !home ? sim.standings()[0] : null;
+    const win = over ? sim.standings()[0] : null;
     if (win) {
       if (!(R.canyon && calm())) this.winT += dt;
       if (this.cut) { this.chasing = false; this.rush = this.shake = 0; }        // or the lens would go on widening for a chase

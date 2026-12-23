@@ -3,6 +3,7 @@
 // Alone on the couch only; it reads the sim and never touches it.
 
 export const HOLD = 3.1;                                        // seconds of river time
+const PACK = 1;                                                // and what comes after it is never a glimpse
 const SWING = 1.75, LOOK = .5;                                 // seconds to come round, and to turn and look
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => k * k * (3 - 2 * k);
 /** they asked their machine for less movement: cuts, and a lens that stands still */
@@ -12,8 +13,8 @@ const FLOP = ['drip', 'puffer', 'vacant', 'jelly', 'taste', 'stare'];
 
 /** the one person playing, or null when there are more */
 export const alone = sim => { const h = sim.tubers.filter(t => !t.bot); return h.length === 1 ? h[0] : null; };
-/** river seconds the lens still owes the one who just finished */
-export const homeLeft = sim => { const me = sim.river.canyon && alone(sim); return me?.finished ? Math.max(0, HOLD - (sim.time - me.finishT)) : 0; };
+/** river seconds the lens still owes the one who just finished, or the others it has just gone to watch */
+export const homeLeft = sim => { const me = sim.river.canyon && alone(sim), t = me?.finished ? sim.time - me.finishT : 99; return t < HOLD ? HOLD - t : Math.max(0, HOLD + PACK - t); };
 /** the face for a place: `t` is how long ago the line was */
 export const homeMood = (place, color, t) => t < .45 ? 'gasp' : place <= 3 ? 'relief' : FLOP[color % 6];
 
@@ -21,14 +22,15 @@ export const homeMood = (place, color, t) => t < .45 ? 'gasp' : place <= 3 ? 're
 export function comeHome(view, dt) {
   const me = view.sim.river.canyon && !view.lost ? alone(view.sim) : null, was = view.home;
   // left behind when the race was called: no line crossed, no moment
-  if (!me?.finished) { view.home = null; view.homeT = 0; return null; }
+  if (!me?.finished) { view.home = null; view.homeT = view.packT = 0; return null; }
   view.homeT = (view.homeT || 0) + dt;
   const on = view.homeT < HOLD, face = view.riders[me.id].face;
   view.home = on ? me : null;
   face.watch = on; face.cheer = on && me.place <= 3 && view.homeT > .45;
   if (on) face.force = homeMood(me.place, me.color, view.homeT);
   if (on && !was) view.homeFrom = null;
-  if (was && !on) view.cut = true;                              // what comes next is somewhere else: a cut, not a flight
+  view.packT = Math.max(0, (view.packT || 0) - dt);
+  if (was && !on) { view.cut = true; if (view.sim.phase !== 'done') view.packT = PACK; }     // what comes next is somewhere else: a cut, not a flight
   return view.home;
 }
 
