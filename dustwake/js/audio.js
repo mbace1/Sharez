@@ -71,7 +71,8 @@ export function createSfx(save) {
   const S = {
     ctx, get muted() { return A.muted; }, mute(on) { A.mute(on); }, volumes: vol,
     /** every frame: wind 0..1, how close the nearest dredger is 0..1, how much trouble 0..1 */
-    update(gust, near, danger, dt) {
+    /** ear: { threat, yaw, x, z, live, state, sand, speed, noise, chapter } — see G.threat in main.js */
+    update(gust, near, danger, dt, ear) { void ear;
       if (ctx.state !== 'running') return; if (!loops.wind) { loop('wind', noiseB, 'bandpass', 480, 0.6); loop('grit', whiteB, 'highpass', 5200, 0.4); loop('under', noiseB, 'lowpass', 90, 1.1); } const t = ctx.currentTime;
       loops.wind.g.gain.setTargetAtTime(0.10 + 0.26 * gust, t, 0.5); loops.wind.f.frequency.setTargetAtTime(340 + 520 * gust, t, 0.7); loops.grit.g.gain.setTargetAtTime(0.004 + 0.018 * gust, t, 0.5); loops.under.g.gain.setTargetAtTime(near * near * 1.5, t, 0.14); loops.under.f.frequency.setTargetAtTime(60 + 90 * near, t, 0.2);
       M.danger += (danger - M.danger) * Math.min(1, dt * (danger > M.danger ? 1.6 : 0.22)); M.quiet -= dt; if (M.on && save.music > 0 && M.quiet <= 0 && t > M.next - 0.12) M.next = Math.max(t, M.next) + bar(Math.max(t + 0.02, M.next));

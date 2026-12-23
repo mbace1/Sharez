@@ -77,6 +77,8 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
     ix: home.x || 0, iz: home.z || 0, iS: 0, iAge: 99, iKind: '', iSrc: null, wx: home.x || 0, wz: home.z || 0, act: null, cool: 2, rearCool: 0, belly: [], amp: 0, furT: 0, wakeT: 0, stun: 0, learned: !!home.learned, above: false, asleep: !!home.asleep, fury: 1, limp: null,
     get dead() { return this.state === 'dead'; }, get hunting() { return this.state === 'hunt' || this.state === 'attack'; }, get onYou() { return this.hunting && (this.iKind === 'step' || this.iKind === 'land'); },
     mouth(o) { return o.copy(H).addScaledVector(dir, 1.9 * size); }, at,
+    /** the same, and which way it points: y is out of the mouth */
+    maw(o, q) { this.mouth(o); if (q) q.setFromUnitVectors(UP, dir); return o; }, hush: 0,
 
     place(x, z, yaw = this.yaw) { this.x = x; this.z = z; this.yaw = yaw; dir.set(Math.sin(yaw), 0, Math.cos(yaw)); const y = land.height(x, z) - 6; for (let k = NT - 1; k >= 0; k--) push(a.set(x - dir.x * k * STEP, y - 2, z - dir.z * k * STEP)); H.set(x, y, z); acc = 0; for (let i = 0; i < NB; i++) { at(i * LEN * size / (NB - 1), S1[i]); S0[i].copy(S1[i]); } this.state = 'patrol'; this.act = null; this.t = 0; this.alert = 0; this.iS = 0; this.amp = 0; this.depth = 5; this.hide(); return this; },
     hide() { mesh.visible = head.visible = false; },

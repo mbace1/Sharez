@@ -43,7 +43,7 @@ const t1 = V(), t2 = V(), t3 = V(), t4 = V(), q1 = Qn(), q2 = Qn(), m1 = new THR
 /** a rotation whose down is d and whose front leans toward f */
 function aimDown(d, f, out) { by.copy(d).negate().normalize(); bz.copy(f).addScaledVector(by, -f.dot(by)); if (bz.lengthSq() < 1e-6) bz.set(0, 0, 1); bz.normalize(); bx.crossVectors(by, bz); return out.setFromRotationMatrix(m1.makeBasis(bx, by, bz)); }
 
-export function createRig({ scene, models, physics, world }) {
+export function createRig({ G, scene, models, physics, world }) {
   const clothes = [], face = [];
   models.out.hero.updateMatrixWorld(true);
   for (const [name, [kind, side]] of Object.entries(PARTS)) {
