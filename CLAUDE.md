@@ -62,7 +62,10 @@ the rules.
 - **Programs are their authors'.** Do not edit someone's folder except to fix
   something the checker or smoke test flags, and say so in the commit.
 - **Copied programs** (Toko Drop 2.0) are snapshots; `from` in `sharez.json`
-  says where from. Refresh by copying again, never by editing here. Copy only
+  says where from. Refresh by copying again, never by editing here. **`tape.mp4`,
+  `tape.jpg`, `cover.js` and `sharez.json` are the disk's own and are not in the
+  game's repo: keep them** (a refresh that replaced the folder took Toko Drop
+  2.0 off the TV for a day). Copy only
   what runs (no `test/`, `scripts/`, `tools/`, release bundles). Toko Drop 2.0
   from Suds-Jack:
   `git archive origin/gh-pages toko-drop-2/index.html toko-drop-2/js toko-drop-2/levels toko-drop-2/vendor toko-drop-2/VERSIONS.md toko-drop-2/DESIGN.md | tar -x`
