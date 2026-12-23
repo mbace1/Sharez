@@ -70,7 +70,7 @@ export class Panes {
     // a new race gives a slow machine one step back, in case it was only a bad minute
     // (the lobby and a race alone are not a new race: what this machine can carry is remembered through them)
     const n = this.people.length; if (n > 1) this.level = Math.max(n > 2 && this.mode !== 'shared' ? 1 : 0, this.level - 1);
-    this.slow = this.count = 0; this.ms = 16; this.last = 0; this.took = []; this.trial = null; this.fixed = {};
+    this.slow = this.count = 0; this.ms = 16; this.last = 0; this.took = []; this.trial = null; this.fixed = {}; this.first = this.level;
     this._rings(sim); this._grade();
   }
   get thin() { return this.on && STEPS[this.level].thin; }
@@ -102,9 +102,9 @@ export class Panes {
       if (c && was < this.level) { this.known[n] = { at: was, ms: got, end: true, tried: Math.max(k?.tried || 0, T.was) }; this.level = was; this.fixed[n] = true; this.trial = null; this.slow = 0; this.took = []; this.ms = 16; this._grade(); return; }
       if (!paid) {
         if (this.level < STEPS.length - 1) { T.t = 0; this.took = []; this.level++; this._grade(); return; }
-        this.level = T.from; this.fixed[n] = true; this._grade();
+        this.level = this._cap(T.was) ? Math.min(T.from, this.first) : T.from; this.fixed[n] = true; this._grade();      // the display's own tick, met before: a step that seemed to pay on the way was the stretch ending
       }
-      this.known[n] = { at: this.level, ms: paid ? got : T.was, end: !paid };
+      this.known[n] = { at: this.level, ms: paid ? got : T.was, end: !paid, tried: Math.max(T.was, this.known[n]?.tried || 0) };
       if (!paid) for (const i in this.known) { const o = this.known[i]; if (o && !o.end && o.ms > T.was * .98 && o.ms < T.was * 1.02) delete this.known[i]; }      // that one was the display too
       this.trial = null; this.slow = 0; this.took = []; this.ms = 16; return;
     }

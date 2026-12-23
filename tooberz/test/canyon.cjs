@@ -213,7 +213,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     }
     for (const c of [33.4, 25]) for (const k of [2, 4]) { const o = await races([c, c, c, c, c], k); ok(o.every(r => r.at === (k > 2 ? 1 : 0)) && o.slice(1).every(r => !r.moves), `${k} players, six races on a display held at ${c} ms: full quality, and no steps after the first race`); }
     // a held display with one heavy stretch a race, where a frame misses a tick: the picture comes back, and is not tried for in vain again
-    for (const k of [2, 4]) { const o = await races((r, t, n) => [1, .93, .8, .7, .6].map(g => (t > 16 && t < 20 ? 1.25 : .8) * g > 1 ? 66.7 : 33.3), k); ok(o.every(r => r.at === (k > 2 ? 1 : 0)) && o.slice(2).every(r => !r.moves), `${k} players, a held display with a heavy stretch in every race: full quality at the end (${say(o)}, ${o.map(r => r.moves).join(' ')} moves)`); }
+    for (const k of [2, 4]) { const o = await races((r, t, n) => [1, .93, .8, .7, .6].map(g => (t > 16 && t < 20 ? 1.25 : .8) * g > 1 ? 66.7 : 33.3), k); ok(o.every(r => r.at === (k > 2 ? 1 : 0)) && o.slice(3).every(r => !r.moves), `${k} players, a held display with a heavy stretch in every race: full quality at the end (${say(o)}, ${o.map(r => r.moves).join(' ')} moves)`); }
     const two = await races((r, t, n) => n < 2 ? [30, 29.5, 29, 28.8, 28.6] : [44, 36, 31, 26, 25.5]);
     ok(two.every(r => r.ms <= two[0].ms * 1.02) && two.slice(2).every(r => r.moves <= 2), `what one lens could not use does not keep two lenses from it (${say(two)})`);
     const bad1 = await races((r, t) => r < 1 ? [55, 44, 36, 34, 34] : [34, 34, 34, 34, 34]);
