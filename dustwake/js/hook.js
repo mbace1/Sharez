@@ -48,7 +48,7 @@ export function createHook({ G, scene, physics, land }) {
     grab(T) {
       if (!can(T) || this.T) return false; if (G.player.onThing === T) { G.note('YOU ARE STANDING ON IT', 1.6); return false; } if (T.kind === 'piece' && !T.loose) { G.build.free(T); G.sfx.crack(G.ear(T.p), 1); G.vibe(T.p.x, T.p.z, 0.8, 'thing', T); } if (T.body.isFixed()) T.release();
       const i = lowering.findIndex((l) => l.T === T); if (i >= 0) lowering.splice(i, 1);
-      this.T = T; T.float = true; T.awake = true; T.body.wakeUp(); T.body.setGravityScale(0, true); T.body.setAngularDamping(3); T.group(GROUPS.FLOAT); this.line(); this.reach = clamp(Math.hypot(T.p.x - eye.x, T.p.y - eye.y, T.p.z - eye.z), NEAR + (T.r || 0.3), REACH); this.strain = 0; this.pull = 1; this.stuck = 0; this.slipping = false;
+      physics.rouse(T); this.T = T; T.float = true; T.awake = true; T.body.wakeUp(); T.body.setGravityScale(0, true); T.body.setAngularDamping(3); T.group(GROUPS.FLOAT); this.line(); this.reach = clamp(Math.hypot(T.p.x - eye.x, T.p.y - eye.y, T.p.z - eye.z), NEAR + (T.r || 0.3), REACH); this.strain = 0; this.pull = 1; this.stuck = 0; this.slipping = false;
       // keep it the way it is lying, near enough: the turn that is closest
       Q.set(T.q.x, T.q.y, T.q.z, T.q.w); let bd = -1; TURNS[this.shape(T)].forEach((r, n) => { for (const f of [0, Math.PI]) { q2.setFromEuler(e.set(r[0], G.cam.yaw + r[1] + f, r[2], 'YXZ')); const d = Math.abs(q2.dot(Q)); if (d > bd) { bd = d; this.turn = n; this.flip = f; } } }); this.yaw = 0;
       G.sfx.hook('take', clamp(T.mass / 300, 0, 1)); if (T.onPick) T.onPick(T); if (G.level.onLift) G.level.onLift(G, T); return true;

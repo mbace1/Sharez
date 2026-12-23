@@ -36,4 +36,5 @@ module.exports = {
   ready: async (p) => { await p.page.waitForFunction(() => window.__dw && window.__dw.ready, null, { timeout: 120000 }); await p.hide('#hud, #touch, .ov, #card, #black'); },
   shots: Object.entries(shots).filter(([k]) => !only || only.includes(k)).map(([, s]) => s),
   still: 62,
+  takes: shots,   // by name, for the long film: desktop/dustwake/trailer.cjs
 };

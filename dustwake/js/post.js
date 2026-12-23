@@ -30,12 +30,13 @@ export function createPost(renderer, { quality }) {
   const upm = mk({ t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 } }, /* glsl */`uniform sampler2D t, b; uniform vec2 px; uniform float w;
     void main() { vec3 c = texture2D(b, vUv).rgb * 4.0; c += (texture2D(b, vUv + px * vec2(1.0, 0.0)).rgb + texture2D(b, vUv - px * vec2(1.0, 0.0)).rgb + texture2D(b, vUv + px * vec2(0.0, 1.0)).rgb + texture2D(b, vUv - px * vec2(0.0, 1.0)).rgb) * 2.0; c += texture2D(b, vUv + px).rgb + texture2D(b, vUv - px).rgb + texture2D(b, vUv + px * vec2(1.0, -1.0)).rgb + texture2D(b, vUv + px * vec2(-1.0, 1.0)).rgb; gl_FragColor = vec4(texture2D(t, vUv).rgb + c / 16.0 * w, 1.0); }`);
   const ao = mk({ tD: { value: null }, pi: { value: new THREE.Matrix4() }, pr: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() } }, /* glsl */`uniform sampler2D tD; uniform mat4 pi, pr; uniform vec2 px;
-    vec3 P(vec2 u) { vec4 c = pi * vec4(u * 2.0 - 1.0, texture2D(tD, u).r * 2.0 - 1.0, 1.0); return c.xyz / c.w; }
+    // this runs at half size, so its pixels fall on the corners between four: step off the corner, or which one is read is down to rounding, and the ground stripes
+    vec3 P(vec2 u) { u = (floor(u / px + 0.25) + 0.5) * px; vec4 c = pi * vec4(u * 2.0 - 1.0, texture2D(tD, u).r * 2.0 - 1.0, 1.0); return c.xyz / c.w; }
     void main() { vec3 p = P(vUv); if (-p.z > 60.0) { gl_FragColor = vec4(1.0); return; }
       vec3 a = P(vUv + vec2(px.x, 0.0)), b = P(vUv - vec2(px.x, 0.0)), c = P(vUv + vec2(0.0, px.y)), d = P(vUv - vec2(0.0, px.y));
       vec3 dx = abs(a.z - p.z) < abs(b.z - p.z) ? a - p : p - b, dy = abs(c.z - p.z) < abs(d.z - p.z) ? c - p : p - d; vec3 n = normalize(cross(dx, dy));
       float R = 0.75, rot = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), occ = 0.0; float sc = R * pr[1][1] / -p.z * 0.5;
-      for (int i = 0; i < 10; i++) { float t = (float(i) + 0.5) / 10.0, an = rot + float(i) * 2.3999632; vec2 o = vec2(cos(an), sin(an)) * sqrt(t) * min(sc, 0.16); o.x *= pr[0][0] / pr[1][1]; vec3 q = P(vUv + o) - p; float l = length(q); occ += max(dot(q, n) / (l + 0.02) - 0.12, 0.0) * smoothstep(R * 1.6, R * 0.3, l); }
+      for (int i = 0; i < 10; i++) { float t = (float(i) + 0.5) / 10.0, an = rot + float(i) * 2.3999632; vec2 o = vec2(cos(an), sin(an)) * sqrt(t) * min(sc, 0.16); o.x *= pr[0][0] / pr[1][1]; vec3 q = P(clamp(vUv + o, px, 1.0 - px)) - p; float l = length(q); occ += max(dot(q, n) / (l + 0.02) - 0.12, 0.0) * smoothstep(R * 1.6, R * 0.3, l); }
       gl_FragColor = vec4(vec3(clamp(1.0 - occ * 0.24, 0.0, 1.0)), 1.0); }`);
   const aoBlur = mk({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 px; void main() { float s = 0.0; for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) s += texture2D(t, vUv + (vec2(float(x), float(y)) - 0.5) * px).r; gl_FragColor = vec4(vec3(s / 16.0), 1.0); }`);
 

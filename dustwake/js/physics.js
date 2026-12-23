@@ -28,6 +28,7 @@ export const GROUPS = {
 let ready = null;
 export const initPhysics = () => (ready ||= RAPIER.init());
 
+const CALM = 14;
 export function createPhysics() {
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   world.timestep = 1 / 60;
@@ -60,7 +61,7 @@ export function createPhysics() {
         /** set what it bumps into */
         group(g) { for (const c of this.colliders) c.setCollisionGroups(g); },
         release() { if (body.isFixed()) { body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); this.awake = true; } },
-        put(px, py, pz, pq) { body.setTranslation({ x: px, y: py, z: pz }, true); if (pq) body.setRotation(pq, true); body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.read(); this.p0 = { ...this.p }; this.q0 = { ...this.q }; this.v = { x: 0, y: 0, z: 0 }; this.show(1); },
+        put(px, py, pz, pq) { if (this.calm) api.rouse(this); body.setTranslation({ x: px, y: py, z: pz }, true); if (pq) body.setRotation(pq, true); body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.read(); this.p0 = { ...this.p }; this.q0 = { ...this.q }; this.v = { x: 0, y: 0, z: 0 }; this.show(1); },
         read() { const p = body.translation(), r = body.rotation(); this.p.x = p.x; this.p.y = p.y; this.p.z = p.z; this.q.x = r.x; this.q.y = r.y; this.q.z = r.z; this.q.w = r.w; },
         show(a) {
           const o = this.obj; if (!o) return;
@@ -70,7 +71,7 @@ export function createPhysics() {
           o.quaternion.set(w.x * b * s + q.x * a, w.y * b * s + q.y * a, w.z * b * s + q.z * a, w.w * b * s + q.w * a).normalize();
           if (o.commit) o.commit();
         },
-        push(ix, iy, iz, at) { body.wakeUp(); if (at) body.applyImpulseAtPoint({ x: ix, y: iy, z: iz }, at, true); else body.applyImpulse({ x: ix, y: iy, z: iz }, true); },
+        push(ix, iy, iz, at) { if (this.calm) api.rouse(this); body.wakeUp(); if (at) body.applyImpulseAtPoint({ x: ix, y: iy, z: iz }, at, true); else body.applyImpulse({ x: ix, y: iy, z: iz }, true); },
         remove() { if (this.gone) return; this.gone = true; for (const c of this.colliders) owner.delete(c.handle); world.removeRigidBody(body); things.delete(this); if (this.obj && this.obj.parent) this.obj.parent.remove(this.obj); if (this.onGone) this.onGone(); },
       };
       T.q0 = { ...T.q };
@@ -113,14 +114,24 @@ export function createPhysics() {
         const v = T.body.linvel(), dv = Math.hypot(v.x - T.v.x, v.y - T.v.y + GRAVITY * dt, v.z - T.v.z);
         T.v.x = v.x; T.v.y = v.y; T.v.z = v.z; T.speed = Math.hypot(v.x, v.y, v.z); T.hush -= dt;
         if (dv > 1.7 && T.hush <= 0 && !T.held) { T.hush = 0.11; onImpact(T, dv, clamp(dv / 11, 0, 1)); }
-        // things lying on rough ground shiver for ever if they are let: when one has gone nowhere for a while, it is at rest
-        if (T.speed < 0.4 && !T.float && !T.held && !T.tied && !(T.wet > 0.02) && !T.keepAwake) {
+        // things lying on rough ground shiver for ever if they are let. One that has gone nowhere for a while is steadied,
+        // and once everything it touches is as steady, the whole pile is put to sleep together. (Never one of a pile by
+        // itself: it stops holding the rest up, and they fall through it.)
+        if (T.calm && (T.speed > 0.45 || T.float || T.held || T.wet > 0.02)) this.rouse(T);
+        if (T.speed < 0.4 && !T.float && !T.held && !T.tied && !(T.wet > 0.02)) {
           if (!T.still) { T.still = 1e-6; T.r0 = { x: T.p.x, y: T.p.y, z: T.p.z, qx: T.q.x, qy: T.q.y, qz: T.q.z, qw: T.q.w }; } T.still += dt;
-          if (T.still > 0.6) { const r = T.r0; if (Math.hypot(T.p.x - r.x, T.p.y - r.y, T.p.z - r.z) < 0.025 && Math.abs(r.qx * T.q.x + r.qy * T.q.y + r.qz * T.q.z + r.qw * T.q.w) > 0.9998) { T.body.setLinvel({ x: 0, y: 0, z: 0 }, false); T.body.setAngvel({ x: 0, y: 0, z: 0 }, false); T.v.x = T.v.y = T.v.z = 0; T.speed = 0; T.body.sleep(); } T.still = 0; }
+          if (T.still > 0.6) { const r = T.r0; if (Math.hypot(T.p.x - r.x, T.p.y - r.y, T.p.z - r.z) < 0.025 && Math.abs(r.qx * T.q.x + r.qy * T.q.y + r.qz * T.q.z + r.qw * T.q.w) > 0.9998) { if (T.calm) this.settle(T); else { T.calm = [T.body.linearDamping(), T.body.angularDamping()]; T.body.setLinearDamping(CALM); T.body.setAngularDamping(CALM); } } T.still = 0; }
         } else T.still = 0;
         if (T.p.y < -60) T.remove();
       }
     },
+    /** put a thing and all it leans on to sleep, if all of it is still */
+    settle(T) {
+      const pile = new Set([T]); for (const t of pile) { if (pile.size > 40) return; let ok = true; for (const c of t.colliders) world.contactPairsWith(c, (o) => { const w = owner.get(o.handle), k = w && w.thing; if (k) { if (k.body.isFixed() || k.body.isKinematic()) { if (k.body.isKinematic()) ok = false; } else if (k.calm || k.body.isSleeping()) pile.add(k); else ok = false; } else if (!o.parent() ? false : !o.parent().isFixed()) ok = false; }); if (!ok) return; }
+      for (const t of pile) { if (t.body.isSleeping()) continue; t.body.setLinvel({ x: 0, y: 0, z: 0 }, false); t.body.setAngvel({ x: 0, y: 0, z: 0 }, false); t.v.x = t.v.y = t.v.z = 0; t.speed = 0; t.body.sleep(); }
+    },
+    /** give a steadied thing its own weight back, before anything takes hold of it */
+    rouse(T) { if (!T.calm) return; if (!T.gone) { T.body.setLinearDamping(T.calm[0]); T.body.setAngularDamping(T.calm[1]); } T.calm = null; T.still = 0; },
     /** a = how far between the last two steps this picture is */
     show(a) { for (const T of things) if (T.awake || T.lag) { T.show(a); T.lag = T.awake; } },
     dispose() { world.free(); things.clear(); owner.clear(); },
