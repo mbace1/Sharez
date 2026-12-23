@@ -75,6 +75,19 @@ export class Audio {
     this.rain.gain.setTargetAtTime(.055 * k, t, .6);
     this.gust.gain.setTargetAtTime(k * (.05 + .045 * Math.sin(t * .7) * Math.sin(t * .23 + 1)), t, .5);
   }
+  // rubber under load: k is how wound up the loudest grip on this couch is, 0 for none.
+  // It climbs with the wind-up and stick-slips, like a balloon being bent.
+  setCreak(k) {
+    if (!this.ctx || (!this.creak && !(k > 0))) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!this.creak) {
+      const o = c.createOscillator(), chop = c.createOscillator(), cut = c.createGain(), slip = c.createGain(), b = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; chop.type = 'square'; cut.gain.value = slip.gain.value = .5; b.type = 'bandpass'; b.Q.value = 3; g.gain.value = 0;
+      chop.connect(cut).connect(slip.gain); o.connect(slip).connect(b).connect(g).connect(this.sfx); o.start(); chop.start(); this.creak = { o, chop, b, g };
+    }
+    const q = this.creak; q.g.gain.setTargetAtTime(k > 0 ? .05 + .09 * k : 0, t, k > 0 ? .05 : .02);
+    q.o.frequency.setTargetAtTime(95 + 190 * k, t, .06); q.chop.frequency.setTargetAtTime(13 + 26 * k, t, .06); q.b.frequency.setTargetAtTime(520 + 900 * k, t, .06);
+  }
   // near 0..1: a far one only rolls, a near one cracks first
   thunder(near = .5) {
     if (!this.ctx) return;
@@ -106,9 +119,13 @@ export class Audio {
       case 'twang': this.tone('triangle', 520 + 500 * e.power, 130, 0.16, 0.22); break;
       case 'plop': this.tone('sine', 620, 160, 0.09, 0.14); break;
       case 'skip': this.tone('sine', 900, 500, 0.05, 0.1); break;
-      case 'grab': this.tone('triangle', 240, 560, .12, .15); this.hiss(550, .12, .12); break;
+      // HOLD ON: a wet rubber squeak as the hand lands, and a pop as it comes off
+      case 'tell': this.tone('sine', 300, 470, .1, .05); break;
+      case 'snap': case 'ungrab': this.tone('sine', 520, 190, .07, .12); break;
+      case 'armsout': this.tone('triangle', 640, 150, .4, .16); this.tone('sine', 300, 90, .3, .14, .05); break;
+      case 'grab': this.tone('triangle', 240, 560, .12, .15); this.hiss(550, .12, .12); this.tone('sawtooth', 780, 1240, .07, .035, .03); this.tone('sawtooth', 1180, 860, .06, .03, .1); break;
       case 'slipgrip': this.tone('sine', 420, 810, .16, .15); break;
-      case 'toss': this.hiss(1450, .24, .26); this.tone('triangle', 270, 114, .22, .25);
+      case 'toss': this.tone('sine', 880, 170, .09, .2); this.hiss(1450, .24, .26); this.tone('triangle', 270, 114, .22, .25);
         this.tone('sine', 608, 364, .14, .12, .035); break;
       case 'beer': this.tone('triangle', 890, 530, .12, .11); this.tone('triangle', 680, 249, .18, .07, .065); break;
       case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;

@@ -229,7 +229,8 @@ function newSim(players, countdown, seed = seedN) {
   $('pace').classList.remove('release', 'bypass');
   if (sim) sim.free();
   sim = new Sim({ seed, players, countdown, river: R, rowdy: raceType !== 'daily' });
-  $('tgrab').hidden = !sim.rowdy;
+  // HOLD ON: in the canyon one button does everything a hand does
+  const hands = !!sim.scuffle; $('tgrab').hidden = !sim.rowdy || hands; $('tuse').textContent = hands ? 'HANDS' : 'USE'; document.body.classList.toggle('hands', hands);
   fear = view.fear = new Fear(sim);
   try { view.setSim(sim); }
   catch (error) {
@@ -416,7 +417,7 @@ function showResults() {
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', knockout: 'KNOCKED OUT!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -452,6 +453,8 @@ function drain() {
     audio.event(e);
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
     else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
+    else if (e.t === 'toss' && !e.in && (devOf[e.id] || devOf[e.by])) { hitStop(.05); for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 150, .6); }
+    else if (e.t === 'tell' && devOf[e.to]) input.rumble(devOf[e.to], 60, .3);
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
     else if (e.t === 'pileup' && devOf[e.id]) {
       if (e.hard) hitStop(.04+.035*(e.power??0));
@@ -465,6 +468,7 @@ function drain() {
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
     else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
+    else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e);
     else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
     else if (e.t === 'bubbled') pop('BUBBLED!', e);
@@ -493,9 +497,9 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD USE = GRAB' : 'hold USE to grab') : 'no weapon';
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : sim.scuffle ? 'HOLD HANDS = GRAB' : 'HOLD USE = GRAB' : sim.scuffle ? 'hold HANDS to grab' : 'hold USE to grab') : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
-    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
+    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? sim.scuffle ? 'LET GO!' : 'RELEASE TO TOSS!' : sim.scuffle ? 'PULL AWAY!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.reelT > 0 ? 'WHOA!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
@@ -620,6 +624,7 @@ function frame(now) {
   if (mode === 'play') { hud(); audio.setRiver(R.rapid(-view.focus.z)); }
   else audio.setRiver(null);
   // the canyon's weather; view.storm stays 0 everywhere else
+  if (sim.scuffle || audio.creak) audio.setCreak(sim.scuffle && mode === 'play' ? Math.max(0, ...sim.tubers.map(t => t.grip && (devOf[t.id] || devOf[t.grip.other.id]) ? .15 + t.grip.brace / .6 * .85 : 0)) : 0);
   audio.setStorm(mode === 'play' ? view.storm || 0 : 0);
   if (view.thunder && view.thunder.n !== heard) { if (mode === 'play' && view.thunder.n > heard) audio.thunder(view.thunder.near); heard = view.thunder.n; }
   // the score runs hotter in rough water and over the last 150 m

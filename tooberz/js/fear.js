@@ -108,6 +108,8 @@ export class Fear {
     } else if (e.t === 'bonk' || e.t === 'bump' && e.hard) {
       if (r) { r.fear = Math.max(r.fear, .6); this.say('yelp', e.id); }
       if (e.t === 'bonk' && by && by !== r) this._smug(by, e.id, 1.4);
+    } else if (e.t === 'reel') {
+      if (r) { r.fear = Math.max(r.fear, .7); r.reeling = true; this.say('whoa', e.id); if (r.age > SHORT && !BODY.includes(r.mood) && this.rnd() < .35) this._put(r, 'uhoh'); }
     } else if (e.t === 'highside' && r) { r.afterT = .8; r.big = 1; }
     else if (e.t === 'boom') for (const q of this.riders) {
       const p = this.sim.tubers[q.id].rider.translation();
@@ -184,6 +186,7 @@ export class Fear {
     r.smugCool -= dt;
     if (tu.rank < r.rank && sim.time > 8 && run) { if ((r.rankT += dt) > .5) { this._smug(r, this._behind(tu), 1.8); r.rank = tu.rank; r.rankT = 0; } }
     else { r.rankT = 0; r.rank = tu.rank; }
+    if (r.reeling && !(tu.reelT > 0)) { r.reeling = false; this.say('hush', r.id); if (tu.seated && run) this.say('chuckle', r.id); }      // steady again, and pleased about it
     r.afterT -= dt; r.afterCool -= dt; r.smugT -= dt;
     r.wetT = run && !tu.seated ? r.wetT + dt : 0;
     r.sunk = under ? Math.min(.6, r.sunk + dt) : Math.max(0, r.sunk - dt);      // a chop over the chin is not a dunking
@@ -303,7 +306,9 @@ export class Fear {
       if (go) { r.glT = go; r.gl = k; r.glId = id; }
     }
     L.k = 'ahead'; L.id = -1;
-    if (r.mood === 'stare' && r.age > .1 && (human ? r.age < 1.9 : lead)) L.k = 'lens';
+    const hand = this.sim.scuffle && tu.seated && (tu.grip?.other || tu.grippedBy || tu.reach?.to);
+    if (hand) { L.k = 'rider'; L.id = hand.id; }                             // hands on each other: eyes on each other
+    else if (r.mood === 'stare' && r.age > .1 && (human ? r.age < 1.9 : lead)) L.k = 'lens';
     else if (r.menace >= 0 && r.mood === 'uhoh') { L.k = 'rider'; L.id = r.menace; }
     else if (r.glT > 0) { L.k = r.gl; L.id = r.glId; }
     else if (r.mood === 'smug' && r.smugAt >= 0 && r.smugAt !== r.id) { L.k = 'rider'; L.id = r.smugAt; }

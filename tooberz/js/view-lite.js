@@ -3,6 +3,7 @@
 // This view does not own the race. It reads the same rigid bodies and river.
 import { COLORS, CREW } from './palette.js?v=18';
 import { HOLD, alone } from './homecoming.js?v=18';
+import { friend } from './holding.js?v=18';
 import { chase, river, walls, trees, rain } from './lite-canyon.js?v=18';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -332,7 +333,13 @@ export class ViewCompatible {
         const x=a.x+(p.x-a.x)*lift, y=a.y-.16+(p.y+.36-a.y)*lift, z=a.z+(p.z-a.z)*lift;
         if(t.beerBack<=0){box(x,y,z,.09,.16,.09,person.cup);box(x,y+.14,z,.095,.03,.095,'#e4e6dc');}
       }
-      for(const a of t.arms){
+      const o=sim.scuffle&&friend(t);                       // the arm that has hold of somebody stretches
+      if(o){
+        const b=o.rider.translation(), dx=b.x-p.x, dy=b.y-p.y, dz=b.z-p.z, l=Math.hypot(dx,dy,dz)||1, k=t.grip?.5:.27;
+        const c=Math.acos(clamp(dy/l,-1,1))/2, n=Math.sin(c)/(Math.hypot(dz,dx)||1);
+        this.mesh(OCT,OCT_FACES,p.x+dx*k,p.y+.3+dy*k,p.z+dz*k,.1,l*k,.1,person.skin,{x:dz*n,y:0,z:-dx*n,w:Math.cos(c)});
+      }
+      for(const a of o?[t.arms[1]]:t.arms){
         const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,a.rotation());
       }
     }

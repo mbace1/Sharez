@@ -19,6 +19,7 @@ import { gorgeGround, buildGorge } from './gorge.js?v=18';
 import { Weather } from './weather.js?v=18';
 import { Whitewater } from './whitewater.js?v=18';
 import { calm, comeHome, homeCamera } from './homecoming.js?v=18';
+import { room, hold, limb } from './holding.js?v=18';
 import { Eye, EYE, Panes } from './panes.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
@@ -1569,7 +1570,7 @@ void main(){
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { limb: this.sim.scuffle && limb(THREE, add, profile.skin, color), g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1594,7 +1595,7 @@ void main(){
         const power = e.power ?? .65;
         jolt(e.id, 1.15);
         this.shake = Math.max(this.shake, .26+.23*power);
-        this._crown(e.x,e.z,power);
+        this._crown(e.x,e.z,e.in === false ? power*.3 : power);      // still aboard: do not hide the wobble behind the splash
         if (!this.phone) {
           this.burst(e.x,e.y+.13,e.z,12,2+power*2,.115,col(e.id));
           for (let i=0; i<7; i++) this.fleck(e.x,e.z,.24,1,(e.sweep||0)*6 + i-3, -i*.6);
@@ -1652,13 +1653,14 @@ void main(){
     // heading: the river's own direction a little ahead, pulled toward where you are really going
     const rx = R.dcx(s + 5), sp = Math.hypot(v.x, v.z), hx = rx + (sp > 2 && v.z < -1 ? clamp(v.x / -v.z - rx, -.5, .5) * .35 : 0);
     const l = 1 / Math.hypot(hx, 1);
-    const turn = this.eye.hold && !first ? 0 : e(2.6);     // in a grip a pane may slide, never turn
+    const two = this.panes?.on ? null : room(this, tu, dt);              // HOLD ON: one player's lens makes room for both
+    const turn = (this.eye.hold || two?.hold) && !first ? 0 : e(2.6);     // in a grip a pane may slide, never turn
     this.head.x += (hx * l - this.head.x) * turn; this.head.z += (-l - this.head.z) * turn;
     this.yaw = Math.atan2(this.head.x, -this.head.z);
     this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
-    const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5, up = tall === 1 ? 3 : 2.15 + .85 * tall;
+    const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5 + (two ? two.back : 0), up = (tall === 1 ? 3 : 2.15 + .85 * tall) + (two ? two.up : 0), sx = two ? two.x : 0, sz = two ? two.z : 0;
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
-    let x = this.focus.x - this.head.x * back, z = this.focus.z - this.head.z * back;
+    let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
     const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
     const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up, floor);
     this.camera.position.x = x; this.camera.position.z = z;
@@ -1668,7 +1670,7 @@ void main(){
     const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35;
     this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6);
     this.camera.up.set(this.shakeOn ? Math.sin(this.yaw) * 0 - R.tilt(s) * .8 : 0, 1, 0).normalize();
-    this.camera.lookAt(this.focus.x + this.head.x * a + Math.sin(t * 61) * s2, this.lookY + Math.cos(t * 47) * s2, this.focus.z + this.head.z * a);
+    this.camera.lookAt(this.focus.x + sx + this.head.x * a + Math.sin(t * 61) * s2, this.lookY + Math.cos(t * 47) * s2, this.focus.z + sz + this.head.z * a);
     this.camera.up.set(0, 1, 0);
     // water on the lens: a hit, a hard landing, or your own head under
     if (!tu.seated && p.y < W.height(p.x, p.z) - .1) this.wet = Math.min(1, this.wet + dt * 1.6);
@@ -1765,6 +1767,7 @@ void main(){
         v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
       }
       v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.nearLens(p), seen: faceSeen(p, this.nearLens(p)), view: this });
+      hold(THREE, v, tu, dt);
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;

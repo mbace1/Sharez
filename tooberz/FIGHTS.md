@@ -1,6 +1,43 @@
 # Fights and items: the plan
 
-Not built. The owner asked for *"fun drinking beer and picking fights"* and put fights and items before the new river portions (2026-12-22). The questions near the end are still open. Numbers marked as measured are bot runs on v19 work in progress.
+Step 1 (HOLD ON) is built; the next section says what changed on the way. Steps 2 to 4 are not. The owner asked for *"fun drinking beer and picking fights"* and put fights and items before the new river portions (2026-12-22). The questions near the end are still open. Numbers marked as measured are bot runs on v19 work in progress.
+
+## Step 1 as built
+
+Rules in `js/scuffle.js` (every number in `HOLD`, every bot habit in `MANNERS`), the arm and the solo lens in `js/holding.js`, checks in `test/hold.mjs`. `sim.scuffle` is the flag: an object in the canyon with friends, null everywhere else.
+
+DIFFERENT FROM THE PLAN, AND WHY
+- The slingshot, squirt gun, homing duck and bubble wand are still in the canyon crates. The owner has not decided on items, so they only obey the balance rule. Because some of them still charge, HANDS pressed with an item and nobody in reach belongs to the item until it is let go.
+- The line for going in is tilt + 0.2 x strength over 0.38 (plan 0.34). At 0.34 too many went in. The thrower's own line is 0.38 (plan 0.42): at 0.42 almost no throw took its thrower along.
+- The arm rests at 1.95 m (was 1.42) and pulls half through the shoulders and half through the seat. Pulling on the shoulders alone folded both riders flat and hid the arm.
+- A shove that only wobbles somebody is 40% softer than one that puts them in. At full strength they were 6 m away before the wobble could be read.
+- The wait after being thrown in is 1.5 s (plan 1.4).
+- Bots hop out 34% of the time after 0.5 to 1.0 s (plan 45%, 0.35 to 0.9). Shorter than that, grips never got going.
+- The balloon knocks everyone within 2.6 m, thrower included, but still has its charge.
+- Letting go under 0.28 s does nothing. Taking the can is step 2, the 6 s rescue is step 3, and crates still float in the last 40 m.
+
+MEASURED (six bots; before 63 runs, after 200; never-fights 60 and 200; one player's seat driven by a bot 60 and 60)
+
+| | before | after | target | |
+|---|---|---|---|---|
+| grip length | 0.42 s | 1.10 s | 1.1 to 1.5 | met, at the edge |
+| grips started a rider | 4.95 | 2.89 | 2.5 to 3.5 | met |
+| share of the run in a grip | 4.9% | 7.4% | 8 to 12% | just short |
+| shove: wobble / they swim / you swim | 0 / 100 / 0 | 53 / 33 / 14 | 50-60 / 30-40 / 8-12 | you swim a little too often |
+| dunks a rider | 6.03 | 3.99 | 3.5 to 4.5 | met |
+| median swim | 1.37 s | 1.50 s | 1.5 to 2.0 | met, at the edge |
+| nine swims in ten under | 4.5 s | 4.1 s | 4 s | just short |
+| swims over 6 s | 7.7% | 7.8% | none | NOT met: needs the 6 s rescue of step 3 |
+| swimming a rider | 12.9 s | 8.5 s | 6 to 9 | met |
+| winning time | 81.3 s | 83.3 s | 80 to 95 | average met; single runs go from 70 to 92 |
+| a bot that never fights wins | 11.7% | 18.0% | 13 to 20% | met |
+| bot grips on a person | most 13, 0.35 s apart | most 4, 8 s apart, none before 8.5 s | 6, 7 s, 8 s | met |
+| being thrown in costs | nothing | about 4 m, 0.7 s | 1 to 2 s | NOT met |
+| throwing somebody behind you gains | about 2 m | about 1 m | 3 to 5 m | NOT met |
+| grips holding nobody | 7 to 12 steps | 0 | 0 | met |
+| runs with a body over 25 m/s | 2 of 63 | 7 of 200 | only at drops | NOT met, and not new |
+
+The two costs were measured by running a race twice, the same to the last bit until one throw, and comparing six seconds later. The spread is far bigger than the average. A 1.9 s wait and almost twice the recoil were tried and did not move either beyond that spread, so both went back. The fastest bodies traced (two of them) were riders hit by a paddle; the rest were not traced. Bots cannot say whether any of it is funny.
 
 ## The idea
 
@@ -190,7 +227,7 @@ They must learn to use a tap balloon, throw and hug a keg, throw a hot duck, han
 
 ## Build order
 
-- STEP 1: HOLD ON. Record exact hashes of both old rivers first. Add the scuffle flag, the off-balance rule with the reel timer, 2.0 s grips, shared leaning, the hop backfire and arms giving out. Paddle, balloon and bumps obey the same rule. Bot referee plus the Deckhand, Mustache and Sunburn manners. HANDS on every device, HOP on Q and full stop, two touch buttons. Slingshot, squirt gun, homing duck and bubble leave the canyon crates. THE CLOSE CAMERA MUST BE DONE HERE, or fights cannot be judged. In a grip it eases over 0.25 s to 1.8 m further back and 0.5 m higher, and slides a third of the way toward the other person. It never turns. HOW IT LOOKS: an arm stretches like elastic, both tubes tilt toward each other, the loser hangs over the low side with arms going round, and eyes meet (face.js can already look at a rider). A reel is a big slow wobble you can count: one, two, splash. HOW IT SOUNDS: rubber squeak on the grab, a creak that climbs with the wind-up, a pop on release, a rising 'uh-oh' from the wobbler, then a yelp or a chuckle. PLAYABLE TEST: grey boxes, no beer, no new items. If holding on is not already funny with friends, stop and fix it here.
+- STEP 1: HOLD ON (built, see the top). Record exact hashes of both old rivers first. Add the scuffle flag, the off-balance rule with the reel timer, 2.0 s grips, shared leaning, the hop backfire and arms giving out. Paddle, balloon and bumps obey the same rule. Bot referee plus the Deckhand, Mustache and Sunburn manners. HANDS on every device, HOP on Q and full stop, two touch buttons. Slingshot, squirt gun, homing duck and bubble leave the canyon crates. THE CLOSE CAMERA MUST BE DONE HERE, or fights cannot be judged. In a grip it eases over 0.25 s to 1.8 m further back and 0.5 m higher, and slides a third of the way toward the other person. It never turns. HOW IT LOOKS: an arm stretches like elastic, both tubes tilt toward each other, the loser hangs over the low side with arms going round, and eyes meet (face.js can already look at a rider). A reel is a big slow wobble you can count: one, two, splash. HOW IT SOUNDS: rubber squeak on the grab, a creak that climbs with the wind-up, a pop on release, a rising 'uh-oh' from the wobbler, then a yelp or a chuckle. PLAYABLE TEST: grey boxes, no beer, no new items. If holding on is not already funny with friends, stop and fix it here.
 - STEP 2: BEER. The can as an object (three sips, spill, steal, catch, float), buzz as a real trade, hiccups, CHEERS, STILL COLD, and the fizzy pop switch from the first day. Aviator and Dad Bod manners. HOW IT LOOKS: head back and one arm up for a sip, both cans meeting with a splash of foam, cheeks puffing before a hiccup, a can turning over in the air above three reaching hands. HOW IT SOUNDS: tab crack, gulp, a bright two-can clink, a voice-pitched hiccup for each character. PLAYABLE TEST: the same canyon run, now with something to protect and a reason to sit beside someone.
 - STEP 3: OVERBOARD FRIENDS. Swimmers can be towed and thrown, hang on a rim, and take a seat. After Hours manner. Longer remount wait after a throw, 6 s rescue. HOW IT LOOKS: a hand slaps the rim, the tube sags on one side, a face rises over the edge right behind you, and a clear lurch says which way to lean. HOW IT SOUNDS: wet slap, straining grunts that rise as they climb, a smug chuckle from the new owner, a gargle from the old one. PLAYABLE TEST: revenge now exists. This step has the most new code, so it comes after the first two are proven.
 - STEP 4: THE TOY BOX. The grip learns to hold things: keg, beach ball, hot duck. Add the plunger and cord, and the horn's break-everything rule. One item at a time, each played before the next. HOW IT LOOKS: a cord drawn tight, foam jet and spray behind a keg that is steering its owner, a duck flashing faster. HOW IT SOUNDS: thunk of the plunger, a two-note 'boing' as the line goes tight, a roaring fizz, quacks that speed up. Then one-thumb touch as an option. PLAYABLE TEST: the full version. New river portions start after this.
