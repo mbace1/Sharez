@@ -72,6 +72,7 @@ const STANDS = { zombie: ['Sway', 'Hang', 'Sway~', 'Hang~'], bandit: ['Sway', 'H
 // The instant in each blow when the steel is where the enemy is: read off the moves themselves, and
 // test/motion.cjs reads it again. The game's own instant (the end of the wind-up) is laid on this one,
 // so what is felt, heard and seen is one thing.
+const HEFT = { smash: 1.9, swipe: 1.3, nodcut: 1.6, nodsweep: 1.3, reap: 1.25, pike: 1.15 };
 export const CONTACT = { Cut: 1.53, Cut2: .465, Cut3: .52, Sweep: 1.655, Thrust: 1.485, DCut: 1.315, DCut2: 1.285, DSweep: 1.33, DClaw: .88, DClaw2: .85, DPike: .84, SaiX: .52, SaiStab: .45, SaiLeap: .45, NodSweep: 1.045, NodCut: 1.085, PikeSweep: .92, Wail: .79, Pounce: .58, Slam: 1.345, Haul: 1.345, Hurl: 1.33 };
 const VARY = { DCut: ['DCut', 'DCut2'], DClaw: ['DClaw', 'DClaw2'] };
 // what they do when it is not their turn, and you are looking
@@ -256,7 +257,7 @@ export class Puppet {
       const rem = a.dw - a.t, fall = c.hit - c.load;
       if (a.phase === 'w') t = f.isPlayer ? Math.max(from, c.hit - rem) : rem < fall ? c.hit - rem : lerp(from, c.load, ease(clamp(a.t / Math.max(.05, a.dw - fall) / .9, 0, 1)));     // the dead raise it, hold it there a moment, and then
       else if (a.phase === 'a') t = c.hit + a.t;
-      else t = c.hit + a.da + a.t * clamp((c.T - c.hit - a.da) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5);
+      else { const rate = clamp((c.T - c.hit - a.da) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5), w = HEFT[a.type] || 1; t = c.hit + a.da + a.dr * rate * Math.pow(Math.min(1, a.t / a.dr), w); }          // what is heavy lies where it landed, and then has to be heaved out
       return say(clip, t);
     }
     if (f.evT > 0 || this.evA < .5) {

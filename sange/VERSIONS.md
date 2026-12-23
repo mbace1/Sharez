@@ -20,6 +20,8 @@ The steel is there when the hit is.
   before the point was. A spear counts when its point arrives, too.
 - The mark a cut leaves runs the way the blade ran, and pushes them that way. The
   streak behind a thrust is where the point has been, not where it is going.
+- What is heavy lies where it landed: a troll's club stays down in the ground
+  until he heaves it out, and so do a kanabo and the headless man's long blade.
 
 ## v11 — 2026-12-23
 
