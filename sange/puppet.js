@@ -4,9 +4,9 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=11';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=11';
-import { Stroke } from './ink.js?v=11';
+import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=12';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=12';
+import { Stroke } from './ink.js?v=12';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -17,6 +17,7 @@ export async function loadPuppets(base, light) {
   const at = n => globalThis.SANGE_MODELS?.[n] || base + n + new URL(import.meta.url).search;   // the same ?v= as the code, or old moves meet new code out of a cache. The single-file build carries them inside
   const [moves, [ronin, , crowd, troll]] = await Promise.all([loadMoves(at('moves.bin')), loadWardrobe(['ronin.glb', 'dead.glb', 'crowd.glb', 'troll.glb'].map(at), { size: light ? 256 : 512, aniso: light ? 1 : 8 })]);
   Object.assign(moves.clips.Hurl, { load: 1.24, live: [1.33, 1.42] }); Object.assign(moves.clips.DieBack, { hits: [[.52, 1]], end: [0, -.8] }); Object.assign(moves.clips.Wail, { hits: [], end: [0, 0] });
+  for (const n in CONTACT) moves.clips[n].hit = CONTACT[n];
   for (const n of FALLS) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, end: [-c.end[0], c.end[1]] }; }
   moves.clips.Scrape.beat = [.80, .88, .96, 1.04, 1.12];
   for (const n of BOTH) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, ...c.down && { down: [c.down[1], c.down[0]] } }; }
@@ -68,6 +69,10 @@ const WALKS = ['Shamble1', 'Shamble2', 'Shamble3', 'Reach'];
 // No two of them are the same dead man. Whoever has nothing in his hands is as often the other way round
 const BOTH = ['DHit', 'LegHit', 'DClaw', 'DClaw2', 'Sway', 'Hang', ...WALKS], either = n => some(.5) ? n : n + '~';
 const STANDS = { zombie: ['Sway', 'Hang', 'Sway~', 'Hang~'], bandit: ['Sway', 'Hang', 'Lean', 'LowG'], ronin: ['LowG', 'LowG', 'Sway', 'Lean'], marked: ['LowG', 'HighG'] }, CARRIED = new Set(['LowG']);
+// The instant in each blow when the steel is where the enemy is: read off the moves themselves, and
+// test/motion.cjs reads it again. The game's own instant (the end of the wind-up) is laid on this one,
+// so what is felt, heard and seen is one thing.
+export const CONTACT = { Cut: 1.53, Cut2: .465, Cut3: .52, Sweep: 1.655, Thrust: 1.485, DCut: 1.315, DCut2: 1.285, DSweep: 1.33, DClaw: .88, DClaw2: .85, DPike: .84, SaiX: .52, SaiStab: .45, SaiLeap: .45, NodSweep: 1.045, NodCut: 1.085, PikeSweep: .92, Wail: .79, Pounce: .58, Slam: 1.345, Haul: 1.345, Hurl: 1.33 };
 const VARY = { DCut: ['DCut', 'DCut2'], DClaw: ['DClaw', 'DClaw2'] };
 // what they do when it is not their turn, and you are looking
 const SHOWS = { zombie: ['Cracks'], bandit: ['Points', 'Cracks'], ronin: ['Points', 'Cracks'], archer: ['Cracks'], marked: ['Points'], spear: ['Stamps'], glaive: ['Stamps'], shinobi: ['Scrape'], gaki: ['Shakes', 'Sniffs'], headless: ['ShouldersIt'], ghost: ['Weeps'], troll: ['Roars'], oni: ['Roars'], lord: ['Roars'] };
@@ -247,9 +252,11 @@ export class Puppet {
       if (a !== this.a) { this.a = a; this.n++; this.vary = Math.random(); }
       const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, name = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], ways = VARY[name], one = ways ? ways[this.vary * ways.length | 0] : name, clip = this.kind === 'zombie' && name === 'DClaw' && this.vary * 7 % 1 < .5 ? one + '~' : one, c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
       const from = f.isPlayer ? c.load - .04 : a.ch ? Math.max(0, c.load - .35) : Math.min(.12, c.load); let t;
-      if (a.phase === 'w') { const u = clamp(a.t / a.dw, 0, 1); t = f.isPlayer ? lerp(from, c.live[0], u * u * .4 + u * .6) : u < .8 ? lerp(from, c.load, ease(u / .8)) : lerp(c.load, c.live[0], (u - .8) / .2); }     // the dead raise it, hold it there a moment, and then
-      else if (a.phase === 'a') t = lerp(c.live[0], c.live[1], clamp(a.t / a.da, 0, 1));
-      else t = c.live[1] + a.t * clamp((c.T - c.live[1]) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5);
+      // a blow is played at the speed it was made, counted back from the steel arriving
+      const rem = a.dw - a.t, fall = c.hit - c.load;
+      if (a.phase === 'w') t = f.isPlayer ? Math.max(from, c.hit - rem) : rem < fall ? c.hit - rem : lerp(from, c.load, ease(clamp(a.t / Math.max(.05, a.dw - fall) / .9, 0, 1)));     // the dead raise it, hold it there a moment, and then
+      else if (a.phase === 'a') t = c.hit + a.t;
+      else t = c.hit + a.da + a.t * clamp((c.T - c.hit - a.da) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5);
       return say(clip, t);
     }
     if (f.evT > 0 || this.evA < .5) {
@@ -316,7 +323,7 @@ export class Puppet {
     this.clock += dt; b.swing(dt, wind);
     // ---- steel
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); if (f.state !== 'rise' && f.state !== 'lurk' && !this.dropped) this.above(sword); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
-    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
+    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .09 || a.phase === 'r' && a.t < .03) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
     if (this.hold) this.slip(dt); if (this.string) this.draw(); if (this.loose) this.loose.update(dt); if (this.dropped) for (const d of this.dropped) d.update(dt);
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
     // ---- light from inside: a blow, the kiai, the last few in the row

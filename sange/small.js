@@ -3,7 +3,7 @@
 // something heavy lands beside it. In the burnt hollows something is watching, until you come too close.
 // Moths go round the lanterns; there are fish in the black pond, and frogs that hear you first.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, HOLLOWS, Motes, PLUMES, POND, STAINS, GAPS, WATER, few, ground, homes, reduceMotion, scene } from './place.js?v=11';
+import { GLOWS, HOLLOWS, Motes, PLUMES, POND, STAINS, GAPS, WATER, few, ground, homes, reduceMotion, scene } from './place.js?v=12';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const cards = (n, put) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); if (put) for (let i = 0; i < n; i++) a.setXYZW(i, ...put(i)); g.setAttribute('a', a); return g; };

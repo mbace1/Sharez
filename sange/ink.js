@@ -1,7 +1,7 @@
 // Three things drawn over the wood, all with the same brush: the ground a blow is
 // about to land on, the path of a blade, and a life. Nothing here decides anything.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, LIE } from './place.js?v=11';
+import { GLOWS, LIE } from './place.js?v=12';
 
 const V3 = THREE.Vector3;
 const BRUSH = `

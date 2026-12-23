@@ -1,7 +1,7 @@
 // Who else is in the wood: crows on the path and along the gate, which leave when
 // somebody comes; and what leaves the dead when they are put down.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, GATE, LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=11';
+import { GLOWS, GATE, LIE, Motes, VIEW, ground, light3D, phone, reduceMotion, sky, scene, veil } from './place.js?v=12';
 
 const rand = (a, b) => a + Math.random() * (b - a), N = light3D ? 6 : 12;
 // ---------- crows ----------
