@@ -506,6 +506,8 @@ const halos = (() => { const g = new THREE.InstancedBufferGeometry(); g.setAttri
 
 // ---------- every frame ----------
 const _c = new THREE.Color(), _v = new V3(); let air = 0;
+// `pall.k`: the mist closing on you, between one place and the next
+export const pall = { k: 0 };
 // `at` is where the fight is, `far` how far the lens stands from it, `title` the opening shot
 export function breathe(rdt, dt, t, at, far, title) {
   const P = PHASES[hour], k = snap ? 1 : 1 - Math.exp(-.45 * rdt), F = scene.fog; air += dt;
@@ -519,7 +521,7 @@ export function breathe(rdt, dt, t, at, far, title) {
   const tall = cam.aspect < .8, D = P.disc, da = VIEW.yaw - (title ? tall ? -.115 : .10 : tall ? BESIDE[view] * .55 : BESIDE[view]), de = mix('de', P.high[0] + (P.high[1] - P.high[0]) * high) + (title ? tall ? .05 : .035 : tall ? -.165 : 0); AIR.sun.x = Math.sin(da) * Math.cos(de); AIR.sun.y = Math.sin(de); AIR.sun.z = Math.cos(da) * Math.cos(de);
   Object.assign(AIR.disc, { x: mix('d0', D[0]), y: mix('d1', D[1]), z: mix('d2', D[2]) }); Object.assign(AIR.orb, { x: mix('ds', P.size), y: mix('dm', hour === 2 ? 1 : 0), z: tall && !title ? -.19 : 0 }); shafts = mix('ray', P.ray);
   const g = 22 / (few ? 1024 : 2048) * 8, sx = Math.round(at.x / g) * g, sz = Math.round(at.z / g) * g; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(_v, 22); rim.target.position.copy(at); rim.position.set(at.x + Math.sin(VIEW.yaw - .9) * 6, 4.2, at.z + Math.cos(VIEW.yaw - .9) * 6);
-  F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78;
+  F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; if (pall.k > 0) { const q = 1 - (1 - pall.k) ** 2; F.near += (.6 - F.near) * q; F.far += (far + .8 - F.far) * q; } AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78;
   lit.set(F.color.r + sun.color.r * .5, F.color.g + sun.color.g * .5, F.color.b + sun.color.b * .5).multiplyScalar(1.15);
   const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar(.5 + burn * .045);
   const near = homes.map(h => [h, h.distanceToSquared(at)]).sort((x, y) => x[1] - y[1]); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = burn * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });

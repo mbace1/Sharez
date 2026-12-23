@@ -4,7 +4,7 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE, few, ground } from './place.js?v=9';
+import { LIE, few, ground, pall } from './place.js?v=9';
 import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=9';
 import { Stroke } from './ink.js?v=9';
 
@@ -126,7 +126,7 @@ export function rehearse(scene) { const b = new Body(stuff.crowd, { wear: ['bask
 
 // ---------- one puppet ----------
 const _a = new V3(), _b = new V3(), blob = new THREE.RingGeometry(0, 1, 20, 3).rotateX(-Math.PI / 2);
-const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d); }' });
+const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 1 } }, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d * k); }' });
 export class Puppet {
   constructor(scene, f) {
     this.f = f; this.scene = scene; const kind = f.isPlayer || f.display ? 'live' : f.kind; this.hero = kind === 'live' || kind === 'master' || kind === 'marked';
@@ -177,14 +177,14 @@ export class Puppet {
     if (f.drawT > 0) return say('Draw', (go('draw', .2), f.drawT)); if (this.key === 'draw' && this.T < .7) return say('Draw', 1.15 + (this.T += dt));
     if (f.ringT > 0) return say('Ring', (go('ring', .2), f.ringT));
     // it is over: the blade goes home. And when it is not over any more, out again
-    if (hero && f.sheath && sp < .22 && !f.guarding) { const t = go('noto', f.sheathed ? .02 : .34, 1.12); f.notoT = f.sheathed ? 0 : t; return say('Noto', f.sheathed ? C.Noto.T : Math.min(C.Noto.T, t)); }
+    if (hero && f.sheath && sp < .22 && !f.guarding) { const t = go('noto', f.sheathed ? this.key[0] === 'W' ? .4 : .02 : .34, 1.12); f.notoT = f.sheathed ? 0 : t; if (t > C.Noto.T - .1) f.sheathed = true; return say('Noto', f.sheathed ? C.Noto.T : Math.min(C.Noto.T, t)); }
     if (hero && sp < .6 && !f.guarding && (this.key === 'noto' && (this.T > 1.5 || f.sheathed) || this.key === 'nuki' && this.T < C.Nuki.T - .04)) { if (this.key === 'noto') f.drawn = true; return say('Nuki', go('nuki', .06)); }
     const guard = f.guarding, bow = !!this.string, stand = own.stand || (this.weapon === 'spear' ? 'PikeIdle' : bow ? 'BowIdle' : null);
     if (guard && f.guardT < (own.caught ? .5 : .28)) return own.caught ? say(own.caught, go('bh' + f.guardP.toFixed(2), .03)) : say('BlockHit', go('bh' + f.guardP.toFixed(2), .03));
     if (sp > (guard ? .12 : .22)) {
       const run = hero ? sp > 2.5 && !guard : sp > (own.from || 2.7), clip = hero ? run ? 'Run' : 'Walk' : run ? own.run || 'Lope' : own.walk || this.walk, c = C[clip], rev = Math.abs(this.hip) > 1.9 || this.backwards ? -1 : 1;
       this.step += dt * (c.speed ? clamp(sp / (c.speed * S), .45, hero ? 2.3 : 2.6) : 1) * rev; go(clip + (guard ? 'g' : ''), run ? .26 : .36);
-      return say(clip, this.step + this.off, { top: guard ? own.block || 'Block' : own.walk || run && own.run ? null : stand, moving: !own.walk || own.big });
+      return say(clip, this.step + this.off, { topT: hero && f.sheath && f.sheathed ? C.Noto.T : null, top: hero && f.sheath && f.sheathed ? 'Noto' : guard ? own.block || 'Block' : own.walk || run && own.run ? null : stand, moving: !own.walk || own.big });
     }
     if (guard && !own.block) return say('Block', go('block', hero ? .07 : .22)); this.step = 0;
     return say(hero ? 'Guard' : stand || 'Sway', go('stay', .42) + this.off);
@@ -198,7 +198,7 @@ export class Puppet {
     if (f.evT > this.evT + .05) { this.evA = 0; this.evN = (this.evN || 0) + 1; } else this.evA += dt; this.evT = f.evT;
     if (f.stagger > this.stag + .08) { this.hits = (this.hits || 0) + 1; this.stagN = f.stagger; } this.stag = f.stagger;
     const p = this.choose(dt), quick = 1 - Math.exp(-10 * dt); let top = null;
-    b.read(p.clip, p.t); if (p.top) { top = p.top; b.read(top, this.clock, 1, this.high); }
+    b.read(p.clip, p.t); if (p.top) { top = p.top; b.read(top, p.topT ?? this.clock, 1, this.high); }
     b.settle(dt, this.key + (top || ''), this.fade);
     // ---- where he faces, and where his hips go when he does not walk where he faces
     let yaw = f.yaw + (f.spin || 0), hip = 0; this.backwards = false;
@@ -219,7 +219,7 @@ export class Puppet {
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
     if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
     if (this.string) this.draw(); if (this.loose) this.loose.update(dt);
-    this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise';
+    this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
     // ---- light from inside: a blow, the kiai, the last few in the row
     const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
     // ---- some are not there, and then are

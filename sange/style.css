@@ -168,7 +168,8 @@ body.touch #title .go {display:none}
 }
 
 /* ---- in play: petals top left, the goal top centre, the chain at the right, one line of help at the foot ---- */
-#fade{position:fixed;inset:0;background:#07080b;opacity:0;pointer-events:none}
+#fade{position:fixed;inset:0;background:#b89a9c;opacity:0;pointer-events:none;transition:background-color .3s}
+body[data-act="2"] #fade{background:#48566b}body[data-act="3"] #fade{background:#d8b88a}
 #hud{text-shadow:0 1px 3px #000,0 0 8px #000a;transition:opacity .4s;font-family:system-ui,sans-serif}
 #party{position:absolute;left:max(18px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:grid;gap:9px}
 .who{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:3px 7px;transition:opacity .3s}

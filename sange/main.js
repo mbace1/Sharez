@@ -3,7 +3,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=9';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=9';
-import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
+import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=9';
 import { Puppet, loadPuppets, rehearse } from './puppet.js?v=9';
 import { Marks, Splash, Twig, Ripples } from './ink.js?v=9';
 import { Voices } from './voices.js?v=9';
@@ -905,13 +905,17 @@ function enterStage(road) {
   SFX.bell(); showCard(R.k, road.type === 'hunt' ? run.name : R.name, `${R.goal} · ${host.name}`);
 }
 function runUpdate(dt) {
+  // He walks off into the mist until there is nothing else, and out of it somewhere further in
   if (run.phase === 'travel') {
-    run.t += dt / 0.45; run.fade = run.t < 1 ? run.t : 2 - run.t;
-    if (run.t >= 1 && run.next) { const r = run.next; run.next = null; run.stage++; enterStage(r); run.phase = 'travel'; run.after = r.type === 'shrine' ? 'won' : 'fight'; }
-    if (run.t >= 2) { run.fade = 0; run.phase = run.after; run.t = run.phase === 'won' ? 1.4 : 0; }
+    const out = !!run.next, sm = (a, b) => { const u = clamp((run.t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; run.t += dt / (out ? 1.15 : 1.45);
+    pall.k = out ? sm(0, 0.85) : 1 - sm(1.05, 1.95); run.fade = out ? sm(0.55, 0.98) : 1 - sm(1, 1.45);
+    const w = 1.9 * (out ? sm(-0.1, 0.25) : 1 - sm(1.62, 1.98)), fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw);
+    for (const p of players) if (alive(p)) { p.yaw += angDiff(VIEW.yaw, p.yaw) * (1 - Math.exp(-6 * dt)); p.running = false; p.vx = p.vz = 0; p.speedNow = w; p.move(fx * w * dt, fz * w * dt); }
+    if (out && run.t >= 1) { const r = run.next; run.next = null; run.stage++; enterStage(r); run.phase = 'travel'; run.t = 1; run.after = r.type === 'shrine' ? 'won' : 'fight'; for (const p of players) { p.pos.x -= Math.sin(VIEW.yaw) * 1.7; p.pos.z -= Math.cos(VIEW.yaw) * 1.7; } snapCamera(); camDist += 1.5; }
+    if (run.t >= 2) { run.fade = pall.k = 0; run.phase = run.after; run.t = run.phase === 'won' ? 1.4 : 0; }
     return;
   }
-  run.fade = 0; if (run.phase !== 'fight' && run.phase !== 'won') return;
+  run.fade = pall.k = 0; if (run.phase !== 'fight' && run.phase !== 'won') return;
   if (run.phase === 'won') { run.t -= dt; if (run.t <= 0) reward(); return; }
   run.time += dt; run.t += dt; if (run.t > 0.7) for (const p of players) p.sheath = false;
   const type = run.road.type, cap = crowdCap(run.stage, players.length, light3D);
@@ -1496,6 +1500,7 @@ function playerControl(p, dt) {
     mz = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + inp.tz;
     hold = keys.has('Space') || inp.guard || inp.mouse;
   } else { mx = p.pad.x; mz = p.pad.z; hold = p.pad.guard; }
+  if (run.phase === 'travel' && alive(p)) { p.acts.length = 0; p.guarding = false; return; }
   if (p.dead || p.down || panel || run.phase === 'travel') { p.acts.length = 0; p.running = p.guarding = false; p.speedNow = 0; p.go.set(0, 0, 0); return; }
   const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
   // up the screen is up the screen: the camera's heading, and nothing else
@@ -1538,6 +1543,7 @@ function separate() {
 function setFov(f) { if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); } }
 function snapCamera() { camFollow(0, true); }
 function camFollow(dt, snap) {
+  if (run.phase === 'travel' && run.next && !snap) return;                 // let him go
   const live = players.filter(p => !p.dead), g = live.length ? live : players, c = centroid(); if (!g.length) return;
   let R = 0; for (const p of g) R = Math.max(R, Math.hypot(p.pos.x - c.x, p.pos.z - c.z));
   const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 62 : 42; setFov(fov); slideUp(tall && document.body.classList.contains('touch') ? 0.15 : 0);
