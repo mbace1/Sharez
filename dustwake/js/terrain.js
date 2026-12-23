@@ -70,9 +70,10 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
   // ── what the physics stands on ──
   const cols = new Array(cx * cz).fill(null), stale = new Set(), live = new Set(), touched = new Float32Array(cx * cz);
   const buf = new Float32Array((CH + 1) * (CH + 1));
+  const DEEP = 2.6, under = (k) => (quick[k] > 0.02 ? DEEP * smooth(0.30, 0.72, quick[k]) * (1 - rock[k]) : 0);     // under quicksand the real floor is lower: soup.js holds things up
   function solidify(ci, cj) {
     const n = cj * cx + ci;
-    for (let i = 0; i <= CH; i++) for (let j = 0; j <= CH; j++) buf[i * (CH + 1) + j] = H[(cj * CH + j) * nx + ci * CH + i];
+    for (let i = 0; i <= CH; i++) for (let j = 0; j <= CH; j++) { const k = (cj * CH + j) * nx + ci * CH + i; buf[i * (CH + 1) + j] = H[k] - under(k); }
     const d = RAPIER.ColliderDesc.heightfield(CH, CH, new Float32Array(buf), { x: TILE, y: 1, z: TILE }, RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES).setTranslation(x0 + (ci + 0.5) * TILE, 0, z0 + (cj + 0.5) * TILE);
     const old = cols[n]; cols[n] = physics.fixed(d, { kind: 'ground', surface: 'sand' }, GROUPS.GROUND); cols[n].setFriction(1.0); if (old) physics.drop(old);
   }

@@ -79,12 +79,16 @@ export function createPlayer({ G, physics, land, rig }) {
       this.x += got.x; this.y += got.y; this.z += got.z; if (!this.ground && got.y > mv.y + 0.01 && vel.y < 0) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 0.25) this.ground = true; } else this.stuck = 0; if (vel.y > 0 && got.y < mv.y * 0.5) vel.y = 0;
       const rx = got.x / dt, rz = got.z / dt; vel.x += (rx - vel.x) * 0.35; vel.z += (rz - vel.z) * 0.35; this.speed = Math.hypot(rx, rz);
       // the controller can catch on a lip a few centimetres high: lift him over it
-      if (this.ground && want > 1 && this.speed < want * 0.45) { const ax = this.x + dx * (R + 0.10), az = this.z + dz * (R + 0.10), t = physics.cast(ax, this.y + 1.05, az, 0, -1, 0, 1.2, GROUPS.R_SOLID, this.held); if (t && t.ny > 0.45 && t.y - this.y > 0.015 && t.y - this.y < 0.62) { this.y += Math.min(t.y - this.y + 0.03, dt * 5.5); this.x += dx * dt * 1.6; this.z += dz * dt * 1.6; } }
+      if (this.ground && want > 1 && this.speed < want * 0.45) { const ax = this.x + dx * (R + 0.10), az = this.z + dz * (R + 0.10), t = physics.cast(ax, this.y + 1.05, az, 0, -1, 0, 1.2, GROUPS.R_SOLID, skip); if (t && t.ny > 0.45 && t.y - this.y > 0.015 && t.y - this.y < 0.62) { this.y += Math.min(t.y - this.y + 0.03, dt * 5.5); this.x += dx * dt * 1.6; this.z += dz * dt * 1.6; } }
+      // quicksand has no floor for the controller to find: its surface holds him, for a while
+      if (land.quickAt(this.x, this.z) > 0.02) { const s = land.height(this.x, this.z); if (this.y < s) { this.y = s; if (vel.y < 0) { this.ground = true; } } }
+      // a beam no wider than his boots: walking along it, or about to, he keeps his feet over the middle of it
+      if (this.ground && mag > 0.1) this.beam(dx, dz, dt);
       const lim = G.world.limit; if (lim) { this.x = clamp(this.x, lim.x0, lim.x1); this.z = clamp(this.z, lim.z0, lim.z1); }
-      body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); if (this.y < -30) { this.god = false; this.die('fall'); return; }
+      body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); if (this.y < (lim && lim.pit !== undefined ? lim.pit : -30)) { this.god = false; this.die('fall'); return; }
 
       // what is under him
-      const f = physics.cast(this.x, this.y + 0.5, this.z, 0, -1, 0, 1.3, GROUPS.R_SOLID, this.held); this.onThing = null;
+      const f = physics.cast(this.x, this.y + 0.5, this.z, 0, -1, 0, 1.3, GROUPS.R_SOLID, skip); this.onThing = null;
       if (this.ground) { const w = f ? f.who : null, sand = !w || w.kind === 'ground' ? land.rockAt(this.x, this.z) < 0.5 : false; this.onSand = sand; this.surface = quick > 0.5 ? 'quick' : sand ? 'sand' : w && w.kind !== 'ground' ? w.surface : 'rock'; if (w && w.thing) { this.onThing = w.thing; if (w.thing.body.isDynamic()) w.thing.push(0, -80 * 9 * dt, 0, { x: this.x, y: f.y, z: this.z }); } }
       else this.onSand = false;
       if (this.ground) { if (!was) { const drop = Math.max(0, -vy0); this.vaulting = 0; if (drop > 5.5) { const k = clamp(drop / 16, 0.2, 1); rig.st.land = k; this.spring = -0.28 * k; G.sfx.land(this.surface, k); if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 10, 1.3); G.prints.dent(this.x, this.z, 0.34, 0.8); } G.vibe(this.x, this.z, this.onSand ? 0.9 + k * 1.4 : 0.15, 'land'); if (drop > 19) this.hurt((drop - 19) * 9, 0, 0, 0, 'fall'); } vel.y = 0; } this.air = 0; this.fallY = this.y; } else this.air += dt;
@@ -98,14 +102,20 @@ export function createPlayer({ G, physics, land, rig }) {
       if (this.held) this.hold();
     },
     hold() { const T = this.held; this.carryPose(tmp, q1); if (T.gone) { this.held = null; return; } T.body.setNextKinematicTranslation(tmp); T.body.setNextKinematicRotation(q1); T.v.x = vel.x; T.v.y = vel.y; T.v.z = vel.z; },
+    beam(dx, dz, dt) {
+      let b = null, bs = 0.75, bx = 0, bz = 0, by = 0; for (const T of physics.things) { const d = T.def; if (T.gone || T.float || !d || !(d.half >= 2) || !d.box || d.box[0] > 0.35 || Math.abs(T.p.x - this.x) > 5 || Math.abs(T.p.z - this.z) > 5) continue; q1.set(T.q.x, T.q.y, T.q.z, T.q.w); tmp.set(0, 0, 1).applyQuaternion(q1); const h = Math.hypot(tmp.x, tmp.z); if (h < 0.8) continue; const ax = tmp.x / h, az = tmp.z / h, along = dx * ax + dz * az; if (Math.abs(along) < 0.7) continue; const ox = this.x - T.p.x, oz = this.z - T.p.z, u = ox * ax + oz * az, s = ox * az - oz * ax, y = T.p.y + tmp.y * u / h; if (Math.abs(u) > d.half + 0.5 || u * Math.sign(along) > d.half - 0.05 || Math.abs(y - this.y) > 0.45 || Math.abs(s) >= Math.abs(bs)) continue; b = T; bs = s; bx = ax; bz = az; by = y + d.box[1]; }
+      this.onBeam = b; if (!b) return; const c = clamp(bs, -0.35, 0.35) * damp(10, dt); this.x -= bz * c; this.z += bx * c; const up = by - this.y; if (up > 0.02 && up < 0.5 && Math.abs(bs) < 0.5) this.y += Math.min(up + 0.02, dt * 5);
+    },
     /** something he could pull himself onto, straight ahead */
     ledge(dx, dz, mag, low = false) {
-      if (!mag) return null; for (const h of low ? [0.22, 0.45, 0.8] : [0.55, 1.15, 1.75]) { const w = physics.cast(this.x, this.y + h, this.z, dx, 0, dz, R + 0.42, GROUPS.R_SOLID, this.held); if (!w || Math.abs(w.ny) > (low ? 0.9 : 0.65)) continue; if (w.who.thing && w.who.thing.body.isDynamic() && w.who.thing.mass < 20) continue;
-        const ax = w.x + dx * 0.30, az = w.z + dz * 0.30, t = physics.cast(ax, this.y + 2.75, az, 0, -1, 0, 2.6, GROUPS.R_SOLID, this.held); if (!t || t.t < 0.05 || t.ny < 0.6) continue; const up = t.y - this.y; if (up < (low ? 0.16 : 0.45) || up > 2.32) continue;
-        if (physics.cast(ax, t.y + 0.1, az, 0, 1, 0, 1.55, GROUPS.R_SOLID, this.held)) continue; return { x: ax + dx * 0.05, y: t.y + 0.02, z: az + dz * 0.05, up }; } return null; },
+      if (!mag) return null; for (const h of low ? [0.22, 0.45, 0.8] : [0.55, 1.15, 1.75]) { const w = physics.cast(this.x, this.y + h, this.z, dx, 0, dz, R + 0.42, GROUPS.R_SOLID, skip); if (!w || Math.abs(w.ny) > (low ? 0.9 : 0.65)) continue; if (w.who.thing && w.who.thing.body.isDynamic() && w.who.thing.mass < 20) continue;
+        const ax = w.x + dx * 0.30, az = w.z + dz * 0.30, t = physics.cast(ax, this.y + 2.75, az, 0, -1, 0, 2.6, GROUPS.R_SOLID, skip); if (!t || t.t < 0.05 || t.ny < 0.6) continue; const up = t.y - this.y; if (up < (low ? 0.16 : 0.45) || up > 2.32) continue;
+        if (physics.cast(ax, t.y + 0.1, az, 0, 1, 0, 1.55, GROUPS.R_SOLID, skip)) continue; return { x: ax + dx * 0.05, y: t.y + 0.02, z: az + dz * 0.05, up }; } return null; },
     climb(l) { this.mantle = { t: 0, len: l.up < 0.6 ? 0.16 : 0.20 + l.up * 0.13, x0: this.x, y0: this.y, z0: this.z, x1: l.x, y1: l.y, z1: l.z }; vel.set(0, 0, 0); this.yaw = Math.atan2(l.x - this.x, l.z - this.z); this.vaulting = 0; this.ground = false; if (l.up > 0.6) G.sfx.climb(); if (this.onSand) G.vibe(this.x, this.z, 0.3, 'step'); },
     dispose() { physics.owner.delete(col.handle); world.removeRigidBody(body); world.removeCharacterController(cc); },
   };
+  // nothing he is carrying, by hand or by skyhook, is something to stand on
+  const skip = { has: (T) => T === P.held || T.float };
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
   void wrapAngle; return P;
 }

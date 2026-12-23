@@ -158,7 +158,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
       if (me && P.alive) {
         if (P.onSand && !rock) { if (this.iAge > 1.1) return false; const lead = P.speed > 0.5 ? 0.92 * TELL * P.speed : 0; this.breach(P.x + Math.sin(P.moveYaw) * lead, P.z + Math.cos(P.moveYaw) * lead, { yaw: Math.atan2(P.x - this.x, P.z - this.z) + rnd(0.3) }); this.cool = 2.2; return true; }
         if (!P.onSand && P.onThing && !rock) { this.snap(P.x, P.z, { reach: 2.8 }); this.cool = 2.5; return true; }
-        if (this.rearCool <= 0 && this.alert > 0.8) { const e = this.edge(P.x, P.z); if (e && P.y - land.height(e.x, e.z) < 4.2 * size && e.d < 5.4 * size) { this.rear(e.x, e.z, P); return true; } }
+        if (this.rearCool <= 0 && this.alert > 0.8) { const e = this.edge(P.x, P.z); if (e && P.y - land.height(e.x, e.z) < 4.2 * size && e.d < 5.4 * size) { this.rear(e.x, e.z, P, { hold: this.kind === 'mother' ? 0.86 : 0.62 }); return true; } }
         return false;
       }
       if (rock) { if (this.iAge > 0.6) this.set('search'); return false; }

@@ -18,3 +18,13 @@ arm_glove = [_palm, _thumb] + _fing | mat("glove", color=(0.62, 0.44, 0.24), rou
 # --- flashlight ---
 torch = [cyl(0.021, 0.20, segs=14, axis=y, at=(0.4, 0, 0)), cone(0.022, 0.036, 0.05, segs=16) | rot(90, 0, 0) | move(0.4, -0.125, 0), cyl(0.036, 0.03, segs=16, axis=y, at=(0.4, -0.160, 0))] | mat("gunmetal", color=(0.10, 0.10, 0.11), metallic=0.85, roughness=0.36) | pivot((0.4, 0, 0))
 torch_lens = cyl(0.031, 0.008, segs=16, axis=y, at=(0.4, -0.177, 0)) | mat("lampglass", color=(1.0, 0.86, 0.6), emissive=(1.0, 0.72, 0.35), emissive_strength=1.0, roughness=0.3) | pivot((0.4, 0, 0))
+# --- the skyhook: Hollis's lifting tool. A walnut stock, a coil in a cage, and three brass
+# fingers round nothing. Origin at the grip, like the rifle; it points along -Y ---
+_hs = loft([(-0.04, ring(0.024, 0.034, 0.030)), (0.04, ring(0.030, 0.042, 0.032)), (0.12, ring(0.034, 0.046, 0.036)), (0.17, ring(0.030, 0.040, 0.038))]) | rot(90, 0, 0)
+_hb = loft([(-0.02, ring(0.018, 0.026, 0.012)), (-0.10, ring(0.020, 0.034, -0.020)), (-0.21, ring(0.024, 0.056, -0.044)), (-0.26, ring(0.022, 0.058, -0.048))]) | rot(90, 0, 0)
+hook_wood = [_hs, _hb] | mat("walnut", color=(0.30, 0.15, 0.07), roughness=0.5)
+hook_iron = [cyl(0.052, 0.030, segs=18, axis=y, at=(0, -0.185, 0.038)), cyl(0.046, 0.022, segs=18, axis=y, at=(0, -0.385, 0.038)), cyl(0.012, 0.22, segs=10, axis=y, at=(0, -0.29, 0.038)), box(0.05, 0.11, 0.045, at=(0, -0.02, 0.088)) | bevel(all, 0.008), tube([(0.0, -0.03, -0.006), (0.0, -0.03, -0.055), (0, 0.03, -0.060), (0, 0.045, -0.02)], r=0.005)] + [cyl(0.006, 0.20, segs=8, axis=y, at=(0.043 * cos(pi / 3 + 2 * pi * i / 3), -0.285, 0.038 + 0.043 * sin(pi / 3 + 2 * pi * i / 3))) for i in range(3)] | mat("gunmetal", color=(0.10, 0.10, 0.11), metallic=0.85, roughness=0.36)
+_finger = tube([(0.034, -0.385, 0), (0.078, -0.44, 0), (0.092, -0.53, 0), (0.068, -0.62, 0), (0.046, -0.655, 0)], r=0.0088)
+hook_brass = [_finger | rot(0, 0 + 120 * i + 90, 0) | move(0, 0, 0.038) for i in range(3)] + [torus(0.054, 0.007, segs=22, rings=8) | rot(90, 0, 0) | move(0, -0.405, 0.038), cyl(0.030, 0.010, segs=16, axis=y, at=(0, 0.040, 0.092))] | mat("brass2", color=(0.72, 0.46, 0.15), metallic=0.9, roughness=0.28)
+hook_coil = [torus(0.030, 0.0072, segs=18, rings=6) | rot(90, 0, 0) | move(0, -0.215 - 0.022 * i, 0.038) for i in range(8)] | mat("coilglow", color=(0.9, 0.42, 0.16), emissive=(1.0, 0.45, 0.12), emissive_strength=1.0, roughness=0.4)
+hook_dial = cyl(0.026, 0.006, segs=16, axis=y, at=(0, 0.045, 0.092)) | mat("dialglow", color=(1.0, 0.9, 0.7), emissive=(1.0, 0.75, 0.35), emissive_strength=1.0, roughness=0.4)

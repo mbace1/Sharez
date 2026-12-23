@@ -7,7 +7,7 @@ import { GLTFLoader } from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { dress } from './materials.js';
 import { fbm3, noise3, smooth, clamp } from './util.js';
 
-const FILES = ['hero', 'arms', 'dredger', 'kit', 'town', 'stone', 'growth', 'sedan', 'truck', 'pump', 'mast', 'letters', 'props'];
+const FILES = ['hero', 'arms', 'dredger', 'kit', 'town', 'stone', 'growth', 'sedan', 'yard', 'truck', 'pump', 'mast', 'letters', 'props'];
 const woodY = [5, 0.55, 5], woodZ = [5, 5, 0.45], woodX = [0.45, 5, 5];
 // material name -> how to dress it
 const LOOK = {
@@ -23,6 +23,7 @@ const LOOK = {
   rock: { kind: 'rock', foot: 0.75, dust: 0.8 },
   paint: { kind: 'metal', wear: 0.45, foot: 0.4, dust: 0.6 }, paint2: { kind: 'metal', wear: 0.45, foot: 0 }, chassis: { kind: 'metal', wear: 0.6, foot: 0.3 }, jerry: { kind: 'metal', wear: 0.3, foot: 0 },
   oilgreen: { kind: 'metal', wear: 0.5, foot: 0.5 }, rust: { kind: 'metal', wear: 0.9, foot: 0 }, panel: { kind: 'metal', wear: 0.3, foot: 0 }, red: { foot: 0, dust: 0 }, steel: { kind: 'metal', wear: 0.5, foot: 0.5 }, cable: { foot: 0, dust: 0 }, olive: { kind: 'metal', wear: 0.4, foot: 0.3 }, dial: { foot: 0, dust: 0 }, beacon: { foot: 0, dust: 0 }, letter: { kind: 'metal', wear: 0.6, grain: [0.4, 0.4, 0.4], foot: 0.5, dust: 0.5 },
+  timber: { kind: 'wood', grain: woodZ, foot: 0.05 }, palletwood: { kind: 'wood', grain: woodZ, foot: 0.05 }, engineiron: { kind: 'metal', wear: 0.85, foot: 0 }, enamel: { kind: 'metal', wear: 0.22, grain: [0.6, 0.6, 0.6], foot: 0, dust: 0.4 }, enamel2: { kind: 'metal', wear: 0.18, grain: [0.6, 0.6, 0.6], foot: 0, dust: 0.4 }, girder: { kind: 'metal', wear: 0.8, foot: 0 }, doorpaint: { kind: 'wood', grain: woodZ, foot: 0 }, craneiron: { kind: 'metal', wear: 0.85, grain: [0.6, 0.6, 0.6], foot: 0.3 }, brass2: { foot: 0, dust: 0.1 }, coilglow: { foot: 0, dust: 0 }, dialglow: { foot: 0, dust: 0 },
   tnt: { foot: 0, dust: 0 }, fuse: { foot: 0, dust: 0 }, crate: { kind: 'wood', grain: woodX, foot: 0.1 }, stencil: { foot: 0, dust: 0 },
 };
 

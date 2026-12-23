@@ -19,9 +19,9 @@ export function createWorld({ G, scene, models, physics, land, flock, env }) {
   const W = {
     land, root, stones, checkpoints: [], zones: [], uses: [], lamps: [], tall: [], ticks: [], limit: null,
     // ── asking about the place ──
-    top(x, z, from = 60) { physics.sync(); const h = physics.cast(x, from, z, 0, -1, 0, from + 40, GROUPS.R_SOLID); return h ? h.y : land.height(x, z); },
+    top(x, z, from = 60) { physics.sync(); const h = physics.cast(x, from, z, 0, -1, 0, from + 40, GROUPS.R_SOLID); return h ? (h.who.kind === 'ground' ? land.height(x, z) : h.y) : land.height(x, z); },
     footing(x, y0, z, y) { const h = physics.cast(x, y0, z, 0, -1, 0, 1.25, GROUPS.R_SOLID, G.player.held); return h ? h.y : y - 0.4; },
-    floor(x, y, z) { const h = physics.cast(x, y, z, 0, -1, 0, 12, GROUPS.R_SOLID); return h ? { y: h.y, solid: h.who.kind !== 'ground' || land.rockAt(x, z) > 0.5, who: h.who } : null; },
+    floor(x, y, z) { const h = physics.cast(x, y, z, 0, -1, 0, 12, GROUPS.R_SOLID); if (h && h.who.kind === 'ground' && land.quickAt(x, z) > 0.1) return { y: land.height(x, z) - 0.25, solid: false, who: h.who }; return h ? { y: h.y, solid: h.who.kind !== 'ground' || land.rockAt(x, z) > 0.5, who: h.who } : null; },
     isSand(x, y, z) { return y - land.height(x, z) < 0.35 && land.rockAt(x, z) < 0.5 && !this.stoneAt(x, z, -0.2); },
     stoneAt(x, z, pad = 0) { for (const s of stones) { const dx = x - s.x, dz = z - s.z; if (Math.abs(dx) > s.R + pad || Math.abs(dz) > s.R + pad) continue; const u = (dx * s.c - dz * s.s) / (s.rx + pad), v = (dx * s.s + dz * s.c) / (s.rz + pad); if (u * u + v * v < 1) return s; } return null; },
 

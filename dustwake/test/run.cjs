@@ -14,7 +14,7 @@ let bad = 0; const ok = (yes, what) => { console.log(`${yes ? 'ok  ' : 'FAIL'}  
   const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (opts, q) => { const c = await browser.newContext(opts), p = await c.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); }); await p.goto(base + q); await p.waitForFunction(() => window.__dw && window.__dw.ready, null, { timeout: 120000 }); return { c, p, errors }; };
   const bot = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8');
-  for (const id of ['breakdown', 'mainstreet', 'pumpline', 'quarry', 'mother', 'holdout']) {
+  for (const id of ['breakdown', 'mainstreet', 'pumpline', 'boneyard', 'quarry', 'mother', 'holdout']) {
     if (only && only !== id) continue; let won = false, log = '', tries = 0, errs = [];
     while (!won && tries++ < 6) { const { c, p, errors } = await open({ viewport: { width: 480, height: 270 } }, `&hold&chapter=${id}`); await p.evaluate(bot); log = await p.evaluate((k) => PLAYS[k](), id).catch((e) => `threw ${e.message}`); won = /^end: won|^WON$/m.test(log); errs = errors; await c.close(); if (errors.length) break; }
     ok(won && !errs.length, `${id}: played to the end${tries > 1 ? ` (try ${tries})` : ''}`); if (!won || errs.length) console.log(log, errs);

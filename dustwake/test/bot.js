@@ -59,6 +59,29 @@ let shots=0; for(let i=0;i<60*40&&P.ride;i++){ const w=G.worms.find(w=>w.act&&w.
 say('ride over shots='+shots); B.wait(3); say('after'); L.push(B.go(0,285,{max:12,tol:1.5})); say('truck'); B.use(); G.step(10); say('end');
 return L.join('\n');
 },
+boneyard() {
+  // first person, no gun: the skyhook, a crack to span, a lake of quicksand to raft, a beam to weigh down, a run in the wind
+  const G=__dw,P=G.player,K=G.hook,L=[],say=(m)=>L.push(B.st(m)); G.cam.intro=null; G.step(120); say('start');
+  const all=(t)=>[...G.things.list].filter(x=>x.type===t&&!x.gone), near=(t,x,z)=>all(t).sort((a,b)=>Math.hypot(a.p.x-x,a.p.z-z)-Math.hypot(b.p.x-x,b.p.z-z))[0], dead=()=>!P.alive;
+  const look=(x,y,z)=>{const ey=P.y+1.62;G.cam.yaw=Math.atan2(x-P.x,z-P.z);G.cam.pitch=-Math.atan2(y-ey,Math.hypot(x-P.x,z-P.z));return Math.hypot(x-P.x,y-ey,z-P.z)}, idle=(n)=>{for(let i=0;i<n;i++){G.auto={mx:0,my:0};G.step(1)}};
+  const lift=(T)=>{for(let k=0;k<8&&!K.T;k++){look(T.p.x,T.p.y,T.p.z);idle(4);look(T.p.x,T.p.y,T.p.z);G.auto={mx:0,my:0,fire:true,fired:true};G.step(1);idle(12)}L.push((K.T===T?'lifted ':'NOT lifted ')+T.type)}, turn=(n)=>{for(let k=0;k<4&&K.turn!==n;k++){G.auto={mx:0,my:0,turn:true};G.step(1);idle(20)}};
+  const hold=(x,y,z,s=2.5)=>{const T=K.T;for(let n=0;T&&n<s*60;n++){const d=look(x,y,z);K.reach=d-(K.shape(T)==='long'&&K.turn===0?0.35*T.def.half:0);idle(1);if(n>40&&Math.hypot(T.p.x-x,T.p.y-y,T.p.z-z)<0.22)break}}, set=(x,y,z,s)=>{const T=K.T;if(!T)return L.push('nothing to set');hold(x,y,z,s);G.auto={mx:0,my:0,use:true};G.step(1);idle(110);L.push(T.type+' at '+[T.p.x,T.p.y,T.p.z].map(v=>v.toFixed(2)))};
+  const jump=(x,z)=>{look(x,P.y+1,z);G.auto={mx:0,my:1,jump:true};G.step(1);for(let t=0;t<180&&!dead();t++){const d=Math.hypot(x-P.x,z-P.z);look(x,P.y+1,z);G.auto={mx:0,my:d<0.35?0:1};G.step(1);if(P.ground&&!P.mantle&&t>24&&d<0.8)break}idle(6);L.push('on '+P.surface+' '+P.z.toFixed(1))}, go=(x,z,tol=0.5,max=8)=>L.push(B.go(x,z,{tol,max}));
+  go(-1.6,2.6,0.3); B.use(); idle(20); L.push('skyhook '+G.weapons.hook); if(!G.weapons.hook)return L.join('\n');
+  go(4,17,0.6); lift(all('timber')[0]); turn(0); hold(4,2.5,24,1); go(0,24.8); set(0,2.35,30.4,4); go(0,26.4,0.3); go(0,36,0.6); say('over the crack'); if(P.z<34)return L.join('\n');
+  // two pallets, laid one after the other, taken up again behind
+  const [pa,pb]=all('pallet').sort((a,b)=>a.p.z-b.p.z), far=(x,z)=>Math.hypot(P.x-x,P.z-z);
+  go(-4.4,41.2,0.6); lift(pb.p.y>pa.p.y?pb:pa); turn(0); go(-4,47.4,0.6); set(-4,0.5,53); go(-4.6,41.2,0.6); lift(Math.abs(pa.p.z-53)<2?pb:pa); turn(0); go(-4,47.4,0.6); set(-4,0.6,56.4,4);
+  const by=()=>[pa,pb].sort((a,b)=>a.p.z-b.p.z); let q=by(); jump(q[0].p.x,q[0].p.z); jump(q[1].p.x,q[1].p.z); jump(-4,61); say('first island'); if(dead()||P.z<59)return L.join('\n');
+  q=by(); go(-3.4,61.2,0.4); lift(q[1]); turn(0); go(-3,65.8); set(-1.5,0.5,70.4,4); go(-3.4,61.2,0.4); lift(q[0]); turn(0); go(-3,65.8); hold(-1.2,2.0,70,1.5); jump(q[1].p.x,q[1].p.z); set(1.8,0.5,74.8,4); jump(q[0].p.x,q[0].p.z); jump(5.4,79); say('second island'); if(dead()||P.z<77)return L.join('\n');
+  go(5.4,81.6,0.6); q=by(); lift(q[1]); turn(0); go(5,84,0.5); set(4,0.5,88.4,4); jump(q[1].p.x,q[1].p.z); jump(3,92.6); go(1,97,0.6); say('dry land'); if(dead()||P.z<95)return L.join('\n');
+  // a plank over the edge, an engine on its tail
+  let e=100; while(G.land.height(0,e)>G.land.height(0,103)-0.8)e+=0.05; const T=near('plank',-5,100); go(T.p.x*0.5,T.p.z-3,0.5); lift(T); turn(0); go(0,e-5.2,0.4); const y=G.land.height(0,e-1)+0.25; set(0,y+0.2,e-0.25,4);
+  const E=near('engine',3,102.5); go(0.5,E.p.z-2.6); lift(E); go(-1.6,e-3.7,0.4); set(T.p.x,T.p.y+0.75,T.p.z-1.9,4); go(T.p.x+1,T.p.z-1.4,0.25); go(T.p.x,T.p.z-0.9,0.2); const end=T.p.z+2.6; let off=false; for(let t=0;t<240&&!dead();t++){G.cam.yaw=Math.atan2(T.p.x-P.x,off?6:2.5);const j=!off&&P.z>end-0.28;off=off||j;G.auto={mx:0,my:1,jump:j};G.step(1);if(off&&P.ground&&!P.mantle&&P.z>112)break} idle(30); say('over the balance'); if(dead()||P.z<112)return L.join('\n');
+  // from stone to stone while the wind blows
+  for(let life=0;life<6&&G.state!=='won';life++){ for(let i=0;i<600&&(dead()||G.state==='wait');i++)G.step(1); for(const [x,z] of [[-9,128],[8,141],[-7,154],[6,166],[0,178]]){ if(P.z>z-6&&z<170)continue; for(let k=0;k<2400&&G.weather.cover<0.85&&!dead();k++)idle(1); B.go(x,z,{tol:1.3,max:9}); if(dead()||G.state==='won')break; if(P.onSand)jump(x,z); } say('flats'); }
+  G.step(60); say('end'); return L.join('\n').replace(/end: won/,'end: won');
+},
 quarry() {
 const G=__dw,P=G.player,lv=G.level; G.cam.intro=null; const L=[]; const say=(m)=>L.push(B.st(m)+' ammo='+G.weapons.ammo+' cnt='+lv.count);
 G.step(60); say('start');

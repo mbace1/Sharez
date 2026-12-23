@@ -19,6 +19,7 @@ export const GROUPS = {
   GROUND: mk(B.GROUND, 0xffff ^ B.WORM), STONE: mk(B.STONE, 0xffff ^ B.WORM),
   PROP: mk(B.PROP, SOLID | B.PLAYER | B.WORM | B.RAG | B.BIT), PLAYER: mk(B.PLAYER, SOLID),
   WORM: mk(B.WORM, B.PROP | B.RAG | B.BIT), RAG: mk(B.RAG, SOLID | B.WORM), BIT: mk(B.BIT, SOLID | B.WORM),
+  FLOAT: mk(B.PROP, SOLID | B.WORM | B.RAG | B.BIT),       // hung from the skyhook: it cannot be walked on or shoved
   CARRIED: mk(B.PROP, B.GROUND | B.STONE), GHOST: mk(B.PROP, 0),
   // for rays: what they can hit
   R_SOLID: mk(0xffff, SOLID), R_FIXED: mk(0xffff, B.GROUND | B.STONE), R_SHOT: mk(0xffff, SOLID | B.WORM | B.RAG), R_CAM: mk(0xffff, B.GROUND | B.STONE),
