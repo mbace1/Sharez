@@ -1484,7 +1484,8 @@ export class Sim {
       for (const t of this.tubers) {
         if (t.finished) continue;
         const p = t.rider.translation();
-        if (t.s > t.bestS + 1) { t.bestS = t.s; t.stallT = 0; } else t.stallT += DT;
+        // a canyon eddy lets go a metre at a time: each metre buys two seconds, not a whole new wait
+        if (t.s > t.bestS + 1) { t.bestS = t.s; t.stallT = this.river.canyon ? Math.max(0, t.stallT - 2) : 0; } else t.stallT += DT;
         const dry = t.seated && t.bubbleT <= 0 && t.tube.wet === 0 && Math.hypot(t.rider.linvel().x, t.rider.linvel().z) < 0.5;
         t.dryT = dry ? t.dryT + DT : 0;
         // thrown in, and no tube has turned up: three seconds of swimming is enough for anybody
