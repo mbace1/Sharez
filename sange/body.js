@@ -124,6 +124,7 @@ function edgeOf(m, P) {
 const BODY = new Set(['root', 'hips', 'spine', 'chest', 'neck', 'head', 'sword', ...['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])]);
 //            pull back to shape, what is kept of its speed, wind, how far it stands off the body
 const HANG = { hair: [.10, .90, .25, .05], sc: [.04, .93, 1, .05], slv: [.30, .86, .3, 0], tas: [.40, .84, .1, .02], c: [.075, .91, .8, .02] };
+const LIMP = [.012, .93, .7, .02];      // a drowned woman's sleeves: nothing sewn stiff in them, so they hang from the wrist whatever the arm does
 function hang(m) {
   const out = [];
   m.names.forEach((n, i) => {
@@ -321,7 +322,7 @@ export class Body {
     for (const c of caps) { c.A.setFromMatrixPosition(c.a.matrixWorld); c.B.setFromMatrixPosition(c.b.matrixWorld).sub(c.A); c.n = 1 / Math.max(1e-6, c.B.lengthSq()); }
     const steps = first ? 24 : dt > .02 ? 2 : 1, h = first ? 1 / 60 : Math.min(dt, .05) / steps, d = _v[1], base = _v[2], dir = _v[3], g = -9.81 * h * h, floor = this.root.position.y + .025;
     for (let ci = 0; ci < C.length; ci++) {
-      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull, keep, wk, off] = c.how, n = x.length, drag = Math.pow(keep, h * 60);
+      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull, keep, wk, off] = this.limp && m.names[c.ids[0]].startsWith('slv') ? LIMP : c.how, n = x.length, drag = Math.pow(keep, h * 60);
       base.fromArray(m.rest.p, c.ids[0] * 3).applyMatrix4(par.matrixWorld);
       par.getWorldQuaternion(_q); _q2.fromArray(m.rest.q, c.ids[0] * 4); _q3.copy(_q).multiply(_q2); dir.set(0, 1, 0).applyQuaternion(_q3);          // the way it was sewn on
       if (first) { x[0].copy(base); for (let i = 1; i < n; i++) x[i].copy(x[i - 1]).addScaledVector(dir, c.len[i - 1]); for (let i = 0; i < n; i++) o[i].copy(x[i]); }

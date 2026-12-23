@@ -22,6 +22,8 @@ through it. It thins where a foe winds up, so the warning is never hidden.
 - Everybody is edged with the light of the fog behind them, so black figures no
   longer sink into a black wood.
 - Petals already on the ground lift when something passes over them.
+- The petals lie thickest under the trees they fell from.
+- The drowned woman's sleeves are cloth now: they hang from her wrists and swing.
 
 ## v9 — 2026-12-23
 

@@ -153,9 +153,9 @@ Not planned: co-op across the internet, which needs a server the disk does not h
 
 `node sange/test/run.cjs --measure 8 good` plays eight nights through the real
 keys and prints how far each got. Skills are `new` (hardly ever dodges), `ok`
-and `good`. On the same 24 nights `good` saw dawn in 14 at v8 and in 11 at v9: a
-gap chance alone could make, so it neither shows nor rules out a slightly harder
-game. (Eight nights had said seven and two: eight is too few to compare with.) At v9 `ok` saw dawn in one of six, and `new` in
+and `good`. On the same 24 nights `good` saw dawn in 14 at v8, in 11 at v9 and
+in 14 at v10, with trees standing in the ring: gaps chance alone could make, so
+they neither show nor rule out a small change either way. (Eight nights had said seven and two: eight is too few to compare with.) At v9 `ok` saw dawn in one of six, and `new` in
 none of six, every one of them stopped by the first boss. Those are a
 bot's nights on a handful of seeds: use them to see which way a change pushed, not
 to say the game is fair.

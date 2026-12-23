@@ -296,6 +296,7 @@ export function ground(x, z) {
 const WATER = -.30;
 
 // ---------- building ----------
+const GROVE = Array.from({ length: 8 }, () => new V3()); let planted = 0;      // where the cherry trees stand, and how far each one drops: the petals lie thickest there
 export const COLS = []; const TRUNKS = [0, 18.6, 1.7];                                     // round things nobody can walk through
 const heaps = new Map(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), ONE = new V3(1, 1, 1); let lift = 0; const stand = (x, z) => { lift = ground(x, z); };
 function place(m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = ONE) { if (g.index) g = g.toNonIndexed(); g.applyMatrix4(M4.compose(new V3(x, y + lift, z), Q.setFromEuler(EU.set(rx, ry, rz, 'YXZ')), s)); if (!heaps.has(m)) heaps.set(m, []); heaps.get(m).push(g); return g; }
@@ -317,8 +318,8 @@ const stone = mat('stone', 26), wood = mat('wood', 20), old = mat('wood', 20, { 
   rings.forEach((r, i) => { for (let j = 0; j < n; j++) at(r, (j + (i % 2) * .5) / n * Math.PI * 2); if (i) for (let j = 0; j < n; j++) { const a = (i - 1) * n + j, b = (i - 1) * n + (j + 1) % n, c = i * n + j, d = i * n + (j + 1) % n; if (i % 2) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); { const N = g.attributes.normal; if (N.getY(5000) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); } }
   const [petC, petN] = surface('petals', 14), wet = sh => {
-    Object.assign(sh.uniforms, { petC: { value: petC }, petN: { value: petN }, soak: SOAK });
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D petC, petN; uniform float soak; float gWet; vec4 gNr;
+    Object.assign(sh.uniforms, { petC: { value: petC }, petN: { value: petN }, soak: SOAK, grove: { value: GROVE } });
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D petC, petN; uniform vec3 grove[8]; uniform float soak; float gWet; vec4 gNr;
       void main() { vec2 gw = vFogW.xz; float gy = vFogW.y, gr = length(gw), lane = 1. - smoothstep(1.3, 2.9, abs(gw.x + sin(gw.y * .16) * .7));`)
       .replace('#include <map_fragment>', `vec4 eC = texture2D(map, vMapUv), eN = texture2D(normalMap, vNormalMapUv); vec2 pu = vMapUv * 1.31 + .37; vec4 pC = texture2D(petC, pu), pN = texture2D(petN, pu); vec4 qC = texture2D(petC, vMapUv.yx * .83 + .11);
         float big = aN(vec3(gw * .21, 7.)), mid = aN(vec3(gw * .62, 2.)), fine = aN(vec3(gw * 2.3, 4.));
@@ -327,7 +328,7 @@ const stone = mat('stone', 26), wood = mat('wood', 20), old = mat('wood', 20, { 
         // rain stands in the hollows
         gWet = smoothstep(-.02, -.17, gy + (fine - .5) * .05) * (1. - moss * .5) * smoothstep(-.29, -.24, gy); float pool = smoothstep(.16, .0, eN.a - gWet * .62); diffuseColor.rgb *= 1. - .5 * gWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .013, .013), pool); float shore = smoothstep(.10, -.10, gy + .16); diffuseColor.rgb *= 1. - .45 * shore * smoothstep(12., 13., gr);
         // petals lie where the wind leaves them: in long drifts, thick under the trees, trodden thin on the path
-        float drift = aN(vec3(gw.x * .34 + gw.y * .12, gw.y * .75 - gw.x * .2, 3.)) * .6 + mid * .25 + fine * .15 + .14 * smoothstep(8., 14., gr) - .13 * lane + .10 * smoothstep(.0, -.12, gy); float dust = smoothstep(.40, .72, drift), few = smoothstep(.20, .60, drift);
+        float drift = aN(vec3(gw.x * .34 + gw.y * .12, gw.y * .75 - gw.x * .2, 3.)) * .6 + mid * .25 + fine * .15 + .14 * smoothstep(8., 14., gr) - .13 * lane + .10 * smoothstep(.0, -.12, gy); float under = 0.; for (int i = 0; i < 8; i++) under = max(under, step(.1, grove[i].z) * (1. - smoothstep(.25, 1.1, distance(gw, grove[i].xy) / max(grove[i].z, .1) + (mid - .5) * .5))); drift += .24 * under; float dust = smoothstep(.40, .72, drift), few = smoothstep(.20, .60, drift);
         ${LOOK.snow ? 'float sn = smoothstep(.22, .46, drift + .22 - .10 * lane + (fine - .5) * .3) * (1. - pool); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60, .65, .74) * (.82 + .30 * fine), sn); gNr.xy = mix(gNr.xy, vec2(.5) + (vec2(aN(vec3(gw * 6., 1.)), aN(vec3(gw * 6., 9.))) - .5) * .12, sn); gNr.z = mix(gNr.z, .80, sn); few *= .55; dust *= smoothstep(.50, .70, drift);' : ''}
         ${LOOK.ink ? 'diffuseColor.rgb = mix(vec3(.50), diffuseColor.rgb, .10 + .35 * smoothstep(.55, .75, big)); pool *= .6;' : ''}
         if (soak > .01) { pool = max(pool, smoothstep(.42, .16, eN.a) * .8 * soak); gWet = max(gWet, .55 * soak); diffuseColor.rgb *= 1. - .38 * soak; }
@@ -395,9 +396,8 @@ function shide(p, yaw, s = 1) { for (let i = 0; i < 4; i++) place(paper, new THR
 // and the only thing here that is not black. `rise` is how tall the trunk is before it forks.
 // Blossom is a few thousand small cards that take the light through them.
 const bloom = [], tips = new V3();
-const GROVE = [];                                            // where they stand: the petals lie thickest there
 function sakura(x, z, s, weep = 0, lean = .5, rise = 2.5) {
-  GROVE.push(x, z, 2.6 * s); TRUNKS.push(x, z, .34 * s); COLS.push({ x, z, r: .36 * s });
+  GROVE[planted++ % 8].set(x, z, 2.9 * s); TRUNKS.push(x, z, .34 * s); COLS.push({ x, z, r: .36 * s });
   stand(x, z); const base = new V3(x, lift - .15, z), home = Math.atan2(-x, -z), top = new V3(x + Math.sin(home) * .7 * s, lift + (rise + 1.7) * s, z + Math.cos(home) * .7 * s), save = lift; lift = 0;
   const puff = (p, n, spread) => { for (let i = 0; i < n; i++) { const q = new V3(p.x + R(-1, 1) * spread, p.y + R(-.7, .7) * spread, p.z + R(-1, 1) * spread); bloom.push([q.x, q.y, q.z, R(.17, .33) * Math.min(1.15, s), top.x, top.y - .8, top.z]); } };
   const grow = (p, d, len, r, depth) => {
