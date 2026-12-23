@@ -11,18 +11,19 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=20';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=20';
-import { createPost } from './post.js?v=20';
-import { Face, faceSeen, REST } from './face.js?v=20';
-import { gorgeGround, buildGorge } from './gorge.js?v=20';
-import { Weather } from './weather.js?v=20';
-import { Whitewater } from './whitewater.js?v=20';
-import { calm, comeHome, homeCamera } from './homecoming.js?v=20';
-import { room, hold, limb, teeter } from './holding.js?v=20';
-import { Eye, EYE, Panes } from './panes.js?v=20';
+import { CLASSIC } from './river.js?v=21';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=21';
+import { createPost } from './post.js?v=21';
+import { Face, faceSeen, REST } from './face.js?v=21';
+import { gorgeGround, buildGorge } from './gorge.js?v=21';
+import { Weather } from './weather.js?v=21';
+import { Whitewater } from './whitewater.js?v=21';
+import { calm, comeHome, homeCamera } from './homecoming.js?v=21';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=21';
+import { Toybox } from './toybox.js?v=21';
+import { Eye, EYE, Panes } from './panes.js?v=21';
 
-import { COLORS, CREW } from './palette.js?v=20';
+import { COLORS, CREW } from './palette.js?v=21';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1319,6 +1320,7 @@ void main(){
     }
 
     // tubes and the beans in them
+    this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     this.winT = 0;
@@ -1581,12 +1583,13 @@ void main(){
       return a;
     });
     arms[1].add(armHeld);
+    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld);
     // aim arrow on the water, in the player's colour
     const sh = new THREE.Shape();
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { limb: this.sim.scuffle && limb(THREE, add, profile.skin, color), fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1627,6 +1630,16 @@ void main(){
         this.shake = Math.max(this.shake, .15+.23*power);
         break;
       }
+      // TAKING A TUBE, and the plunger
+      case 'rim': jolt(e.id, .5); this.burst(e.x, e.y + .15, e.z, 12, 2.6, .1); this.ring(e.x, W.height(e.x, e.z) + .06, e.z, 1.2, .4); break;
+      case 'steal': jolt(e.id, 1.1); jolt(e.by, .9); this._crown(e.x, e.z, .8); this.burst(e.x, e.y + .2, e.z, 26, 5, .18); this.ring(e.x, W.height(e.x, e.z) + .08, e.z, 2.6, .6, col(e.by)); this.shake = Math.max(this.shake, .4); break;
+      case 'rimoff': this.burst(e.x, e.y, e.z, e.why === 'hop' || e.why === 'hit' ? 16 : 7, 3.2, .12); break;
+      case 'yank': jolt(e.id, 1); this.burst(e.x, e.y + .2, e.z, 9, 3, .1, '#ffec8c'); break;
+      case 'freshtube': { const y = W.height(e.x, e.z); this._crown(e.x, e.z, .62); this.burst(e.x, y + .1, e.z, 28, 4.6, .16); this.ring(e.x, y + .07, e.z, 2.2, .7); this.ring(e.x, y + .09, e.z, 1.4, .5, col(e.id)); break; }
+      case 'plunge': this.burst(e.x, e.y, e.z, 5, 2, .07); break;
+      case 'thunk': jolt(e.id, .8); this.burst(e.x, e.y, e.z, 10, 2.8, .09, '#fff27a'); break;
+      case 'snapitem': this.burst(e.x, e.y + .5, e.z, 8, 3, .08, e.kind === 'paddle' ? '#c98a45' : '#ff7ad1'); break;
+      case 'mend': this.burst(e.x, e.y + .7, e.z, 12, 2.6, .09, '#8dffb0'); jolt(e.id, .4); break;
       case 'beer': this.burst(e.x,e.y,e.z,9,4.2,.085,this.riders[e.id].fizz); this.burst(e.x,e.y+.08,e.z,10,3.4,.10,'#ffffff'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
@@ -1650,7 +1663,7 @@ void main(){
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
       case 'rescue': this.puff(e.x, e.y, e.z, 6, 1.5, 0.6, 0.5); break;
     }
-    this.panes?.felt(e);
+    this.box?.event(e); this.panes?.felt(e);
   }
 
   _inLens(body) {
@@ -1764,6 +1777,7 @@ void main(){
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
       });
       if (sim.scuffle) { teeter(THREE, v, sim.scuffle.pose(tu)); if (v.over > .01) v.legs.rotation.x -= v.over * (.5 + .3 * Math.sin(t * 9 + i)); }      // over they go, heels in the air
+      if (v.limbs) clamber(THREE, v, tu, dt, t);
       // A sip here is a visual beat on slow water, never a physics penalty.
       const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
       const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip*(1-v.face.busy) : 0;
@@ -1785,13 +1799,14 @@ void main(){
         v.cup.rotation.set(.08 + sipBlend*1.24, Math.PI/2 + .3*Math.sin(t*.7+i), v.bean.rotation.z*.78);
       }
       v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.nearLens(p), seen: faceSeen(p, this.nearLens(p)), view: this });
-      hold(THREE, v, tu, dt, sim.scuffle);
+      hold(THREE, v, tu, dt, sim.scuffle); cling(THREE, v, tu);
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;
       v.band.geometry.attributes.position.needsUpdate = true;
       const kind = tu.item ? tu.item.kind : '';
-      for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
+      for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !v.toys?.[k] && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
+      if (v.toys) this.box.hold(v, tu, dt, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
       v.stream.visible = tu.squirting;
@@ -1833,6 +1848,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
+    this.box?.update(dt, t);
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -2044,7 +2060,7 @@ void main(){
   // nobody else sits between you and your own lens
   _hide() {
     const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
-    sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = v.limb && (tu.grip || tu.grippedBy); for (const a of v.arms) a.visible = on && !(held && a === v.arms[0]); if (held) v.limb.arm.visible = v.limb.hand.visible = on; v.cup.visible = v.cupOn && on; });
+    sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }
   _cull() {

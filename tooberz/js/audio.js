@@ -1,7 +1,7 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=20';
+import { Score } from './music.js?v=21';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
@@ -127,9 +127,24 @@ export class Audio {
       case 'slipgrip': this.tone('sine', 420, 810, .16, .15); break;
       case 'toss': this.tone('sine', 880, 170, .09, .2); this.hiss(1450, .24, .26); this.tone('triangle', 270, 114, .22, .25);
         this.tone('sine', 608, 364, .14, .12, .035); break;
+      // TAKING A TUBE: two wet slaps, and the pop and gulp of changing places
+      case 'rim': for (const d of [0, .07]) { this.hiss(900, .07, .34, d); this.tone('sine', 230, 95, .08, .22, d); } break;
+      case 'rimoff': this.tone('triangle', 520, 190, .12, .13); this.hiss(1500, .16, .16, .04); break;
+      case 'steal': this.tone('sine', 190, 760, .1, .24); this.tone('triangle', 392, 392, .1, .16, .1); this.tone('triangle', 494, 494, .1, .16, .19); this.tone('triangle', 740, 700, .24, .18, .28); break;
+      case 'yank': this.tone('triangle', 700, 210, .13, .2); this.hiss(1200, .16, .2); break;
+      case 'freshtube': this.tone('sine', 170, 640, .14, .28); this.tone('sine', 900, 1300, .05, .16, .13); this.hiss(1300, .3, .22, .08); break;
+      // THE PLUNGER: a hollow puff, a thunk, two notes when the cord goes tight, and the cup coming off
+      case 'plunge': this.tone('sine', 340, 130, .1, .26); this.hiss(1900, .16, .14, .02); break;
+      case 'thunk': this.tone('sine', 175, 70, .13, .36); this.tone('square', 420, 150, .05, .1); this.tone('sine', 560, 240, .09, .16, .05); break;
+      case 'taut': this.tone('triangle', 196, 208, .12, .17); this.tone('triangle', 294, 277, .26, .19, .1); break;
+      case 'plungeoff': if (e.why === 'miss') this.tone('sine', 380, 240, .1, .07); else { this.tone('sine', 300, 1050, .07, .26); this.tone('sine', 700, 380, .06, .1, .07); } break;
+      // toys: one breaking, one afloat, one put right
+      case 'snapitem': if (e.kind === 'paddle') { this.tone('square', 1300, 180, .05, .22); this.hiss(3200, .09, .4); this.tone('triangle', 260, 90, .16, .2, .04); } else { this.tone('sawtooth', 420, 90, .22, .13); this.hiss(1100, .14, .2); } break;
+      case 'dropitem': this.tone('sine', 480, 210, .12, .12, .05); break;
+      case 'mend': [440, 587, 880].forEach((f, i) => this.tone('triangle', f, f, .08, .14, i * .055)); this.hiss(4200, .1, .1); break;
       case 'beer': this.tone('triangle', 890, 530, .12, .11); this.hiss(6800, .42, .13, .03); [0, 1, 2].forEach(i => this.tone('sine', 1250 + 330 * i, 1900 + 330 * i, .05, .03, .16 + .07 * i)); break;      // a knock, the fizz, three bubbles
       case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;
-      case 'pickup': [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
+      case 'pickup': if (e.from === 'river') { this.hiss(1500, .14, .2); this.tone('sine', 260, 720, .11, .2); this.tone('triangle', 880, 990, .12, .14, .09); break; } [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
       case 'boom': this.hiss(500, 0.7, 0.7); this.tone('sine', 160, 40, 0.5, 0.45); if (e.why !== 'balloon') this.tone('sawtooth', 700, 350, 0.12, 0.14); break;
       case 'honk': this.tone('sawtooth', 311, 300, 0.45, 0.28); this.tone('sawtooth', 392, 380, 0.45, 0.24); break;
       case 'whack': this.hiss(e.kind === 'paddle' ? 2400 : 1500, 0.14, 0.3); if (e.hit) this.tone('square', e.kind === 'paddle' ? 180 : 320, 80, 0.14, 0.24); break;

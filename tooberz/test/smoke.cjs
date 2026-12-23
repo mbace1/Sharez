@@ -100,9 +100,9 @@ async function desk(browser, base) {
   await page.evaluate(() => __tz.debug.advance(2));
   ok(await page.evaluate(() => __tz.sim.pebbles.length === 1 && __tz.sim.tubers[0].item.uses === 2), 'letting go fires it, and that is one use gone');
   ok(await page.evaluate(() => {
-    for (const k of ['paddle', 'noodle', 'horn', 'mine', 'bubble', 'homing', 'balloon', 'squirt']) { __tz.debug.give(0, k); __tz.view.update(0.016); const v = __tz.view.riders[0]; if (!v.held[k].visible) return false; }
+    for (const k of ['paddle', 'noodle', 'horn', 'mine', 'bubble', 'homing', 'balloon', 'squirt']) { __tz.debug.give(0, k); __tz.view.update(0.016); const v = __tz.view.riders[0]; if (!v.held[k].visible && !v.toys?.[k]?.visible) return false; }
     __tz.sim.tubers[0].item = null; __tz.view.update(0.016);
-    return Object.values(__tz.view.riders[0].held).every(m => !m.visible);
+    const v = __tz.view.riders[0]; return Object.values(v.held).every(m => !m.visible) && ['paddle', 'noodle', 'plunger', 'squirt'].every(k => !v.toys?.[k].visible);
   }), 'every weapon shows up in the hand that holds it, and an empty hand is empty');
 
   // pause really stops the river
@@ -182,7 +182,7 @@ async function phone(browser, base) {
   await ph.goto(base + '/?seed=3', { waitUntil: 'load' });
   await ph.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
   await ph.getByRole('button', {name:'Dam Break'}).tap();
-  await ph.waitForFunction(() => __tz.R.id === 'dam-break');
+  await ph.waitForFunction(() => __tz.R.id === 'dam-break');      // the FIRST touch ever: the page once moved under it
   ok(await ph.evaluate(() => __tz.sim.river.LENGTH === 370 && __tz.view.sluices.length === 2), 'course picker swaps to the 370 m Dam Break river');
   await ph.getByRole('button', {name:'Original River'}).tap();
   await ph.waitForFunction(() => __tz.R.id === 'classic');

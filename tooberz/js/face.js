@@ -245,7 +245,7 @@ export class Face {
 
   // f: this rider's fear. v: the view's rider. Called after the physical arms are placed.
   pose(v, tu, f, { t, dt, cam, seen, view }) {
-    const low = f.mood === 'calm' || (EASY.has(f.mood)), mood = this.force || (low && (tu.charging || tu.grip) ? AIM[this.kind] || 'grit' : LOST.has(f.mood) || !(tu.reelT > 0 || tu.tippy > .5) ? f.mood : tu.reelT > 0 ? 'toowide' : 'uhoh'), i = tu.id, P = this.now, T = this.goal;
+    const low = f.mood === 'calm' || (EASY.has(f.mood)), mood = this.force || (low && (tu.charging || tu.grip || tu.line) ? AIM[this.kind] || 'grit' : LOST.has(f.mood) || !(tu.reelT > 0 || tu.tippy > .5) ? f.mood : tu.reelT > 0 ? 'toowide' : 'uhoh'), i = tu.id, P = this.now, T = this.goal;
     this.force = '';                                            // (this.watch: they look into the lens; this.cheer: arms up)
     if (mood !== this.on) { this.on = mood; this.age = 0; } else this.age += Math.max(0, dt);
     Object.assign(T, mood === 'calm' ? this.idle : POSE[mood]); MOVE[mood]?.(T, this.age); if (!PLAIN.has(mood)) TWIST[this.kind](T, mood);
@@ -278,7 +278,7 @@ export class Face {
     this.slap = Math.max(0, this.slap - dt * 5);
     // two people on one arm: chins up and the hat pushed back, so there are eyes under the brim
     // (only for a face the lens can see: from behind, a hat pushed back is a lid over the other one)
-    const pal = view.sim.scuffle && tu.seated && (tu.grip?.other || tu.grippedBy); let to = 0;
+    const pal = view.sim.scuffle && (tu.seated ? tu.grip?.other || tu.grippedBy || tu.guest : tu.rim?.host); let to = 0;
     if (pal) { const p = tu.rider.translation(), q = pal.rider.translation(); to = (q.x - p.x) * (cam.x - p.x) + (q.z - p.z) * (cam.z - p.z) > -.25 * Math.hypot(q.x - p.x, q.z - p.z) * Math.hypot(cam.x - p.x, cam.z - p.z) ? 1 : 0; }
     this.meet += (to - this.meet) * (1 - Math.exp(-dt * 9)); const meet = this.meet;
     // looking back over a life vest: chin up and out, or it hides the mouth
@@ -304,12 +304,12 @@ export class Face {
     const fit = this.band ?? 1; this.hat.scale.set((1 + this.slap * .16) * fit, 1 - this.slap * .3 - .24 * this.slip, (1 + this.slap * .16) * fit);
 
     // ── arms, on top of the physical ones: hands up in the air, or hanging on to the tube
-    const busy = tu.swingT > 0 || tu.squirting || tu.grip || tu.grippedBy, e = q => 1 - Math.exp(-dt * q);
+    const busy = tu.swingT > 0 || tu.squirting || tu.grip || tu.grippedBy || tu.rim, e = q => 1 - Math.exp(-dt * q);
     const float = !tu.seated && (mood === 'gasp' || mood === 'gargle');
     this.flail += ((falling ? ARMS[mood] || 0 : float ? 1 : wild ? .55 : mood === 'relief' && (f.big || this.cheer) ? .9 : 0) - this.flail) * e(falling ? 14 : 9);
     this.clutch += ((tu.seated && !(tu.reelT > 0 || tu.tippy > .15) && (mood === 'uhoh' || mood === 'jelly' || falling && !ARMS[mood] && mood !== 'serene' && mood !== 'yawn') ? 1 : 0) - this.clutch) * e(8);
     for (let a = 0; a < 2; a++) {
-      const arm = v.arms[a], sg = a ? 1 : -1, ph = t * (falling ? 21 : 13) + a * 2.2 + i, hold = busy || a && tu.charging;
+      const arm = v.arms[a], sg = a ? 1 : -1, ph = t * (falling ? 21 : 13) + a * 2.2 + i, hold = busy || a && (tu.charging || tu.line);
       arm.position.y += P.rise * .9;                                     // shoulders up round the ears
       const w = hold ? 0 : Math.max(this.flail, this.clutch * (a ? .85 : tu.item ? .85 : .7));
       arm.scale.y = 1 + (hold ? 0 : this.flail * .22);

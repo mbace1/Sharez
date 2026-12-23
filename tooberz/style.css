@@ -37,6 +37,10 @@ body.solo .card.cpu { display: none; }
 .card.cpu { opacity: .85; transform: scale(.88); transform-origin: bottom; }
 .card.lead b::after { content: ' ★'; color: var(--sun); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 .pop.dim { font-size: 16px; opacity: .8; }
+/* how worn a keeper is: a small bar that runs down, and the squirt gun's water under it */
+.card .am i { display: inline-block; vertical-align: middle; width: 40px; height: 9px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; overflow: hidden; margin-left: 3px; }
+.card .am u { display: block; height: 100%; background: #35c46a; }
+.card .am .mid u { background: #ffb02e; } .card .am .low u { background: #f0374a; } .card .am .tank u { background: #2a9dff; }
 .card .pull { height: 6px; border-radius: 9px; background: #dfe7ee; overflow: hidden; margin-top: 2px; }
 .card .pull i { display: block; height: 100%; width: 0; background: var(--ink); }
 
@@ -341,7 +345,12 @@ body.couch.touch .card .it { font-size: .82em; overflow: hidden; text-overflow: 
 body.couch.touch .card .it:not(:empty) { display: flex; flex-direction: column; line-height: 1.1; }
 body.couch.touch .card .it span { overflow: hidden; text-overflow: ellipsis; }
 body.couch.touch .card .it .am { flex: none; overflow: visible; }
+body.couch .card .am i { width: 2.2em; height: .5em; }
+body.couch.touch .card .am { white-space: nowrap; }
+body.couch.touch .card .am i { width: 1.9em; margin: 0 2px 0 0; }
+body.couch.touch .card.tight .it { font-size: .76em; } body.couch.touch .card.tight .am i { width: 1.6em; }
 body.couch.touch .card .st { bottom: auto; top: calc(100% + 6px); font-size: 1.4em; }
+body.couch.touch .card .st.long { font-size: 1.08em; }        /* half a phone wide, whatever it says */
 body.couch.touch #couch .drop { top: var(--under, 9%); }
 /* one small clock and a thin river, up in the sky where no drop ever is */
 body.couch #hud { width: min(30vw, 420px); top: 8px; gap: 8px; }

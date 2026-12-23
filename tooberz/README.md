@@ -19,6 +19,14 @@ until the HUD says **Release to toss!** Letting go early just releases your
 grip. A longer brace gives more lift; flick sideways as you release to sweep. If someone grabs you, hop to break free. Grabs are short and don't
 target recently remounted riders. **Daily Rush** keeps its existing rules.
 
+## Steal, plunge, fish
+
+In Whitewater Canyon with friends. In the water, hold HANDS beside somebody's tube to
+climb up and take it. They can hop to shake you off. Robbed? Grab their rim straight
+back, or wait two seconds for a new tube. The plunger is a grip at nine metres: hold on
+for a tow, pull away and let go to yank, or stick it to a boulder and swing. Paddle,
+noodle, squirt gun and plunger are yours until you go in; then they float, for anybody.
+
 ## Impact and recovery
 
 A glancing hit spins a tube; a hard hit can carry through to another rider.
