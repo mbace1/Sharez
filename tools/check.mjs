@@ -66,6 +66,8 @@ for (const d of list) {
 
   // the tape: what plays on the launcher's TV
   const [mp4, jpg] = ['tape.mp4', 'tape.jpg'].map((f) => path.join(ROOT, d, f));
+  // a folder copied whole from elsewhere loses its film: it happened twice in one night
+  if (!existsSync(mp4) && existsSync(path.join(ROOT, 'tools/tapes', `${d}.cjs`))) err(d, `its film is gone: tools/tapes/${d}.cjs is here but tape.mp4 is not. Bring it back (git log -- ${d}/tape.mp4, then git checkout <commit> -- ${d}/tape.mp4 ${d}/tape.jpg)`);
   if (existsSync(mp4) !== existsSync(jpg)) err(d, 'a tape is two files, tape.mp4 and tape.jpg (node tools/tape.cjs writes both)');
   else if (existsSync(mp4)) {
     const kb = Math.round(statSync(mp4).size / 1024), still = Math.round(statSync(jpg).size / 1024);
