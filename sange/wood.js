@@ -8,16 +8,22 @@ const rand = (a, b) => a + Math.random() * (b - a), N = light3D ? 6 : 12;
 // One bird drawn a dozen times; what each is doing is six numbers.
 const bird = (() => {
   const P = [], W = [], tri = (a, b, c, w = [0, 0, 0]) => { P.push(...a, ...b, ...c); W.push(...w); };
-  const ring = [[0, .058, .175], [0, .036, .125], [0, .000, .02], [0, .012, -.17]], rad = [.026, .046, .070, .024];       // throat to tail end
-  for (let i = 0; i < 3; i++) for (let k = 0; k < 6; k++) { const q = (n, j) => { const a = j / 6 * 6.2832, [x, y, z] = ring[n]; return [x + Math.cos(a) * rad[n], y + Math.sin(a) * rad[n] * .9, z]; }; tri(q(i, k), q(i, k + 1), q(i + 1, k)); tri(q(i, k + 1), q(i + 1, k + 1), q(i + 1, k)); }
-  
-  // a head, a heavy beak, and two legs that are only there when he stands (w 9)
-  { const c = [0, .078, .186], r = .040, v = [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r * 1.25], [0, 0, -r * 1.2]].map(q => q.map((n, i) => n + c[i])); for (const [a, b, d] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) tri(v[a], v[b], v[d]); }
-  tri([-.012, .084, .215], [.012, .084, .215], [0, .062, .305]); tri([0, .092, .215], [0, .060, .215], [0, .062, .305]);
-  for (const s of [-1, 1]) { tri([s * .030, -.04, .035], [s * .030, -.04, .022], [s * .034, -.150, .030], [9, 9, 9]); tri([s * .026, -.150, .022], [s * .044, -.150, .022], [s * .036, -.150, .075], [9, 9, 9]); }
-   tri([-.02, .012, -.15], [.02, .012, -.15], [.042, .004, -.30]); tri([-.02, .012, -.15], [.042, .004, -.30], [-.042, .004, -.30]);
-  // a wing: shoulder, wrist, tip. w is how far along it, signed by side
-  for (const s of [-1, 1]) { const a = [s * .03, .03, .08], b = [s * .03, .03, -.09], c = [s, .03, .10], d = [s, .03, -.12]; tri(a, c, b, [0, s, 0]); tri(c, d, b, [s, s, 0]); tri(c, [s * 2, .03, .02], d, [s, s * 2, s]); tri(d, [s * 2, .03, .02], [s * 1.8, .03, -.13], [s, s * 2, s * 1.8]); }
+  // body and head are one line drawn from the beak back: [height, along, half as wide, half as high]
+  const line = [[.066, .262, .010, .008], [.071, .238, .019, .016], [.079, .212, .033, .030], [.080, .186, .038, .036], [.066, .152, .036, .038], [.040, .110, .050, .050], [.014, .050, .066, .064], [.002, -.020, .066, .060], [.004, -.090, .048, .042], [.012, -.150, .026, .018], [.013, -.185, .012, .007]], E = 10;
+  const q = (n, j) => { const a = j / E * 6.2832, [y, z, w, h] = line[n]; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; };
+  for (let i = 0; i < line.length - 1; i++) for (let k = 0; k < E; k++) { tri(q(i, k), q(i, k + 1), q(i + 1, k)); tri(q(i, k + 1), q(i + 1, k + 1), q(i + 1, k)); }
+  // the beak: heavy, and it comes down at the end
+  for (const [y0, y1, z1] of [[.079, .058, .318], [.060, .054, .300]]) for (const s of [-1, 1]) { tri([0, y0 + .008, .244], [s * .013, y0 - .006, .240], [0, y1, z1]); tri([s * .013, y0 - .006, .240], [0, y0 - .014, .242], [0, y1, z1]); }
+  // two legs, there only when he stands (w 9), with toes on them; and feathers down as far as the knee
+  for (const s of [-1, 1]) { tri([s * .024, -.03, .045], [s * .044, -.03, .005], [s * .035, -.088, .022], [9, 9, 9]); tri([s * .031, -.07, .024], [s * .038, -.07, .024], [s * .034, -.150, .030], [9, 9, 9]); for (const t of [-.5, 0, .5]) tri([s * .034 - .004, -.150, .030], [s * .034 + .004, -.150, .030], [s * .034 + Math.sin(t) * .055, -.152, .030 + Math.cos(t) * .055], [9, 9, 9]); tri([s * .034 - .004, -.150, .030], [s * .034 + .004, -.150, .030], [s * .034, -.152, -.005], [9, 9, 9]); }
+  // a tail of seven feathers, the middle ones longest
+  for (let k = -3; k < 4; k++) { const a = k * .115, L = .158 - Math.abs(k) * .009, c = Math.sin(a), e = Math.cos(a), at = (d, w) => [c * d + e * w, .013 - Math.abs(k) * .002, -.150 - e * d + c * w]; tri(at(0, -.007), at(0, .007), at(L * .86, .013)); tri(at(0, -.007), at(L * .86, .013), at(L * .86, -.013)); tri(at(L * .86, -.013), at(L * .86, .013), at(L, 0)); }
+  // a wing: shoulder, wrist, tip. w is how far along it, signed by side. The arm is one surface; behind it
+  // hang the short feathers, each a little past the last, and off the hand five long ones like fingers
+  for (const s of [-1, 1]) { const X = t => s * (t <= 1 ? Math.max(t, .03) : t), top = t => .085 + .020 * Math.sin(Math.min(t, 1) * 3.1) - (t > 1 ? (t - 1) * .085 : 0), back = t => -.020 - .012 * t;
+    for (let i = 0; i < 6; i++) { const a = i / 4, b = (i + 1) / 4; tri([X(a), .03, top(a)], [X(b), .03, top(b)], [X(a), .03, back(a)], [s * a, s * b, s * a]); tri([X(b), .03, top(b)], [X(b), .03, back(b)], [X(a), .03, back(a)], [s * b, s * b, s * a]); }
+    for (let i = 0; i < 9; i++) { const a = .02 + i * .125, b = a + .165, z = -.125 - .018 * Math.sin(i * .5); tri([X(a), .03, back(a) + .01], [X(b), .03, back(b) + .01], [X(a + .03), .028, z], [s * a, s * b, s * (a + .03)]); tri([X(b), .03, back(b) + .01], [X(b), .028, z + .006], [X(a + .03), .028, z], [s * b, s * b, s * (a + .03)]); }
+    for (let i = 0; i < 5; i++) { const a = 1.12 + i * .095, t = 1.62 + i * .115 - (i === 4 ? .02 : 0), z0 = -.012 + i * .012, z1 = -.165 + i * .046; tri([X(a), .03, z0 + .012], [X(a + .10), .03, z0 + .016], [X(t), .03, z1], [s * a, s * (a + .10), s * t]); tri([X(a), .03, z0 + .012], [X(t), .03, z1], [X(t - .10), .03, z1 - .010], [s * a, s * t, s * (t - .10)]); } }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('w', new THREE.Float32BufferAttribute(W, 1)); g.instanceCount = N; return g;
 })();
 const at = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), how = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); bird.setAttribute('at', at); bird.setAttribute('how', how);
