@@ -78,7 +78,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
 
     /** a tremor at (x, z) of strength s: a running step is 1, a stick of dynamite 6 */
     hear(x, z, s, kind, src) {
-      if (this.dead || this.asleep || this.state === 'limp') return; const d = Math.hypot(x - this.x, z - this.z), p = s * clamp(1 - d / Math.min(300, 34 + 62 * s), 0, 1) * this.fury * (kind === 'step' && this.iKind === 'machine' && this.iAge < 1.7 ? 0.42 : 1); if (p <= 0.004) return;
+      if (this.dead || this.asleep || this.state === 'limp') return; const d = Math.hypot(x - this.x, z - this.z), p = s * clamp(1 - d / Math.min(300, 34 + 62 * s), 0, 1) * this.fury * (kind === 'step' && this.iKind === 'machine' && this.iAge < 1.7 ? 0.16 : 1); if (p <= 0.004) return;
       if ((this.state === 'flee' || this.deaf > 0) && kind !== 'blast') return;
       this.alert = Math.min(3, this.alert + p * 0.34); if (p >= this.iS * 0.8 || (src && src === this.iSrc)) { this.ix = x; this.iz = z; this.iS = Math.max(p, src === this.iSrc ? this.iS * 0.98 : 0); this.iAge = 0; this.iKind = kind; this.iSrc = src || null; }
     },

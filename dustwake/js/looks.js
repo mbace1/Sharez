@@ -33,11 +33,11 @@ export const LOOKS = {
     grade: { lo: [0.90, 0.98, 1.14], hi: [0.99, 1.0, 1.04], sat: 1.05, con: 1.06, exp: 1.45 } },
   // chapter 4: a white morning with the wind getting up
   morning: { ...base,
-    sun: [0.66, 0.46, 0.42], sunCol: [1.0, 0.86, 0.66], sunPow: 5.6, env: 1.25, storm: 0.7,
+    sun: [0.66, 0.46, 0.42], sunCol: [1.0, 0.86, 0.66], sunPow: 6.2, env: 0.95, storm: 0.7,
     zen: [0.17, 0.30, 0.50], mid: [0.52, 0.60, 0.66], hor: [0.98, 0.84, 0.64], glow: [1.0, 0.80, 0.52], disc: [36, 30, 22], cloud: [0.34, 0.9], cloudCol: [1.1, 1.0, 0.88], cloudShade: [0.52, 0.52, 0.56],
-    fogA: [0.72, 0.62, 0.50], fogB: [1.16, 0.92, 0.62], fog: [0.0098, 0.045, 0],
-    sandA: [0.72, 0.50, 0.29], sandB: [0.50, 0.28, 0.135], rockA: [0.60, 0.36, 0.215], rockB: [0.33, 0.165, 0.092],
-    grade: { lo: [0.98, 1.0, 1.03], hi: [1.03, 1.0, 0.94], sat: 1.05, con: 1.07, exp: 0.80 } },
+    fogA: [0.62, 0.52, 0.44], fogB: [1.10, 0.82, 0.52], fog: [0.0058, 0.045, 0],
+    sandA: [0.70, 0.44, 0.23], sandB: [0.50, 0.28, 0.135], rockA: [0.60, 0.36, 0.215], rockB: [0.33, 0.165, 0.092],
+    grade: { lo: [0.98, 1.0, 1.03], hi: [1.03, 1.0, 0.94], sat: 1.18, con: 1.15, exp: 0.70 } },
   // chapter 5: a red evening under a wall of dust
   blood: { ...base,
     sun: [0.10, 0.20, 0.97], sunCol: [1.0, 0.36, 0.13], sunPow: 6.4, env: 1.2, storm: 1, glint: 0.8,

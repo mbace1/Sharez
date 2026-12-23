@@ -21,6 +21,7 @@ export default {
   },
   say(G, k, t, o) { if (this.said[k]) return; this.said[k] = 1; G.say('DOT', t, o); },
   start(G) { G.say('DOT', 'I can see you! I am up on the hill with the mast. No, do not wave. Get on a roof.'); G.say('DOT', 'The garage has crates on the porch. Climb.'); },
+  update(G, dt) { const t = this.T.tower; if (t.landed && !this.killed && !this.missed) { this.late = (this.late || 0) + dt; if (this.late > 2.5) { this.missed = true; G.weapons.sticks = Math.max(G.weapons.sticks, 3); G.goal('Feed it dynamite'); this.say(G, 'miss', 'You MISSED it! All right. It eats what it hears. Give it something with a fuse on.'); } } },
   onRespawn(G, c) { if (c.id === 'b' && this.T.supply.gone) G.stand({ x: 0, z: -3, yaw: 0 }); },
   onKill(G, w, why) { this.killed = true; G.goal('Throw the switch at the mast'); G.world.checkpoints[2].off = false; setTimeout(() => this.say(G, 'dead', why === 'tower' ? 'You dropped the TOWER on it. Forty years I have been asking them to take that thing down.' : 'It is dead. I do not believe it. Get up here before it changes its mind.'), 900); },
   onHunt(G) { this.say(G, 'ram', 'It cannot climb, but it can knock. When a floor starts to shake, be on another one.'); },
