@@ -14,7 +14,7 @@ const rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() 
 
 let stuff = null;
 export async function loadPuppets(base, light) {
-  const at = n => globalThis.SANGE_MODELS?.[n] || base + n;                       // the single-file build carries them inside
+  const at = n => globalThis.SANGE_MODELS?.[n] || base + n + new URL(import.meta.url).search;   // the same ?v= as the code, or old moves meet new code out of a cache. The single-file build carries them inside
   const [moves, [ronin, , crowd, troll]] = await Promise.all([loadMoves(at('moves.bin')), loadWardrobe(['ronin.glb', 'dead.glb', 'crowd.glb', 'troll.glb'].map(at), { size: light ? 256 : 512, aniso: light ? 1 : 8 })]);
   Object.assign(moves.clips.Hurl, { load: 1.24, live: [1.33, 1.42] }); Object.assign(moves.clips.DieBack, { hits: [[.52, 1]], end: [0, -.8] }); Object.assign(moves.clips.Wail, { hits: [], end: [0, 0] });
   for (const n of FALLS) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, end: [-c.end[0], c.end[1]] }; }

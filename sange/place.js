@@ -483,13 +483,13 @@ const BEND = `float front(vec2 p){ float d = gale.z - dot(p, gale.xy); return ga
   // A bough forks, and what comes off it forks again, no two of a length: that is what keeps it from being a palm leaf.
   // At the end of all that are flat sprays with needles down both sides, and the whole of it hangs by its own weight
   { const wood = [.026, .015, .011], dark = [.007, .016, .010], tip = [.017, .036, .019], rust = [.050, .026, .013];
-    const stick = (a, b, w, q) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[2]) || 1, x = -d[2] / l, z = d[0] / l; for (const [i, j, k] of [[x, 0, z], [0, 1, 0]]) { const A = s => [a[0] + i * w * s, a[1] + j * w * s, a[2] + k * w * s], B = s => [b[0] + i * q * s, b[1] + j * q * s, b[2] + k * q * s]; tri(A(-1), A(1), B(1), wood, wood, wood); tri(A(-1), B(1), B(-1), wood, wood, wood); } };
+    const stick = (a, b, w, q) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[2]) || 1, x = -d[2] / l, z = d[0] / l; for (const [i, j, k] of few && w < .02 ? [[x * .7, .7, z * .7]] : [[x, 0, z], [0, 1, 0]]) { const A = s => [a[0] + i * w * s, a[1] + j * w * s, a[2] + k * w * s], B = s => [b[0] + i * q * s, b[1] + j * q * s, b[2] + k * q * s]; tri(A(-1), A(1), B(1), wood, wood, wood); tri(A(-1), B(1), B(-1), wood, wood, wood); } };
     const spray = (o, yaw, len, fall) => { const M = few ? 1 : 2, dx = Math.cos(yaw), dz = Math.sin(yaw), old = rnd() < .09, c0 = old ? rust : dark.map(x => x * 1.4), c1 = old ? rust : tip, roll = R(-.5, .5), w = len * R(.27, .37), P = (q, s) => [o[0] + dx * len * q - dz * w * s, o[1] + .05 * len * q - fall * len * q * q - w * (.25 - roll * s) * Math.abs(s), o[2] + dz * len * q + dx * w * s];
       for (let j = 0; j < M; j++) { const q = j / M, q2 = (j + 1) / M, u = .04 + .96 * q, u2 = .04 + .96 * q2, a = P(q, -1), b = P(q, 1), c = P(q2, 1), d = P(q2, -1), k0 = q ? c1 : c0; tri(a, b, c, k0, k0, c1, [u, 0, u, 1, u2, 1]); tri(a, c, d, k0, c1, c1, [u, 0, u2, 1, u2, 0]); } };
-    const arm = (o, yaw, len, fall, depth) => { const n = depth ? 5 : 8, w0 = (depth ? .016 : .050) * (depth ? len : 1); let a = o, y = yaw, dip = depth ? R(-.1, .35) : -.12;
+    const arm = (o, yaw, len, fall, depth) => { const n = depth ? few ? 3 : 5 : 8, w0 = (depth ? .016 : .050) * (depth ? len : 1); let a = o, y = yaw, dip = depth ? R(-.1, .35) : -.12;
       for (let i = 1; i <= n; i++) { const u = i / n; y += R(-.16, .16); dip += fall / n * (depth || u < .72 ? 1 : -.9); const c = Math.cos(dip) * len / n, b = [a[0] + Math.cos(y) * c, a[1] - Math.sin(dip) * len / n, a[2] + Math.sin(y) * c]; stick(a, b, w0 * (1.08 - u + 1 / n), w0 * (1.08 - u));
         if (!depth) { if (i > 1) for (const s of [-1, 1]) if (rnd() < .90) arm(b, y + s * R(.55, 1.25), R(.35, 1.15) * (1.2 - .62 * u), R(.5, 1.3), 1); if (i === n) arm(b, y, R(.5, .8), .9, 1); }
-        else for (const s of [-1, 1]) for (let j = few ? 1 : 0; j < 2; j++) { const k = few ? R(0, 1) : (j + rnd()) / 2; if (i > 1 || rnd() < .5) spray([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], y + s * R(.5, 1.15), R(few ? .28 : .22, few ? .46 : .42) * (1.15 - .4 * u), R(.4, 1.2)); }
+        else for (const s of [-1, 1]) for (let j = few ? 1 : 0; j < 2; j++) { const k = few ? R(0, 1) : (j + rnd()) / 2; if (i > 1 || rnd() < .5) spray([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], y + s * R(.5, 1.15), R(few ? .38 : .22, few ? .60 : .42) * (1.15 - .4 * u), R(.4, 1.2)); }
         a = b; }
       if (depth) spray(a, y, .30, .6); };
     arm([0, 0, 0], 0, 3.1, 1.0, 0); }
@@ -550,7 +550,7 @@ const blow = blowing(1.9);
 // burst writes a few numbers and is never touched again.
 export class Motes {
   constructor(n, { size = .02, color = [1, 1, 1], add = false, grav = 9, drag = 1.2, life = 1, grow = 0, streak = 0, soft = 1, alpha = 1, lit = 0, leaf = 0, wide = .62 }) {
-    this.n = n; this.i = 0; this.life = life; this.t = 0; this.size = size;
+    this.n = n; this.i = 0; this.life = life; this.t = this.till = 0; this.size = size;
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); this.a.array.fill(-99); g.setAttribute('a', this.a); g.setAttribute('b', this.b); g.setAttribute('c', this.c);
     this.u = { blow: BLOW, t: { value: 0 }, col: { value: new V3(...color) }, k: { value: new THREE.Vector4(grav, drag, grow, streak) }, fogColor: { value: scene.fog.color }, amb: { value: new V3(1, 1, 1) }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airDisc: { value: AIR.disc }, airOrb: { value: AIR.orb }, near: { value: 6 }, far: { value: 20 } };
@@ -568,9 +568,9 @@ export class Motes {
           vec3 fd = W - cameraPosition; float fl = length(fd); ${leaf ? 'c += col * airGlow * pow(max(dot(fd / fl, airSun), 0.), 6.) * .9;' : ''} float wall = 1. - exp(-pow(max(fl - near, 0.) / (far - near) * 2.05, 1.5)); ${add ? 'al *= 1. - wall * .8;' : 'c = mix(c, airColor(fogColor, fd / fl), wall);'} gl_FragColor = vec4(c, al); }` })); this.m.frustumCulled = false; this.m.renderOrder = 2; scene.add(this.m); all.push(this);
   }
   throw(x, y, z, vx, vy, vz, life, size) {                // y is above the ground, wherever that is
-    const i = this.i++ % this.n; this.a.setXYZW(i, x, y + ground(x, z), z, this.t); this.b.setXYZW(i, vx, vy, vz, life); this.c.setXY(i, size, Math.random()); this.dirty = true; }
+    const i = this.i++ % this.n; this.a.setXYZW(i, x, y + ground(x, z), z, this.t); this.b.setXYZW(i, vx, vy, vz, life); this.c.setXY(i, size, Math.random()); this.dirty = true; this.till = Math.max(this.till, this.t + life); }
   emit(o, count, spd, dirv, up) { const s = dirv ? spd * 1.5 : 0; for (let k = 0; k < count; k++) this.throw(o.x, o.y, o.z, rand(-1, 1) * spd + (dirv ? dirv.x * s : 0), rand(-.3, 1) * spd + up, rand(-1, 1) * spd + (dirv ? dirv.z * s : 0), this.life * rand(.6, 1.2), this.size * rand(.5, 1.5)); }
-  update(dt) { this.t += dt; const u = this.u; u.t.value = this.t; u.near.value = scene.fog.near; u.far.value = scene.fog.far; u.amb.value.copy(lit); if (this.dirty) { this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true; this.dirty = false; } }
+  update(dt) { this.t += dt; if (!(this.m.visible = this.t < this.till)) return; const u = this.u; u.t.value = this.t; u.near.value = scene.fog.near; u.far.value = scene.fog.far; u.amb.value.copy(lit); if (this.dirty) { this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true; this.dirty = false; } }
 }
 const all = [], lit = new V3(1, 1, 1);
 export const blood = new Motes(420, { size: .015, color: [.10, .006, .005], grav: 9.5, drag: 1.4, life: 6, streak: .018, soft: 0, alpha: .92, lit: 1 });
