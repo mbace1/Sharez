@@ -605,7 +605,7 @@ function struck(att, a, def) {
     if (def.K.poise) return;                                  // a master's guard costs a strike to open
   }
   a.n++; petals.stir(def.pos.x, def.pos.z, 5, dirv.x * 5, dirv.z * 5);
-  att.hold = Math.max(att.hold || 0, a.n === 1 ? a.ch === 2 || a.type === 'thrust' ? 0.075 : 0.055 : 0.03); def.hold = att.hold + 0.015; if (a.n === 1) { jolt(dx, dz, a.type === 'thrust' ? 0.075 : a.ch === 2 ? 0.1 : 0.05); feel(att, def.hp > power(att, a) ? 'cut' : 'fell'); } if (a.n > 2 || a.ch === 2) shake = Math.max(shake, Math.min(0.14, a.n * 0.025));
+  att.biteT = Math.max(att.biteT || 0, a.n === 1 ? a.ch === 2 || a.type === 'thrust' ? 0.075 : 0.055 : 0.03); def.biteT = att.biteT + 0.015; if (a.n === 1) { jolt(dx, dz, a.type === 'thrust' ? 0.075 : a.ch === 2 ? 0.1 : 0.05); feel(att, def.hp > power(att, a) ? 'cut' : 'fell'); } if (a.n > 2 || a.ch === 2) shake = Math.max(shake, Math.min(0.14, a.n * 0.025));
   counted(att, def);
   if (knew) return trueCut(att, def, mid, dirv, a);
   wound(def, power(att, a), att, { mid, dirv, push: a.type === 'thrust' ? 3.4 : a.ch === 2 ? 4.6 : 2.4, a });
@@ -1738,7 +1738,7 @@ function frame(now) {
     if (mode === 'over') overT += rdt;
     runTimers(dt); if (panel && panel.lock > 0) panel.lock -= rdt;
     if (cardT > 0 && (cardT -= rdt) <= 0) $('card').classList.remove('on');
-    for (const f of [...players, ...enemies]) { f.dtN = f.hold > 0 ? dt * 0.06 : dt; if (f.hold > 0) f.hold -= dt; }          // steel in somebody: the two of them stop for an instant, and nobody else does
+    for (const f of [...players, ...enemies]) { f.dtN = f.biteT > 0 ? dt * 0.06 : dt; if (f.biteT > 0) f.biteT -= dt; }          // steel in somebody: the two of them stop for an instant, and nobody else does
     if (mode === 'play') for (const p of players) playerControl(p, p.dtN);
     if (gameMode !== 'horde' || run.phase !== 'travel') for (const e of [...enemies]) e.ai(e.dtN ?? dt);          // whoever is waiting for you waits until you are there
     for (const f of [...players, ...enemies]) f.tick(f.dtN ?? dt);

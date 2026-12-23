@@ -58,7 +58,12 @@ const { launch, open } = require('./kit.cjs');
         for (const type of ['cut', 'sweep', 'thrust']) for (const ch of type === 'sweep' ? [0, 1] : [0, 1, 2]) { G.clear(); Object.assign(a, { atk: null, stagger: 0, evT: 0, mercy: 9, yaw: 0, vx: 0, vz: 0 }); const e = G.spawn.bandit(0, 1.6); Object.assign(e, { state: 'fight', riseT: 0, hp: 99, ai: () => 0, guards: false }); tick(30, ms); a.pos.set(0, 0, 0); e.pos.set(0, 0, 1.6); a.yaw = 0; a.chain = ch - 1; a.chainT = ch ? 0 : 9; out['his ' + type + ch] = go(a, e, () => a.attack(type, { yaw: 0, step: .1 })); }
         for (const [k, type, r] of [['bandit', 'cut', 1.5], ['ronin', 'cut', 1.5], ['ronin', 'sweep', 1.5], ['spear', 'pike', 2.4], ['glaive', 'reap', 1.5], ['shinobi', 'saix', 1.5], ['shinobi', 'stab', 1.5], ['headless', 'nodsweep', 1.5], ['headless', 'nodcut', 1.5], ['troll', 'swipe', 1.9], ['oni', 'swipe', 1.9]]) { G.clear(); Object.assign(a, { atk: null, mercy: 0, hp: 5, guarding: false, parryT: 9 }); a.pos.set(0, 0, 0); const e = G.spawn[k](0, -r); Object.assign(e, { state: 'fight', riseT: 0, ai: () => 0 }); tick(40, ms); a.pos.set(0, 0, 0); a.vel.set(0, 0, 0); e.pos.set(0, 0, -r); e.yaw = 0; e.stagger = 0; out[k + ' ' + type] = go(e, a, () => e.attack(type)); }
         return out;
-      }); assert.deepEqual(p.errors, []); await p.close(); return r;
+      });
+      // what stops the two of them when steel goes in stops nothing else: his guard goes up at once and time goes on behind it
+      await p.evaluate(() => { G.clear(); const a = __sange.s.players[0]; tick(60, 1000 / 60); Object.assign(a, { atk: null, stagger: 0, evT: 0, mercy: 0, hp: 5 }); }); await p.keyboard.down('Space');
+      const up = await p.evaluate(() => { const a = __sange.s.players[0]; tick(30, 1000 / 60); return { up: a.guarding, for: a.parryT }; }); await p.keyboard.up('Space');
+      assert(up.up, 'he does not guard'); assert(Math.abs(up.for - .5) < .04, `half a second behind his guard is ${up.for.toFixed(2)} s to him`);
+      assert.deepEqual(p.errors, []); await p.close(); return r;
     })();
     for (const [k, v] of Object.entries(steel)) assert(v < .45, `${k}: the hit is counted with the blade ${v.toFixed(2)} m away`);
     const steps = Object.assign({}, ...walked); for (const [k, v] of Object.entries(steps)) { assert(v.n > 60, `${k} hardly walked: ${v.n}`); assert(v.slip < .4, `${k}: a planted foot slides at ${v.slip.toFixed(2)} m/s`); assert(v.push < 40, `${k} starts at ${v.push.toFixed(0)} m/s²`); assert(v.low > -.08, `${k} has his weapon ${(-v.low).toFixed(2)} m in the ground`); }
