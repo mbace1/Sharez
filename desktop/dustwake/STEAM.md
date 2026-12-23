@@ -18,7 +18,9 @@
 - Content survey: people are swallowed whole and thrown about, creatures burst, no human gore.
 - The name: search the store and trademark registers for DUSTWAKE before paying for the app. The creatures are ours and are called dredgers; keep the film that everybody will think of out of the store text and tags.
 - `Dustwake.exe` still carries Electron's own file icon (the window and taskbar have ours): set it with `rcedit` on Windows before the upload.
-- Capsules, library art, client icon, five or more captures at 1920×1080 and a trailer still have to be made. Price, date and publisher are the owner's.
+- Pictures: `node desktop/dustwake/store.cjs <folder>` takes eight 1920×1080 captures of play, the four store capsules, the library capsule and hero, and the logo on nothing, all from the game itself and at the sizes Steam lists. Look at each one before it goes up; a person who draws key art will do the capsules better.
+- Trailer: `node desktop/dustwake/trailer.cjs <folder>` films and mixes it, 41 seconds, the game's own sound. It is slow without a graphics card; with one, ask for `--size 1920x1080 --quality high`.
+- The client icon still has to be made. Price, date and publisher are the owner's.
 - The store page has to be public as Coming Soon for at least two weeks before release, and the build is reviewed separately.
 
 References: [release process](https://partner.steamgames.com/doc/store/releasing), [artwork](https://partner.steamgames.com/doc/store/assets), [SteamPipe](https://partner.steamgames.com/doc/sdk/uploading).

@@ -19,6 +19,8 @@
 - Old Mother gives you longer: more warning before she comes down, and more time after it while her ears ring.
 - The rifle is in his hands in third person. It never was in 2.0.
 - Things lying on rough ground lie still now, which also makes everything run lighter.
+- The faint dark stripe across the ground on the high picture setting is gone.
+- The name on the title stands until something comes up through it.
 - Pause says what the buttons do for the thing you are holding, on keys, a pad or glass.
 
 ## v6 — 2026-12-23
