@@ -69,6 +69,7 @@ const FELL = { back: ['DieBack'], front: ['DieFront', 'DieKnees'], sweep: ['DieK
 // weight goes from one foot to the other, a blow goes through him and he sways after it,
 // and in the dead something now and then pulls the wrong string.
 const spring = (s, dt, w, z, to = 0) => { const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n; for (let i = 0; i < n; i++) { s.v += ((to - s.x) * w * w - 2 * z * w * s.v) * h; s.x += s.v * h; } return s.x; };
+const POKE = { pike: 1, thrust: 1, stab: 1 }, WIDE = { sweep: 1, reap: 1, swipe: 1, nodsweep: 1 }, HELD = { kiai: 1, draw: 1, hurl: 1, ring: 1, vanish: 1, wail: 1, leap: 1, pounce: 1 };
 class Nerves {
   constructor(p) { this.p = p; for (const k of ['pitch', 'roll', 'twist', 'nod', 'tip', 'turn', 'hx', 'hy', 'hz']) this[k] = { x: 0, v: 0 }; this.ph = rand(0, 9); this.air = rand(0, 6); this.work = 0; this.next = rand(1, 6); this.was = 0; this.phase = ''; this.acc = new V3(); this.v0 = new V3(); this.tilt = p.hero || p.own.big ? 0 : rand(-.24, .24); this.droop = p.hero || p.own.big ? 0 : rand(0, .16); }
   // struck: `x`, `z` is which way, in his own frame
@@ -84,11 +85,15 @@ class Nerves {
     if (dt > 0) { _a.subVectors(p.vel, this.v0).divideScalar(dt); this.v0.copy(p.vel); this.acc.lerp(_a, 1 - Math.exp(-11 * dt)); } const ax = clamp((this.acc.x * c - this.acc.z * s) * .0105, -.2, .2), az = clamp((this.acc.x * s + this.acc.z * c) * .0105, -.24, .24), free = !a && f.evT <= 0 ? 1 : .25;
     // the dead: a head that snaps over, a shoulder that jumps
     if (!p.hero && !big && p.kind !== 'ghost' && on && (this.next -= dt) <= 0) { this.next = rand(1.2, 6.5) * (some(.3) ? .12 : 1); const k = rand(.5, 1.2) * pick([-1, 1]); if (some(.65)) { this.tip.v += 11 * k; this.turn.v += rand(-5, 5); } else { this.twist.v += 4.5 * k; this.roll.v += 3 * k; } }
-    const w = big ? 8.5 : 14.5, z = big ? .5 : .34; spring(this.pitch, dt, w, z, az * free); spring(this.roll, dt, w, z, -ax * free); spring(this.twist, dt, w, z); spring(this.nod, dt, w * .8, .3, -this.pitch.x * .55); spring(this.tip, dt, w * .8, .3, this.tilt - this.roll.x * .5); spring(this.turn, dt, w * .8, .4); spring(this.hx, dt, 11, .55); spring(this.hy, dt, 12, .6); spring(this.hz, dt, 11, .55);
+    // before a blow the weight goes back and down, and shakes a little at the end of it; then all of it goes in, over feet that stay where they are
+    let ez = 0, ey = 0, ep = 0, et = 0, go = 0; if (a && ph && !HELD[a.type] && f.evT <= 0) { const T = POKE[a.type] ? 1 : 0, W = WIDE[a.type] ? 1 : 0, m = p.hero ? .34 : big ? .8 : 1;
+      if (ph === 'w') { const u = clamp(a.t / (a.dw * .82), 0, 1), k = u * u * (3 - 2 * u) * m, q = u > .7 ? (u - .7) * .055 * m : 0; ez = -(.15 + .13 * T) * k; ey = -(.06 + .04 * T) * k; ep = (T ? .10 : -.20) * k + q * Math.sin(this.ph * 61); et = (W ? -.42 : T ? -.12 : -.10) * k + q * Math.sin(this.ph * 47); }
+      else { const k = (ph === 'a' ? 1 : (1 - clamp(a.t / (a.dr * .8), 0, 1)) ** 2) * m; go = ph === 'a' ? 1 : 0; ez = (.17 + .11 * T) * k; ey = -(.09 + .05 * T) * k; ep = (T ? .20 : .26) * k; et = (W ? .30 : .06) * k; } }
+    const w = big ? 8.5 : 14.5, z = big ? .5 : .34; spring(this.pitch, dt, w + go * 9, z + go * .3, az * free + ep); spring(this.roll, dt, w, z, -ax * free); spring(this.twist, dt, w + go * 9, z + go * .3, et); spring(this.nod, dt, w * .8, .3, -this.pitch.x * .55); spring(this.tip, dt, w * .8, .3, this.tilt - this.roll.x * .5); spring(this.turn, dt, w * .8, .4); spring(this.hx, dt, 11, .55); spring(this.hy, dt, 12 + go * 14, .6, ey); spring(this.hz, dt, 11 + go * 20, .55 + go * .25, ez);
     if (!on) return;
     const still = clamp(1 - p.speed * 1.4, 0, 1) * (a ? .15 : 1), br = Math.sin(this.air), hold = big ? .7 : 1, lift = .5 + .5 * br, C = v => clamp(v, -.62, .62);
     const sx = still * (.044 * Math.sin(this.ph * .62) + .014 * Math.sin(this.ph * 1.47 + 1)), sz = still * (.030 * Math.sin(this.ph * .47 + 2) + .010 * Math.sin(this.ph * 1.13)), sy = -still * (.006 + .008 * (1 - lift)) * (1 + this.work);
-    const hx = clamp(this.hx.x + sx, -.16, .16), hy = clamp(this.hy.x + sy, -.17, .03), hz = clamp(this.hz.x + sz, -.18, .18);
+    const hx = clamp(this.hx.x + sx, -.16, .16), hy = clamp(this.hy.x + sy, -.17, .03), hz = clamp(this.hz.x + sz, -.30, .30);
     if (Math.abs(hx) + Math.abs(hy) + Math.abs(hz) > (few && !p.hero ? .03 : .003) && p.kind !== 'ghost' && p.kind !== 'gaki' && f.evT <= 0) b.shift(hx, hy, hz);
     const P = C(this.pitch.x) - .030 * br * (1 + 1.6 * this.work) * hold, R = C(this.roll.x) - sx * 1.6 * hold, Y = C(this.twist.x) + still * .03 * Math.sin(this.ph * .39);
     b.bend('spine', P * .45, Y * .4, R * .45); b.bend('chest', P * .55, Y * .6, R * .55); const sh = (.026 + .026 * this.work) * br * hold; b.bend('clavL', 0, 0, sh); b.bend('clavR', 0, 0, -sh);
