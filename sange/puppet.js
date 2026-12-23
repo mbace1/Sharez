@@ -4,9 +4,9 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=12';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=12';
-import { Stroke } from './ink.js?v=12';
+import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=13';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=13';
+import { Stroke } from './ink.js?v=13';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -131,7 +131,7 @@ class Nerves {
     // a blow arrives
     if (f.flinch > this.was + .25) { const l = Math.hypot(f.kv.x, f.kv.z) || 1, x = f.kv.x / l, z = f.kv.z / l; this.struck(x * c - z * s, x * s + z * c, (big ? .42 : f.isPlayer ? 1.75 : 1.1) * Math.min(1, f.flinch) * (l > .4 ? 1 : .6)); } this.was = f.flinch;
     // and one is given: the arms stop, and the rest of him has not yet
-    const ph = a ? a.phase : ''; if (ph !== this.phase) { if (ph === 'r' && this.phase === 'a') { const k = big ? .5 : 1; if (a.type === 'sweep' || a.type === 'reap' || a.type === 'swipe') { this.twist.v += 2.2 * k; this.hx.v -= .30 * k; } else this.pitch.v += (a.type === 'thrust' || a.type === 'pike' ? 1.1 : 2.4) * k; this.hy.v -= .55 * k; this.nod.v += 1.2 * k; this.work = Math.min(1, this.work + .3); } this.phase = ph; }
+    const ph = a ? a.phase : ''; if (ph !== this.phase) { if (ph === 'r' && a.bounce) { this.pitch.v -= 2.6; this.nod.v += 1.6; this.hz.v -= .7; this.twist.v += rand(-2, 2); } else if (ph === 'r' && this.phase === 'a') { const k = big ? .5 : 1; if (a.type === 'sweep' || a.type === 'reap' || a.type === 'swipe') { this.twist.v += 2.2 * k; this.hx.v -= .30 * k; } else this.pitch.v += (a.type === 'thrust' || a.type === 'pike' ? 1.1 : 2.4) * k; this.hy.v -= .55 * k; this.nod.v += 1.2 * k; this.work = Math.min(1, this.work + .3); } this.phase = ph; }
     this.work *= Math.exp(-.16 * dt); this.air += dt * (1.7 + 3.4 * this.work); this.ph += dt;
     // starting, stopping, turning on the spot: the body is late
     if (dt > 0) { _a.subVectors(p.vel, this.v0).divideScalar(dt); this.v0.copy(p.vel); this.acc.lerp(_a, 1 - Math.exp(-11 * dt)); } const ax = clamp((this.acc.x * c - this.acc.z * s) * .0105, -.2, .2), az = clamp((this.acc.x * s + this.acc.z * c) * .0105, -.24, .24), free = !a && f.evT <= 0 ? 1 : .25;
@@ -255,6 +255,7 @@ export class Puppet {
       const from = f.isPlayer ? c.load - .04 : a.ch ? Math.max(0, c.load - .35) : Math.min(.12, c.load); let t;
       // a blow is played at the speed it was made, counted back from the steel arriving
       const rem = a.dw - a.t, fall = c.hit - c.load;
+      if (a.bounce) return say(clip, c.hit + a.bt - .12 * (1 - Math.exp(-a.t * 7)));          // stopped by steel: back the way it came, slower than it went in
       if (a.phase === 'w') t = f.isPlayer ? Math.max(from, c.hit - rem) : rem < fall ? c.hit - rem : lerp(from, c.load, ease(clamp(a.t / Math.max(.05, a.dw - fall) / .9, 0, 1)));     // the dead raise it, hold it there a moment, and then
       else if (a.phase === 'a') t = c.hit + a.t;
       else { const rate = clamp((c.T - c.hit - a.da) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5), w = HEFT[a.type] || 1; t = c.hit + a.da + a.dr * rate * Math.pow(Math.min(1, a.t / a.dr), w); }          // what is heavy lies where it landed, and then has to be heaved out
@@ -348,12 +349,17 @@ export class Puppet {
     const f = this.f, big = this.own.big, wait = big ? .30 : this.hero ? .62 : f.fell && /^(Kneels|ToKnees)/.test(f.fell) ? rand(.35, .62) : rand(.09, .26);
     this.hold = HANDS.filter(([p]) => this.body.wear.includes(p[0]) || this.body.wear.includes(p[1])).map(([parts, bone]) => ({ parts, bone, wait: wait + (bone === 'handL' ? rand(0, .12) : 0), a: new V3(), b: new V3(), a0: new V3(), b0: new V3(), n: 0 })); if (!this.hold.length) this.hold = null;
   }
+  // alive, and with his hands empty: from here on he fights like the ones who never had anything in them
+  lets(dirv) {
+    if (this.hold || this.dropped) return false; this.open(); if (!this.hold) return false; for (const h of this.hold) h.wait = rand(.0, .04);
+    this.flung = new V3(dirv.x * 1.2 + rand(-1, 1), rand(2.2, 3.4), dirv.z * 1.2 + rand(-1, 1)); this.own = {}; this.weapon = 'hands'; this.stand0 = pick(STANDS.zombie); this.gaits[0] = either(pick(WALKS)); if (this.trail) { this.trail.free(); this.trail = null; } return true;
+  }
   slip(dt) {
     const b = this.body, S = this.f.S; if (dt <= 0) return;
     this.hold = this.hold.filter(h => {
       h.a0.copy(h.a); h.b0.copy(h.b); if (!b.ends(h.parts, h.bone, h.a, h.b)) return false; if (h.n++ < 1 || this.T < h.wait) return true;
       const v = (p, q) => { const o = p.clone().sub(q).divideScalar(dt), l = o.length(), m = 5.5 * Math.sqrt(S); if (l > m) o.multiplyScalar(m / l); return o; }, m = b.shed(h.parts, h.bone); if (!m) return false; const va = v(h.a, h.a0), vb = v(h.b, h.b0), up = this.own.big ? 0 : rand(.2, 1.1);
-      va.y += up; vb.y += up * rand(.2, 1.6); va.x += rand(-.3, .3); va.z += rand(-.3, .3); m.castShadow = !few; (this.dropped ||= []).push(new Dropped(this.scene, m, S, h.parts[0], h.a, h.b, va, vb)); if (h.parts[0] === 'bow' && this.string) this.string.visible = false; return false; });
+      va.y += up; vb.y += up * rand(.2, 1.6); va.x += rand(-.3, .3); va.z += rand(-.3, .3); if (this.flung) { va.add(this.flung); vb.addScaledVector(this.flung, rand(.3, 1.5)); } m.castShadow = !few; (this.dropped ||= []).push(new Dropped(this.scene, m, S, h.parts[0], h.a, h.b, va, vb)); if (h.parts[0] === 'bow' && this.string) this.string.visible = false; return false; });
     if (!this.hold.length) this.hold = null;
   }
   unhat() {

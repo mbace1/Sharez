@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const SEAM = `
-window.__place = await import('./place.js?v=12');
+window.__place = await import('./place.js?v=13');
 { const R = __place.renderer, real = R.render.bind(R); window.blind = false; window.airy = false; R.render = (s, c) => { if (!blind || s !== __place.scene && !c.isOrthographicCamera || airy && __place.fogOf() && s === __place.fogOf().scene && __place.fogOf().quad.material !== __place.fogOf().look) real(s, c); }; }          // airy: the fog goes on flowing while nothing is drawn
 window.tick = (n, ms = 1000 / 30, act) => { blind = true; const fog = __place.fogOf(); if (fog) fog.hold = !airy; try { for (let i = 0; i < n; i++) { if (act) act(); frame(last + ms); } } finally { blind = false; if (fog) fog.hold = false; } };
 window.paint = () => { const i = __place.renderer.info; i.autoReset = false; i.reset(); frame(last + 1); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r; };

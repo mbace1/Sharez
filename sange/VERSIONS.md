@@ -1,5 +1,29 @@
 # SANGE — versions
 
+## v13 — 2026-12-23
+
+One set of rules, and it holds for everybody.
+
+- **Steel that meets steel stops.** A cut or a thrust into a raised guard goes
+  back the way it came, and the arms with it. Yours into theirs, and theirs into
+  yours: hold the guard and his blade goes up over his head while you still have
+  yours. A sweep still goes through.
+- **The dead with swords know what they are for.** Half the bandits, every ronin
+  and every shinobi will put the blade in the way of a first cut they can see
+  coming. From the side, from behind, or on the second cut they cannot. A ronin
+  who has stopped you answers.
+- **Nobody in a crowd is alone.** Whoever is sent backwards goes into whoever is
+  behind him, and that one loses his footing and the blow he was about to strike.
+- **What is swung without looking does not care who it was for.** Clubs, glaives
+  and long blades hit the other dead. An arrow stops in the first back it meets.
+- **Cut a man while his arms are up and it is the hands you cut.** His weapon
+  goes, turning over in the light, and he comes on without it.
+- **The blade decides who is hit, and when**: the one it reaches first, first. A
+  row goes down from one end to the other.
+- A near miss is a thing that happened. Those who can still think take half a
+  step back from it.
+- A guard asked for a moment too soon still comes.
+
 ## v12 — 2026-12-23
 
 The steel is there when the hit is.
