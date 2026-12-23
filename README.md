@@ -10,8 +10,9 @@ minute later.
 **On the disk:** `HELLO.EXE`, the starter and pad test; `TODROP2.EXE`,
 Toko Drop 2.0, copied from `mbace1/Suds-Jack`; `SANGE.EXE`, a co-op samurai
 horde for one to four, a night against the dead in a blossom wood; `TOOBERZ.EXE`, a couch tube race down a
-river of rapids with real water physics; and `DUSTWAKE.EXE`, a
-creature feature in five chapters, across a desert where the sand listens.
+river of rapids with real water physics; `DUSTWAKE.EXE`, a
+creature feature in five chapters, across a desert where the sand listens; and
+`LIPQUIDS.EXE`, a surf down a bar on a bar of soap.
 
 **Adding yours: read [CONTRIBUTING.md](CONTRIBUTING.md).** The short version:
 
