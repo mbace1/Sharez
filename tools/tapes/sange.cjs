@@ -60,7 +60,7 @@ module.exports = {
   url: '?graphics=full',          // sharp, however slow the machine that films it
   async ready(p) {
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
-      const __place = await import('./place.js?v=11'); pacer.due = () => true;                    // the tape has its own clock
+      const __place = await import('./place.js?v=12'); pacer.due = () => true;                    // the tape has its own clock
       { const R = __place.renderer, real = R.render.bind(R); let blind = false; R.render = (s, c) => { if (!blind) real(s, c); };
         window.T = { get players() { return players; }, get dragon() { return dragon; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
           field() { if (mode !== 'play') start({ kind: 'kb' }, 'horde'); for (const e of enemies) e.remove(); enemies.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; players[0].mercy = 1e9; players[0].atk = null; window.__camO = null; } }; }` }));
@@ -73,5 +73,5 @@ module.exports = {
     await p.hide('.arcade-home, .sange-boot, .sange-quality, #title, #hud, #card, #msg, #boons, #touch, #tune, #tuneBtn, #over, #pause, #edges, #floaters');
   },
   shots: only ? only.map((i) => shots[i]) : shots,
-  still: 98,
+  still: 150,
 };

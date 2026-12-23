@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=11';
+import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=12';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { crows, fires, souls } from './wood.js?v=11';
-import { GLOWS, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=11';
-import { litter, reap, smallThings } from './small.js?v=11';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=11';
-import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=11';
-import { Voices } from './voices.js?v=11';
-import { buildRyu } from './ryu.js?v=11';
+import { crows, fires, souls } from './wood.js?v=12';
+import { GLOWS, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=12';
+import { litter, reap, smallThings } from './small.js?v=12';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=12';
+import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=12';
+import { Voices } from './voices.js?v=12';
+import { buildRyu } from './ryu.js?v=12';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
@@ -232,7 +232,7 @@ class Fighter {
     const k = (this.isPlayer ? 1 : 0.55) * (this.S || 1), x = this.pos.x, z = this.pos.z, s = a.ch === 1 ? -1 : 1;
     if (!this.hush) { const n = this.isPlayer ? 5 : 3, w = a.spin ? 7 : a.type === 'sweep' ? 4 : 2; for (let i = 0; i < w; i++) { const u = a.spin ? i / w * 6.283 : this.yaw + (w > 1 ? (i / (w - 1) - 0.5) * 1.5 : 0); petals.stir(x + Math.sin(u) * 1.35, z + Math.cos(u) * 1.35, n, (Math.cos(u) * s * 0.8 + Math.sin(u) * 0.6) * 9 * k, (-Math.sin(u) * s * 0.8 + Math.cos(u) * 0.6) * 9 * k); } }
     if (a.spin) return mist.part(x, z, 2.1 * k, 0.8);
-    if (a.type === 'thrust' || a.type === 'pike' || a.type === 'stab') { if (!this.hush) needles.at(x + sy * 0.45, ground(x, z) + 1.18 * (this.S || 1), z + cy * 0.45, sy, cy, (a.type === 'stab' ? 1.5 : a.spec.reach + 0.55) * (this.isPlayer ? 1.15 : 1), this.isPlayer ? 0.085 : 0.05, this.isPlayer); for (const d of [1.1, 2.1]) mist.part(x + sy * d, z + cy * d, 0.7 * k, 0.45, sy * 9 * k, cy * 9 * k); return; }
+    if (a.type === 'thrust' || a.type === 'pike' || a.type === 'stab') { const tip = this.pup && this.pup.tipW; if (tip && !this.hush) a.line = needles.from(tip, this.isPlayer ? 0.05 : 0.035, this.isPlayer); for (const d of [1.1, 2.1]) mist.part(x + sy * d, z + cy * d, 0.7 * k, 0.45, sy * 9 * k, cy * 9 * k); return; }
     if (a.type === 'wail') { for (const d of [0.7, 1.5, 2.4]) mist.part(x + sy * d, z + cy * d, 0.55 + d * 0.3, 0.8, sy * 13, cy * 13); petals.stir(x + sy, z + cy, 16, sy * 16, cy * 16); return; }
     if (a.type === 'pounce' || a.type === 'leap') { dust.emit(_w[0].set(x, 0.06, z), 7, 0.9, _w[1].set(-sy, 0, -cy), 0.2); return mist.part(x + sy * 0.6, z + cy * 0.6, 1.2, 0.6, sy * 9, cy * 9); }
     if (a.type === 'sweep') { for (const o of [-0.8, 0, 0.8]) { const u = this.yaw + o * s; mist.part(x + Math.sin(u) * 1.4, z + Math.cos(u) * 1.4, 0.9 * k, 0.4, Math.cos(u) * 7 * s * k, -Math.sin(u) * 7 * s * k); } return; }
@@ -252,12 +252,13 @@ class Fighter {
     const dash = me && !rip && basic && type !== 'sweep' && step > 1.75;
     const ch = this.chain = basic && this.chainT < 0.5 ? (this.chain + 1) % 3 : 0, spin = type === 'kiai' || (type === 'sweep' && ch === 2);
     const a = this.atk = { type, ch, spin, rip, dash: dash && !ch, phase: 'w', t: 0, T: 0, n: 0, done: new Set(), hit: false, spec: s,
-      dw: s.w * m * wind * (ch ? 0.72 : 1) * (rip ? 0.4 : 1), da: spin ? 0.3 : dash ? 0.17 : s.a, dr: s.r * m * (ch === 2 ? 1.25 : 1) / (me ? 1 : this.quick),
-      aim: aim ? aim.yaw : null,
+      dw: s.w * m * wind * (ch ? 0.72 : 1) * (rip ? 0.4 : 1) * (dash ? 1.2 : 1), da: spin ? 0.3 : dash ? 0.17 : s.a, dr: s.r * m * (ch === 2 ? 1.25 : 1) / (me ? 1 : this.quick),
+      aim: aim ? aim.yaw : null, on: aim && aim.on || (type === 'thrust' ? 0.6 : 0.84), yaw0: this.yaw, v0: me ? Math.min(6, this.evT > 0 ? 3 : Math.hypot(this.vx || 0, this.vz || 0)) : 0,
       lunge: step === null ? s.lunge * (ch === 2 ? 1.4 : 1) : step, arc: mine ? (spin ? 4 : mine[1] + (ch === 2 ? 0.25 : 0)) : s.arc, reachB: mine ? mine[0] - s.reach + (ch === 2 ? 0.3 : 0) : 0 };
     if (me && type === 'kiai') this.mercy = Math.max(this.mercy, 0.8);                  // once the breath is drawn nothing stops it
     if (rip) { this.riposteT = 0; sparks.emit(_w[0].set(this.pos.x, 1.2, this.pos.z), 10, 1.6, null, 0.8); }
     if (a.dash) petals.stir(this.pos.x, this.pos.z, 14, Math.sin(this.yaw) * 6, Math.cos(this.yaw) * 6);
+    if (me && a.lunge > 0.5) this.vx = this.vz = 0;          // it is in the step now
     this.running = false; this.guarding = false;
     return true;
   }
@@ -295,13 +296,16 @@ class Fighter {
     if ((this.state === 'bow' || this.state === 'busy') && this.isPlayer) { this.bowT -= dt; if (this.bowT <= 0) { const f = this.onDone; this.state = 'fight'; this.onDone = null; if (f) f(); } }
     const a = this.atk; if (!a) { this.spin = 0; if (this.buffer && this.isPlayer && this.evT <= 0.06 && this.stagger <= 0) this.again(); return; }
     a.t += dt; a.T += dt;
-    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), far = a.lunge * (this.isPlayer ? TUNE.step : 1);
-    if (a.phase !== 'r') {                             // he gathers, goes, and arrives: a player from the first moment, the dead only once the blow has started, so that leaving the mark works
-      const u = this.isPlayer ? Math.min(1, (a.phase === 'w' ? Math.min(a.t, a.dw) : a.dw + a.t) / (a.dw + a.da)) : a.phase === 'a' ? Math.min(1, a.t / a.da) : 0, s = this.isPlayer ? u * u * (3 - 2 * u) : u * (2 - u), l = far * (s - (a.went || 0));
-      if (l) this.move(sy * l, cy * l); a.went = s;
+    const to = this.isPlayer && a.aim !== null ? a.aim : this.yaw, sy = Math.sin(to), cy = Math.cos(to), far = a.lunge * (this.isPlayer ? TUNE.step : 1);
+    if (this.isPlayer) {                               // he brings the speed he had, is there when the steel is, and what is left of it runs out under him
+      const s = stepOf(a, far), l = far * (s - (a.went || 0)); if (l) this.move(sy * l, cy * l); a.went = s;
+    } else if (a.phase === 'a') {                      // the dead only once the blow has started, so that leaving the mark works
+      const u = Math.min(1, a.t / a.da), s = u * (2 - u), l = far * (s - (a.went || 0)); if (l) this.move(sy * l, cy * l); a.went = s;
     }
+    if (a.phase === 'w' && !a.swung && a.t >= a.dw - 0.07) { a.swung = true; if (!this.display) { this.fan(a, sy, cy); SFX.swing(this.isPlayer ? 1 : 0.5); } }          // you hear it coming
+    if (a.line) { if (a.phase === 'r' || a.line.t.value > 1) a.line = null; else a.line.b.value.copy(this.pup.tipW); }          // the streak a point leaves is where the point has been
     if (a.phase === 'w' && a.t >= a.dw) {
-      a.phase = 'a'; a.t = 0; if (!this.display) this.fan(a, sy, cy); if (!this.display) SFX.swing(this.isPlayer ? 1 : 0.5);
+      a.phase = 'a'; a.t = 0;
       if (this.isPlayer && a.ch === 2 && lvl('crescent')) throwCrescent(this, this.yaw, lvl('crescent'), true);
       if (a.type === 'hurl') throwRock(this, a);
       if (a.moon) for (const k of [-0.42, 0, 0.42]) throwCrescent(this, this.yaw + k, 1, false);
@@ -310,7 +314,7 @@ class Fighter {
       if (a.spin) this.spin = Math.PI * 2 * ease(Math.min(1, a.t / a.da));
       if (!this.display) checkHit(this, a);
       if (this.atk === a && a.t >= a.da) { a.phase = 'r'; a.t = 0; this.spin = 0; }
-    } else if (a.phase === 'r' && (a.t >= a.dr || (this.buffer && this.isPlayer && a.ch < 2 && a.t >= a.dr * 0.34))) {   // a queued strike cuts the recovery short: that is the chain
+    } else if (a.phase === 'r' && (a.t >= a.dr || (this.buffer && this.isPlayer && a.t >= a.dr * (a.ch < 2 ? 0.34 : 0.6)) || (this.isPlayer && a.type !== 'kiai' && a.t >= a.dr * (a.ch < 2 ? 0.45 : 0.6) && Math.hypot(this.go.x, this.go.z) > 0.5))) {   // a queued strike cuts the recovery short: that is the chain
       this.atk = null; this.chainT = 0; this.tok = false;
       if (this.buffer) this.again();
     }
@@ -514,7 +518,8 @@ function aimFor(p, type) {
   if (dragon && !dragon.dead && dragon.head.position.y < 3) see(dragon.head.position.x, dragon.head.position.z, 0.7, dragon);
   if (!best) return { yaw: want, step: ATK[type].lunge + (push ? (type === 'thrust' ? 2.2 : 0.35) : 0) };
   // a thrust goes through; the others stop at arm's length
-  return { yaw: best.yaw, step: type === 'thrust' ? Math.min(most * more, Math.max(1.1, best.d + 0.5)) : clamp(best.d - 1.3, 0.05, most * more) };
+  const step = type === 'thrust' ? Math.min(most * more, Math.max(1.1, best.d + 0.5)) : clamp(best.d - 1.3, 0.05, most * more);
+  return { yaw: best.yaw, step, on: type === 'thrust' ? clamp((best.d - 1.45) / step, 0.12, 0.84) : 0.84 };          // and is at the length of a sword when the point goes in
 }
 // ---- what undoes them. Every kind of the dead has one thing it has no answer to. Nothing on
 // screen says what: there is only the question it asks. Find it and the thing falls to one
@@ -553,19 +558,33 @@ function power(att, a) {
   if (lvl('last') && att.hp === 1) n *= 2;
   return n;
 }
+// a blade that goes across meets them one after another, not all at once; and a spear is not there until its point is
+function dueAt(att, a, def) {
+  if (!att.isPlayer) return a.type === 'pike' || a.type === 'stab' ? 0.034 : 0;
+  if (a.type !== 'cut' && a.type !== 'sweep') return 0; const off = (a.ch === 1 ? -1 : 1) * angDiff(Math.atan2(def.pos.x - att.pos.x, def.pos.z - att.pos.z), att.yaw);
+  return Math.min(a.da * 0.8, a.spin ? wrapTo(off) / (Math.PI * 2) * a.da : Math.max(0, off - 0.2) / 17);
+}
+const wrapTo = x => (x % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
 function checkHit(att, a) {
   if (a.type === 'smash') { if (!a.hit && a.t >= a.da * 0.6) smash(att, a); return; }
   if (a.type === 'kiai') { if (!a.hit && a.t >= a.da * 0.3) kiaiBurst(att, a); return; }
   const me = att.isPlayer, reach = (a.spec.reach + a.reachB + (att.S - 1) * 0.6 + Math.max(0, me ? 0 : att.blade - 1) * 0.6) * TUNE.reach * (me ? 1 + 0.12 * lvl('reach') : 1);
   if (me && dragon && !dragon.dead && !a.dragonHit) dragon.tryHit(att, a, reach);
   for (const def of me ? [...enemies] : [...players]) {
-    if (def.dead || def.down || a.done.has(def) || def.fade > 0.5 || (def.state === 'rise' && def.riseT > 0.6) || def.alt > 1.4) continue;
+    if (def.dead || def.down || a.done.has(def) || a.t < dueAt(att, a, def) || def.fade > 0.5 || (def.state === 'rise' && def.riseT > 0.6) || def.alt > 1.4) continue;
     const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, d = Math.hypot(dx, dz);
     if (d > reach + (def.S - 1) * 0.6 || (d > 0.75 && Math.abs(angDiff(Math.atan2(dx, dz), att.yaw)) > a.arc)) continue;
     a.done.add(def);
     if (me) struck(att, a, def); else blow(att, a, def);
     if (att.atk !== a) return;
   }
+}
+// a player's step into a blow, 0 to 1. `v0` is how fast he was already going. Most of it is behind him when
+// the steel arrives; the rest goes with the cut
+function stepOf(a, far) {
+  const F = a.on, rest = a.da + 0.12, on = a.phase === 'a' ? a.t : a.da + a.t;
+  if (a.phase !== 'w') { const x = Math.min(1, on / rest); return F + (1 - F) * x * (2 - x); }
+  const u = Math.min(1, a.t / a.dw), m0 = clamp(a.v0 * a.dw / Math.max(0.05, F * far), 0, 2.6), m1 = Math.min(2.8, 2 * (1 - F) / rest * a.dw / F); return F * ((u * u * u - 2 * u * u + u) * m0 + (3 - 2 * u) * u * u + (u * u * u - u * u) * m1);
 }
 // a player's strike arrives at a foe
 function struck(att, a, def) {
@@ -586,7 +605,7 @@ function struck(att, a, def) {
     if (def.K.poise) return;                                  // a master's guard costs a strike to open
   }
   a.n++; petals.stir(def.pos.x, def.pos.z, 5, dirv.x * 5, dirv.z * 5);
-  hitStop = Math.max(hitStop, Math.min(0.085, 0.035 + a.n * 0.012)); if (a.n === 1) { jolt(dx, dz, a.type === 'thrust' ? 0.075 : a.ch === 2 ? 0.1 : 0.05); feel(att, def.hp > power(att, a) ? 'cut' : 'fell'); } if (a.n > 2 || a.ch === 2) shake = Math.max(shake, Math.min(0.14, a.n * 0.025));
+  att.biteT = Math.max(att.biteT || 0, a.n === 1 ? a.ch === 2 || a.type === 'thrust' ? 0.075 : 0.055 : 0.03); def.biteT = att.biteT + 0.015; if (a.n === 1) { jolt(dx, dz, a.type === 'thrust' ? 0.075 : a.ch === 2 ? 0.1 : 0.05); feel(att, def.hp > power(att, a) ? 'cut' : 'fell'); } if (a.n > 2 || a.ch === 2) shake = Math.max(shake, Math.min(0.14, a.n * 0.025));
   counted(att, def);
   if (knew) return trueCut(att, def, mid, dirv, a);
   wound(def, power(att, a), att, { mid, dirv, push: a.type === 'thrust' ? 3.4 : a.ch === 2 ? 4.6 : 2.4, a });
@@ -607,8 +626,9 @@ function spill(f, at, n, spd, dirv, up) { if (f.isPlayer) return blood.emit(at, 
 function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (def.dead) return;
   def.hitA = a ? a.type : ''; def.hitCh = a ? a.ch : 0; def.hitX = dirv.x; def.hitZ = dirv.z; def.showT = 0; if (def.K.club && !def.enraged && def.hp - n <= def.maxHp / 2) def.enraged = 1;
-  def.hp -= n; def.flinch = 1; def.kv.addScaledVector(dirv, push / def.S);
-  slash(mid, def.S); if (def.hp > 0) bleed(def, mid, dirv, a, 0.62); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
+  const way = a && att.pup && att.pup.tipV && att.pup.tipV.lengthSq() > 4 ? att.pup.tipV : null;           // the blade, as it went in
+  def.hp -= n; def.flinch = 1; def.kv.addScaledVector(dirv, push / def.S); if (way) { const l = Math.hypot(way.x, way.z) || 1, k = push * 0.4 / def.S; def.kv.x += way.x / l * k; def.kv.z += way.z / l * k; }
+  slash(mid, def.S, way); if (def.hp > 0) bleed(def, mid, dirv, a, 0.62); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
   if (def.hp <= 0) return die(def, att, mid, dirv, a);
   SFX.cut(); SFX.bone(); def.stagSide = Math.random() < 0.5 ? 1 : -1;
   // the big ones shrug a cut off until their balance goes, and then not again for a while
@@ -820,7 +840,7 @@ function bleed(f, at, dirv, a, far = 1) {
 let paper = 9, paperAt = -9;
 function onPaper(at) { if (reduceMotion.matches || mode !== 'play' || time - paperAt < 2) return; paperAt = time; paper = 0; spreadFrom(at); }
 function spreadFrom(at) { _w[2].set(at.x, at.y, at.z).project(cam); lens.from.x = _w[2].x * 0.5 + 0.5; lens.from.y = _w[2].y * 0.5 + 0.5; }
-function slash(at, S = 1) { const s = slashes.next(); s.t = 0; s.roll = rand(-1.1, 1.1) + (Math.random() < 0.5 ? Math.PI : 0); s.S = S; s.m.position.copy(at); s.m.position.y += ground(at.x, at.z); s.m.visible = true; }
+function slash(at, S = 1, way = null) { const s = slashes.next(); s.t = 0; s.roll = rand(-1.1, 1.1) + (Math.random() < 0.5 ? Math.PI : 0); s.way = way ? (s.way0 ||= new V3()).copy(way) : null; s.S = S; s.m.position.copy(at); s.m.position.y += ground(at.x, at.z); s.m.visible = true; }
 // a star on the point of a blade: the last warning, and the only one that is timed
 const glintGeo = (() => { const p = [], n = 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, r = k => k % 2 ? 0.09 : 1; p.push(0, 0, 0, Math.cos(a) * r(i), Math.sin(a) * r(i), 0, Math.cos(b) * r(i + 1), Math.sin(b) * r(i + 1), 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; })();
 const glints = fresh(12, () => { const m = new THREE.Mesh(glintGeo, adds(new THREE.Color(2.4, 0.62, 0.3))); m.visible = false; m.material.depthTest = false; m.renderOrder = 6; scene.add(m); return { m, t: 1 }; });
@@ -882,7 +902,7 @@ function drawEdges() {
   for (; n < edges.length; n++) if (edges[n].className) edges[n].className = '';
 }
 function updateMarks(dt) {
-  splash.update(dt); needles.update(dt); shades.update(dt); flares.update(dt); for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
+  splash.update(dt); needles.update(dt); shades.update(dt); flares.update(dt); for (const s of slashes.all) if (s.m.visible) { s.t += dt / 0.15; s.m.visible = s.t < 1; if (s.way) { const e = cam.matrixWorld.elements, x = s.way.x * e[0] + s.way.y * e[1] + s.way.z * e[2], y = s.way.x * e[4] + s.way.y * e[5] + s.way.z * e[6]; s.roll = Math.atan2(y, x); } s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.scale.set(s.S * (0.45 + s.t * 0.6), (1 - s.t) * 0.8, 1); }
   for (const g of glints.all) if (g.m.visible) { g.t += dt / 0.26; g.m.visible = g.t < 1 && !g.f.dead && !!g.f.pup.tipW; if (g.m.visible) { g.m.position.copy(g.f.pup.tipW); g.m.quaternion.copy(cam.quaternion); g.m.rotateZ(0.4 + g.t); g.m.scale.setScalar(0.21 * Math.sin(Math.PI * Math.min(1, g.t * 1.1 + 0.1))); } }
   waves.update(dt);
   for (const w of words.all) if (w.m.visible) { w.t += dt / 0.8; w.m.visible = w.t < 1; const k = Math.min(1, w.t * 9), S = w.f.S; w.m.scale.setScalar((w.f.isPlayer ? 0.62 : 0.56) * (1.35 - 0.35 * k)); _w[0].set(1, 0, 0).applyQuaternion(cam.quaternion); w.m.position.set(w.f.pos.x + _w[0].x * 0.62 * S, ground(w.f.pos.x, w.f.pos.z) + 1.92 * S + w.t * 0.12, w.f.pos.z + _w[0].z * 0.62 * S); w.m.material.opacity = Math.min(1, (1 - w.t) * 3); }
@@ -1604,12 +1624,13 @@ function playerControl(p, dt) {
   if (!hold) p.hold = false;
   if (p.sheath && (p.acts.length || hold || len > 0.3)) { if (p.acts.length && run.phase === 'won' && run.t < 2.1) run.t = Math.min(run.t, 0.25); if (!p.sheathed || run.phase === 'fight') p.sheath = false; }      // you may be in a hurry
   for (const a of p.acts) {
-    if (a === 'dodge') { if (len > 0.25 ? p.evade('fwd', p.go.x, p.go.z) : p.evade('back', -Math.sin(p.yaw), -Math.cos(p.yaw))) taught('dodge'); }
+    if (a === 'dodge') p.evWait = 0.24;
     else if (a === 'guard') { if (p.stagger <= 0 && p.state === 'fight' && !(p.atk && p.atk.phase === 'a')) { p.atk = null; p.spin = 0; p.buffer = null; p.parryT = 0; p.hold = true; } }
     else if (a === 'kiai') { if (p.ki >= 100) p.attack('kiai'); }
     else { if (p.state === 'busy' && !p.onDone) p.state = 'fight'; p.attack(a, p.atk || p.evT > 0.06 ? undefined : aimFor(p, a)); taught(a); }
   }
   p.acts.length = 0;
+  if (p.evWait > 0) { p.evWait -= dt; if (len > 0.25 ? p.evade('fwd', p.go.x, p.go.z) : p.evade('back', -Math.sin(p.yaw), -Math.cos(p.yaw))) { p.evWait = 0; p.buffer = null; taught('dodge'); } }          // asked for a moment too soon, it still comes
   if (p.state === 'busy' && !p.onDone && len > 0.3 && p.busyT > 0.25) p.state = 'fight';      // nothing holds you to a flourish
   const still = p.atk || p.stagger > 0 || p.state !== 'fight' || p.evT > 0;
   p.guarding = p.hold && hold && !still && p.guardT > -0.8 && p.guardP > 0.02;
@@ -1618,7 +1639,7 @@ function playerControl(p, dt) {
   p.move(p.vx * dt, p.vz * dt); const sp = Math.hypot(p.vx, p.vz); if (p.evT <= 0) p.speedNow = sp;
   p.running = !still && !p.guarding && sp > 2.8;
   const e = foeOf(p), near = e && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6 ? Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z) : null;
-  if (p.atk) { if (p.atk.aim !== null && p.atk.phase === 'w') p.yaw = turn(p.yaw, p.atk.aim, 26 * dt); }
+  if (p.atk) { const a = p.atk; if (a.aim !== null && a.phase !== 'r') { const u = a.phase === 'w' ? clamp((a.t + dt) / (a.dw * 0.85), 0, 1) : 1; p.yaw = a.yaw0 + angDiff(a.aim, a.yaw0) * u * u * (3 - 2 * u); } }          // he comes round with the blade
   else if (p.evT <= 0 && p.stagger <= 0) p.yaw = turn(p.yaw, p.guarding && near !== null ? near : len > 0.2 ? Math.atan2(p.go.x, p.go.z) : near ?? p.yaw, (p.guarding ? 16 : len > 0.2 ? 15 : 5) * dt);
 }
 function separate() {
@@ -1717,13 +1738,14 @@ function frame(now) {
     if (mode === 'over') overT += rdt;
     runTimers(dt); if (panel && panel.lock > 0) panel.lock -= rdt;
     if (cardT > 0 && (cardT -= rdt) <= 0) $('card').classList.remove('on');
-    if (mode === 'play') for (const p of players) playerControl(p, dt);
-    if (gameMode !== 'horde' || run.phase !== 'travel') for (const e of [...enemies]) e.ai(dt);          // whoever is waiting for you waits until you are there
-    for (const f of [...players, ...enemies]) f.tick(dt);
+    for (const f of [...players, ...enemies]) { f.dtN = f.biteT > 0 ? dt * 0.06 : dt; if (f.biteT > 0) f.biteT -= dt; }          // steel in somebody: the two of them stop for an instant, and nobody else does
+    if (mode === 'play') for (const p of players) playerControl(p, p.dtN);
+    if (gameMode !== 'horde' || run.phase !== 'travel') for (const e of [...enemies]) e.ai(e.dtN ?? dt);          // whoever is waiting for you waits until you are there
+    for (const f of [...players, ...enemies]) f.tick(f.dtN ?? dt);
     if (dragon) dragon.update(dt);
     updateArrows(dt); updateRocks(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
     raising(dt); separate(); for (const p of players) p.quiet = mode === 'play' && !panel && !p.lifting && !(dragon && !dragon.dead) && !enemies.some(e => !e.dead && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6.5);
-    for (const f of [...players, ...enemies]) f.visual(dt);
+    for (const f of [...players, ...enemies]) f.visual(f.dtN ?? dt);
     updateCorpses(dt); souls.update(dt); fires.update(dt, players); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
     for (const p of players) {
       p.tag.visible = players.length > 1 && !p.dead; p.tag.position.set(p.pos.x, 2.3 + ground(p.pos.x, p.pos.z), p.pos.z);

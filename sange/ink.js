@@ -1,7 +1,7 @@
 // Three things drawn over the wood, all with the same brush: the ground a blow is
 // about to land on, the path of a blade, and a life. Nothing here decides anything.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, LIE } from './place.js?v=11';
+import { GLOWS, LIE } from './place.js?v=12';
 
 const V3 = THREE.Vector3;
 const BRUSH = `
@@ -93,7 +93,7 @@ export class Needles {
         float shape = smoothstep(1., .55, abs(q.y) / (.18 + .82 * sin(3.1416 * pow(clamp(q.x, 0., 1.), .62)))), k = shape * smoothstep(head, head - .08, q.x) * smoothstep(tail - .22, tail + .10, q.x + (hair - .5) * .5) * smoothstep(t * .9 - .15, t * .9 + .1, hair + .15);
         float core = smoothstep(.22, .0, abs(q.y)) * smoothstep(.25, .9, q.x) * (1. - t); if (k < .01) discard; gl_FragColor = vec4(ink * (1. + 1.5 * core), k * (.55 + .45 * core)); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); return m; });
   }
-  at(x, y, z, sx, sz, long, w, mine) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; u.a.value.set(x, y, z); u.b.value.set(x + sx * long, y + .04, z + sz * long); u.t.value = 0; u.w.value = w; u.seed.value = Math.random() * 40; mine ? u.ink.value.set(1.15, .98, .96) : u.ink.value.set(.62, .38, .28); }
+  from(p, w, mine) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; u.a.value.copy(p); u.b.value.copy(p); u.t.value = .15; u.w.value = w; u.seed.value = Math.random() * 40; mine ? u.ink.value.set(1.15, .98, .96) : u.ink.value.set(.62, .38, .28); return { b: u.b, t: u.t }; }
   update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / .26) > 1) m.visible = false; }
 }
 

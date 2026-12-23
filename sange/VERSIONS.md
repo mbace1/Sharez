@@ -1,5 +1,28 @@
 # SANGE — versions
 
+## v12 — 2026-12-23
+
+The steel is there when the hit is.
+
+- **Every blow lands where the blade is.** A hit used to be counted a tenth of a
+  second early, with the sword still overhead, and on a wide sweep still behind
+  him. Now the mark, the sound, the freeze and the steel are one moment, for his
+  strikes and for theirs. A blow is easier to parry when you can see it arrive.
+- A sweep meets them one after another as it goes round, not all at once.
+- When steel is in somebody the two of them stop for an instant. The rest of the
+  wood does not stop with them.
+- He keeps the speed he had. A run carries on into the step of a blow, and out
+  of the blow into the next run: push, and he goes.
+- He comes round with the blade instead of snapping to face where it is going.
+- A dodge asked for a moment too soon still comes.
+- You hear the swing just before it arrives.
+- A thrust goes in at the length of a sword. He used to be standing inside them
+  before the point was. A spear counts when its point arrives, too.
+- The mark a cut leaves runs the way the blade ran, and pushes them that way. The
+  streak behind a thrust is where the point has been, not where it is going.
+- What is heavy lies where it landed: a troll's club stays down in the ground
+  until he heaves it out, and so do a kanabo and the headless man's long blade.
+
 ## v11 — 2026-12-23
 
 The dead have habits, and they fall like bodies.
