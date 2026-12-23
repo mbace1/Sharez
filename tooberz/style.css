@@ -323,3 +323,8 @@ body.couch .clock b { font-size: 1em; }
 body.couch .clock small, body.couch .route { display: none; }
 body.couch .track { height: 12px; border-width: 3px; box-shadow: none; }
 body.couch .track .fin { top: -6px; height: 18px; }
+/* HOLD ON: two buttons in the canyon, and the big one says more */
+body.hands #tuse { width: 112px; height: 112px; font-size: 22px; }
+@media (max-width: 760px) { body.hands #thop { width: 78px; height: 78px; right: 134px; } }
+@media (max-height: 520px) { body.hands #tuse { width: 96px; height: 96px; font-size: 19px; } body.hands #thop { width: 72px; height: 72px; } }
+body.hands .no-hands, body:not(.hands) .in-hands { display: none; }

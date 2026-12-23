@@ -6,9 +6,10 @@
 const DEAD = 0.2;
 const dz = v => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
 
+// hop2: tapping Shift five times opens Sticky Keys on Windows, in the middle of a race
 const KB = {
-  kb1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Space', grab: 'KeyE', hop: 'ShiftLeft', label: 'WASD', help: 'WASD paddle · SPACE item · E grab · L-SHIFT hop' },
-  kb2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Enter', grab: 'Slash', hop: 'ShiftRight', label: 'ARROWS', help: 'ARROWS paddle · ENTER item · / grab · R-SHIFT hop' },
+  kb1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Space', grab: 'KeyE', hop: 'ShiftLeft', hop2: 'KeyQ', label: 'WASD', help: 'WASD paddle · SPACE item · E grab · Q or L-SHIFT hop' },
+  kb2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Enter', grab: 'Slash', hop: 'ShiftRight', hop2: 'Period', label: 'ARROWS', help: 'ARROWS paddle · ENTER item · / grab · . or R-SHIFT hop' },
 };
 const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Slash']);
 
@@ -138,7 +139,7 @@ export class Input {
       const k = KB[dev], d = this.down;
       out.mx = (d.has(k.right) ? 1 : 0) - (d.has(k.left) ? 1 : 0);
       out.mz = (d.has(k.down) ? 1 : 0) - (d.has(k.up) ? 1 : 0);
-      out.fire = d.has(k.fire); out.grab = d.has(k.grab); out.hop = edge && this.hit.has(k.hop);
+      out.fire = d.has(k.fire); out.grab = d.has(k.grab); out.hop = edge && (this.hit.has(k.hop) || this.hit.has(k.hop2));
       out.aimMove = true; out.assist = 0.5;         // no aim stick: aim where you paddle, and get more help
       return out;
     }

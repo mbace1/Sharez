@@ -112,6 +112,13 @@ to a camera that looks downstream: hence the white swim caps. And returning to
 the lobby with seats still taken must restart the lobby countdown, or the next
 run starts on the same frame.
 
+**HOLD ON** (`js/scuffle.js`, `sim.scuffle`: canyon with friends only, null on the old rivers and
+the Daily). Steady people wobble, wobbly people swim: every knock goes through `scuffle.knock`,
+never straight to `_unseat`; only a duck mine skips it. Its dice are its own stream. HANDS is one
+button (`hands()` tells tap from hold); bots start fights only through its referee (`_fair`). The
+stretched arm and the solo lens in a grip are `js/holding.js`: it slides and backs off, never turns.
+`FIGHTS.md` has the plan, what changed from it and the measurements; `test/hold.mjs` holds the rules.
+
 **Couch cameras** (`js/panes.js`, `js/couch-hud.js`, canyon only). Two players
 share one close lens until 13 m apart, then get a pane each; three and four have
 fixed corners, and with three the spare corner films whatever is going on. A lens

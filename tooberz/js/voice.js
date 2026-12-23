@@ -42,7 +42,12 @@ export function utter(ctx, out, noise, who, kind, t0, { big = 0, bend = 1 } = {}
   const puff = (t, a, len, v) => { amp.gain.setValueAtTime(0.0001, t); amp.gain.linearRampToValueAtTime(v, t + a); amp.gain.setValueAtTime(v, t + Math.max(a, len * .55)); amp.gain.linearRampToValueAtTime(0.0001, t + len); };
   let end, held = false;
 
-  if (kind === 'uhoh') {
+  if (kind === 'whoa') {
+    // the wobble: one held note that goes round twice, higher each time, until it is settled either way
+    held = true; end = t0 + 1.6; say('u', t0); say('o', t0, .2); note(f * .95, t0);
+    for (const [k, at] of [[1.3, .35], [1.08, .7], [1.6, 1.05], [1.3, 1.3], [1.95, 1.55]]) osc.frequency.linearRampToValueAtTime(f * k, t0 + at);
+    depth.gain.value = C.vib * .8; amp.gain.linearRampToValueAtTime(.6, t0 + .06); amp.gain.setValueAtTime(.6, end - .15); amp.gain.linearRampToValueAtTime(.0001, end);
+  } else if (kind === 'uhoh') {
     say('uh', t0); note(f * 1.32, t0); puff(t0, .015, .14, .55);
     say('o', t0 + .2); note(f * 1.12, t0 + .2); note(f * .86, t0 + .2, .34); puff(t0 + .2, .025, .36, .6); end = t0 + .6;
   } else if (kind === 'yelp') {
@@ -133,9 +138,9 @@ export function utter(ctx, out, noise, who, kind, t0, { big = 0, bend = 1 } = {}
 
 // seconds before the same person may do the same thing again: [you, them].
 // A scream off a wave waits nearly three times as long as one off a real drop.
-const AGAIN = { uhoh: [9, 14], yelp: [2.2, 5], scream: [2.5, 6], gargle: [3, 7], gasp: [3, 7], laugh: [8, 13], chuckle: [9, 13],
+const AGAIN = { whoa: [1.6, 4], uhoh: [9, 14], yelp: [2.2, 5], scream: [2.5, 6], gargle: [3, 7], gasp: [3, 7], laugh: [8, 13], chuckle: [9, 13],
   hum: [14, 20], hm: [7, 11], squeak: [9, 14], flap: [9, 14], grunt: [7, 12], whistle: [12, 18], smack: [10, 14], yawn: [14, 18] };
-const LOUD = { uhoh: 1.1, yelp: .85, scream: 1, gargle: 1, gasp: .6, laugh: 1.3, chuckle: 1.25,
+const LOUD = { whoa: 1.1, uhoh: 1.1, yelp: .85, scream: 1, gargle: 1, gasp: .6, laugh: 1.3, chuckle: 1.25,
   hum: 1, hm: 1.1, squeak: .5, flap: .9, grunt: 1.15, whistle: .55, smack: .9, yawn: .95 };   // the player's scream sits about 11 dB over the rapids
 const ODD = new Set(['hum', 'hm', 'squeak', 'flap', 'grunt', 'whistle', 'smack', 'yawn']), ODDGAP = 2.4;   // small noises need room: one at a time, and only from close by
 const HEAR = 30, MAX = 3;

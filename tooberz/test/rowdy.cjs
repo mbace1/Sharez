@@ -47,13 +47,15 @@ const { chromium } = require('playwright');
       const defend=await p.evaluate(()=>__tz.sim.tubers[1].seated);
       assert(defend);
       if(touch){
-        const q=await p.locator('#tgrab').boundingBox();
+        // HOLD ON: in the canyon GRAB is part of the one HANDS button
+        assert(!await p.locator('#tgrab').isVisible()); assert.equal(await p.locator('#tuse').textContent(),'HANDS');
+        const q=await p.locator('#tuse').boundingBox();
         assert(q && q.y>=0 && q.y+q.height<=873);
         const client=await p.context().newCDPSession(p);
         await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:q.x+q.width/2,y:q.y+q.height/2}]});
         await pump(2);
         assert.equal(await p.evaluate(()=>__tz.sim.tubers[0].grip?.other.id),1);
-        assert.equal(await p.locator('#st0').textContent(),'PADDLE AWAY');
+        assert.equal(await p.locator('#st0').textContent(),'PULL AWAY!');
         await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
         await pump(2);
         assert(!await p.evaluate(()=>__tz.sim.tubers[0].grip));
@@ -61,6 +63,8 @@ const { chromium } = require('playwright');
         await p.keyboard.down('d'); await p.keyboard.down('e'); await pump(2);
         await p.keyboard.up('d'); await p.keyboard.down('a'); await pump(25);
         assert.equal(await p.locator('#st0').textContent(),'LET GO!');
+        // a steady friend only wobbles now: this one is already reeling, so the same shove puts them in
+        await p.evaluate(()=>{__tz.sim.tubers[1].reelT=1});
         await p.keyboard.up('e'); await pump(2); await p.keyboard.up('a');
         assert.equal(await p.evaluate(()=>__tz.sim.tubers[0].stats.dunks),1);
         assert.equal(await p.locator('#st1').textContent(),'SWIM!');
@@ -74,7 +78,7 @@ const { chromium } = require('playwright');
       assert.equal(await p.evaluate(()=>__tz.mode),'play');
       assert.equal(await p.evaluate(()=>__tz.sim.rowdy),false);
       assert.deepEqual(errs,[]);
-      console.log(touch?'Touch Compatible 3D: grab button latches/releases. Daily stays clean.':'Keyboard WebGL: aimed grab, brace HUD, toss and swim. Daily stays clean.');
+      console.log(touch?'Touch Compatible 3D: HANDS holds on and lets go. Daily stays clean.':'Keyboard WebGL: aimed grab, brace HUD, toss and swim. Daily stays clean.');
       await p.close();
     }
   } finally {await b.close();}

@@ -2,6 +2,7 @@
 // all as flat polygons on a 2D canvas. view-lite.js owns the canvas and the actors; the two older
 // rivers never come through here.
 import { daylight } from './daylight.js?v=18';
+import { room } from './holding.js?v=18';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), NEAR = 1;
 // metres out from the water's edge where the wall is measured: close together where it is steep
@@ -18,10 +19,11 @@ export function chase(v, t, dt) {
   const e = k => first ? 1 : 1 - Math.exp(-dt * k), f = v.focus, c = v.camera, h = v.head ||= { x: 0, z: -1 };
   v.chasing = true;
   const rx = R.dcx(s + 5), sp = Math.hypot(q.x, q.z), hx = rx + (sp > 2 && q.z < -1 ? clamp(q.x / -q.z - rx, -.5, .5) * .35 : 0), l = 1 / Math.hypot(hx, 1);
-  h.x += (hx * l - h.x) * e(2.6); h.z += (-l - h.z) * e(2.6);
+  const two = room(v, t, dt), turn = two.hold && !first ? 0 : e(2.6);      // a grip: further back, slid over, never turned
+  h.x += (hx * l - h.x) * turn; h.z += (-l - h.z) * turn;
   f.x += (p.x - f.x) * e(11); f.y += (p.y - f.y) * e(5.5); f.z += (p.z - f.z) * e(14);
-  const back = v.tall ? 6.4 : 5, up = v.tall ? 3 : 2.3, z = f.z - h.z * back, hw = R.halfW(-z) - .8, mid = R.cx(-z);
-  const x = clamp(f.x - h.x * back, mid - hw, mid + hw), floor = v.sim.water.height(x, z) + .95, y = Math.max(f.y + up, floor);
+  const back = (v.tall ? 6.4 : 5) + two.back, up = (v.tall ? 3 : 2.3) + two.up, z = f.z + two.z - h.z * back, hw = R.halfW(-z) - .8, mid = R.cx(-z);
+  const x = clamp(f.x + two.x - h.x * back, mid - hw, mid + hw), floor = v.sim.water.height(x, z) + .95, y = Math.max(f.y + up, floor);
   c.x = x; c.z = z; c.y = Math.max(floor - .35, first ? y : c.y + (y - c.y) * e(6));
   const ly = R.surfY(s + 7) + .9 + (f.y - R.surfY(s)) * .35;
   v.lookY = first ? ly : v.lookY + (ly - v.lookY) * e(6);
