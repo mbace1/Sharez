@@ -14,7 +14,7 @@ const TALK = (G, who, t, o) => G.say(who, t, o);
 
 export default {
   id: 'breakdown', n: '1', kicker: 'CHAPTER 1', name: 'Breakdown', line: 'The truck is dead. So is whoever stopped to help.', when: 'Late afternoon', outro: 'Population 41. It said so on the sign, before somebody crossed it out.', key: 40,
-  look: 'golden', size: [128, 304], z0: -32, sticks: 0, weather: { tumble: 2, devils: { every: [32, 55], x0: -32, x1: 32, z0: 70, z1: 196 } },
+  look: 'golden', size: [128, 304], z0: -32, sticks: 0, weather: { tumble: 2, devils: { every: [32, 55], x0: -32, x1: 32, z0: 50, z1: 150 } },
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return 2.0 * dunes(x, z) * (1 - k) * s + 0.55 * k * s + wall(d, x, z, 21, 1); },
   rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: (x, z) => QUICK.reduce((m, q) => Math.max(m, ell(x, z, ...q)), 0),
   intro: (G) => { const y = G.land.height(0, 0); return [{ p: [-15, y + 9, 26], l: [0, y + 1, 4] }, { p: [-9, y + 4, 12], l: [2, y + 1.2, 0] }]; }, introLen: 5.5,
@@ -42,7 +42,7 @@ export default {
     W.rock('slab_a', -4.2, 166.5, { rot: 1, y: -0.1 }); W.rock('slab_c', 3.4, 176.4, { s: 1.2, rot: 0.2, y: -0.1 });
     // the gate, and the drum on the end of its chain
     W.rock('mesa', 0, 196, { s: [0.80, 0.36, 0.86], rot: 0.1 }); const gate = G.machines.gate({ x: 0, z: 216, w: 8.4 }); this.gate = gate; this.open = false;
-    W.checkpoint({ id: 'e', x: 0, z: 194, yaw: 0, name: 'THE GATE', r: 7, fn: () => { const w = G.worms[0]; w.home.x = -8; w.home.z = 176; if (Math.hypot(w.x, w.z - 186) > 46 && !w.act) w.place(-22, 168); G.goal('The gate is chained to a drum. Give the drum to the sand'); TALK(G, 'DOT', 'Gate is rusted shut. It is chained to that drum there. You will not shift it. Something else might.'); } });
+    W.checkpoint({ id: 'e', x: 0, z: 194, yaw: 0, name: 'THE GATE', r: 7, fn: () => { const w = G.worms[0]; w.home.x = -8; w.home.z = 176; this.fetch = true; G.goal('The gate is chained to a drum. Give the drum to the sand'); TALK(G, 'DOT', 'Gate is rusted shut. It is chained to that drum there. You will not shift it. Something else might.'); } });
     const hook = { T: gate, o: [-2.6, 0.9, -0.12] }; const chain = (T) => { T.tied = { list: [] }; T.label = 'CHAINED DRUM'; const t = G.tethers.tie({ T, o: [0, 0.2, 0.3] }, hook, 25); t.keep = false; t.onPull = (over) => { if (T.swallowed && !this.open) { this.open = true; gate.release(); gate.awake = true; gate.push(0, 500, -gate.mass * 7); G.sfx.crash(G.earAt(0, 216), 1.2); G.sfx.sting('solve'); G.shake(0.9, 0, 212); G.goal('Go'); G.fx.dust(0, G.land.height(0, 215) + 1, 215, 20, 2.4); G.slowT = 0.7; TALK(G, 'DOT', 'Ha! Did it just open the gate for you?'); } }; T.tied.list.push(t); };
     G.stock('fuel', -4.4, 199.6, { leash: 9, again: 5, onMake: (T) => { T.def = { ...T.def, boom: 0 }; if (!this.open) chain(T); this.drum = T; } }); this.clank = 0;
     // the car
@@ -60,6 +60,9 @@ export default {
   },
   start(G) { TALK(G, 'DOT', 'Truck on Route 9, this is Dot at Kelso Wells. Stay up on that rock.'); TALK(G, 'YOU', 'It is only sand.'); TALK(G, 'DOT', 'It is NOT only sand.'); },
   update(G, dt) {
+    if (G.L.cp >= 3) { G.weather.cfg.devils = null; G.weather.devils.length = 0; } // from here it has to come to the drum, not go after a whirlwind
+    { const w = G.worms[0], D = this.drum; if (D && D.swallowed && !this.open && !w.dead) { if (!this.off) { this.off = true; w.script = () => ({ tx: -13, tz: 172, want: 9, turn: 2.4, amp: 0.6 }); } } else if (this.off) { this.off = false; w.script = null; } } // it makes off with what it has caught, and the chain comes with it
+    if (this.fetch && !G.worms[0].act) { this.fetch = false; const w = G.worms[0]; if (!w.dead && Math.hypot(w.x, w.z - 186) > 46) { w.lose(); w.place(-22, 168); } }
     // out on the sand the chained drum will not lie still, and that is the point of it
     const D = this.drum; if (D && !this.open && !D.gone && !D.held && !D.swallowed && (this.clank -= dt) <= 0) { this.clank = 0.8; if (D.p.y - D.h - G.land.height(D.p.x, D.p.z) < 0.5 && G.land.rockAt(D.p.x, D.p.z) < 0.5) { G.vibe(D.p.x, D.p.z, 2.8, 'thing', D); G.sfx.knock('metal', G.earAt(D.p.x, D.p.z), 0.3); D.push((Math.random() - 0.5) * D.mass, D.mass * 0.8, (Math.random() - 0.5) * D.mass); } }
     // Earl's car: the horn, and what comes of it

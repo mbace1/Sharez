@@ -30,7 +30,7 @@ say('laybay'); B.wait(1); L.push(B.grab('pole')); L.push(B.go(0,55,{tol:0.6,max:
 if(P.held)B.use(); L.push(B.grab('radio')); B.go(0,104,{tol:0.6,max:4}); B.toss(-1.2,-0.4); say('threw'); B.wait(4.5); say('waited'); L.push(B.go(2,125,{max:9})); L.push(B.go(1,144,{max:9})); L.push(B.go(0,150,{max:5})); say('fork');
 L.push(B.go(2.2,151,{max:5})); G.cam.yaw=1; B.use(); say('tnt'); G.step(30);
 L.push(B.leap(-4.2,166.5)); say('s1'); L.push(B.leap(3.4,176.4)); say('s2'); L.push(B.leap(0,190,{max:14})); say('gate');
-L.push(B.grab('fuel')); G.cam.yaw=0; L.push(B.go(-3.0,201.5,{max:4,tol:0.8})); B.toss(-1.1,-0.2); say('threw drum'); for(let i=0;i<14&&!lv.open;i++){B.wait(1);} say('open='+lv.open); B.wait(3); const g=lv.gate; L.push('gate at '+[g.p.x,g.p.y,g.p.z].map(v=>v.toFixed(1)));
+L.push(B.grab('fuel')); G.cam.yaw=0; L.push(B.go(-3.0,201.5,{max:4,tol:0.8})); B.toss(-1.1,-0.2); say('threw drum'); for(let i=0;i<30&&!lv.open;i++){B.wait(1);} say('open='+lv.open); B.wait(3); const g=lv.gate; L.push('gate at '+[g.p.x,g.p.y,g.p.z].map(v=>v.toFixed(1)));
 L.push(B.go(0,214,{max:8})); L.push(B.go(0,234,{max:8})); say('end');
 return L.join('\n');
 },

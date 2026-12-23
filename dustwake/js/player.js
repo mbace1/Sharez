@@ -75,11 +75,13 @@ export function createPlayer({ G, physics, land, rig }) {
       if (this.ground && want > 1.5 && this.speed < want * 0.35) { this.shove = (this.shove || 0) + dt; if (this.shove > 0.14) { this.shove = 0; const l = this.ledge(dx, dz, 1, true); if (l && l.up < 1.3 && !(this.held && this.held.carry.mode === 'long')) { this.climb(l); return; } } } else this.shove = 0;
       vel.y -= GRAV * dt; if (this.ground && vel.y < 0) vel.y = Math.max(vel.y, -4); vel.y = Math.max(vel.y, -34); if (this.vaulting) this.vaulting += dt;
       mv.x = vel.x * dt; mv.y = vel.y * dt; mv.z = vel.z * dt; if (vel.y > 0) cc.disableSnapToGround(); else cc.enableSnapToGround(this.ground ? 0.35 : 0.02);
-      cc.computeColliderMovement(col, mv, undefined, GROUPS.PLAYER, undefined); const got = cc.computedMovement(), was = this.ground, vy0 = vel.y; this.ground = cc.computedGrounded();
+      cc.computeColliderMovement(col, mv, undefined, GROUPS.PLAYER, undefined); const got = cc.computedMovement(), was = this.ground, vy0 = vel.y; for (let i = cc.numComputedCollisions() - 1; i >= 0; i--) { const h = cc.computedCollision(i), w = h && h.collider && physics.owner.get(h.collider.handle), T = w && w.thing; if (T && T.calm && T !== this.onThing) physics.rouse(T); } this.ground = cc.computedGrounded();
       this.x += got.x; this.y += got.y; this.z += got.z; if (!this.ground && got.y > mv.y + 0.01 && vel.y < 0) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 0.25) this.ground = true; } else this.stuck = 0; if (vel.y > 0 && got.y < mv.y * 0.5) vel.y = 0;
       const rx = got.x / dt, rz = got.z / dt; vel.x += (rx - vel.x) * 0.35; vel.z += (rz - vel.z) * 0.35; this.speed = Math.hypot(rx, rz);
       // the controller can catch on a lip a few centimetres high: lift him over it
       if (this.ground && want > 1 && this.speed < want * 0.45) { const ax = this.x + dx * (R + 0.10), az = this.z + dz * (R + 0.10), t = physics.cast(ax, this.y + 1.05, az, 0, -1, 0, 1.2, GROUPS.R_SOLID, skip); if (t && t.ny > 0.45 && t.y - this.y > 0.015 && t.y - this.y < 0.62) { this.y += Math.min(t.y - this.y + 0.03, dt * 5.5); this.x += dx * dt * 1.6; this.z += dz * dt * 1.6; } }
+      if (want > 0.5 && this.speed < want * 0.3 && vel.y <= 0.5) { this.held_ = (this.held_ || 0) + dt; if (this.held_ > 0.18 && this.unstick(dx, dz, want)) return; } else if (this.speed > 0.8) this.held_ = 0;
+      if (this.wade > 0) this.wading(dx, dz, want, dt);
       // quicksand has no floor for the controller to find: its surface holds him, for a while
       if (land.quickAt(this.x, this.z) > 0.02) { const s = land.height(this.x, this.z); if (this.y < s) { this.y = s; if (vel.y < 0) { this.ground = true; } } }
       // a beam no wider than his boots: walking along it, or about to, he keeps his feet over the middle of it
@@ -102,6 +104,17 @@ export function createPlayer({ G, physics, land, rig }) {
       if (this.held) this.hold();
     },
     hold() { const T = this.held; this.carryPose(tmp, q1); if (T.gone) { this.held = null; return; } T.body.setNextKinematicTranslation(tmp); T.body.setNextKinematicRotation(q1); T.v.x = vel.x; T.v.y = vel.y; T.v.z = vel.z; },
+    /** the controller gives up in two places it should not: in the crease of a hole left in the sand, and wedged in under a rock the sand was dug away from */
+    unstick(dx, dz, want) {
+      const t = physics.cast(this.x, this.y + 2.2, this.z, 0, -1, 0, 2.3, GROUPS.R_SOLID, skip); if (t && t.who.kind === 'stone' && t.y > this.y + 0.06 && t.ny > 0.4) { this.held_ = 0; this.climb({ x: this.x + dx * 0.1, y: t.y + 0.02, z: this.z + dz * 0.1, up: t.y - this.y }); return true; }
+      if (land.rockAt(this.x, this.z) < 0.5 && this.y - land.height(this.x, this.z) < 0.7) this.wade = 0.35; void want; return false;
+    },
+    /** up the side of a hole on hands and knees: straight over the sand, whatever the controller thinks of it */
+    wading(dx, dz, want, dt) {
+      this.wade -= dt; if (want < 0.5) return; const o = physics.cast(this.x, this.y + 0.75, this.z, dx, 0, dz, R + 0.2, GROUPS.R_SOLID, skip); if (o && o.who.kind !== 'ground') { this.wade = 0; return; }
+      const v = Math.min(want, 2.6), nx = this.x + dx * v * dt, nz = this.z + dz * v * dt, t = physics.cast(nx, this.y + 1.4, nz, 0, -1, 0, 2.4, GROUPS.R_SOLID, skip); if (!t || t.who.kind !== 'ground' || t.y - this.y > 0.5 || t.ny < 0.3) return;
+      this.x = nx; this.z = nz; this.y = t.y + R * (1 / t.ny - 1) + 0.03; this.ground = true; vel.y = 0; this.speed = v;
+    },
     beam(dx, dz, dt) {
       let b = null, bs = 0.75, bx = 0, bz = 0, by = 0; for (const T of physics.things) { const d = T.def; if (T.gone || T.float || !d || !(d.half >= 2) || !d.box || d.box[0] > 0.35 || Math.abs(T.p.x - this.x) > 5 || Math.abs(T.p.z - this.z) > 5) continue; q1.set(T.q.x, T.q.y, T.q.z, T.q.w); tmp.set(0, 0, 1).applyQuaternion(q1); const h = Math.hypot(tmp.x, tmp.z); if (h < 0.8) continue; const ax = tmp.x / h, az = tmp.z / h, along = dx * ax + dz * az; if (Math.abs(along) < 0.7) continue; const ox = this.x - T.p.x, oz = this.z - T.p.z, u = ox * ax + oz * az, s = ox * az - oz * ax, y = T.p.y + tmp.y * u / h; if (Math.abs(u) > d.half + 0.5 || u * Math.sign(along) > d.half - 0.05 || Math.abs(y - this.y) > 0.45 || Math.abs(s) >= Math.abs(bs)) continue; b = T; bs = s; bx = ax; bz = az; by = y + d.box[1]; }
       this.onBeam = b; if (!b) return; const c = clamp(bs, -0.35, 0.35) * damp(10, dt); this.x -= bz * c; this.z += bx * c; const up = by - this.y; if (up > 0.02 && up < 0.5 && Math.abs(bs) < 0.5) this.y += Math.min(up + 0.02, dt * 5);

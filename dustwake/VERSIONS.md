@@ -20,6 +20,8 @@
 - The rifle is in his hands in third person. It never was in 2.0.
 - Things lying on rough ground lie still now, which also makes everything run lighter.
 - The faint dark stripe across the ground on the high picture setting is gone.
+- He no longer sticks fast in the holes dredgers leave: he climbs out, and out from under a rock if the sand has gone from beneath it.
+- The chained drum in Breakdown always opens the gate now: whatever swallows it makes off with it.
 - The name on the title stands until something comes up through it.
 - Pause says what the buttons do for the thing you are holding, on keys, a pad or glass.
 
