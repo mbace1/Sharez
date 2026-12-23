@@ -1,7 +1,7 @@
 // Three things drawn over the wood, all with the same brush: the ground a blow is
 // about to land on, the path of a blade, and a life. Nothing here decides anything.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE } from './place.js?v=9';
+import { LIE } from './place.js?v=10';
 
 const V3 = THREE.Vector3;
 const BRUSH = `
@@ -67,7 +67,7 @@ export class Stroke {
   step(dt, base, tip, want, cx, cz) {
     this.on += (want - this.on) * (1 - Math.exp(-(want ? 70 : 13) * dt)); if (this.on < .01 && !want) { this.m.visible = false; this.fresh = true; return; }
     const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
-    if (dt > 0) { const p = h.pop(); p.a.copy(base); p.b.copy(tip); p.v = want; h.unshift(p); }
+    if (dt > 0) { const p = h.pop(); this.n = want ? (this.n || 0) + dt : 0; const wide = Math.min(1, this.n / .055); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.n / .035); h.unshift(p); }
     // round him: angle, distance, height, and the angle never jumps the long way about
     const Q = [], turns = [0, 0]; for (let i = 0; i < HIST; i++) { const q = []; ['a', 'b'].forEach((k, j) => { const s = h[i][k], x = s.x - cx, z = s.z - cz; let an = Math.atan2(x, z); if (i) { const was = turns[j]; while (an - was > Math.PI) an -= Math.PI * 2; while (an - was < -Math.PI) an += Math.PI * 2; } turns[j] = an; q.push(an, Math.hypot(x, z), s.y); }); Q.push(q); }
     const P = this.P, A = this.A, v6 = [0, 0, 0, 0, 0, 0];
@@ -80,6 +80,72 @@ export class Stroke {
     this.g.attributes.position.needsUpdate = this.g.attributes.a.needsUpdate = true; this.m.visible = true;
   }
   free() { this.scene.remove(this.m); this.g.dispose(); this.m.material.dispose(); }
+}
+
+// ---------- a point ----------
+// A thrust has no arc to draw, so it gets the other thing a brush does: one line, drawn fast
+export class Needles {
+  constructor(scene, n = 5) {
+    const g = new THREE.PlaneGeometry(1, 1, 12, 2).translate(.5, 0, 0); this.i = 0;
+    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { a: { value: new V3() }, b: { value: new V3() }, t: { value: 9 }, w: { value: .1 }, seed: { value: 0 }, ink: { value: new V3() } },
+      vertexShader: 'uniform vec3 a, b; uniform float w; varying vec2 q; void main(){ q = vec2(position.x, position.y * 2.); vec4 A = viewMatrix * vec4(a, 1.), B = viewMatrix * vec4(b, 1.); vec2 d = B.xy - A.xy * (B.z / A.z); d = length(d) < .001 ? vec2(0., 1.) : normalize(d); vec4 c = mix(A, B, q.x); c.xy += vec2(-d.y, d.x) * q.y * w; gl_Position = projectionMatrix * c; }',
+      fragmentShader: `uniform float t, seed; uniform vec3 ink; varying vec2 q; ${BRUSH} void main(){ float hair = bN(vec2(q.y * 9. + seed, q.x * 3.)) * .6 + bN(vec2(q.y * 27., q.x * 9. + seed)) * .4, head = smoothstep(0., .16, t) * 1.15, tail = smoothstep(.10, 1., t) * 1.1;
+        float shape = smoothstep(1., .55, abs(q.y) / (.18 + .82 * sin(3.1416 * pow(clamp(q.x, 0., 1.), .62)))), k = shape * smoothstep(head, head - .08, q.x) * smoothstep(tail - .22, tail + .10, q.x + (hair - .5) * .5) * smoothstep(t * .9 - .15, t * .9 + .1, hair + .15);
+        float core = smoothstep(.22, .0, abs(q.y)) * smoothstep(.25, .9, q.x) * (1. - t); if (k < .01) discard; gl_FragColor = vec4(ink * (1. + 1.5 * core), k * (.55 + .45 * core)); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); return m; });
+  }
+  at(x, y, z, sx, sz, long, w, mine) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; u.a.value.set(x, y, z); u.b.value.set(x + sx * long, y + .04, z + sz * long); u.t.value = 0; u.w.value = w; u.seed.value = Math.random() * 40; mine ? u.ink.value.set(1.15, .98, .96) : u.ink.value.set(.62, .38, .28); }
+  update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / .26) > 1) m.visible = false; }
+}
+
+// ---------- steel on steel ----------
+// Two hot lines crossing where the blades met, and one turn of the brush thrown off them
+export class Flares {
+  constructor(scene, n = 5) {
+    const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
+    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, ring: { value: 1 } },
+      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += q * big; gl_Position = projectionMatrix * c; }',
+      fragmentShader: `uniform float t, seed, ring; varying vec2 q; ${BRUSH}
+        float beam(vec2 p, float an, float L, float w){ vec2 d = vec2(cos(an), sin(an)); float x = abs(dot(p, d)) / L, y = abs(dot(p, vec2(-d.y, d.x))); return x > 1. ? 0. : smoothstep(w * (1. - x) + .001, 0., y) * (1. - x * x); }
+        void main(){ float r = length(q), an = atan(q.y, q.x), go = 1. - exp(-t * 7.), fade = 1. - smoothstep(.35, 1., t), a0 = seed; if (r > 1.) discard;
+          float k = beam(q, a0, .95 * (1. - .55 * t), .050 * (1. - t)) + beam(q, a0 + 1.9, .62 * (1. - .7 * t), .034 * (1. - t)) + .55 * exp(-r * r * mix(46., 160., min(1., t * 3.))) * (1. - smoothstep(.0, .45, t));
+          float R = .12 + .80 * go, hair = bN(vec2(an * 5. + seed * 9., r * 14.)) * .6 + bN(vec2(an * 19., r * 40. + seed)) * .4, w = .085 * (1. - .75 * t) * (.35 + .65 * fract(an / 6.2831853 + seed));
+          k += ring * smoothstep(w, w * .3, abs(r - R)) * smoothstep(t * .8 + .10, t * .8 + .34, hair + .22 * fract(an / 6.2831853 + seed)) * .55;
+          k *= fade; if (k < .004) discard; gl_FragColor = vec4(mix(vec3(1.5, .52, .22), vec3(2.2, 1.9, 1.65), clamp(k * 1.3, 0., 1.)) * k, 1.); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; scene.add(m); return m; });
+  }
+  at(p, y, big = 1, ring = 1) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.position.set(p.x, y, p.z); m.updateMatrixWorld(); m.visible = true; u.t.value = 0; u.seed.value = Math.random() * 3.1; u.big.value = big; u.ring.value = ring; }
+  update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / .34) > 1) m.visible = false; }
+}
+
+// ---------- where he was ----------
+// Somebody quick leaves the ink of himself standing a moment, and the wind of his going takes it apart
+export class Shades {
+  constructor(scene, n = 4) { this.scene = scene; this.n = n; this.sets = new Map(); }
+  leave(body, vx, vz, k = 1) {
+    const src = body.mesh, key = body.model; let s = this.sets.get(key);
+    if (!s) { s = { i: 0, all: Array.from({ length: this.n }, () => {
+      const m = new THREE.SkinnedMesh(src.geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uDye: { value: null }, t: { value: 1 }, k: { value: 1 }, away: { value: new V3() }, ink: { value: new V3(.05, .04, .055) }, edge: { value: new V3(.95, .80, .82) } },
+        vertexShader: `uniform vec3 uDye[${body.u.uDye.value.length}], away; uniform float t; attribute float layer; varying vec3 vN, vV, vR; ${BRUSH}
+          #include <common>
+          #include <skinning_pars_vertex>
+          void main(){
+            #include <beginnormal_vertex>
+            #include <skinbase_vertex>
+            #include <skinnormal_vertex>
+            #include <defaultnormal_vertex>
+            #include <begin_vertex>
+            vR = position; if (uDye[int(layer + .5)].x < 0.) transformed = vec3(0., .9, 0.);
+            #include <skinning_vertex>
+            transformed += away * t * (.15 + 1.1 * bN(vR.xy * 7. + vR.z * 5.)) + vec3(0., .16 * t * t, 0.);
+            vec4 mv = modelViewMatrix * vec4(transformed, 1.); vN = transformedNormal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float t, k; uniform vec3 ink, edge; varying vec3 vN, vV, vR; ${BRUSH}
+          void main(){ float e = pow(1. - abs(dot(normalize(vN), normalize(vV))), 1.7), hair = bN(vec2(vR.y * 34., vR.x * 5. + vR.z * 4.)) * .6 + bN(vR.xy * 15. + vR.z * 9.) * .4;
+            float a = (.13 + .62 * e) * smoothstep(t * 1.15 - .18, t * 1.15 + .10, hair) * (1. - t) * k; if (a < .01) discard; gl_FragColor = vec4(mix(ink, edge, e * e), a); }` }));
+      const sk = new THREE.Skeleton(src.skeleton.bones, src.skeleton.boneInverses); sk.update = () => {}; m.bind(sk, src.bindMatrix); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; this.scene.add(m); return m; }) }; this.sets.set(key, s); }
+    const m = s.all[s.i++ % s.all.length], u = m.material.uniforms; m.geometry = src.geometry; src.skeleton.update(); m.skeleton.boneMatrices.set(src.skeleton.boneMatrices.subarray(0, m.skeleton.boneMatrices.length)); if (m.skeleton.boneTexture) m.skeleton.boneTexture.needsUpdate = true;
+    u.uDye.value = body.u.uDye.value; u.t.value = 0; u.k.value = k; u.away.value.set(vx, 0, vz); m.visible = true;
+  }
+  update(dt) { for (const s of this.sets.values()) for (const m of s.all) if (m.visible && (m.material.uniforms.t.value += dt / .42) > 1) m.visible = false; }
+  clear() { for (const s of this.sets.values()) for (const m of s.all) m.visible = false; }
 }
 
 // ---------- a life ----------
@@ -125,16 +191,17 @@ export class Splash {
         vertexShader: 'uniform vec3 ax; uniform float big, t; varying vec2 q, g; void main(){ q = vec2(position.x + .5, position.y) * vec2(2.2, 2.2); vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); vec2 d = (viewMatrix * vec4(ax, 0.)).xy; d = length(d) < .02 ? vec2(0., 1.) : normalize(d); vec2 p = vec2(q.x - .12, q.y) * big; float fall = t * t; g = vec2(-d.y, -d.x) * fall * 1.5; c.xy += d * p.x + vec2(-d.y, d.x) * p.y; c.y -= fall * 1.1; c.z += .25; gl_Position = projectionMatrix * c; }',
         fragmentShader: `uniform float t, seed, wide; uniform vec3 ink; varying vec2 q, g; ${BRUSH}
           void main(){
-            vec2 p = q - vec2(.12, 0.); p -= g * min(1.6, length(p)); float out1 = 1. - exp(-t * 15.), dry = smoothstep(.14, .64, t), k = 0.; if (length(p) > 1.95) discard;
+            vec2 p = q - vec2(.12, 0.); p -= g * min(1.6, length(p)); float out1 = max(.03, 1. - exp(-t * 13.)), dry = smoothstep(.40, .66, t), k = 0.; if (length(p) > 1.95) discard;
             p += (vec2(bN(p * 5. + seed), bN(p * 5. - seed)) - .5) * .07 + (vec2(bN(p * 21. + seed), bN(p * 21. - seed)) - .5) * .022;           // nothing wet has a straight edge
-            for (float i = 0.; i < 11.; i++) {                                                  // tongues of it, long ones in the middle
-              float h1 = bH(vec2(i, seed)), h2 = bH(vec2(i + 31., seed)), h3 = bH(vec2(i + 67., seed)), an = (i / 10. - .5) * 2.6 * wide + (h1 - .5) * .35, L = (.30 + 1.35 * h2 * h2 + .35 * (1. - abs(i / 5. - 1.))) * out1;
-              vec2 d = vec2(cos(an), sin(an)); float x = dot(p, d), y = dot(p, vec2(-d.y, d.x)) + (h3 - .5) * .34 * x * x, u = clamp(x / max(L, .01), 0., 1.), w = (.060 + .050 * h3) * (1. - .82 * smoothstep(.0, .75, u)) * smoothstep(1.04, .90, u) * smoothstep(-.10, .14, x) + .004;
-              k = max(k, smoothstep(w, w * .55, abs(y)) * step(-.03, x) * smoothstep(L * 1.02, L * .97, x));
-              float bead = (.018 + .034 * h1) * smoothstep(.05, .3, t + .12); k = max(k, smoothstep(bead, bead * .7, length((vec2(x, y) - vec2(L, 0.)) * vec2(.62, 1.))));                                                                 // each ends in a drop
-              float go = L * (1.12 + .38 * h3) , s2 = .008 + .020 * h2; k = max(k, smoothstep(s2, s2 * .6, length((vec2(x, y) - vec2(go, (h1 - .5) * .16)) * vec2(.5, 1.)))); }                    // and falls, the far end first
-            k = max(k, smoothstep(.13 * out1, .05 * out1, length(p * vec2(.6, 1.)) + .05 * (bN(p * 14. + seed) - .5)) * (1. - smoothstep(.10, .34, t)));
-            float hair = bN(vec2(p.y * 46. + seed, p.x * 5.)), worn = bN(q * 6. + seed) * .55 + hair * .45; k *= smoothstep(dry * 1.2 - .16, dry * 1.2, worn);
+            for (float i = 0.; i < 9.; i++) {                                                   // threads of it, each to its own length, each heavier at its far end and pulled apart on the way
+              float h1 = bH(vec2(i, seed)), h2 = bH(vec2(i + 31., seed)), h3 = bH(vec2(i + 67., seed)), an = (i / 8. - .5) * 2.7 * wide + (h1 - .5) * .5, L = (.28 + 1.45 * h2 * h2) * out1;
+              vec2 d = vec2(cos(an), sin(an)); float x = dot(p, d), y = dot(p, vec2(-d.y, d.x)) + (h3 - .5) * .55 * x * x, u = clamp(x / max(L, .01), 0., 1.);
+              float w = (.010 + .022 * h3) * (.55 + 1.5 * u * u) * smoothstep(1.03, .93, u) + .030 * (1. - smoothstep(0., .22, u)) * h1 + .0015, torn = smoothstep(0., .12, bN(vec2(x * 7. + h1 * 40., i * 3. + seed)) - 2.6 * max(0., t - .05) * (.35 + .65 * (1. - u)) + .06);
+              k = max(k, smoothstep(w, w * .5, abs(y)) * step(-.03, x) * step(x, L) * torn);
+              float bead = .002 + (.016 + .040 * h1 * h1) * smoothstep(.02, .16, t); k = max(k, smoothstep(bead, bead * .65, length((vec2(x, y) - vec2(L, 0.)) * vec2(.55, 1.))));                              // each ends in a drop
+              for (float n = 0.; n < 3.; n++) { float g1 = bH(vec2(i + 9. * n, seed + 3.)), g2 = bH(vec2(i + 5. * n, seed + 8.)), s2 = .005 + .017 * g1 * g1; k = max(k, smoothstep(s2, s2 * .5, length((vec2(x, y) - vec2(L * (1.06 + .55 * g2), (g1 - .5) * .22)) * vec2(.5, 1.)))); } }          // and throws a few ahead
+            k = max(k, smoothstep(.10 * out1, .03 * out1, length(p * vec2(.6, 1.)) + .06 * (bN(p * 14. + seed) - .5)) * (1. - smoothstep(.06, .22, t)));
+            float hair = bN(vec2(p.y * 46. + seed, p.x * 5.)); k *= 1. - dry;
             if (k < .02) discard; gl_FragColor = vec4(ink * (.75 + .6 * hair), k * .94); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.scale.setScalar(1); scene.add(m); return m; });
   }
   // `ax`: which way it goes, in the world

@@ -168,7 +168,7 @@ WAIL = [(0, FLOAT), on(FLOAT, .45, pel=(0, -.16, 1.10), hip=(0, -10, 0), tr=(0, 
 # on all fours, because it is quicker
 GAKI = {**SLUMP, **dict(pel=(0, -.36, .500), hip=(0, 58, 0), tr=(0, 14, 0), hd=(0, -8), g=(.250, .330, .075), b=(-.97, .10, .2), e=(0, -.8, .6), lh=(-.250, .330, .075), lb=(.97, .10, .2), ld=(0, .3, -.95), fR=(.20, -.46, 0, -24, 26), fL=(-.20, -.46, 0, 24, 26))}
 def paw(u, A, h): u %= 1; return (A * (1 - 4 * u), 0.) if u < .5 else (A * (-1 + 2 * smooth(.5, 1, u)), h * np.sin((u - .5) * 2 * np.pi))
-CRAWL_A, CRAWL_T = .19, .44
+CRAWL_A, CRAWL_T = .24, .46
 def crawl(w):
     u = w / (2 * np.pi); o = {q: None if v is None else np.array(v, float) for q, v in GAKI.items()}
     for k, ph, A, h in (('g', 0, CRAWL_A, .10), ('fL', .06, CRAWL_A, .08), ('lh', .5, CRAWL_A, .10), ('fR', .56, CRAWL_A, .08)): y, z = paw(u + ph, A, h); o[k][1] += y; o[k][2] += z
@@ -191,8 +191,10 @@ def armed(T, pose, follow=.6, lag=5):
     gl = X['handL'] + R['handL'] @ (J['handL'][1] - J['handL'][0]); bl = R['handL'] @ GLP
     for i in range(T.n): Y = yawm(yaw[i]); arm(T.X, T.R, 'L', i, slow[i] * (1 - follow) + T.X['chest'][i] * follow + Y @ (gl - X['chest']), Y @ bl)
     return T
+def saiwalk():
+    T, m = gait('136_09', 1.4, 6., (.8, 1.8)); return armed(limbs(T, bow=8, head=(0, -8)), SAI), m
 def saigait(bow, pose, secs=(.5, .95)):
-    T, m = gait('127_03', 2.0, 4.5, secs, mix=.12); return armed(limbs(T, bow=bow, head=(0, -bow), low=.07), pose), m
+    T, m = gait('09_06', 0, 1.2, secs, mix=.1, low=.09); return armed(limbs(T, bow=bow, head=(0, -bow)), pose), m
 
 GRIP_DEAD = None
 def limbs(T, armR=None, bow=0, head=(0, 0), low=0):
@@ -208,9 +210,36 @@ def limbs(T, armR=None, bow=0, head=(0, 0), low=0):
 def upper(T, pose, w=1., follow=.5, both=True, lag=5, free=None):
     """legs from the capture, sword arm from a pose"""
     G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); T = carry(T, G, w, follow, lag); return hilt(T, pose.get('lo', (-.165,))[0]) if both else T
-def gait(name, a, b, secs, face='path', fix=None, mix=.2):
-    T = take(name, a, b, face=face); T = fix(T) if fix else T; T, d, i = loop(T, secs, mix); n = T.n - 1; yaw = np.arctan2(d[0], -d[1])       # the heading of the loop itself, made straight ahead
-    line = np.outer(np.arange(T.n) / n, d); T = Take({k: v - (line if k != 'root' else 0) for k, v in T.X.items()}, T.R, T.hold); Z = yawm(-yaw); T = Take({k: v @ Z.T for k, v in T.X.items()}, {k: v if k == 'root' else Z @ v for k, v in T.R.items()}, T.hold); return T, dict(speed=round(float(np.linalg.norm(d)) / (n / FPS), 3), err=i['err'])
+def planted(T, d, secs, low=0):
+    """a gait whose feet are really on the ground: finds when each foot carries him, holds it there, and brings the body down to where it should have been.
+    -> Take, [[on, off] ...] for the left and the right foot, as parts of the loop"""
+    n = T.n - 1; v = float(np.linalg.norm(d)) / secs; tile = lambda a, step=0: np.concatenate([a[:n] + step * (k - 1) for k in range(3)] + [a[:1] + step * 2]); W = Take({k: tile(x, d if k != 'root' else 0) for k, x in T.X.items()}, {k: tile(x) for k, x in T.R.items()}, {k: tile(x) for k, x in T.hold.items()})
+    fl = J['toeL'][0][2]; on = {}; drop = []
+    for s in 'LR':
+        t = W.X['toe' + s]; sp = np.linalg.norm(np.gradient(smoothn(t, 2), axis=0)[:, :2], axis=1) * FPS; z0 = np.percentile(t[sp < max(.35, .3 * v)][:, 2], 20); c = (sp < max(.38, .30 * v)) & (t[:, 2] < z0 + .075); i = 0; L = []
+        while i < W.n:
+            if not c[i]: i += 1; continue
+            j = i
+            while j < W.n and c[j:j + 4].any(): j += 1
+            if j - i > 6: L.append((i, j)); drop.append(np.percentile(t[i:j, 2], 30) - fl)
+            i = j + 1
+        on[s] = L
+    dz = float(np.clip(np.mean(drop), -.02, .12)); W = Take({k: x - (V(0, 0, dz + low) if k != 'root' else 0) for k, x in W.X.items()}, W.R, W.hold); k = np.arange(W.n); r = 6 if v < 2 else 4
+    for s in 'LR':
+        t = W.X['toe' + s] + V(0, 0, low); tgt = t.copy(); w = np.zeros(W.n); tgt[:, 2] = np.maximum(tgt[:, 2], fl + .006)
+        for i, j in on[s]: q = np.median(t[i:j], 0); q[2] = fl; ww = smooth(i - r, i + 1, k) * (1 - smooth(j - 1, j + r, k)); tgt = tgt * (1 - ww[:, None]) + q * ww[:, None]; w = np.maximum(w, ww)
+        W.hold[s] = w
+        for i in range(n - 1, 2 * n + 2):
+            f = W.R['foot' + s][i]; tt = W.R['toe' + s][i]
+            if w[i] > 0:
+                y = f @ V(0, -1, 0); yy = nrm(y * V(1, 1, 0)); pitch = np.degrees(np.arcsin(np.clip(-y[2], -1, 1))); base = frame(yy, V(0, 0, 1)) @ frame(V(0, -1, 0), V(0, 0, 1)).T; fl2 = base @ rot((1, 0, 0), max(0, pitch - 9)); f = Slerp([0, 1], Ro.from_matrix([f, fl2]))(w[i]).as_matrix(); tt = Slerp([0, 1], Ro.from_matrix([tt, base]))(w[i]).as_matrix()
+            an = tgt[i] - f @ (J['toe' + s][0] - J['foot' + s][0]); an[2] = max(an[2], .055); pole = nrm(W.X['shin' + s][i] - (W.X['thigh' + s][i] + W.X['foot' + s][i]) / 2 + (W.R['hips'][i] @ V(0, -1, 0)) * .02); leg(W.X, W.R, s, i, an, f, tt, pole)
+    O = W.cut(n, 2 * n + 1); down = []
+    for s in 'LR': down.append([[round((i - n) / n, 3), round((j - n) / n, 3)] for i, j in on[s] if n <= (i + j) / 2 < 2 * n])
+    return shift(O, V(0, 0, 0)), down
+def gait(name, a, b, secs, face='path', fix=None, mix=.2, low=0):
+    T = take(name, a, b, face=face, feet=False); T, d, i = loop(T, secs, mix); n = T.n - 1; T, down = planted(T, d, n / FPS, low); T = fix(T) if fix else T; yaw = np.arctan2(d[0], -d[1])       # the heading of the loop itself, made straight ahead
+    line = np.outer(np.arange(T.n) / n, d); T = Take({k: v - (line if k != 'root' else 0) for k, v in T.X.items()}, T.R, T.hold); Z = yawm(-yaw); T = Take({k: v @ Z.T for k, v in T.X.items()}, {k: v if k == 'root' else Z @ v for k, v in T.R.items()}, T.hold); return T, dict(speed=round(float(np.linalg.norm(d)) / (n / FPS), 3), down=down, err=i['err'])
 def turnto(T, k, still_at=None):                                                # stand the body over the middle, facing ahead, at frame k
     d = T.R['hips'][k] @ V(0, -1, 0); Z = yawm(-np.arctan2(d[0], -d[1])); o = T.X['hips'][k] * V(1, 1, 0); return Take({b: (v - (o if b != 'root' else 0)) @ Z.T for b, v in T.X.items()}, {b: v if b == 'root' else Z @ v for b, v in T.R.items()}, T.hold)
 def into(T, pose, secs, both=True):
@@ -221,10 +250,12 @@ def c_guard(): return play_loop(ronin.idle, 4.), {}
 def play_loop(f, T): n = int(T * FPS); return [solve.solve({q: None if v is None else np.array(v, float) for q, v in f(i / FPS).items()}) for i in range(n + 1)]
 def hero_walk(back=False):
     T, m = gait('136_09', 1.4, 6., (.8, 1.8)); return upper(limbs(T, bow=-9, head=(0, -13)), GUARD, follow=.7), m
+def hero_jog():
+    T, m = gait('16_35', 0, 1.4, (.5, .95), mix=.1, low=.03); return upper(limbs(T, bow=3, head=(0, -8)), {**GUARD, **RUNP}, follow=.8, both=False), m
 def hero_run():
-    T, m = gait('127_03', 2.0, 4.5, (.5, .95), mix=.12); pose = {**GUARD, **RUNP}; T = limbs(T, bow=7, head=(0, -10)); return upper(T, pose, follow=.8, both=False), m
-def shamble(name, a, b, secs, bow=0, head=(0, 0), low=0, pose=None, w=.85):
-    T, m = gait(name, a, b, secs, fix=lambda T: limbs(T, bow=bow, head=head, low=low) if bow or low or head != (0, 0) else T); return (upper(T, pose, w, follow=.6, both=False) if pose else T), m
+    T, m = gait('09_06', 0, 1.2, (.5, .85), mix=.1, low=.03); return upper(limbs(T, bow=6, head=(0, -10)), {**GUARD, **RUNP}, follow=.8, both=False), m
+def shamble(name, a, b, secs, bow=0, head=(0, 0), low=0, pose=None, w=.85, mix=.2):
+    T, m = gait(name, a, b, secs, fix=lambda T: limbs(T, bow=bow, head=head) if bow or head != (0, 0) else T, mix=mix, low=low); return (upper(T, pose, w, follow=.6, both=False) if pose else T), m
 def rise(name, a, b, face, pose, secs=.9, keys=None):
     T = take(name, a, b, face=face, lay=True); T = turnto(T, T.n - 1); T = into(T, pose, secs); return (warp(T, keys) if keys else T), {}
 def drop(name, a, b, face, pose, keys, secs=.25, lay=True):
@@ -237,7 +268,7 @@ def undo(name, a, b, face, pose, keys, secs=.3):
 CLIPS = {
   # the living one
   'Guard': (lambda: (play_loop(ronin.idle, 4.), {}), dict(loop=1)),
-  'Walk': (hero_walk, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
+  'Walk': (hero_walk, dict(loop=1)), 'Jog': (hero_jog, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
   'Cut': (lambda: (play(ronin.CUT), {}), dict(load=1.22, strike=1)), 'Cut2': (lambda: (play(CUT2), {}), dict(load=.30, strike=1)), 'Cut3': (lambda: (play(CUT3), {}), dict(load=.34, strike=1)),
   'Sweep': (lambda: (play(ronin.SWP), {}), dict(load=1.32, strike=1)), 'Thrust': (lambda: (play(ronin.THR), {}), dict(load=1.24, strike=1)),
   'DodgeF': (lambda: (play(DODGEF), {}), {}), 'DodgeB': (lambda: (play(DODGEB), {}), {}),
@@ -248,9 +279,10 @@ CLIPS = {
   'Die': (lambda: undo('140_01', .3, 5.2, 5.0, GUARD, [(0, 0), (.45, 1.2), (.85, 2.3), (1.25, 3.4), (1.7, 4.4), (2.0, 4.88)]), {}),
   # the dead
   'Sway': (lambda: (cycle(sway(SLUMP, pel=[((.018, .006, .004), 0, 1), ((0, 0, .004), 1, 2)], hip=[((2, 0, 1.2), .3, 1)], tr=[((3.5, 2, 2.4), .7, 1), ((0, 1.5, 0), 2, 3)], hd=[((7, 3), 1.4, 1), ((3, 2), .3, 3)], g=[((.01, .012, .006), .9, 1)], lh=[((.012, .02, .006), 1.6, 1)]), 5.), {}), dict(loop=1)),
-  'Shamble1': (lambda: shamble('120_22', 1.6, 8, (1., 2.6), low=.03, pose=SLUMP), dict(loop=1)), 'Shamble2': (lambda: shamble('91_25', 4, 12, (1., 2.4), bow=10, low=.02, pose=SLUMP), dict(loop=1)), 'Shamble3': (lambda: shamble('137_33', 2, 10, (.8, 2.2), pose=SLUMP, w=.6), dict(loop=1)),
-  'Reach': (lambda: shamble('20_08', 0, 1.7, (.9, 1.6), bow=6, low=.02), dict(loop=1)),
-  'Lope': (lambda: shamble('127_03', 2.0, 4.5, (.5, .95), bow=16, head=(0, -14), low=.03, pose={**GUARD, **RUNP}), dict(loop=1)),
+  'Shamble1': (lambda: shamble('120_22', 1.6, 8, (1., 1.6), low=.05, pose=SLUMP), dict(loop=1)), 'Shamble2': (lambda: shamble('91_25', 4, 12, (1., 1.5), bow=10, low=.03, pose=SLUMP), dict(loop=1)), 'Shamble3': (lambda: shamble('137_33', 2, 10, (.6, 1.1), pose=SLUMP, w=.6, mix=.15), dict(loop=1)),
+  'Reach': (lambda: shamble('20_08', 0, 1.7, (.9, 1.6), bow=6, low=.04), dict(loop=1)),
+  'Stride': (lambda: shamble('136_09', 1.4, 6., (.8, 1.8), bow=7, head=(4, -4), pose=SLUMP, w=.8), dict(loop=1)),
+  'Lope': (lambda: shamble('16_35', 0, 1.4, (.5, .95), bow=15, head=(0, -14), low=.05, pose={**GUARD, **RUNP}, mix=.1), dict(loop=1)),
   'DCut': (lambda: (play(DCUT), {}), dict(load=1.12, strike=1)), 'DSweep': (lambda: (play(DSWEEP), {}), dict(load=1.08, strike=1)), 'DClaw': (lambda: (play(DCLAW), {}), dict(load=.72, strike=1)), 'DPike': (lambda: (play(DPIKE), {}), dict(load=.74, strike=1)),
   'PikeIdle': (lambda: (cycle(sway(PIKE, pel=[((.012, .006, .004), 0, 1)], tr=[((2, 1.5, 1), .7, 1)], hd=[((4, 3), 1.4, 1)], g=[((.006, .01, .006), .9, 1)]), 4.), {}), dict(loop=1)),
   'BowIdle': (lambda: (cycle(sway(BOWP, pel=[((.012, .006, .004), 0, 1)], tr=[((2, 1.5, 1), .7, 1)], hd=[((4, 3), 1.4, 1)]), 4.), {}), dict(loop=1)), 'Draw': (lambda: (play(DRAW), {}), {}),
@@ -260,13 +292,13 @@ CLIPS = {
   'DieFront': (lambda: undo('140_01', .3, 5.2, 5.0, SLUMP, [(0, .2), (.22, 1.4), (.5, 2.6), (.82, 3.9), (1.2, 4.7), (1.4, 4.88)], .2), {}),
   'DieKnees': (lambda: undo('139_16', .6, 4.0, 3.9, SLUMP, [(0, 0), (.3, .7), (.55, 1.1), (.95, 1.5), (1.25, 2.2), (1.5, 2.9), (1.8, 3.38)], .25), {}),
   # the odd ones
-  'SaiIdle': (lambda: (cycle(sway(SAI, pel=[((.014, .0, .008), 0, 1), ((0, 0, .006), 1, 2)], tr=[((3, 2, 0), .6, 1)], hd=[((4, 2), 1.2, 1)], g=[((.012, .018, .014), .8, 1)], lh=[((-.014, .016, .012), 1.9, 1)]), 2.4), {}), dict(loop=1)), 'SaiRun': (lambda: saigait(24, SAIBACK), dict(loop=1)),
+  'SaiIdle': (lambda: (cycle(sway(SAI, pel=[((.014, .0, .008), 0, 1), ((0, 0, .006), 1, 2)], tr=[((3, 2, 0), .6, 1)], hd=[((4, 2), 1.2, 1)], g=[((.012, .018, .014), .8, 1)], lh=[((-.014, .016, .012), 1.9, 1)]), 2.4), {}), dict(loop=1)), 'SaiWalk': (saiwalk, dict(loop=1)), 'SaiRun': (lambda: saigait(20, SAIBACK, (.5, .85)), dict(loop=1)),
   'SaiX': (lambda: (play(SAIX), {}), dict(load=.44, strike=1)), 'SaiStab': (lambda: (play(SAIS), {}), dict(load=.38, strike=1)), 'SaiLeap': (lambda: (play(SAIL), {}), dict(load=.38, strike=1)), 'SaiCatch': (lambda: (play(SAIC), {}), {}),
   'NodIdle': (lambda: (cycle(sway(NOD, pel=[((.016, .006, .005), 0, 1)], tr=[((2.5, 2, 1.5), .7, 1)], g=[((.004, .006, .008), .9, 1)]), 4.4), {}), dict(loop=1)), 'NodSweep': (lambda: (play(NODS), {}), dict(load=.82, strike=1)), 'NodCut': (lambda: (play(NODC), {}), dict(load=.92, strike=1)), 'PikeSweep': (lambda: (play(PSW), {}), dict(load=.74, strike=1)),
   'MonkIdle': (lambda: (cycle(sway(MONK, pel=[((.006, .006, .004), 0, 1)], tr=[((1, 2, 1), .7, 1)], hd=[((5, 2), 1.4, 1)]), 5.), {}), dict(loop=1)), 'Ring': (lambda: (play(RING), {}), {}),
   'Float': (lambda: (cycle(sway(FLOAT, pel=[((.03, .02, .035), 0, 1)], tr=[((4, 4, 3), .8, 1)], hd=[((7, 4), 1.6, 1)], g=[((.01, .012, .03), 1.1, 1)], lh=[((.01, .012, .03), 1.8, 1)], fR=[((0, .03, .02, 0, 6), 2.2, 1)], fL=[((0, .03, .02, 0, 6), 2.9, 1)]), 4.), {}), dict(loop=1)), 'Wail': (lambda: (play(WAIL), {}), dict(load=.72, strike=1)),
   'Crawl': (lambda: (cycle(crawl, CRAWL_T), dict(speed=round(4 * CRAWL_A / CRAWL_T, 3))), dict(loop=1)), 'CrawlIdle': (lambda: (cycle(sway(GAKI, pel=[((.02, .02, .012), 0, 1)], tr=[((6, 3, 3), .5, 1)], hd=[((16, 6), 1.1, 1), ((8, 5), .2, 3)]), 3.), {}), dict(loop=1)), 'Pounce': (lambda: (play(POUNCE), {}), dict(load=.50, strike=1)),
-  'DieLow': (lambda: (play(DIEL), {}), {}), 'Hulk': (lambda: (cycle(sway(HULK, pel=[((.022, .006, .010), 0, 1), ((0, 0, .008), 1, 2)], hip=[((2, 0, 1.5), .3, 1)], tr=[((3, 3, 2.5), .7, 1)], hd=[((8, 4), 1.4, 1)], g=[((.01, .02, .01), .9, 1)], lh=[((.014, .025, .01), 1.6, 1)]), 5.), {}), dict(loop=1)), 'Tread': (lambda: shamble('91_25', 4, 12, (1., 2.4), bow=4, pose=HULK, w=.55), dict(loop=1)),
+  'DieLow': (lambda: (play(DIEL), {}), {}), 'Hulk': (lambda: (cycle(sway(HULK, pel=[((.022, .006, .010), 0, 1), ((0, 0, .008), 1, 2)], hip=[((2, 0, 1.5), .3, 1)], tr=[((3, 3, 2.5), .7, 1)], hd=[((8, 4), 1.4, 1)], g=[((.01, .02, .01), .9, 1)], lh=[((.014, .025, .01), 1.6, 1)]), 5.), {}), dict(loop=1)), 'Tread': (lambda: shamble('136_09', 1.4, 6., (.8, 1.8), bow=9, head=(0, -6), low=.02, pose=HULK, w=.7), dict(loop=1)),
   'Slam': (lambda: (play(SLAM), {}), dict(load=1.22, strike=1)), 'Haul': (lambda: (play(HAUL), {}), dict(load=1.05, strike=1)), 'Hurl': (lambda: (play(HURL), {}), {}),
 }
 def work(n):

@@ -117,7 +117,7 @@ def shroud():
     for s in 'LR':
         x = 1 if s == 'L' else -1; p = lerp_path([J['arm' + s][0] + V(-.03 * x, 0, .01), (J['arm' + s][0] + J['arm' + s][1]) / 2, J['arm' + s][1], (J['fore' + s][0] + J['fore' + s][1]) / 2, J['fore' + s][1] - V(.02 * x, 0, -.02)], 10); m = 16; q = np.linspace(0, 2 * np.pi, m, endpoint=False); R = []
         for i, c in enumerate(p):
-            t = i / 9; hang = .05 + .36 * smooth(.35, 1, t); r = .070 + .022 * t; dn = np.maximum(0, -np.cos(q)); R.append(np.stack([c[0] + np.sin(q) * r * .35 * x, c[1] + np.sin(q) * r, c[2] + np.cos(q) * r * .8 - dn ** 2 * hang], 1))
+            t = i / 9; hang = .04 + .37 * smooth(.22, .62, t) * (1 - .16 * smooth(.86, 1, t)); r = .070 + .030 * t; dn = np.minimum(1, 1.35 * np.maximum(0, -np.cos(q))) * (1 + .05 * np.sin(q * 5 + i * 1.9)); R.append(np.stack([c[0] + np.sin(q) * r * .35 * x, c[1] + np.sin(q) * r, c[2] + np.cos(q) * r * .8 - dn ** 2 * hang], 1))
         def Ws(P, s=s, p=p, x=x):
             w = seg_w(P, ['clav' + s, 'arm' + s, 'fore' + s], 5); ln = np.interp(np.abs(P[:, 0]), np.abs(p[:, 0]), p[:, 2]) - P[:, 2]; k = smooth(.06, .20, ln) * (np.abs(P[:, 0]) > .33); w = {b: v * (1 - k) for b, v in w.items()}; w[f'slv{s}0'] = k; return w
         grid(R, 'shroud', Ws, us=2, vs=2.5, flip=x < 0)

@@ -124,6 +124,7 @@ function edgeOf(m, P) {
 const BODY = new Set(['root', 'hips', 'spine', 'chest', 'neck', 'head', 'sword', ...['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])]);
 //            pull back to shape, what is kept of its speed, wind, how far it stands off the body
 const HANG = { hair: [.10, .90, .25, .05], sc: [.04, .93, 1, .05], slv: [.30, .86, .3, 0], tas: [.40, .84, .1, .02], c: [.075, .91, .8, .02] };
+const LIMP = [.012, .93, .7, .02];      // a drowned woman's sleeves: nothing sewn stiff in them, so they hang from the wrist whatever the arm does
 function hang(m) {
   const out = [];
   m.names.forEach((n, i) => {
@@ -153,9 +154,17 @@ export function teach(model, moves, only) {
       const h = o + N * 4; v.set(moves.rows[h], moves.rows[h + 1], moves.rows[h + 2]).multiplyScalar(model.tall / 8192).sub(root.p).applyQuaternion(ri).toArray(hip, f * 3);
       v.set(moves.rows[h + 3], moves.rows[h + 4], moves.rows[h + 5]).multiplyScalar(model.tall / 8192).applyQuaternion(hi).toArray(sword, f * 3);
     }
-    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids };
+    model.clips[name] = { ...c, name, T: c.sec, q, hip, sword, ids, ...c.down && walks(model, moves, c, S, ids) };
   }
   return model;
+}
+
+// how fast this body goes with that walk: short legs cover less ground with the same swing of them
+function walks(model, moves, c, S, ids) {
+  const W = model.W, at = model.at, q = new THREE.Quaternion(), all = new THREE.Quaternion(), v = new THREE.Vector3(), t = new THREE.Vector3(), j = Object.fromEntries(moves.bones.map((b, i) => [b, i])); let way = 0, time = 0;
+  const toe = (f, s) => { const o = (c.at + (f % (c.n - 1))) * S, h = o + moves.bones.length * 4, row = moves.rows; t.set(row[h], row[h + 1], row[h + 2]).multiplyScalar(model.tall / 8192); all.identity(); for (const [a, b] of [['hips', 'thigh' + s], ['thigh' + s, 'shin' + s], ['shin' + s, 'foot' + s], ['foot' + s, 'toe' + s]]) { const k = o + j[a] * 4; q.set(row[k], row[k + 1], row[k + 2], row[k + 3]).normalize(); all.multiply(q); t.add(v.subVectors(W[at[b]].p, W[at[a]].p).applyQuaternion(all)); } return t; };
+  c.down.forEach((spans, i) => { for (const [on, off] of spans) { const N = c.n - 1, a = Math.ceil((on + .06) * N), b = Math.floor((off - .10) * N); if (b - a < 2) continue; const s = i ? 'R' : 'L', z0 = toe(a + N, s).z, z1 = toe(b + N, s).z; way += z0 - z1; time += (b - a) / N * c.sec; } });
+  return time ? { speed: way / time } : null;
 }
 
 // ---------- the cloth and steel ----------
@@ -197,7 +206,10 @@ function dress(mat, u, solid) {
           normal = normalize(normal * sqrt(max(.05, 1. - dot(s, s))) - (T * s.x + Bt * s.y) * k * faceDirection); }`)
       .replace('#include <emissivemap_fragment>', `
         float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);
-        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * edge * uRim.a * vShade + uGlow.rgb * uGlow.a * (.25 + edge);
+        // the lit fog behind him comes round his edges, most of all when he stands between you and the light
+        vec3 seen = normalize(vFogW - cameraPosition); float toward = max(dot(seen, airSun), 0.), high = .45 + .55 * (vec4(normal, 0.) * viewMatrix).y, brim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.4);
+        vec3 halo = brim * max(high, .0) * (.35 + .65 * vShade) * (airGlow * (.10 + 1.15 * toward * toward) + fogColor * .34) * (.35 + .65 * min(vec3(1.), diffuseColor.rgb * 5.));
+        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * edge * uRim.a * vShade + halo + uGlow.rgb * uGlow.a * (.25 + edge);
         if (uGone > 0.) totalEmissiveRadiance += uAsh * smoothstep(uGone + .05, uGone, eaten);`);
   };
   return mat;
@@ -293,17 +305,58 @@ export class Body {
     // the sole: level, pointing where the step points
     const f = L.foot; _q.setFromAxisAngle(UP, yaw); _q3.setFromAxisAngle(_v[9].set(1, 0, 0), pitch); _q.multiply(_q3).multiply(this.sole(i)); f.parent.getWorldQuaternion(_q2); f.quaternion.copy(_q2.invert().multiply(_q)); f.updateMatrixWorld(true);
   }
+  // ---- the feet. A foot that carries him stays where it was put down, whatever the body above it
+  // does; it comes along when it is lifted. `feet()` notes where the move has them, before anything
+  // leans or turns on top of it. `stand()` puts them on the ground, and then the hips over them
+  feet() { (this.sole2 ||= this.legs.map((L, i) => ({ L, toe: this.bone(i ? 'toeR' : 'toeL'), p: new THREE.Vector3(), t: new THREE.Vector3(), q: new THREE.Quaternion(), at: new THREE.Vector3(), o: new THREE.Vector3(), from: new THREE.Vector3(), mode: 0, u: 0, dur: .2, yaw: 0, dy: 0, dy0: 0, lift: 0 }))).forEach(F => { F.p.setFromMatrixPosition(F.L.foot.matrixWorld); F.t.setFromMatrixPosition(F.toe.matrixWorld); _q.setFromRotationMatrix(_m.extractRotation(F.L.foot.matrixWorld)); F.q.copy(_q); }); this.standing = true; }
+  loose() { this.standing = false; if (this.sole2) for (const F of this.sole2) { F.mode = 0; F.o.set(0, 0, 0); F.dy = 0; } }
+  // g: { S, dir: which way he goes, turn: that against the way he faces, k: how much longer than the capture his stride is, down: which feet carry him, far: how far one may be left behind } or, standing, only S
+  stand(dt, g, ground) {
+    const R = this.root.position, S = g.S, sx = Math.sin(g.dir || 0), sz = Math.cos(g.dir || 0), ct = Math.cos(g.turn || 0), st = Math.sin(g.turn || 0), Fs = this.sole2, floor = .022 * S; let drop = 0;
+    Fs.forEach((F, i) => {
+      const other = Fs[1 - i], dy = F.p.y - F.t.y; let ax = F.p.x - F.t.x, az = F.p.z - F.t.z, x = F.t.x - R.x, z = F.t.z - R.z;
+      if (g.down) { [x, z] = [x * ct + z * st, z * ct - x * st]; const w = (g.turn || 0) * .55, c = Math.cos(w), s = Math.sin(w); [ax, az] = [ax * c + az * s, az * c - ax * s]; F.q.premultiply(_q.setFromAxisAngle(UP, w)); const a = (x * sx + z * sz) * (g.k - 1); x += sx * a; z += sz * a; }
+      const T = _v[0].set(R.x + x, F.t.y, R.z + z), high = F.t.y - R.y - floor, on = g.free ? false : g.down ? g.down[i] : high < (F.mode ? .055 : .035) * S, yaw = Math.hypot(ax, az) > .05 * S ? Math.atan2(-ax, -az) : this.root.rotation.y, far = g.down ? .26 * S : .40 * S;
+      if (F.o.lengthSq() > 1.4 * S * S) { F.o.set(0, 0, 0); F.mode = 0; }
+      if (!on) { F.mode = 0; const k = Math.exp(-(g.free ? 16 : 11) * dt); F.o.multiplyScalar(k); F.dy *= k; F.lift *= k; }
+      if (on && F.mode === 0) { F.mode = 1; F.at.copy(T).add(F.o); F.yaw = yaw + F.dy; F.land = true; }
+      if (F.mode === 1) {
+        F.o.set(F.at.x - T.x, 0, F.at.z - T.z); F.dy = Math.atan2(Math.sin(F.yaw - yaw), Math.cos(F.yaw - yaw)); F.lift *= Math.exp(-14 * dt); const e = Math.hypot(F.o.x, F.o.z);
+        // standing: too far from where it should be, and the other one is down, so it takes a step
+        if (!g.down && (e > (g.busy ? .24 : .11) * S || Math.abs(F.dy) > .5) && other.mode !== 2 && (e > .02 * S || Math.abs(F.dy) > .5) && !(e < Math.hypot(other.o.x, other.o.z) - .06 * S && other.mode === 1)) { F.mode = 2; F.u = 0; F.dur = g.busy ? .13 : clamp(.26 - e / S * .22, .15, .24); F.from.copy(F.o); F.dy0 = F.dy; F.up = Math.min(.085, .03 + e / S * .16) * S; }
+        // going: the ground it has is no use for the way he goes now, so he picks it up and puts it where it is
+        else if (g.down && (e > far || Math.abs(F.dy) > .8)) { F.mode = 2; F.u = 0; F.dur = .13; F.from.copy(F.o); F.dy0 = F.dy; F.up = .045 * S; }
+        else { if (e > far) { F.o.multiplyScalar(far / e); F.at.set(T.x + F.o.x, 0, T.z + F.o.z); } if (Math.abs(F.dy) > .9) { F.dy = Math.sign(F.dy) * .9; F.yaw = yaw + F.dy; } }
+      }
+      if (F.mode === 2) { F.u = Math.min(1, F.u + dt / F.dur); const u = F.u, k = 1 - u * u * (3 - 2 * u); F.o.copy(F.from).multiplyScalar(k); F.dy = F.dy0 * k; F.lift = F.up * Math.sin(Math.PI * Math.min(1, u * 1.04)); if (u >= 1) { F.mode = 1; F.lift = 0; F.land = F.from.lengthSq() > .06 * S * S; F.at.set(T.x + F.o.x, 0, T.z + F.o.z); F.yaw = yaw + F.dy; } }
+      const c = Math.cos(F.dy), s = Math.sin(F.dy), tx = T.x + F.o.x, tz = T.z + F.o.z, up = clamp(ground(tx, tz) - R.y, -.16 * S, .16 * S);
+      F.p.set(tx + ax * c + az * s, F.t.y + dy + up + F.lift, tz + az * c - ax * s); if (Math.abs(F.dy) > 1e-3) F.q.premultiply(_q.setFromAxisAngle(UP, F.dy));
+      const h = _v[1].setFromMatrixPosition(F.L.thigh.matrixWorld), D = this.legLen ||= [this.model.W[this.i.thighL].p.distanceTo(this.model.W[this.i.shinL].p) + this.model.W[this.i.shinL].p.distanceTo(this.model.W[this.i.footL].p)], len = D[0] * S * .992; this.heel(F, h, len, tx, F.t.y + up + F.lift, tz); const hx = F.p.x - h.x, hz = F.p.z - h.z, flat = Math.min(len * .94, Math.hypot(hx, hz)), y = h.y - F.p.y - Math.sqrt(len * len - flat * flat); if (y > drop) drop = y;
+    });
+    // a long step takes him down a little; he does not grow longer legs
+    this.sink = (this.sink || 0) + (Math.min(drop, .16 * S) - (this.sink || 0)) * (1 - Math.exp(-(drop > (this.sink || 0) ? 26 : 10) * dt));
+    if (this.sink > .002) { const h = this.bone('hips'); h.position.add(_v[0].set(0, -this.sink / S, 0).applyQuaternion(h.parent.getWorldQuaternion(_q2).invert())); h.updateMatrixWorld(true); }
+    for (const F of Fs) this.plant(F.L, F.p, F.q);
+  }
+  // a leg that is behind him and out of length comes up onto the ball of the foot, which stays where it is
+  heel(F, h, len, x, y, z) {
+    if (F.p.distanceToSquared(h) <= len * len) return; const o = _v[2].copy(F.p); o.x -= x; o.y -= y; o.z -= z; const u = _v[3].set(h.x - x, h.y - y, h.z - z), r = o.length(), c = u.length(); if (r < .02) return; u.divideScalar(c); const now = Math.acos(clamp(o.dot(u) / r, -1, 1)), want = Math.acos(clamp((c * c + r * r - len * len) / (2 * c * r), -1, 1)), a = Math.min(now - want, .95); if (a <= 0) return;
+    const ax = _v[4].crossVectors(o, u); if (ax.lengthSq() < 1e-8) return; _q.setFromAxisAngle(ax.normalize(), a); o.applyQuaternion(_q); F.p.set(x + o.x, y + o.y, z + o.z); F.q.premultiply(_q);
+  }
+  // an ankle to `at`, the foot turned as `q`; the knee keeps to the side it was on
+  plant(L, at, q) {
+    const a = _v[0].setFromMatrixPosition(L.thigh.matrixWorld), k = _v[1].setFromMatrixPosition(L.shin.matrixWorld), e = _v[2].setFromMatrixPosition(L.foot.matrixWorld), l1 = a.distanceTo(k), l2 = k.distanceTo(e), t = _v[3].subVectors(at, a), D = clamp(t.length(), .2, (l1 + l2) * .999); t.normalize();
+    const pole = _v[4].subVectors(k, a); pole.addScaledVector(t, -pole.dot(t)); if (pole.lengthSq() < 1e-6) return; pole.normalize(); const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), v = Math.sqrt(Math.max(1e-6, l1 * l1 - u * u)), knee = _v[5].copy(a).addScaledVector(t, u).addScaledVector(pole, v);
+    this.aim(L.thigh, _v[7].subVectors(k, a).normalize(), _v[8].subVectors(knee, a).normalize()); k.setFromMatrixPosition(L.shin.matrixWorld); e.setFromMatrixPosition(L.foot.matrixWorld); this.aim(L.shin, _v[7].subVectors(e, k).normalize(), _v[8].copy(a).addScaledVector(t, D).sub(k).normalize());
+    L.foot.parent.getWorldQuaternion(_q2); L.foot.quaternion.copy(_q2.invert().multiply(q)); L.foot.updateMatrixWorld(true);
+  }
   // the hips go `x` (his left), `y`, `z` (ahead) from where the move has them, and the feet do not
   shift(x, y, z) {
+    if (this.standing) { const h = this.bone('hips'); this.root.getWorldQuaternion(_q); const d = _v[0].set(x, y, z).applyQuaternion(_q); h.parent.getWorldQuaternion(_q2); h.position.add(d.applyQuaternion(_q2.invert())); h.updateMatrixWorld(true); return; }      // stand() sees to the feet
     const h = this.bone('hips'), keep = this.kept ||= this.legs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.root.updateMatrixWorld(true);
     this.legs.forEach((L, i) => { keep[i].p.setFromMatrixPosition(L.foot.matrixWorld); _q.setFromRotationMatrix(_m.extractRotation(L.foot.matrixWorld)); keep[i].q.copy(_q); });
     this.root.getWorldQuaternion(_q); const d = _v[0].set(x, y, z).applyQuaternion(_q).multiplyScalar(this.root.scale.x); h.parent.getWorldQuaternion(_q2); h.position.add(d.applyQuaternion(_q2.invert()).divideScalar(this.root.scale.x)); h.updateMatrixWorld(true);
-    this.legs.forEach((L, i) => {
-      const a = _v[0].setFromMatrixPosition(L.thigh.matrixWorld), k = _v[1].setFromMatrixPosition(L.shin.matrixWorld), e = _v[2].setFromMatrixPosition(L.foot.matrixWorld), l1 = a.distanceTo(k), l2 = k.distanceTo(e), t = _v[3].subVectors(keep[i].p, a), D = clamp(t.length(), .2, (l1 + l2) * .999); t.normalize();
-      const pole = _v[4].subVectors(k, a); pole.addScaledVector(t, -pole.dot(t)); if (pole.lengthSq() < 1e-6) return; pole.normalize(); const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), v = Math.sqrt(Math.max(1e-6, l1 * l1 - u * u)), knee = _v[5].copy(a).addScaledVector(t, u).addScaledVector(pole, v);
-      this.aim(L.thigh, _v[7].subVectors(k, a).normalize(), _v[8].subVectors(knee, a).normalize()); k.setFromMatrixPosition(L.shin.matrixWorld); e.setFromMatrixPosition(L.foot.matrixWorld); this.aim(L.shin, _v[7].subVectors(e, k).normalize(), _v[8].copy(a).addScaledVector(t, D).sub(k).normalize());
-      L.foot.parent.getWorldQuaternion(_q2); L.foot.quaternion.copy(_q2.invert().multiply(keep[i].q)); L.foot.updateMatrixWorld(true);
-    });
+    this.legs.forEach((L, i) => this.plant(L, keep[i].p, keep[i].q));
   }
   aim(b, from, to) { _q.setFromUnitVectors(from, to); b.getWorldQuaternion(_q2); _q.multiply(_q2); b.parent.getWorldQuaternion(_q2); b.quaternion.copy(_q2.invert().multiply(_q)); b.updateMatrixWorld(true); }
   sole(i) { return this.model.W[this.i[i ? 'footR' : 'footL']].q; }
@@ -318,7 +371,7 @@ export class Body {
     for (const c of caps) { c.A.setFromMatrixPosition(c.a.matrixWorld); c.B.setFromMatrixPosition(c.b.matrixWorld).sub(c.A); c.n = 1 / Math.max(1e-6, c.B.lengthSq()); }
     const steps = first ? 24 : dt > .02 ? 2 : 1, h = first ? 1 / 60 : Math.min(dt, .05) / steps, d = _v[1], base = _v[2], dir = _v[3], g = -9.81 * h * h, floor = this.root.position.y + .025;
     for (let ci = 0; ci < C.length; ci++) {
-      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull, keep, wk, off] = c.how, n = x.length, drag = Math.pow(keep, h * 60);
+      const c = C[ci], { x, o } = this.wet[ci], par = this.bones[m.up[c.ids[0]]], [pull, keep, wk, off] = this.limp && m.names[c.ids[0]].startsWith('slv') ? LIMP : c.how, n = x.length, drag = Math.pow(keep, h * 60);
       base.fromArray(m.rest.p, c.ids[0] * 3).applyMatrix4(par.matrixWorld);
       par.getWorldQuaternion(_q); _q2.fromArray(m.rest.q, c.ids[0] * 4); _q3.copy(_q).multiply(_q2); dir.set(0, 1, 0).applyQuaternion(_q3);          // the way it was sewn on
       if (first) { x[0].copy(base); for (let i = 1; i < n; i++) x[i].copy(x[i - 1]).addScaledVector(dir, c.len[i - 1]); for (let i = 0; i < n; i++) o[i].copy(x[i]); }
