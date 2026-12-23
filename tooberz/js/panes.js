@@ -360,7 +360,7 @@ export class Panes {
       if (ms) ms.water += performance.now() - c0;
       if (!k) { v._updateParticles(dt); v._updateFx(dt, t); } else v._updateParticles(0);     // moved once, sized for each lens
       white.AU.uRider.value.copy(e.focus);
-      v._hide(); v._cull(); this._glass(e, true); v.skyDome.position.copy(e.camera.position);
+      v._hide(); e.drawn = v.riders.map(o => o.g.visible); v._cull(); this._glass(e, true); v.skyDome.position.copy(e.camera.position);
       // one shadow map covers a stretch of river; only a pane beyond it needs another
       sm.autoUpdate = false;
       if (!lit || Math.abs(lit - e.focus.z) > 9) { const near = O.filter(o => Math.abs(o.e.focus.z - e.focus.z) <= 18 && o.e.focus.z <= e.focus.z + .01), s = near.reduce((a, o) => a.add(o.e.focus), tmp.set(0, 0, 0)).divideScalar(near.length); v._sun(s); lit = s.z; sm.needsUpdate = !!step.shade; }

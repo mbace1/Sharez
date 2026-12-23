@@ -19,7 +19,7 @@ import { gorgeGround, buildGorge } from './gorge.js?v=18';
 import { Weather } from './weather.js?v=18';
 import { Whitewater } from './whitewater.js?v=18';
 import { calm, comeHome, homeCamera } from './homecoming.js?v=18';
-import { room, hold, limb } from './holding.js?v=18';
+import { room, hold, limb, teeter } from './holding.js?v=18';
 import { Eye, EYE, Panes } from './panes.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
@@ -114,6 +114,9 @@ function eveningSky(sky) {
   dome.renderOrder = 8;
   return dome;
 }
+
+// an arc a few centimetres wide that runs out to nothing at both ends
+function streak() { const g = new THREE.RingGeometry(.985, 1, 30, 1, 0, 1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); if (r < .99) { const k = 1 - .045 * Math.sin(Math.PI * Math.atan2(p.getY(i), p.getX(i)) / 1.3); p.setXY(i, p.getX(i) / r * k, p.getY(i) / r * k); } } g.rotateX(-Math.PI / 2); return g; }
 
 export class View {
   constructor(host) {
@@ -1747,6 +1750,7 @@ void main(){
         const ap = a.translation(), aq = a.rotation();
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
       });
+      if (sim.scuffle) { teeter(THREE, v, sim.scuffle.pose(tu)); if (v.over > .01 && tu.seated) v.legs.rotation.x -= v.over * (.5 + .3 * Math.sin(t * 9 + i)); }      // over they go, heels in the air
       // A sip here is a visual beat on slow water, never a physics penalty.
       const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
       const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip*(1-v.face.busy) : 0;
@@ -1761,13 +1765,14 @@ void main(){
         v.cup.position.copy(v.sipAt);
         v.sipAt.set(-.14,.28,.46).applyQuaternion(v.g.quaternion).add(v.g.position);
         v.cup.position.lerp(v.sipAt,sipBlend);
+        if (v.over > .01 && !tu.grip && !tu.grippedBy) v.cup.position.lerp(v.handAt, Math.min(1, v.over * 1.3));      // the can goes where the arm is flung
         v.arms[0].position.x += (v.cup.position.x-v.handAt.x)*.58;
         v.arms[0].position.y += (v.cup.position.y-.13-v.handAt.y)*.57;
         v.arms[0].position.z += (v.cup.position.z-v.handAt.z)*.58;
         v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
       }
       v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.nearLens(p), seen: faceSeen(p, this.nearLens(p)), view: this });
-      hold(THREE, v, tu, dt);
+      hold(THREE, v, tu, dt, sim.scuffle);
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;
@@ -1785,7 +1790,12 @@ void main(){
       }
       v.swooshT -= dt;
       v.swoosh.visible = v.swooshT > 0;
-      if (v.swoosh.visible) {
+      if (v.swoosh.visible && this.sim.river.canyon) {
+        // the canyon: a thin streak off the end of the paddle, low and gone at once, so it hides nobody's face
+        const k = 1 - v.swooshT / .22; v.swoosh.visible = k < .7; if (v.swoosh.geometry !== this.streak) v.swoosh.geometry = this.streak ||= streak();
+        v.swoosh.position.set(p.x, p.y + .02, p.z); v.swoosh.rotation.y = Math.atan2(tu.aim.x, tu.aim.z) - Math.PI / 2 - 1.1 + (k - .35) * 2.6;
+        v.swoosh.scale.setScalar(v.swooshR * .8); v.swoosh.material.opacity = .8 * (1 - k / .7);
+      } else if (v.swoosh.visible) {
         const k = 1 - v.swooshT / 0.22;
         v.swoosh.position.set(p.x, p.y + 0.35, p.z);
         v.swoosh.rotation.y = Math.atan2(tu.aim.x, tu.aim.z) - Math.PI / 2 - 1.1 + (k - 0.5) * 1.6;
@@ -2021,7 +2031,7 @@ void main(){
   // nobody else sits between you and your own lens
   _hide() {
     const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
-    sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); for (const a of v.arms) a.visible = on; v.cup.visible = v.cupOn && on; });
+    sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = v.limb && (tu.grip || tu.grippedBy); for (const a of v.arms) a.visible = on && !(held && a === v.arms[0]); if (held) v.limb.arm.visible = v.limb.hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }
   _cull() {

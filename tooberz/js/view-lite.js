@@ -3,7 +3,7 @@
 // This view does not own the race. It reads the same rigid bodies and river.
 import { COLORS, CREW } from './palette.js?v=18';
 import { HOLD, alone } from './homecoming.js?v=18';
-import { friend } from './holding.js?v=18';
+import { friend, leant } from './holding.js?v=18';
 import { chase, river, walls, trees, rain } from './lite-canyon.js?v=18';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -288,7 +288,7 @@ export class ViewCompatible {
       this.mesh(ring,ringFaces,p.x,p.y,p.z,1,1,1,color,q,i=>shade((i/V|0)%3===1?'#fff5dc':color,[6,7,5,3,2][i%V]));
     }
     for(const t of sim.tubers){
-      const p=t.rider.translation(), q=t.rider.rotation(), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
+      const {p,q,turn}=leant(sim.scuffle,t), color=COLORS[t.color % COLORS.length], person=CREW[t.color % CREW.length];
       if(!visible(-p.z)||inLens(t))continue;
       const piece=(points, faces, a,b,c, sx,sy,sz,col)=>{
         const u=2*(q.y*c-q.z*b),v=2*(q.z*a-q.x*c),w=2*(q.x*b-q.y*a);
@@ -340,7 +340,7 @@ export class ViewCompatible {
         this.mesh(OCT,OCT_FACES,p.x+dx*k,p.y+.3+dy*k,p.z+dz*k,.1,l*k,.1,person.skin,{x:dz*n,y:0,z:-dx*n,w:Math.cos(c)});
       }
       for(const a of o?[t.arms[1]]:t.arms){
-        const v=a.translation();this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,a.rotation());
+        const v=turn(a.translation());this.mesh(OCT,OCT_FACES,v.x,v.y,v.z,.15,.29,.15,person.skin,turn.q(a.rotation()));
       }
     }
     this.faces.sort((a,b)=>b.d-a.d);

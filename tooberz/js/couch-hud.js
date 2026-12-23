@@ -6,9 +6,9 @@
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
 
-const WARN = 25;
+const WARN = 25, NEAR = 6;
 const up = { x: 0, y: 0, z: 0 };
-const crown = (t, q = t.rider.rotation()) => { const p = t.rider.translation(); up.x = p.x + 2 * (q.x * q.y - q.w * q.z); up.y = p.y + 1 - 2 * (q.x * q.x + q.z * q.z); up.z = p.z + 2 * (q.y * q.z + q.w * q.x); return up; };
+const crown = (t, S) => { const o = S?.pose(t); if (o?.k > .01) { up.x = o.hx + 1.2 * o.ux; up.y = o.hy + 1.2 * o.uy + .2; up.z = o.hz + 1.2 * o.uz; return up; } const q = t.rider.rotation(), p = t.rider.translation(); up.x = p.x + 2 * (q.x * q.y - q.w * q.z); up.y = p.y + 1 - 2 * (q.x * q.x + q.z * q.z); up.z = p.z + 2 * (q.y * q.z + q.w * q.x); return up; };
 
 export class CouchHud {
   constructor(world) { this.root = document.createElement('div'); this.root.id = 'couch'; world.after(this.root); }
@@ -21,7 +21,7 @@ export class CouchHud {
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
   /** the one thing a player has to know right now */
-  word(t) { return t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!') : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.shaky(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : ''; }
+  word(t) { return t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (this.sim.scuffle?.card(t) ?? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!')) : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : ''; }
   update(view, sim, cards, strip) {
     const P = view.panes, on = !!P?.on && !!P.shown, n = P?.people.length ?? 0; this.root.hidden = !on; if (n < 2) return;
     if (!this.panes) {
@@ -52,8 +52,8 @@ export class CouchHud {
     const T = sim.tubers;
     if (split) this.drops.forEach((d, i) => this._warn(d, sim, [T[P.shown[i].e.mine]])); else this._warn(this.drop, sim, P.people.map(i => T[i]));
     this.seen = new Set();
-    if (split) P.shown.forEach((s, i) => { this.set = []; const host = s.spare ? this.third : this.panes[i]; if (!s.spare) this._mark(P, i, s.e.mine, host); for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, host); this._apart(P.shown[i].r, s.spare ? null : this.drops[i]); });
-    else { this.set = []; for (const id of P.people) this._tag(P, 0, id, this.all, true); this._apart(P.shown[0].r, this.drop); }
+    if (split) P.shown.forEach((s, i) => { this.set = []; const host = s.spare ? this.third : this.panes[i]; if (!s.spare) { this._mark(P, i, s.e.mine, host); this._tippy(P, i, [s.e.mine], host); } for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, host); this._apart(P.shown[i].r, s.spare ? null : this.drops[i]); });
+    else { this.set = []; for (const id of P.people) this._tag(P, 0, id, this.all, true); this._tippy(P, 0, P.people, this.all); this._apart(P.shown[0].r, this.drop); }
     for (const [key, d] of this.tags) if (!this.seen.has(key)) d.hidden = true;
   }
   // On glass the bottom belongs to the thumbs: cards go up under the way home, in columns that hold
@@ -83,11 +83,26 @@ export class CouchHud {
   _get(key, cls, host, id) { let d = this.tags.get(key); if (!d) { d = el(cls, host); d.style.setProperty('--me', this.color(id)); d.style.background = cls === 'tag' ? this.color(id) : ''; this.tags.set(key, d); } this.seen.add(key); return d; }
   // over the pane's own player: an arrowhead in their colour
   _mark(P, pane, id, host) {
-    const t = this.sim.tubers[id], d = this._get(pane + 'me' + id, 'mine', host, id), c = crown(t); P.project(pane, c.x, c.y + .3, c.z, out); d.hidden = !out.on || t.finished;
+    const t = this.sim.tubers[id], d = this._get(pane + 'me' + id, 'mine', host, id), c = crown(t, this.sim.scuffle); P.project(pane, c.x, c.y + .3, c.z, out); d.hidden = !out.on || t.finished;
     if (!d.hidden) this.set.push({ d, x: out.x, y: out.y, z: -1 });
   }
+  // TIPPY! over whoever a shove would put in, for as long as it would: the two nearest to whoever this
+  // lens belongs to (themselves first), bots and people alike
+  _tippy(P, pane, mine, host) {
+    const S = this.sim.scuffle, T = this.sim.tubers; if (!S || this.sim.phase !== 'run') return;
+    const far = t => { const p = t.rider.translation(); let d = 99; for (const i of mine) { const m = T[i]; if (!m || m.finished) continue; const q = m.rider.translation(); d = Math.min(d, Math.hypot(p.x - q.x, p.z - q.z)); } return d; };
+    let first = null; for (const { t } of T.filter(t => S.ready(t)).map(t => ({ t, d: far(t) })).filter(o => o.d < NEAR).sort((a, b) => a.d - b.d)) {
+      // somebody sat on the lens is not drawn, and gets no word either
+      if (P.shown[pane].e.drawn?.[t.id] === false) continue;
+      const c = crown(t, S); P.project(pane, c.x, c.y + .1, c.z, out);
+      if (!out.on || out.depth < 1) { const b = t.rider.translation(); P.project(pane, b.x, b.y + .6, b.z, out); if (!out.on || out.depth < 1) continue; }      // the head hangs out of the picture: over the body, then
+      const d = this._get(pane + 'wob' + t.id, 'wob', host, t.id); d.textContent = 'TIPPY!'; d.hidden = false; const w = d.offsetWidth, h = d.offsetHeight;
+      if (first && Math.abs(first.x - out.x) < w && Math.abs(first.y - out.y) < h * 1.6) { d.hidden = true; continue; }       // two on one spot are one word
+      this.set.push({ d, x: out.x, y: out.y, z: first ? -1.5 : -2 }); if (first) break; first = { x: out.x, y: out.y };
+    }
+  }
   _tag(P, pane, id, host, arrow) {
-    const t = this.sim.tubers[id], r = P.shown[pane].r, c = crown(t); if (t.finished && arrow) return;
+    const t = this.sim.tubers[id], r = P.shown[pane].r, c = crown(t, this.sim.scuffle); if (t.finished && arrow) return;
     P.project(pane, c.x, c.y + .2, c.z, out);
     // on your own lens there is no body to hang a name on: it has been taken out of the way
     const d = this._get((arrow ? 'a' : pane + ':') + id, 'tag', host, id), lost = !!arrow && !out.on; d.hidden = !arrow && (!out.on || out.depth < 2.6); if (d.hidden) return;

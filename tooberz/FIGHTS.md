@@ -20,7 +20,7 @@ TIPPY: THE RULE MADE VISIBLE
 The first build added the strength of the hit to the tilt. Only 42% of the dunks the rule decided followed anything a player could have seen. Now strength is no part of the question. You go in when somebody knocks you and you are REELING or TIPPY, and both can be seen.
 
 - `t.tippy` is one number and three things read it: the body (over the low side, see-sawing, arms out, wide eyes), the word TIPPY! and the rule. It fills while the tube tilts past 0.44 or for half a second after a hard landing. It takes at least 0.4 s to fill, empties more slowly, and lets go at 0.15.
-- TIPPY! means exactly "a shove now puts you in", so a reel says it too. It stands over anybody within about 6 m and on your own card. In split screen it pops up once over a rival and stays on the card.
+- TIPPY! means exactly "a shove now puts you in", so a reel says it too. It is hidden in the moments a shove would do nothing (just hit, just climbed in, in a bubble). It stands over anybody within about 6 m and on your own card. On the couch it stands in each player's pane, and in the shared lens, over the nearest one or two, people included. Two on one spot are one word, and somebody sat on the lens, who is not drawn, gets none.
 - A reel lasts 2 s (was 1.5) and goes round twice, wider.
 - Winding up hauls the held tube over, up to 0.70 of tilt. That is the skill: lie back on it, wait for the word, let go. Bots wait for it as well (80% of the time with each other, 40% with a person). They pick tippy targets first and go back for a second shove three times in four, but only with each other. Most hold on while they are the tippy one themselves.
 - Pool noodle: nothing to a steady rider, sets a tippy one reeling, puts a reeling one in.
@@ -30,7 +30,38 @@ The first build added the strength of the hit to the tilt. Only 42% of the dunks
 - While your hop is cooling down the card says HANG ON!, then HOP TO BREAK! when a hop works.
 - In a grip, heads go up and hats back for whoever faces the lens. The one with their back to us still shows the back of a hat; the camera may not turn.
 
-MEASURED (six bots. First plan step: 200 runs, and 68 more for the "seen" rows. Tippy: 65 runs, 65 never-fights, 22 with a bot's hands on a person's seat)
+THE POSE, SECOND TRY
+
+The first tippy pose leaned the wrong way, toward the HIGH side, and hardly more than ordinary sitting (23 degrees against 21). `t.tipX` and `t.tipZ` point at the high side, where you throw your weight to save it. The body has to go the other way.
+
+- Two parts, one state. The physics leans the rider over the low side as far as the joints allow. The view draws the rest: `scuffle.pose(t)` gives one more turn about the hips, about 56 degrees at full, swaying by 11, legs coming up. A reel goes round instead. `js/holding.js` applies it for both renderers. The sim never reads it back, so the drawn head is not where the body the physics hits is.
+- In a grip the free arm is flung over the high side, for either of the two.
+- The card while you hold somebody: PULL AWAY!, then PULL... while wound up and they are steady, LET GO! only when they are shaky, a shove works and you are not shaky yourself, YOU'RE TIPPY! when you are the one, ARMS GOING! in the last 0.4 s.
+- Long swims came from drops: the empty tube was close but more than 1.6 m above or below, out of climbing range, or too far off to be pulled in, or somebody else took it. Now the height limit is 3 m once a thrown rider has waited 2.1 s, and at 2.9 s they are put in the nearest empty tube within 4 m, or rescued.
+- The paddle swing is a thin quick arc low at tube height, canyon only. It was a big white fan over the face of whoever was hit.
+
+Six bots, 66 runs, and 72 never-fights. The "before" pose numbers are 4 runs of the last build; the other "before" numbers are the table below.
+
+| | before | now | target |
+|---|---|---|---|
+| body angle, steady / at risk (median) | 21 / 23 | 22 / 51 | 15 more |
+| the same in a grip | 29 / 38 | 30 / 51 | 15 more |
+| rule dunks with 0.4 s of clear POSE in the second before | not measured | 81% | two thirds |
+| rule dunks by the state alone, as before | 99% | 99.7% | |
+| drawn over the low side | | 91% of the time | |
+| TIPPY! while a knock cannot work | 9.5% | 0 | 0 |
+| LET GO! while they are steady / you are shaky | 82% / 19% | 0 / 0 | 0 |
+| thrown swims over 3 s, longest | 4.8%, 9 s | 0.7%, 4.7 s | about 3 s |
+| dunks a rider | 3.73 | 3.70 | 3.5 to 4.5 |
+| shove: wobble / only they swim / only you / both | 54 / 37 / 7 / 3 | 59 / 33 / 4 / 4 | half / a third / you 6 to 12 |
+| winning time | 88.2 s | 88.9 s (77 to 98) | 80 to 95 |
+| a bot that never fights wins | 15.4% | 18.1% (13 of 72) | 13 to 23% |
+| bodies over 25 m/s | 0 | 0, fastest 20 | 0 |
+| share of the run in a grip, holding or held | 6.3% | 7.0% | 8 to 12% |
+
+"Clear pose" is the drawn body more than 36 degrees from upright and the lean mostly on. Steady riders pass 36 degrees too, 17% of the time and 36% in a grip, because rough water throws everybody about. What sets a tippy rider apart then is the flung arm, the legs and the sway, and nobody but me has judged that by eye.
+
+MEASURED, FIRST TIPPY BUILD (six bots. First plan step: 200 runs, and 68 more for the "seen" rows. Tippy: 65 runs, 65 never-fights, 22 with a bot's hands on a person's seat)
 
 | | step 1 | tippy | target | |
 |---|---|---|---|---|

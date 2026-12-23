@@ -696,7 +696,7 @@ export class Sim {
       this._hand(t.arms[0],rp.x+dx/d*.95,rp.y+.36,rp.z+dz/d*.95,205,13);
     }
     // carry what the crate gave you where everybody can see it
-    if (t.item && t.item.kind !== 'sling' && !t.charging && t.swingT <= 0 && !t.squirting && !t.wind) {
+    if (t.item && t.item.kind !== 'sling' && !t.charging && t.swingT <= 0 && !t.squirting && !t.wind && !this.scuffle?.shaky(t)) {
       this._hand(t.arms[1], rp.x - sx * 0.5 + t.aim.x * 0.35, rp.y + 0.75, rp.z - sz * 0.5 + t.aim.z * 0.35, 150, 14);
     }
   }
@@ -1226,6 +1226,14 @@ export class Sim {
     this.events.push({ t: 'rescue', id: t.id, why, x, y: this.river.surfY(s) + 3.2, z });
   }
 
+  // the nearest empty tube if there is one beside them, and the airlift if not
+  _fetch(t, p) {
+    let near = null, best = 4;
+    for (const k of this.tubes) if (!k.rider) { const q = k.body.translation(), d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (d < best) { best = d; near = k; } }
+    if (!near) return this._rescue(t, Math.max(t.s, t.bestS) + 3, 'swim');
+    this._seat(t, near); t.safeT = 1.5; this.events.push({ t: 'mount', id: t.id, x: p.x, y: p.y, z: p.z });
+  }
+
   // Put a tuber, seated, at (x, z) on the water. For tests and the trailer:
   // moving one body of a jointed set by hand tears the joints.
   teleport(t, x, z, vel = null) {
@@ -1436,7 +1444,7 @@ export class Sim {
           for (const tube of this.tubes) {
             if (tube.rider) continue;
             const q = tube.body.translation();
-            if (Math.hypot(q.x - p.x, q.z - p.z) < (t.thrown && t.overT > HOLD.late ? 1.9 : TUNE.remount) && Math.abs(q.y - p.y) < 1.6) {
+            if (Math.hypot(q.x - p.x, q.z - p.z) < (t.thrown && t.overT > HOLD.late ? 1.9 : TUNE.remount) && Math.abs(q.y - p.y) < (t.thrown && t.overT > HOLD.late ? 3 : 1.6)) {
               this._seat(t, tube); t.safeT = 1.5;
               this.events.push({ t: 'mount', id: t.id, x: q.x, y: q.y, z: q.z });
               break;
@@ -1479,6 +1487,8 @@ export class Sim {
         if (t.s > t.bestS + 1) { t.bestS = t.s; t.stallT = 0; } else t.stallT += DT;
         const dry = t.seated && t.bubbleT <= 0 && t.tube.wet === 0 && Math.hypot(t.rider.linvel().x, t.rider.linvel().z) < 0.5;
         t.dryT = dry ? t.dryT + DT : 0;
+        // thrown in, and no tube has turned up: three seconds of swimming is enough for anybody
+        if (!t.seated && t.thrown && t.overT > HOLD.out && t.bubbleT <= 0) { this._fetch(t, p); continue; }
         const lost = p.y < this.river.surfY(t.s) - 6 || Math.abs(p.x - this.river.cx(t.s)) > this.river.halfW(t.s) + 30;
         if (t.s < this.leadS - TUNE.straggle) this._rescue(t, this.leadS - TUNE.airlift - this.rnd() * 4, 'behind');
         else if (lost || t.dryT > 3.5 || t.stallT > 12 || (!t.seated && t.overT > TUNE.overboardMax)) this._rescue(t, Math.max(t.s, t.bestS) + 3, lost ? 'lost' : t.dryT > 3.5 ? 'dry' : t.stallT > 12 ? 'stall' : 'swim');

@@ -1,5 +1,5 @@
 // HOLD ON: the canyon's rules for hands. Bare node, about half a minute.
-//   node test/hold.mjs [knock tippy grip shove hop hands fair races old]
+//   node test/hold.mjs [knock tippy grip shove card out hop hands fair races old]
 import { Sim, initPhysics, noInput, WHITEWATER as R, CLASSIC, DAM_BREAK, load, suite, bots } from './_game.mjs';
 const { HOLD } = await load('scuffle');
 await initPhysics();
@@ -30,13 +30,32 @@ await part('knock', () => {
 
 await part('tippy', () => {
   // the river's half of the rule, with the tilt written in by hand so the clock can be read
-  const p = pair(), S = p.s.scuffle, b = p.b, lean = (tip, n) => { let k = 0; for (; k < n && !S.shaky(b); k++) { b.tip = tip; b.tipX = tip; b.tipZ = 0; b.tube.airT = 0; S._tip(b); } return k / 60; };
+  const p = pair(), S = p.s.scuffle, b = p.b, lean = (tip, n) => { let k = 0; for (; k < n && !S.shaky(b); k++) { b.tip = tip; b.tipX = -1; b.tipZ = 0; b.tube.airT = 0; S._tip(b); } return k / 60; };
   ok(lean(.4, 600) === 10 && !b.tippy, 'ordinary chop never makes anybody tippy');
   const t = lean(1, 600); ok(t >= .4 && t < 1, `thrown right over, it still shows for .4 s before a shove counts (${t.toFixed(2)})`);
-  ok(S.lean(b)?.x > .3 && S.arms(b, b.rider.translation()), 'and shows: over the low side, arms out');
+  ok(S.lean(b)?.x > .3 && S.arms(b, b.rider.translation()), 'and shows: over the low side, which is away from tipX, arms out');
   b.tippy = .3; b.tip = 0; S._tip(b); ok(S.shaky(b), 'it goes away more slowly than the slope does'); b.tippy = HOLD.calm; S._tip(b); ok(!S.shaky(b) , 'and then it is gone');
   b.tippy = 0; b.airWas = .6; b.tip = 0; b.tube.airT = 0; let seen = 0; for (let k = 0; k < 60; k++) { S._tip(b); seen = Math.max(seen, b.tippy); } ok(seen > .5, `a hard landing is felt too (${seen.toFixed(2)})`);
   p.s.free();
+  // the real thing: tip the tube with a hand on its rim and compare with where the top of the tube then points
+  for (const [x, z] of [[1, 0], [0, 1], [-.7, -.7]]) for (const held of [false, true]) {
+    const r = pair({ at: 128 }), o = r.b, G = r.s.scuffle; let low = 0, drawn = 0, n = 0, clear = 0;
+    if (held) r.go(3, { grab: true, ax: 1 });
+    for (let k = 0; k < 90 && o.seated; k++) {
+      const w = o.tube.body.angvel(), q0 = o.tube.body.rotation(), tip = Math.hypot(2 * (q0.x * q0.y - q0.w * q0.z), 2 * (q0.y * q0.z + q0.w * q0.x)), f = 9 * Math.max(0, .75 - tip);
+      o.tube.body.applyTorqueImpulse({ x: z * f - .1 * w.x, y: 0, z: -x * f - .1 * w.z }, true); r.go(1, held ? { grab: true, ax: 1 } : {});
+      if (!o.seated || !G.shaky(o) || o.reelT > 0 || held && !o.grippedBy) continue;
+      const q = o.tube.body.rotation(), ux = 2 * (q.x * q.y - q.w * q.z), uz = 2 * (q.y * q.z + q.w * q.x), l = G.lean(o), P = G.pose(o); if (o.hang < .8) continue;
+      n++; low += held || l.x * ux + l.z * uz > 0; drawn += P.ux * ux + P.uz * uz > 0; clear += Math.acos(P.uy) > .63;
+    }
+    ok(n > 10 && low > n * .9 && drawn > n * .9, `tipped to ${x},${z}${held ? ' in a grip' : ''}: the body goes the way the tube goes (${low} and ${drawn} of ${n})`);
+    ok(clear > n * .85, `and far enough to see (${clear} of ${n})`); r.s.free();
+  }
+  // sat still, nothing is added to the drawing
+  const c = pair(); c.go(20); ok(c.s.scuffle.shaky(c.b) || c.s.scuffle.pose(c.b).k < .45, 'a steady rider is drawn as they sit'); c.s.free();
+  // the word means a shove would work this moment
+  const y = pair(), Y = y.s.scuffle; y.b.risky = true; ok(Y.ready(y.b), 'TIPPY! when a shove would do it');
+  for (const k of ['knockT', 'safeT', 'bubbleT']) { y.b[k] = 1; ok(!Y.ready(y.b), 'and not during ' + k); y.b[k] = 0; } y.s.free();
   // a noodle: nothing, then a wobble, then the water
   const n = pair(), N = n.s.scuffle, tap = () => N.knock(n.b, .3, 1, 0, { x: 3, y: 1, z: 0 }, n.a, 'noodle', true);
   ok(!tap() && !n.b.reelT, 'a noodle does nothing to a steady rider'); n.b.risky = true; ok(!tap() && n.b.reelT > 0 && n.b.seated, 'sets a tippy one reeling'); n.b.knockT = 0; ok(tap() && !n.b.seated, 'and puts a reeling one in'); n.s.free();
@@ -57,7 +76,7 @@ await part('grip', () => {
   p.go(70, { grab: true, ax: 1 }); ok(!a.grip, 'a tired arm wants the button let go first');
   s.free();
   // hold on for too long while wound up
-  const q = pair(); steady(q.s, q.a, true); let brace = 0;
+  const q = pair({ at: 128 }); steady(q.s, q.a, true); let brace = 0;                       // in the pool: no rock to end it early
   for (let k = 0; k < 150 && !q.saw('armsout').length; k++) { const g = q.a.grip; if (g) g.brace = brace = .6; q.go(1, { grab: true, ax: 1 }); }
   ok(q.saw('armsout').length === 1 && q.a.reelT > 1 && q.b.seated, 'wound up and never let go: your own arms give out and you are the one reeling'); q.s.free();
   // their lean is half yours
@@ -71,6 +90,20 @@ await part('shove', () => {
   p = wound(false, true); ok(!p.b.seated && p.a.seated && p.b.thrown, 'a wobbly one swims'); let k = 0; while (!p.b.seated && k < 600) { p.go(1); k++; } ok(k >= HOLD.thrown * 60 - 2, `and is in the water a little longer for it (${(k / 60).toFixed(1)} s)`); ok(k < 240 && p.b.climbT > 0 && p.b.tube.wallow, 'then hauls out, tube wallowing'); p.go(60); ok(!p.b.tube.wallow && p.b.climbT <= 0, 'and is off again'); p.s.free();
   p = wound(true, false); ok(p.b.seated && !p.a.seated && p.saw('dunk').some(e => e.why === 'recoil'), 'you are asked too'); p.s.free();
   p = wound(false, false); ok(!p.b.seated && !p.a.seated, 'and it can be both of you'); p.s.free();
+});
+
+await part('card', () => {
+  const p = pair(); p.go(3, { grab: true, ax: 1 }); const S = p.s.scuffle, g = p.a.grip, say = (brace, age, they, you) => { g.brace = brace; g.age = age; p.a.risky = you; p.b.risky = they; return S.card(p.a); };
+  ok(say(0, .1, true, false) === 'PULL AWAY!', 'not wound up: pull'); ok(say(.5, .6, false, false) === 'PULL...', 'wound up, they are steady: not yet');
+  ok(say(.5, .6, true, false) === 'LET GO!', 'they are tippy: now'); ok(say(.5, .6, true, true) === "YOU'RE TIPPY!", 'unless you are too'); ok(say(.5, 1.7, false, false) === 'ARMS GOING!', 'and arms do not last');
+  p.b.knockT = 1; ok(say(.5, .6, true, false) !== 'LET GO!', 'nor in the moment after a knock'); p.s.free();
+});
+
+await part('out', () => {
+  // thrown in with every tube taken away: three seconds and somebody comes for you
+  const p = pair(), b = p.b, t = b.tube; p.s._unseat(b, { x: 0, y: 0, z: 0 }, p.a, 'toss'); p.s.scuffle.threw(b, t);
+  let k = 0; for (; !b.seated && k < 400; k++) { for (const u of p.s.tubes) if (!u.rider) { const q = b.rider.translation(); u.body.setTranslation({ x: q.x, y: q.y + 6, z: q.z + 9 }, true); u.body.setLinvel({ x: 0, y: 0, z: 0 }, true); } p.go(1); }
+  ok(b.seated && k <= 190, `never more than about three seconds in the water (${(k / 60).toFixed(1)})`); p.s.free();
 });
 
 await part('hop', () => {

@@ -469,7 +469,6 @@ function drain() {
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
     else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
-    else if (e.t === 'tippy' && view.panes?.on && !devOf[e.id] && inReach(sim.tubers[e.id])) pop('TIPPY!', e);
     else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e);
     else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
@@ -502,7 +501,7 @@ function hud() {
     const it = t.item;
     $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
-    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? sim.scuffle ? 'LET GO!' : 'RELEASE TO TOSS!' : sim.scuffle ? 'PULL AWAY!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.shaky(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
+    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
@@ -519,12 +518,13 @@ const inReach = o => sim.tubers.some(t => devOf[t.id] && t.seated && !t.finished
 let wobs = [];
 // one lens: the word stands over whoever a shove would put in, for as long as that is true
 function wobbly() {
-  for (const t of sim.tubers) {
-    const on = sim.scuffle && !view.panes?.on && sim.phase === 'run' && sim.scuffle.shaky(t) && !t.finished && t.seated && (devOf[t.id] || inReach(t)), el = wobs[t.id];
+  const put = []; for (const t of sim.tubers) {
+    const on = sim.scuffle && !view.panes?.on && sim.phase === 'run' && sim.scuffle.ready(t) && (devOf[t.id] || inReach(t)), el = wobs[t.id];
     if (!on) { if (el) el.hidden = true; continue; }
-    const d = el || (wobs[t.id] = Object.assign(document.createElement('div'), { className: 'wob', textContent: 'TIPPY!' })), p = t.rider.translation(), q = t.rider.rotation();
+    const d = el || (wobs[t.id] = Object.assign(document.createElement('div'), { className: 'wob', textContent: 'TIPPY!' })), o = sim.scuffle.pose(t);
     if (!d.isConnected) $('labels').appendChild(d);
-    view.toScreen(p.x + 1.2 * (q.x * q.y - q.w * q.z), p.y + 1.25 - 1.2 * (q.x * q.x + q.z * q.z), p.z + 1.2 * (q.y * q.z + q.w * q.x), scr); d.hidden = !scr.on; d.style.left = scr.x + 'px'; d.style.top = scr.y + 'px'; if (tags[t.id]) tags[t.id].style.display = 'none';
+    view.toScreen(o.hx + 1.05 * o.ux, o.hy + 1.05 * o.uy + .65, o.hz + 1.05 * o.uz, scr); d.hidden = !scr.on || put.some(o => Math.abs(o.x - scr.x) < 90 && Math.abs(o.y - scr.y) < 52); d.style.left = scr.x + 'px'; d.style.top = scr.y + 'px';       // two on one spot are one word
+    if (!d.hidden) put.push({ x: scr.x, y: scr.y }); if (tags[t.id]) tags[t.id].style.display = 'none';
   }
 }
 function placeTags() {

@@ -29,7 +29,7 @@ export const HOLD = {
   tap: .18,             // s that tell a tap (use it) from a hold (grab them), with something in your hand
   thrown: 1.5,          // s before you may climb back out, when it was somebody who put you there
   wallow: .45,          // of the current is all a swimmer and the tube they were thrown from get: that is what it costs
-  late: 2.1,            // s after which the tube all but comes to them. Nobody sits out for long
+  late: 2.1, out: 2.9,            // s after which the tube all but comes to them, and after which they are simply put in one
   climb: .7,            // s to haul yourself in, tube still wallowing, no hands for the paddle
   sore: 5,              // s after that before the river helps you catch up again
   spring: 1.7,          // x the push, off somebody who goes in: throw them backwards to go forwards
@@ -55,7 +55,7 @@ export class Scuffle {
     this.pair = new Float64Array(36); this.onBots = this.onPeople = 0;
   }
   // everything a rider carries for this, in one place
-  arm(t) { Object.assign(t, { reelT: 0, reelAt: 0, reelX: 0, reelZ: -1, knockT: 0, tippy: 0, tippyAt: 0, overX: 0, overZ: 0, risky: false, landT: 0, airWas: 0, climbT: 0, soreT: 0, surgeT: 0, thrown: false, tired: false, press: '', pressT: 0, reach: null, scrap: null, itch: 2 + this.dice() * 7, grudge: -1, seatAt: -9, gripAt: -99 }); }
+  arm(t) { Object.assign(t, { reelT: 0, reelAt: 0, reelX: 0, reelZ: -1, knockT: 0, tippy: 0, tippyAt: 0, overX: 0, overZ: 0, hang: 0, risky: false, landT: 0, airWas: 0, climbT: 0, soreT: 0, surgeT: 0, thrown: false, tired: false, press: '', pressT: 0, reach: null, scrap: null, itch: 2 + this.dice() * 7, grudge: -1, seatAt: -9, gripAt: -99 }); }
   _span(r) { return r[0] + (r[1] - r[0]) * this.dice(); }
   manner(t) { return MANNERS[t.color % MANNERS.length]; }
   seated(t) { t.reelT = t.knockT = 0; t.climbT = t.thrown ? HOLD.climb : 0; t.soreT = t.thrown ? HOLD.climb + HOLD.sore : 0; t.tube.wallow = t.thrown; t.ring = t.tube; this._settle(t); t.thrown = false; t.scrap = null; t.seatAt = this.sim.clock; }
@@ -70,7 +70,14 @@ export class Scuffle {
   /** how much of the current reaches them */
   drift(t) { return t.thrown ? HOLD.wallow : 1; }
   shaky(t) { return t.reelT > 0 || t.risky; }
-  _settle(t) { t.tippy = t.landT = t.airWas = t.overX = t.overZ = 0; t.risky = false; }
+  /** a shove right now puts them in: what TIPPY! means. Not in the moment after a knock, nor just back in the tube */
+  ready(t) { return t.seated && !t.finished && this.shaky(t) && !(t.safeT > 0 || t.knockT > 0 || t.bubbleT > 0); }
+  /** what the card says to whoever is holding on */
+  card(t) {
+    const g = t.grip, wound = g.brace >= HOLD.wound;
+    return this.ready(t) ? "YOU'RE TIPPY!" : !wound ? 'PULL AWAY!' : this.ready(g.other) && !this.shaky(t) && g.age >= HOLD.quick ? 'LET GO!' : g.age > HOLD.longest - .4 ? 'ARMS GOING!' : 'PULL...';
+  }
+  _settle(t) { t.tippy = t.landT = t.airWas = t.overX = t.overZ = t.hang = 0; t.risky = false; }
   // how unsteady the river has you: it builds while your tube leans, and lingers after
   _tip(t) {
     if (!t.seated || t.finished || t.bubbleT > 0) return this._settle(t);
@@ -78,8 +85,9 @@ export class Scuffle {
     const over = Math.max(t.tip || 0, t.landT > 0 ? .6 : 0) - HOLD.steep, was = t.tippy;
     t.tippy = clamp(was + (over > 0 ? Math.min(HOLD.fast, over * HOLD.fill + .4) : -HOLD.drain) * DT, 0, HOLD.full);
     if (!was && t.tippy) t.tippyAt = this.sim.clock;
-    // the body goes over the low side, a beat behind the tube
-    const e = 1 - Math.exp(-DT * 7); if (t.tip > .2 || !t.risky) { t.overX += (t.tipX - t.overX) * e || 0; t.overZ += (t.tipZ - t.overZ) * e || 0; }
+    // the body goes over the low side, a beat behind the tube. (tipX points at the HIGH side: where to throw your weight)
+    const e = 1 - Math.exp(-DT * 7); if (t.tip > .2 || !t.risky) { t.overX += (-t.tipX - t.overX) * e || 0; t.overZ += (-t.tipZ - t.overZ) * e || 0; }
+    t.hang += ((this.shaky(t) ? 1 : .4 * Math.min(1, t.tippy)) - t.hang) * (1 - Math.exp(-DT * 12));
     if (t.tippy >= 1) { if (!t.risky) { const p = t.rider.translation(); this.sim.events.push({ t: 'tippy', id: t.id, x: p.x, y: p.y, z: p.z }); } t.risky = true; } else if (t.tippy < HOLD.calm) t.risky = false;
   }
   reel(t, x, z) {
@@ -162,7 +170,7 @@ export class Scuffle {
     const tangent = (v.z - u.z) * nx - (v.x - u.x) * nz, sweep = clamp(t.move.z * nx - t.move.x * nz + tangent * .1, -1, 1);
     const power = clamp((brace - .24) / .36, 0, 1), c = Math.cos(sweep * .72), s = Math.sin(sweep * .72);
     const x = nx * c - nz * s, z = nx * s + nz * c, j = 16 + 11 * power;
-    const they = this.shaky(o), you = this.shaky(t), T = t.tube, O = o.tube;
+    const they = this.ready(o), you = this.ready(t), T = t.tube, O = o.tube;
     if (they) { sim._unseat(o, { x: j * x, y: .5 + 3 * power, z: j * z }, t, 'toss'); this.threw(o, O); sim._flop(o, x, z); }
     else {
       const w = j * .6;                                                         // softer: a wobble is only funny while you are still beside it
@@ -223,13 +231,30 @@ export class Scuffle {
       // round and round, widest at the start: one, two, and then steady or wet
       const age = HOLD.reel - t.reelT, a = Math.atan2(t.reelX, t.reelZ) + age / HOLD.count * 6.283, k = .9 * Math.min(1, age * 5) * Math.sqrt(t.reelT / HOLD.reel);
       x = Math.sin(a) * k; z = Math.cos(a) * k;
-      if (t.tip > .12) { x -= t.tipX * .3; z -= t.tipZ * .3; }                 // and out over the low side
+      if (t.tip > .12) { x -= t.tipX * .3; z -= t.tipZ * .3; }                 // tipX is the high side, so this is out over the low side
     } else if (o) {
       const p = t.rider.translation(), q = o.rider.translation(), d = Math.hypot(q.x - p.x, q.z - p.z) || 1, f = .5 * t.reach.k;
       x = (q.x - p.x) / d * f; z = (q.z - p.z) / d * f;
     }
     if (!(t.reelT > 0)) { x += t.overX * out; z += t.overZ * out; }
     return x || z ? { x, z } : null;
+  }
+  // The rest of the lean, for the drawing only. A body heavy enough to read as going in would take the
+  // tube over by itself, so the physics gets part of it and the view turns the rider about the hips
+  // for the rest. Same state, no clock of its own: what you see is what the rule asks about.
+  // Gives the extra turn (x y z w), the hip it turns about, and where the top of the head then points.
+  pose(t) {
+    const o = (this._pose ||= [])[t.id] ||= { k: 0, x: 0, y: 0, z: 0, w: 1, hx: 0, hy: 0, hz: 0, ux: 0, uy: 1, uz: 0 };
+    const q = t.rider.rotation(), p = t.rider.translation(), ax = 2 * (q.x * q.y - q.w * q.z), ay = 1 - 2 * (q.x * q.x + q.z * q.z), az = 2 * (q.y * q.z + q.w * q.x);
+    o.k = t.seated && !t.finished ? t.hang : 0; o.x = o.y = o.z = 0; o.w = 1; o.hx = p.x - .4 * ax; o.hy = p.y - .4 * ay; o.hz = p.z - .4 * az; o.ux = ax; o.uy = ay; o.uz = az;
+    if (o.k < .01) return o;
+    let dx = t.overX, dz = t.overZ, a = .98 + .2 * Math.sin((this.sim.clock - t.tippyAt) * 6.5);         // teetering on the edge of it
+    if (t.reelT > 0) { const age = HOLD.reel - t.reelT, r = Math.atan2(t.reelX, t.reelZ) + age / HOLD.count * 6.283; dx = Math.sin(r); dz = Math.cos(r); a = .62 + .33 * Math.sqrt(t.reelT / HOLD.reel); }
+    const l = Math.hypot(dx, dz) || 1, k = .92 * o.k * Math.min(1, l * 2.5), s = Math.sin(a) / l;
+    let ux = ax + (dx * s - ax) * k, uy = ay + (Math.cos(a) - ay) * k, uz = az + (dz * s - az) * k; const n = Math.hypot(ux, uy, uz) || 1; ux /= n; uy /= n; uz /= n;
+    const w = 1 + ax * ux + ay * uy + az * uz, m = Math.sqrt(2 * w); if (w < .02) return o;
+    o.x = (ay * uz - az * uy) / m; o.y = (az * ux - ax * uz) / m; o.z = (ax * uy - ay * ux) / m; o.w = m / 2; o.ux = ux; o.uy = uy; o.uz = uz;
+    return o;
   }
   // true when it had something for them to do
   arms(t, p) {
@@ -239,8 +264,13 @@ export class Scuffle {
       for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1, a = age * 12 + k * 2.4, w = sg * (1.05 + .35 * Math.cos(a)); h(t.arms[k], p.x + sx * w, p.y + .7 + .95 * Math.sin(a), p.z + sz * w, 300, 11); }
       return true;
     }
-    const o = t.reach?.to;
-    if (!o && t.seated && t.tippy > .15 && !t.grip && !t.grippedBy) {
+    const o = t.reach?.to, held = t.grip || t.grippedBy;
+    if (held && t.seated && this.shaky(t) && !t.charging && t.swingT <= 0) {
+      // one arm is spoken for: the other is thrown out over the high side, beating the air
+      const a = this.sim.clock * 11 + t.id, l = Math.hypot(t.overX, t.overZ) || 1;
+      h(t.arms[1], p.x - t.overX / l * 1.1 + sx * .5, p.y + .55 + .5 * Math.sin(a), p.z - t.overZ / l * 1.1 + sz * .5, 340, 12); return true;
+    }
+    if (!o && t.seated && t.tippy > .15 && !held) {
       // a tightrope walker's arms: straight out, one up as the other goes down
       const k = t.risky ? 1 : Math.min(1, t.tippy), saw = .45 * Math.sin((this.sim.clock - t.tippyAt) * 10);
       for (let i = 0; i < 2; i++) { const sg = i ? 1 : -1; h(t.arms[i], p.x + sx * sg * 1.3, p.y + .1 + k * (.6 + sg * saw), p.z + sz * sg * 1.3, 340, 12); }
@@ -300,10 +330,10 @@ export class Scuffle {
     }
     if (t.grip) {
       const g = t.grip, M = this.manner(t);
-      const m = g.mine ||= { wind: this.dice() < M.wind, until: this._span(M.hold), at: this.shaky(g.other) ? .05 : .15 + .2 * this.dice() };
+      const m = g.mine ||= { wind: this.dice() < M.wind, until: this._span(M.hold), at: this.ready(g.other) ? .05 : .15 + .2 * this.dice() };
       if (!m.asked && g.age > .5) { m.asked = true; if (m.wind && this.dice() < .12) m.until = 9; }       // some never know when to stop
       // the moment they go: some see it and let fly, and against a person most are too slow
-      if (this.shaky(g.other)) { if (m.see === undefined) m.see = this.dice() < (g.other.bot ? .8 : .4) ? g.age + .12 + .2 * this.dice() : 9; } else if (m.see < 9) m.see = undefined;
+      if (this.ready(g.other)) { if (m.see === undefined) m.see = this.dice() < (g.other.bot ? .8 : .4) ? g.age + .12 + .2 * this.dice() : 9; } else if (m.see < 9) m.see = undefined;
       if (m.wind && g.brace > HOLD.wound + .02 && g.age > m.see) m.until = 0;
       // nobody with any sense lets fly while they are the tippy one, if they notice
       if (m.wind && g.age > m.until && this.shaky(t) && g.age < HOLD.longest - .1) { if (m.cool === undefined) m.cool = this.dice() < .8; if (m.cool) m.until = g.age + .05; }
