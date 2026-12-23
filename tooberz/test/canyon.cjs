@@ -1,6 +1,6 @@
 // What v19 changed for the player, in a browser: the canyon is the river you get, one player has
 // their own camera, everybody has a face and a voice, and a pad that drops out stops the race once.
-//   NODE_PATH=$(npm root -g) node test/canyon.cjs [picker crew solo finish pad phone lite]
+//   NODE_PATH=$(npm root -g) node test/canyon.cjs [picker crew lobby finish line late pace glass solo pad phone classic lite]
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
@@ -111,6 +111,8 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     await p.evaluate(() => { __pads[0].axes[0] = -1; }); await pump(6); await p.evaluate(() => { __pads[0].axes[0] = 0; }); await pump(2);
     ok(await crew() === '1 2 0', 'one push of the stick is one step');
     await p.locator('.seat.in').nth(1).click(); await pump(2); ok(await crew() === '1 3 0', 'pressing a card changes that seat');
+    await p.locator('.seat.in .half').nth(2).click(); await pump(2); ok(await crew() === '1 2 0', 'its left arrow goes back');
+    await p.locator('.seat.in .half').nth(3).click(); await pump(2); ok(await crew() === '1 3 0', 'and its right arrow on');
     for (let i = 0; i < 9; i++) { await key('KeyD'); await key('ArrowRight'); }
     ok(await p.evaluate(() => new Set(__tz.crew).size === 3), 'however long you press, never the same one twice');
     await p.locator('#count').click(); await pump(3);
@@ -120,6 +122,95 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     await key('Space'); ok(await crew() === was[0], 'and it is remembered next time');
     await key('Backspace'); await p.evaluate(() => { localStorage.setItem('tooberz:who', '{"kb1":99,"last":"x"}'); }); await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
     await key('Space'); ok(await crew() === '0', 'nonsense in storage is the Deckhand');
+    for (const junk of ['5', '[]', '"x"', 'null']) {
+      await p.evaluate(j => localStorage.setItem('tooberz:who', j), junk); await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
+      await key('Space'); await key('KeyD'); ok(await crew() === '1' && await p.evaluate(() => localStorage.getItem('tooberz:who')[0] === '{'), `and so is ${junk}, which can still be changed`);
+    }
+    ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
+  }
+
+  if (want('lobby')) for (const [w, h] of [[667, 375], [844, 390], [360, 640], [390, 780]]) {
+    const { p, key, press, pump } = await open('?graphics=compatible', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    await key('Space'); await key('Enter'); await p.evaluate(() => { __plug(0); __plug(1); }); await pump(2); await press(0, 0); await press(1, 0);
+    const o = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), c = R(document.getElementById('count')), l = R(document.getElementById('lobby')); return { n: __tz.seats.length, start: c.top >= 0 && c.bottom <= Math.min(innerHeight, l.bottom), half: Math.min(...[...document.querySelectorAll('.seat .half')].map(e => Math.min(R(e).width, R(e).height))) }; });
+    ok(o.n === 4 && o.start && o.half >= 44, `${w} x ${h}, four seats: all of Start shows, and half a card is ${o.half.toFixed(0)} px`); await p.close();
+  }
+
+  // a real race down to the line with a bot's hands on the paddle, watched frame by frame
+  if (want('line')) for (const [seed, last, calm] of [[3, false, false], [6, true, false], [2, false, true]]) {
+    const { p, errs } = await open('?seed=' + seed, { viewport: { width: 640, height: 360 }, reducedMotion: calm ? 'reduce' : 'no-preference' });
+    const o = await p.evaluate(last => {
+      __tz.debug.start(['kb1'], 5); const s = __tz.sim, me = s.tubers[0], hands = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 }, st = s.step.bind(s), L = __tz.R.LENGTH, v = __tz.view, cam = v.camera;
+      s.step = i => { if (!me.finished && s.phase === 'run') { me.bot = hands; const q = s._bot(me); me.bot = null; i = i.slice(); i[0] = q; if (last && s.finished < 5 && me.s > L - 25) { q.mz = 1; q.hop = false; } } return st(i); };
+      let k = 0; while (me.s < L - 22 && k++ < 9000) __tz.debug.advance(1); v.chasing = false;
+      const look = () => { cam.updateMatrixWorld(); return cam.getWorldDirection(cam.position.clone()); }, out = { turn: [], cuts: [], head: 99 };
+      const seen = () => s.tubers.filter(t => s.phase === 'done' || !t.finished).filter(t => { const g = v.riders[t.id].g.position, d = g.distanceTo(cam.position), q = g.clone().project(cam); return q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && d < 60; }).length;
+      let n, was = look(), at = cam.position.clone(), home = false, pod = false, cut = null;
+      for (k = 0, n = 0; k < 1500 && n < 40; k++) {
+        __pump(1); const d = look(), a = Math.acos(Math.min(1, d.dot(was))) * 57.3, m = cam.position.distanceTo(at); was = d; at.copy(cam.position);
+        if (v.home) out.turn.push(a);
+        if (cut) { cut.drift = m; cut = null; }                       // the frame after a cut
+        if (home && !v.home || !v.home && v.podium && !pod) out.cuts.push(cut = { moved: m, seen: seen(), fov: cam.fov });
+        home = !!v.home; if (!home && v.podium) { pod = true; for (const t of s.standings().slice(0, 3)) out.head = Math.min(out.head, v.riders[t.id].g.position.distanceTo(cam.position)); n++; }
+      }
+      return { ...out, place: me.place };
+    }, last);
+    const worst = Math.max(...o.turn.slice(calm ? 1 : 0));
+    ok(o.turn.length > 60 && worst < (calm ? .5 : 5.5), calm ? `reduced motion: cut to the front, and nothing turns after it (${worst.toFixed(1)} degrees)` : `seed ${seed}, place ${o.place}: over the line the lens never turns more than ${worst.toFixed(1)} degrees in a frame`);
+    ok(o.cuts.length && o.cuts.every(c => c.moved > 5 && c.drift < .3 && c.seen && c.fov < 46), 'then a real cut, with riders in it at once: ' + o.cuts.map(c => `${c.moved.toFixed(0)} m, ${c.seen} in the picture`).join('; '));
+    ok(o.head > 5, `and the lens never goes through the winners (${o.head.toFixed(1)} m)`);
+    ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
+  }
+
+  // two on one lens may drift apart, but not for long
+  if (want('late')) for (const seed of [1, 2, 3, 4, 5, 7, 10]) {
+    const { p, errs } = await open('?seed=' + seed);
+    const far = await p.evaluate(() => {
+      __tz.debug.start(['kb1', 'kb2'], 2); const s = __tz.sim, q = __tz.view.panes; for (let i = 0; i < 2; i++) s.tubers[i].bot = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 };
+      let k = 0, n = 0, worst = 0; while (s.phase !== 'done' && k++ < 4000) { __tz.debug.advance(2); if (!q.live()) continue; q.follow(1 / 30, s.clock); n = q.apart === 0 && q.gap > 18 ? n + 1 : 0; worst = Math.max(worst, n / 30); }
+      return worst;
+    });
+    ok(far < 3 && !errs.length, `seed ${seed}: never more than ${far.toFixed(1)} s on one lens over 18 m apart`); await p.close();
+  }
+
+  if (want('pace')) {
+    const { p, errs } = await open('?seed=2');
+    // hz: what the display shows. gain: how much shorter a frame gets with each step
+    const run = (hz, gain, n = 2) => p.evaluate(([hz, gain, n]) => {
+      const v = __tz.view, q = v.panes; let clk = 1e6; performance.now = () => clk; v.post.on = true; q.level = 0;
+      const pump = k => { while (k--) { clk += 1000 / hz * gain ** q.level; __pump(1); } };
+      __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); const from = q.level, seen = new Set(); for (let i = 0; i < 10 * hz; i++) { pump(1); seen.add(q.level); }
+      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(300); const post = v.post.on, slow = v.slowFrames;
+      __tz.debug.lobby(); const lobby = q.level; __tz.debug.start(['kb1'], 2); return { from, at, most: Math.max(...seen), post, slow, kept: lobby === at && q.level === at };
+    }, [hz, gain, n]);
+    const cap = await run(30, 1), four = await run(30, 1, 4), slow = await run(20, .75);
+    ok(cap.at === 0 && cap.most === 1 && four.at === 1 && four.most === 2, 'a display held at 30 a second: one step down, no gain, taken back for good');
+    ok(slow.at > 1, `a slow machine still gets its steps (${slow.at})`);
+    ok([cap, four, slow].every(o => o.post && !o.slow), 'a couch race never costs the finishing pass, podium and all');
+    ok(slow.kept, 'and what it can carry is remembered through the lobby and a race alone');
+    ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
+  }
+
+  if (want('glass')) {
+    const boxes = p => p.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, on = q => [...document.querySelectorAll(q)].filter(e => e.offsetWidth); return { cards: on('#cards .card').map(R), words: on('#cards .st').map(R), rest: on('.tbtn, .arcade-home').map(R), hud: R(document.getElementById('hud')), w: innerWidth, h: innerHeight }; });
+    const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const clear = o => { const all = [...o.cards, ...o.words, ...o.rest]; return all.every((a, i) => all.every((b, j) => i >= j || !hit(a, b))) && o.cards.every(c => c[0] >= 0 && c[2] <= o.w); };
+    for (const [w, h] of [[844, 390], [390, 844], [1180, 820]]) for (const n of [2, 4]) {
+      const { p, errs, pump, race } = await open('?seed=2', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+      await p.evaluate(() => { __tz.input.touch.seen = true; document.body.classList.add('touch'); __plug(0); __plug(1); }); await race(['touch', 'pad0', 'pad1', 'kb1'].slice(0, n), 2); await pump(20);
+      const hint = await p.evaluate(() => /GRAB/.test(document.getElementById('it0').textContent));
+      await p.evaluate(n => { for (let i = 0; i < n; i++) { __tz.debug.give(i, 'squirt'); __tz.sim.tubers[i].dizzyT = 3; } }, n); await pump(2);
+      const o = await boxes(p);
+      ok(o.cards.length === n && o.words.length === n && clear(o) && o.cards.every(c => c[3] < h * .4) && !hint && !errs.length, `touch, ${n} players, ${w} x ${h}: cards at the top, nothing on top of anything`); await p.close();
+    }
+    const { p, errs, pump, race } = await open('?seed=2&post=1', { viewport: { width: 1280, height: 720 } });
+    await p.evaluate(() => __tz.debug.start(['kb1', 'kb2', 'pad0'], 3)); await pump(20); const low = o => o.cards.slice(0, 3).every(c => c[1] > o.h * .85);
+    ok(low(await boxes(p)), 'three players: the cards wait along the bottom through the countdown');
+    await race(['kb1', 'kb2', 'pad0'], 3); await pump(30); ok(!low(await boxes(p)), 'go to their corners for the race');
+    await p.evaluate(() => { const s = __tz.sim; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); s.phase = 'done'; }); await pump(5); ok(low(await boxes(p)), 'and are back there for the podium');
+    await race(['kb1', 'kb2', 'pad0'], 3); await pump(30);
+    await p.evaluate(() => document.querySelector('[data-act=compatible]').click()); await pump(5);
+    ok(await p.evaluate(() => __tz.view.compatible && !/couch|quarters/.test(document.body.className) && !document.querySelector('#couch').children.length && [...document.querySelectorAll('.card')].every(c => !c.style.left && !c.style.bottom) && !document.querySelector('#hud').style.left), 'and when the picture is lost, nothing of the split is left over the plain one');
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
 

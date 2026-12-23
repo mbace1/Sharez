@@ -16,6 +16,8 @@ export class CouchHud {
     this.root.textContent = ''; this.panes = null; this.tags = new Map(); this.sim = sim; this.colors = colors;
     const n = view.panes?.people.length ?? 0, c = document.body.classList; c.toggle('couch', n > 1); c.toggle('quarters', n > 2 && view.panes.mode !== 'shared');
     const s = document.getElementById('hud').style; s.left = s.top = s.bottom = '';
+    for (const d of document.querySelectorAll('#cards .card')) { d.style.left = d.style.top = d.style.bottom = d.style.maxWidth = ''; d.classList.remove('right'); }
+    document.body.style.removeProperty('--under');
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
   /** the one thing a player has to know right now */
@@ -26,8 +28,10 @@ export class CouchHud {
       this.panes = P.people.map(() => el('pane', this.root)); this.all = el('pane', this.root); this.third = el('pane', this.root);
       this.bars = [el('bar', this.root), el('bar', this.root)]; this.drops = P.people.map((_, i) => el('drop', this.panes[i])); this.drop = el('drop', this.all);
     }
-    // the card sits at the foot of your own pane, and along the bottom while everybody shares one
-    const split = on ? P.shown.length > 1 : P.mode === 'split', half = P.rects[0].w < P.W;
+    // the card sits at the foot of your own pane, and along the bottom while everybody shares one picture:
+    // the one lens, the countdown, the podium
+    const split = on && P.shown.length > 1, half = P.rects[0].w < P.W;
+    if (document.body.classList.contains('touch')) this._glass(P, cards, split); else
     P.people.forEach((id, i) => {
       const r = P.rects[i], c = cards(id); if (!c) return; const right = !split && n === 2 && i === 1;
       c.style.setProperty('--me', this.color(id)); c.classList.toggle('right', right);
@@ -50,6 +54,19 @@ export class CouchHud {
     if (split) P.shown.forEach((s, i) => { this.set = []; const host = s.spare ? this.third : this.panes[i]; if (!s.spare) this._mark(P, i, s.e.mine, host); for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, host); this._apart(P.shown[i].r, s.spare ? null : this.drops[i]); });
     else { this.set = []; for (const id of P.people) this._tag(P, 0, id, this.all, true); this._apart(P.shown[0].r, this.drop); }
     for (const [key, d] of this.tags) if (!this.seen.has(key)) d.hidden = true;
+  }
+  // On glass the bottom belongs to the thumbs: cards go up under the way home, in columns that hold
+  // still whatever is written in them, and the drop warning goes under the cards.
+  _glass(P, cards, split) {
+    const n = P.people.length, home = document.querySelector('.arcade-home')?.getBoundingClientRect(), top = Math.max(home ? home.bottom : 0, 58) + 8;
+    const cols = split || P.W >= 700 ? n : 2; let under = 0;
+    P.people.forEach((id, i) => {
+      const c = cards(id); if (!c) return; const r = P.rects[i], w = split ? r.w : P.W / cols, x = split ? r.x : i % cols * w, row = split ? 0 : i / cols | 0, h = c.offsetHeight;
+      c.style.setProperty('--me', this.color(id)); c.classList.remove('right'); c.style.maxWidth = w - 20 + 'px'; c.style.bottom = 'auto';
+      const y = split && r.y > 0 ? 12 : top; c.style.left = x + 10 + 'px'; c.style.top = (split ? r.y : 0) + y + row * (h * 1.9 + 8) + 'px';
+      under = Math.max(under, y + (row + 1) * h * 1.9);
+    });
+    document.body.style.setProperty('--under', Math.round(under) + 'px');
   }
   _warn(d, sim, men) {
     let best = null; for (const t of men) if (!t.finished) for (const [s, h] of sim.river.DROPS) { const m = s - t.s; if (m > 0 && m <= WARN && (!best || m < best.m)) best = { m, h }; }

@@ -55,7 +55,7 @@ function foamTexture() {
 }
 
 // spray and mist, six pictures on one sheet: a drop, two handfuls of drops, a rag of mist, and
-// (the right-hand column) two sheets of water torn full of holes, for the heaviest hits.
+// (the right-hand column) two heaps of thrown water with holes in them, for the heaviest hits.
 // R is how much of it there is, G how brightly it is lit.
 function airTexture() {
   const c = document.createElement('canvas'); c.width = 384; c.height = 256;
@@ -74,17 +74,24 @@ function airTexture() {
     im.data[k] = 255 * r * r * clamp(.15 + 1.2 * n, 0, 1); im.data[k + 1] = 150 + 90 * n; im.data[k + 2] = 0; im.data[k + 3] = 255;
   }
   g.putImageData(im, 128, 128);
+  // A heavy sheet is a heap of round lumps, thick where it was torn off and thin at the rim, with
+  // round holes blown through it and loose beads ahead of it. R falls off slowly towards every edge:
+  // that is what lets light through the rim, and what the shader eats away as the sheet comes apart.
+  const S = 128, soft = q => q * q * (3 - 2 * q), wrap = Array.from({ length: 1024 }, Math.random);
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = soft(x - i), b = soft(y - j), h = (p, q) => wrap[(p * 37 + q * 101 & 1023)]; return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
   for (let k = 0; k < 2; k++) {
-    const sh = g.createImageData(128, 128), pts = [];
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) pts.push([(i + Math.random()) / 6 * 2.4 - 1.2, (j + Math.random()) / 7 * 1.2 - .1, Math.random()]);
-    for (let j = 0, o = 0; j < 128; j++) for (let i = 0; i < 128; i++, o += 4) {
-      const y = 1 - j / 127, x = (i / 63.5 - 1) / (.42 + .55 * y), n = at(i / 16.1, j / 16.1), m = at(i / 32 + 4, j / 32 + 4);
-      let a = 9, b = 9, own = 0; for (const q of pts) { const d = Math.hypot((x + .3 * (n - .5) - q[0]) * .8, y + .16 * (m - .5) - q[1]); if (d < a) { b = a; a = d; own = q[2]; } else if (d < b) b = d; }
-      // the holes are cells: near the root most are closed, at the lip mostly the strings between them are left
-      const string = Math.exp(-(b - a) * 11), lip = .72 + .34 * (m - .5) - .22 * x * x, rag = clamp((lip + .28 * string - y) * 7, 0, 1), side = clamp((1 - Math.abs(x) + .3 * (n - .5)) * 6, 0, 1), root = clamp((y - .22 * n) * 7, 0, 1);
-      sh.data[o] = 255 * rag * side * root * clamp(Math.max(string * 1.1, own + .45 - 1.35 * y), 0, 1); sh.data[o + 1] = 255 * clamp(.25 + .55 * n + .45 * string * string, 0, 1); sh.data[o + 3] = 255;
+    const sh = g.createImageData(S, S), lumps = [], holes = [], r = Math.random;
+    for (let n = 0; n < 34; n++) { const t = r() ** .75, a = (r() * 2 - 1) * (.2 + .5 * t); lumps.push([a, -.72 + 1.2 * t - .5 * a * a, (.36 - .17 * t) * (.7 + .6 * r())]); }
+    for (let n = 0; n < 30; n++) { const a = (r() * 2 - 1) * 1.15, q = .62 + .3 * r(); lumps.push([Math.sin(a) * q * .92, -.05 + Math.cos(a) * q, .018 + .05 * r() ** 2]); }
+    for (let n = 0; n < 11; n++) { const t = r(); holes.push([(r() * 2 - 1) * (.2 + .5 * t), -.3 + .95 * t, .04 + .08 * r()]); }
+    for (let j = 0, o = 0; j < S; j++) for (let i = 0; i < S; i++, o += 4) {
+      const u = i / 63.5 - 1, v = 1 - j / 63.5, n = noise(i / 15 + k * 40, j / 15), m = noise(i / 6 + 9, j / 6 + k * 30), e = noise(i / 2.7, j / 2.7 + 17), x = u + .13 * (n - .5) + .06 * (m - .5), y = v + .13 * (m - .5);
+      let full = 0; for (const [a, b, q] of lumps) { const d = Math.max(0, 1 - ((x - a) ** 2 + (y - b) ** 2) / (q * q)); full += (1 - full) * d * (q < .07 ? .8 : .62); }
+      let gone = 0; for (const [a, b, q] of holes) gone = Math.max(gone, 1 - ((x - a) ** 2 + (y - b) ** 2) / (q * q));
+      const body = clamp(full * (1.25 - .45 * m * (.6 + .4 * v)) - 1.1 * Math.max(0, gone) - .16 * e * (1 - full), 0, 1), rim = clamp((1 - Math.max(Math.abs(u), Math.abs(v))) * 12, 0, 1);
+      sh.data[o] = 255 * body * rim; sh.data[o + 1] = 255 * clamp(.1 + .42 * n + .3 * m + .35 * full - .2, 0, 1); sh.data[o + 3] = 255;
     }
-    g.putImageData(sh, 256, k * 128);
+    g.putImageData(sh, 256, k * S);
   }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 2;
   return t;
@@ -325,7 +332,7 @@ export class Whitewater {
           float mist = step(2.5, aHow.x) * step(aHow.x, 3.5), v = length(go), size = aAt.w, d = -m.z;
           vec2 up = v > .05 ? go / v : vec2(0., 1.), right = vec2(up.y, -up.x);
           // a drop is drawn out along the way it flies; mist lies wide and low
-          vec2 q = mix(right * position.x * aHow.z + up * position.y * (1. + min(1.7, v * .13)), position.xy * vec2(1.9 * aHow.z, .85), mist);
+          vec2 q = mix(right * position.x * aHow.z + up * position.y * (1. + min(1.7, v * .13) * (1. - .8 * vBig)), position.xy * vec2(1.9 * aHow.z, .85), mist);
           m.xy += q * size;
           gl_Position = projectionMatrix * m;
           vec2 cell = aHow.x > 3.5 ? vec2(2., aHow.x - 4.) : vec2(mod(aHow.x, 2.), step(1.5, aHow.x));
@@ -340,7 +347,7 @@ export class Whitewater {
         uniform sampler2D tAir; uniform vec3 uLit, uSoft, uHaze; varying vec2 vUv; varying float vA, vFog, vMist, vBig;
         void main() {
           // torn water goes by breaking up smaller, not by turning to glass
-          vec4 t = texture2D(tAir, vUv); float cut = .92 - .84 * vA, a = mix(smoothstep(cut, cut + mix(.3, .14, vBig), t.r) * min(1., vA * 4.), t.r * vA, vMist);
+          vec4 t = texture2D(tAir, vUv); float cut = .92 - .84 * vA, a = mix(smoothstep(cut, cut + mix(.3, .42, vBig), t.r) * min(1., vA * 4.), t.r * vA, vMist);
           if (a < .004) discard;
           gl_FragColor = vec4(mix(mix(uLit * (.45 + .6 * t.g) * mix(vec3(1.), mix(vec3(.55, .82, .85), vec3(1.08), smoothstep(.2, .8, t.g)), vBig), uSoft, vMist), uHaze, vFog), a);
           #include <tonemapping_fragment>

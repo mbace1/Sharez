@@ -18,7 +18,7 @@ import { Face, faceSeen, REST } from './face.js?v=18';
 import { gorgeGround, buildGorge } from './gorge.js?v=18';
 import { Weather } from './weather.js?v=18';
 import { Whitewater } from './whitewater.js?v=18';
-import { comeHome, homeCamera } from './homecoming.js?v=18';
+import { calm, comeHome, homeCamera } from './homecoming.js?v=18';
 import { Eye, EYE, Panes } from './panes.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
@@ -672,7 +672,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   setSim(sim) {
     const R = sim.river;
     this.sim = sim;
-    this.panes?.begin(sim);
+    this.panes?.begin(sim); this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -1893,7 +1893,8 @@ void main(){
 
     // THE PODIUM (v17): when it is over, the first three climb onto a raft at the finish and
     // bounce with their arms up. Only the drawing moves; the bodies stay in the river.
-    const podium = sim.phase === 'done' && !this.lost && !home ? this._podium(sim) : null;
+    const raft = this.podium, podium = sim.phase === 'done' && !this.lost && !home ? this._podium(sim) : null;
+    if (podium && !raft && R.canyon) this.cut = true;          // the raft is on the far side of them: a flight there goes through a head
     if (podium) {
       sim.standings().filter(tu => tu.finished).slice(0, 3).forEach((tu, k) => {
         const v = this.riders[tu.id], s = podium.spots[k], hop = Math.abs(Math.sin(t * (5.5 + k) + k * 1.3)) * (k ? .18 : .32);
@@ -1915,9 +1916,10 @@ void main(){
     // the race is over: go and look at who won
     const win = sim.phase === 'done' && !home ? sim.standings()[0] : null;
     if (win) {
-      this.winT += dt;
+      if (!(R.canyon && calm())) this.winT += dt;
+      if (this.cut) { this.chasing = false; this.rush = this.shake = 0; }        // or the lens would go on widening for a chase
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
-         ck = 1 - Math.exp(-dt * 3);
+         ck = this.cut ? 1 : 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
       const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
       this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
@@ -1942,8 +1944,9 @@ void main(){
       let spread = 0;
       for (const tu of sim.tubers) { if (!framed(tu)) continue; const p = tu.rider.translation(), dz = p.z - cz; spread = Math.max(spread, Math.hypot(p.x - cx, dz > 0 ? dz * 1.3 : dz * 0.3)); }
       spread = Math.min(spread, 18);
-      const k = 1 - Math.exp(-dt * 3.5);
-      this.focus.x += (cx - this.focus.x) * k; this.focus.y += (cy - this.focus.y) * k * 0.6; this.focus.z += (cz - this.focus.z) * k;
+      if (this.cut) { this.spread = undefined; this.shake = 0; }
+      const k = this.cut ? 1 : 1 - Math.exp(-dt * 3.5);
+      this.focus.x += (cx - this.focus.x) * k; this.focus.y += (cy - this.focus.y) * (this.cut ? 1 : k * 0.6); this.focus.z += (cz - this.focus.z) * k;
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
       const solo = humansOut ? sim.tubers.filter(framed) : [];
       if (solo.length === 1 && sim.phase === 'run') { this._chase(solo[0], dt, t); }
@@ -1952,7 +1955,8 @@ void main(){
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
       // low and close behind the pack: the river is the picture, the banks are its frame
       const h = ((this.phone ? 6.4 : 5.45) + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
-      const ck = 1 - Math.exp(-dt * 4);
+      const ck = this.cut ? 1 : 1 - Math.exp(-dt * 4);
+      if (this.cut) this.camera.position.z = this.focus.z + back;            // the wall beside it is looked up from here
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
       if (R.canyon) { const s = -this.camera.position.z, w = R.halfW(s); this.camera.position.x = clamp(this.camera.position.x, R.cx(s) - w, R.cx(s) + w); }     // stay over the river, not in the wall beside it
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
@@ -1970,7 +1974,8 @@ void main(){
       }
       }
     }
-    if (!couch) this._fov(dt);
+    if (!couch) { if (this.cut) { this.fovAt = undefined; this.kick = 0; } this._fov(dt); }
+    this.cut = false;
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
     this.weather.update(dt, t);
@@ -1978,12 +1983,14 @@ void main(){
     this.punch = this.shakeOn ? Math.max(0, this.punch - dt * 1.6) : 0;
     const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
-    if (this.post && this.post.on) {
+    // two or more people have a pace of their own (panes.js), podium and all: this one judges a picture for one
+    if (this.panes?.people.length > 1) { this.slowFrames = 0; this.frameMs = 16; this._last = 0; }
+    else if (this.post && this.post.on) {
       const now = performance.now();
       if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
       this._last = now;
       this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
-      if (this.slowFrames > 240 && !couch && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
+      if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
     }
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);

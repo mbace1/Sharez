@@ -22,7 +22,7 @@ let view, sim = null, mode = 'boot';     // lobby | play | pause | results
 let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
 let who = {};                            // device id → which of the crew it plays (their colour, face, temper and voice)
-try { who = JSON.parse(localStorage.getItem('tooberz:who')) || {}; } catch { /* the first in line */ }
+try { const w = JSON.parse(localStorage.getItem('tooberz:who')); if (w && typeof w === 'object' && !Array.isArray(w)) who = w; } catch { /* the first in line */ }
 let bots = 2;                            // CPU tubers filling the river
 let lobbyT = 0, seedN = +(qs.get('seed') || 0) || (Date.now() % 9973) + 1;
 let devOf = [];                          // tuber id → device (or null for a bot)
@@ -283,7 +283,7 @@ function drawLobby() {
   const html = [], worn = dress();
   for (let i = 0; i < (daily ? 1 : 4); i++) {
     const d = seats[i];
-    html.push(d ? `<div class="seat in" role="button" data-act="who${i}" aria-label="P${i + 1} is ${CREW[worn[i]].name}. Change" style="background:${COLORS[worn[i]]}"><b>P${i + 1}</b> <span class="who"><i>‹</i>${CREW[worn[i]].name}<i>›</i></span> <small>${input.label(d)}</small></div>`
+    html.push(d ? `<div class="seat in" style="background:${COLORS[worn[i]]}"><i class="half" role="button" data-act="who${i}-" aria-label="P${i + 1} is ${CREW[worn[i]].name}. The one before"></i><i class="half" role="button" data-act="who${i}+" aria-label="P${i + 1} is ${CREW[worn[i]].name}. The next one"></i><b>P${i + 1}</b> <span class="who"><i>‹</i>${CREW[worn[i]].name}<i>›</i></span> <small>${input.label(d)}</small></div>`
       : `<div class="seat"><b>P${i + 1}</b> Open</div>`);
   }
   $('seats').innerHTML = html.join('');
@@ -478,7 +478,7 @@ function drain() {
 
 function hud() {
   courseHud();
-  const couch = document.body.classList.contains('couch');
+  const css = document.body.classList, couch = css.contains('couch'), touch = css.contains('touch');      // on glass there is a GRAB button
   $('time').textContent = trial ? hundredths(trial.time || sim.time) : fmt(sim.time);
   const targetS = seats.length === 1 ? sim.tubers[0].s : sim.leadS;
   $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - targetS) | 0} m TO GO`;
@@ -493,7 +493,7 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed ? '' : 'HOLD USE = GRAB' : 'hold USE to grab') : 'no weapon';
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD USE = GRAB' : 'hold USE to grab') : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
     $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
@@ -574,7 +574,7 @@ function frame(now) {
     }
     // left and right change who you are. Alone on a keyboard, either half will do
     seats.forEach((d, i) => {
-      const step = act === 'who' + i ? 1 : sat.includes(d) ? input.sideStep(d) || (seats.length === 1 && d === 'kb1' ? input.sideStep('kb2') : 0) : 0;
+      const step = act === `who${i}-` ? -1 : act === `who${i}+` ? 1 : sat.includes(d) ? input.sideStep(d) || (seats.length === 1 && d === 'kb1' ? input.sideStep('kb2') : 0) : 0;
       if (step) { changeCrew(i, step); changed = true; audio.event({ t: 'join' }); }
     });
     if (selectedRiver() !== before) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
@@ -645,6 +645,7 @@ function compatibleGraphics() {
   view = fallback;
   applyPrefs();
   if (prior?.renderer) prior.renderer.dispose();
+  if (sim) couchHud.begin(view, sim, COLORS);              // one picture now, so no corners
   $('graphics-mode').hidden = false;
   $('recovery').hidden = true;
 }

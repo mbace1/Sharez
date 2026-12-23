@@ -15,6 +15,7 @@ import { COLORS } from './palette.js?v=18';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
 const PART = 13, MEET = 9.5;      // mix: apart beyond the first, together inside the second
+const FAR = 18;                   // past this one lens shows nobody well: only the lip itself and the air still hold a split back
 const HOLD = 1.6, SLIDE = .65;    // seconds between changes of mind, and seconds a change takes
 const NEAR_DROP = 26;             // no split or join from 20 m before a lip; the change itself needs the other 6
 // What goes, in order, when the frames run long. Three and four panes start on the second step.
@@ -26,6 +27,9 @@ const STEPS = [
   { res: .55, rays: 0, shade: 0, thin: 1, post: 0 },
 ];
 const SLOW = 21, PATIENCE = 1.5;  // a frame this long, in ms, for this many seconds is worth a step
+const SETTLE = .5;                // the first half second after a step is shaders being built
+// how long a frame usually took: the mean without the longest tenth, so one hiccup proves nothing
+const usual = a => { const b = [...a].sort((x, y) => x - y).slice(0, Math.ceil(a.length * .9)); return b.reduce((s, x) => s + x, 0) / b.length; };
 const tmp = new THREE.Vector3();
 
 export const EYE = ['camera', 'focus', 'head', 'yaw', 'chasing', 'rush', 'lookY', 'wet', 'fov0', 'fovAt', 'spread', 'shake', 'kick', 'tall', 'mine'];
@@ -64,7 +68,9 @@ export class Panes {
     this.locks = men.map(() => 0); this.dunk = null; this.sub = null; this.warm = true; this.swap = new Map();
     for (const e of [...this.own, ...this.lens, this.group, this.spare]) { e.chasing = e.hold = false; e.fovAt = e.y0 = undefined; e.wet = e.shake = e.kick = e.rush = 0; e.head.set(0, 0, -1); e.off = { u: 0, h: 0, f: 0, du: 0, dh: 0, a: 0 }; e.duo = 0; e.fade = new Map(); }
     // a new race gives a slow machine one step back, in case it was only a bad minute
-    const n = this.people.length; this.level = n > 1 ? Math.max(n > 2 && this.mode !== 'shared' ? 1 : 0, this.level - 1) : 0; this.slow = 0; this.ms = 16; this.last = 0;
+    // (the lobby and a race alone are not a new race: what this machine can carry is remembered through them)
+    const n = this.people.length; if (n > 1) this.level = Math.max(n > 2 && this.mode !== 'shared' ? 1 : 0, this.level - 1);
+    this.slow = this.count = 0; this.ms = 16; this.last = 0; this.took = []; this.trial = null; this.fixed = false;
     this._rings(sim); this._grade();
   }
   get thin() { return this.on && STEPS[this.level].thin; }
@@ -75,8 +81,22 @@ export class Panes {
   // Only ever down during a race: a picture that keeps changing its mind is worse than a plain one.
   _pace(dt) {
     const now = performance.now(), ms = Math.min(250, now - this.last); this.last = now; if (PINNED) return;     // one hiccup, or a hidden tab, is not a trend
-    this.ms += (ms - this.ms) * .06; this.slow = this.ms > SLOW ? this.slow + ms / 1000 : 0;
-    if (this.slow > PATIENCE && this.level < STEPS.length - 1) { this.level++; this.slow = 0; this.ms = 16; this._grade(); }
+    if (this.fixed) return;
+    // more or fewer lenses is a different amount of work: nothing measured before it counts,
+    // and a step still on trial is taken back to be tried again
+    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.trial = null; this.level--; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; return; }
+    // A display that only shows 30 or 40 pictures a second looks just like a slow machine. So a step
+    // has to pay: if the frames are no shorter after it, take it back and leave the picture alone.
+    const T = this.trial;
+    if (T) {
+      if ((T.t += ms / 1000) < SETTLE) return;
+      this.took.push(ms); if (T.t < SETTLE + PATIENCE) return;
+      if (usual(this.took) > T.was * .9) { this.level--; this.fixed = true; this._grade(); }
+      this.trial = null; this.slow = 0; this.took = []; this.ms = 16; return;
+    }
+    this.ms += (ms - this.ms) * .06;
+    if (this.ms > SLOW) { this.slow += ms / 1000; this.took.push(ms); } else { this.slow = 0; this.took = []; }
+    if (this.slow > PATIENCE && this.level < STEPS.length - 1) { this.trial = { was: usual(this.took), t: 0 }; this.took = []; this.level++; this._grade(); }
   }
   // Everybody's own colour, lying on the water under them. It goes with the PERSON: a tube can be swapped.
   _rings(sim) {
@@ -163,12 +183,13 @@ export class Panes {
   // ── when the picture may change ──────────────────────────────────────────
   // Not in anybody's grab or wind-up, and not from just before a drop until a second after landing.
   _calm(dt) {
-    const T = this.view.sim.tubers, D = this.view.sim.river.DROPS; let ok = true, held = false;
+    const T = this.view.sim.tubers, D = this.view.sim.river.DROPS, far = this.gap > FAR; let ok = true, held = false;
     this.people.forEach((id, i) => {
       const t = T[id]; if (t.finished) return;
       const lip = D.some(([d]) => t.s > d - NEAR_DROP && t.s < d + 4), air = t.tube && t.tube.wet === 0;
       this.locks[i] = lip || air ? 1 : Math.max(0, this.locks[i] - dt);
-      if (this.locks[i] > 0 || t.grip || t.grippedBy) ok = false;
+      if (far ? air || D.some(([d]) => Math.abs(t.s - d) < 6) : this.locks[i] > 0) ok = false;
+      if (t.grip || t.grippedBy) ok = false;
       if (t.charging || t.wind) held = true;
     });
     return ok && !(held && this.gap < 24);         // a shot held for ever does not keep two people on one lens
