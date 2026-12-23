@@ -108,6 +108,16 @@ to a camera that looks downstream: hence the white swim caps. And returning to
 the lobby with seats still taken must restart the lobby countdown, or the next
 run starts on the same frame.
 
+**Couch cameras** (`js/panes.js`, `js/couch-hud.js`, canyon only). Two players
+share one close lens until 13 m apart, then get a pane each; three and four have
+fixed corners, and with three the spare corner films whatever is going on. A lens
+slides sideways or up to keep its owner in sight and turns the last blocker to
+glass. It never turns in a grip, because the stick means what the lens sees.
+No split or join in a grip or near a drop. A player's colour belongs to the
+PERSON (card, frame, tag, ring on the water): tubes get swapped. Slow frames
+step the panes down, never back up mid-race. `?couch=split|shared|mix|classic`
+beats the Options line; Original River and Dam Break keep the high camera.
+
 **Testing.** `window.__tz` is the seam; `__tz.debug.advance(n)` steps the SIM,
 not the clock — a software-rendered frame can take most of a second, so
 nothing long is timed off the wall. `test/smoke.cjs` serves the whole disk so the shell resolves. Real key events cover the lobby, paddling,

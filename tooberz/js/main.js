@@ -16,7 +16,7 @@ const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
 const input = new Input(), audio = new Audio(), voices = new Voices(audio);
-const couchHud = new CouchHud($('world'));   // panes, tags and arrows when a couch camera is on (?couch=)
+const couchHud = new CouchHud($('world'));   // panes, cards, tags and drop warnings for two or more in the canyon
 let view, sim = null, mode = 'boot';     // lobby | play | pause | results
 let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
@@ -33,6 +33,9 @@ let optFrom = 'lobby';                   // the screen the options go back to
 const sel = { pause: 0, options: 0 };    // the highlighted line of each menu
 const pref = { post: true, shake: true };
 for (const k in pref) try { pref[k] = localStorage.getItem('tooberz:' + k) !== '0'; } catch { /* defaults */ }
+const COUCH = ['auto', 'split', 'shared'];         // how two or more people share the screen (panes.js)
+pref.couch = 'auto'; try { const c = localStorage.getItem('tooberz:couch'); if (COUCH.includes(c)) pref.couch = c; } catch { /* default */ }
+let grabbed = false;                     // somebody on this couch has grabbed somebody: no more telling how
 const scr = { x: 0, y: 0, on: false };
 
 // Daily Rush uses the same fixed-step race as couch play. Save one coarse
@@ -173,6 +176,8 @@ function drawMenu(m = mode) {
   $('mute').textContent = onOff(!audio.muted);
   $('o-post').textContent = onOff(view.post?.on);
   $('o-shake').textContent = onOff(pref.shake);
+  $('o-couch').textContent = (view.panes?.chosen || pref.couch).toUpperCase();
+  $('o-couch').parentElement.hidden = !view.panes;
   // phones and Compatible 3D have no finishing pass, and Compatible 3D never shakes
   $('o-post').parentElement.hidden = !view.post;
   $('o-shake').parentElement.hidden = !!view.compatible;
@@ -196,6 +201,7 @@ function openOptions() { optFrom = mode; show('options'); }
 function setPref(k, v) { pref[k] = v; try { localStorage.setItem('tooberz:' + k, v ? '1' : '0'); } catch { /* session only */ } applyPrefs(); }
 function applyPrefs() {
   view.shakeOn = pref.shake;
+  if (view.panes) view.panes.pref = pref.couch;
 }
 function option(act) {
   const next = v => LEVELS[(LEVELS.indexOf(v) + 1) % LEVELS.length];
@@ -206,6 +212,11 @@ function option(act) {
   // turned on by hand, it gets a fresh chance before the slow-frame guard judges it again
   else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; }
   else if (act === 'o-shake') setPref('shake', !pref.shake);
+  else if (act === 'o-couch') {
+    pref.couch = COUCH[(COUCH.indexOf(pref.couch) + 1) % COUCH.length];
+    try { localStorage.setItem('tooberz:couch', pref.couch); } catch { /* session only */ }
+    applyPrefs(); view.panes.begin(sim); couchHud.begin(view, sim, COLORS);        // it changes behind the menu, mid-race too
+  }
   drawMenu('options');
 }
 
@@ -421,7 +432,7 @@ function drain() {
     if (mode === 'lobby') continue;        // the attract river is silent
     audio.event(e);
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
-    else if (e.t === 'grab') { if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
+    else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
     else if (e.t === 'pileup' && devOf[e.id]) {
       if (e.hard) hitStop(.04+.035*(e.power??0));
@@ -448,6 +459,7 @@ function drain() {
 
 function hud() {
   courseHud();
+  const couch = document.body.classList.contains('couch');
   $('time').textContent = trial ? hundredths(trial.time || sim.time) : fmt(sim.time);
   const targetS = seats.length === 1 ? sim.tubers[0].s : sim.leadS;
   $('team').textContent = sim.phase === 'done' ? 'RACE OVER' : `${Math.max(0, R.LENGTH - targetS) | 0} m TO GO`;
@@ -462,9 +474,9 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? 'hold USE to grab' : 'no weapon';
+    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed ? '' : 'HOLD USE = GRAB' : 'hold USE to grab') : 'no weapon';
     $('it' + i).classList.toggle('none', !it);
-    $('st' + i).textContent = t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
+    $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? 'HOP TO BREAK!' : !t.seated ? 'SWIMMING!' : t.dizzyT > 0 ? 'DIZZY!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
@@ -477,7 +489,7 @@ function hud() {
 }
 
 function placeTags() {
-  couchHud.update(view, sim, id => $('cd' + id));
+  couchHud.update(view, sim, id => $('cd' + id), $('hud'));
   sim.tubers.forEach((t, i) => {
     const el = tags[i];
     if (!el) return;

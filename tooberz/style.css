@@ -283,21 +283,39 @@ body.touch .menu-help, body.touch .item small, body.touch #open-options small { 
 #lobby .lobby-row .line { margin: 0; }
 @media (pointer: coarse) { .item small, #open-options small, .menu-help { display: none; } }
 
-/* two to four people on one screen (panes.js, couch-hud.js) */
-#couch, #couch .pane, #couch .bar, #couch .map { position: fixed; pointer-events: none; }
+/* two to four people on one screen (panes.js, couch-hud.js). --u is one letter's height from a sofa: 24 px at 720p */
+body.couch { --u: clamp(15px, min(3.34vh, 2.6vw), 54px); }
+#couch, #couch .pane, #couch .bar { position: fixed; pointer-events: none; }
 #couch { inset: 0; }
-#couch .pane, #couch .bar, #couch .map { position: absolute; }
+#couch .pane, #couch .bar { position: absolute; }
 #couch .pane { overflow: hidden; }
-#couch .pane::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--me, transparent); opacity: var(--k, 0); }
+#couch .pane::after { content: ''; position: absolute; inset: 0; border: 6px solid var(--me, transparent); opacity: var(--k, 0); }
 #couch .bar { background: #141c2e; }
-#couch .tag.far { transform: translate(-50%, -100%) scale(.75); opacity: .85; }
-body.quarters #couch .pane .tag:not(.lost) { font-size: 10px; border-width: 1.5px; padding: 0 6px; }
-body.quarters #hud { transform: translateX(-50%) scale(.72); transform-origin: top; }
-#couch .tag.lost { transform: translate(-50%, -50%); font-size: 17px; padding: 4px 12px; border-width: 3px; }
-#couch .pop { font-size: 21px; -webkit-text-stroke-width: 4px; }
-#couch .pop.gold { font-size: 26px; }
+#couch .tag { font-size: var(--u); line-height: 1.12; padding: 0 .4em; border-width: 3px; }
+#couch .tag.lost { transform: translate(-50%, -50%); }
+#couch .mine { position: absolute; width: calc(var(--u) * 1.35); height: calc(var(--u) * 1); transform: translate(-50%, -100%); background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); filter: none; }
+#couch .mine::after { content: ''; position: absolute; inset: 0; background: var(--me); clip-path: polygon(15% 11%, 85% 11%, 50% 82%); }
+#couch .drop { position: absolute; left: 50%; transform: translateX(-50%); top: 9%; color: var(--sun); font-size: calc(var(--u) * 2.3); line-height: 1; -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#couch .drop.now { color: #ff8a5c; font-size: calc(var(--u) * 2.8); }
+body.quarters #couch .drop { top: 13%; font-size: calc(var(--u) * 1.7); }
+body.quarters #couch .drop.now { font-size: calc(var(--u) * 2); }
+#couch .pop, #couch .pop.gold { font-size: calc(var(--u) * 1.15); -webkit-text-stroke-width: 5px; }
 body.couch .card.cpu { display: none; }
-body.couch .card { position: fixed; min-width: 104px; padding: 1px 8px 4px; border-width: 3px; border-top-width: 7px; transition: left .4s, bottom .4s; }
-body.couch .card b { font-size: 17px; }
-body.couch .card small:first-child { display: inline; margin-right: 6px; }
-body.couch .card .st:empty { display: none; }
+body.couch .card { position: fixed; display: flex; align-items: center; gap: .3em; min-width: 0; padding: 0 .4em 0 0; border: 4px solid var(--ink); border-radius: calc(var(--u) * .6); font-size: var(--u); line-height: 1.5; overflow: visible; }
+body.couch .card small { font-size: 1em; letter-spacing: 0; }
+body.couch .card small:first-child { margin: 0; padding: 0 .4em; align-self: stretch; display: flex; align-items: center; background: var(--me); color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; border-radius: calc(var(--u) * .42) 0 0 calc(var(--u) * .42); }
+body.couch .card b { font-size: 1.75em; line-height: 1; }
+body.couch .card .it:empty, body.couch .card .st:empty { display: none; }
+body.couch .card .it.none { opacity: 1; font-weight: 800; }
+body.couch .card .pull { position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; border: 2px solid var(--ink); margin: 0; background: transparent; }
+body.couch .card .pull i { background: var(--me); }
+body.couch .card .pull:has(i[style*="width: 0%"]) { display: none; }
+body.couch .card .st { position: absolute; left: 0; bottom: calc(100% + 4px); color: #fff; font-size: 1.7em; line-height: 1.1; white-space: nowrap; -webkit-text-stroke: .2em #b31c60; paint-order: stroke fill; min-height: 0; }
+body.couch .card.right .st { left: auto; right: 0; }
+/* one small clock and a thin river, up in the sky where no drop ever is */
+body.couch #hud { width: min(30vw, 420px); top: 8px; gap: 8px; }
+body.couch .clock { padding: 1px .4em; border-width: 3px; border-radius: 12px; font-size: var(--u); box-shadow: none; }
+body.couch .clock b { font-size: 1em; }
+body.couch .clock small, body.couch .route { display: none; }
+body.couch .track { height: 12px; border-width: 3px; box-shadow: none; }
+body.couch .track .fin { top: -6px; height: 18px; }

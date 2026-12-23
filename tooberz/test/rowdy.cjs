@@ -60,10 +60,10 @@ const { chromium } = require('playwright');
       }else{
         await p.keyboard.down('d'); await p.keyboard.down('e'); await pump(2);
         await p.keyboard.up('d'); await p.keyboard.down('a'); await pump(25);
-        assert.equal(await p.locator('#st0').textContent(),'RELEASE TO TOSS!');
+        assert.equal(await p.locator('#st0').textContent(),'LET GO!');
         await p.keyboard.up('e'); await pump(2); await p.keyboard.up('a');
         assert.equal(await p.evaluate(()=>__tz.sim.tubers[0].stats.dunks),1);
-        assert.equal(await p.locator('#st1').textContent(),'SWIMMING!');
+        assert.equal(await p.locator('#st1').textContent(),'SWIM!');
       }
       await p.keyboard.press('Escape'); await pump(2);
       await p.keyboard.press('q'); await pump(2);

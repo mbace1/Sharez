@@ -193,7 +193,7 @@ export class View {
     this._water();
     this._particles();
     this._fx();
-    const couch = Panes.wanted(); this.panes = couch ? new Panes(this, couch) : null;
+    this.panes = new Panes(this);           // idle unless two or more people are in the canyon
     this.resize();
   }
 
@@ -1651,7 +1651,8 @@ void main(){
     // heading: the river's own direction a little ahead, pulled toward where you are really going
     const rx = R.dcx(s + 5), sp = Math.hypot(v.x, v.z), hx = rx + (sp > 2 && v.z < -1 ? clamp(v.x / -v.z - rx, -.5, .5) * .35 : 0);
     const l = 1 / Math.hypot(hx, 1);
-    this.head.x += (hx * l - this.head.x) * e(2.6); this.head.z += (-l - this.head.z) * e(2.6);
+    const turn = this.eye.hold && !first ? 0 : e(2.6);     // in a grip a pane may slide, never turn
+    this.head.x += (hx * l - this.head.x) * turn; this.head.z += (-l - this.head.z) * turn;
     this.yaw = Math.atan2(this.head.x, -this.head.z);
     this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
     const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5, up = tall === 1 ? 3 : 2.15 + .85 * tall;
@@ -1980,7 +1981,7 @@ void main(){
       if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
       this._last = now;
       this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
-      if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
+      if (this.slowFrames > 240 && !couch && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
     }
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);
@@ -2012,13 +2013,14 @@ void main(){
   }
   _cull() {
     for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
-      const dz = s + this.camera.position.z;
+      const dz = (s + this.camera.position.z) * (this.eye.turned ? -1 : 1);
+      if (this.panes.thin && m.isInstancedMesh && dz > (m.castShadow ? 100 : 58)) { m.visible = false; continue; }
       m.visible = dz > near && dz < far;
     }
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
   }
   _picture(dt, post, vig = 1) {
-    if (this.post && this.post.on) {
+    if (post && this.post && this.post.on) {
       const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
       this.wet = Math.max(0, this.wet - dt * .5); U.uWet.value = this.chasing && this.shakeOn ? this.wet : 0; U.uDay.value = this.uDay.value;

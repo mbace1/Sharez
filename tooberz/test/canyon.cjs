@@ -67,6 +67,35 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
 
+  // two or more people in the canyon: panes.js. Close lenses, each with its own person in it.
+  const couch = async (p, race, pump) => {
+    const seen = () => p.evaluate(() => { const v = __tz.view, P = v.panes, T = __tz.sim.tubers, o = {};
+      return { on: P.on, mode: P.mode, people: P.people.length, solo: document.body.classList.contains('solo'), css: document.body.className, lens: (P.shown || []).map(({ e, who, r, spare }, i) => {
+        const men = spare ? [] : who < 0 ? P.people : [who];
+        return { who, spare: !!spare, x: r.x, y: r.y, men: men.map(id => { const q = T[id].rider.translation(), c = e.camera.position; P.project(i, q.x, q.y + .3, q.z, o); return { on: o.on, d: Math.hypot(c.x - q.x, c.y - q.y, c.z - q.z) }; }) }; }),
+        ring: P.rings.map(o => o.m.visible) }; });
+    const apart = (n, gap) => p.evaluate(([n, gap]) => { const s = __tz.sim; for (let i = 0; i < n; i++) { const at = 60 + i * gap; s.teleport(s.tubers[i], __tz.R.cx(at) + i, -at, { x: 0, y: 0, z: -5 }); } }, [n, gap]);
+    const close = l => l.men.every(m => m.on && m.d < 9);
+    await race(['kb1', 'kb2'], 3); await pump(45);
+    let two = await seen();
+    ok(two.on && two.mode === 'mix' && !two.solo && /couch/.test(two.css) && two.lens.length === 1 && two.lens[0].men.length === 2 && two.lens[0].men.every(m => m.on), 'two players together: one lens holds both, and the couch HUD');
+    ok(two.lens[0].men.some(m => m.d < 9), `and it is a close one, ${two.lens[0].men.map(m => m.d.toFixed(1)).join(' and ')} m off`);
+    // while somebody is in a grip nothing may split
+    await apart(2, 18); await p.evaluate(() => { __tz.sim.tubers[0].grippedBy = __tz.sim.tubers[2]; for (let i = 0; i < 60; i++) { __tz.sim.clock += 1 / 60; __tz.view.panes.follow(1 / 60, __tz.sim.clock); } });
+    ok(await p.evaluate(() => __tz.view.panes.want === 0), 'no split while one of them is being held');
+    await p.evaluate(() => { __tz.sim.tubers[0].grippedBy = null; for (let i = 0; i < 150; i++) __tz.view.panes.follow(1 / 60, __tz.sim.clock); });
+    two = await seen();
+    ok(two.lens.length === 2 && two.lens.every(close) && two.lens[0].who === 0 && two.lens[0].x === 0 && two.lens[1].x > 0, 'eighteen metres apart: a close pane each, the first player on the left');
+    await race(['kb1', 'kb2', 'pad0', 'pad1'], 2); await pump(20); await apart(4, 3); await pump(12);
+    const four = await seen();
+    ok(four.mode === 'split' && four.lens.length === 4 && four.lens.every(close) && four.lens.map(l => l.who).join() === '0,1,2,3' && /quarters/.test(four.css), 'four players: a close corner each, in seat order');
+    ok(new Set(four.lens.map(l => l.x + ':' + l.y)).size === 4 && four.ring.every(Boolean), 'four different corners, and a ring under everybody');
+    await race(['kb1', 'kb2', 'pad0'], 3); await pump(20); await apart(3, 3); await pump(12);
+    const three = await seen();
+    ok(three.lens.length === 4 && three.lens.filter(l => !l.spare).every(close) && three.lens[3].spare, 'three players: the fourth corner looks at whatever is going on');
+    ok(await look(p) > 12, 'and it draws a scene');
+  };
+
   if (want('solo')) {
     const { p, errs, pump, race } = await open('?seed=3');
     const state = () => p.evaluate(() => { const v = __tz.view, c = v.camera.position, q = __tz.sim.tubers[0].rider.translation(); return { chase: !!v.chasing, yaw: v.yaw, solo: document.body.classList.contains('solo'), d: Math.hypot(c.x - q.x, c.y - q.y, c.z - q.z), id: __tz.R.id }; });
@@ -81,9 +110,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       return best;
     });
     ok(Math.abs(turned) > .15, `which turns with the river (${turned.toFixed(2)} rad)`);
-    await race(['kb1', 'kb2'], 3); await pump(45);
-    const two = await state();
-    ok(!two.chase && two.yaw === 0 && !two.solo && two.d > 8, `two players: the couch view, ${two.d.toFixed(1)} m off, and the couch HUD`);
+    await couch(p, race, pump);
 
     // faces and voices, in the race the player is actually in
     await race(['kb1'], 5);
@@ -135,6 +162,14 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     ok(end.phase === 'done' && end.finite, `and gets all the way down (${end.s.toFixed(0)} m)`);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing overflows');
     ok(!errs.length, 'no page errors on the phone ' + errs.slice(0, 3).join(' | ')); await p.close();
+  }
+
+  if (want('classic')) {
+    const { p, errs, pump, race } = await open('?seed=3&couch=classic');
+    await race(['kb1', 'kb2'], 3); await pump(45);
+    const two = await p.evaluate(() => { const v = __tz.view, c = v.camera.position, q = __tz.sim.tubers[0].rider.translation(); return { chase: !!v.chasing, yaw: v.yaw, on: v.panes.on, solo: document.body.classList.contains('solo'), d: Math.hypot(c.x - q.x, c.y - q.y, c.z - q.z) }; });
+    ok(!two.chase && !two.on && two.yaw === 0 && !two.solo && two.d > 8, `?couch=classic: the old couch view, ${two.d.toFixed(1)} m off, and the couch HUD`);
+    ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
 
   if (want('lite')) {

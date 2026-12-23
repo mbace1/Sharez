@@ -240,7 +240,7 @@ export class Whitewater {
   _surface() {
     const { sim, cols, row, P, N, S, F, Y, fix, tag, fall } = this, W = sim.water, st = STEP[this.lite], rows = row.length, n = rows * cols;
     // start on a multiple of the coarsest step, or far corners would swim as you move
-    const a0 = Math.floor((-this.v.camera.position.z - 5) / st / 4) * 4;
+    const a0 = Math.floor((-(this.v.sheetZ ?? this.v.camera.position.z) - 5) / st / 4) * 4;
     for (let r = 0, i = 0; r < rows; r++) {
       const a = a0 + row[r], q = a & CAP - 1, z = -a * st;
       if (tag[q] !== a) this._row(a);

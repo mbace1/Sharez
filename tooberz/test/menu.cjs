@@ -42,9 +42,11 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   await pad(8); await pad(13); await stick(1); ok(await at('options') === 'o-mute', 'SELECT opens; d-pad and stick step one line a push');
   await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.post.on), 'A turns the screen effects off');
   await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.shakeOn && !__tz.view.post.on), 'camera shake off, and the effects stay off');
+  await stick(1); const views = []; for (let i = 0; i < 3; i++) { await pad(0); views.push(await p.locator('#o-couch').textContent()); }
+  ok(views.join() === 'SPLIT,SHARED,AUTO', 'the couch view goes split, shared and back to auto'); await pad(0);
   await pad(1); ok(await mode() === 'lobby' && await p.evaluate(() => __tz.seats.length) === 0, 'B goes back, and nobody joined by accident');
   await boot();
-  ok(await p.evaluate(() => __tz.audio.musicVol === 0.3 && !__tz.view.post.on && !__tz.view.shakeOn), 'all of it survives a reload');
+  ok(await p.evaluate(() => __tz.audio.musicVol === 0.3 && !__tz.view.post.on && !__tz.view.shakeOn && __tz.view.panes.pref === 'split'), 'all of it survives a reload');
 
   await p.evaluate(() => { __tz.audio.wake(); __tz.debug.start(['pad0'], 1); });
   ok(await until(() => __tz.audio.score?.mood === 'race'), 'the race has its own music');

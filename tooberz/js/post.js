@@ -47,12 +47,12 @@ export function createPost(renderer, { mobile }) {
   const U = {
     tScene: { value: null }, tGlow: { value: null }, uTime: { value: 0 }, uAspect: { value: 1 },
     uSun: { value: new THREE.Vector3(0.5, 0.7, 0) },          // where the sun is on screen (0..1), and how much of it shows
-    uHorizon: { value: 0.6 }, uHeat: { value: 0 }, uDanger: { value: 0 }, uPunch: { value: 0 }, uFade: { value: 1 }, uBars: { value: 0 }, uWet: { value: 0 }, uDay: { value: 0 }, uVig: { value: 1 },
+    uHorizon: { value: 0.6 }, uHeat: { value: 0 }, uDanger: { value: 0 }, uPunch: { value: 0 }, uFade: { value: 1 }, uBars: { value: 0 }, uWet: { value: 0 }, uDay: { value: 0 }, uVig: { value: 1 }, uRays: { value: 1 },
   };
   const final = new THREE.ShaderMaterial({
     uniforms: U, vertexShader: VERT, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`
-      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig; uniform vec3 uSun; varying vec2 vUv;
+      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig, uRays; uniform vec3 uSun; varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 uv = vUv;
@@ -83,7 +83,7 @@ export function createPost(renderer, { mobile }) {
         // sun rays: walk from this pixel toward the sun, gathering glow
         vec3 rays = vec3(0.0);
         vec2 d = (uSun.xy - uv) / 14.0; vec2 q = uv; float w = 1.0;
-        for (int i = 0; i < 14; i++) { q += d; rays += texture2D(tGlow, q).rgb * w; w *= 0.9; }
+        if (uRays > 0.0) for (int i = 0; i < 14; i++) { q += d; rays += texture2D(tGlow, q).rgb * w; w *= 0.9; }
         col += glow * mix(0.26, 0.13, uDay) + rays * mix(0.03, 0.012, uDay) * uSun.z + drop * 0.07;
         // grade: cool shadows, gold highlights, a little more bite
         float l = dot(col, vec3(0.2126, 0.7152, 0.0722));

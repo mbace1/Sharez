@@ -1,70 +1,92 @@
-// COUCH HUD — the words over a shared screen: the dark lines between panes, each player's small
-// card in their own corner, name tags in every pane they can be seen from, and an arrow at the
-// edge for anybody the shared lens had to leave out. Goes with panes.js, and draws nothing in 3D.
+// COUCH HUD — the words over a shared screen, all of them big enough to read from a sofa: each
+// player's card in their own corner, name tags just over the heads, a mark over the pane's own
+// player, the next drop in the last 25 metres, and an arrow for anybody the one lens left out.
+// Goes with panes.js. A colour here always belongs to the person, never to the tube they sit in.
 
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
 
+const WARN = 25;
+const up = { x: 0, y: 0, z: 0 };
+const crown = (t, q = t.rider.rotation()) => { const p = t.rider.translation(); up.x = p.x + 2 * (q.x * q.y - q.w * q.z); up.y = p.y + 1 - 2 * (q.x * q.x + q.z * q.z); up.z = p.z + 2 * (q.y * q.z + q.w * q.x); return up; };
+
 export class CouchHud {
   constructor(world) { this.root = document.createElement('div'); this.root.id = 'couch'; world.after(this.root); }
   begin(view, sim, colors) {
-    this.root.textContent = ''; this.panes = null; this.tags = new Map(); this.sim = sim; this.colors = colors; this.map = null;
-    const n = view.panes?.people.length ?? 0; document.body.classList.toggle('couch', n > 1); document.body.classList.toggle('quarters', n > 2 && view.panes.mode !== 'shared');
+    this.root.textContent = ''; this.panes = null; this.tags = new Map(); this.sim = sim; this.colors = colors;
+    const n = view.panes?.people.length ?? 0, c = document.body.classList; c.toggle('couch', n > 1); c.toggle('quarters', n > 2 && view.panes.mode !== 'shared');
+    const s = document.getElementById('hud').style; s.left = s.top = s.bottom = '';
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
-  update(view, sim, cards) {
-    const P = view.panes, on = !!P?.on && !!P.shown; this.root.hidden = !on; if (!on) return;
-    const n = P.people.length;
+  /** the one thing a player has to know right now */
+  word(t) { return t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!') : t.grippedBy ? 'HOP!' : !t.seated ? 'SWIM!' : t.dizzyT > 0 ? 'DIZZY!' : ''; }
+  update(view, sim, cards, strip) {
+    const P = view.panes, on = !!P?.on && !!P.shown, n = P?.people.length ?? 0; this.root.hidden = !on; if (n < 2) return;
     if (!this.panes) {
-      this.panes = P.people.map(() => el('pane', this.root)); this.all = el('pane', this.root);
-      this.bars = [el('bar', this.root), el('bar', this.root)];
-      if (n === 3 && P.mode !== 'shared') { this.map = document.createElement('canvas'); this.map.className = 'map'; this.root.appendChild(this.map); }
+      this.panes = P.people.map(() => el('pane', this.root)); this.all = el('pane', this.root); this.third = el('pane', this.root);
+      this.bars = [el('bar', this.root), el('bar', this.root)]; this.drops = P.people.map((_, i) => el('drop', this.panes[i])); this.drop = el('drop', this.all);
     }
-    const split = P.shown.length > 1, k = split ? (P.apart < 1 ? P.shown[0].e.vig : 1) : 0;
-    this.panes.forEach((d, i) => { const r = P.rects[i]; d.hidden = !split; d.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--me:${this.color(P.people[i])};--k:${k}`; });
-    this.all.hidden = split; this.all.style.cssText = `left:0;top:0;width:${P.W}px;height:${P.H}px`;
-    const wide = P.rects[0].w < P.W, tall = P.rects[0].h < P.H;
-    this.bars[0].style.cssText = `display:${split && wide ? '' : 'none'};left:${P.W / 2 - 2}px;top:0;width:4px;height:100%;opacity:${k}`;
-    this.bars[1].style.cssText = `display:${split && tall ? '' : 'none'};top:${P.H / 2 - 2}px;left:0;height:4px;width:100%;opacity:${k}`;
     // the card sits at the foot of your own pane, and along the bottom while everybody shares one
-    P.people.forEach((id, i) => { const r = P.rects[i], c = cards(id); if (!c) return; const y = split ? P.H - r.y - r.h : 0, x = split || n < 3 && wide ? r.x : P.W / n * i; c.style.left = (!split && n === 2 && i ? P.W - c.offsetWidth - 20 : x) + 10 + 'px'; c.style.bottom = y + 10 + 'px'; });
+    const split = on ? P.shown.length > 1 : P.mode === 'split', half = P.rects[0].w < P.W;
+    P.people.forEach((id, i) => {
+      const r = P.rects[i], c = cards(id); if (!c) return; const right = !split && n === 2 && i === 1;
+      c.style.setProperty('--me', this.color(id)); c.classList.toggle('right', right);
+      c.style.left = (right ? P.W - c.offsetWidth - 24 : split || n < 3 && half ? r.x : P.W / n * i) + 12 + 'px'; c.style.bottom = (split ? P.H - r.y - r.h : 0) + 12 + 'px';
+    });
+    // one clock for everybody. With three players it lives in the quarter nobody sits in.
+    const q = split && P.corner; strip.style.left = q ? q.x + q.w / 2 + 'px' : ''; strip.style.top = q ? 'auto' : ''; strip.style.bottom = q ? '14px' : '';
+    if (!on) return;
+    const k = split ? (P.apart < 1 ? P.shown[0].e.vig : 1) : 0;
+    const box = (d, r) => { d.style.left = r.x + 'px'; d.style.top = r.y + 'px'; d.style.width = r.w + 'px'; d.style.height = r.h + 'px'; };
+    this.panes.forEach((d, i) => { box(d, P.rects[i]); d.hidden = !split; d.style.setProperty('--me', this.color(P.people[i])); d.style.setProperty('--k', k); });
+    this.third.hidden = !q; if (q) box(this.third, P.corner);
+    this.all.hidden = split; box(this.all, { x: 0, y: 0, w: P.W, h: P.H });
+    const wide = P.rects[0].w < P.W, tall = P.rects[0].h < P.H;
+    this.bars[0].style.cssText = `display:${split && wide ? '' : 'none'};left:${P.W / 2 - 3}px;top:0;width:6px;height:100%;opacity:${k}`;
+    this.bars[1].style.cssText = `display:${split && tall ? '' : 'none'};top:${P.H / 2 - 3}px;left:0;height:6px;width:100%;opacity:${k}`;
+    const T = sim.tubers;
+    if (split) this.drops.forEach((d, i) => this._warn(d, sim, [T[P.shown[i].e.mine]])); else this._warn(this.drop, sim, P.people.map(i => T[i]));
     this.seen = new Set();
-    if (split) P.shown.forEach((s, i) => { for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, this.panes[i]); });
-    else for (const id of P.people) this._tag(P, 0, id, this.all, true);
+    if (split) P.shown.forEach((s, i) => { this.set = []; const host = s.spare ? this.third : this.panes[i]; if (!s.spare) this._mark(P, i, s.e.mine, host); for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, host); this._apart(P.shown[i].r, s.spare ? null : this.drops[i]); });
+    else { this.set = []; for (const id of P.people) this._tag(P, 0, id, this.all, true); this._apart(P.shown[0].r, this.drop); }
     for (const [key, d] of this.tags) if (!this.seen.has(key)) d.hidden = true;
-    if (this.map) { this.map.hidden = !split; if (split) this._map(P, sim); }
+  }
+  _warn(d, sim, men) {
+    let best = null; for (const t of men) if (!t.finished) for (const [s, h] of sim.river.DROPS) { const m = s - t.s; if (m > 0 && m <= WARN && (!best || m < best.m)) best = { m, h }; }
+    d.hidden = !best; if (!best) return;
+    const text = (best.h >= 3 ? 'BIG DROP ' : 'DROP ') + Math.ceil(best.m); if (d.textContent !== text) d.textContent = text; d.classList.toggle('now', best.m < 9);
+  }
+  _get(key, cls, host, id) { let d = this.tags.get(key); if (!d) { d = el(cls, host); d.style.setProperty('--me', this.color(id)); d.style.background = cls === 'tag' ? this.color(id) : ''; this.tags.set(key, d); } this.seen.add(key); return d; }
+  // over the pane's own player: an arrowhead in their colour
+  _mark(P, pane, id, host) {
+    const t = this.sim.tubers[id], d = this._get(pane + 'me' + id, 'mine', host, id), c = crown(t); P.project(pane, c.x, c.y + .3, c.z, out); d.hidden = !out.on || t.finished;
+    if (!d.hidden) this.set.push({ d, x: out.x, y: out.y, z: -1 });
   }
   _tag(P, pane, id, host, arrow) {
-    const t = this.sim.tubers[id], p = t.rider.translation(), key = host === this.all ? 'a' + id : pane + ':' + id; if (t.finished && arrow) return;
-    let d = this.tags.get(key); if (!d) { d = el('tag', host); d.style.background = this.color(id); this.tags.set(key, d); }
-    const r = P.shown[pane].r; P.project(pane, p.x, p.y + 1.15, p.z, out);
+    const t = this.sim.tubers[id], r = P.shown[pane].r, c = crown(t); if (t.finished && arrow) return;
+    P.project(pane, c.x, c.y + .2, c.z, out);
     // on your own lens there is no body to hang a name on: it has been taken out of the way
-    const lost = !!arrow && !out.on; d.hidden = !arrow && (!out.on || out.depth < 3.4); this.seen.add(key);
-    d.classList.toggle('lost', lost); d.classList.toggle('far', !lost && out.depth > 22);
-    if (!lost) { d.textContent = t.name + (out.depth > 30 ? ' ' + Math.round(out.depth) + ' m' : ''); d.style.left = out.x + 'px'; d.style.top = Math.max(24, out.y) + 'px'; return; }
+    const d = this._get((arrow ? 'a' : pane + ':') + id, 'tag', host, id), lost = !!arrow && !out.on; d.hidden = !arrow && (!out.on || out.depth < 2.6); if (d.hidden) return;
+    d.classList.toggle('lost', lost);
+    if (!lost) { d.textContent = t.name + (out.depth > 30 ? ' ' + Math.round(out.depth) + ' m' : ''); this.set.push({ d, x: out.x, y: out.y, z: out.depth }); return; }
     // left out: say who, which way, and how far
-    const back = out.depth < 1, x = back ? r.w / 2 + Math.max(-1, Math.min(1, out.side / 6)) * r.w * .3 : out.x, y = back ? r.h - 96 : out.y;
+    const back = out.depth < 1, x = back ? r.w / 2 + Math.max(-1, Math.min(1, out.side / 6)) * r.w * .3 : out.x, y = back ? r.h - 120 : out.y;
     d.textContent = (back ? '▼ ' : x < r.w / 2 ? '◀ ' : '▶ ') + t.name + ' ' + Math.round(Math.hypot(out.side, out.depth)) + ' m';
-    d.style.left = Math.max(58, Math.min(r.w - 58, x)) + 'px'; d.style.top = Math.max(110, Math.min(r.h - 96, y)) + 'px';
+    d.style.left = Math.max(80, Math.min(r.w - 80, x)) + 'px'; d.style.top = Math.max(110, Math.min(r.h - 120, y)) + 'px';
   }
-  // three players: the quarter nobody sits in shows the whole river and who is where on it
-  _map(P, sim) {
-    const c = this.map, R = sim.river, w = P.W / 2, h = P.H / 2, q = Math.min(2, devicePixelRatio || 1), L = R.LENGTH;
-    if (c.width !== Math.round(w * q)) { c.width = Math.round(w * q); c.height = Math.round(h * q); c.style.cssText = `left:${w}px;top:${h}px;width:${w}px;height:${h}px`; }
-    const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.fillStyle = '#1b2740'; g.fillRect(0, 0, w, h);
-    let lo = 1e9, hi = -1e9; for (let s = 0; s <= L; s += 4) { lo = Math.min(lo, R.cx(s)); hi = Math.max(hi, R.cx(s)); }
-    const X = s => 26 + s / L * (w - 52), Y = s => h * .5 + ((R.cx(s) - lo) / (hi - lo || 1) - .5) * h * .3, font = (k, b = 800) => `${b} ${k}px ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif`;
-    g.lineCap = g.lineJoin = 'round';
-    for (const [width, col] of [[17, '#0d1526'], [11, '#2f9fc4']]) { g.beginPath(); for (let s = 0; s <= L; s += 4) g.lineTo(X(s), Y(s)); g.lineWidth = width; g.strokeStyle = col; g.stroke(); }
-    g.textAlign = 'center'; g.fillStyle = '#ffd23f'; for (const [s] of R.DROPS) { g.beginPath(); g.moveTo(X(s), Y(s) - 7); g.lineTo(X(s) + 5, Y(s)); g.lineTo(X(s), Y(s) + 7); g.lineTo(X(s) - 5, Y(s)); g.fill(); }
-    g.font = font(10, 700); g.fillStyle = '#a9bbdb'; R.NAMES.forEach(([s, name], i) => g.fillText(name, Math.max(52, Math.min(w - 52, X(s))), Y(s) + (i % 2 ? -46 : 56)));
-    const T = [...sim.tubers].sort((a, b) => a.bot === b.bot ? a.s - b.s : a.bot ? -1 : 1);
-    let k = 0; for (const t of T) { const s = Math.max(0, Math.min(L, t.finished ? L : t.s)), r = t.bot ? 5 : 11; g.beginPath(); g.arc(X(s), Y(s), r, 0, 7); g.fillStyle = this.color(t.id); g.fill(); g.lineWidth = t.bot ? 1.5 : 3; g.strokeStyle = '#fff'; g.stroke(); if (!t.bot) { g.fillStyle = '#fff'; g.font = font(14); g.fillText(t.name, X(s), Y(s) + (k++ % 2 ? 26 : -17)); } }
+  // the nearest keeps its place; one that would cover it goes up over it
+  _apart(r, drop) {
+    const done = drop && !drop.hidden ? [{ x: r.w / 2, y: drop.offsetTop + drop.offsetHeight, w: drop.offsetWidth, h: drop.offsetHeight }] : [];     // nothing covers the drop
+    for (const o of this.set.sort((a, b) => a.z - b.z)) {
+      const w = o.w = o.d.offsetWidth, h = o.h = o.d.offsetHeight; o.x = Math.max(w / 2 + 8, Math.min(r.w - w / 2 - 8, o.x)); o.y = Math.max(h + 50, o.y);
+      for (let k = 0; k < 4; k++) { const hit = done.find(q => Math.abs(q.x - o.x) < (q.w + w) / 2 + 3 && o.y > q.y - q.h - 3 && o.y - h < q.y + 3); if (!hit) break; if (hit.y - hit.h - 4 - h > 44) o.y = hit.y - hit.h - 4; else o.x = hit.x + (o.x < hit.x ? -1 : 1) * ((hit.w + w) / 2 + 4); }
+      o.d.style.left = o.x + 'px'; o.d.style.top = o.y + 'px'; done.push(o);
+    }
   }
   /** a word off the river, in every pane that can see it */
   spots(view, x, y, z) {
     const P = view.panes; if (!P?.on || !P.shown || !this.panes) return null; const a = [];
-    P.shown.forEach((s, i) => { P.project(i, x, y, z, out); if (out.on && out.depth < 45) a.push({ x: out.x, y: out.y, host: P.shown.length > 1 ? this.panes[i] : this.all }); });
+    P.shown.forEach((s, i) => { P.project(i, x, y, z, out); if (out.on && out.depth < 45) a.push({ x: out.x, y: out.y, host: P.shown.length < 2 ? this.all : s.spare ? this.third : this.panes[i] }); });
     return a;
   }
 }

@@ -64,6 +64,7 @@ const { chromium } = require('playwright');
     await heat(2, 'classic', [8, 5, 4, 3]);
     await press('Escape'); await mode('pause'); await press('KeyR');
     await heat(2, 'classic', [8, 5, 4, 3]);
+    assert(await p.evaluate(() => !document.body.classList.contains('couch') && !__tz.view.panes?.on));    // the cup's rivers keep their own camera
     await finish([1, 2, 0, 3]);
     await p.locator('#rematch').click();
     await heat(3, 'dam-break', [12, 13, 9, 6]);
@@ -87,6 +88,8 @@ const { chromium } = require('playwright');
     await p.locator('[data-act=classic]').tap();
     await p.waitForFunction(() => __tz.R.id === 'canyon');    // back to the couch, and to the river the couch had picked
     await p.locator('#count').tap(); await mode('play');
+    // back in the canyon with friends: close cameras again (Compatible 3D has only the one)
+    assert.equal(await p.evaluate(() => document.body.classList.contains('couch')), webgl);
     assert.equal(await p.locator('.cup-score').count(), 0);
     assert.deepEqual(errors, []);
     console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
