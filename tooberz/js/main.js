@@ -1,18 +1,18 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=19';
-import { ViewCompatible } from './view-lite.js?v=19';
-import { COLORS, CREW } from './palette.js?v=19';
-import { Input } from './input.js?v=19';
-import { Audio, LEVELS } from './audio.js?v=19';
-import { Fear } from './fear.js?v=19';
-import { Voices } from './voice.js?v=19';
-import { CouchHud, SHORT } from './couch-hud.js?v=19';
-import { homeLeft } from './homecoming.js?v=19';
-import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=19';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=20';
+import { ViewCompatible } from './view-lite.js?v=20';
+import { COLORS, CREW } from './palette.js?v=20';
+import { Input } from './input.js?v=20';
+import { Audio, LEVELS } from './audio.js?v=20';
+import { Fear } from './fear.js?v=20';
+import { Voices } from './voice.js?v=20';
+import { CouchHud, SHORT } from './couch-hud.js?v=20';
+import { homeLeft } from './homecoming.js?v=20';
+import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=20';
 
-export const VERSION = 19;
+export const VERSION = 20;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -301,7 +301,7 @@ function drawLobby() {
     daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
     couchCourse === WHITEWATER ? 'Whitewater between rock walls. When a wave tips you, lean at the HIGH side.' :
     couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
-    '1–4 players · Cold cans, warm water, questionable steering.';
+    '1–4 players · Fizzy Grandes, warm water, questionable steering.';
   $('bots').hidden = daily;
   $('daily-best').hidden = !daily;
   $('bots').innerHTML = `CPU tubers: <b>${cpuCount()}</b> ↻ <small>B / pad Y</small>`;
@@ -685,7 +685,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=19'),
+      import('./view.js?v=20'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

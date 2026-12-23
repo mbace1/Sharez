@@ -200,7 +200,9 @@ OFF BALANCE (one function, used by everything)
 - No edits to _float, _floatTube, water.js, or existing TUNE values used by the old rivers. The shared lean and the rim drag are extra impulses applied outside those functions.
 - New dice use their own seeded stream, never sim.rnd or populate's stream.
 
-## Beer
+## Beer (DROPPED)
+
+Owner, 2026-12-23: *"It's just a theme. Maybe cans can be like fizzy grandes"*. v20 made every can a Fizzy Grande, a soda, and it never changes play: no meter, no sips that count, no switch. What follows is the old plan, kept as a record. Ideas elsewhere in this file that lean on beer (stealing a can, CHEERS, STILL COLD) are only looks if they come back.
 
 THE RULE IN ONE SENTENCE: beer makes you better at people and worse at rivers.
 
@@ -335,7 +337,7 @@ WITH REAL PEOPLE (the only test that counts)
 
 ## Questions for the owner
 
-- **Should beer become a real rule: better at people, worse at rivers? An earlier release note promised there would be no drinking bonus or intoxication mechanic, and it may raise the age rating on stores.** Recommended: Yes, as a trade and never a reward: no points, no contest, nobody sick or passed out. Build the fizzy pop switch at the same time, with identical rules, and keep the Daily Rush dry.
+- **ANSWERED: no, it is a theme (see Beer).** The question was: should beer be ** better at people, worse at rivers? An earlier release note promised there would be no drinking bonus or intoxication mechanic, and it may raise the age rating on stores.** Recommended: Yes, as a trade and never a reward: no points, no contest, nobody sick or passed out. Build the fizzy pop switch at the same time, with identical rules, and keep the Daily Rush dry.
 - **Can a swimmer climb aboard and take your tube, leaving you in the water? It is the strongest betrayal in the plan, and the one most likely to annoy someone.** Recommended: Yes, in step 3. It takes 1.4 s, you see and hear it coming, and one hop throws them off. If people groan instead of laugh, a guest only gets a tow.
 - **Fights read best up close, and with 2 to 4 players the sofa camera is still undecided. Do we settle that before building fights, or after the first step?** Recommended: After step 1. Build and judge it with one player and bots on the close camera. Then use that scuffle to compare split screen, a closer shared view and the mix, before step 2 adds beer.
 

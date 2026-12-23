@@ -7,9 +7,10 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Last Call Float Club
 
-Tooberz is a rowdy after-work float trip: six adult regulars, faded life vests,
-coolers drifting through the rapids and a beer in the spare hand. The drinks
-and tipsy poses are visual only. Hard bumps and grabs can spray beer and send cans spinning. Paddling, tussles, items and the river decide the race. The look carries over to Compatible 3D on phones without WebGL.
+Tooberz is a rowdy after-work float trip: six regulars, faded life vests,
+coolers drifting through the rapids and a Fizzy Grande in the spare hand, a soda
+can far too big for them. The drinks and wobbly poses are visual only. Hard bumps
+and grabs send cans spinning in a spray of foam. Paddling, tussles, items and the river decide the race. The look carries over to Compatible 3D on phones without WebGL.
 
 ## Grab, brace, toss
 
