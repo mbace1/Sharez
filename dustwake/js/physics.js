@@ -12,13 +12,15 @@ import { clamp } from './util.js';
 
 export { RAPIER };
 export const GRAVITY = 17;               // heavier than life: things land with a thump instead of floating
-const B = { GROUND: 1, STONE: 2, PROP: 4, PLAYER: 8, WORM: 16, RAG: 32, BIT: 64, SENSOR: 128 };
+const B = { GROUND: 1, STONE: 2, PROP: 4, PLAYER: 8, WORM: 16, RAG: 32, BIT: 64, SENSOR: 128, HEAVY: 256, LIMP: 512 };
 const mk = (is, hits) => (is << 16) | hits;
-const SOLID = B.GROUND | B.STONE | B.PROP;
+const SOLID = B.GROUND | B.STONE | B.PROP | B.LIMP;
 export const GROUPS = {
   GROUND: mk(B.GROUND, 0xffff ^ B.WORM), STONE: mk(B.STONE, 0xffff ^ B.WORM),
   PROP: mk(B.PROP, SOLID | B.PLAYER | B.WORM | B.RAG | B.BIT), PLAYER: mk(B.PLAYER, SOLID),
   WORM: mk(B.WORM, B.PROP | B.RAG | B.BIT), RAG: mk(B.RAG, SOLID | B.WORM), BIT: mk(B.BIT, SOLID | B.WORM),
+  LIMP: mk(B.LIMP, B.GROUND | B.STONE | B.PROP | B.PLAYER | B.RAG | B.BIT),      // a dead one: solid to everything but the rest of itself
+  HEAVY: mk(B.PROP | B.HEAVY, SOLID | B.PLAYER | B.WORM | B.RAG | B.BIT), JAWS: mk(B.WORM, B.HEAVY),      // what is too big to swallow meets the jaws as well as the body
   FLOAT: mk(B.PROP, SOLID | B.WORM | B.RAG | B.BIT),       // hung from the skyhook: it cannot be walked on or shoved
   CARRIED: mk(B.PROP, B.GROUND | B.STONE), GHOST: mk(B.PROP, 0),
   // for rays: what they can hit
@@ -62,7 +64,7 @@ export function createPhysics() {
         p: { x, y, z }, q: q ? { x: q.x, y: q.y, z: q.z, w: q.w } : { x: 0, y: 0, z: 0, w: 1 }, p0: { x, y, z }, q0: null, v: { x: 0, y: 0, z: 0 }, speed: 0, awake: true, ...data,
         wake() { body.wakeUp(); },
         /** set what it bumps into */
-        group(g) { for (const c of this.colliders) c.setCollisionGroups(g); },
+        group(g) { if (g === GROUPS.PROP && this.mass > 400) g = GROUPS.HEAVY; for (const c of this.colliders) c.setCollisionGroups(g); },
         release() { if (body.isFixed()) { body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); this.awake = true; } },
         put(px, py, pz, pq) { if (this.calm) api.rouse(this); body.setTranslation({ x: px, y: py, z: pz }, true); if (pq) body.setRotation(pq, true); body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.read(); this.p0 = { ...this.p }; this.q0 = { ...this.q }; this.v = { x: 0, y: 0, z: 0 }; this.show(1); },
         read() { const p = body.translation(), r = body.rotation(); this.p.x = p.x; this.p.y = p.y; this.p.z = p.z; this.q.x = r.x; this.q.y = r.y; this.q.z = r.z; this.q.w = r.w; },
@@ -83,7 +85,7 @@ export function createPhysics() {
         if (mass) s.setMass(mass / shapes.length); else s.setDensity(density);
         const c = world.createCollider(s, body); T.colliders.push(c); owner.set(c.handle, { kind, surface, thing: T });
       }
-      T.mass = Math.max(0.1, body.mass());
+      T.mass = Math.max(0.1, body.mass()); if (group === GROUPS.PROP) T.group(group);
       if (asleep) body.sleep();
       things.add(T); T.show(1); stale = true;
       return T;
@@ -116,6 +118,7 @@ export function createPhysics() {
         if (T.body.isKinematic()) continue;
         const v = T.body.linvel(), dv = Math.hypot(v.x - T.v.x, v.y - T.v.y + GRAVITY * dt, v.z - T.v.z);
         T.v.x = v.x; T.v.y = v.y; T.v.z = v.z; T.speed = Math.hypot(v.x, v.y, v.z); T.hush -= dt;
+        if (T.mass > 400 && v.y > 7) { T.body.setLinvel({ x: v.x, y: 7, z: v.z }, true); T.v.y = 7; }      // tons do not fly, however fast the thing under them came up
         if (dv > 1.7 && T.hush <= 0 && !T.held) { T.hush = 0.11; onImpact(T, dv, clamp(dv / 11, 0, 1)); }
         // things lying on rough ground shiver for ever if they are let. One that has gone nowhere for a while is steadied,
         // and once everything it touches is as steady, the whole pile is put to sleep together. (Never one of a pile by

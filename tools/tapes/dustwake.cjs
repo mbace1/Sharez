@@ -17,8 +17,8 @@ const shots = {
   },
   hook: {
     frames: 58,
-    async setup(p) { await go(p, 'boneyard'); await p.eval(() => { const G = __dw, P = G.player, W = G.weapons, K = G.hook, idle = (n) => { for (let i = 0; i < n; i++) { G.auto = { mx: 0, my: 0 }; G.step(1); } }; W.hook = true; W.tool = 'hook'; G.setFp(true); G.cam.fpK = 1; G.weather.setFront(0.42); P.place(0.6, G.land.height(0.6, 24.4), 24.4, 0); const T = window.T0 = [...G.things.list].find((t) => t.type === 'timber'); T.put(0, 3.4, 27.5, 0); idle(2); K.grab(T); K.turn = 0; K.reach = 5; window.aim = (x, y, z) => { const ey = P.y + 1.62; G.cam.yaw = Math.atan2(x - P.x, z - P.z); G.cam.pitch = -Math.atan2(y - ey, Math.hypot(x - P.x, z - P.z)); }; for (let i = 0; i < 80; i++) { aim(2.6, 3.3, 30.2); idle(1); } G.hands.state.hookK = 1; }); },
-    async frame(p, i) { await p.eval((i) => { const G = __dw, k = Math.min(1, i / 26), e = k * k * (3 - 2 * k); aim(2.6 - 2.6 * e, 3.3 - 1.0 * e, 30.2 + 0.3 * e); G.hook.reach = 5 + 0.2 * e; G.auto = { mx: 0, my: 0, use: i === 31 }; if (i === 40) G.weather.strike(); }, i); await roll(p); },
+    async setup(p) { await go(p, 'boneyard'); await p.eval(() => { const G = __dw, P = G.player, W = G.weapons, K = G.hook, idle = (n) => { for (let i = 0; i < n; i++) { G.auto = { mx: 0, my: 0 }; G.step(1); } }; W.hook = true; W.tool = 'hook'; G.setFp(true); G.cam.fpK = 1; G.weather.setFront(0.42); P.place(0.5, G.land.height(0.5, 23.7), 23.7, 0); const T = window.T0 = [...G.things.list].find((t) => t.type === 'timber'); T.put(1.5, 4.2, 30); idle(2); K.grab(T); K.turn = 0; K.reach = 5.2; window.aim = (x, y, z) => { const ey = P.y + 1.62; G.cam.yaw = Math.atan2(x - P.x, z - P.z); G.cam.pitch = -Math.atan2(y - ey, Math.hypot(x - P.x, z - P.z)); }; for (let i = 0; i < 80; i++) { aim(2.7, 3.7, 30.2); idle(1); } G.hands.state.hookK = 1; }); },
+    async frame(p, i) { await p.eval((i) => { const G = __dw, k = Math.min(1, i / 26), e = k * k * (3 - 2 * k); aim(2.7 - 2.7 * e, 3.7 - 1.05 * e, 30.2 + 0.35 * e); G.hook.reach = 5.2 - 0.1 * e; G.auto = { mx: 0, my: 0, use: i === 31 }; if (i === 40) G.weather.strike(); }, i); await roll(p); },
   },
   cart: {
     frames: 60,

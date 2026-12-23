@@ -17,13 +17,17 @@ const UP = new THREE.Vector3(0, 1, 0);
 export function createWorld({ G, scene, models, physics, land, flock, env }) {
   const stones = [], root = new THREE.Group(); scene.add(root); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), glowMat = new Map();
   const W = {
-    land, root, stones, checkpoints: [], zones: [], uses: [], lamps: [], tall: [], ticks: [], limit: null,
+    land, root, stones, checkpoints: [], zones: [], uses: [], lamps: [], tall: [], ticks: [], posts: [], limit: null,
     // ── asking about the place ──
     top(x, z, from = 60) { physics.sync(); const h = physics.cast(x, from, z, 0, -1, 0, from + 40, GROUPS.R_SOLID); return h ? (h.who.kind === 'ground' ? land.height(x, z) : h.y) : land.height(x, z); },
     footing(x, y0, z, y) { const h = physics.cast(x, y0, z, 0, -1, 0, 1.25, GROUPS.R_SOLID, G.player.held); return h ? h.y : y - 0.4; },
     floor(x, y, z) { const h = physics.cast(x, y, z, 0, -1, 0, 12, GROUPS.R_SOLID); if (h && h.who.kind === 'ground' && land.quickAt(x, z) > 0.1) return { y: land.height(x, z) - 0.25, solid: false, who: h.who }; return h ? { y: h.y, solid: h.who.kind !== 'ground' || land.rockAt(x, z) > 0.5, who: h.who } : null; },
     isSand(x, y, z) { return y - land.height(x, z) < 0.35 && land.rockAt(x, z) < 0.5 && !this.stoneAt(x, z, -0.2); },
     stoneAt(x, z, pad = 0) { for (const s of stones) { const dx = x - s.x, dz = z - s.z; if (Math.abs(dx) > s.R + pad || Math.abs(dz) > s.R + pad) continue; const u = (dx * s.c - dz * s.s) / (s.rx + pad), v = (dx * s.s + dz * s.c) / (s.rz + pad); if (u * u + v * v < 1) return s; } return null; },
+    /** nothing solid within r of a spot: room for something to come up there */
+    clear(x, z, r) { if (land.rockAt(x, z) > 0.4 || this.stoneAt(x, z, r) || G.build.houseAt(x, z, r)) return false; for (let i = 0; i < 8; i++) if (land.rockAt(x + Math.cos(i * 0.785) * r, z + Math.sin(i * 0.785) * r) > 0.45) return false; for (const p of this.posts) if (Math.hypot(x - p.x, z - p.z) < r + p.r) return false; return land.inside(x, z); },
+    /** the nearest such spot to a place, no further than far; or null */
+    spot(x, z, r, far = 6) { if (this.clear(x, z, r)) return { x, z, d: 0 }; for (let d = 0.6; d <= far; d += 0.6) for (let i = 0, n = Math.ceil(d * 5); i < n; i++) { const a = i / n * 6.283 + d, ex = x + Math.cos(a) * d, ez = z + Math.sin(a) * d; if (this.clear(ex, ez, r)) return { x: ex, z: ez, d }; } return null; },
 
     // ── stone ──
     rock(model, x, z, { s = 1, rot = 0, y = 0, solid = true, safe = true, tilt = 0 } = {}) {
@@ -34,17 +38,23 @@ export function createWorld({ G, scene, models, physics, land, flock, env }) {
     },
     /** take a stone away: something pulled it down */
     lose(R) { const i = stones.indexOf(R); if (i >= 0) stones.splice(i, 1); if (R.col) physics.drop(R.col); R.slot.hide(); R.gone = true; },
+    /** something came out through the face of a cliff: a hole, and the broken rock round the rim of it. It opens toward +z */
+    holed(x, y, z, r) {
+      const n = 30, p = [0, 0, 0], idx = []; for (let i = 0; i <= n; i++) { const a = (i % n) / n * 6.2832, k = r * (0.93 + 0.10 * Math.sin(a * 3 + x) + 0.06 * Math.sin(a * 7 + 2)); p.push(Math.cos(a) * k, Math.sin(a) * k, 0); if (i) idx.push(0, i, i + 1); }
+      const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x1c0a06, side: THREE.DoubleSide })); m.position.set(x, y, z + 0.45); root.add(m);
+      const b = models.get('stone', 'boulder_a').geometry.boundingBox, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832 + Math.random() * 0.2, k = r * (1.02 + 0.22 * Math.random()), s = (0.30 + 0.34 * Math.random()) * r * 0.62 / w, sl = flock.slot('stone', ['boulder_a'], { scale: [s, s * 0.8, s * (0.7 + 0.5 * Math.random())] }); sl.position.set(x + Math.cos(a) * k, y + Math.sin(a) * k - 0.2, z + 0.1 + 0.5 * Math.random()); sl.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)); sl.commit(); }
+    },
     buttes(list) { for (const [x, z, s, rot] of list) { const m = models.get('stone', 'butte').clone(); m.position.set(x, G.level.height(x, z) - 5, z); m.rotation.y = rot; m.scale.set(s, s * (0.75 + 0.5 * Math.abs(Math.sin(x + z))), s); m.castShadow = false; m.receiveShadow = false; root.add(m); } },
 
     // ── dressing ──
     decor(name, x, z, { s = 1, rot = null, y = 0 } = {}) {
       const D = { yucca: ['yucca'], saguaro: ['saguaro'], scrub: ['scrub', 'scrub_leaf'], ribs: ['ribs'], deadtree: ['deadtree'] }[name], sl = flock.scatter('growth', D, { scale: s, far: name === 'saguaro' || name === 'deadtree' ? 190 : 85 }); sl.at(x, land.height(x, z) + y - 0.05, z, rot ?? (x * 7.1 + z * 3.3) % 6.28);
-      if (name === 'saguaro' || name === 'deadtree') physics.fixed(RAPIER.ColliderDesc.cylinder(1.8 * s, 0.24 * s).setTranslation(x, land.height(x, z) + 1.8 * s, z), { kind: 'post', surface: 'wood' }); if (name === 'ribs') for (const k of [-1, 1]) { const a = rot ?? (x * 7.1 + z * 3.3) % 6.28; physics.fixed(RAPIER.ColliderDesc.cuboid(0.12, 0.35 * s, 1.6 * s).setTranslation(x + Math.cos(a) * 0.85 * s * k, land.height(x, z) + 0.35 * s, z - Math.sin(a) * 0.85 * s * k).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), { kind: 'post', surface: 'wood' }); } return sl;
+      if (name === 'saguaro' || name === 'deadtree') this.posts.push({ x, z, r: 0.4 * s }); if (name === 'saguaro' || name === 'deadtree') physics.fixed(RAPIER.ColliderDesc.cylinder(1.8 * s, 0.24 * s).setTranslation(x, land.height(x, z) + 1.8 * s, z), { kind: 'post', surface: 'wood' }); if (name === 'ribs') for (const k of [-1, 1]) { const a = rot ?? (x * 7.1 + z * 3.3) % 6.28; physics.fixed(RAPIER.ColliderDesc.cuboid(0.12, 0.35 * s, 1.6 * s).setTranslation(x + Math.cos(a) * 0.85 * s * k, land.height(x, z) + 0.35 * s, z - Math.sin(a) * 0.85 * s * k).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), { kind: 'post', surface: 'wood' }); } return sl;
     },
     /** scatter small growth where nothing else is */
     scatter(seed, n, x0, z0, x1, z1, keep = () => true) { const r = rng(seed); for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(), k = r(); if (land.quickAt(x, z) > 0.1 || land.rockAt(x, z) > 0.4 || land.normal(x, z, P).y < 0.75 || this.stoneAt(x, z, 0.8) || !keep(x, z)) continue; if (k < 0.42) this.decor('scrub', x, z, { s: 0.7 + r() * 0.9 }); else if (k < 0.80) this.decor('yucca', x, z, { s: 0.6 + r() * 0.6 }); else if (k < 0.90) this.decor('saguaro', x, z, { s: 0.7 + r() * 0.5 }); else if (k < 0.96) this.decor('ribs', x, z, { s: 1 + r() }); else this.decor('deadtree', x, z, { s: 0.8 + r() * 0.4 }); } },
     pebbles(seed, n, x0, z0, x1, z1) { const r = rng(seed); for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(), s = 0.05 + r() * r() * 0.34; if (land.quickAt(x, z) > 0.1 || land.normal(x, z, P).y < 0.72) continue; const sl = flock.scatter('stone', ['pebble'], { scale: [s, s * 0.7, s * (0.8 + r() * 0.5)], far: 55, shadow: false }); sl.at(x, land.height(x, z) - s * 0.15, z, r() * 6); } },
-    post(x, z, { rot = 0 } = {}) { const y = land.height(x, z); flock.slot('growth', ['pole', 'pole_caps']).at(x, y, z, rot); physics.fixed(RAPIER.ColliderDesc.cylinder(3.6, 0.13).setTranslation(x, y + 3.6, z), { kind: 'post', surface: 'wood' }); return { x, y, z, rot }; },
+    post(x, z, { rot = 0 } = {}) { const y = land.height(x, z); this.posts.push({ x, z, r: 0.2 }); flock.slot('growth', ['pole', 'pole_caps']).at(x, y, z, rot); physics.fixed(RAPIER.ColliderDesc.cylinder(3.6, 0.13).setTranslation(x, y + 3.6, z), { kind: 'post', surface: 'wood' }); return { x, y, z, rot }; },
     wire(list) { const ps = list.map(([x, z], i) => { const a = list[Math.min(i + 1, list.length - 1)], b = list[Math.max(i - 1, 0)]; return this.post(x, z, { rot: Math.atan2(a[0] - b[0], a[1] - b[1]) }); }), pts = []; for (let i = 0; i + 1 < ps.length; i++) for (const o of [-0.85, -0.28, 0.28, 0.85]) { const a = ps[i], b = ps[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), ax = a.x + Math.cos(a.rot) * o, az = a.z - Math.sin(a.rot) * o, bx = b.x + Math.cos(b.rot) * o, bz = b.z - Math.sin(b.rot) * o; for (let k = 0; k < 10; k++) for (const u of [k / 10, (k + 1) / 10]) pts.push(ax + (bx - ax) * u, a.y + 6.9 + (b.y - a.y) * u - L * 0.05 * 4 * u * (1 - u), az + (bz - az) * u); }
       const l = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), new THREE.LineBasicMaterial({ color: 0x0a0706, transparent: true, opacity: 0.8 })); l.frustumCulled = false; root.add(l); },
     /** a model that only stands there: models = part names; shapes = colliders in its own frame */

@@ -56,15 +56,20 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
   flesh(models); const jaws = [90, 210, 330].map((a, i) => { const j = new THREE.Group(), src = models.get('dredger', 'jaw_' + i), r = a * Math.PI / 180; j.position.copy(src.position); for (const n of ['jaw_', 'fangs_']) { const m = models.get('dredger', n + i).clone(); m.position.set(0, 0, 0); j.add(m); } j.userData.axis = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)); head.add(j); return j; });
 
   // the hole it has made: points a quarter metre apart, newest first
-  const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), a = V(), b = V(), c = V();
+  const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V();
   const pt = (k, o) => { const i = ((th - k) % NT + NT) % NT * 3; return o.set(tr[i], tr[i + 1], tr[i + 2]); };
   const push = (p) => { th = (th + 1) % NT; tr[th * 3] = p.x; tr[th * 3 + 1] = p.y; tr[th * 3 + 2] = p.z; };
   function at(s, o) { if (s <= acc) return o.copy(H).lerp(pt(0, tmp2), acc > 1e-4 ? s / acc : 0); const k = Math.min((s - acc) / STEP, NT - 3), i = Math.floor(k); return pt(i, o).lerp(pt(i + 1, tmp2), k - i); }
   function goTo(p) { pt(0, a); let d = p.distanceTo(a); while (d >= STEP) { a.lerp(p, STEP / d); push(a); d = p.distanceTo(a); } H.copy(p); acc = d; }
   function back(d) { const x = at(d, new THREE.Vector3()); let left = d - acc; if (left <= 0) acc = Math.max(0, acc - d); else { while (left > STEP) { th = (th - 1 + NT) % NT; left -= STEP; } th = (th - 1 + NT) % NT; acc = STEP - left; } H.copy(x); }
 
+  /** where the middle of it is, s metres back from the head: the hole it made, but the neck bends to where the head looks */
+  const NECK = 3.6 * size; function spineAt(s, o) { at(s, o); if (s <= 0 || s >= NECK) return s < 0 ? o.copy(H).addScaledVector(dir, -s) : o; const k = s / NECK, w = k * k * (3 - 2 * k); return o.lerp(tmp3.copy(H).addScaledVector(dir, -s), 1 - w); }
+
   // the solid part
   const balls = []; for (let i = 0; i < BALLS; i++) { const s = (0.6 + i * 2.15) * size, k = s / size / LEN, r = size * (1.10 + 0.20 * Math.sin(Math.PI * Math.min(1, k * 2.4)) - 0.98 * k * k * k) * 1.02; const body = physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(home.x || 0, -40, home.z || 0)); const col = physics.world.createCollider(RAPIER.ColliderDesc.ball(r).setCollisionGroups(GROUPS.WORM).setFriction(0.8).setMass(240 * size * size), body); physics.owner.set(col.handle, { kind: 'worm', surface: 'hide', worm: null, part: i }); balls.push({ body, col, s, r }); }
+  // and ten more between them, so nothing round can settle into the gaps; the first is the shut jaws, and only what is too big to swallow meets it
+  const mids = []; for (let i = 0; i < BALLS; i++) { const s = i ? (0.6 + (i - 0.5) * 2.15) * size : -1.45 * size, r = i ? (balls[i - 1].r + balls[i].r) / 2 : 1.12 * size, body = physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(home.x || 0, -40, home.z || 0)), col = physics.world.createCollider(RAPIER.ColliderDesc.ball(r).setCollisionGroups(i ? GROUPS.WORM : GROUPS.JAWS).setFriction(0.8), body); physics.owner.set(col.handle, { kind: 'worm', surface: 'hide', worm: null, part: i }); mids.push({ body, col, s, r }); }
 
   const bounds = { x0: land.x0 + 6, x1: -land.x0 - 6, z0: land.z0 + 6, z1: land.z0 + land.D - 6, ...(home.bounds || {}) };
   const W = {
@@ -110,11 +115,12 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
     digest(T) { if (T.lit) { if (this.learned && !T.spat) { this.spit = { T, t: 0.35 }; return; } this.belly.push({ t: Math.max(0.12, Math.min(T.lit.fuse, 1.1)), boom: true }); } else if (T.def && T.def.boom) this.gas++; if (G.onSwallow) G.onSwallow(this, T); },
     kill(why) {
       if (this.dead || this.dying) return; this.dying = true; G.stats.kills++; G.sfx.die(G.earAt(this.x, this.z), size); if (G.onKill) G.onKill(this, why);
-      if (H.y > land.height(H.x, H.z) - 0.5 * size) this.goLimp(); else this.breach(this.x, this.z, { show: true, high: 0.7 });
+      if (H.y > land.height(H.x, H.z) - 0.5 * size) this.goLimp(); else { const s = G.world.spot(this.x, this.z, 1.4 * size, 8) || this, way = this.over(s.x, s.z, this.yaw, 0.7); this.breach(s.x, s.z, { show: true, high: 0.7, yaw: way ?? this.yaw }); }
     },
     goLimp() {
-      if (this.limp) return; this.state = 'limp'; this.act = null; this.t = 0; this.limp = []; mesh.visible = head.visible = true; const gm = (p) => (GROUPS.PROP & 0xffff0000) | (GROUPS.PROP & 0xffff);
-      balls.forEach((B, i) => { B.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); B.col.setCollisionGroups(gm()); const p = at(B.s, a), q = at(B.s + 0.2, b); B.body.setTranslation(p, true); const v = this.act ? 0 : 1; B.body.setLinvel({ x: (p.x - q.x) * 24 * v * (i < 5 ? 1 : 0.4), y: (p.y - q.y) * 20 * v * (i < 5 ? 1 : 0.2), z: (p.z - q.z) * 24 * v * (i < 5 ? 1 : 0.4) }, true); B.body.setLinearDamping(0.25); B.body.setAngularDamping(1.5); if (i) { const A = balls[i - 1], pa = A.body.translation(), h = { x: (p.x - pa.x) / 2, y: (p.y - pa.y) / 2, z: (p.z - pa.z) / 2 }; this.limp.push(physics.joint(RAPIER.JointData.spherical(h, { x: -h.x, y: -h.y, z: -h.z }), A.body, B.body)); } });
+      if (this.limp) return; this.state = 'limp'; this.act = null; this.t = 0; this.limp = []; mesh.visible = head.visible = true; const gm = () => GROUPS.LIMP;
+      balls.forEach((B, i) => { B.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); B.col.setCollisionGroups(gm()); const p = spineAt(B.s, a), q = spineAt(B.s + 0.2, b); B.body.setTranslation(p, true); const v = this.act ? 0 : 1; B.body.setLinvel({ x: (p.x - q.x) * 24 * v * (i < 5 ? 1 : 0.4), y: (p.y - q.y) * 20 * v * (i < 5 ? 1 : 0.2), z: (p.z - q.z) * 24 * v * (i < 5 ? 1 : 0.4) }, true); B.body.setLinearDamping(0.25); B.body.setAngularDamping(1.5); if (i) { const A = balls[i - 1], pa = A.body.translation(), h = { x: (p.x - pa.x) / 2, y: (p.y - pa.y) / 2, z: (p.z - pa.z) / 2 }; this.limp.push(physics.joint(RAPIER.JointData.spherical(h, { x: -h.x, y: -h.y, z: -h.z }), A.body, B.body)); } });
+      mids.forEach((B, i) => { const A = balls[Math.max(0, i - 1)], p = A.body.translation(); spineAt(B.s, a); physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); const c = physics.world.createCollider(RAPIER.ColliderDesc.ball(B.r * (i ? 1 : 0.85)).setTranslation(a.x - p.x, a.y - p.y, a.z - p.z).setCollisionGroups(gm()).setFriction(0.8).setMass(20), A.body); physics.owner.set(c.handle, { kind: 'worm', surface: 'hide', worm: this, part: i }); }); mids.length = 0;
       for (let i = 0; i < 5; i++) { at(i * 2 * size, a); G.fx.gore(a.x, Math.max(a.y, land.height(a.x, a.z)), a.z, 0.6 * size, 0, 3, 0); }
     },
 
@@ -130,7 +136,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
       if (this.act) this.perform(dt); else this.think(dt);
       this.solid(); this.settle();
     },
-    settle() { const L = LEN * size / (NB - 1); for (let i = 0; i < NB; i++) at(i * L, S1[i]); },
+    settle() { const L = LEN * size / (NB - 1); for (let i = 0; i < NB; i++) spineAt(i * L, S1[i]); },
 
     think(dt) {
       const P = G.player, gy = land.height(this.x, this.z), pd = Math.hypot(P.x - this.x, P.z - this.z); let tx = this.wx, tz = this.wz, want = 3.4, turn = 1.3, amp = 0.16;
@@ -142,7 +148,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
           if (this.alert > 0.9) this.set('hunt'); else if (this.alert > 0.3) this.set('curious'); break;
         case 'curious': tx = this.ix; tz = this.iz; want = 5.2; amp = 0.30; if (this.alert > 0.9) this.set('hunt'); else if (this.alert < 0.1 || this.t > 13) this.set('patrol'); break;
         case 'hunt': { tx = this.ix; tz = this.iz; want = this.kind === 'pup' ? 12 : 10.6; turn = 2.6; amp = 0.55; const d = Math.hypot(tx - this.x, tz - this.z); if (d < (this.iKind === 'machine' ? 7 : 4.6) && this.cool <= 0) { if (this.strike()) return; } if (this.iAge > 6.5 || (d < 3 && this.iAge > 1.6)) this.set('search'); break; }
-        case 'search': { const k = this.t * 0.75 + index * 2; tx = this.ix + Math.cos(k) * 8; tz = this.iz + Math.sin(k) * 8; want = 4.8; turn = 1.9; amp = 0.36; if (this.alert > 0.9 && this.iAge < 1) this.set('hunt'); else if (this.t > 4 && this.cool < -3 && pd > 9 && Math.random() < dt * 0.12 && land.rockAt(this.x, this.z) < 0.2) { this.snap(this.x, this.z, { show: true }); return; } else if (this.t > 9 && this.alert < 0.5) this.set('patrol'); break; }
+        case 'search': { const k = this.t * 0.75 + index * 2; tx = this.ix + Math.cos(k) * 8; tz = this.iz + Math.sin(k) * 8; want = 4.8; turn = 1.9; amp = 0.36; if (this.alert > 0.9 && this.iAge < 1) this.set('hunt'); else if (this.t > 4 && this.cool < -3 && pd > 9 && Math.random() < dt * 0.12 && G.world.clear(this.x, this.z, 2.2 * size)) { this.snap(this.x, this.z, { show: true }); return; } else if (this.t > 9 && this.alert < 0.5) this.set('patrol'); break; }
         case 'flee': want = 12; turn = 2.6; amp = 0.05; this.fleeT -= dt; if (this.fleeT <= 0) { this.set('patrol'); this.lose(); } break;
       }
       this.move(dt, tx, tz, want, turn, amp, gy);
@@ -156,18 +162,20 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
       if (house && !house.gone && (k === 'machine' || me || k === 'thing')) { const px = me ? P.x : sx, pz = me ? P.z : sz; this.ram(px + rnd(0.8), pz + rnd(0.8), house.y); this.cool = 2.6; return true; }
       const rock = land.rockAt(sx, sz) > 0.4 || G.world.stoneAt(sx, sz);
       if (me && P.alive) {
-        if (P.onSand && !rock) { if (this.iAge > 1.1) return false; const lead = P.speed > 0.5 ? 0.92 * TELL * P.speed : 0; this.breach(P.x + Math.sin(P.moveYaw) * lead, P.z + Math.cos(P.moveYaw) * lead, { yaw: Math.atan2(P.x - this.x, P.z - this.z) + rnd(0.3) }); this.cool = 2.2; return true; }
-        if (!P.onSand && P.onThing && !rock) { this.snap(P.x, P.z, { reach: 2.8 }); this.cool = 2.5; return true; }
+        if (P.onSand && !rock) { if (this.iAge > 1.1) return false; const lead = P.speed > 0.5 ? 0.92 * TELL * P.speed : 0; const at_ = G.world.spot(P.x + Math.sin(P.moveYaw) * lead, P.z + Math.cos(P.moveYaw) * lead, 1.2 * size, 2.6); if (!at_) return false; const way = this.over(at_.x, at_.z, Math.atan2(P.x - this.x, P.z - this.z) + rnd(0.3)); if (way === null) this.snap(at_.x, at_.z, { reach: 2.6 }); else this.breach(at_.x, at_.z, { yaw: way }); this.cool = 2.2; return true; }
+        if (!P.onSand && P.onThing && !rock) { const s = G.world.spot(P.x, P.z, 1.2 * size, 1.6); if (!s) return false; this.snap(s.x, s.z, { reach: 2.8 }); this.cool = 2.5; return true; }
         if (this.rearCool <= 0 && this.alert > 0.8) { const e = this.edge(P.x, P.z); if (e && P.y - land.height(e.x, e.z) < 4.2 * size && e.d < 5.4 * size) { this.rear(e.x, e.z, P, { hold: this.kind === 'mother' ? 0.86 : 0.62 }); return true; } }
         return false;
       }
       if (rock) { if (this.iAge > 0.6) this.set('search'); return false; }
-      if (k === 'thing') { if (this.iAge > 1.6) return false; const T = this.iSrc; this.snap(T && !T.gone ? T.p.x : sx, T && !T.gone ? T.p.z : sz, { reach: T && T.r > 0.8 ? 1.6 : 2.4 }); this.cool = 2.4; return true; }
-      if (k === 'machine') { this.snap(this.x, this.z, { show: true, reach: 2.2 }); this.cool = 5; return true; }
+      if (k === 'thing') { if (this.iAge > 1.6) return false; const T = this.iSrc, s = G.world.spot(T && !T.gone ? T.p.x : sx, T && !T.gone ? T.p.z : sz, 1.2 * size, 2.0); if (!s) { this.set('search'); return false; } this.snap(s.x, s.z, { reach: T && T.r > 0.8 ? 1.6 : 2.4 }); this.cool = 2.4; return true; }
+      if (k === 'machine') { const s = G.world.spot(this.x, this.z, 2.6 * size, 8) || G.world.spot(this.x, this.z, 1.4 * size, 6); if (!s) return false; this.snap(s.x, s.z, { show: true, reach: 2.2 }); this.cool = 5; return true; }
       if (this.iAge > 0.6) this.set('search'); return false;
     },
+    /** which way it can go over: the way it wants, or the nearest to it that does not come down on rock, a house or a hillside. null = none */
+    over(x, z, yaw, high = 1) { const gy = land.height(x, z), far = 7.2 * Math.sqrt(size) * 2 * Math.sqrt(40 * 5.4 * size * high) / 20; for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.14]) { const s = Math.sin(yaw + o), c = Math.cos(yaw + o), ex = x + s * far, ez = z + c * far; if (Math.abs(land.height(ex, ez) - gy) < 1.6 && land.height(x + s * far * 0.5, z + c * far * 0.5) - gy < 2.2 && G.world.clear(ex, ez, 1.5 * size)) return yaw + o; } return null; },
     /** the nearest sand to a spot, going from it toward the worm */
-    edge(x, z) { const f = Math.atan2(this.x - x, this.z - z); for (let d = 1; d < 9; d += 0.5) { const ex = x + Math.sin(f) * d, ez = z + Math.cos(f) * d; if (land.rockAt(ex, ez) < 0.2 && !G.world.stoneAt(ex, ez) && !G.build.houseAt(ex, ez, 0.2)) return { x: ex + Math.sin(f) * 1.1 * size, z: ez + Math.cos(f) * 1.1 * size, d: d + 1.1 * size }; } return null; },
+    edge(x, z) { const f = Math.atan2(this.x - x, this.z - z); for (let d = 1; d < 9; d += 0.5) { const ex = x + Math.sin(f) * d, ez = z + Math.cos(f) * d; if (land.rockAt(ex, ez) < 0.2 && !G.world.stoneAt(ex, ez) && !G.build.houseAt(ex, ez, 0.2)) { for (let e = 1.25; e < 2.4; e += 0.3) { const rx = ex + Math.sin(f) * e * size, rz = ez + Math.cos(f) * e * size; if (G.world.clear(rx, rz, 1.05 * size)) return { x: rx, z: rz, d: d + e * size }; } } } return null; },
     leap() { const P = G.player, gy = land.height(this.x, this.z); if (!P.alive) return false; const T = 0.86, dx = P.x - this.x, dz = P.z - this.z, dy = P.y + 1.0 - (gy - 1.2); this.begin({ type: 'leap', x: this.x, z: this.z, gy, tell: 0.45, vx: dx / T, vz: dz / T, vy: dy / T + 10 * T, y0: gy - 1.2 }); this.cool = 2.4 + Math.random() * 1.6; return true; },
 
     move(dt, tx, tz, want, turn, amp, gy) {
@@ -207,17 +215,18 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
       } else if (A.type === 'rear') {
         const rise = 0.75, h0 = A.gy + (4.6 * size), T0 = A.target;
         if (t < rise) { const k = t / rise, e = 1 - (1 - k) ** 2; const lx = (T0.x - A.x), lz = (T0.z - A.z), l = Math.hypot(lx, lz) || 1; tmp.set(A.x - lx / l * 0.7 * e, lerp(A.y0, h0, e), A.z - lz / l * 0.7 * e); dir.subVectors(tmp, H).normalize(); goTo(tmp); this.open = 0.5 * k; }
-        else if (t < rise + A.hold) { const k = (t - rise) / A.hold; tmp.copy(H); tmp.x += Math.sin(A.t * 9) * 0.012; tmp.y += Math.cos(A.t * 7) * 0.010; const fx_ = a.set(T0.x - H.x, T0.y + 0.6 - H.y, T0.z - H.z).normalize(); dir.lerp(fx_, dt * 7).normalize(); goTo(tmp); this.open = 0.5 + 0.7 * k; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); } if (k > 0.55 && !A.to) { A.from = H.clone(); A.to = new THREE.Vector3(T0.x, T0.y + 0.25, T0.z); const d = A.to.distanceTo(A.from), mx = 7.4 * size; if (d > mx) A.to.lerpVectors(A.from, A.to, mx / d); } }
-        else if (t < rise + A.hold + 0.20) { const k = (t - rise - A.hold) / 0.20; tmp.lerpVectors(A.from, A.to, k * k); tmp.y += Math.sin(k * Math.PI) * 0.5; dir.subVectors(A.to, A.from).normalize(); goTo(tmp); this.open = 1.2 - 0.3 * k; }
-        else if (t < rise + A.hold + 0.55) { this.open = Math.max(0.03, this.open - dt * 7); if (!A.bang) { A.bang = true; this.bite(A, 1.55 * size); G.shake(0.7, H.x, H.z); G.sfx.thud(G.earAt(H.x, H.z), 1.3, 'rock'); G.fx.dust(H.x, H.y, H.z, 12, 2.2); G.fx.chip(H.x, H.y, H.z, 0, 1, 0, 'rock'); } }
+        else if (t < rise + A.hold) { const k = (t - rise) / A.hold; tmp.copy(H); tmp.x += Math.sin(A.t * 9) * 0.012; tmp.y += Math.cos(A.t * 7) * 0.010; const fx_ = a.set(T0.x - H.x, T0.y + 0.6 - H.y, T0.z - H.z).normalize(); dir.lerp(fx_, dt * 7).normalize(); goTo(tmp); this.open = 0.5 + 0.7 * k; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); } if (k > 0.55 && !A.to) { // the jaws shut round the spot; the head behind them stops a head's thickness above what he stands on
+            A.from = H.clone(); let hx = T0.x - H.x, hz = T0.z - H.z, hd = Math.hypot(hx, hz) || 1; const most = 7.4 * size, go = Math.min(hd, most); hx /= hd; hz /= hd; A.spot = new THREE.Vector3(H.x + hx * go, T0.y + 0.35, H.z + hz * go); A.to = new THREE.Vector3(A.spot.x - hx * 1.75 * size, T0.y + 1.18 * size, A.spot.z - hz * 1.75 * size); A.d0 = dir.clone(); A.d1 = A.spot.clone().sub(A.to).normalize(); } }
+        else if (t < rise + A.hold + 0.20) { const k = (t - rise - A.hold) / 0.20; tmp.lerpVectors(A.from, A.to, k * k); tmp.y += Math.sin(k * Math.PI) * 0.5; dir.lerpVectors(A.d0, A.d1, k).normalize(); goTo(tmp); this.open = 1.2 - 0.45 * k; }
+        else if (t < rise + A.hold + 0.55) { this.open = Math.max(0.03, this.open - dt * 7); if (!A.bang) { A.bang = true; this.bite(A, 1.55 * size); G.shake(0.7, H.x, H.z); G.sfx.thud(G.earAt(H.x, H.z), 1.3, 'rock'); G.fx.dust(A.spot.x, A.spot.y, A.spot.z, 12, 2.2); G.fx.chip(A.spot.x, A.spot.y, A.spot.z, 0, 1, 0, 'rock'); } }
         else { A.away = (A.away || 0) + dt; back(dt * (5 + 9 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.4) done = true; }
       }
       else if (A.type === 'plunge') {
-        this.dying = true; this.open = 1.1; if (!A.burst) { tmp.set(H.x * 0.98, A.gy - 3.4 * size + 0.25 * Math.sin(A.t * 9), H.z + A.v * dt); dir.set(0, 0, 1); goTo(tmp); if (Math.random() < dt * 60) G.fx.wake(H.x, gyNow(H.x, H.z - 3), H.z - 3, 0, 1, 1.6); G.shake(0.5, H.x, H.z, true); if (H.z > A.edge) { A.burst = true; A.vy = 4.5; G.sfx.breach(0, size); G.sfx.die(0, size); G.sfx.boom(0, 1); G.shake(1.1); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 10; G.fx.lump(H.x + Math.cos(a) * 2.2, H.y + Math.sin(a) * 2.2, H.z, Math.cos(a) * s, Math.sin(a) * s + 3, 6 + Math.random() * 14, 0.15 + Math.random() * 0.6); } G.fx.burst(H.x, H.y, H.z, 3.4); G.fx.breach(H.x, H.y, H.z, 0, 1, 1.4); } }
+        this.dying = true; this.open = 1.1; if (!A.burst) { tmp.set(H.x * 0.98, A.gy - 3.4 * size + 0.25 * Math.sin(A.t * 9), H.z + A.v * dt); dir.set(0, 0, 1); goTo(tmp); if (Math.random() < dt * 60) G.fx.wake(H.x, gyNow(H.x, H.z - 3), H.z - 3, 0, 1, 1.6); G.shake(0.5, H.x, H.z, true); if (H.z > A.edge) { A.burst = true; A.vy = 4.5; { let f = H.z - 7; while (f < H.z + 9 && land.height(H.x, f) > H.y) f += 0.1; G.world.holed(H.x, H.y, f, 1.42 * size); } G.sfx.breach(0, size); G.sfx.die(0, size); G.sfx.boom(0, 1); G.shake(1.1); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 10; G.fx.lump(H.x + Math.cos(a) * 2.2, H.y + Math.sin(a) * 2.2, H.z, Math.cos(a) * s, Math.sin(a) * s + 3, 6 + Math.random() * 14, 0.15 + Math.random() * 0.6); } G.fx.burst(H.x, H.y, H.z, 3.4); G.fx.breach(H.x, H.y, H.z, 0, 1, 1.4); } }
         else { A.vy -= 11 * dt; A.v *= 1 - dt * 0.1; tmp.set(H.x + Math.sin(A.t * 3) * dt, H.y + A.vy * dt, H.z + A.v * dt); dir.set(0, A.vy, A.v).normalize(); goTo(tmp); if (Math.random() < dt * 50) G.fx.shed(H.x, H.y, H.z); } }
       else if (A.type === 'chase') {
         const K = A.cart, o = A.o || (A.o = {}); if (this.hp < (A.hp0 ?? (A.hp0 = this.hp)) - 0.5) { A.hp0 = this.hp; A.hits++; A.gap = 12; A.quit = A.hits >= 2; }
-        A.gap = A.quit ? A.gap + dt * 9 : A.gap - dt * (A.gap > 6 ? 3.4 : 1.7); K.track.at(Math.max(0, K.s - A.gap), o); const g = gyNow(o.x, o.z), side = Math.sin(A.t * 1.3 + index) * 1.6 * Math.min(1, A.gap / 7), wave = Math.sin(A.t * 4.2), y = g + (A.quit ? -A.t * 0 - 3 * Math.min(1, (A.gap - 4) / 8) : 0.75 + 0.75 * wave - Math.max(0, A.gap - 8) * 0.35) * size; tmp.set(o.x + Math.cos(o.yaw) * side, y, o.z - Math.sin(o.yaw) * side); tmp.lerpVectors(H, tmp, Math.min(1, dt * 9)); tmp2.subVectors(tmp, H); if (tmp2.lengthSq() > 1e-5) dir.lerp(tmp2.normalize(), 0.25).normalize(); goTo(tmp); this.open = A.quit ? 0.2 : 0.45 + 0.65 * Math.min(1, Math.max(0, (9 - A.gap) / 5)); if (!A.roar && A.gap < 7.5) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); }
+        A.gap = A.quit ? A.gap + dt * clamp(K.v - 2.2, 1, 9) : A.gap - dt * (A.gap > 6 ? 3.4 : 1.7); K.track.at(Math.max(0, K.s - A.gap), o); const g = gyNow(o.x, o.z), side = Math.sin(A.t * 1.3 + index) * 1.6 * Math.min(1, A.gap / 7), wave = Math.sin(A.t * 4.2), y = g + (A.quit ? -A.t * 0 - 3 * Math.min(1, (A.gap - 4) / 8) : 0.75 + 0.75 * wave - Math.max(0, A.gap - 8) * 0.35) * size; tmp.set(o.x + Math.cos(o.yaw) * side, y, o.z - Math.sin(o.yaw) * side); tmp.lerpVectors(H, tmp, Math.min(1, dt * 9)); goTo(tmp); tmp2.subVectors(H, at(1.4 * size, tmp3)); if (tmp2.lengthSq() > 1e-5) dir.lerp(tmp2.normalize(), 0.35).normalize(); this.open = A.quit ? 0.2 : 0.45 + 0.65 * Math.min(1, Math.max(0, (9 - A.gap) / 5)); if (!A.roar && A.gap < 7.5) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); }
         if (A.gap <= A.close && !A.quit) { A.quit = true; this.open = 0.05; K.hop(); K.v *= 0.72; G.sfx.crash(G.earAt(H.x, H.z), 0.9); G.shake(0.9, H.x, H.z); if (P.ride === K) P.hurt(42, 0, 0, 0, 'worm'); G.fx.splinters(H.x, H.y, H.z, 1.4, 0, 4, 0); } if (A.quit && A.gap > 13) done = true;
         if (Math.random() < dt * 40) G.fx.wake(H.x, g, H.z, dir.x, dir.z, 1.1 * size); land.furrow(H.x, H.z, 1.2 * size, 0.2 * size);
       }
@@ -234,17 +243,18 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
     kickUp(x, y, z, A) { physics.near(x, y, z, 5.2 * size, (T, d, dx, dy, dz) => { if (T.kind === 'worm' || T.held || T.swallowed) return; const f = (1 - d / (5.2 * size)) * 9 * size, m = Math.min(T.mass, 260); T.push(dx / (d + 0.4) * f * m * 0.7, (0.5 + Math.random() * 0.6) * f * m, dz / (d + 0.4) * f * m * 0.7); if (T.def && T.def.boom && f > 6) G.things.hit(T, 5, 'worm'); }); const P = G.player, d = Math.hypot(P.x - x, P.z - z); if (P.alive && d < 5 * size && P.y - y < 2.2 && d > 1.9 * size) P.knock((P.x - x) / d * 6.5, 6.5, (P.z - z) / d * 6.5, 18); },
     /** close the jaws: the player, or the nearest thing */
     bite(A, r, soft = false) {
-      if (A.show || A.bit) return; const m = this.mouth(tmp2.clone()), P = G.player; if (P.alive && Math.hypot(P.x - H.x, (P.y + 0.7 - Math.max(H.y, P.y)) * 0.8, P.z - H.z) < r * (A.type === 'rear' ? 1 : 1.02) && (A.type === 'rear' || P.y < A.gy + 1.9 * size)) { A.bit = 'player'; P.taken(this); if (!P.alive) return; }
-      let best = null, bd = r * 1.25; physics.near(H.x, H.y + 0.5, H.z, r * 1.4, (T, d) => { if (T.kind !== 'thing' || T.held || T.swallowed || T.r > 1.05 || T.mass > 420) return; const w = d - (T.lit ? 1 : 0) - (T.tied ? 0.8 : 0); if (w < bd) { bd = w; best = T; } });
+      if (A.show || A.bit) return; const P = G.player, c = A.spot || H; if (P.alive && Math.hypot(P.x - c.x, (P.y + 0.7 - Math.max(c.y, P.y)) * 0.8, P.z - c.z) < r * (A.type === 'rear' ? 1 : 1.02) && (A.type === 'rear' || P.y < A.gy + 1.9 * size)) { A.bit = 'player'; P.taken(this); if (!P.alive) return; }
+      let best = null, bd = r * 1.25; physics.near(c.x, c.y + 0.5, c.z, r * 1.4, (T, d) => { if (T.kind !== 'thing' || T.held || T.swallowed || T.r > 1.05 || T.mass > 420) return; const w = d - (T.lit ? 1 : 0) - (T.tied ? 0.8 : 0); if (w < bd) { bd = w; best = T; } });
       if (best) { A.bit = 'thing'; this.gulp(best); }
     },
     gulp(T) { T.swallowed = this; T.group(GROUPS.GHOST); T.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); if (T.obj && T.obj.hide && !T.tied) T.obj.hide(); T.held = true; G.sfx.gulp(G.earAt(H.x, H.z)); this.carry = { T, t: 0 }; this.digest(T); },
     solid() {
-      for (const B of balls) { at(B.s, a); B.body.setNextKinematicTranslation(a); }
+      for (const B of balls) { spineAt(B.s, a); B.body.setNextKinematicTranslation(a); } for (const B of mids) { spineAt(B.s, a); if (B.s < 0 && !this.above) a.y = -40; B.body.setNextKinematicTranslation(a); }
       if (this.carry) { const c0 = this.carry; c0.t += 1 / 60; const T = c0.T; if (T.gone) this.carry = null; else { at(2.6 * size, a); T.body.setNextKinematicTranslation(a); if (c0.t > (T.tied ? 9 : 1.2) || T.letGo) { if (T.tied && T.tied.list) for (const q of [...T.tied.list]) q.cut(); T.remove(); this.carry = null; } } }
     },
     lie(dt) {
-      // limp: the mesh follows the balls
+      // limp: the mesh follows the balls. Twenty metres of meat does not fly, whatever it was tangled up with when it died
+      if (this.t < 6) for (const B of balls) { const v = B.body.linvel(), m = Math.hypot(v.x, v.y, v.z), k = Math.min(1, 9 / (m + 1e-6)); if (k < 1 || v.y > 4.5) B.body.setLinvel({ x: v.x * k, y: Math.min(v.y * k, 4.5), z: v.z * k }, true); }
       const pts = balls.map((B) => { const p = B.body.translation(); return tmp2.clone().set(p.x, p.y, p.z); }); if (this.t > 10) for (const B of balls) if (!B.froze) { B.froze = true; B.body.setLinearDamping(6); B.body.setAngularDamping(6); }
       const L = LEN * size / (NB - 1); for (let i = 0; i < NB; i++) { const s = i * L, f = (s - balls[0].s) / (2.15 * size); if (f <= 0) S1[i].copy(pts[0]).addScaledVector(tmp.subVectors(pts[0], pts[1]).normalize(), -f * 2.15 * size); else if (f >= BALLS - 1) S1[i].copy(pts[BALLS - 1]).addScaledVector(tmp.subVectors(pts[BALLS - 1], pts[BALLS - 2]).normalize(), (f - BALLS + 1) * 2.15 * size).y -= (f - BALLS + 1) * 0.6; else { const k = Math.floor(f); S1[i].copy(pts[k]).lerp(pts[k + 1], f - k); } }
       dir.subVectors(S1[0], S1[1]).normalize(); H.copy(S1[0]); this.x = H.x; this.z = H.z; this.open += (0.55 - this.open) * dt * 2; U.uBulge.value[index & 3].w = 0; if (this.t > 1.2 && !this.down) { this.down = true; const g = land.height(H.x, H.z); G.fx.ring(H.x, g, H.z, 1.6 * size, 0.4); G.sfx.thud(G.earAt(H.x, H.z), 1.8, 'sand'); G.shake(0.6, H.x, H.z); } if (this.t > 3 && !this.done) { this.done = true; if (G.onDead) G.onDead(this); }
@@ -258,8 +268,8 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size = 
       b.copy(dir).normalize(); c.copy(ups[0]).addScaledVector(b, -ups[0].dot(b)).normalize(); a.crossVectors(c, b); mB.makeBasis(a, b, c.negate()); head.quaternion.setFromRotationMatrix(mB); head.position.set(spine[0].x, spine[0].y, spine[0].z).addScaledVector(b, 0.35 * size);
       for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, this.open + 0.03 * Math.sin(own.uBreath.value * 1.7));
     },
-    dispose() { for (const j of this.limp || []) physics.unjoint(j); for (const B of balls) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
+    dispose() { for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
   };
-  const mB = new THREE.Matrix4(); for (const B of balls) physics.owner.get(B.col.handle).worm = W;
+  const mB = new THREE.Matrix4(); for (const B of [...balls, ...mids]) physics.owner.get(B.col.handle).worm = W;
   return W.place(W.x, W.z);
 }

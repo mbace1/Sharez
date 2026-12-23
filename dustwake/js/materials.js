@@ -134,7 +134,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
         ${dust > 0 ? /* glsl */`{ float n = texture2D(tDetail, vW.xz * 0.23).b * 0.6 + texture2D(tDetail, vW.xz * 0.06 + 0.2).b * 0.5, t = smoothstep(0.62, 0.93, vWN.y + 0.25 * (n - 0.5)) * min(1.0, uDust * 1.15) * smoothstep(0.38, 0.56, n + 0.14 * uDust);
           dwSand = t; }` : ''}
         ${foot > 0 ? /* glsl */`{ vec4 g = dwGround(vW.xz); float n = texture2D(tDetail, vW.xz * 0.31 + vW.y * 0.2).b; float a = vW.y - g.r;
-          float b = 1.0 - smoothstep(0.02, uFoot * (0.45 + 1.1 * n), a); b *= dwInside(vW.xz); dwFoot = b * step(-0.6, a); dwSand = max(dwSand, dwFoot); dwGN = normalize(vec3(-g.g, 1.0, -g.b));
+          float hi = uFoot * (0.45 + 1.1 * n), b = 1.0 - smoothstep(0.25 * hi, hi, a); b *= dwInside(vW.xz); dwFoot = b * step(-0.6, a); dwSand = max(dwSand, dwFoot); dwGN = normalize(vec3(-g.g, 1.0, -g.b));
           dwCav *= mix(0.62, 1.0, smoothstep(0.0, 0.8, a)); }` : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSandB, uSandA, 0.60) * (0.93 + 0.12 * texture2D(tDetail, vW.xz * 0.63).b), dwSand);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(mix(roughnessFactor + dwRough, 0.97, dwSand), 0.05, 1.0);')
