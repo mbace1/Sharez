@@ -19,6 +19,7 @@
   water tower meet its jaws as well as its back. The wrecking ball hits the boards. The ground you see is the
   ground things lie on.
 - He can climb out of the quicksand onto a raft.
+- The Quarry starts a second time in one sitting. It has not since 2.0: it left a boulder where its map should be.
 - **Wind.** It comes in gusts, flags lift first, and while it blows they cannot hear a boot. Tumbleweeds,
   thunder a long way off, dust devils that throw things about (and that dredgers cannot help
   following), and a wall of dust that comes over the horizon and arrives.

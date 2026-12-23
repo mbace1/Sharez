@@ -25,4 +25,5 @@ for (const id of ['breakdown', 'mainstreet', 'pumpline', 'boneyard', 'quarry', '
   let deep = 0, what = ''; for (const T of G.things.list) if (!T.held && !T.swallowed) for (const c of T.colliders) G.physics.world.contactPairsWith(c, (o) => { const w = G.physics.owner.get(o.handle) || {}; if (w.kind !== 'ground' && w.kind !== 'stone') return; G.physics.world.contactPair(c, o, (m) => { for (let i = 0; i < m.numContacts(); i++) if (-m.contactDist(i) > deep && T.speed < 0.5) { deep = -m.contactDist(i); what = T.type; } }); });
   ok(rock <= shown * 0.004, `${id}: no dredger in the rock (${rock} of ${shown} points)`); ok(deep < 0.08, `${id}: nothing lying in the ground (${(deep * 100).toFixed(1)} cm ${what})`);
 }
+for (const id of ['breakdown', 'mainstreet', 'pumpline', 'boneyard', 'quarry', 'mother', 'holdout']) { let twice = true; try { up(id); } catch (e) { twice = e.message; } if (twice !== true) ok(false, `${id}: will not start a second time (${twice})`); } ok(true, 'every chapter was started twice in one sitting');
 Math.random = random; return R.join('\n');
