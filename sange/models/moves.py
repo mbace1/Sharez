@@ -78,6 +78,19 @@ FLICK = [P(0), P(.22, pel=(0, -.02, .870), hip=(-4, 4, 0), tr=(12, 5, 0), g=(-.1
 for K in (FLICK,):                                                              # a hand that lets go has to leave from the hilt and come back to it
     for t, d in K:
         if d['lh'] is None: bl = nrm(np.array(d['b'], float)); d['lh'] = tuple(np.array(d['g']) + bl * -.165); d['ld'] = (.3, .8, .3)
+# The end of it. The left hand finds the mouth of the scabbard, the blade goes home along it, stops a
+# hand short, and then the click. `out` is how much of the blade is still in the air
+SAYA0, SAYAD = V(.150, -.135, 1.075) - J['hips'][0], nrm(V(.20, .86, -.46)); FLAT = np.diag([-1., -1., 1.])
+def home_in(t, out, **k):
+    d = {**GUARD, **k}; R = solve.euler(*d['hip']); m = np.array(d['pel'], float) + R @ FLAT @ SAYA0; way = R @ FLAT @ SAYAD; g = m - way * (.062 + out); grip = m - way * .035 + V(-.012, 0, -.030)
+    d.update(g=tuple(g), b=tuple(way), e=tuple(nrm(V(0, 0, 1) - way * way[2])), lh=tuple(grip), ld=tuple(nrm(V(.55, .62, -.30)))); return t, d
+AFTER = FLICK[4][1]; LOW = dict(pel=(-.01, -.03, .862), hip=(-30, 5, 1), tr=(-4, 13, 1), hd=(6, 22))
+QUIET = dict(pel=(0, -.03, .915), hip=(-13, 1, 0), tr=(-2, 3, 0), hd=(2, 13), fR=(.115, .20, 0, -8, 0), fL=(-.125, -.12, 0, 22, 6))
+NOTO = [(0, AFTER), home_in(.50, .62, **{**LOW, 'pel': (-.01, -.02, .868)}), home_in(.72, .55, **LOW), home_in(1.45, .11, **LOW), home_in(1.80, .10, **LOW), home_in(1.93, 0, **LOW), home_in(2.25, 0, **LOW), home_in(3.0, 0, **QUIET), home_in(3.2, 0, **QUIET)]
+NUKI = [home_in(0, 0, **QUIET), home_in(.12, .03, **{**LOW, 'pel': (0, -.02, .872)}), home_in(.24, .40, **{**LOW, 'hip': (-38, 7, 0)}), P(.36, pel=(0, .02, .850), hip=(-20, 9, 0), tr=(-10, 9, 0), hd=(2, 9), g=(.30, .52, 1.14), b=(.62, .76, .16), e=(.76, -.62, 0), lh=(-.20, .06, .95), ld=(.3, .5, -.6)),
+  P(.50, pel=(0, .02, .862), hip=(-24, 5, 0), tr=(-14, 6, 0), hd=(3, 8), g=(.36, .34, 1.16), b=(.70, .52, .48), e=(.5, -.2, -.84), lh=(-.18, .14, 1.0), ld=(.3, .7, -.4)), P(.82), P(.95)]
+for t, d in NUKI:
+    if d['lh'] is None: bl = nrm(np.array(d['b'], float)); d['lh'] = tuple(np.array(d['g']) + bl * -.165); d['ld'] = (.3, .8, .3)
 RUNP = dict(pel=(0, 0, .85), hip=(0, 14, 0), tr=(-10, 14, 0), hd=(0, 10), g=(.350, -.02, .860), b=(.36, -.90, .06), e=(.05, -.02, -.99), fR=(.1, .2, 0, 0, 0), fL=(-.1, -.2, 0, 0, 0))
 
 # ── the dead ──
@@ -231,7 +244,7 @@ CLIPS = {
   'Block': (lambda: (cycle(sway(WARD, pel=[((0, .004, .006), 0, 1)], tr=[((.6, -1.2, 0), .4, 1)], g=[((.002, .003, .006), .8, 1)]), 3.), {}), dict(loop=1)),
   'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), {}), 'Hit': (lambda: (play(FLINCH), {}), {}),
   'Fall': (lambda: (play(FALLK), {}), {}), 'Down': (lambda: (cycle(sway(KNEEL, pel=[((0, 0, .006), 0, 1)], tr=[((0, -2.2, 0), .3, 1)], hd=[((0, 2.5), .9, 1)]), 2.6), {}), dict(loop=1)), 'Stand': (lambda: (play(STAND), {}), {}),
-  'Flick': (lambda: (play(FLICK), {}), {}),
+  'Flick': (lambda: (play(FLICK), {}), {}), 'Noto': (lambda: (play(NOTO), {}), {}), 'Nuki': (lambda: (play(NUKI), {}), {}),
   'Die': (lambda: undo('140_01', .3, 5.2, 5.0, GUARD, [(0, 0), (.45, 1.2), (.85, 2.3), (1.25, 3.4), (1.7, 4.4), (2.0, 4.88)]), {}),
   # the dead
   'Sway': (lambda: (cycle(sway(SLUMP, pel=[((.018, .006, .004), 0, 1), ((0, 0, .004), 1, 2)], hip=[((2, 0, 1.2), .3, 1)], tr=[((3.5, 2, 2.4), .7, 1), ((0, 1.5, 0), 2, 3)], hd=[((7, 3), 1.4, 1), ((3, 2), .3, 3)], g=[((.01, .012, .006), .9, 1)], lh=[((.012, .02, .006), 1.6, 1)]), 5.), {}), dict(loop=1)),

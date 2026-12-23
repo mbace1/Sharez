@@ -58,6 +58,8 @@ function tone(f, dur, vol, type = 'sine', delay = 0, f1) {
 const SFX = {
   swing: (v = 1) => { nz(0.2, 'bandpass', 700, 3200, 1.3, 0.3 * v); nz(0.12, 'highpass', 2400, 5200, 0.8, 0.07 * v, 0.03); },
   dodge: () => { nz(0.2, 'lowpass', 1600, 300, 0.7, 0.24); nz(0.1, 'bandpass', 700, 300, 1, 0.12, 0.12); },
+  home: () => { tone(3100, 0.03, 0.05, 'square'); tone(1240, 0.07, 0.06, 'triangle'); nz(0.03, 'highpass', 4200, 3000, 0.9, 0.22); },                 // the guard against the mouth of the scabbard
+  out: () => { nz(0.24, 'bandpass', 2600, 7200, 3, 0.20); tone(4300, 0.5, 0.012, 'sine'); },
   clash: () => { [1320, 1987, 2710, 3530, 4410].forEach((f, i) => tone(f * rand(0.97, 1.03), 0.9 - i * 0.13, 0.07, 'triangle')); nz(0.08, 'highpass', 3000, 6000, 0.7, 0.4); },
   block: () => { [880, 1510, 2390].forEach((f, i) => tone(f * rand(0.98, 1.02), 0.5 - i * 0.1, 0.06, 'triangle')); nz(0.06, 'bandpass', 2400, 1400, 1, 0.3); },
   cut: () => { nz(0.22, 'lowpass', 3000, 320, 0.8, 0.5); tone(rand(120, 150), 0.2, 0.3, 'sine', 0, 48); },
@@ -634,7 +636,7 @@ function turnedByMail(p, mid) {
 // What the hands feel. Each thing has its own beat, so a fight can be followed without
 // looking: a tick as a blow aimed at you is about to come, two knocks for a parry, one long
 // one for a petal lost. [phone, in ms: on, off, on…] and [pad: strong, weak, ms]
-const FELT = { told: [[9], 0, 0.22, 40], cut: [[14], 0.18, 0.32, 60], fell: [[24], 0.42, 0.3, 90], block: [[20], 0.35, 0.1, 70], parry: [[14, 34, 30], 0.75, 1, 130], hurt: [[70], 1, 0.6, 260], ready: [[10, 60, 10], 0, 0.5, 160], kiai: [[60, 30, 120], 1, 1, 420], read: [[12, 70, 40], 0.3, 0.9, 200] };
+const FELT = { tick: [6, 0, 0.35, 30], told: [[9], 0, 0.22, 40], cut: [[14], 0.18, 0.32, 60], fell: [[24], 0.42, 0.3, 90], block: [[20], 0.35, 0.1, 70], parry: [[14, 34, 30], 0.75, 1, 130], hurt: [[70], 1, 0.6, 260], ready: [[10, 60, 10], 0, 0.5, 160], kiai: [[60, 30, 120], 1, 1, 420], read: [[12, 70, 40], 0.3, 0.9, 200] };
 function feel(p, what) {
   if (!p || !p.isPlayer || !p.input) return; const [ms, strong, weak, len] = FELT[what];
   if (p.input.kind !== 'pad') { if (device === 'touch') buzz(ms); return; }
@@ -886,7 +888,7 @@ function enterStage(road) {
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
     const u = i - (players.length - 1) / 2; p.pos.set(-Math.sin(VIEW.yaw) * 3 + Math.cos(VIEW.yaw) * u * 1.5, 0, -Math.cos(VIEW.yaw) * 3 - Math.sin(VIEW.yaw) * u * 1.5);
-    p.yaw = VIEW.yaw; p.kv.set(0, 0, 0); p.mail = lvl('mail'); p.mercy = Math.max(p.mercy, 1.2); p.atk = null; p.evT = 0; p.stagger = 0;
+    p.yaw = VIEW.yaw; p.kv.set(0, 0, 0); p.mail = lvl('mail'); p.mercy = Math.max(p.mercy, 1.2); p.atk = null; p.evT = 0; p.stagger = 0; p.sheath = p.sheathed = true;
   });
   snapCamera();
   if (road.type === 'boss') {
@@ -909,7 +911,7 @@ function runUpdate(dt) {
   }
   run.fade = 0; if (run.phase !== 'fight' && run.phase !== 'won') return;
   if (run.phase === 'won') { run.t -= dt; if (run.t <= 0) reward(); return; }
-  run.time += dt; run.t += dt;
+  run.time += dt; run.t += dt; if (run.t > 0.7) for (const p of players) p.sheath = false;
   const type = run.road.type, cap = crowdCap(run.stage, players.length, light3D);
   if (type === 'boss') return bossUpdate(dt);
   if (type === 'hunt' && !run.marked && run.t > 5) { run.marked = spawnMarked(run.name, Math.round((KIND.marked.hp + run.stage) * (1 + 0.5 * (players.length - 1)))); SFX.roar(0.25); }
@@ -942,7 +944,7 @@ function runUpdate(dt) {
 const bossGone = () => { const b = actOf(run.stage).boss === 'dragon' ? dragon : run.marked; return !!(b && b.dead); };
 function bossUpdate(dt) {
   const act = actOf(run.stage), b = run.marked;
-  if (bossGone()) { scatter(); if (!enemies.some(e => !e.dead)) clearStage(2.6); return; }
+  if (bossGone()) { scatter(); if (!enemies.some(e => !e.dead)) clearStage(3.6); return; }
   // company: it keeps the kiai and the blessings fed, and punishes staring at one thing
   const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : b.hp < b.maxHp * 0.55;
   // half-way: it gets faster, and the wood gives a petal back
@@ -953,12 +955,12 @@ function bossUpdate(dt) {
 }
 // whoever is left when it is over goes with it
 function scatter() { run.queue.length = 0; for (const e of [...enemies]) if (!e.dead && !e.leaving) { e.leaving = true; after(rand(0.05, 0.6), () => { if (!e.dead) die(e, null, new V3(e.pos.x, 1.1, e.pos.z), new V3(0, 0, 1), { type: 'kiai' }); }); } }
-function clearStage(t = 1.5) {
+function clearStage(t = 3) {
   if (run.phase !== 'fight') return;
   run.phase = 'won'; run.t = t; SFX.win(); reviveFallen();
   for (const p of players) heal(p, run.road.type === 'bell' ? 2 : 1);
   if (run.road.type === 'boss') for (const p of players) heal(p, 99);
-  for (const p of players) if (alive(p) && !p.atk && p.state === 'fight' && p.stagger <= 0) busy(p, 1.9, null, true);
+  for (const p of players) if (alive(p) && !p.atk && p.state === 'fight' && p.stagger <= 0) { busy(p, 1.05, null, true); p.sheath = true; p.sheathed = false; p.notoT = 0; }
   for (const p of players) petals.burst(p.pos.x, 1.6, p.pos.z, 60);
 }
 function reward() {
@@ -1497,6 +1499,7 @@ function playerControl(p, dt) {
   // up the screen is up the screen: the camera's heading, and nothing else
   const fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw); p.go.set(fx * mz - fz * mx, 0, fz * mz + fx * mx);
   if (!hold) p.hold = false;
+  if (p.sheath && (p.acts.length || hold || len > 0.3)) { if (p.acts.length && run.phase === 'won' && run.t < 2.1) run.t = Math.min(run.t, 0.25); if (!p.sheathed || run.phase === 'fight') p.sheath = false; }      // you may be in a hurry
   for (const a of p.acts) {
     if (a === 'dodge') { if (len > 0.25 ? p.evade('fwd', p.go.x, p.go.z) : p.evade('back', -Math.sin(p.yaw), -Math.cos(p.yaw))) taught('dodge'); }
     else if (a === 'guard') { if (p.stagger <= 0 && p.state === 'fight' && !(p.atk && p.atk.phase === 'a')) { p.atk = null; p.spin = 0; p.buffer = null; p.parryT = 0; p.hold = true; } }
@@ -1619,6 +1622,7 @@ function frame(now) {
     for (const p of players) {
       p.tag.visible = players.length > 1 && !p.dead; p.tag.position.set(p.pos.x, 2.3 + ground(p.pos.x, p.pos.z), p.pos.z);
       // the ring at your feet is who you are, and how much guard you have left
+      if (p.sheath && p.notoT >= 1.93 && p.click !== run.stage) { p.click = run.stage; SFX.home(); feel(p, 'tick'); } if (p.drawn) { p.drawn = false; SFX.out(); }
       const n = p.down ? clamp(p.downT / DOWN_T, 0, 1) : p.guardP; p.ring.visible = !p.dead && (p.down || p.guarding || p.guardP < 0.98); p.ring.position.set(p.pos.x, 0.035, p.pos.z); p.ring.geometry.setDrawRange(0, Math.max(1, Math.round(36 * n)) * 6);
       p.twig.update(rdt, p, petalsMax(), VIEW.yaw, !p.dead && !p.down && run.phase !== 'travel');
       p.ring.scale.setScalar(p.down ? 1.9 - 0.5 * Math.min(1, (p.raiseT || 0) / 1.7) : 1); p.ring.material.opacity = p.down ? 0.6 + 0.3 * Math.sin(time * 7) : p.guarding ? 1 : 0.55;

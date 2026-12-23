@@ -153,6 +153,9 @@ export class Puppet {
     if (f.state === 'busy' && f.busyKeys) return say('Flick', go('flick', .2, 1.25));
     if (f.drawT > 0) return say('Draw', (go('draw', .2), f.drawT)); if (this.key === 'draw' && this.T < .7) return say('Draw', 1.15 + (this.T += dt));
     if (f.ringT > 0) return say('Ring', (go('ring', .2), f.ringT));
+    // it is over: the blade goes home. And when it is not over any more, out again
+    if (hero && f.sheath && sp < .22 && !f.guarding) { const t = go('noto', f.sheathed ? .02 : .34, 1.12); f.notoT = f.sheathed ? 0 : t; return say('Noto', f.sheathed ? C.Noto.T : Math.min(C.Noto.T, t)); }
+    if (hero && sp < .6 && !f.guarding && (this.key === 'noto' && (this.T > 1.5 || f.sheathed) || this.key === 'nuki' && this.T < C.Nuki.T - .04)) { if (this.key === 'noto') f.drawn = true; return say('Nuki', go('nuki', .06)); }
     const guard = f.guarding, bow = !!this.string, stand = own.stand || (this.weapon === 'spear' ? 'PikeIdle' : bow ? 'BowIdle' : null);
     if (guard && f.guardT < (own.caught ? .5 : .28)) return own.caught ? say(own.caught, go('bh' + f.guardP.toFixed(2), .03)) : say('BlockHit', go('bh' + f.guardP.toFixed(2), .03));
     if (sp > (guard ? .12 : .22)) {
@@ -191,7 +194,7 @@ export class Puppet {
     this.clock += dt; b.swing(dt, wind);
     // ---- steel
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
-    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
+    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
     if (this.string) this.draw();
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise';
     // ---- light from inside: a blow, the kiai, the last few in the row
