@@ -1,90 +1,62 @@
-// TOOBERZ on the TV: four hits, each filmed from in front of the riders so you
-// see their faces go.
+// TOOBERZ on the TV: Whitewater Canyon through the game's own camera, one shot
+// for each light it passes through on the way down.
 //
-// These are real CPU races. A seed always runs the same, so a moment is named
-// by its seed and its step (the river runs at 60 steps a second). For each shot
-// the page is loaded again with that seed, the game's own loop is taken off the
-// clock, the race is stepped to just before the hit with __tz.debug.advance,
-// and from there every filmed frame is: step, place the camera, draw.
-//
-// A value written [a, b] eases from a to b over the shot.
-//   seed, course, at   which race, and the step the shot starts on
-//   on                 the tubers the camera follows (their average)
-//   deg, dist, h, fov  where the camera stands: 180 is dead ahead of them
-//   right, up          metres they sit right of / above the middle of the frame
-//   slow               [from frame, to frame, speed]: the hit, in slow motion
+// These are real races. A seed always runs the same, so a moment is named by its
+// seed and its step (the river runs at 60 steps a second). Player one's seat is
+// steered by the game's own CPU brain, plus hands that go looking for a grab.
+// For each shot the page is loaded again with that seed, the race is stepped to
+// a little before the moment, and from there the game's own loop runs on the
+// tape's clock, hit-stop and all.
 
 const SHOTS = [
-  // under the dam: a paddle to the head
-  { frames: 57, seed: 4, course: 'dam', at: 1436, on: [0, 3], deg: [165, 195], dist: [7.2, 6.2], h: [1.4, 1], right: .8, up: .2, slow: [16, 42, .4] },
-  // GO, and somebody is thrown clean out of the pack
-  { frames: 47, seed: 6, at: 181, on: [2], deg: [192, 172], dist: [7.4, 6], h: [2.3, 1.9], right: [.8, 2], up: .2, slow: [13, 40, .5] },
-  // the wild duck is a mine
-  { frames: 56, seed: 6, at: 2047, on: [4], deg: [196, 178], dist: [5.8, 6.4], h: [1.6, 1.1], right: .8, up: [.7, -.3], slow: [17, 48, .4] },
-  // tossed off the blue tube, over the camera's shoulder
-  { frames: 50, seed: 5, at: 2384, on: [1, 0], deg: [196, 172], dist: [6.8, 7.4], h: [1.4, 1.2], right: [.8, -.4], up: .2, slow: [15, 40, .4] },
+  { frames: 60, seed: 139, at: 4856 },        // the storm: over the crest together
+  { frames: 58, seed: 121, at: 858 },         // dawn: a paddle to the head
+  { frames: 54, seed: 130, at: 1696 },        // day: under the bridge
+  { frames: 62, seed: 104, at: 3132 },        // gold: payback under the falls
 ];
+const LEAD = 40;                              // pictures run unfilmed first, so spray and camera settle
 
 // everything but the river, and the words the game shouts over a hit
-const HIDE = '.arcade-home, #hud, #cards, #big, #split, #flash, #touch, .tag, .panel';
-
-const DRAFT = process.argv.includes('--draft');         // the tool keeps every third frame: do not draw the others
+const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .panel';
 
 async function load(p, s) {
-  const url = new URL(`?seed=${s.seed}&post=1${s.course === 'dam' ? '&course=dam-break' : ''}`, p.page.url()).href;
+  const url = new URL(`?seed=${s.seed}&post=1&course=canyon`, p.page.url()).href;
   for (let k = 0; k < 6; k++) {
     await p.page.goto(url, { waitUntil: 'load' });
-    await p.page.waitForFunction(() => window.__tz && __tz.mode === 'lobby', null, { timeout: 60000 });
+    await p.page.waitForFunction(() => window.__tz && __tz.mode === 'lobby', null, { timeout: 120000 });
     if (await p.eval(() => !!__tz.view.post)) break;    // a loaded machine can boot without the finishing pass
   }
   await p.hide(HIDE);
-  await p.page.addStyleTag({ content: '.pop { font-size: 46px !important; -webkit-text-stroke-width: 9px !important; animation-play-state: paused !important; translate: 0 -70px; }' });
-  await p.eval(() => { window.requestAnimationFrame = () => 0; });      // the game's loop ends here
-  await p.page.waitForTimeout(200);
   await p.hold();
+  await p.eval(stage, { at: s.at, lead: LEAD });
+  await p.run(LEAD * 1000 / 30);
+  await p.eval(() => __show(true));
 }
 
-// in the page: start the race, run it to the shot, and leave window.__film(i, speed, draw)
-function stage(s) {
-  const v = __tz.view, cam = v.camera, at = {};
-  const ease = (f, u) => (Array.isArray(f) ? f[0] + (f[1] - f[0]) * u * u * (3 - 2 * u) : f);
-  let u = 0, dt = 1 / 30, eye = null, owed = 0, said = null, age = 0;
-  function place() {
-    const m = { x: 0, y: 0, z: 0 };
-    for (const i of s.on) { const t = __tz.sim.tubers[i].rider.translation(); for (const k in m) m[k] += t[k] / s.on.length; }
-    const k = eye ? 1 - Math.exp(-dt * 7) : 1;
-    eye = eye || { ...m };
-    eye.x += (m.x - eye.x) * k; eye.y += (m.y - eye.y) * k * .7; eye.z += (m.z - eye.z) * k;
-    const a = ease(s.deg, u) * Math.PI / 180, d = ease(s.dist, u), r = ease(s.right || 0, u);
-    const x = eye.x + Math.sin(a) * d, z = eye.z + Math.cos(a) * d;
-    cam.position.set(x, Math.max(eye.y + ease(s.h, u), __tz.sim.water.height(x, z) + .55), z);
-    const shake = v.shake * v.shake * .3, n = performance.now();
-    cam.lookAt(eye.x - Math.cos(a) * r + Math.sin(n) * shake, eye.y + .3 - ease(s.up || 0, u) + Math.cos(n * 1.3) * shake, eye.z + Math.sin(a) * r);
-    cam.fov = ease(s.fov || 42, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+// in the page: start the race with somebody who came to fight in seat one, and run it to just before the shot
+function stage({ at, lead }) {
+  const v = __tz.view, r = v.renderer, draw = r.render.bind(r), post = v.post && v.post.render.bind(v.post);
+  window.__show = (on) => { r.render = on ? draw : () => {}; if (v.post) v.post.render = on ? post : () => {}; };
+  __show(false);
+  __tz.debug.start(['kb1'], 5);
+  const sim = __tz.sim, step = sim.step.bind(sim), h = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 };
+  function hands(t, n) {
+    if (sim.phase !== 'run' || t.finished || !t.seated) return;
+    n.grab = false;
+    const p = t.rider.translation(), live = sim.tubers.filter((o) => o !== t && !o.finished && o.seated);
+    const go = (o, k) => { const q = o.rider.translation(), dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1; n.mx = dx / d * k; n.mz = dz / d * k; };
+    if (t.grip) { const g = t.grip; n.hop = false; h.rest = sim.clock + 2; go(g.other, -1); n.grab = !(g.age > (h.wait ||= 1.15) && sim.scuffle.card(t) === 'LET GO!') && g.age < 1.9; return; }
+    h.wait = .95 + (sim.clock * 7 % 1) * .5;
+    if (t.grippedBy) { n.hop = false; return; }
+    const R = sim.river, wild = R.rapid(t.s) > .8 || R.DROPS.some(([d]) => d - t.s > -3 && d - t.s < 12);
+    let best = null, bd = 9;
+    for (const o of live) { const q = o.rider.translation(), d = Math.hypot(q.x - p.x, q.z - p.z) + (sim.scuffle.ready(o) ? -2 : 0); if (d < bd && !o.grip && !o.grippedBy) { bd = d; best = o; } }
+    if (best && !wild && !(h.rest > sim.clock)) { go(best, 1); if (bd < 3) n.grab = true; }
+    else if (!wild && live.length && live.every((o) => o.s < t.s + 1)) n.mz = Math.max(n.mz, -.15);
   }
-  // the view moves its own camera and then builds the water in front of it, so ours goes in between
-  // (the water is built as if from further upstream: the game never looks back this way)
-  const water = v._updateWater.bind(v);
-  v._updateWater = (t) => { place(); const z = cam.position.z; cam.position.z = z + 28; water(t); cam.position.z = z; v.bars = 0; };
-  const shout = /DUNKED|BONK|SOAKED|QUACK|SPLOOSH|RAMMED|FLIPPED|WIPEOUT|OVERBOARD|KNOCKED/;
-  window.__film = (i, speed, draw) => {
-    u = i / (s.frames - 1); dt = speed / 30; owed += 2 * speed;
-    const n = Math.floor(owed + 1e-6); owed -= n;
-    if (n) __tz.debug.advance(n);
-    const { render } = v.post;
-    if (!draw) v.post.render = () => {};
-    v.post.on = true; v.update(dt); v.post.render = render;
-    // keep the first shout of the shot, above the heads; a copy, because the game's own is on a timer
-    for (const el of document.querySelectorAll('.pop:not(.kept)')) {
-      if (!said && draw !== null && shout.test(el.textContent)) { said = el.cloneNode(true); said.classList.add('kept'); said.style.top = Math.max(150, parseFloat(el.style.top)) + 'px'; el.after(said); }
-      el.remove();
-    }
-    if (said) for (const a of said.getAnimations()) a.currentTime = (age += age < 150 || age > 290 ? 28 : 8);   // in fast, held to be read, out fast
-  };
-  __tz.debug.start([], 6);                              // nobody playing: CPU tubers only
-  for (let left = s.at - 6; left > 0; left -= 60) __tz.debug.advance(Math.min(left, 60));
-  for (let k = 0; k < 3; k++) { eye = null; window.__film(0, 1, null); }   // lets the spray and the camera settle
-  eye = null; owed = 0;
+  let steps = 0;
+  sim.step = (inputs = []) => { inputs = inputs.slice(); const t = sim.tubers[0]; t.bot = h; const n = sim._bot(t); t.bot = null; hands(t, n); inputs[0] = n; steps++; return step(inputs); };
+  while (steps < at - 2 * lead) __tz.debug.advance(2);
 }
 
 module.exports = {
@@ -97,13 +69,6 @@ module.exports = {
       await r.fulfill({ response: res, body: (await res.text()).replace('- 0.5) * 0.035', '- 0.5) * 0.0') });
     });
   },
-  shots: SHOTS.map((s) => ({
-    frames: s.frames,
-    async setup(p) { await load(p, s); await p.eval(stage, s); },
-    async frame(p, i) {
-      const [a, b, v] = s.slow;
-      await p.eval(([i, speed, draw]) => __film(i, speed, draw), [i, i >= a && i < b ? v : 1, !DRAFT || i % 3 === 0]);
-    },
-  })),
-  still: 36,
+  shots: SHOTS.map((s) => ({ frames: s.frames, setup: (p) => load(p, s) })),
+  still: 3,
 };

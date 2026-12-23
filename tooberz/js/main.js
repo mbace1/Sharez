@@ -1,18 +1,18 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=18';
-import { ViewCompatible } from './view-lite.js?v=18';
-import { COLORS, CREW } from './palette.js?v=18';
-import { Input } from './input.js?v=18';
-import { Audio, LEVELS } from './audio.js?v=18';
-import { Fear } from './fear.js?v=18';
-import { Voices } from './voice.js?v=18';
-import { CouchHud, SHORT } from './couch-hud.js?v=18';
-import { homeLeft } from './homecoming.js?v=18';
-import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=18';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=19';
+import { ViewCompatible } from './view-lite.js?v=19';
+import { COLORS, CREW } from './palette.js?v=19';
+import { Input } from './input.js?v=19';
+import { Audio, LEVELS } from './audio.js?v=19';
+import { Fear } from './fear.js?v=19';
+import { Voices } from './voice.js?v=19';
+import { CouchHud, SHORT } from './couch-hud.js?v=19';
+import { homeLeft } from './homecoming.js?v=19';
+import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=19';
 
-export const VERSION = 18;
+export const VERSION = 19;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -685,7 +685,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=18'),
+      import('./view.js?v=19'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

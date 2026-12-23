@@ -37,12 +37,14 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has two courses for up to four people. **Original River** is
+**Couch Race** has three courses for up to four people. **Whitewater Canyon**
+comes first: 560 m of rapids and drops, from dawn into a storm, with a close
+camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
 Choose a course in the lobby with the buttons, C, or the pad's left bumper.
-Use `?course=dam-break` to preselect Dam Break.
+Use `?course=dam-break` to preselect Dam Break, `?course=canyon` for the canyon.
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
 
 **Daily Rush** is a solo race against two CPUs on the day's UTC seed, with

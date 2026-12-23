@@ -11,18 +11,18 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=18';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
-import { createPost } from './post.js?v=18';
-import { Face, faceSeen, REST } from './face.js?v=18';
-import { gorgeGround, buildGorge } from './gorge.js?v=18';
-import { Weather } from './weather.js?v=18';
-import { Whitewater } from './whitewater.js?v=18';
-import { calm, comeHome, homeCamera } from './homecoming.js?v=18';
-import { room, hold, limb, teeter } from './holding.js?v=18';
-import { Eye, EYE, Panes } from './panes.js?v=18';
+import { CLASSIC } from './river.js?v=19';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=19';
+import { createPost } from './post.js?v=19';
+import { Face, faceSeen, REST } from './face.js?v=19';
+import { gorgeGround, buildGorge } from './gorge.js?v=19';
+import { Weather } from './weather.js?v=19';
+import { Whitewater } from './whitewater.js?v=19';
+import { calm, comeHome, homeCamera } from './homecoming.js?v=19';
+import { room, hold, limb, teeter } from './holding.js?v=19';
+import { Eye, EYE, Panes } from './panes.js?v=19';
 
-import { COLORS, CREW } from './palette.js?v=18';
+import { COLORS, CREW } from './palette.js?v=19';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();

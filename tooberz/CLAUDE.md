@@ -13,7 +13,7 @@ ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
-race the 620 m Original River or the 370 m Dam Break course. Daily Rush
+race the 560 m Whitewater Canyon (the default), the 620 m Original River or the 370 m Dam Break course. Daily Rush
 is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
 `cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
 at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
@@ -155,6 +155,6 @@ add `?v=N` to it, N being the shell token the other cabinets use — plus that c
 games). Bump `sw.js`'s VERSION there when the catalogue changes, then check
 the "pages build and deployment" run concludes `success`.
 
-**Honest state (v5).** Every number was tuned against bots; no real couch yet,
-and the touch layout has never been in a real hand. One river. Stills need rAF stubbed and ticked by hand:
+**Honest state (v19).** Every number was tuned against bots; no real couch yet,
+and the touch layout, real graphics cards, real pads and the sound have never been tried by a person here. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.

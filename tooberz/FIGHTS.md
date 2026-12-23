@@ -1,6 +1,6 @@
 # Fights and items: the plan
 
-Step 1 (HOLD ON) is built; the next section says what changed on the way. Steps 2 to 4 are not. The owner asked for *"fun drinking beer and picking fights"* and put fights and items before the new river portions (2026-12-22). The questions near the end are still open. Numbers marked as measured are bot runs on v19 work in progress.
+Step 1 (HOLD ON) shipped in v19; the next section says what changed on the way. Steps 2 to 4 are not. The owner asked for *"fun drinking beer and picking fights"* and put fights and items before the new river portions (2026-12-22). The questions near the end are still open. Numbers marked as measured are bot runs on v19.
 
 ## Step 1 as built
 
