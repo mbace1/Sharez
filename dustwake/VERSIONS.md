@@ -1,5 +1,25 @@
 # DUSTWAKE — versions
 
+## v6 — 2026-12-23
+
+**2.0.** Made again from the ground up. The two old routes are gone; this is what they wanted to be.
+
+- **Five chapters and an endless mode**, with things to work out in each: a pole vault, a radio
+  thrown the wrong way, a gate that only a dredger is strong enough to open, a town on stilts,
+  a bell under a water tower, a boulder on a wedge, a wrecking ball on a chain, an ore cart
+  chase, and Old Mother.
+- **First person**, any time: the eye on a phone, V on a keyboard, SELECT on a pad. Holdout starts in it.
+- **Real physics** (Rapier). Everything loose can be lifted, thrown, stacked, tied, blown up
+  or swallowed. Houses are made of boards and come down board by board. You fall over properly.
+- **Sand that remembers.** It craters, sinks, ploughs up behind whatever swims under it, and keeps your tracks.
+- **New picture**: sun, sky and shadow for five times of day, new models throughout, sand and
+  rock that hold up close to, dust, heat and glare.
+- A rifle, and a mouth to shoot it into. Dynamite still works best eaten; one of them has learned to spit it back.
+- **Upright and wide**, thumbs, keys or a pad, all through. Installs to a phone's home screen and
+  then starts without a signal.
+- Desktop (Steam) and Android builds are made from these same files: `desktop/dustwake`, `mobile/dustwake`.
+- Best times start again: they were for places that are not there any more.
+
 ## v5 — 2026-12-22
 
 The whole phone.

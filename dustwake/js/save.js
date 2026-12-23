@@ -1,0 +1,8 @@
+// save.js — what is remembered, in this browser only: options, and the best run of each chapter.
+const KEY = 'dustwake2', DEF = { done: {}, last: '', sens: 1, invert: false, music: 0.7, sfx: 1, shake: true, quality: 'auto', fov: 1, view: 'third', subs: true, best: 0 };
+export const save = { ...DEF };
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode */ }
+export function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } }
+/** a finished chapter: { t, deaths }. Returns { old, best } */
+export function record(id, run) { const old = save.done[id] || null, best = !old || run.t < old.t; if (best) save.done[id] = { t: run.t, deaths: run.deaths }; keep(); return { old, best }; }
+export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

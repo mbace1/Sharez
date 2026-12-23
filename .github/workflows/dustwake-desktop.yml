@@ -1,0 +1,35 @@
+name: Dustwake desktop candidate
+on:
+  pull_request:
+    paths:
+      - 'dustwake/**'
+      - 'desktop/dustwake/**'
+      - 'tools/bundle-dustwake.py'
+      - '.github/workflows/dustwake-desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Package native Windows x64
+        run: python desktop/dustwake/package.py --target win32 --output dist/Dustwake
+      - name: Play the packaged program
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          node desktop/dustwake/smoke.cjs dist/Dustwake/Dustwake.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dustwake-windows-x64
+          path: dist/Dustwake/
+          if-no-files-found: error
+          retention-days: 30

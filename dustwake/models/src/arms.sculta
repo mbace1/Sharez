@@ -1,0 +1,20 @@
+# What you see of yourself in first person: a lever-action rifle, a flashlight,
+# and two forearms with closed gloves. Barrel and fists point along -Y.
+smooth(45)
+def ring(rx, rz, cz, n=14) = [(rx * cos(2 * pi * i / n), cz + rz * sin(2 * pi * i / n)) for i in range(n)]
+# --- rifle: 1.05 m, origin at the grip ---
+rifle_iron = [cyl(0.0125, 0.62, segs=12, axis=y, at=(0, -0.55, 0.055)), cyl(0.0105, 0.56, segs=10, axis=y, at=(0, -0.52, 0.026)), cyl(0.016, 0.02, segs=12, axis=y, at=(0, -0.85, 0.055)), box(0.034, 0.25, 0.082, at=(0, -0.10, 0.030)) | bevel(all, 0.008), box(0.007, 0.02, 0.024, at=(0, -0.835, 0.078)), box(0.022, 0.016, 0.018, at=(0, -0.20, 0.078)), box(0.036, 0.022, 0.05, at=(0, -0.52, 0.042)) | bevel(all, 0.006), box(0.012, 0.03, 0.045, at=(0, 0.035, 0.085), rot=(-28, 0, 0))]
+  | mat("gunmetal", color=(0.10, 0.10, 0.11), metallic=0.85, roughness=0.36)
+_fore = loft([(0.20, ring(0.021, 0.024, 0.034)), (0.36, ring(0.022, 0.026, 0.034)), (0.50, ring(0.019, 0.022, 0.036))]) | rot(90, 0, 0)
+_stock = loft([(-0.02, ring(0.017, 0.026, 0.012)), (-0.10, ring(0.018, 0.027, -0.018)), (-0.20, ring(0.020, 0.044, -0.045)), (-0.34, ring(0.021, 0.062, -0.062)), (-0.37, ring(0.020, 0.064, -0.064))]) | rot(90, 0, 0)
+rifle_wood = [_fore, _stock] | mat("walnut", color=(0.30, 0.15, 0.07), roughness=0.5)
+rifle_lever = tube([(0, -0.055, -0.008), (0, -0.045, -0.052), (0, 0.0, -0.070), (0, 0.055, -0.066), (0, 0.085, -0.045), (0, 0.075, -0.026), (0, 0.02, -0.018)], r=0.0055) | mat("gunmetal", color=(0.10, 0.10, 0.11), metallic=0.85, roughness=0.36) | pivot((0, -0.06, 0.0))
+# --- a right forearm: the wrist is the origin, the fist ahead of it ---
+arm_sleeve = [loft([(-0.02, ring(0.047, 0.050, 0)), (-0.045, ring(0.053, 0.056, 0)), (-0.075, ring(0.047, 0.050, 0)), (-0.22, ring(0.055, 0.060, 0.0)), (-0.42, ring(0.066, 0.072, -0.01))]) | rot(90, 0, 0)] | mat("canvas", color=(0.50, 0.33, 0.17), roughness=0.95)
+_palm = loft([(-0.03, ring(0.034, 0.030, 0)), (0.02, ring(0.038, 0.030, 0.002)), (0.06, ring(0.045, 0.030, 0.004)), (0.085, ring(0.044, 0.026, 0.006))]) | rot(90, 0, 0)
+_fing = [tube([(-0.033 + 0.022 * i, -0.075, 0.016), (-0.033 + 0.022 * i, -0.112, 0.010), (-0.033 + 0.021 * i, -0.118, -0.020), (-0.032 + 0.020 * i, -0.088, -0.038), (-0.031 + 0.020 * i, -0.064, -0.030)], r=0.0118) for i in range(4)]
+_thumb = tube([(-0.034, -0.03, -0.006), (-0.052, -0.060, -0.018), (-0.038, -0.092, -0.034), (-0.014, -0.100, -0.040)], r=0.0128)
+arm_glove = [_palm, _thumb] + _fing | mat("glove", color=(0.62, 0.44, 0.24), roughness=0.8)
+# --- flashlight ---
+torch = [cyl(0.021, 0.20, segs=14, axis=y, at=(0.4, 0, 0)), cone(0.022, 0.036, 0.05, segs=16) | rot(90, 0, 0) | move(0.4, -0.125, 0), cyl(0.036, 0.03, segs=16, axis=y, at=(0.4, -0.160, 0))] | mat("gunmetal", color=(0.10, 0.10, 0.11), metallic=0.85, roughness=0.36) | pivot((0.4, 0, 0))
+torch_lens = cyl(0.031, 0.008, segs=16, axis=y, at=(0.4, -0.177, 0)) | mat("lampglass", color=(1.0, 0.86, 0.6), emissive=(1.0, 0.72, 0.35), emissive_strength=1.0, roughness=0.3) | pivot((0.4, 0, 0))

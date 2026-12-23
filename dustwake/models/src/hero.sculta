@@ -1,0 +1,63 @@
+# The drifter, 2.0: 1.86 m in the hat, facing -Y, arms down. Limbs are single
+# continuous sleeves so the game can skin them over the joints; the left side is +X.
+# Every part is one material. js/rig.js knows the names.
+smooth(60)
+
+def ring(rx, ry, cy, n=16, p=2.0) = [(rx * cos(2 * pi * i / n), cy + ry * sin(2 * pi * i / n)) for i in range(n)]
+
+# --- legs: jeans, one tube from hip to ankle, a fold at the knee and a flare over the boot ---
+def leg(x) = loft([(0.13, ring(0.088, 0.098, -0.005)), (0.17, ring(0.086, 0.095, -0.005)), (0.26, ring(0.074, 0.084, 0.012)), (0.38, ring(0.074, 0.086, 0.014)), (0.46, ring(0.074, 0.080, 0.0)), (0.505, ring(0.081, 0.088, -0.012)), (0.55, ring(0.078, 0.083, -0.008)), (0.66, ring(0.088, 0.096, 0.0)), (0.78, ring(0.099, 0.110, 0.004)), (0.88, ring(0.104, 0.118, 0.006)), (0.95, ring(0.098, 0.112, 0.006))]) | move(x, 0, 0)
+leg_l = leg(0.104) | vcolor(low=(0.42, 0.42, 0.44), high=(0.86, 0.90, 1.0), axis=z, ao=0.25) | mat("denim", color=(0.30, 0.36, 0.46), roughness=0.92)
+leg_r = leg(-0.104) | vcolor(low=(0.42, 0.42, 0.44), high=(0.86, 0.90, 1.0), axis=z, ao=0.25) | mat("denim", color=(0.30, 0.36, 0.46), roughness=0.92)
+seat = loft([(0.86, ring(0.16, 0.108, 0.006, 20)), (0.90, ring(0.192, 0.126, 0.008, 20)), (0.97, ring(0.196, 0.128, 0.006, 20)), (1.05, ring(0.182, 0.118, 0.0, 20))])
+  | mat("denim", color=(0.26, 0.32, 0.42), roughness=0.92)
+belt = [loft([(1.02, ring(0.190, 0.126, 0.0, 20)), (1.065, ring(0.188, 0.124, 0.0, 20))]), box(0.062, 0.02, 0.05, at=(0, -0.128, 1.042)) | bevel(all, 0.006)] + [box(0.05, 0.05, 0.085, at=(0.15 - 0.3 * i, -0.085, 1.0)) | bevel(all, 0.01) for i in range(2)]
+  | mat("leather", color=(0.20, 0.12, 0.07), roughness=0.62)
+
+# --- boots: shaft, foot, heel, sole ---
+def boot(x) = [loft([(0.07, ring(0.064, 0.074, 0.02)), (0.16, ring(0.066, 0.074, 0.010)), (0.21, ring(0.062, 0.070, 0.010))]),
+    loft([(0.028, ring(0.058, 0.142, -0.055)), (0.055, ring(0.060, 0.146, -0.056)), (0.09, ring(0.056, 0.126, -0.045)), (0.13, ring(0.052, 0.088, -0.012))]),
+    box(0.106, 0.30, 0.026, at=(0, -0.055, 0.016)) | bevel(vertical, 0.045, segs=3), box(0.10, 0.085, 0.036, at=(0, 0.052, 0.018)) | bevel(vertical, 0.02, segs=2)] | move(x, 0, 0)
+boot_l = boot(0.104) | mat("boot", color=(0.24, 0.13, 0.065), roughness=0.6)
+boot_r = boot(-0.104) | mat("boot", color=(0.24, 0.13, 0.065), roughness=0.6)
+
+# --- the jacket: canvas work coat, open over a shirt ---
+_chest = loft([(0.95, ring(0.205, 0.138, 0.004, 24)), (1.0, ring(0.203, 0.136, 0.002, 24)), (1.10, ring(0.196, 0.128, 0.0, 24)), (1.24, ring(0.212, 0.140, 0.004, 24)), (1.36, ring(0.226, 0.148, 0.010, 24)), (1.44, ring(0.216, 0.128, 0.014, 24)), (1.49, ring(0.165, 0.098, 0.016, 24)), (1.52, ring(0.095, 0.082, 0.012, 24))])
+_open = extrude2d([(-0.028, -0.3), (0.028, -0.3), (0.028, -0.09), (-0.028, -0.09)], z0=0.9, z1=1.6)
+_collar = [loft([(1.475, ring(0.112, 0.100, 0.006, 20)), (1.555, ring(0.124, 0.112, 0.010, 20)), (1.560, ring(0.112, 0.100, 0.010, 20)), (1.500, ring(0.090, 0.080, 0.006, 20))])]
+_pockets = [box(0.095, 0.022, 0.10, at=(0.098 * s, -0.140, 1.285), rot=(4, 0, 5 * s)) | bevel(all, 0.007) for s in [-1, 1]] + [box(0.10, 0.012, 0.035, at=(0.098 * s, -0.150, 1.335), rot=(4, 0, 5 * s)) | bevel(all, 0.004) for s in [-1, 1]] + [box(0.11, 0.03, 0.12, at=(0.115 * s, -0.118, 1.05), rot=(-2, 0, 16 * s)) | bevel(all, 0.008) for s in [-1, 1]]
+jacket = [_chest | cut(_open)] + _collar + _pockets
+  | vcolor(low=(0.70, 0.66, 0.60), high=(1.0, 0.97, 0.92), axis=z, ao=0.3) | mat("canvas", color=(0.50, 0.33, 0.17), roughness=0.95)
+shirt = loft([(1.0, ring(0.180, 0.120, 0.004, 20)), (1.3, ring(0.195, 0.132, 0.008, 20)), (1.47, ring(0.14, 0.094, 0.012, 20)), (1.51, ring(0.07, 0.066, 0.01, 20))])
+  | mat("shirt", color=(0.70, 0.66, 0.56), roughness=0.9)
+bandana = [loft([(1.485, ring(0.098, 0.088, 0.004, 18)), (1.515, ring(0.106, 0.096, 0.0, 18)), (1.545, ring(0.086, 0.080, 0.002, 18))]), cone(0.085, 0.0, 0.15, segs=4) | rot(180, 0, 45) | scale(1.15, 0.35, 1) | rot(-10, 0, 0) | move(0, -0.112, 1.50)]
+  | mat("bandana", color=(0.72, 0.10, 0.07), roughness=0.85)
+
+# --- sleeves: shoulder to cuff in one piece, and a glove ---
+def sleeve(s) = loft([(0.90, ring(0.050, 0.052, -0.006, 14)), (0.925, ring(0.054, 0.056, -0.006, 14)), (0.95, ring(0.047, 0.050, -0.004, 14)), (1.06, ring(0.052, 0.056, 0.0, 14)), (1.14, ring(0.054, 0.058, 0.004, 14)), (1.19, ring(0.056, 0.060, 0.006, 14)), (1.28, ring(0.060, 0.066, 0.004, 14)), (1.36, ring(0.069, 0.077, 0.004, 14)), (1.42, ring(0.070, 0.078, 0.006, 14)), (1.455, ring(0.062, 0.070, 0.007, 14)), (1.482, ring(0.046, 0.053, 0.008, 14)), (1.497, ring(0.024, 0.030, 0.009, 14))]) | move(0.244 * s, 0, 0)
+sleeve_l = sleeve(1) | vcolor(low=(0.72, 0.68, 0.62), high=(1.0, 0.97, 0.92), axis=z, ao=0.2) | mat("canvas", color=(0.50, 0.33, 0.17), roughness=0.95)
+sleeve_r = sleeve(-1) | vcolor(low=(0.72, 0.68, 0.62), high=(1.0, 0.97, 0.92), axis=z, ao=0.2) | mat("canvas", color=(0.50, 0.33, 0.17), roughness=0.95)
+def glove(s) = [loft([(0.80, ring(0.024, 0.036, -0.004, 12)), (0.835, ring(0.029, 0.045, -0.004, 12)), (0.875, ring(0.029, 0.041, -0.003, 12)), (0.915, ring(0.034, 0.038, -0.002, 12)), (0.94, ring(0.040, 0.044, -0.002, 12))])] + [cyl(0.0105, 0.075, segs=7, at=(0.002 * s, -0.034 + 0.021 * i, 0.775 - 0.004 * abs(i - 1.5)), rot=(0, -6 * s, 0)) for i in range(4)] + [tube([(0.0, -0.034, 0.885), (-0.012 * s, -0.058, 0.855), (-0.014 * s, -0.062, 0.818)], r=0.0125)]
+glove_l = glove(1) | move(0.244, 0, 0) | mat("glove", color=(0.62, 0.44, 0.24), roughness=0.8)
+glove_r = glove(-1) | move(-0.244, 0, 0) | mat("glove", color=(0.62, 0.44, 0.24), roughness=0.8)
+
+# --- the head: jaw, brow, nose, ears; stubble and hair are their own parts ---
+_skull = [icosphere(0.112, subdiv=3) | scale(0.86, 1.02, 1.0) | move(0, 0.012, 1.695), loft([(1.572, ring(0.044, 0.038, -0.052, 16)), (1.592, ring(0.060, 0.062, -0.040, 16)), (1.63, ring(0.075, 0.084, -0.022, 16)), (1.68, ring(0.086, 0.098, -0.010, 16)), (1.72, ring(0.086, 0.100, -0.006, 16))]), cyl(0.056, 0.16, segs=14, at=(0, 0.014, 1.545)),
+  box(0.124, 0.03, 0.02, at=(0, -0.098, 1.706)) | bevel(all, 0.008), box(0.026, 0.040, 0.056, at=(0, -0.112, 1.668), rot=(14, 0, 0)) | bevel(all, 0.008), box(0.05, 0.012, 0.012, at=(0, -0.100, 1.618)) | bevel(all, 0.004)]
+_ears = [icosphere(0.022, subdiv=2) | scale(0.45, 0.9, 1.35) | move(0.098 * s, 0.012, 1.672) for s in [-1, 1]]
+head = _skull + _ears | mat("skin", color=(0.66, 0.42, 0.28), roughness=0.62)
+eyes = [icosphere(0.0125, subdiv=1) | move(0.036 * s, -0.098, 1.684) for s in [-1, 1]] | mat("eyes", color=(0.05, 0.04, 0.04), roughness=0.2)
+hair = [loft([(1.585, ring(0.060, 0.034, 0.072, 14)), (1.64, ring(0.096, 0.066, 0.064, 14)), (1.70, ring(0.104, 0.082, 0.048, 14)), (1.76, ring(0.104, 0.090, 0.034, 14))]), loft([(1.566, ring(0.046, 0.040, -0.0545, 14)), (1.59, ring(0.0635, 0.0655, -0.0405, 14)), (1.612, ring(0.070, 0.074, -0.034, 14))])]
+  | mat("hair", color=(0.13, 0.075, 0.04), roughness=0.95)
+# --- the hat: creased crown, a brim that dips front and back ---
+_crown = loft([(1.755, ring(0.112, 0.132, 0.004, 24)), (1.80, ring(0.110, 0.128, 0.004, 24)), (1.85, ring(0.100, 0.118, 0.004, 24)), (1.875, ring(0.084, 0.106, 0.006, 24)), (1.884, ring(0.050, 0.090, 0.010, 24))])
+_brim = sheet([[(r * 1.0 * cos(2 * pi * i / 36), 0.004 + r * 1.13 * sin(2 * pi * i / 36), 1.758 + 0.050 * ((r - 0.10) / 0.115) * ((r - 0.10) / 0.115) * abs(cos(2 * pi * i / 36)) * abs(cos(2 * pi * i / 36)) - 0.014 * ((r - 0.10) / 0.115)) for i in range(36)] for r in [0.10, 0.14, 0.18, 0.215]], t=0.007, closed=true)
+hat = [_crown, _brim] | mat("felt", color=(0.40, 0.30, 0.19), roughness=0.97)
+hatband = loft([(1.760, ring(0.1145, 0.1345, 0.004, 24)), (1.786, ring(0.1135, 0.1325, 0.004, 24))]) | mat("leather", color=(0.14, 0.08, 0.05), roughness=0.6)
+
+# --- the pack: canvas, bedroll, three sticks in the side pocket ---
+pack = [box(0.30, 0.15, 0.36, at=(0, 0.215, 1.27)) | bevel(all, 0.035, segs=3), box(0.24, 0.05, 0.16, at=(0, 0.305, 1.20)) | bevel(all, 0.018, segs=2), box(0.30, 0.16, 0.06, at=(0, 0.218, 1.445)) | bevel(all, 0.02, segs=2)]
+  | mat("canvas2", color=(0.33, 0.35, 0.22), roughness=0.95)
+bedroll = [cyl(0.066, 0.42, segs=16, axis=x, at=(0, 0.215, 1.525))] | mat("wool", color=(0.52, 0.18, 0.12), roughness=1.0)
+straps = [cyl(0.070, 0.022, segs=16, axis=x, at=(0.13 * s, 0.215, 1.525)) for s in [-1, 1]] + [tube([(0.115 * s, 0.13, 1.44), (0.122 * s, 0.05, 1.525), (0.122 * s, -0.09, 1.475), (0.128 * s, -0.150, 1.38), (0.150 * s, -0.135, 1.22), (0.190 * s, -0.02, 1.12), (0.13 * s, 0.15, 1.12)], r=0.013) for s in [-1, 1]]
+  | mat("leather", color=(0.20, 0.12, 0.07), roughness=0.62)
