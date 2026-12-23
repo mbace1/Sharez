@@ -6,6 +6,8 @@
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
 
+// what fits on a card half a phone wide
+export const SHORT = { sling: 'Sling', balloon: 'Balloon', squirt: 'Squirt', mine: 'Mine', noodle: 'Noodle', horn: 'Horn', bubble: 'Bubble', homing: 'Homing' };
 const WARN = 25;
 const up = { x: 0, y: 0, z: 0 };
 const crown = (t, q = t.rider.rotation()) => { const p = t.rider.translation(); up.x = p.x + 2 * (q.x * q.y - q.w * q.z); up.y = p.y + 1 - 2 * (q.x * q.x + q.z * q.z); up.z = p.z + 2 * (q.y * q.z + q.w * q.x); return up; };
@@ -16,7 +18,7 @@ export class CouchHud {
     this.root.textContent = ''; this.panes = null; this.tags = new Map(); this.sim = sim; this.colors = colors;
     const n = view.panes?.people.length ?? 0, c = document.body.classList; c.toggle('couch', n > 1); c.toggle('quarters', n > 2 && view.panes.mode !== 'shared');
     const s = document.getElementById('hud').style; s.left = s.top = s.bottom = '';
-    for (const d of document.querySelectorAll('#cards .card')) { d.style.left = d.style.top = d.style.bottom = d.style.maxWidth = ''; d.classList.remove('right', 'small'); }
+    for (const d of document.querySelectorAll('#cards .card')) { d.style.left = d.style.top = d.style.bottom = d.style.maxWidth = ''; d.classList.remove('right', 'small', 'tight'); }
     document.body.style.removeProperty('--under');
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
@@ -63,8 +65,9 @@ export class CouchHud {
   _glass(P, cards, split, sim) {
     const n = P.people.length, home = document.querySelector('.arcade-home')?.getBoundingClientRect(), top = Math.max(home ? home.bottom : 0, 58) + 8;
     const over = sim.phase === 'done', one = over || sim.phase === 'count' || sim.time < .9;      // GO! is still up
-    const cols = split || one || P.W >= 700 ? n : 2, small = !split && P.W / cols < 125, pad = small ? 4 : 10, high = []; let under = 0;
-    P.people.forEach((id, i) => { const c = cards(id), row = split ? 0 : i / cols | 0; if (!c) return; c.classList.toggle('small', small); high[row] = Math.max(high[row] || 0, c.offsetHeight); });
+    // u is --u in style.css, the size of the words
+    const u = Math.max(15, Math.min(P.H * .0334, P.W * .026, 54)), cols = split || one || P.W >= Math.max(700, n * 10 * u) ? n : 2, small = !split && P.W / cols < 125, pad = small ? 4 : 10, high = []; let under = 0;
+    P.people.forEach((id, i) => { const c = cards(id), row = split ? 0 : i / cols | 0; if (!c) return; c.classList.toggle('small', small); c.classList.toggle('tight', (split ? P.rects[i].w : P.W / cols) < 15 * u); high[row] = Math.max(high[row] || 0, c.offsetHeight); });
     P.people.forEach((id, i) => {
       const c = cards(id); if (!c) return; const r = P.rects[i], w = split ? r.w : P.W / cols, x = split ? r.x : i % cols * w, row = split ? 0 : i / cols | 0, h = high[row];
       c.style.setProperty('--me', this.color(id)); c.classList.remove('right'); c.style.maxWidth = w - 2 * pad + 'px'; c.style.left = x + pad + 'px';

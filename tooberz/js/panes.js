@@ -56,7 +56,7 @@ export class Panes {
     this.view = view; this.pref = 'auto'; this.mode = 'split'; this.main = view.eye;
     this.own = [0, 1, 2, 3].map(() => new Eye()); this.lens = [0, 1, 2, 3].map(() => new Eye()); this.group = new Eye(); this.spare = new Eye(); this.spare.turned = true;
     this.post = null; this.on = false; this.people = []; this.rects = []; this.apart = 0; this.want = 0; this.since = 9;
-    this.stats = null; this.level = this.flat = 0; this.ratio = view.renderer.getPixelRatio(); this.rings = [];
+    this.stats = null; this.level = 0; this.known = {}; this.ratio = view.renderer.getPixelRatio(); this.rings = [];
   }
   get chosen() { return URL_MODE || this.pref; }
   begin(sim) {
@@ -78,13 +78,15 @@ export class Panes {
     const v = this.view, r = v.renderer, k = this.people.length > 1 ? this.ratio * STEPS[this.level].res : this.ratio;
     if (Math.abs(r.getPixelRatio() - k) > .01) { r.setPixelRatio(k); const e = v.eye; v.eye = this.main; v.resize(); v.eye = e; } else this.resize();
   }
+  // Exactly as long a frame with more or fewer lenses is the display, not the work: no need to try it all again.
+  _cap(ms) { return Object.values(this.known).find(k => k?.end && Math.abs(ms / k.ms - 1) < .02); }
   // Only ever down during a race: a picture that keeps changing its mind is worse than a plain one.
   _pace(dt) {
     const now = performance.now(), ms = Math.min(250, now - this.last); this.last = now; if (PINNED) return;     // one hiccup, or a hidden tab, is not a trend
-    if (this.fixed) return;
     // more or fewer lenses is a different amount of work: nothing measured before it counts,
     // and a step still on trial is taken back to be tried again
-    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.level = this.trial.from; this.trial = null; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; return; }
+    const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.level = this.trial.from; this.trial = null; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; this.fixed = false; return; }
+    if (this.fixed) return;
     // A display that only shows 30 or 40 pictures a second looks just like a slow machine. So a step
     // has to pay. But one that does not proves little: the shadows may not be what is slow, and a frame
     // of 30 ms and one of 19 both wait for the same tick. So go on down, always measuring against the
@@ -93,16 +95,24 @@ export class Panes {
     if (T) {
       if ((T.t += ms / 1000) < SETTLE) return;
       this.took.push(ms); if (T.t < SETTLE + PATIENCE) return;
-      if (usual(this.took) > T.was * .9) {
+      const got = usual(this.took), paid = got <= T.was * .9;
+      if (!paid) {
         if (this.level < STEPS.length - 1) { T.t = 0; this.took = []; this.level++; this._grade(); return; }
-        this.level = T.from; this.fixed = true; this.flat = T.was; this._grade();
+        this.level = T.from; this.fixed = true; this._grade();
       }
+      this.known[n] = { at: this.level, ms: paid ? got : T.was, end: !paid };
       this.trial = null; this.slow = 0; this.took = []; this.ms = 16; return;
     }
     this.ms += (ms - this.ms) * .06;
     if (this.ms > SLOW) { this.slow += ms / 1000; this.took.push(ms); } else { this.slow = 0; this.took = []; }
     if (this.slow > PATIENCE && this.level < STEPS.length - 1) {
-      const was = usual(this.took); if (was < this.flat * 1.2) { this.fixed = true; return; }        // it did not help last race, and it is no slower now
+      // What an earlier trial found out, with this many lenses: how far down paid, and what a frame
+      // took there. Above that step: go straight back to it if this is any slower, or stay if it is
+      // not (a capped display, or a bad minute gone by). On it, when nothing further down helped:
+      // stay, unless things have got a good deal worse. A guess a tenth too slow is out of date.
+      const was = usual(this.took), k = this.known[n] ??= this._cap(was);
+      if (k && this.level < k.at && was > k.ms * .9) { this.slow = 0; this.took = []; if (was > k.ms * 1.02) { this.level = k.at; this.ms = 16; this._grade(); } return; }
+      if (k && this.level >= k.at && k.end && was < k.ms * 1.2) { this.slow = 0; this.took = []; return; }
       this.trial = { was, t: 0, from: this.level }; this.took = []; this.level++; this._grade();
     }
   }

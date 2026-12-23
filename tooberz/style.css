@@ -328,10 +328,18 @@ body.couch.touch .card small:first-child { display: flex; margin: 0; }
 body.couch.touch .card b { font-size: 1.75em; }
 body.couch .card small:not(.st), body.couch .card b { white-space: nowrap; }
 body.couch.touch .card.small { font-size: 11.5px; }
-body.couch.touch .card.small b::after { content: ''; }
+body.couch.touch .card.small b::after, body.couch.touch .card.tight b::after { content: ''; }      /* "1st" says it already */
+body.couch.touch .card.tight { gap: .2em; padding-right: .3em; }
+@media (max-width: 340px) { body.couch.touch .card.tight { font-size: 13px; } }
+body.couch.touch .card small:first-child:has(.cup-score) { flex-direction: column; justify-content: center; line-height: 1.1; }
+body.couch.touch .card .cup-score { font-size: .72em; padding: 0 3px; -webkit-text-stroke: 0; }
 body.over #tuse, body.over #thop, body.over #tgrab { display: none; }
 body.over.couch.touch .card .it, body.over.couch.touch .card .st { display: none; }      /* they are standing on the raft */
 body.couch.touch .card .it { font-size: .82em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the name over its marks */
+body.couch.touch .card .it:not(:empty) { display: flex; flex-direction: column; line-height: 1.1; }
+body.couch.touch .card .it span { overflow: hidden; text-overflow: ellipsis; }
+body.couch.touch .card .it .am { flex: none; overflow: visible; }
 body.couch.touch .card .st { bottom: auto; top: calc(100% + 6px); font-size: 1.4em; }
 body.couch.touch #couch .drop { top: var(--under, 9%); }
 /* one small clock and a thin river, up in the sky where no drop ever is */

@@ -8,7 +8,7 @@ import { Input } from './input.js?v=18';
 import { Audio, LEVELS } from './audio.js?v=18';
 import { Fear } from './fear.js?v=18';
 import { Voices } from './voice.js?v=18';
-import { CouchHud } from './couch-hud.js?v=18';
+import { CouchHud, SHORT } from './couch-hud.js?v=18';
 import { homeLeft } from './homecoming.js?v=18';
 import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=18';
 
@@ -500,8 +500,11 @@ function hud() {
     prevRank[i] = t.rank;
     $('cd' + i).classList.toggle('lead', t.rank === 1);
     const it = t.item;
-    $('it' + i).textContent = it ? WEAPONS[it.kind].name + ' ' + (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses))) : t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
-    $('it' + i).classList.toggle('none', !it);
+    // the marks are the part that changes: in a span of their own, so a long name can never push them out
+    const held = $('it' + i), name = it && (couch && touch && SHORT[it.kind] || WEAPONS[it.kind].name), marks = it && (WEAPONS[it.kind].hold ? '▮'.repeat(Math.ceil(it.uses / it.max * 4)) : '●'.repeat(Math.ceil(it.uses)));
+    if (it) { if (held.textContent !== name + ' ' + marks) held.innerHTML = `<span>${name}</span> <span class="am">${marks}</span>`; }
+    else held.textContent = t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
+    held.classList.toggle('none', !it);
     $('st' + i).textContent = couch ? couchHud.word(t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? sim.scuffle ? 'LET GO!' : 'RELEASE TO TOSS!' : sim.scuffle ? 'PULL AWAY!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.shaky(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '';
     $('pl' + i).style.width = ((t.grip ? Math.min(1,t.grip.brace/.24) : t.charge) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);

@@ -180,7 +180,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     // hz: what the display shows. gain: how much shorter a frame gets with each step
     // direct: only the judge, without the rest of the frame round it
     const run = (hz, gain, n = 2, direct = false) => p.evaluate(([hz, gain, n, direct]) => {
-      const v = __tz.view, q = v.panes; let clk = 1e6; performance.now = () => clk; v.post.on = true; q.level = 0; q.flat = 0;
+      const v = __tz.view, q = v.panes; let clk = 1e6; performance.now = () => clk; v.post.on = true; q.level = 0; q.known = {};
       const T = 1000 / 60, ms = () => Array.isArray(gain) ? Math.ceil(gain[q.level] / T - 1e-6) * T : 1000 / hz * gain ** q.level;     // a list: the work in each step, shown on a 60 Hz screen
       const pump = k => { while (k--) { clk += ms(); direct ? q._pace(0) : __pump(1); } };
       __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); if (direct) { __tz.debug.advance(200); __pump(3); } const from = q.level, seen = new Set(); for (const end = clk + 24000; clk < end && !(q.fixed && q.level === from);) { pump(1); seen.add(q.level); }
@@ -195,6 +195,27 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     for (const [w, k] of [[[45, 30, 29, 20, 15], 2], [[0, 30, 25, 19, 15], 4], [[0, 40, 39, 28, 15], 4], [[48, 47, 46, 30, 16], 2]]) {
       const o = await run(0, w, k, true); ok(Math.ceil(w[o.at] / 16.67) === 1, `${k} players on a screen that rounds up, ${w.slice(k > 2 ? 1 : 0).join(' ')} ms: the steps that do nothing do not stop it (step ${o.at})`);
     }
+    // Several races in a row, only the judge. work: ms a frame in each step, or a function of the race,
+    // the seconds gone and the lenses up. Back comes, for each race: the step it ended on, the ms there, how often it moved.
+    const races = (work, k = 2, count = 6) => p.evaluate(([work, k, count]) => {
+      const q = __tz.view.panes, f = typeof work === 'string' ? (0, eval)(work) : () => work; let clk = 1e6; performance.now = () => clk; q.level = 0; q.known = {}; const out = [], grade = q._grade; q._grade = () => {};
+      __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, k), 2);
+      for (let r = 0; r < count; r++) {
+        q.begin(__tz.sim); const seen = [q.level]; let ms = 0;
+        for (let t = 0; t < 40; t += ms / 1000) { const n = k > 2 ? k : t > 15 && t < 30 ? 2 : 1; q.shown = { length: n }; ms = f(r, t, n)[q.level]; clk += ms; q._pace(0); if (seen.at(-1) !== q.level) seen.push(q.level); }
+        q.shown = null; out.push({ at: q.level, ms, moves: seen.length - 1 });
+      }
+      q._grade = grade; return out;
+    }, [typeof work === 'function' ? work.toString() : work, k, count]);
+    const say = o => o.map(r => `${r.at}:${r.ms.toFixed(0)}`).join(' ');
+    for (const w of [[36, 31, 27.5, 24, 23.5], [66, 60, 50, 47, 44], [45, 41, 40, 40, 40], [30, 26, 25.5, 25, 24.5]]) for (const k of [2, 4]) {
+      const o = await races(w, k); ok(o[0].at > 0 && o.every(r => r.ms <= o[0].ms * 1.02) && o.slice(1).every(r => r.moves <= 1 + (r.at === 4)), `${k} players, six races, ${w.join(' ')} ms: none ends slower than the first, and none tries it all again (${say(o)})`);
+    }
+    for (const c of [33.4, 25]) for (const k of [2, 4]) { const o = await races([c, c, c, c, c], k); ok(o.every(r => r.at === (k > 2 ? 1 : 0)) && o.slice(1).every(r => !r.moves), `${k} players, six races on a display held at ${c} ms: full quality, and no steps after the first race`); }
+    const two = await races((r, t, n) => n < 2 ? [30, 29.5, 29, 28.8, 28.6] : [44, 36, 31, 26, 25.5]);
+    ok(two.every(r => r.ms <= two[0].ms * 1.02) && two.slice(2).every(r => r.moves <= 2), `what one lens could not use does not keep two lenses from it (${say(two)})`);
+    const bad1 = await races((r, t) => r < 1 ? [55, 44, 36, 34, 34] : [34, 34, 34, 34, 34]);
+    ok(bad1[0].at > 1 && bad1.at(-1).at === 0 && bad1.slice(1).every(r => r.moves < 1), `after one bad race a held display gets its picture back, a step a race (${say(bad1)})`);
     ok(slow.at > 1, `a slow machine still gets its steps (${slow.at})`);
     ok([cap, four, slow].every(o => o.post && !o.slow), 'a couch race never costs the finishing pass, podium and all');
     ok(slow.kept, 'and what it can carry is remembered through the lobby and a race alone');
@@ -202,6 +223,22 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
   }
 
   if (want('glass')) {
+    // half a phone wide: every item name in full and every mark, for a leader and in the cup too
+    for (const [w, h] of [[360, 640], [390, 844]]) {
+      const { p, errs, pump, race } = await open('?seed=2', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+      await p.evaluate(() => { __tz.input.touch.seen = true; document.body.classList.add('touch'); __plug(0); __plug(1); }); const cut = [];
+      for (const n of [2, 3, 4]) {
+        await race(['touch', 'pad0', 'pad1', 'kb1'].slice(0, n), 2); await pump(20);
+        cut.push(...await p.evaluate(n => { const out = [], C = [...document.querySelectorAll('#cards .card:not(.cpu)')];
+          for (const cup of [0, 1]) { if (cup) for (const c of C) c.querySelector('small').innerHTML += ' <span class="cup-score">30 pt</span>';
+            for (const k of ['sling', 'balloon', 'paddle', 'squirt', 'mine', 'noodle', 'horn', 'bubble', 'homing']) for (const lead of [0, 1]) {
+              for (let i = 0; i < n; i++) __tz.debug.give(i, k); __pump(1); if (lead) for (const c of C) { c.classList.add('lead'); c.querySelector('b').textContent = '1st'; }
+              for (const c of C) { const R = c.getBoundingClientRect(), it = c.querySelector('.it'), am = it.querySelector('.am'); if (!am?.textContent || [it, ...it.children].some(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > R.right) || R.right > innerWidth) out.push(n + (cup ? ' cup ' : ' ') + it.textContent); }
+            } }
+          return out; }, n));
+      }
+      ok(!cut.length && !errs.length, `${w} x ${h}, 2 to 4 players, all nine items: no name and no mark is cut ${[...new Set(cut)].join(', ')}`); await p.close();
+    }
     const boxes = p => p.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, on = q => [...document.querySelectorAll(q)].filter(e => e.offsetWidth); return { cards: on('#cards .card').map(R), words: on('#cards .st').map(R), rest: on('.tbtn, .arcade-home').map(R), hud: R(document.getElementById('hud')), w: innerWidth, h: innerHeight }; });
     const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     const clear = o => { const all = [...o.cards, ...o.words, ...o.rest]; return all.every((a, i) => all.every((b, j) => i >= j || !hit(a, b))) && o.cards.every(c => c[0] >= 0 && c[2] <= o.w); };
