@@ -41,6 +41,10 @@ h1 span { display: inline-block; } h1 span + span { color: #a8f2ff; text-shadow:
 .howto { list-style: none; display: grid; gap: 8px; font-size: 16px; font-weight: 700; } .howto b { color: #ffe27a; }
 kbd { display: inline-block; font: inherit; min-width: 28px; padding: 2px 8px; margin-right: 4px; border: 2px solid rgba(255, 255, 255, .8); border-radius: 7px; text-align: center; }
 #play { font: inherit; font-size: 26px; letter-spacing: .06em; min-height: 64px; padding: 10px 46px; border: 0; border-radius: 40px; background: #fff; color: #7a1f7d; box-shadow: 0 6px 0 #ff4fa3; cursor: pointer; }
+/* the Xmas level, beside PLAY and only on the title */
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 18px; }
+#xmas { display: grid; align-content: center; min-height: 52px; padding: 6px 22px 7px; border: 3px solid #fff; border-radius: 30px; background: linear-gradient(90deg, #b3142d, #d3203a); color: #fff; text-decoration: none; font-size: 19px; line-height: 1.05; font-style: italic; text-shadow: none; box-shadow: 0 5px 0 rgba(20, 0, 50, .5); }
+#xmas small { font-size: 12px; font-style: normal; letter-spacing: .08em; } #xmas:hover { background: #1238e0; } #xmas:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(20, 0, 50, .5); } #xmas:focus-visible, #xmas.on, #play.on { outline: 3px solid #ffe27a; outline-offset: 4px; } .over #xmas { display: none; }
 #play:hover { background: #ffe89a; } #play:active { transform: translateY(4px); box-shadow: 0 2px 0 #ff4fa3; } #play:focus-visible, #sound:focus-visible { outline: 3px solid #ffe27a; outline-offset: 4px; }
 #sound { position: fixed; right: max(14px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 54px); z-index: 12; font: inherit; font-size: 13px; min-height: 44px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 22px; color: #fff; background: rgba(20, 0, 60, .4); cursor: pointer; }
 #hud { transition: opacity .3s; } body:has(#overlay.show) #hud { opacity: 0; }
@@ -57,11 +61,12 @@ kbd { display: inline-block; font: inherit; min-width: 28px; padding: 2px 8px; m
   .hud-c { grid-column: 2; grid-row: 1; padding-top: 50px; align-items: flex-end; } .hud-r { grid-column: 2; grid-row: 1; height: 44px; } #tank { width: 40vw; }
   #overlay { align-items: end; background: linear-gradient(0deg, rgba(20, 4, 60, .88), rgba(20, 4, 60, 0) 88%); padding-bottom: 7vh; } #sound, #pause { top: calc(max(12px, env(safe-area-inset-top)) + 100px); } #banner { top: 20%; }
 }
+@media (max-width: 380px) { #play { padding: 10px 34px; } .go { gap: 14px; } }
 @media (pointer: coarse) and (min-width: 641px) { .hud-l { padding-left: 84px; } }      /* TOKO sits beside HUB there */
 /* a phone on its side: the title in one line, or PLAY falls off the bottom */
 @media (max-height: 480px) {
   #overlay { padding: 14px max(24px, env(safe-area-inset-right)) 14px max(24px, env(safe-area-inset-left)); } .panel { gap: 9px; }
   h1 { font-size: 21vh; margin: 34px 0 6px; } .over h1 { font-size: 13vh; }
-  .howto { gap: 4px; font-size: 15px; } .sub { font-size: 17vh; } #play { min-height: 50px; font-size: 22px; padding: 6px 40px; }
+  .howto { gap: 4px; font-size: 15px; } .sub { font-size: 17vh; } #play { min-height: 50px; font-size: 22px; padding: 6px 40px; } #xmas { min-height: 48px; padding: 3px 20px 4px; }
 }
 @media (prefers-reduced-motion: reduce) { #banner.go { animation-name: fade; } @keyframes fade { 0%, 100% { opacity: 0 } 10%, 80% { opacity: 1 } } }
