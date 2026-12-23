@@ -7,6 +7,7 @@ import { raining, setWeather, sheet, COLS, RING, VIEW, blood, breathe, cam, canv
 import { Puppet, loadPuppets } from './puppet.js?v=9';
 import { Marks, Splash, Twig } from './ink.js?v=9';
 import { Voices } from './voices.js?v=9';
+import { buildRyu } from './ryu.js?v=9';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D);
 
@@ -766,6 +767,7 @@ function drawMarks() {
   if (dragon && !dragon.dead && dragon.state === 'swoop' && dragon.aim && dragon.leg === 0) { // the dive comes down this road
     const h = dragon.head.position, dx = dragon.exit.x - h.x, dz = dragon.exit.z - h.z, l = Math.hypot(dx, dz) || 1; marks.put(h.x, h.z, Math.atan2(dx, dz), l, undefined, clamp(1 - h.distanceTo(dragon.aim) / 14, 0, 1), 0, 2.7);
   }
+  if (dragon && !dragon.dead && dragon.spot && dragon.phase !== 'fly') marks.put(dragon.spot.x, dragon.spot.z, 0, 2.25, Math.PI, dragon.phase === 'warn' ? clamp(dragon.pT / 1.15, 0, 1) : 1, dragon.phase === 'warn' ? 0 : Math.max(0, 1 - dragon.pT / 1.4));
   marks.end();
 }
 // somebody outside the picture: a petal at the edge they will come from, and a red one,
@@ -1227,38 +1229,17 @@ function updateArrows(dt) {
     if (gone) { scene.remove(a.m); arrows.splice(i, 1); }
   }
 }
-// What is left of a dragon: a spine, its ribs, and something still burning in the skull
-const bent = (r, tube, arc, n = 9) => new THREE.TorusGeometry(r, tube, 5, n, arc);
+// What it looks like is in ryu.js. Here is what it does
 class Dragon {
   constructor() {
-    const N = this.N = 28; this.segs = []; this.radii = []; this.hist = [];
+    const N = this.N = 28; this.hist = []; this.radii = Array.from({ length: N }, (_, i) => 0.58 * (1 - i / (N - 1) * 0.84) * DS);
     this.hp = this.maxHp = Math.round(84 * (1 + 0.55 * (players.length - 1)));
-    const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...o }), boneM = M(0x9a8c74), darkM = M(0x3a322a, { side: THREE.DoubleSide }), hornM = M(0x55483a);
-    this.eyeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 2.6, 0.7), fog: false });
-    this.group = new THREE.Group(); scene.add(this.group);
-    const put = (to, m, parts) => { const g = new THREE.Mesh(mergeGeometries(parts.map(p => { const q = p.index ? p.toNonIndexed() : p; q.deleteAttribute('uv'); return q; })), m); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; to.add(g); return g; };
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1), r = 0.58 * (1 - u * 0.84), chest = Math.max(0, 1 - Math.abs(u - 0.26) / 0.34), g = new THREE.Group();
-      const b = [new THREE.CylinderGeometry(r * 0.30, r * 0.24, 0.62, 8).rotateX(Math.PI / 2), new THREE.SphereGeometry(r * 0.36, 8, 6).scale(1, 0.9, 0.7).translate(0, 0, 0.3), new THREE.ConeGeometry(r * 0.16, r * (0.9 + chest * 0.5), 5).rotateX(-0.7).translate(0, r * 0.55, -0.08), ...[-1, 1].map(s => new THREE.ConeGeometry(r * 0.12, r * 0.7, 5).rotateZ(-s * 1.75).translate(s * r * 0.4, 0, 0))];
-      if (u < 0.72) for (const z of [-0.2, 0.2]) for (const s of [-1, 1]) { const R0 = r * (0.62 + 0.42 * chest); b.push(bent(R0, r * 0.075, 2.15).rotateZ(-Math.PI / 2 - 0.9).scale(s, 1.12, 1).rotateX(0.16).translate(0, -R0 * 0.95, z)); }
-      put(g, boneM, b);
-      if (i % 3 === 1 && u < 0.8) { const q = put(g, darkM, [new THREE.PlaneGeometry(r * 1.5, r * 1.8, 3, 4).rotateX(-0.25).translate((i % 2 ? 1 : -1) * r * 0.5, -r * 1.2, 0)]); q.rotation.y = i; }
-      if (i === 4 || i === 15) for (const sx of [-1, 1]) put(g, boneM, [new THREE.CapsuleGeometry(r * 0.12, r * 1.5, 3, 7).rotateZ(sx * 0.75).translate(sx * r * 1.1, -r * 0.9, 0), new THREE.CapsuleGeometry(r * 0.09, r * 1.3, 3, 7).rotateX(-0.7).translate(sx * r * 1.6, -r * 1.75, r * 0.45), ...[-1, 0, 1].map(k => new THREE.ConeGeometry(r * 0.09, r * 0.8, 5).rotateX(1.9).rotateY(k * 0.5).translate(sx * r * 1.6 + k * r * 0.2, -r * 2.25, r * 1.2))]);
-      g.scale.setScalar(DS); this.group.add(g); this.segs.push(g); this.radii.push(r * DS);
-    }
-    const h = this.head = new THREE.Group(); h.scale.setScalar(DS); this.group.add(h);
-    put(h, boneM, [new THREE.SphereGeometry(0.40, 14, 10).scale(0.95, 0.78, 1.05), new THREE.CylinderGeometry(0.11, 0.29, 1.0, 8).rotateX(Math.PI / 2).scale(1, 0.62, 1).translate(0, 0.02, 0.72), new THREE.SphereGeometry(0.13, 8, 6).scale(1.2, 0.7, 1).translate(0, 0.05, 1.18), ...[-1, 1].flatMap(s => [new THREE.CapsuleGeometry(0.055, 0.42, 3, 6).rotateX(1.35).translate(s * 0.24, 0.24, 0.42), new THREE.CapsuleGeometry(0.05, 0.4, 3, 6).rotateX(1.5).translate(s * 0.31, -0.08, 0.3), ...[0, 1, 2, 3, 4].map(k => new THREE.ConeGeometry(0.03, 0.17 - k * 0.015, 5).rotateX(Math.PI).translate(s * (0.24 - k * 0.025), -0.17, 0.5 + k * 0.14))])]);
-    put(h, hornM, [-1, 1].flatMap(s => [bent(0.95, 0.055, 1.15, 12).rotateY(Math.PI / 2).rotateX(2.55).rotateZ(-s * 0.32).translate(s * 0.22, 0.05, -0.62), new THREE.ConeGeometry(0.04, 0.42, 5).rotateX(-1.0).rotateZ(-s * 0.7).translate(s * 0.42, 0.62, -0.62)]));
-    put(h, this.eyeM, [-1, 1].map(s => new THREE.SphereGeometry(0.055, 8, 6).translate(s * 0.25, 0.12, 0.44))).castShadow = false;
-    this.jaw = new THREE.Group(); this.jaw.position.set(0, -0.18, 0.22); h.add(this.jaw);
-    put(this.jaw, boneM, [...[-1, 1].flatMap(s => [new THREE.CapsuleGeometry(0.045, 0.85, 3, 6).rotateX(Math.PI / 2).rotateY(-s * 0.16).translate(s * 0.17, -0.03, 0.45), ...[0, 1, 2, 3].map(k => new THREE.ConeGeometry(0.028, 0.14, 5).translate(s * (0.21 - k * 0.025), 0.07, 0.4 + k * 0.15))]), new THREE.SphereGeometry(0.1, 8, 6).scale(1.2, 0.6, 1).translate(0, -0.03, 0.92)]);
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0, 2.25, 36, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.16, 0.05), blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    lying(this.ring.material, 0.05); this.ring.rotation.x = -Math.PI / 2; scene.add(this.ring);
+    const y = this.look = buildRyu({ N, L: 1.65, radius: i => this.radii[i], light: light3D }); this.group = y.group; scene.add(y.group); this.segs = y.bones; this.eyeM = y.eyeM; this.jaw = y.jaw; const h = this.head = y.head; h.scale.setScalar(DS);
     this.hp0 = this.far(30, 8, 13); this.vel = new V3(0, 0, 8); this.state = 'arrive'; this.stT = 0; this.ang = 0; this.cycle = 0; this.dead = false; this.deadT = 0;
     for (let i = 0; i < N * 11 + 8; i++) this.hist.push(this.far(30 + i * 0.15, 8, 13));
     h.position.copy(this.hp0);
   }
-  remove() { scene.remove(this.group, this.ring); this.group.traverse(m => m.geometry && m.geometry.dispose()); }
+  remove() { scene.remove(this.group); this.look.free(); }
   // a point on the far side of the arena as the camera sees it: `f` away from the viewer, `r` to the right
   far(f, r, y) { const a = VIEW.yaw; return new V3(Math.sin(a) * f - Math.cos(a) * r, y, Math.cos(a) * f + Math.sin(a) * r); }
   pickTarget() { const l = players.filter(alive); return l.length ? l[Math.random() * l.length | 0] : null; }
@@ -1278,7 +1259,7 @@ class Dragon {
     if (this.hp <= 0) this.kill(att);
   }
   kill(att) {
-    this.dead = true; this.deadT = 0; this.ring.material.opacity = 0; kills++; att.killsN++;
+    this.dead = true; this.deadT = 0; kills++; att.killsN++;
     const hp = this.head.position.clone();
     petals.burst(hp.x, hp.y + 0.5, hp.z, 200); chips.emit(hp, 120, 3, null, 2.4); wave(hp.x, hp.z, 8, 0xffd2de);
     SFX.kill(); SFX.roar(0.6); hitStop = 0.12; slowT = 1.3; punch = 1; shake = 0.4;
@@ -1289,7 +1270,7 @@ class Dragon {
     if (this.dead) {
       this.deadT += dt; const u = Math.min(1, this.deadT / 1.8);
       this.segs.forEach((g, i) => { g.position.y = THREE.MathUtils.lerp(this.fallY[i], this.radii[i] * 0.9, u * u); });
-      hp.y = THREE.MathUtils.lerp(hp.y, 0.45, u * 0.2); this.eyeM.color.setRGB(0.05, 0.04, 0.03);
+      hp.y = THREE.MathUtils.lerp(hp.y, 0.45, u * 0.2); this.eyeM.color.setRGB(0.05, 0.04, 0.03); this.look.update(dt, _w[1].set(0, 0, 0), 0.10, raining());
       return;
     }
     this.stT += dt; this.flinch = (this.flinch || 0) * Math.exp(-6 * dt);
@@ -1318,14 +1299,13 @@ class Dragon {
       T = this.land; speed = 8; look = this.spot;
       if (this.phase === 'fly' && (hp.distanceTo(this.land) < 1.2 || this.stT > 5)) { this.phase = 'warn'; this.pT = 0; }
       if (this.phase !== 'fly') {
-        this.pT += dt; this.ring.position.copy(this.spot);
-        if (this.phase === 'warn') { this.ring.material.opacity = 0.16 + 0.26 * clamp(this.pT / 1.15, 0, 1) + 0.06 * Math.sin(this.pT * 18); if (this.pT > 1.15) { this.phase = 'fire'; this.pT = 0; SFX.fire(); } }
+        this.pT += dt;
+        if (this.phase === 'warn') { if (this.pT > 1.15) { this.phase = 'fire'; this.pT = 0; SFX.fire(); } }
         else {
-          this.ring.material.opacity = 0.48;
           const mouth = h.localToWorld(new V3(0, -0.2, 1.3)), dir = this.spot.clone().setY(0.3).sub(mouth).normalize();
           fire.emit(mouth, 7, 4.2, dir, 0);
           for (const p of players) if (alive(p) && !this.hitSet.has(p) && Math.hypot(p.pos.x - this.spot.x, p.pos.z - this.spot.z) < 2.2 && this.pT > 0.25) { this.hitSet.add(p); harm(p, 'fire', mouth, 1, 'dragon'); }
-          if (this.pT > 1.4) { this.ring.material.opacity = 0; this.spot = null; this.setState('rest'); }
+          if (this.pT > 1.4) { this.spot = null; this.setState('rest'); }
         }
       }
     } else if (this.state === 'rest') {
@@ -1343,10 +1323,13 @@ class Dragon {
       const g = this.segs[i], a = this.hist[Math.min(this.hist.length - 1, 6 + i * 11)], b = this.hist[Math.min(this.hist.length - 1, 6 + i * 11 - 4)];
       g.position.copy(a); g.position.y += Math.sin(t * 2.4 - i * 0.45) * 0.12; g.lookAt(b);
     }
-    const lk = look ? look.clone().setY(Math.min(hp.y, look.y + 0.5)) : hp.clone().add(this.vel.lengthSq() > 0.01 ? this.vel : new V3(0, 0, 1));
-    h.lookAt(lk); h.rotateX(-this.flinch * 0.5);
-    this.jaw.rotation.x = this.state === 'breathe' && this.phase === 'fire' ? 0.55 : this.state === 'rest' ? 0.25 + Math.sin(t * 2) * 0.05 : 0.08 + Math.sin(t * 1.3) * 0.05;
+    // it looks where it is going; lying on the ground it looks at whoever is coming, and it turns its head no faster than something that size can
+    const lk = _w[1]; if (look) lk.copy(look).setY(Math.min(hp.y, look.y + 0.5)); else if (this.state === 'rest') { const p = players.filter(alive).sort((a, b) => a.pos.distanceTo(hp) - b.pos.distanceTo(hp))[0]; p ? lk.set(p.pos.x, hp.y - 0.25 + 0.12 * Math.sin(this.stT * 1.7), p.pos.z) : lk.copy(hp).add(this.fwd || side.set(0, 0, 1)); }
+    else { const v = this.vel, l = Math.hypot(v.x, v.z); if (l > 0.4) (this.fwd ||= new V3()).set(v.x, clamp(v.y, -l, l) * 0.8, v.z); lk.copy(hp).add(this.fwd || side.set(0, 0, 1)); }
+    h.quaternion.copy(this.hq ||= h.quaternion.clone()); const was = this.hq.clone(); h.lookAt(lk); this.hq.copy(was.slerp(h.quaternion, 1 - Math.exp(-5 * dt))); h.quaternion.copy(this.hq); h.rotateX(-this.flinch * 0.42); h.rotateZ(this.flinch * 0.22 + 0.05 * Math.sin(t * 1.1));
+    this.jaw.rotation.x = this.state === 'breathe' && this.phase === 'fire' ? 0.55 : this.state === 'rest' ? 0.30 + Math.sin(t * 2.6) * 0.09 : 0.08 + Math.sin(t * 1.3) * 0.05;
     this.eyeM.color.setRGB(9, 2.6, 0.7).multiplyScalar(this.state === 'rest' ? 0.15 : 1);
+    this.look.update(dt, this.vel, this.state === 'breathe' ? this.phase === 'fire' ? 2.4 : this.phase === 'warn' ? 0.8 + this.pT * 1.2 : 0.8 : this.state === 'rest' ? 0.25 : 0.7, raining());
   }
 }
 function spawnDragon() {

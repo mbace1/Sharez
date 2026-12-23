@@ -25,10 +25,10 @@ export const RING = 13.4;                                   // the edge of the c
 const HOLES = new Float32Array(16);                          // where the low mist has been cut open: x, z, how wide, how much
 const AIR = { sun: { x: 0, y: .4, z: -1 }, glow: { x: .5, y: .3, z: .2 }, low: { x: 1.5, y: .7, z: 0 }, cut: { x: 0, y: 0, z: 0 }, disc: { x: 0, y: 0, z: 0 }, orb: { x: 0, y: 0, z: 0 } };
 // the weather: how hard it rains, and how many petals are coming down
-const sky2 = { rain: LOOK.rain ? 1 : 0, fall: 1, wantRain: LOOK.rain ? 1 : 0, wantFall: 1, bolt: 9 }, SOAK = { value: 0 };
+const sky2 = { rain: LOOK.rain ? 1 : 0, fall: 1, wantRain: LOOK.rain ? 1 : 0, wantFall: 1, bolt: 9 }, SOAK = { value: 0 }, BLOW = { value: new THREE.Vector2(.32, .10) };
 export function setWeather({ rain = 0, fall = 1 } = {}, instant) { sky2.wantRain = Math.max(LOOK.rain ? 1 : 0, rain); sky2.wantFall = fall; if (instant) { sky2.rain = sky2.wantRain; sky2.fall = fall; } }
 // lightning somewhere behind the cloud: the mist lights up, and everything standing in it does not
-export const sheet = () => { sky2.bolt = 0; };
+export const sheet = () => { sky2.bolt = 0; AIR.cut.y = VIEW.yaw + (rnd() < .5 ? -1 : 1) * rand(.10, .42) * Math.min(1, cam.aspect); };
 export const raining = () => sky2.rain;
 const NOISE = `
   float aH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -44,7 +44,12 @@ export const LIE = LAND + ' vec4 lie(vec4 w, float up){ w.y = land(w.xz) + up; r
 export function lying(m, up = .03) { m.onBeforeCompile = sh => { sh.vertexShader = LIE + '\n' + sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = viewMatrix * lie(modelMatrix * vec4(transformed, 1.), ${up.toFixed(3)}); gl_Position = projectionMatrix * mvPosition;`); }; m.customProgramCacheKey = () => 'lying' + up; return m; }
 const AIRF = `uniform vec3 airSun, airGlow, airLow, airCut, airDisc, airOrb; uniform vec4 airHole[4]; ${NOISE} ${LAND}
   float shut(vec2 p){ float k = 1.; for (int i = 0; i < 4; i++) { vec2 d = p - airHole[i].xy; k *= 1. - airHole[i].w * exp(-dot(d, d) / (airHole[i].z * airHole[i].z + .01)); } return k; }
-  vec3 airColor(vec3 base, vec3 dir){ float s = max(dot(dir, airSun), 0.); return base * (1. - .16 * smoothstep(-.1, .5, dir.y)) + airGlow * (pow(s, 3.) * .30 + pow(s, 14.) * .42); }
+  // lightning: airCut.y is where, airCut.z how bright. It lights the cloud it is in, and what stands in front of that stays dark
+  vec3 bolt(vec3 d){ float a = mod(atan(d.x, d.z) - airCut.y + 3.14159, 6.28318) - 3.14159, y = d.y * 9.; float cl = aN(vec3(d.x * 7. + airCut.y * 5., d.y * 13., d.z * 7.)) * .6 + aN(vec3(d.x * 17., d.y * 29., d.z * 17. + airCut.y)) * .4;
+    float j = (aN(vec3(airCut.y * 41., y, 1.)) - .5) * .20 + (aN(vec3(airCut.y * 73., y * 4.3, 3.)) - .5) * .06, w = abs(a - j), w2 = abs(a - j - (d.y - .34) * .9 * step(d.y, .34) - .02);
+    float line = exp(-w * 190.) * 2.2 + exp(-w * 26.) * .22 + exp(-w2 * 260.) * .8 * step(.12, d.y);
+    return vec3(.60, .74, 1.06) * airCut.z * smoothstep(-.10, .14, d.y) * (exp(-a * a * 1.5) * (.12 + 1.5 * smoothstep(.30, .85, cl)) + line * smoothstep(-.02, .10, d.y) * step(.9, airCut.z * 1.6)); }
+  vec3 airColor(vec3 base, vec3 dir){ float s = max(dot(dir, airSun), 0.); vec3 c = base * (1. - .16 * smoothstep(-.1, .5, dir.y)) + airGlow * (pow(s, 3.) * .30 + pow(s, 14.) * .42); return airCut.z > .01 ? c + bolt(dir) : c; }
   // what hangs in the sky: one flat disc, with the mist lying across it in bands. The mist far off
   // carries it too ('k'), so a trunk that has gone to grey crosses it as a shadow and not as a hole
   vec3 shine(vec3 c, vec3 d, float k){ float s = dot(d, airSun); if (airOrb.x <= 0. || s < .8 || k < .02) return c;
@@ -208,7 +213,7 @@ const PHASES = [
   { fog: 0xb2b4ba, glow: [.40, .38, .37], sky: 0xc6cfdc, gnd: 0x5c5450, hemi: 1.35, sun: 0xfff0e2, sunI: 2.9, el: .60, az: .8, rim: 0xb8ccec, rimI: 1.0, low: .60, near: 6.8, far: 24, exp: .96, tint: [1, 1, 1], lamp: 4, disc: [2.1, 2.0, 1.9], size: .050, high: [.08, .08], ray: .3 },
   { fog: 0xa48f97, glow: [.92, .50, .34], sky: 0xb4a4bc, gnd: 0x54403e, hemi: 1.25, sun: 0xffb27a, sunI: 4.8, el: .40, az: .72, rim: 0xa8b6ec, rimI: 1.4, low: .66, near: 6.2, far: 23, exp: 1.0, tint: [1.01, .99, .99], lamp: 11, disc: [1.55, .085, .055], size: .074, high: [.075, .005], ray: 1.05 },
   { fog: 0x46505f, glow: [.26, .33, .46], sky: 0x8296b8, gnd: 0x2c2e36, hemi: 1.15, sun: 0xc8d6f4, sunI: 3.7, el: .72, az: .62, rim: 0x90a8f0, rimI: 1.6, low: .70, near: 6.0, far: 21.5, exp: 1.16, tint: [.98, 1, 1.02], lamp: 24, disc: [1.75, 1.95, 2.25], size: .058, high: [.020, .085], ray: .75 },
-{ fog: 0xc9ab8c, glow: [1.12, .68, .34], sky: 0xdcc8b4, gnd: 0x66503e, hemi: 1.2, sun: 0xffc27a, sunI: 6.0, el: .30, az: .56, rim: 0xb8c8f4, rimI: 1.5, low: .60, near: 6.6, far: 25, exp: .92, tint: [1.02, 1, .97], lamp: 5, disc: [3.4, 2.05, .92], size: .078, high: [-.005, .070], ray: 1.15 },
+{ fog: 0xc9ab8c, glow: [.56, .30, .13], sky: 0xdcc8b4, gnd: 0x66503e, hemi: 1.2, sun: 0xffc27a, sunI: 6.0, el: .30, az: .56, rim: 0xb8c8f4, rimI: 1.5, low: .60, near: 6.6, far: 25, exp: .92, tint: [1.02, 1, .97], lamp: 5, disc: [3.6, 1.18, .20], size: .080, high: [.020, .070], ray: 1.15 },
 ].map(p => ({ ...p, ...LOOK.air }));
 const now = {}, col = k => now[k] ||= new THREE.Color(); let hour = 1, snap = true, high = .35;
 export const VIEW = { yaw: Math.PI };
@@ -437,19 +442,19 @@ export class Motes {
     this.n = n; this.i = 0; this.life = life; this.t = 0; this.size = size;
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); this.a.array.fill(-99); g.setAttribute('a', this.a); g.setAttribute('b', this.b); g.setAttribute('c', this.c);
-    this.u = { t: { value: 0 }, col: { value: new V3(...color) }, k: { value: new THREE.Vector4(grav, drag, grow, streak) }, fogColor: { value: scene.fog.color }, amb: { value: new V3(1, 1, 1) }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airDisc: { value: AIR.disc }, airOrb: { value: AIR.orb }, near: { value: 6 }, far: { value: 20 } };
+    this.u = { blow: BLOW, t: { value: 0 }, col: { value: new V3(...color) }, k: { value: new THREE.Vector4(grav, drag, grow, streak) }, fogColor: { value: scene.fog.color }, amb: { value: new V3(1, 1, 1) }, airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airDisc: { value: AIR.disc }, airOrb: { value: AIR.orb }, near: { value: 6 }, far: { value: 20 } };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-      vertexShader: LAND + `attribute vec4 a, b; attribute vec2 c; uniform float t; uniform vec4 k; varying vec2 q; varying float age, dim; varying vec3 W;
+      vertexShader: LAND + `attribute vec4 a, b; attribute vec2 c; uniform float t; uniform vec2 blow; uniform vec4 k; varying vec2 q; varying float age, dim; varying vec3 W;
         void main(){ float T = t - a.w; age = T / b.w; q = position.xy; dim = 1.; if (T < 0. || age > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
           float f = (1. - exp(-k.y * T)) / k.y; vec3 p = a.xyz + b.xyz * f + vec3(0., ${leaf ? '-k.x * max(0., T - f) ' : '-.5 * k.x * T * T '}, 0.); vec3 v = b.xyz * exp(-k.y * T) + vec3(0., -k.x * T, 0.);
-          ${leaf ? 'p.xz += vec2(sin(T * 2.1 + c.y * 9.), cos(T * 1.7 + c.y * 7.)) * .22 * min(1., T) + vec2(.32, .10) * T;' : ''}
+          ${leaf ? 'p.xz += vec2(sin(T * 2.1 + c.y * 9.), cos(T * 1.7 + c.y * 7.)) * .22 * min(1., T) + blow * T;' : ''}
           float gy = land(p.xz) + .02, down = step(p.y, gy); p.y = max(p.y, gy); v *= 1. - down; float s = c.x * (1. + k.z * age);
           ${leaf ? `float r = c.y * 40. + (1. - down) * T * (2. + c.y * 3.); vec3 e1 = vec3(cos(r), 0., sin(r)), e2 = mix(normalize(vec3(-sin(r) * .5, sin(r * 1.7 + c.y * 5.), cos(r) * .5) + .001), vec3(-sin(r), 0., cos(r)), down); vec4 mv = viewMatrix * vec4(p + (e1 * q.x * .62 + e2 * q.y) * s, 1.); dim = .75 + .25 * sin(r * 1.7);`
             : 'vec4 mv = viewMatrix * vec4(p, 1.); vec3 vv = mat3(viewMatrix) * v; vec2 d = vv.xy; float l = length(d); d = l > .01 ? d / l : vec2(1., 0.); float w = c.y * 6.28; vec2 o = k.w > 0. ? d * q.x * (s + min(l * k.w, .5)) * (1. - down * .5) + vec2(-d.y, d.x) * q.y * s : vec2(cos(w) * q.x - sin(w) * q.y, sin(w) * q.x + cos(w) * q.y) * s; mv.xy += o;'}
-          W = p; gl_Position = projectionMatrix * mv; }`,
+          W = p; ${leaf ? 'dim *= smoothstep(.5, 1.6, -mv.z); if (-mv.z < 1.) { gl_Position = vec4(2., 2., 2., 1.); return; } ' : ''}gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 col, amb, fogColor; uniform float near, far; varying vec2 q; varying float age, dim; varying vec3 W; ${AIRF}
-        void main(){ ${leaf ? 'float d = length(q * vec2(1., .8 + .4 * q.y)); if (d > .92) discard; float al = 1.;' : `float d = length(q); if (d > 1.) discard; float al = ${soft ? 'pow(1. - d, 1.6)' : 'smoothstep(1., .75, d)'};`} al *= ${alpha.toFixed(3)} * ${leaf ? 'smoothstep(1., .85, age)' : grow ? '(1. - age) * smoothstep(0., .08, age)' : 'smoothstep(1., .7, age)'}; vec3 c = col * dim${lit ? ' * amb' : ''};
-          vec3 fd = W - cameraPosition; float fl = length(fd); float wall = 1. - exp(-pow(max(fl - near, 0.) / (far - near) * 2.05, 1.5)); ${add ? 'al *= 1. - wall * .8;' : 'c = mix(c, airColor(fogColor, fd / fl), wall);'} gl_FragColor = vec4(c, al); }` })); this.m.frustumCulled = false; this.m.renderOrder = 2; scene.add(this.m); all.push(this);
+        void main(){ ${leaf ? 'float hw = .96 * sqrt(max(0., 1. - q.y * q.y)) * (.70 + .30 * q.y); if (abs(q.x) > hw || q.y - abs(q.x) * 1.2 > .70) discard; float al = 1.;' : `float d = length(q); if (d > 1.) discard; float al = ${soft ? 'pow(1. - d, 1.6)' : 'smoothstep(1., .75, d)'};`} al *= ${alpha.toFixed(3)} * ${leaf ? 'smoothstep(1., .85, age)' : grow ? '(1. - age) * smoothstep(0., .08, age)' : 'smoothstep(1., .7, age)'}; vec3 c = col * dim${lit ? leaf ? ' * mix(amb, vec3(dot(amb, vec3(.34))), .45) * (.82 + .30 * smoothstep(-.9, .5, q.y))' : ' * amb' : ''};
+          vec3 fd = W - cameraPosition; float fl = length(fd); ${leaf ? 'c += col * airGlow * pow(max(dot(fd / fl, airSun), 0.), 6.) * .9;' : ''} float wall = 1. - exp(-pow(max(fl - near, 0.) / (far - near) * 2.05, 1.5)); ${add ? 'al *= 1. - wall * .8;' : 'c = mix(c, airColor(fogColor, fd / fl), wall);'} gl_FragColor = vec4(c, al); }` })); this.m.frustumCulled = false; this.m.renderOrder = 2; scene.add(this.m); all.push(this);
   }
   throw(x, y, z, vx, vy, vz, life, size) {                // y is above the ground, wherever that is
     const i = this.i++ % this.n; this.a.setXYZW(i, x, y + ground(x, z), z, this.t); this.b.setXYZW(i, vx, vy, vz, life); this.c.setXY(i, size, Math.random()); this.dirty = true; }
@@ -472,7 +477,10 @@ export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2),
     gale.value.set(this.x, this.z, this.s, this.s < 24 ? this.hard : 0); this.now.set(.45 + Math.sin(t * .5) * .3 + Math.sin(t * 1.9) * .16 + this.x * here * 5.5, 0, .18 + Math.cos(t * .37) * .25 + this.z * here * 5.5); return here; } };
 export const petals = { burst(x, y, z, n) { for (let i = 0; i < n * .55; i++) flakes.throw(x + rand(-.15, .15), y + rand(-.2, .2), z + rand(-.15, .15), rand(-2.6, 2.6), rand(.4, 3.4), rand(-2.6, 2.6), rand(3, 7), rand(.018, .034)); },
   // they come down all the time, and now and then the wind takes a tree at once
-  update(dt, focus, t) { const gust = Math.max(0, Math.sin(t * .23) * Math.sin(t * .61 + 1)) ** 2; drift += dt * (reduceMotion.matches ? 5 : (few ? 22 : 48) * LOOK.flake.rate * sky2.fall * (1 + 2.2 * gust)); for (; drift > 1; drift--) flakes.throw(focus.x + rand(-13, 9), rand(2.2, 5.5), focus.z + rand(-11, 9), rand(-.3, .7) + gust * 2, rand(-.2, .1), rand(-.3, .4) + gust, rand(6, 10), rand(.016, .030) * LOOK.flake.size); },
+  update(dt, focus, t) { const gust = Math.max(0, Math.sin(t * .23) * Math.sin(t * .61 + 1)) ** 2, storm = clamp(sky2.fall - 1.4, 0, 2) / 2, c = Math.cos(VIEW.yaw), s = Math.sin(VIEW.yaw), W = .32 + storm * 2.0; BLOW.value.set(-c * W + s * W * .25, s * W + c * W * .25);
+    drift += dt * (reduceMotion.matches ? 5 : (few ? 22 : 48) * LOOK.flake.rate * (sky2.fall + storm * 2) * (1 + 2.2 * gust));
+    // in a storm they come in from one side and are gone out of the other, close by as well as far off
+    for (; drift > 1; drift--) { const r = rand(-9, 9), f = rand(-5, 11) * (1 - storm * .25), lead = storm * rand(2, 7); flakes.throw(focus.x - c * (r - lead) + s * f, rand(storm > .2 ? .3 : 2.2, 5.5), focus.z + s * (r - lead) + c * f, rand(-.3, .7) + gust * 2, rand(-.2, .1) + storm * rand(0, .9), rand(-.3, .4) + gust, rand(6, 10) * (1 - storm * .45), rand(.016, .030) * LOOK.flake.size * (1 + storm * .7)); } },
   // the front of a gale: petals off the ground and out of the trees, all going one way
   sweep(at, dt) { const w = wind, n = (few ? 60 : 150) * dt * w.hard + rnd(); for (let i = 0; i < n; i++) { const s = rand(-10, 10), k = w.s + rand(-1.6, .4), x = w.x * k - w.z * s, z = w.z * k + w.x * s; if (Math.hypot(x - at.x, z - at.z) > 13) continue; const v = rand(9, 17) * w.hard; flakes.throw(x, rand(.02, 1) ** 2 * 2.4, z, w.x * v + rand(-1, 1), rand(.2, 2.2), w.z * v + rand(-1, 1), rand(2.2, 4.5), rand(.016, .030)); } },
   // what lies there lifts again when somebody comes through it
@@ -512,7 +520,7 @@ export function breathe(rdt, dt, t, at, far, title) {
   const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar(.5 + burn * .045);
   const near = homes.map(h => [h, h.distanceToSquared(at)]).sort((x, y) => x[1] - y[1]); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = burn * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
   const wk = 1 - Math.exp(-.5 * dt); sky2.rain += (sky2.wantRain - sky2.rain) * wk; sky2.fall += (sky2.wantFall - sky2.fall) * wk; SOAK.value = sky2.rain; rain.visible = drips.visible = sky2.rain > .02; if (rain.visible) { rain.material.uniforms.at.value.copy(at); rain.material.uniforms.t.value = air; rain.material.uniforms.hard.value = Math.min(1, sky2.rain); rain.geometry.instanceCount = Math.ceil((few ? 700 : 1700) * Math.min(1, .25 + sky2.rain)); }
-  sky2.bolt += dt; if (sky2.bolt < 1.1 && !reduceMotion.matches) { const b = sky2.bolt, L = Math.max(Math.exp(-b * 9) * .75, b > .16 ? Math.exp(-(b - .16) * 3.4) : 0) * 1.5; F.color.multiplyScalar(1 + L); AIR.glow.x += L * .10; AIR.glow.y += L * .12; AIR.glow.z += L * .16; }
+  sky2.bolt += dt; { const b = sky2.bolt, L = b < 1.6 && !reduceMotion.matches ? Math.max(Math.exp(-b * 8) * .62, b > .20 ? Math.exp(-(b - .20) * 3.2) : 0) : 0; AIR.cut.z = L > .01 ? L : 0; if (L > .01) { rim.intensity += 7 * L; hemi.intensity += .5 * L; } }
   relight(); snap = false; wind.update(dt, at, t); petals.update(dt, at, t); for (const m of all) m.update(dt); dome.position.copy(cam.position);
 }
 addEventListener('resize', resize); resize();
