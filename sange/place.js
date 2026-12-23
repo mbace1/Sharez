@@ -137,12 +137,12 @@ export function resize() {
   const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);
   down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); if (ray) ray.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
-  cam.aspect = w / h; slideUp(raised, true);
+  cam.aspect = w / h; slideUp(raised, true, aside);
 }
 // two thumbs cover the foot of an upright phone, so the picture is slid up the glass: the
 // fight stands above the buttons, and what is under them is only ground
-let raised = 0;
-export function slideUp(k, again) { if (k === raised && !again) return; raised = k; const w = innerWidth, h = innerHeight; if (k && h > w * 1.2) cam.setViewOffset(w, h, 0, Math.round(h * k), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+let raised = 0, aside = 0;
+export function slideUp(k, again, side = 0) { if (k === raised && side === aside && !again) return; raised = k; aside = side; const w = innerWidth, h = innerHeight, y = h > w * 1.2 ? k : 0; if (y || side) cam.setViewOffset(w, h, -Math.round(w * side), Math.round(h * y), w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 const blit = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(flatS, flat); };
 // a second picture, from under the water looking up. Only when the water is over everything
 const mirror = LOOK.flood === null ? null : { of: null, rt: target({ depthBuffer: true }), cam: new THREE.PerspectiveCamera(), u: { seen: { value: null }, seenM: { value: new THREE.Matrix4() } } }; if (mirror) mirror.u.seen.value = mirror.rt.texture;

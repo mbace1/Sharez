@@ -413,3 +413,40 @@ body:has(#boons:not(.hide)) #touch{opacity:0;pointer-events:none}#touch{transiti
 @media(max-height:500px){#card .n{font-size:64px}}
 #over .stat,#over .ask,#over .btnRow button,#boonHead,#boonList span,#card .t,#title .openingLine,#title .sub{letter-spacing:-.035em}
 @media(prefers-reduced-motion:reduce){#title .modes.solo .modeBtn{transition:none}}
+
+/* ---------- the pause: the same paper, and what you know written on it ---------- */
+#title .titleControls .ctl.thumbs{display:none}
+@media(pointer:coarse){#title .titleControls .ctl.keys{display:none}#title .titleControls .ctl.thumbs{display:grid}}
+#title .titleControls:not([open]) .ctl{display:none!important}
+#title .titleControls .ctl span,#title .titleControls .rule{font:400 14px/1.45 system-ui,sans-serif;letter-spacing:0;color:#d5cabd}
+#title .titleControls .ctl b{font-size:15px;letter-spacing:-.02em}
+#title .titleControls .ctl{gap:7px 16px}
+#title .titleControls .rule{margin-top:14px}#title .titleControls .rule.dim{font-size:12px;color:#a59a8e}
+body.still #hud,body.still #card,body.still #tune{opacity:0;transition:opacity .2s}
+#pause{--ink:#17110e;--dim:#54483d;--saku:#9c1a18;--wash:214,205,190;color:var(--ink);background:none;align-items:flex-start;justify-content:center;text-align:left;overflow:auto;padding:max(74px,calc(env(safe-area-inset-top) + 62px)) max(6.5vw,22px) max(5vh,calc(env(safe-area-inset-bottom) + 18px))}
+#pause:not(.hide){transition:opacity .45s .12s}
+#pause::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(var(--wash),.96),rgba(var(--wash),.90) 34%,rgba(var(--wash),0) 68%)}
+#pause h1{position:absolute;right:max(6.5vw,env(safe-area-inset-right));top:11vh;font-size:clamp(84px,min(12.5vw,25vh),176px);font-weight:500;letter-spacing:0;line-height:1.02;color:#120d0b;text-shadow:none}
+#pause .stat{font-size:clamp(24px,2.7vw,34px);line-height:1.22;letter-spacing:-.035em;word-spacing:.06em;color:var(--ink)}
+#pause .ctl{margin:12px 0 0;gap:4px 16px;color:var(--dim);font:500 14px/1.45 system-ui,sans-serif}#pause .ctl b{color:var(--ink);text-align:left}
+#book{width:min(560px,50vw);margin-top:20px}
+#book h2{font-size:17px;letter-spacing:-.03em;border-color:#17110e40}#book h2 i{color:var(--dim);letter-spacing:0}
+#bookList{gap:0 22px;scrollbar-width:thin;scrollbar-color:#17110e55 transparent}
+#bookList b{color:#17110ea8;font-size:28px;font-weight:500}#bookList span{color:var(--ink);font-size:15px;letter-spacing:-.03em}#bookList small{color:var(--dim)}
+#bookList .read b{color:var(--saku)}#bookList .read small{color:#2a211b}
+#pause .btnRow{display:flex;flex-wrap:wrap;margin-top:22px;gap:4px 26px;justify-content:flex-start;width:auto}
+#pause .btnRow button{min-width:0;min-height:46px;padding:12px 1px;background:none;border:0;border-bottom:1.5px solid #17110e59;color:var(--ink);font:700 18px/1 Yuji,serif;letter-spacing:-.035em}
+#pause .btnRow button:first-child{color:var(--saku);border-color:currentColor}
+#pause .btnRow button:is(:hover,:focus-visible){color:var(--saku);border-color:currentColor;border-bottom-width:3px;padding-bottom:10.5px}
+#pause .go{margin-top:14px;font:500 13px/1.4 system-ui,sans-serif;color:var(--dim);animation:none;letter-spacing:0}
+#pause .seed{margin-top:4px;color:var(--dim);font-size:12.5px}
+#bookList{-webkit-mask:linear-gradient(#000 calc(100% - 22px),#0000);mask:linear-gradient(#000 calc(100% - 22px),#0000);padding-bottom:18px}
+@media(max-aspect-ratio:4/5){#title:has(details[open]) .eyebrow{visibility:hidden}#pause .btnRow{gap:4px 18px}#pause .btnRow button{font-size:17px}#bookList{max-height:32vh}}
+@media(max-aspect-ratio:4/5){
+  #pause{justify-content:flex-end}
+  #pause::before{background:linear-gradient(0deg,rgba(var(--wash),.97),rgba(var(--wash),.92) 52%,rgba(var(--wash),0) 70%)}
+  #pause h1{top:calc(max(10px,env(safe-area-inset-top)) + 12px);right:18px;font-size:clamp(76px,24vw,108px)}
+  #book{width:100%}
+}
+@media(max-height:560px){#pause .ctl{display:none}#book{margin-top:10px}#pause .btnRow{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){#pause:not(.hide){transition:opacity .2s}}

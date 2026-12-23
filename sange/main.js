@@ -1355,6 +1355,7 @@ function setPause(on) {
   if (on && mode !== 'play') return;
   if (!on && document.activeElement?.closest('button')) document.activeElement.blur();
   if (on) renderBook(); document.body.classList.toggle('playing', !on && mode === 'play'); paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second`;
+  document.body.classList.toggle('still', on); if (on) { still = 0; const p = players.find(alive) || players[0]; if (p) spreadFrom(p.pos); } else if (still > 0.3) paper = 0.17;
   if (on) { $('pauseSeed').textContent = gameMode === 'horde' ? `seed ${run.seed}` : ''; keys.clear(); inp.tx = inp.tz = 0; inp.guard = inp.mouse = false; $('knob').style.transform = ''; }
   $('touch').classList.toggle('title-hide', on || mode !== 'play');
 }
@@ -1594,11 +1595,11 @@ let pointed = null;
 function point(a) { if (a === pointed) return; pointed = a; for (const b of document.querySelectorAll('#btns button')) b.classList.toggle('want', b.dataset.a === a); }
 
 let last = performance.now();
-let idle = 0;
+let idle = 0, still = 0;
 function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) frame(now); }
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
-  if (paused) { pollPads(); if (!(idle++ % 6)) shoot(now / 1000); return; }          // nothing is moving: let the machine cool
+  if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; const e = still * still * (3 - 2 * still); if (still < 1 || !idle) slideUp(cam.aspect < 0.8 ? (document.body.classList.contains('touch') ? 0.15 : 0) + 0.09 * e : 0, false, cam.aspect > 1.2 ? 0.17 * e : 0); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
   let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; }
   const dt = rdt * ts; time += dt; drums(); wood(rdt);
   pollPads();
