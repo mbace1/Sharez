@@ -8,36 +8,53 @@ Rules in `js/scuffle.js` (every number in `HOLD`, every bot habit in `MANNERS`),
 
 DIFFERENT FROM THE PLAN, AND WHY
 - The slingshot, squirt gun, homing duck and bubble wand are still in the canyon crates. The owner has not decided on items, so they only obey the balance rule. Because some of them still charge, HANDS pressed with an item and nobody in reach belongs to the item until it is let go.
-- The line for going in is tilt + 0.2 x strength over 0.38 (plan 0.34). At 0.34 too many went in. The thrower's own line is 0.38 (plan 0.42): at 0.42 almost no throw took its thrower along.
 - The arm rests at 1.95 m (was 1.42) and pulls half through the shoulders and half through the seat. Pulling on the shoulders alone folded both riders flat and hid the arm.
 - A shove that only wobbles somebody is 40% softer than one that puts them in. At full strength they were 6 m away before the wobble could be read.
-- The wait after being thrown in is 1.5 s (plan 1.4).
+- The wait after being thrown in is 1.5 s (plan 1.4). What it costs is in "Tippy" below.
 - Bots hop out 34% of the time after 0.5 to 1.0 s (plan 45%, 0.35 to 0.9). Shorter than that, grips never got going.
 - The balloon knocks everyone within 2.6 m, thrower included, but still has its charge.
 - Letting go under 0.28 s does nothing. Taking the can is step 2, the 6 s rescue is step 3, and crates still float in the last 40 m.
 
-MEASURED (six bots; before 63 runs, after 200; never-fights 60 and 200; one player's seat driven by a bot 60 and 60)
+TIPPY: THE RULE MADE VISIBLE
 
-| | before | after | target | |
+The first build added the strength of the hit to the tilt. Only 42% of the dunks the rule decided followed anything a player could have seen. Now strength is no part of the question. You go in when somebody knocks you and you are REELING or TIPPY, and both can be seen.
+
+- `t.tippy` is one number and three things read it: the body (over the low side, see-sawing, arms out, wide eyes), the word TIPPY! and the rule. It fills while the tube tilts past 0.44 or for half a second after a hard landing. It takes at least 0.4 s to fill, empties more slowly, and lets go at 0.15.
+- TIPPY! means exactly "a shove now puts you in", so a reel says it too. It stands over anybody within about 6 m and on your own card. In split screen it pops up once over a rival and stays on the card.
+- A reel lasts 2 s (was 1.5) and goes round twice, wider.
+- Winding up hauls the held tube over, up to 0.70 of tilt. That is the skill: lie back on it, wait for the word, let go. Bots wait for it as well (80% of the time with each other, 40% with a person). They pick tippy targets first and go back for a second shove three times in four, but only with each other. Most hold on while they are the tippy one themselves.
+- Pool noodle: nothing to a steady rider, sets a tippy one reeling, puts a reeling one in.
+- Thrown in by somebody: swimmer and empty tube get 0.45 of the current, climbing in takes 0.7 s without a paddle, and the river's help for whoever is behind stays away for 5 s. After 2.1 s in the water the tube comes to them, so nobody sits out.
+- Throw somebody backwards and you ride their splash for up to 1.5 s (card: SPLASH RIDE!).
+- A paddle or a noodle hit a swimmer (3 kg) as hard as a tube with a rider in it (9 kg). That was what threw bodies over 25 m/s. A third of it now, canyon only.
+- While your hop is cooling down the card says HANG ON!, then HOP TO BREAK! when a hop works.
+- In a grip, heads go up and hats back for whoever faces the lens. The one with their back to us still shows the back of a hat; the camera may not turn.
+
+MEASURED (six bots. First plan step: 200 runs, and 68 more for the "seen" rows. Tippy: 65 runs, 65 never-fights, 22 with a bot's hands on a person's seat)
+
+| | step 1 | tippy | target | |
 |---|---|---|---|---|
-| grip length | 0.42 s | 1.10 s | 1.1 to 1.5 | met, at the edge |
-| grips started a rider | 4.95 | 2.89 | 2.5 to 3.5 | met |
-| share of the run in a grip | 4.9% | 7.4% | 8 to 12% | just short |
-| shove: wobble / they swim / you swim | 0 / 100 / 0 | 53 / 33 / 14 | 50-60 / 30-40 / 8-12 | you swim a little too often |
-| dunks a rider | 6.03 | 3.99 | 3.5 to 4.5 | met |
-| median swim | 1.37 s | 1.50 s | 1.5 to 2.0 | met, at the edge |
-| nine swims in ten under | 4.5 s | 4.1 s | 4 s | just short |
-| swims over 6 s | 7.7% | 7.8% | none | NOT met: needs the 6 s rescue of step 3 |
-| swimming a rider | 12.9 s | 8.5 s | 6 to 9 | met |
-| winning time | 81.3 s | 83.3 s | 80 to 95 | average met; single runs go from 70 to 92 |
-| a bot that never fights wins | 11.7% | 18.0% | 13 to 20% | met |
-| bot grips on a person | most 13, 0.35 s apart | most 4, 8 s apart, none before 8.5 s | 6, 7 s, 8 s | met |
-| being thrown in costs | nothing | about 4 m, 0.7 s | 1 to 2 s | NOT met |
-| throwing somebody behind you gains | about 2 m | about 1 m | 3 to 5 m | NOT met |
-| grips holding nobody | 7 to 12 steps | 0 | 0 | met |
-| runs with a body over 25 m/s | 2 of 63 | 7 of 200 | only at drops | NOT met, and not new |
+| rule dunks after a reel of 0.25 s or a tippy pose of 0.4 s | 42% | 99% | over 67% | met |
+| of those: reel / tippy pose | | 48 / 51 | | |
+| at risk, share of time in the tube (calm water) | | 15.6% (9.1%) | mostly steady | met |
+| at risk, times a rider, how long | | 8.1, median 1.07 s, nine in ten under 2.6 s | | |
+| shove: wobble / only they swim / only you / both | 51 / 35 / 4 / 10 | 54 / 37 / 7 / 3 | half / a third / you 8 to 12 in all | met |
+| dunks a rider | 3.99 | 3.73 | 3.5 to 4.5 | met |
+| grip length | 1.10 s | 1.02 s | 1.1 to 1.5 | just short |
+| grips started a rider | 2.89 | 2.83 | 2.5 to 3.5 | met |
+| share of the run in a grip | 7.4% | 6.3% | 8 to 12% | short |
+| median swim, nine in ten under | 1.50, 3.8 s | 1.50, 2.2 s | 1.5 to 2.0, 4 s | met |
+| swims over 6 s | 7.4% | 1.3% | none | nearly |
+| swimming a rider | 8.4 s | 5.7 s | 6 to 9 | a little under |
+| winning time | 83.5 s | 88.2 s (79 to 103) | 80 to 95 | average met |
+| a bot that never fights wins | 18.0% | 15.4% (10 of 65) | 13 to 20% | met, small sample |
+| bot grips on a person | 1.8 a run, most 4 | 1.6 a run, most 3, 8 s apart | 6, 7 s | met |
+| being thrown in costs, 6 s later | about 4 m, 0.7 s | 7.6 m, 1.2 s | 1 to 2 s | met |
+| in the water when thrown in | | mean 2.0 s, 6 of 75 over 3 s | under about 3 s | nearly |
+| throwing somebody behind you gains, 6 s later | about 1 m | 2.4 m, give or take 1.2 | 3 m | about |
+| runs with a body over 25 m/s | 2 of 68 | 0 of 65 | 0 | met |
 
-The two costs were measured by running a race twice, the same to the last bit until one throw, and comparing six seconds later. The spread is far bigger than the average. A 1.9 s wait and almost twice the recoil were tried and did not move either beyond that spread, so both went back. The fastest bodies traced (two of them) were riders hit by a paddle; the rest were not traced. Bots cannot say whether any of it is funny.
+The two costs come from running a race twice, the same to the last bit until one throw, and comparing: 75 pairs, 42 with the victim behind. The spread between single races is still bigger than the averages. "Seen" is worked out from the sim's own state. It says the pose was there, not that a person looked at it or that nothing stood in front. Bots cannot say whether any of it is funny.
 
 ## The idea
 

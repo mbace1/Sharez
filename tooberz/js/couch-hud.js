@@ -21,7 +21,7 @@ export class CouchHud {
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
   /** the one thing a player has to know right now */
-  word(t) { return t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!') : t.grippedBy ? 'HOP!' : !t.seated ? 'SWIM!' : t.reelT > 0 ? 'WHOA!' : t.dizzyT > 0 ? 'DIZZY!' : ''; }
+  word(t) { return t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : t.grip ? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!') : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.shaky(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : ''; }
   update(view, sim, cards, strip) {
     const P = view.panes, on = !!P?.on && !!P.shown, n = P?.people.length ?? 0; this.root.hidden = !on; if (n < 2) return;
     if (!this.panes) {

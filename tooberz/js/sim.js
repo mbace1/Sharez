@@ -306,7 +306,7 @@ export class Sim {
     const M = TUBE_M + (tube.rider ? RIDER_M : 0);
     // whoever is at the back gets a little more river
     const back = tube.rider && !tube.rider.finished ? clamp((this.leadS - tube.rider.s - 6) / (this.river.canyon ? TUNE.helpBy : 30), 0, 1) : 0;
-    const flowK = 1 + TUNE.catchUp * back;
+    const flowK = tube.wallow ? HOLD.wallow : (tube.rider?.soreT > 0 ? 1 : 1 + TUNE.catchUp * back) + (tube.rider?.surgeT > 0 ? HOLD.ride : 0);
     let wet = 0;
     const o = {};
     for (const k of RING) {
@@ -454,14 +454,15 @@ export class Sim {
   _reach(t) {
     if (t.overT < .7 || t.bubbleT > 0) return;
     const p = t.rider.translation();
-    let best = null, bd = 5;
+    const late = t.thrown && t.overT > HOLD.late;
+    let best = null, bd = late ? 10 : 5;
     for (const k of this.tubes) {
       if (k.rider) continue;
       const q = k.body.translation(), d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < bd) { bd = d; best = q; }
     }
     if (!best || bd < .2) return;
-    const f = 26 * DT / bd;
+    const f = (late ? 80 : 26) * DT / bd;
     t.rider.applyImpulse({ x: (best.x - p.x) * f, y: 0, z: (best.z - p.z) * f }, true);
   }
 
@@ -582,7 +583,7 @@ export class Sim {
     let mx = inp.mx, mz = inp.mz;
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    if (!live || t.bubbleT > 0) { mx = 0; mz = 0; }
+    if (!live || t.bubbleT > 0 || t.climbT > 0) { mx = 0; mz = 0; }
     if (t.dizzyT > 0) {                      // the noodle: your paddle goes where the spin says
       const a = t.dizzyT * 5, c = Math.cos(a), sn = Math.sin(a), x = mx;
       mx = x * c - mz * sn; mz = x * sn + mz * c;
@@ -642,7 +643,7 @@ export class Sim {
     t.swayIn = Math.min(1, (t.swayIn ?? 1) + DT * .5);
     if (t.seated && !t.finished) {
       // a swing or a shot steadies you for the moment it takes: the drink never spoils the aim
-      const busy = t.swingT > 0 || t.charging || t.squirting || t.grip || t.grippedBy || t.reelT > 0 ? .3 : 1;
+      const busy = t.swingT > 0 || t.charging || t.squirting || t.grip || t.grippedBy || t.reelT > 0 || t.tippy > .5 ? .3 : 1;
       // a race with friends (rowdy) is a lot drunker than the Daily Rush, which stays clean and fair
       const sw = (this.rowdy ? .13 + .2 * t.buzz + .55 * t.wob : .05 + .1 * t.buzz + .42 * t.wob) * busy * t.swayIn, ph = this.clock * (1.15 + .13 * (t.id % 4)) + t.id * 2.1;
       qd = qmul(qaxis(1, 0, 0, Math.sin(ph * .73 + 1.3) * sw * .8), qmul(qaxis(0, 0, 1, Math.sin(ph) * sw), qd));
@@ -809,18 +810,19 @@ export class Sim {
       const q = o.rider.translation(), dx = q.x - rp.x, dz = q.z - rp.z, d = Math.hypot(dx, dz);
       if (d > range || d < 1e-3 || Math.abs(q.y - rp.y) > 1.8 || (dx * t.aim.x + dz * t.aim.z) / d < arc) continue;
       hit++; t.stats.hits++;
-      const body = o.seated ? o.tube.body : o.rider;
+      const body = o.seated ? o.tube.body : o.rider, soft = this.river.canyon && !o.seated ? 1 / 3 : 1;      // meant for nine kilos of tube and rider; a swimmer is three
       if (o.seated) { o.tube.hitBy = t; o.tube.hitT = this.clock; }
       if (pad) {
-        body.applyImpulse({ x: t.aim.x * 45, y: 6, z: t.aim.z * 45 }, true);
+        body.applyImpulse({ x: t.aim.x * 45 * soft, y: 6, z: t.aim.z * 45 * soft }, true);
         if (o.bubbleT > 0) this._unbubble(o);
         else if (this.scuffle) this.scuffle.knock(o, .7, t.aim.x, t.aim.z, { x: t.aim.x * 4, y: 1, z: t.aim.z * 4 }, t, 'paddle');
         else if (o.seated && o.safeT <= 0) this._unseat(o, { x: t.aim.x * 4, y: 1, z: t.aim.z * 4 }, t, 'paddle');
       } else {
         const side = Math.sign(t.aim.x * dz - t.aim.z * dx) || 1;
-        body.applyImpulse({ x: dx / d * 30, y: 0, z: dz / d * 30 }, true);
+        body.applyImpulse({ x: dx / d * 30 * soft, y: 0, z: dz / d * 30 * soft }, true);
         if (o.seated) body.applyTorqueImpulse({ x: 0, y: side * 34, z: 0 }, true);
         o.dizzyT = 1.8;
+        this.scuffle?.knock(o, .3, dx / d, dz / d, { x: dx / d * 3, y: 1, z: dz / d * 3 }, t, 'noodle', true);
       }
       this.events.push({ t: 'bonk', id: o.id, by: t.id, x: q.x, y: q.y, z: q.z });
     }
@@ -1404,7 +1406,7 @@ export class Sim {
       }
       if (t.seated) continue;
       const p = t.rider.translation(), up = rot(t.rider.rotation(), { x: 0, y: 0.2, z: 0 }, {});
-      this._float(t.rider, p.x + up.x, p.y + up.y, p.z + up.z, 0.34, RIDER_M, 0.5, 2, 4, 1, still);
+      this._float(t.rider, p.x + up.x, p.y + up.y, p.z + up.z, 0.34, RIDER_M, 0.5, 2, 4, this.scuffle ? this.scuffle.drift(t) : 1, still);
     }
     this._props(still);
     this._pebbles();
@@ -1434,7 +1436,7 @@ export class Sim {
           for (const tube of this.tubes) {
             if (tube.rider) continue;
             const q = tube.body.translation();
-            if (Math.hypot(q.x - p.x, q.z - p.z) < TUNE.remount && Math.abs(q.y - p.y) < 1.6) {
+            if (Math.hypot(q.x - p.x, q.z - p.z) < (t.thrown && t.overT > HOLD.late ? 1.9 : TUNE.remount) && Math.abs(q.y - p.y) < 1.6) {
               this._seat(t, tube); t.safeT = 1.5;
               this.events.push({ t: 'mount', id: t.id, x: q.x, y: q.y, z: q.z });
               break;

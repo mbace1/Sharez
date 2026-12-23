@@ -9,6 +9,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfeaff; col
   border: 2px solid #fff; white-space: nowrap; box-shadow: 0 2px 0 rgba(35,49,79,.25); }
 .pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
   animation: pop .9s ease-out forwards; white-space: nowrap; }
+.wob { position: absolute; transform: translate(-50%, -100%); font-size: 24px; font-weight: 900; color: #fff; -webkit-text-stroke: 6px #b31c60; paint-order: stroke fill; white-space: nowrap; }
+.wob[hidden] { display: none; }
 .pop.gold { color: var(--sun); font-size: 34px; }
 @keyframes pop { 0% { opacity: 0; margin-top: 10px; scale: .5; } 15% { opacity: 1; scale: 1.2; } 100% { opacity: 0; margin-top: -60px; scale: 1; } }
 
