@@ -47,12 +47,12 @@ export function createPost(renderer, { mobile }) {
   const U = {
     tScene: { value: null }, tGlow: { value: null }, uTime: { value: 0 }, uAspect: { value: 1 },
     uSun: { value: new THREE.Vector3(0.5, 0.7, 0) },          // where the sun is on screen (0..1), and how much of it shows
-    uHorizon: { value: 0.6 }, uHeat: { value: 0 }, uDanger: { value: 0 }, uPunch: { value: 0 }, uFade: { value: 1 }, uBars: { value: 0 }, uWet: { value: 0 }, uDay: { value: 0 },
+    uHorizon: { value: 0.6 }, uHeat: { value: 0 }, uDanger: { value: 0 }, uPunch: { value: 0 }, uFade: { value: 1 }, uBars: { value: 0 }, uWet: { value: 0 }, uDay: { value: 0 }, uVig: { value: 1 },
   };
   const final = new THREE.ShaderMaterial({
     uniforms: U, vertexShader: VERT, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`
-      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay; uniform vec3 uSun; varying vec2 vUv;
+      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig; uniform vec3 uSun; varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 uv = vUv;
@@ -92,7 +92,7 @@ export function createPost(renderer, { mobile }) {
         col *= 1.0 + 0.08 * (smoothstep(0.0, 1.2, l) - 0.5);
         // the frame closes in: always a little, more when hunted, and it pulses
         float r = length(c * vec2(min(uAspect, 1.0) + 0.25, 1.0 / max(uAspect, 1.0) + 0.25));
-        float vig = smoothstep(0.42, 1.05, r);
+        float vig = smoothstep(0.42, 1.05, r) * uVig;
         col *= 1.0 - vig * (0.42 + 0.35 * uDanger);
         col = mix(col, col * vec3(1.25, 0.72, 0.62), vig * uDanger * (0.55 + 0.25 * sin(uTime * 7.0)));
         col *= uFade;
@@ -110,8 +110,9 @@ export function createPost(renderer, { mobile }) {
   return {
     U,
     get on() { return on; }, set on(x) { on = x; },
-    resize() {
-      renderer.getDrawingBufferSize(size);
+    /** in real pixels, for a pane; without them, the whole canvas */
+    resize(pw, ph) {
+      if (pw) size.set(pw, ph); else renderer.getDrawingBufferSize(size);
       rtScene.setSize(size.x, size.y);
       const w = Math.max(2, size.x >> 2), h = Math.max(2, size.y >> 2);
       rtA.setSize(w, h); rtB.setSize(w, h);

@@ -70,11 +70,11 @@ void main(){ float v = 17. + 9. * aS.w; vec3 wind = vec3(-.17, -1., .05), p = aS
     const wet = storm > .02; this.rain.visible = this.pock.visible = wet; if (!wet) return;
     this.uT.value = t % 600; this.uAmt.value = storm;
     put(this.uCol, L.fog.map((c, i) => c * .7 + L.h1[i] * .55), 1 + flash);
-    const a = this.pAt.array, R = v.sim.river, W = v.sim.water, cz = v.camera.position.z;
+    const a = this.pAt.array, R = v.sim.river, W = v.sim.water, eyes = v.panes?.lenses || [v.camera];
     for (let i = 0; i < this.pN; i++) { const j = i * 4;
       if (a[j + 3] > 0 && a[j + 3] < 1) { a[j + 3] += dt / POCK_T; continue; }
       if (Math.random() > storm) { a[j + 3] = 1; continue; }
-      const z = cz - 2.5 - Math.random() * Math.random() * 22, x = R.cx(-z) + (Math.random() * 2 - 1) * R.halfW(-z) * .95;
+      const z = eyes[i % eyes.length].position.z - 2.5 - Math.random() * Math.random() * 22, x = R.cx(-z) + (Math.random() * 2 - 1) * R.halfW(-z) * .95;
       a[j] = x; a[j + 1] = W.height(x, z) + .05; a[j + 2] = z; a[j + 3] = .01 + Math.random() * .5; }
     this.pAt.needsUpdate = true;
   }

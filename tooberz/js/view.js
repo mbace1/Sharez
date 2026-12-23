@@ -18,6 +18,7 @@ import { Face, faceSeen, REST } from './face.js?v=18';
 import { gorgeGround, buildGorge } from './gorge.js?v=18';
 import { Weather } from './weather.js?v=18';
 import { Whitewater } from './whitewater.js?v=18';
+import { Eye, EYE, Panes } from './panes.js?v=18';
 
 import { COLORS, CREW } from './palette.js?v=18';
 export { COLORS };
@@ -115,6 +116,7 @@ function eveningSky(sky) {
 export class View {
   constructor(host) {
     this.host = host;
+    this.eye = new Eye();                 // where we look from; with panes there is one each (panes.js)
     // A PHONE GETS A LIGHTER FRAME (v6). On the owner's phone the canvas went to the browser's
     // lost-context sad face a few seconds in: full-screen portrait at pixel ratio 2 with MSAA and
     // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
@@ -139,10 +141,9 @@ export class View {
     this.scene = new THREE.Scene();
     this.uDay = { value: 0 };             // 1 in the canyon: the light of the hour, not sunset
     this.yaw = 0;                         // where the solo camera faces; main.js turns the stick by it
-    this.wet = 0; this.head = new THREE.Vector3(0, 0, -1);
-    this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
+    this.wet = 0;
     this.camera.position.set(0, 16, 14);
-    this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
+    this.focus.set(0, 0, -CLASSIC.START_S);
     this.shakeOn = true;                  // the player's, from the options (v18)
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
     // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
@@ -192,6 +193,7 @@ export class View {
     this._water();
     this._particles();
     this._fx();
+    const couch = Panes.wanted(); this.panes = couch ? new Panes(this, couch) : null;
     this.resize();
   }
 
@@ -227,6 +229,7 @@ export class View {
       sky.offset.y = 1 - sky.repeat.y;
     }
     this.camera.updateProjectionMatrix();
+    this.panes?.resize();
   }
 
   // ── water ────────────────────────────────────────────────────────────────
@@ -668,6 +671,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   setSim(sim) {
     const R = sim.river;
     this.sim = sim;
+    this.panes?.begin(sim);
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -1628,6 +1632,7 @@ void main(){
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
       case 'rescue': this.puff(e.x, e.y, e.z, 6, 1.5, 0.6, 0.5); break;
     }
+    this.panes?.felt(e);
   }
 
   _inLens(body) {
@@ -1649,7 +1654,7 @@ void main(){
     this.head.x += (hx * l - this.head.x) * e(2.6); this.head.z += (-l - this.head.z) * e(2.6);
     this.yaw = Math.atan2(this.head.x, -this.head.z);
     this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
-    const tall = this.camera.aspect < 1, back = (tall ? 6.4 : 4.7) + this.rush * .5, up = tall ? 3 : 2.15;
+    const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5, up = tall === 1 ? 3 : 2.15 + .85 * tall;
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
     let x = this.focus.x - this.head.x * back, z = this.focus.z - this.head.z * back;
     const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
@@ -1686,7 +1691,7 @@ void main(){
       light.material.color.set(phase.open ? '#66ffb9' : '#ffae4f');
     }
     if (!sim || this.lost) return;
-    const t = sim.clock;
+    const t = sim.clock, couch = this.panes?.live();
 
     sim.tubes.forEach((tb, i) => {
       const v = this.tubes[i], p = tb.body.translation(), q = tb.body.rotation();
@@ -1741,7 +1746,7 @@ void main(){
       // A sip here is a visual beat on slow water, never a physics penalty.
       const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
       const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip*(1-v.face.busy) : 0;
-      v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
+      v.cupOn = v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
       if (tu.beer) {
         const b=tu.beer;
         v.cup.position.set(b.x,b.y,b.z); v.cup.rotation.set(b.age*9,b.age*12,b.age*6.8);
@@ -1757,7 +1762,7 @@ void main(){
         v.arms[0].position.z += (v.cup.position.z-v.handAt.z)*.58;
         v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
       }
-      v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.camera.position, seen: faceSeen(p, this.camera.position), view: this });
+      v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.nearLens(p), seen: faceSeen(p, this.nearLens(p)), view: this });
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;
@@ -1922,7 +1927,8 @@ void main(){
         this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * 6 | 0], 0.4);
         this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
       }
-    } else if (n) {
+    } else if (couch) this.panes.follow(dt, t);
+    else if (n) {
       cx /= n; cy /= n; cz /= n;
       // The camera looks DOWN the river, so whoever is ahead is already in the
       // picture, further up it. Only the one at the back can fall off the
@@ -1961,31 +1967,13 @@ void main(){
       }
       }
     }
-    this.kick = Math.max(0, this.kick - dt * 3.5);
-    this.fovAt = (this.fovAt ?? this.fov0) + ((this.chasing ? this.fov0 + 17 + this.rush * 9 : this.fov0) - (this.fovAt ?? this.fov0)) * Math.min(1, dt * 3);
-    const fov = this.fovAt + this.kick * this.kick * 5;
-    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (!couch) this._fov(dt);
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
     this.weather.update(dt, t);
-    this.skyDome.position.copy(this.camera.position);
-    if (this.phone && !R.canyon) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
-    else this.sun.position.copy(this.focus).addScaledVector(this.sunDir, 38);
-
-    // nobody else sits between you and your own lens
-    sim.tubers.forEach((tu, i) => { this.riders[i].g.visible = !(this.chasing && tu.bot && this._inLens(tu.rider)); for (const a of this.riders[i].arms) a.visible = this.riders[i].g.visible; if (!this.riders[i].g.visible) this.riders[i].cup.visible = false; });
-    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || tb.rider.bot) && this._inLens(tb.body)); });
-    for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
-      const dz = s + this.camera.position.z;
-      m.visible = dz > near && dz < far;
-    }
-    for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
-    this._updateWater(t, dt);
-    this._updateParticles(dt);
-    this._updateFx(dt, t);
     // the frame: hits punch, the fly-in and the winner shot get letterbox bars
     this.punch = this.shakeOn ? Math.max(0, this.punch - dt * 1.6) : 0;
-    const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01) || !!win;
+    const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
     if (this.post && this.post.on) {
       const now = performance.now();
@@ -1993,11 +1981,51 @@ void main(){
       this._last = now;
       this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
       if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
-      const U = this.post.U;
+    }
+    if (couch) { this.panes.draw(dt, t); return; }
+    this.skyDome.position.copy(this.camera.position);
+    this._sun(this.focus);
+    this._hide(); this._cull();
+    this._updateWater(t, dt);
+    this._updateParticles(dt);
+    this._updateFx(dt, t);
+    this._picture(dt, this.post);
+  }
+
+  // ── the parts of a frame that belong to one lens (panes.js runs them once for each) ──
+  _fov(dt) {
+    this.kick = Math.max(0, this.kick - dt * 3.5);
+    this.fovAt = (this.fovAt ?? this.fov0) + ((this.chasing ? this.fov0 + 17 + this.rush * 9 : this.fov0) - (this.fovAt ?? this.fov0)) * Math.min(1, dt * 3);
+    const fov = this.fovAt + this.kick * this.kick * 5;
+    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+  }
+  _sun(at) {
+    this.sun.target.position.copy(at);
+    if (this.phone && !this.sim.river.canyon) this.sun.position.set(at.x + 21, at.y + 30, at.z - 7);
+    else this.sun.position.copy(at).addScaledVector(this.sunDir, 38);
+  }
+  // nobody else sits between you and your own lens
+  _hide() {
+    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
+    sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); for (const a of v.arms) a.visible = on; v.cup.visible = v.cupOn && on; });
+    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
+  }
+  _cull() {
+    for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
+      const dz = s + this.camera.position.z;
+      m.visible = dz > near && dz < far;
+    }
+    for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
+  }
+  _picture(dt, post, vig = 1) {
+    if (this.post && this.post.on) {
+      const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
       this.wet = Math.max(0, this.wet - dt * .5); U.uWet.value = this.chasing && this.shakeOn ? this.wet : 0; U.uDay.value = this.uDay.value;
-      U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1;
-      this.post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
+      U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1; U.uVig.value = vig;
+      post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);
   }
+  nearLens(p) { return (this.panes?.lenses ? this.panes.near(p) : this.camera).position; }
 }
+for (const k of EYE) Object.defineProperty(View.prototype, k, { get() { return this.eye[k]; }, set(v) { this.eye[k] = v; } });

@@ -295,7 +295,8 @@ export class Whitewater {
 
   // ── the air ──────────────────────────────────────────────────────────────
   _air() {
-    const n = this.max = this.lite ? 170 : 620, g = new THREE.InstancedBufferGeometry();
+    const n = this.max = (this.lite ? 170 : 620) * (this.v.panes ? 2 : 1),      // two players apart keep two stretches of river wet
+      g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]);
     const attr = name => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     this.aAt = attr('aAt'); this.aGo = attr('aGo'); this.aHow = attr('aHow');
@@ -337,7 +338,7 @@ export class Whitewater {
 
   // kind: 0 a drop, 1 and 2 torn water, 3 mist
   _add(kind, x, y, z, vx, vy, vz, size, a, life) {
-    const p = this.pool[this.next = (this.next + 1) % this.max];
+    const p = this.pool[this.next = (this.next + 1) % (this.v.panes?.people.length < 2 ? this.max / 2 : this.max)];
     p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.kind = kind; p.a = a; p.life = p.max = life; p.flip = Math.random() < .5 ? -1 : 1;
   }
   mist(x, y, z, size, a, vx = 0, vy = .5, vz = 0, life = 2.2) { this._add(3, x, y + size * .45, z, vx, vy, vz, size, a, life * (.7 + .6 * Math.random())); }
@@ -359,8 +360,8 @@ export class Whitewater {
   }
 
   // where the river itself throws water: read off the sim, never off a table of places
-  _emit() {
-    const { sim, v } = this, R = sim.river, W = sim.water, g = W.surge, fs = -v.focus.z, r = Math.random, few = this.lite ? .4 : 1;
+  _emit(fz) {
+    const { sim, v } = this, R = sim.river, W = sim.water, g = W.surge, fs = -fz, r = Math.random, few = this.lite ? .4 : 1;
     const seen = s => s > fs - 5 && s < fs + 52;
     for (let n = Math.round(24 * few); n--;) {                   // breaking water anywhere, near more than far
       const s = fs - 4 + 50 * r() ** 1.3, x = R.cx(s) + (2 * r() - 1) * R.halfW(s), b = W.breakAt(x, -s);
@@ -392,7 +393,7 @@ export class Whitewater {
 
   updateAir(dt) {
     const v = this.v, A = this.aAt.array, G = this.aGo.array, H = this.aHow.array, W = this.sim.water;
-    for (this.carry = Math.min(.1, this.carry + dt); this.carry > .033; this.carry -= .033) this._emit();
+    for (this.carry = Math.min(.1, this.carry + dt); this.carry > .033; this.carry -= .033) for (const z of v.panes?.spots || [v.focus.z]) this._emit(z);
     let n = 0;
     for (const p of this.pool) {
       if (p.life <= 0) continue;

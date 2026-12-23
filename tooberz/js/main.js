@@ -8,6 +8,7 @@ import { Input } from './input.js?v=18';
 import { Audio, LEVELS } from './audio.js?v=18';
 import { Fear } from './fear.js?v=18';
 import { Voices } from './voice.js?v=18';
+import { CouchHud } from './couch-hud.js?v=18';
 import { CLASSIC, DAM_BREAK, WHITEWATER } from './river.js?v=18';
 
 export const VERSION = 18;
@@ -15,6 +16,7 @@ const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
 const input = new Input(), audio = new Audio(), voices = new Voices(audio);
+const couchHud = new CouchHud($('world'));   // panes, tags and arrows when a couch camera is on (?couch=)
 let view, sim = null, mode = 'boot';     // lobby | play | pause | results
 let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
@@ -223,6 +225,7 @@ function newSim(players, countdown, seed = seedN) {
   }
   acc = 0;
   $('labels').innerHTML = '';
+  couchHud.begin(view, sim, COLORS);
   tags = sim.tubers.map((t, i) => {
     if (!devOf[i]) return null;
     const el = document.createElement('div');
@@ -389,13 +392,15 @@ const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
 // ── things that float up off the river ─────────────────────────────────────
 function pop(text, e, cls = '') {
-  view.toScreen(e.x, e.y + 1, e.z, scr);
-  if (!scr.on) return;
-  const el = document.createElement('div');
-  el.className = 'pop ' + cls; el.textContent = text;
-  el.style.left = scr.x + 'px'; el.style.top = scr.y + 'px';
-  $('labels').appendChild(el);
-  setTimeout(() => el.remove(), 950);
+  let at = couchHud.spots(view, e.x, e.y + 1, e.z);
+  if (!at) { view.toScreen(e.x, e.y + 1, e.z, scr); at = scr.on ? [{ x: scr.x, y: scr.y, host: $('labels') }] : []; }
+  for (const { x, y, host } of at) {
+    const el = document.createElement('div');
+    el.className = 'pop ' + cls; el.textContent = text;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    host.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
 }
 function big(text) {
   const b = $('big');
@@ -472,12 +477,13 @@ function hud() {
 }
 
 function placeTags() {
+  couchHud.update(view, sim, id => $('cd' + id));
   sim.tubers.forEach((t, i) => {
     const el = tags[i];
     if (!el) return;
     const p = t.rider.translation();
     view.toScreen(p.x, p.y + 1.15, p.z, scr);
-    el.style.display = scr.on && sim.phase !== 'done' ? '' : 'none';     // on the podium the drawing has left the body behind
+    el.style.display = scr.on && !view.panes?.on && sim.phase !== 'done' ? '' : 'none';     // on the podium the drawing has left the body behind
     el.style.left = scr.x + 'px'; el.style.top = scr.y + 'px';
   });
 }
@@ -489,7 +495,8 @@ function advance(steps, edge = true) {
       const d = devOf[i];
       if (d) input.read(d, inputs[i] || (inputs[i] = noInput()), edge && k === 0);
       // the solo camera turns with the river: UP on the stick is always away from the lens
-      if (d && view.yaw) { const n = inputs[i], c = Math.cos(view.yaw), q = Math.sin(view.yaw), x = n.mx, a = n.ax; n.mx = x * c - n.mz * q; n.mz = x * q + n.mz * c; n.ax = a * c - n.az * q; n.az = a * q + n.az * c; }
+      const yaw = view.panes?.yaw(i) ?? view.yaw;          // in a pane, the lens of your own
+      if (d && yaw) { const n = inputs[i], c = Math.cos(yaw), q = Math.sin(yaw), x = n.mx, a = n.ax; n.mx = x * c - n.mz * q; n.mz = x * q + n.mz * c; n.ax = a * c - n.az * q; n.az = a * q + n.az * c; }
     }
     sim.step(inputs);
     if (trial && mode === 'play') trackRun();

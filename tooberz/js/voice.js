@@ -181,7 +181,7 @@ export class Voices {
     this.on.push(o);
   }
   _where(id, sim, view) {
-    const p = sim.tubers[id].rider.translation(), cam = view.camera, c = cam?.position || cam || p, m = cam?.matrixWorld?.elements;
+    const p = sim.tubers[id].rider.translation(), cam = view.panes?.lenses ? view.panes.near(p) : view.camera, c = cam?.position || cam || p, m = cam?.matrixWorld?.elements;
     const dx = p.x - c.x, dy = p.y - (c.y || 0), dz = p.z - c.z, d = Math.hypot(dx, dy, dz), side = m ? dx * m[0] + dz * m[2] : dx;
     return { d, pan: Math.max(-.85, Math.min(.85, side / Math.max(4, d))) };
   }
