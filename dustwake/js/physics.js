@@ -33,6 +33,10 @@ export const NOBODY = mk(0xffff, 0xffff ^ B.PLAYER);
 let ready = null;
 export const initPhysics = () => (ready ||= RAPIER.init());
 
+/** What is left of a body once the thing is gone. Touching a body Rapier has already taken
+ *  away stops the whole physics world for good, so afterwards everybody is handed this. */
+const nothing = (p) => { const known = { translation: () => ({ ...p }), rotation: () => ({ x: 0, y: 0, z: 0, w: 1 }), linvel: () => ({ x: 0, y: 0, z: 0 }), angvel: () => ({ x: 0, y: 0, z: 0 }), mass: () => 0.1, isSleeping: () => true }; return new Proxy({}, { get: (_, k) => known[k] || (() => 0) }); };
+
 const CALM = 14;
 export function createPhysics() {
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
@@ -52,13 +56,13 @@ export function createPhysics() {
     },
     /** make rays see everything that has been put down so far */
     sync() { if (!stale) return; stale = false; world.timestep = 1e-5; world.step(); world.timestep = 1 / 60; },
-    drop(c) { if (!c) return; owner.delete(c.handle); world.removeCollider(c, false); },
+    drop(c) { if (!c || c.dropped) return; c.dropped = true; owner.delete(c.handle); world.removeCollider(c, false); },
 
     /** a thing: shapes = [ColliderDesc...], obj = what is drawn (moved for you) */
     thing({ shapes, obj, x = 0, y = 0, z = 0, q = null, density = 200, mass = 0, friction = 0.75, bounce = 0.12, linDamp = 0.05, angDamp = 0.25, group = GROUPS.PROP, kind = 'prop', surface = 'wood', noise = 1, asleep = false, ccd = false, fixed = false, data = {} }) {
       const bd = (fixed ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic()).setTranslation(x, y, z).setLinearDamping(linDamp).setAngularDamping(angDamp).setCcdEnabled(ccd);
       if (q) bd.setRotation(q);
-      const body = world.createRigidBody(bd);
+      let body = world.createRigidBody(bd);
       const T = {
         body, obj, kind, surface, noise, colliders: [], gone: false, held: false, hush: 0, bed: false,
         p: { x, y, z }, q: q ? { x: q.x, y: q.y, z: q.z, w: q.w } : { x: 0, y: 0, z: 0, w: 1 }, p0: { x, y, z }, q0: null, v: { x: 0, y: 0, z: 0 }, speed: 0, awake: true, ...data,
@@ -77,7 +81,7 @@ export function createPhysics() {
           if (o.commit) o.commit();
         },
         push(ix, iy, iz, at) { if (this.calm) api.rouse(this); body.wakeUp(); if (at) body.applyImpulseAtPoint({ x: ix, y: iy, z: iz }, at, true); else body.applyImpulse({ x: ix, y: iy, z: iz }, true); },
-        remove() { if (this.gone) return; this.gone = true; for (const c of this.colliders) owner.delete(c.handle); world.removeRigidBody(body); things.delete(this); if (this.obj && this.obj.parent) this.obj.parent.remove(this.obj); if (this.onGone) this.onGone(); },
+        remove() { if (this.gone) return; this.gone = true; for (const c of this.colliders) owner.delete(c.handle); this.colliders.length = 0; world.removeRigidBody(body); body = this.body = nothing(this.p); things.delete(this); if (this.obj && this.obj.parent) this.obj.parent.remove(this.obj); if (this.onGone) this.onGone(); },
       };
       T.q0 = { ...T.q };
       for (const s of shapes) {
@@ -102,7 +106,7 @@ export function createPhysics() {
     },
 
     /** everything with a body within r of a point: f(thing, distance, dx, dy, dz) */
-    near(x, y, z, r, f) { for (const T of [...things]) { const dx = T.p.x - x, dy = T.p.y - y, dz = T.p.z - z, d = Math.hypot(dx, dy, dz); if (d < r) f(T, d, dx, dy, dz); } },
+    near(x, y, z, r, f) { for (const T of [...things]) { if (T.gone) continue; const dx = T.p.x - x, dy = T.p.y - y, dz = T.p.z - z, d = Math.hypot(dx, dy, dz); if (d < r) f(T, d, dx, dy, dz); } },
 
     joint(data, a, b) { return world.createImpulseJoint(data, a, b, true); },
     unjoint(j) { if (j) try { world.removeImpulseJoint(j, true); } catch { /* its body went first */ } },
