@@ -8,8 +8,12 @@
 import * as THREE from 'three';
 import { RAPIER, GROUPS, GRAVITY, NOBODY } from './physics.js';
 import { clamp, damp, turnTo, wrapAngle } from './util.js';
+import { strideOf } from './rig.js';
 
 const RUN = 6.3, WALK = 3.1, SNEAK = 1.8, JUMP = 7.1, GRAV = 21, VAULT = 9.8, VAULT_UP = 8.7, COYOTE = 0.12, BUFFER = 0.14;
+// he gets going in a quarter of a second, stops in less than a metre and turns on the spot:
+// weight in the first two, and none in the last, or he would not do as he is told
+const GO = 27, STOP = 27, TURN = 42;
 const R = 0.30, HALF = 0.56, MID = R + HALF;             // the capsule: 1.72 m tall, its middle 0.86 up
 const KG = 80;                                            // and what he weighs, on anything he stands on
 
@@ -22,8 +26,8 @@ export function createPlayer({ G, physics, land, rig }) {
 
   const P = {
     x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vel, yaw: 0, moveYaw: 0, speed: 0, alive: true, cause: '', god: false, hp: 100, hurtT: 9, cloaked: false,
-    ground: true, onSand: false, onThing: null, surface: 'sand', air: 0, jumpT: 9, fallY: 0, phase: 0, sneaking: false, aim: 0, gun: false, held: null, mantle: null, sink: 0, sag: 0, vaulting: 0, down: 0, lookPitch: 0, body, radius: R, stepK: 0, spring: 0, ride: null,
-    place(x, y, z, yaw = 0) { if (rig.ragged) rig.rise(); this.x = this.px = x; this.y = this.py = y; this.z = this.pz = z; this.yaw = yaw; vel.set(0, 0, 0); this.alive = true; this.cause = ''; this.hp = 100; this.sink = 0; this.mantle = null; this.vaulting = 0; this.down = 0; this.speed = 0; this.aim = 0; this.ground = true; this.air = 0; this.fallY = y; this.ride = null; body.setTranslation({ x, y: y + MID, z }, true); body.setNextKinematicTranslation({ x, y: y + MID, z }); rig.show(true); if (this.held) this.let(); },
+    ground: true, onSand: false, onThing: null, surface: 'sand', air: 0, jumpT: 9, fallY: 0, phase: 0, pphase: 0, skid: 0, sneaking: false, aim: 0, gun: false, held: null, mantle: null, sink: 0, sag: 0, vaulting: 0, down: 0, lookPitch: 0, body, radius: R, stepK: 0, spring: 0, ride: null,
+    place(x, y, z, yaw = 0) { if (rig.ragged) rig.rise(); this.x = this.px = x; this.y = this.py = y; this.z = this.pz = z; this.yaw = yaw; vel.set(0, 0, 0); this.alive = true; this.cause = ''; this.hp = 100; this.sink = 0; this.mantle = null; this.vaulting = 0; this.down = 0; this.speed = 0; this.aim = 0; this.ground = true; this.air = 0; this.fallY = y; this.ride = null; this.skid = 0; this.takenBy = null; rig.settle(x, y, z, yaw); body.setTranslation({ x, y: y + MID, z }, true); body.setNextKinematicTranslation({ x, y: y + MID, z }); rig.show(true); if (this.held) this.let(); },
     feet: (o) => o.set(P.x, P.y, P.z), eye(o, a = 1) { return o.set(P.px + (P.x - P.px) * a, P.py + (P.y - P.py) * a + P.sag + 1.62 - 0.55 * rig.st.crouch * 0.8 - P.sink * 0.9 + P.spring, P.pz + (P.z - P.pz) * a); },
 
     // ── harm ──
@@ -32,7 +36,7 @@ export function createPlayer({ G, physics, land, rig }) {
     knock(kx, ky, kz, n = 0) { if (!this.alive || this.down > 0 || this.ride) return; if (n) { this.hurt(n); if (!this.alive) return; } this.let(); this.mantle = null; this.vaulting = 0; this.down = 0.01; rig.drop({ x: vel.x * 0.5 + kx, y: ky, z: vel.z * 0.5 + kz }, 7); col.setEnabled(false); },
     die(why, v = { x: 0, y: 2, z: 0 }) { if (!this.alive || (this.god && why !== 'fall')) return; this.alive = false; this.cause = why; this.let(); this.mantle = null; if (!rig.ragged && why !== 'sand' && why !== 'worm') rig.drop({ x: vel.x + v.x, y: vel.y + v.y, z: vel.z + v.z }, 9); col.setEnabled(false); G.onDeath(why); },
     /** it has you */
-    taken(w) { if (this.god || !this.alive) return; this.let(); rig.drop({ x: vel.x, y: 9, z: vel.z }, 12); this.takenBy = w; this.alive = false; this.cause = 'worm'; col.setEnabled(false); G.sfx.gulp(0); G.onDeath('worm', w); },
+    taken(w) { if (this.god || !this.alive) return; this.let(); if (rig.ragged) rig.rise(); this.takenBy = w; this.alive = false; this.cause = 'worm'; col.setEnabled(false); G.sfx.gulp(0); G.onDeath('worm', w); },
 
     // ── hands ──
     pick(T) { if (this.held || !T || T.gone) return; this.held = T; T.held = true; T.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); T.group(GROUPS.GHOST); T.awake = true; G.sfx.grab(T.surface); if (T.onPick) T.onPick(T); },
@@ -46,13 +50,13 @@ export function createPlayer({ G, physics, land, rig }) {
     },
 
     step(dt, inp) {
-      this.px = this.x; this.py = this.y; this.pz = this.z; this.jumpT += dt; this.hurtT += dt; if (this.alive && this.hurtT > 4) this.hp = Math.min(100, this.hp + dt * 22);
+      this.px = this.x; this.py = this.y; this.pz = this.z; this.pphase = this.phase; this.jumpT += dt; this.hurtT += dt; if (this.alive && this.hurtT > 4) this.hp = Math.min(100, this.hp + dt * 22);
       this.spring += (0 - this.spring) * damp(9, dt);
-      if (this.takenBy) { const w = this.takenBy; w.at(-0.0, tmp).addScaledVector(w.dir, 1.4 * w.size); if (rig.ragged) for (const b of rig.ragged.parts) { const T = b.th; T.body.setLinvel({ x: (tmp.x - T.p.x) * 14, y: (tmp.y - T.p.y) * 14, z: (tmp.z - T.p.z) * 14 }, true); T.group(GROUPS.GHOST); } this.x = tmp.x; this.y = tmp.y; this.z = tmp.z; if (!w.act || tmp.y < land.height(tmp.x, tmp.z) - 1.5) rig.show(false); return; }
+      if (this.takenBy) { const w = this.takenBy; if (w.maw) w.maw(tmp); else w.at(0, tmp); this.x = tmp.x; this.y = tmp.y; this.z = tmp.z; return; }   // rig.js rides its mouth
       if (!this.alive) { if (this.cause === 'sand') { this.sink = Math.min(2.3, this.sink + dt * 0.7); } else if (rig.ragged) { rig.middle(tmp); this.x = tmp.x; this.y = tmp.y - 0.3; this.z = tmp.z; } return; }
       if (this.down > 0) {                       // on the floor, or on the way to it
         this.down += dt; rig.middle(tmp); this.x = tmp.x; this.z = tmp.z; const f = G.world.floor(tmp.x, tmp.y + 0.4, tmp.z), fy = f ? f.y : tmp.y - 0.2; this.y = Math.max(fy, tmp.y - 0.5); this.speed = 0; const v = rig.velocity(), slow = Math.hypot(v.x, v.y, v.z) < 1.4; this.onSand = !!f && !f.solid && tmp.y - fy < 0.8; if (this.onSand && !slow && Math.random() < dt * 8) G.vibe(this.x, this.z, 0.7, 'land');
-        if ((this.down > 0.75 && slow) || this.down > 2.6) { rig.rise(); col.setEnabled(true); this.down = 0; this.y = fy + 0.02; this.px = this.x; this.py = this.y; this.pz = this.z; vel.set(0, 0, 0); body.setTranslation({ x: this.x, y: this.y + MID, z: this.z }, true); this.fallY = this.y; } return;
+        if ((this.down > 0.75 && slow) || this.down > 2.6) { this.y = fy + 0.02; const F = rig.facing(); if (F !== null) this.yaw = F; rig.rise(this); col.setEnabled(true); this.down = 0; this.px = this.x; this.py = this.y; this.pz = this.z; vel.set(0, 0, 0); body.setTranslation({ x: this.x, y: this.y + MID, z: this.z }, true); this.fallY = this.y; } return;
       }
       if (this.ride) { this.ride.seat(this, dt); body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); this.speed = 0; this.ground = true; this.onSand = false; return; }
       if (this.mantle) { const m = this.mantle; m.t += dt / m.len; const k = Math.min(1, m.t), up = Math.min(1, k * 1.6), fw = clamp((k - 0.45) / 0.55, 0, 1); this.x = m.x0 + (m.x1 - m.x0) * fw; this.z = m.z0 + (m.z1 - m.z0) * fw; this.y = m.y0 + (m.y1 - m.y0) * (up * (2 - up)); body.setNextKinematicTranslation({ x: this.x, y: this.y + MID, z: this.z }); if (k >= 1) { this.mantle = null; this.ground = true; vel.set(Math.sin(this.yaw) * 1.5, 0, Math.cos(this.yaw) * 1.5); this.fallY = this.y; } return; }
@@ -62,7 +66,14 @@ export function createPlayer({ G, physics, land, rig }) {
       const quick = this.ground && this.onSand ? land.quickAt(this.x, this.z) : 0, heavy = this.held ? clamp(1 - this.held.mass / 130, 0.72, 1) : 1; this.sneaking = !!inp.sneak && this.ground;
       let want = mag < 0.06 ? 0 : this.sneaking ? SNEAK * Math.min(1, mag * 1.4) : mag < 0.62 ? WALK * mag / 0.62 : RUN * heavy; if (this.aim > 0.3 || (this.gun && inp.aim)) want = Math.min(want, WALK);
       if (quick > 0.5) { want *= 0.30; this.sink += dt * (mag > 0.1 ? (this.sneaking ? 0.06 : 0.28) : 0.11); if (inp.jump) { this.sink = Math.max(0, this.sink - 0.10); G.sfx.step('quick', 1); G.vibe(this.x, this.z, 0.5, 'step'); } if (this.sink > 1.25) { this.sink = 1.25; if (!this.god) { this.cause = 'sand'; this.alive = false; col.setEnabled(false); G.sfx.gulp(0); G.onDeath('sand'); return; } } } else this.sink = Math.max(0, this.sink - dt * 1.3);
-      const hv = Math.hypot(vel.x, vel.z), acc = this.ground ? (want > hv ? 34 : 44) : this.vaulting > 0 ? 3 : 13, tx = dx * want, tz = dz * want, ex = tx - vel.x, ez = tz - vel.z, el = Math.hypot(ex, ez), m = Math.min(el, acc * dt); if (el > 1e-5 && (this.ground || mag > 0.06 || this.vaulting <= 0)) { if (this.ground || mag > 0.06) { vel.x += ex / el * m; vel.z += ez / el * m; } }
+      const hv = Math.hypot(vel.x, vel.z), tx = dx * want, tz = dz * want;
+      if (this.ground) {       // along his way he has weight, across it he has none
+        if (want < 0.01) { const m = Math.min(hv, STOP * dt); if (hv > 1e-5) { vel.x -= vel.x / hv * m; vel.z -= vel.z / hv * m; } }
+        else { const al = vel.x * dx + vel.z * dz, ax = vel.x - dx * al, az = vel.z - dz * al, side = Math.hypot(ax, az), k = side > 1e-5 ? Math.max(0, 1 - TURN * dt / side) : 0, to = want - al, m = Math.min(Math.abs(to), (al < 0 ? TURN : to > 0 ? GO : TURN) * dt) * Math.sign(to); vel.x = dx * (al + m) + ax * k; vel.z = dz * (al + m) + az * k; }
+      } else if (mag > 0.06) { const acc = this.vaulting > 0 ? 3 : 13, ex = tx - vel.x, ez = tz - vel.z, el = Math.hypot(ex, ez), m = Math.min(el, acc * dt); if (el > 1e-5) { vel.x += ex / el * m; vel.z += ez / el * m; } }
+      // letting go at a run, or turning right round: his boots dig in
+      const turned = mag > 0.06 && hv > 4 && (vel.x * dx + vel.z * dz) < -0.3 * hv; if (this.ground && ((want < 0.01 && hv > 4.4) || turned)) this.skid = 1; else if (this.skid > 0 && (hv < 0.6 || !this.ground || (want > 0.01 && !turned))) this.skid = 0;
+      if (this.skid > 0 && hv > 0.8) { const ux = vel.x / hv, uz = vel.z / hv; if (this.onSand) { this.spray_ = (this.spray_ || 0) + dt; if (this.spray_ > 0.028) { this.spray_ = 0; const sd = Math.random() < 0.5 ? 0.13 : -0.13, bx = this.x + ux * 0.35 + uz * sd, bz = this.z + uz * 0.35 - ux * sd; G.fx.spray(bx, this.y, bz, ux * hv * 0.28, uz * hv * 0.28, 5, 0.75); G.prints.dent(bx, bz, 0.13, 0.45); } } if (!this.slid) { this.slid = true; G.sfx.step(this.surface, 1); if (this.onSand) { G.sfx.cloth?.(0.6); G.fx.dust(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 5, 0.9); } } } else this.slid = false;
       if (mag > 0.06) this.moveYaw = Math.atan2(dx, dz); const face = inp.face !== undefined ? inp.face : this.aim > 0.3 || this.gun ? cy : mag > 0.06 ? this.moveYaw : null; if (face !== null) this.yaw = turnTo(this.yaw, face, damp(inp.face !== undefined ? 40 : this.aim > 0.3 || this.gun ? 18 : 12, dt));
 
       // jump, vault, climb
@@ -94,10 +105,10 @@ export function createPlayer({ G, physics, land, rig }) {
       const f = physics.cast(this.x, this.y + 0.5, this.z, 0, -1, 0, 1.3, GROUPS.R_SOLID, skip); this.onThing = null;
       if (this.ground) { const w = f ? f.who : null, sand = !w || w.kind === 'ground' ? land.rockAt(this.x, this.z) < 0.5 : false; this.onSand = sand; this.surface = quick > 0.5 ? 'quick' : sand ? 'sand' : w && w.kind !== 'ground' ? w.surface : 'rock'; if (w && w.thing) { this.onThing = w.thing; if (w.thing.body.isDynamic()) w.thing.push(0, -KG * (GRAVITY * dt + (was ? 0 : clamp(-vy0, 0, 9) * 0.4)), 0, { x: this.x, y: f.y, z: this.z }); } }
       else this.onSand = false;
-      if (this.ground) { if (!was) { const drop = Math.max(0, -vy0); this.vaulting = 0; if (drop > 5.5) { const k = clamp(drop / 16, 0.2, 1); rig.st.land = k; this.spring = -0.28 * k; G.sfx.land(this.surface, k); if (this.onSand) { G.fx.dust(this.x, this.y, this.z, 10, 1.3); G.prints.dent(this.x, this.z, 0.34, 0.8); } G.vibe(this.x, this.z, this.onSand ? 0.9 + k * 1.4 : 0.15, 'land'); if (drop > 19) this.hurt((drop - 19) * 9, 0, 0, 0, 'fall'); } vel.y = 0; } this.air = 0; this.fallY = this.y; } else this.air += dt;
+      if (this.ground) { if (!was) { const drop = Math.max(0, -vy0); this.vaulting = 0; if (drop > 5.5) { const k = clamp(drop / 16, 0.2, 1); rig.st.land = k; const far = this.top - this.y > 3; this.spring = -0.28 * k; G.sfx.land(this.surface, k); if (this.onSand) { G.fx.dust(this.x, this.y, this.z, far ? 22 : 10, far ? 1.9 : 1.3); G.prints.dent(this.x, this.z, far ? 0.5 : 0.34, 0.8); if (far) for (let i = 0; i < 6; i++) G.fx.spray(this.x, this.y, this.z, Math.cos(i * 1.05) * 1.6, Math.sin(i * 1.05) * 1.6, 3, 0.9); } G.vibe(this.x, this.z, this.onSand ? 0.9 + k * 1.4 : 0.15, 'land'); if (drop > 19) this.hurt((drop - 19) * 9, 0, 0, 0, 'fall'); } vel.y = 0; } this.air = 0; this.fallY = this.top = this.y; } else { this.air += dt; this.top = Math.max(this.top ?? this.y, this.y); }
 
       // footsteps: what they hear
-      const stride = this.sneaking ? 0.66 : 0.95 + 0.67 * clamp(this.speed / 6.2, 0, 1), before = Math.floor(this.phase); if (this.ground) this.phase += this.speed * dt / stride;
+      const stride = strideOf(this.speed, this.sneaking), before = Math.floor(this.phase); if (this.ground) this.phase += this.speed * dt / stride;
       if (this.ground && Math.floor(this.phase) !== before && this.speed > 0.35) {
         const run = this.speed > 3.6, s = this.surface === 'sand' ? (this.sneaking ? G.level.creep ?? 0.12 : run ? 1 : 0.42) : this.surface === 'quick' ? 0.55 : run ? 0.09 : 0.02, side = before & 1 ? 0.12 : -0.12, bx = this.x + Math.cos(this.moveYaw) * side, bz = this.z - Math.sin(this.moveYaw) * side;
         G.vibe(this.x, this.z, s * (this.held && this.held.mass > 15 ? 1.15 : 1), 'step'); G.sfx.step(this.surface, run ? 1 : this.sneaking ? 0.35 : 0.6); if (this.onSand && quick < 0.5) { G.prints.boot(bx, bz, this.moveYaw, run ? 0.95 : 0.7); if (run) { G.fx.dust(bx, this.y, bz, 2, 0.7); G.fx.spray(bx, this.y, bz, -Math.sin(this.moveYaw), -Math.cos(this.moveYaw), 3, 0.7); } }
