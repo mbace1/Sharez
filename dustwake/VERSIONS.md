@@ -1,5 +1,66 @@
 # DUSTWAKE — versions
 
+## v8 — 2026-12-24
+
+**2.2.** Bigger, louder, and you can see it coming.
+
+- **The thing under the sand is the star now.** It pushes a hill of sand along in front of it that knocks over fences and flag lines on its way to you. The sand shivers in rings, sinks,
+  splits and then it comes up, three jaws first, and goes over your head. It crushes what is in its mouth,
+  spits plates, chokes on dynamite, sulks when it misses.
+- **They grow.** As thick as a truck in Breakdown, twice that in the Quarry, and Old Mother is a hill.
+- **Being eaten is quick and loud**: up into the light, down the hatch, one word, and you are back on your feet in
+  about four seconds or the moment you press something. It says why: you ran, you jumped, you stood on the wrong stone.
+- **A near miss is a moment.** Time drags for a third of a second and Dot has an opinion.
+- **A new man.** A drifter in a long coat, hat, scarf and bedroll, moving the way recorded people move: he leans, skids, looks
+  over his shoulder, stumbles, cowers, wades, and gets up off his back or his face. A new game starts behind him, Holdout too.
+- **Three views**, with a sweep between them: over the shoulder, through his eyes with real hands, and **from above**,
+  where roofs open up over you and the rifle has its own sight. The eye button, V or SELECT goes round.
+- **A new desert.** Layered red rock and arches, dunes with ripples that boots and dredgers mark, a different sky and a
+  different hour in every chapter, heat, dust in the sun.
+- **The towns were lived in.** Porches, bottles, boots, mailboxes, an outhouse that could be steadier, graves
+  with something to say, a hand-painted warning or two, wrecks in more than one colour.
+- **The opening** shows you what you are up against in the first ten seconds. The title gets rattled.
+- Fence lines and flags fall as it passes, so you can read where it is with the sound off. The arrow only shows
+  when it is somewhere you cannot see.
+- A breath after every checkpoint. A second of peace when you come back.
+- Fixed: Main Street could stop dead when a floor fell in. A jump pressed in the same instant as landing was lost.
+  You could be put inside the garage steps.
+- Lighter: about a quarter to a half fewer triangles in most chapters on LOW and MEDIUM.
+
+## v7 — 2026-12-23
+
+**2.1.** Bridges, and weather.
+
+- **A new chapter 4, The Boneyard**, and **the skyhook** in it: look at something loose and lift it,
+  push it out, pull it in, turn it, set it down softly or fling it. There is no bridge over anything.
+  There is a mine timber, pallets, drums, doors, planks, a bath and two engine blocks. Quarry and
+  Old Mother are 5 and 6, and the skyhook comes along to both, and to Holdout.
+- **Quicksand floats things.** Wood stays up and carries you for as long as it is big enough, an empty
+  drum carries more, iron goes down. Pick your raft up behind you and lay it in front.
+- **Beams balance, and bend.** He weighs what a man weighs on anything he stands on. Walk out on a plank with
+  nothing on the other end and it tips you off. Put an engine on its tail and it holds, gives under you, and
+  kicks back when you jump. He keeps his feet over the middle of anything narrow.
+- **The bridge reaches.** The mine timber is ten metres and lies on the two footings the old footbridge left.
+- **Nothing goes through anything.** Dredgers come up and go down in sand, never through a rock, a house or a post,
+  and never through each other. When one comes down on a rock, it lands on the rock. Boulders, wrecks and the
+  water tower meet its jaws as well as its back. The wrecking ball hits the boards. The ground you see is the
+  ground things lie on.
+- He can climb out of the quicksand onto a raft.
+- The Quarry starts a second time in one sitting. It has not since 2.0: it left a boulder where its map should be.
+- **Wind.** It comes in gusts, flags lift first, and while it blows they cannot hear a boot. Tumbleweeds,
+  thunder a long way off, dust devils that throw things about (and that dredgers cannot help
+  following), and a wall of dust that comes over the horizon and arrives.
+- The storm on the horizon is a wall of dust now, not a wall of marble.
+- Crows that leave when something moves under them. Washing on a line. Clouds that look like clouds.
+- Old Mother gives you longer: more warning before she comes down, and more time after it while her ears ring.
+- The rifle is in his hands in third person. It never was in 2.0.
+- Things lying on rough ground lie still now, which also makes everything run lighter.
+- The faint dark stripe across the ground on the high picture setting is gone.
+- He no longer sticks fast in the holes dredgers leave: he climbs out, and out from under a rock if the sand has gone from beneath it.
+- The chained drum in Breakdown always opens the gate now: whatever swallows it makes off with it.
+- The name on the title stands until something comes up through it.
+- Pause says what the buttons do for the thing you are holding, on keys, a pad or glass.
+
 ## v6 — 2026-12-23
 
 **2.0.** Made again from the ground up. The two old routes are gone; this is what they wanted to be.

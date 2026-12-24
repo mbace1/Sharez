@@ -1,11 +1,11 @@
 // levels/holdout.js — Holdout. The town after dark, a rifle, and nobody coming. Waves
 // come up out of the street; big ones take the buildings down, small ones jump onto
-// the roofs with you. Supplies land between waves. First person unless you say not.
+// the roofs with you. Supplies land between waves.
 import { LAND, buildTown } from './town.js';
 import { save, keep } from '../save.js';
 
 export default {
-  id: 'holdout', n: '', kicker: 'HOLDOUT', name: 'Holdout', line: 'The town after dark, a rifle, and nobody coming.', when: '', outro: '', key: 36, look: 'night', ...LAND, rifle: true, spare: 40, sticks: 3, view: 'first', torch: true, tension: 0.32,
+  id: 'holdout', n: '', kicker: 'HOLDOUT', name: 'Holdout', line: 'The town after dark, a rifle, and nobody coming.', when: '', outro: '', key: 36, look: 'night', ...LAND, rifle: true, hook: true, spare: 40, sticks: 3, torch: true, tension: 0.32, weather: { thunder: 30, tumble: 3, tell: false },
   build(G, W) {
     this.T = buildTown(G, W, { planks: true }); W.limit = { x0: -46, x1: 46, z0: -20, z1: 84 }; this.wave = 0; this.t = 5; this.queue = []; this.phase = 'rest'; this.crates = []; this.dead = [];
     W.checkpoint({ id: 'a', x: -12.6, z: 26.6, y: this.T.supply.roofY, yaw: 1.5, name: '' }); for (const [x, z] of [[-8, 18.6], [-9, 30], [8, 27], [2, 6]]) G.things.spawn('tank', x, z); for (const [x, z] of [[4, 14], [-5, 24], [3, 36], [-2, 42]]) G.things.spawn('fuel', x, z); G.goal('Hold');
@@ -22,7 +22,7 @@ export default {
     this.nag = (this.nag || 0) - dt; if (this.nag <= 0) { this.nag = 1.5; for (const w of G.worms) if (w.state !== 'flee') w.hear(P.x, P.z, w.kind === 'pup' ? 3.2 : 2.6, 'machine', P); }
   },
   ids: [], free(i) { this.ids = this.ids.filter((k) => k !== i); },
-  next(G) { this.wave++; this.phase = 'fight'; this.t = 0.5; const n = this.wave, q = []; for (let i = 0; i < 1 + Math.floor(n * 1.3); i++) q.push('pup'); for (let i = 0; i < Math.floor((n + 1) / 2); i++) q.splice((Math.random() * (q.length + 1)) | 0, 0, 'dredger'); this.queue = q; G.sfx.sting('hunt'); G.note(`WAVE ${n}`, 2.2); },
+  next(G) { this.wave++; this.phase = 'fight'; this.t = 0.5; const n = this.wave, q = []; for (let i = 0; i < 1 + Math.floor(n * 1.3); i++) q.push('pup'); for (let i = 0; i < Math.floor((n + 1) / 2); i++) q.splice((Math.random() * (q.length + 1)) | 0, 0, 'dredger'); this.queue = q; G.sfx.sting('hunt'); G.note(`WAVE ${n}`, 2.2); G.weather.front(n >= 3 ? Math.min(0.62, 0.16 + 0.10 * (n - 2)) : 0, 30); },
   come(G, kind) { const used = G.worms.map((w) => w.index); let index = 0; while (used.includes(index)) index++; const a = Math.random() * 6.28, x = Math.cos(a) * 34, z = 26 + Math.sin(a) * 34, b = { x0: -42, x1: 42, z0: -14, z1: 74 }; const w = kind === 'pup' ? G.addWorm({ index, kind, size: 0.36, hp: 1.0, home: { x, z, bounds: b } }) : G.addWorm({ index, size: 0.9 + 0.12 * Math.random(), hp: 4 + this.wave * 0.5, home: { x, z, bounds: b, learned: this.wave >= 4 } }); w.fury = 1 + this.wave * 0.04; w.soft = Math.min(1, 0.46 + this.wave * 0.08); },
   onDeath(G) { G.hud.wave(''); setTimeout(() => { if (G.state === 'dead' || G.state === 'wait') G.over(); }, 1500); },
   over(G) { const n = Math.max(0, this.wave - 1); return { rows: [['Waves held', n, n >= save.best && n > 0], ['Best', save.best], ['Killed', G.stats.kills], ['Time', `${Math.floor(G.stats.time / 60)}:${String(Math.floor(G.stats.time % 60)).padStart(2, '0')}`]], kicker: 'HOLDOUT', head: n ? `${n} wave${n > 1 ? 's' : ''}` : 'Taken', line: n >= 5 ? 'Not bad for a town with a population of 41.' : 'They will be back tomorrow night. So will you.' }; },

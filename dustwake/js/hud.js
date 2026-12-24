@@ -4,7 +4,7 @@
 import { clamp } from './util.js';
 const $ = (id) => document.getElementById(id);
 export function createHud() {
-  const el = {}; for (const i of ['stage', 'hud', 'chap', 'obj', 'ear', 'seis', 'earWord', 'tnt', 'ammo', 'wave', 'cross', 'mark', 'threat', 'prompt', 'radio', 'note', 'card', 'black', 'title', 'chapters', 'pause', 'options', 'dead', 'deadH', 'deadS', 'deadGo', 'end', 'boot', 'bootMsg', 'goal', 'hint']) el[i] = $(i);
+  const el = {}; for (const i of ['stage', 'hud', 'chap', 'obj', 'ear', 'seis', 'earWord', 'tnt', 'ammo', 'tool', 'wave', 'cross', 'mark', 'threat', 'prompt', 'radio', 'note', 'card', 'black', 'title', 'chapters', 'pause', 'options', 'dead', 'deadH', 'deadS', 'deadGo', 'end', 'boot', 'bootMsg', 'goal', 'hint']) el[i] = $(i);
   const g = el.seis.getContext('2d'), N = 90, tr = new Float32Array(N); let at = 0, seisT = 0, word = '', tnt = '', am = '', pr = null, noteT = 0; const queue = []; let talk = null;
   const H = {
     el, show: (on) => el.hud.classList.toggle('hide', !on),
@@ -17,7 +17,7 @@ export function createHud() {
     kit(sticks, max, rifle, ammo, spare) { const k = max ? `${sticks}/${max}` : ''; if (k !== tnt) { tnt = k; el.tnt.innerHTML = max ? Array.from({ length: max }, (_, i) => `<i class="${i < sticks ? '' : 'no'}"></i>`).join('') : ''; } const a = rifle ? `${ammo}<small> / ${spare}</small>` : ''; if (a !== am) { am = a; el.ammo.innerHTML = a; } },
     cine(on) { if (on !== this.cined) { this.cined = on; el.hud.classList.toggle('cine', on); } },
     wave(t) { el.wave.classList.toggle('hide', !t); if (t) el.wave.textContent = t; },
-    cross(on) { el.cross.classList.toggle('on', on); }, mark(good) { el.mark.style.setProperty('--c', good ? '#ffb13d' : '#fff'); el.mark.classList.remove('hit'); void el.mark.offsetWidth; el.mark.classList.add('hit'); },
+    cross(on, lift) { el.cross.classList.toggle('on', on); el.cross.classList.toggle('lift', !!lift && on); }, tool(t) { if (el.tool.textContent !== t) el.tool.textContent = t; }, mark(good) { el.mark.style.setProperty('--c', good ? '#ffb13d' : '#fff'); el.mark.classList.remove('hit'); void el.mark.offsetWidth; el.mark.classList.add('hit'); },
     threat(a, k = 1) { el.threat.style.opacity = a === null ? 0 : k; if (a !== null) el.threat.style.transform = `rotate(${a}rad)`; },
     prompt(key, text, dim) { const s = text ? (key ? `<kbd>${key}</kbd>` : '') + (dim ? `<em>${text}</em>` : text) : ''; if (s !== pr) { pr = s; el.prompt.innerHTML = s; } },
     /** somebody on the radio. who: 'DOT', 'YOU', ... now = cut in */

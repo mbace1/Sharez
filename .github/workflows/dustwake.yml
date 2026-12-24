@@ -10,7 +10,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -20,5 +20,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install --with-deps chromium
-      - name: Play both routes to the end with real keys
+      - name: Play every chapter to the end
         run: node dustwake/test/run.cjs
+      - name: A pretend gamepad, from the bench to the title and out again
+        run: node dustwake/test/pad.cjs

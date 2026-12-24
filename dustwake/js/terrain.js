@@ -9,10 +9,16 @@
 // On the GPU the grid is one texture, RGBA16F: height, slope x, slope z, and what it
 // is made of (1 rock, 0 sand, -1 quicksand). Near things that are too small for the
 // grid (a boot, a dragged barrel) are pressed into prints.js instead.
+//
+// Three things ask how high the ground is and all three must get the same answer, or
+// things look sunk or floating: the solid ground (Rapier cuts every cell from corner
+// 1,0 to corner 0,1), height(), and the picture. So both of the others cut it that way.
 
 import * as THREE from 'three';
 import { RAPIER, GROUPS } from './physics.js';
-import { U, GLSL, LIGHTS, DW_SUN, HAZE_FRAG } from './materials.js';
+import { U } from './materials.js';
+import { sandMaterial } from './sandlook.js';
+import { swell } from './wakelook.js';
 import { clamp, smooth, duneRidge } from './util.js';
 
 const CELL = 0.5, CH = 32, TILE = CH * CELL;             // a chunk is 16 m: one collider, one tile of the picture
@@ -70,9 +76,10 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
   // ── what the physics stands on ──
   const cols = new Array(cx * cz).fill(null), stale = new Set(), live = new Set(), touched = new Float32Array(cx * cz);
   const buf = new Float32Array((CH + 1) * (CH + 1));
+  const DEEP = 2.6, under = (k) => (quick[k] > 0.02 ? DEEP * smooth(0.30, 0.72, quick[k]) * (1 - rock[k]) : 0);     // under quicksand the real floor is lower: soup.js holds things up
   function solidify(ci, cj) {
     const n = cj * cx + ci;
-    for (let i = 0; i <= CH; i++) for (let j = 0; j <= CH; j++) buf[i * (CH + 1) + j] = H[(cj * CH + j) * nx + ci * CH + i];
+    for (let i = 0; i <= CH; i++) for (let j = 0; j <= CH; j++) { const k = (cj * CH + j) * nx + ci * CH + i; buf[i * (CH + 1) + j] = H[k] - under(k); }
     const d = RAPIER.ColliderDesc.heightfield(CH, CH, new Float32Array(buf), { x: TILE, y: 1, z: TILE }, RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES).setTranslation(x0 + (ci + 0.5) * TILE, 0, z0 + (cj + 0.5) * TILE);
     const old = cols[n]; cols[n] = physics.fixed(d, { kind: 'ground', surface: 'sand' }, GROUPS.GROUND); cols[n].setFriction(1.0); if (old) physics.drop(old);
   }
@@ -96,8 +103,8 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
     W, D, x0, z0, dunes, level,
     inside: (x, z) => x > x0 + 1 && x < -x0 - 1 && z > z0 + 1 && z < z0 + D - 1,
     height(x, z) {
-      const fx = clamp((x - x0) / CELL, 0, nx - 1.001), fz = clamp((z - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * nx + i;
-      return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + nx] * (1 - u) + H[k + nx + 1] * u) * v;
+      const fx = clamp((x - x0) / CELL, 0, nx - 1.001), fz = clamp((z - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * nx + i, b = H[k + 1], c = H[k + nx];
+      if (u + v <= 1) return H[k] + (b - H[k]) * u + (c - H[k]) * v; const d = H[k + nx + 1]; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
     },
     at(a, x, z) { const i = clamp(Math.round((x - x0) / CELL), 0, nx - 1), j = clamp(Math.round((z - z0) / CELL), 0, nz - 1); return a[j * nx + i]; },
     rockAt(x, z) { return this.at(rock, x, z); }, quickAt(x, z) { return this.at(quick, x, z); }, dugAt(x, z) { return this.at(delta, x, z); },
@@ -108,6 +115,8 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
     sink(x, z, r, depth) { dig(x, z, r * 1.6, (d) => -depth * Math.exp(-((d / r) ** 2) * 1.4)); },
     /** the ridge something leaves when it goes by underneath */
     furrow(x, z, r, h) { dig(x, z, r * 1.5, (d, k) => { const want = h * Math.exp(-((d / r) ** 2) * 1.6); return delta[k] < want ? (want - delta[k]) * 0.5 : 0; }, false); },
+    /** the trench a big thing leaves behind it: a groove with a lip each side, heading yaw. It stays a minute or so */
+    trench(x, z, yaw, r, depth, solid = false) { const sx = Math.sin(yaw), cz_ = Math.cos(yaw), len = r * 1.1; dig(x, z, r * 2.7, (d, k) => { const dx = x0 + (k % nx) * CELL - x, dz = z0 + ((k / nx) | 0) * CELL - z, a = Math.abs(dx * sx + dz * cz_) / len; if (a > 1) return 0; const q = Math.abs(dx * cz_ - dz * sx) / r, l = (q - 1.75) / 0.62, edge = 1 - smooth(2.1, 2.7, q); return (depth * (0.62 * Math.exp(-l * l) - Math.exp(-q * q / 1.1)) - delta[k]) * 0.45 * (1 - a * a) * edge * (delta[k] < -depth * 1.4 ? 0.1 : 1); }, solid); },
     dig, base, rock, quick, delta,
     frame: 0,
     update(dt) {
@@ -164,7 +173,7 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
   const geos = [], lods = quality.landLods.map((seg) => {
     const g = new THREE.InstancedBufferGeometry(), n = seg + 3, pos = new Float32Array(n * n * 3), idx = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const sk = i === 0 || j === 0 || i === n - 1 || j === n - 1, k = (j * n + i) * 3; pos[k] = clamp((i - 1) / seg, 0, 1) * TILE; pos[k + 1] = sk ? -3 : 0; pos[k + 2] = clamp((j - 1) / seg, 0, 1) * TILE; }
-    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if ((i + j) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, d, b, a, c, d); }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const off = new THREE.InstancedBufferAttribute(new Float32Array(cx * cz * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTile', off); g.instanceCount = 0;
     const m = new THREE.Mesh(g, sand); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 1; root.add(m); geos.push(g);
@@ -186,6 +195,8 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
     }
     for (const l of lods) { l.g.instanceCount = l.n; l.off.needsUpdate = true; }
   };
+  /** how far something under the sand is lifting it here: only seen, nothing solid moves */
+  T.swell = (x, z) => swell(x, z) * (1 - clamp(T.rockAt(x, z), 0, 1));
   return T;
 }
 
@@ -196,81 +207,11 @@ function apronGeometry(level, x0, z0, W, D) {
   const inX = (i) => xs[i] >= x0 - 0.01 && xs[i + 1] <= x0 + W + 0.01, inZ = (j) => zs[j] >= z0 - 0.01 && zs[j + 1] <= z0 + D + 0.01;
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i, deep = xs[i] > x0 + 2 && xs[i] < x0 + W - 2 && zs[j] > z0 + 2 && zs[j] < z0 + D - 2; pos[k * 3] = xs[i]; pos[k * 3 + 1] = deep ? 0 : level.height(xs[i], zs[j]); pos[k * 3 + 2] = zs[j]; rk[k] = !deep && level.rock ? level.rock(xs[i], zs[j]) : 0; }
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { if (inX(i) && inZ(j)) continue; const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aRock', new THREE.BufferAttribute(rk, 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
-
-// ── what sand looks like ──
-function sandMaterial({ tiles }) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0, envMapIntensity: 0.9 });
-  mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n varying vec3 vW; varying float vRk; ${tiles ? 'attribute vec2 aTile; uniform sampler2D tGround; uniform vec4 uRect; uniform vec4 uBulge[4]; varying vec2 vBul;' : 'attribute float aRock;'}`)
-      .replace('#include <beginnormal_vertex>', tiles ? `vec2 sp = position.xz + aTile; vec4 sg = texture2D(tGround, (sp - uRect.xy) * uRect.zw); vBul = vec2(0.0); float bh = 0.0; for (int i = 0; i < 4; i++) { vec2 d = sp - uBulge[i].xy; float r2 = uBulge[i].z * uBulge[i].z, e = uBulge[i].w * exp(-dot(d, d) / r2) * (1.0 - clamp(sg.a, 0.0, 1.0)); bh += e; vBul -= 2.0 * d / r2 * e; } vec3 objectNormal = normalize(vec3(-sg.g - vBul.x, 1.0, -sg.b - vBul.y));` : 'vec3 objectNormal = normal;')
-      .replace('#include <begin_vertex>', tiles ? 'vec3 transformed = vec3(sp.x, sg.r + bh + position.y, sp.y); vRk = sg.a;' : 'vec3 transformed = position; vRk = aRock;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n vW = transformed;')
-      .replace('#include <fog_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n varying vec3 vW; varying float vRk; ${tiles ? 'varying vec2 vBul;' : ''}\n${GLSL}\n vec3 sN = vec3(0.0, 1.0, 0.0); float sAO = 1.0, sRough = 0.96, sQuick = 0.0, sRockK = 0.0, sPress = 0.0;`)
-      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${DW_SUN}`)
-      .replace('#include <color_fragment>', /* glsl */`
-      {
-        vec2 p = vW.xz; float camD = length(vW - cameraPosition);
-        ${tiles ? 'vec4 g = dwGround(p); vec2 slope = g.gb + vBul; float kind = g.a;' : 'vec3 gn = normalize(cross(dFdx(vW), dFdy(vW))); if (gn.y < 0.0) gn = -gn; vec2 slope = -gn.xz / max(gn.y, 0.2); float kind = vRk;'}
-        vec4 broad = texture2D(tDetail, p * 0.0125), mid = texture2D(tDetail, p * 0.071 + 0.3), fine = texture2D(tDetail, p * 0.63);
-        float steep = length(slope), rock = smoothstep(0.30, 0.62, max(kind, 0.0) + 0.42 * (mid.b - 0.5) + 0.16 * (fine.b - 0.5)); sQuick = smoothstep(0.35, 0.75, -kind + 0.3 * (mid.b - 0.5)); sRockK = rock;
-        // ── sand ──
-        vec2 wd = normalize(uWindDir), wp = vec2(dot(p, vec2(-wd.y, wd.x)), dot(p, wd));
-        vec4 r1 = texture2D(tRipple, wp * 0.34 + 0.02 * (mid.rg - 0.5)), r2 = texture2D(tRipple, wp * 0.113 + vec2(0.3, uTime * 0.0006));
-        float calm = (1.0 - smoothstep(0.35, 0.75, steep)) * (1.0 - sQuick), strong = smoothstep(0.30, 0.72, r2.a + 0.45 * (broad.a - 0.4)), near = 1.0 - smoothstep(18.0, 75.0, camD);
-        vec2 rs = (r1.rg - 0.5) * 1.25 * strong * calm * near + (r2.rg - 0.5) * 0.24 * calm * (1.0 - smoothstep(60.0, 190.0, camD));
-        slope += rs.x * vec2(-wd.y, wd.x) + rs.y * wd;
-        slope += (texture2D(tRipple, p.yx * 0.021 + 0.4).rg - 0.5) * 0.12 * (1.0 - sQuick);
-        float crest = r1.b * strong * near;
-        vec3 c = mix(uSandB, uSandA, clamp(0.60 + 0.55 * (broad.b - 0.5) + 0.30 * (mid.a - 0.5) + 0.22 * (crest - 0.35), 0.0, 1.0));
-        c *= 0.94 + 0.12 * fine.b; vec4 gr = texture2D(tGrain, p * 3.1); c *= 1.0 + 0.10 * (gr.r - 0.5) * (1.0 - smoothstep(3.0, 16.0, camD));
-        // grit gathers in the lee
-        c = mix(c, uSandB * 0.82, 0.30 * smoothstep(0.42, 0.10, crest) * strong * near * calm);
-        // loose sand on the move
-        float along = dot(p, wd), across = dot(p, vec2(-wd.y, wd.x)); float rib = texture2D(tDetail, vec2(across * 0.045, along * 0.006 - uTime * (0.030 + 0.03 * uGust))).b * texture2D(tDetail, vec2(across * 0.11 + 0.4, along * 0.012 - uTime * 0.055)).b;
-        c = mix(c, uSandA * 1.18, smoothstep(0.30, 0.44, rib) * (0.20 + 0.45 * uGust) * (1.0 - rock) * (1.0 - sQuick));
-        ${tiles ? /* glsl */`
-        // ── prints ──
-        { vec2 q = p - uPrint.xy; float in_ = (1.0 - smoothstep(uPrint.z * 0.36, uPrint.z * 0.47, max(abs(q.x), abs(q.y)))) * uPrint.w;
-          if (in_ > 0.01) { vec2 u = p / uPrint.z; float e = 0.030 / uPrint.z; vec2 a = texture2D(tPrint, u).rg, b = texture2D(tPrint, u + vec2(e, 0.0)).rg, d = texture2D(tPrint, u + vec2(0.0, e)).rg;
-            float ha = a.g * 0.55 - a.r, hb = b.g * 0.55 - b.r, hd = d.g * 0.55 - d.r; slope += vec2(hb - ha, hd - ha) * 4.6 * in_ * (1.0 - rock); sPress = a.r * in_ * (1.0 - rock); sAO *= 1.0 - 0.42 * sPress; c = mix(c, uSandB * 0.95, 0.42 * sPress); } }` : ''}
-        // ── quicksand: wet, flat, slowly turning ──
-        float sw = texture2D(tDetail, p * 0.05 + 0.035 * vec2(sin(uTime * 0.21 + p.y * 0.23), cos(uTime * 0.17 + p.x * 0.21))).b; c = mix(c, uSandB * (0.30 + 0.42 * sw), sQuick * 0.92); slope = mix(slope, (texture2D(tDetail, p * 0.09 + 0.02 * sin(uTime * 0.3 + p.yx * 0.2)).rg - 0.5) * 0.35, sQuick); sRough = mix(0.96, 0.42, sQuick);
-        sN = normalize(vec3(-slope.x, 1.0, -slope.y));
-        // ── rock ──
-        if (rock > 0.01) {
-          vec3 n0 = normalize(vec3(-slope.x, 1.0, -slope.y)), w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z;
-          vec4 dx = texture2D(tDetail, vW.zy * vec2(0.13, 0.15)), dy = texture2D(tDetail, vW.xz * 0.14), dz = texture2D(tDetail, vW.xy * vec2(0.13, 0.15)), d = dx * w.x + dy * w.y + dz * w.z;
-          vec4 gx = texture2D(tDetail, vW.zy * vec2(0.052, 0.016)), gz = texture2D(tDetail, vW.xy * vec2(0.052, 0.016)); vec4 flute = gx * w.x + gz * w.z + vec4(0.5) * w.y; d = mix(d, flute, 0.42 * (1.0 - w.y));
-          vec4 fx = texture2D(tDetail, vW.zy * 0.62), fz = texture2D(tDetail, vW.xy * 0.62), f = fx * w.x + texture2D(tDetail, p * 0.62) * w.y + fz * w.z;
-          float y = vW.y * 0.42 + texture2D(tDetail, p * 0.011).a * 4.0 + d.a * 0.5, band = texture2D(tDetail, vec2(y * 0.115, 0.37)).b, thin = 0.5 + 0.5 * sin(y * 7.0 + 3.0 * band);
-          vec3 rc = mix(uRockB, uRockA, smoothstep(0.36, 0.60, band)); rc = mix(rc, uRockA * vec3(1.28, 1.22, 1.12), 0.55 * smoothstep(0.60, 0.80, band)); rc *= 0.84 + 0.22 * thin * (1.0 - w.y); rc *= 0.36 + 0.86 * smoothstep(0.12, 0.62, d.b) + 0.24 * (f.b - 0.45);
-          vec3 gg = vec3(0.0, dx.g - 0.5, dx.r - 0.5) * w.x + vec3(dy.r - 0.5, 0.0, dy.g - 0.5) * w.y + vec3(dz.r - 0.5, dz.g - 0.5, 0.0) * w.z + 1.5 * (vec3(0.0, 0.3 * (gx.g - 0.5), gx.r - 0.5) * w.x + vec3(gz.r - 0.5, 0.3 * (gz.g - 0.5), 0.0) * w.z) + 0.5 * (vec3(0.0, fx.g - 0.5, fx.r - 0.5) * w.x + vec3(fz.r - 0.5, fz.g - 0.5, 0.0) * w.z);
-          float dust = smoothstep(0.80, 0.97, n0.y) * smoothstep(0.45, 0.62, fine.b * 0.5 + mid.b * 0.6);
-          c = mix(c, mix(rc, mix(uSandB, uSandA, 0.6), dust * 0.75), rock); sN = normalize(mix(sN, normalize(n0 - gg * 2.4 * (1.0 - 0.6 * dust)), rock)); sAO *= mix(1.0, smoothstep(0.02, 0.55, d.b), rock * 0.8);
-        }
-        vec3 bk = texture2D(tBake, (p - uRect.xy) * uRect.zw).rgb; sAO *= mix(1.0, 0.30 + 0.70 * bk.g, dwInside(p));
-        diffuseColor.rgb = c;
-      }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;')
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(mat3(viewMatrix) * sN); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_begin>', LIGHTS)
-      .replace('#include <aomap_fragment>', /* glsl */`
-        reflectedLight.indirectDiffuse *= sAO; reflectedLight.indirectSpecular *= sAO * mix(0.35, 1.0, sQuick);
-        { // grains that happen to face you flash; and sand looks brighter edge-on toward the sun
-          vec3 V = normalize(cameraPosition - vW); float camD = length(cameraPosition - vW), lit = clamp(dot(reflectedLight.directDiffuse, vec3(0.6)), 0.0, 1.0);
-          vec3 gk = texture2D(tGrain, vW.xz * 1.9).rgb * 2.0 - 1.0; float s = max(dot(normalize(sN * 0.55 + gk), normalize(V + uSunDir)), 0.0);
-          float spark = smoothstep(0.985, 1.0, s) * step(0.80, texture2D(tGrain, vW.xz * 0.83 + 0.21).a) * (1.0 - smoothstep(3.0, 17.0, camD)) * (1.0 - sRockK) * (1.0 - sQuick);
-          reflectedLight.directSpecular += uSunCol * spark * uGlint * 2.6 * lit;
-          float graze = pow(1.0 - max(dot(sN, V), 0.0), 5.0) * pow(max(dot(-V, uSunDir), 0.0), 2.0); reflectedLight.directSpecular += uSunCol * uSandA * graze * 0.30 * lit * (1.0 - sRockK);
-        }`)
-      .replace('#include <fog_fragment>', HAZE_FRAG);
-  };
-  mat.customProgramCacheKey = () => 'dwsand' + tiles;
-  return mat;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  // a skirt on the inside too: seen from a coarse tile, the sky showed through the joint as a white crack down the cliff
+  const nr = g.attributes.normal.array, P = [...pos], N = [...nr], R = [...rk], i0 = xs.findIndex((x) => x >= x0 - 0.01), j0 = zs.findIndex((z) => z >= z0 - 0.01), i1 = i0 + Math.round(W), j1 = j0 + Math.round(D), ring = [];
+  for (let i = i0; i < i1; i++) ring.push(j0 * n + i); for (let j = j0; j < j1; j++) ring.push(j * n + i1); for (let i = i1; i > i0; i--) ring.push(j1 * n + i); for (let j = j1; j > j0; j--) ring.push(j * n + i0);
+  const b0 = P.length / 3; for (const k of ring) { P.push(pos[k * 3], pos[k * 3 + 1] - 10, pos[k * 3 + 2]); N.push(nr[k * 3], nr[k * 3 + 1], nr[k * 3 + 2]); R.push(rk[k]); }
+  ring.forEach((k, i) => { const q = (i + 1) % ring.length; idx.push(k, b0 + i, ring[q], ring[q], b0 + i, b0 + q, k, ring[q], b0 + i, ring[q], b0 + q, b0 + i); });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aRock', new THREE.Float32BufferAttribute(R, 1)); g.setIndex(idx); return g;
 }
