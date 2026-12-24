@@ -298,7 +298,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
         if (k > Q && A.type !== 'ram') G.fx.column(A.x, A.gy + Math.max(0, B.w) * 0.5, A.z, dt, e * size); if (k > Q) G.shake(0.16 * e * size, A.x, A.z, true); G.stakes?.pass(A.x, A.z, 2.2 * size, k * 0.9, this.yaw); return;
       }
       this.sinkRidge(dt, 6); this.hush = 0;
-      if (!A.live) { A.live = true; mesh.visible = head.visible = true; own.uSheet.value = 1; tell(index, 0, 0, 1, 0); A.y0 = H.y; A.p0 = H.clone(); this.above = true; }
+      if (!A.live) { A.live = true; mesh.visible = head.visible = true; own.uSheet.value = 1; tell(index, 0, 0, 1, 0); A.y0 = H.y; A.p0 = H.clone(); this.above = true; if (A.type === 'peek' || A.type === 'lift') dir.copy(UP); }
       const wasUnder = H.y < gyNow(H.x, H.z); let done = false;
       if (A.type === 'breach') {
         tmp.set(H.x + A.d.x * A.vh * dt, 0, H.z + A.d.z * A.vh * dt); A.vy -= ease(A.vy) * dt; tmp.y = H.y + A.vy * dt; dir.set(A.d.x * A.vh, A.vy, A.d.z * A.vh).normalize(); goTo(tmp); this.open = clamp(A.vy > 0 ? 1.15 : 1.15 + A.vy * 0.16, 0.05, 1.15);

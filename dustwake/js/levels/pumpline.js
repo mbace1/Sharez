@@ -12,7 +12,7 @@ export default {
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return 1.7 * dunes(x, z, { seed: 9 }) * (1 - k) * s + 0.5 * k * s + wall(d, x, z, 19, 9); }, rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: () => 0,
   intro: (G) => { const y = G.land.height(0, 0); return [{ p: [22, y + 16, 34], l: [0, y + 2, 60] }, { p: [9, y + 6, 12], l: [0, y + 1, 10] }]; }, introLen: 5,
   build(G, W) {
-    W.limit = { x0: -42, x1: 42, z0: -20, z1: 348 }; this.said = {}; this.gone = false; W.rock('mesa', 0, 0, { s: [0.95, 0.35, 1.0], rot: 0.3 }); W.checkpoint({ id: 'a', x: 0, z: -1, yaw: -0.2, name: 'THE PUMP LINE', spare: 16 });
+    W.limit = { x0: -42, x1: 42, z0: -20, z1: 348 }; this.said = {}; this.gone = false; this.dim = 1; W.rock('mesa', 0, 0, { s: [0.95, 0.35, 1.0], rot: 0.3 }); W.checkpoint({ id: 'a', x: 0, z: -1, yaw: -0.2, name: 'THE PUMP LINE', spare: 16 });
     const M = G.machines; this.p1 = M.thumper({ x: -15, z: 24, rot: 2.6, run: 27, fuel: 0, name: 'NUMBER ONE', onStart: () => { G.goal('Run for number two'); this.say(G, 'p1', 'There it goes. They are all on it. RUN.'); } }); this.p2 = M.thumper({ x: 21, z: 75, rot: 3.6, run: 27, fuel: 0, name: 'NUMBER TWO', onStart: () => { G.goal('Run for the railhead'); } });
     const y0 = W.top(3, 3); G.stock('can', 3.2, 3.6, { leash: 60, again: 3 }); G.things.spawn('drum', 4.4, -2.6); G.things.spawn('radio', -3.6, 2.8, { yaw: 1 }); void y0;
     W.rock('slab_b', 13, 70, { s: 1.05, rot: 0.8, y: -0.1 }); W.checkpoint({ id: 'b', x: 13, z: 70, yaw: 0.6, name: 'NUMBER TWO', r: 5, fn: () => { if (!this.p2.on) G.goal('Fuel number two. Then run for the railhead'); } }); G.stock('can', 12, 71.4, { leash: 40, again: 3 });

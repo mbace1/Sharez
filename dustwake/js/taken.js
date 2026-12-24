@@ -57,7 +57,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
     },
     /** as it is when all of this is over */
     end(wait) { if (S.phase === 'won') return; go('won'); S.horn = 0; if (S.skip) { rest(); truck.visible = false; S.k = 0; } G.win({ wait }); },
-    reset() { hold(); G.level.gone = false; S.hailed = false; rest(); tyre.visible = false; if (G.cam.intro === S.film) G.cam.intro = null; S.film = S.lens = null; S.phase = ''; },
+    reset() { hold(); G.level.gone = false; G.level.dim = 1; S.hailed = false; rest(); tyre.visible = false; if (G.cam.intro === S.film) G.cam.intro = null; S.film = S.lens = null; S.phase = ''; },
     update(dt) {
       if (S.warm > 0 && (S.warm -= dt) <= 0) rest(); if (!S.phase) return; S.t += dt; const t = S.t, A = w.act, I = G.cam.intro;
       if (S.film && I === S.film && S.phase !== 'won') { if (I.t > 50) { S.skip = true; S.end(350); return; } I.t = Math.min(I.t, 5); }
@@ -66,7 +66,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
       else if (S.phase === 'swell' || S.phase === 'up') {
         if (!S.lens && t > 0.5) S.cut(); if (A && A.live && S.phase === 'swell') { S.phase = 'up'; S.up = 0; if (S.D < 24 && P.down <= 0) P.knock(S.ux * 6.5 - S.uz * S.side * 2.2, 5, S.uz * 6.5 + S.ux * S.side * 2.2, 0); } if (S.phase === 'up') S.up += dt; const e = ear(); S.k = 1; S.horn = A && A.t > 0.95 ? 1 : 0;
         if (S.held && A) { const a = A.t - A.tell; for (const c of A.bites) if (a > c && a - dt <= c) { G.sfx.crash(e, 0.6); G.sfx.knock('metal', e, 1); w.maw(v); for (let i = 0; i < 10; i++) G.fx.chip(v.x, v.y, v.z, Math.random() - 0.5, 0.6, Math.random() - 0.5, 'metal'); S.jolt = 0.34; } if (A.away) { S.k = clamp((w.H.y + 6.4 * w.size * 0.55 - y0 + 3) / 8, 0, 1); S.muf = clamp((y0 + 3.4 * w.size - w.H.y) / (3.6 * w.size), 0, 1); } } S.jolt = Math.max(0, (S.jolt || 0) - dt); if (S.jolt > 0 && Math.random() < 0.5) S.k *= 0.25;
-        if (!A) { go('after'); S.k = 0; truck.visible = false; w.asleep = true; w.hide(); S.muf = 1; S.fall = null; }
+        if (!A) { go('after'); G.level.dim = 0.25; S.k = 0; truck.visible = false; w.asleep = true; w.hide(); S.muf = 1; S.fall = null; }
       } else if (S.phase === 'after') {
         // the horn is still going, a long way down, until it is swallowed. Then a wheel
         S.horn = t < 1.0 ? 0.8 : 0; if (t > 1.0 && !S.gulp) { S.gulp = true; G.sfx.gulp(G.earAt(X, Z)); } S.roll(t - 0.7, dt); if (t > 3.9 && !S.last) { S.last = true; S.beepT = 0.5; } if (S.beepT > 0) { S.beepT -= dt; S.horn = S.beepT > 0.2 ? 0.7 : 0; } if (t > 4.4 && !S.line) { S.line = true; G.say('YOU', 'Dot? ... Do not come down.', { secs: 3 }); } if (t > 6.6) S.end(1300);
