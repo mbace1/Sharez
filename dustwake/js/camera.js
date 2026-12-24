@@ -29,6 +29,7 @@ export function createCamera({ G, camera, physics }) {
 
   // ── what stands in the way of a lens: the ground, rock, standing walls, wrecks and trucks. Not posts, not what he could kick aside ──
   const inWay = (c) => { const w = physics.owner.get(c.handle); if (!w || w.kind === 'post' || w.kind === 'player') return false; const T = w.thing; if (!T) return true; if (T.held || T.float || T.swallowed) return false; if (T.kind === 'piece') return !T.loose && C.view !== 'high'; return (T.r || 0) >= 0.9; };
+  const coils = (c) => { const w = physics.owner.get(c.handle); return !!w && w.kind === 'worm'; };
   const touches = (c) => { const w = physics.owner.get(c.handle); if (!w || w.kind === 'player' || w.kind === 'rag' || w.kind === 'worm') return false; const T = w.thing; return !(T && (T.held || T.swallowed || T.gone)); };
   const ray = new physics.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
   /** how much of the way from a to b is open, 0..1, less a hand's breadth */
@@ -126,11 +127,12 @@ export function createCamera({ G, camera, physics }) {
 
     /** last look: not in the sand, not in a barrel, not in the dredger */
     clear(P) {
-      const fp = this.view === 'first' && P.alive && !P.takenBy, g = under(p.x, p.z) + (fp ? 0.17 : 0.36); let dy = Math.max(0, g - p.y); if (!fp) for (const T of physics.things) { if (T.gone || T.held || T.swallowed || (T.r || 0) >= 0.9) continue; const r = (T.def && T.def.half ? 0.3 : T.r || 0.3) + 0.3; if (Math.abs(T.p.x - p.x) < r && Math.abs(T.p.z - p.z) < r && Math.abs(T.p.y - p.y) < r + (T.h || 0) * 0.4 && T.kind !== 'piece') dy = Math.max(dy, T.p.y + (T.h || 0.3) + 0.3 - p.y); }
+      const fp = this.was === 'first' && this.k > 0.9, g = under(p.x, p.z) + (fp ? 0.17 : 0.36); let dy = Math.max(0, g - p.y); if (!fp) for (const T of physics.things) { if (T.gone || T.held || T.swallowed || (T.r || 0) >= 0.9) continue; const r = (T.def && T.def.half ? 0.3 : T.r || 0.3) + 0.3; if (Math.abs(T.p.x - p.x) < r && Math.abs(T.p.z - p.z) < r && Math.abs(T.p.y - p.y) < r + (T.h || 0) * 0.4 && T.kind !== 'piece') dy = Math.max(dy, T.p.y + (T.h || 0.3) + 0.3 - p.y); }
       if (dy > 0 && dy < 3) { p.y += dy; l.y += dy * 0.8; }
       // and out of whatever is still touching it, posts and loose tin too: pushed off the nearest face, so it slides round a thing and never through it
       if (!fp) for (let i = 0; i < 3; i++) { const h = physics.world.projectPoint(p, false, undefined, undefined, undefined, undefined, touches); if (!h) break; t.set(p.x - h.point.x, p.y - h.point.y, p.z - h.point.z); const d = t.length(), r = 0.17; if (!h.isInside && d >= r - 1e-3) break; if (d < 1e-4) t.set(0, 1, 0); else t.multiplyScalar((h.isInside ? -(d + r) : r - d) / d); p.add(t); l.add(t); }
-      if (!P.takenBy) for (const w of G.worms) { if (!w.above || !w.at) continue; for (let s = -1.5; s < 14; s += 1.4) { w.at(Math.max(0, s) * w.size, t); if (s < 0) t.addScaledVector(w.dir, -s * w.size); const r = 1.5 * w.size + 0.35, dd = t.distanceTo(p); if (dd < r) { t.subVectors(p, t).setY(Math.max(0.1, p.y - t.y)); if (t.lengthSq() < 1e-4) t.set(0, 1, 0); t.setLength(r - dd); p.add(t); l.add(t); } } }
+      if (!P.takenBy) for (let turn = 0, room = fp ? 0.45 : 99; turn < 3; turn++) { let hit = false; for (const w of G.worms) { if (!w.above || !w.at) continue; for (let s = -1.5; s < 14; s += 1.4) { w.at(Math.max(0, s) * w.size, t); if (s < 0) t.addScaledVector(w.dir, -s * w.size); const r = 1.5 * w.size + 0.35, dd = t.distanceTo(p); if (dd < r) { t.subVectors(p, t).setY(Math.max(0.1, p.y - t.y)); if (t.lengthSq() < 1e-4) t.set(0, 1, 0); const by = Math.min(room, r - dd); if (fp) room -= by; t.setLength(by); p.add(t); l.add(t); hit = by > 0.01; } } } if (!hit) break; }
+      if (!P.takenBy && !fp) for (let i = 0; i < 4; i++) { const h = physics.world.projectPoint(p, true, undefined, undefined, undefined, undefined, coils); if (!h) break; t.set(p.x - h.point.x, p.y - h.point.y, p.z - h.point.z); const d = t.length(), r = 0.25; if (!h.isInside && d >= r - 1e-3) break; if (d < 1e-4) t.set(0, 1, 0); else t.multiplyScalar((h.isInside ? -(d + r) : r - d) / d); p.add(t); l.add(t); }     // off one coil and not into the next; his own eyes stay in his head
     },
 
     /** it has him: from down in the sand, up into the mouth, and then up and back as it goes over */

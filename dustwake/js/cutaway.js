@@ -4,7 +4,7 @@
 // He himself is lit along his edges up there: he is forty pixels tall and wears brown.
 import * as THREE from 'three';
 
-const uCut = { value: new THREE.Vector4(0, 0, -10, 0) }, uCutR = { value: 2 }, uEdge = { value: new THREE.Color(0.15, 0.115, 0.07) };      // him, as the lens sees him, and how open the window is
+const uCut = { value: new THREE.Vector4(0, 0, -10, 0) }, uCutR = { value: 2 }, uEdge = { value: new THREE.Color(0.24, 0.185, 0.115) };      // him, as the lens sees him, and how open the window is
 const seen = new WeakSet();
 
 /** let a material be cut. Must come before it is first drawn, or it is made again */
