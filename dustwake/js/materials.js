@@ -47,7 +47,7 @@ const SUNNED = THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.col
 if (SUNNED === THREE.ShaderChunk.lights_fragment_begin) console.error('materials.js: the sun shadow line in three.js has moved');
 // lamps past the nearest one: no shadow and no shine, only the pool of light they stand in
 const LIGHTS = SUNNED + /* glsl */`
-{ vec3 pool = vec3(0.0); for (int i = 0; i < 3; i++) if (uPoolP[i].w > 0.01) { vec3 l = uPoolP[i].xyz - vW; float d2 = dot(l, l), cut = max(1.0 - d2 * d2 / 1.0e6, 0.0); pool += uPoolC[i] * uPoolP[i].w * cut * cut / pow(d2 + 0.6, 0.85) * max(dot(normal, mat3(viewMatrix) * (l * inversesqrt(d2 + 0.01))), 0.0); }
+{ vec3 pool = vec3(0.0); for (int i = 0; i < 3; i++) if (uPoolP[i].w > 0.01) { vec3 l = uPoolP[i].xyz - vW; float d2 = dot(l, l), cut = max(1.0 - d2 * d2 / 1.336e6, 0.0); pool += uPoolC[i] * uPoolP[i].w * cut * cut / pow(d2 + 0.6, 0.85) * max(dot(normal, mat3(viewMatrix) * (l * inversesqrt(d2 + 0.01))), 0.0); }
   reflectedLight.directDiffuse += pool * BRDF_Lambert(material.diffuseContribution); }`;
 // dwFace: how squarely the real face meets the sun. A bump on a cliff that faces away must not catch it
 const DW_SUN = /* glsl */`
@@ -74,13 +74,13 @@ void dwRock(vec3 W, vec3 n, vec3 f, float k, float camD, out vec3 col, out vec3 
   float tone = A.a * 0.72 + B.a * 0.28 * near + 0.14 * (1.0 - near) + 0.55 * (big - 0.47);
   vec3 c = mix(uRockB, uRockA, smoothstep(0.22, 0.66, tone)); c = mix(c, uRockA * vec3(1.36, 1.30, 1.18), 0.75 * smoothstep(0.62, 0.86, tone));
   float gap = smoothstep(0.10, 0.52, A.b + 0.7 * (big - 0.47)), gap2 = smoothstep(0.08, 0.48, B.b);
-  c *= mix(0.42, 1.06, gap) * mix(1.0, mix(0.66, 1.05, gap2), 0.35 + 0.65 * near); c *= mix(1.0, 0.58, smoothstep(0.50, 0.68, stain) * smoothstep(0.35, 0.8, A.b));
+  c *= mix(0.42, 1.06, gap) * mix(1.0, mix(0.80, 1.04, gap2), 0.35 + 0.65 * near); c *= mix(1.0, 0.58, smoothstep(0.50, 0.68, stain) * smoothstep(0.35, 0.8, A.b));
   vec3 t = mix(uRockB, uRockA, 0.74 + 0.7 * (slow.b - 0.5)) * (0.60 + 0.72 * top.b) * (0.74 + 0.50 * pit.b);
   col = mix(t, c, side);
-  vec2 ga = (A.rg - 0.5) * vec2(2.4, 4.6) * mid, gb = (B.rg - 0.5) * vec2(1.7, 2.9) * near;
+  vec2 ga = (A.rg - 0.5) * vec2(2.4, 4.6) * mid, gb = (B.rg - 0.5) * vec2(1.7, 2.0) * near;
   vec3 g = vec3(fx < 0.5 ? 1.0 : 0.35, 0.0, fx < 0.5 ? 0.35 : 1.0) * (ga.x + gb.x) * side + vec3(0.0, (ga.y + gb.y) * side, 0.0) + vec3(top.r - 0.5, 0.0, top.g - 0.5) * w.y * 1.0 * mid + vec3(pit.r - 0.5, 0.0, pit.g - 0.5) * w.y * 0.6 * near;
   N = normalize(n - g); cav = mix(mix(0.72, 1.0, smoothstep(0.2, 0.5, top.b)), mix(0.35, 1.0, gap) * mix(1.0, mix(0.7, 1.0, gap2), near), side);
-  float lie = smoothstep(0.50, 0.78, N.y + 0.12 * (pit.b - 0.5)) * side * 0.85, drift = smoothstep(0.72, 0.93, n.y) * max(smoothstep(0.57, 0.41, top.b * 0.60 + slow.b * 0.40 + 0.16 * (pit.b - 0.5)), 0.8 * smoothstep(0.75, 0.25, joints + 0.8 * (pit.b - 0.4)));      // it gathers in the hollows and fills the joints
+  float lie = smoothstep(0.50, 0.78, N.y + 0.12 * (pit.b - 0.5)) * smoothstep(0.30, 0.52, A.b) * side * 0.85, drift = smoothstep(0.72, 0.93, n.y) * max(smoothstep(0.57, 0.41, top.b * 0.60 + slow.b * 0.40 + 0.16 * (pit.b - 0.5)), 0.8 * smoothstep(0.75, 0.25, joints + 0.8 * (pit.b - 0.4)));      // it gathers in the hollows and fills the joints
   sand = clamp(max(lie * smoothstep(0.02, 0.35, n.y + 0.12), drift), 0.0, 1.0);
 }`;
 
@@ -222,11 +222,11 @@ export function bake(renderer, { size = 1024 } = {}) {
     vec2 S(vec2 u) {
       float v = u.y * N + 0.62 * pf2(u, vec2(3.0, 2.0), 3) + 0.17 * pf2(u + 0.4, vec2(19.0, 6.0), 4), i = floor(v); if (v < edge(i)) i -= 1.0;
       float a = edge(i), b = edge(i + 1.0), t = (v - a) / (b - a), th = b - a, id = mod(i, N), r = h1(vec2(id, 8.3)), hard = step(0.36, r);
-      float lam = 0.5 + 0.5 * sin((t * th * 7.0 + 0.6 * pf2(u, vec2(7.0, 3.0), 2)) * 6.2831853);
+      float lam = 0.5 + 0.5 * sin((t * th * 4.0 + 1.1 * pf2(u, vec2(7.0, 3.0), 4)) * 6.2831853);
       float body = smoothstep(0.0, 0.10 / th, t) * (1.0 - smoothstep(1.0 - 0.26 / th, 1.0, t));
       float n = 2.0 + floor(4.0 * h1(vec2(id, 5.7))), x = u.x * n + h1(vec2(id, 1.9)) + 0.10 * pf2(u + 0.2, vec2(9.0, 11.0), 2), c = floor(x), off = 0.35 * (h1(vec2(mod(c, n), id + 21.0)) - 0.5), jd = abs(fract(x) - 0.5 - off) / n, has = step(0.56, h1(vec2(mod(c, n), id + 40.0)));
       float joint = mix(1.0, smoothstep(0.001, 0.016, jd + 0.006 * pf2(u + 0.9, vec2(23.0, 29.0), 3)), has), block = 0.10 * h1(vec2(mod(floor(x - 0.5 - off + 0.0), n), id + 60.0));
-      float h = mix(0.27 + 0.05 * lam * smoothstep(0.0, 0.2, t), 0.30 + (0.52 + block) * body * joint, hard);
+      float h = mix(0.30 + 0.03 * lam * smoothstep(0.0, 0.2, t), 0.30 + (0.52 + block) * body * joint, hard);
       h += 0.30 * pf2(u + 0.6, vec2(9.0, 8.0), 6) + 0.04 * pf2(u + 0.1, vec2(5.0, 61.0), 2);
       float tone = 0.16 + 0.68 * h1(vec2(id, 13.7)) + 0.10 * (lam - 0.5) * (1.0 - hard) + 0.34 * pf2(u + 0.8, vec2(5.0, 13.0), 4); return vec2(h, tone); }
     void main() { float e = 1.0 / ${size}.0; vec2 s = S(vUv); vec2 g = vec2(S(vUv + vec2(e, 0.0)).x - s.x, S(vUv + vec2(0.0, e)).x - s.x) / e;
