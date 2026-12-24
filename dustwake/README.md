@@ -55,13 +55,14 @@ js/flex.js        long wood gives under him: worked out from where it rests, dra
 js/weather.js     gusts (which cover footsteps), thunder, dust devils, the storm wall      js/cloth.js, birds.js   flags, washing, crows
 js/worm.js        the dredgers: what they hear, what they decide, and the acts (breach, snap, rear, ram, chase...)
 js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero's bones, reach and rag doll
-js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/camera.js   both views and the cut scenes
+js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/camera.js   three views (third, first, high), the sweep between them, cut scenes      js/cutaway.js  windows in roofs from above      js/sight.js   the rifle aimed from above
 js/env.js, looks.js   sky, sun, times of day       js/materials.js   sand, wood, hide and rust      js/post.js   the finishing pass
 js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
 models/*.glb      what the game loads      models/src/*.sculta   what they are built from: sh models/build.sh
 vendor/           three.js and Rapier, with their licences      fonts/   lettering, with its licences
 test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it      test/pad.cjs   a pretend gamepad, from the title to LEAVE
 test/solid.js     nothing goes through anything: measured in every chapter (`run.cjs solid`)
+test/views.cjs    the bot plays a chapter in each view: the lens is never inside anything and never loses him
 sw.js, app.webmanifest   so that an installed copy starts with no signal
 ```
 

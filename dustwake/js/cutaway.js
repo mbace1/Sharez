@@ -25,7 +25,7 @@ function lit(mat) {
   if (seen.has(mat) || !mat.isMeshStandardMaterial) return; seen.add(mat); const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.onBeforeCompile = function (sh, r) {
     if (was) was.call(this, sh, r); sh.uniforms.uCut = uCut; sh.uniforms.uEdge = uEdge;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCut; uniform vec3 uEdge;').replace('#include <opaque_fragment>', /* glsl */`{ float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); outgoingLight = outgoingLight * (1.0 + 0.12 * uCut.w) + uEdge * (0.05 + 1.4 * e * e) * uCut.w; }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCut; uniform vec3 uEdge;').replace('#include <opaque_fragment>', /* glsl */`{ float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); outgoingLight = outgoingLight * (1.0 + 0.12 * uCut.w) + uEdge * (0.05 + 1.4 * e * e) * (1.0 + 1.6 * (1.0 - smoothstep(0.0, 0.16, dot(outgoingLight, vec3(0.33))))) * uCut.w; }
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = function () { return `${key ? key.call(this) : ''}|edge`; }; mat.needsUpdate = true;
