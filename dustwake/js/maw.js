@@ -21,7 +21,7 @@ function beak(v) { const f = Math.min(Math.max(v, 0), 0.9999) * (SIDE.length - 1
 /** a point in the head, jaws shut: a = -1..1 across a jaw, v = 0..1 up it, d = how far in from the shell */
 const _t = new THREE.Vector2(); function spot(a, v, d, o) { const [r, y] = beak(v), [r1, y1] = beak(Math.min(1, v + 0.02)), [r0, y0] = beak(Math.max(0, v - 0.02)); _t.set(r1 - r0, y1 - y0).normalize(); const w = Math.max(0.0, r - _t.y * d), an = a * WIDE; return o.set(Math.sin(an) * w, y + _t.x * d, Math.cos(an) * w); }
 
-const HORN = [0.115, 0.060, 0.028], WORN = [0.46, 0.30, 0.155], mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+const HORN = [0.085, 0.040, 0.020], WORN = [0.40, 0.235, 0.115], mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
 const thick = (v) => 0.30 - 0.13 * v;
 /** how deep the flesh sits under the shell: a gum rolled up round the edge, a hollow roof behind it */
 const deep = (a, v) => thick(v) * (0.62 + 0.75 * bump(Math.abs(a), 0.84, 0.13) + 0.20 * bump(a, 0, 0.10));
