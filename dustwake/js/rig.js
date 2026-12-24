@@ -277,6 +277,8 @@ export function createRig({ G, scene, models, physics, world }) {
       base.y = Math.min(base.y, T[0].y);
     },
     /** where the body lies */
+    /** where his head is, whatever is moving him */
+    headAt(out) { if (rag) this.follow(); return out.copy(T[IX.head]); },
     middle(out) { const p = rag ? rag.by.hips.th.p : T[0]; return out.set(p.x, p.y, p.z); },
     velocity() { return rag ? rag.by.hips.th.v : { x: 0, y: 0, z: 0 }; },
     push(ix, iy, iz) { if (rag) for (const p of rag.parts) p.th.push(ix * p.th.mass, iy * p.th.mass, iz * p.th.mass); },
