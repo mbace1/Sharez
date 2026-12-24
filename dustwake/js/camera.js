@@ -157,7 +157,7 @@ export function createCamera({ G, camera, physics }) {
       let fov = S.fov; dir(this.yaw + S.yaw, S.pitch, l).multiplyScalar(6).add(p); this.fpK = v === 'first' ? this.k : this.was === 'first' ? 1 - this.k : 0;
       if (P.takenBy) this.eaten(dt, P, wide); else this.hold = null;
       this.clear(P);
-      if (this.intro) this.opening(dt);
+      if (this.intro) { this.opening(dt); if (this.intro && this.intro.lens) fov = this.fov; }        // a scene framed for one lens gets that lens in every view
       this.recoil = Math.max(0, this.recoil - dt * 6); m.lookAt(p, l, Y); camera.position.copy(p); q.setFromRotationMatrix(m); camera.quaternion.copy(q); this.shaking(dt, P, fov);
       // a long way up the near plane can come forward too: it sharpens the shadows and cuts away what hangs over the lens
       const d = p.distanceTo(hd), near = v === 'high' && !this.intro && !P.takenBy ? Math.max(NEAR, d * 0.32) : NEAR, want = fov * lerp(1, 0.62, this.zoom), fv = this.k < 1 || v === 'high' ? want : camera.fov + (want - camera.fov) * damp(10, dt); if (Math.abs(camera.fov - fv) > 0.01 || Math.abs(camera.near - near) > 0.02) { camera.fov = fv; camera.near = near; camera.updateProjectionMatrix(); }
