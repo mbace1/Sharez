@@ -16,6 +16,7 @@
 // seen coming (pass: it runs level with him before it cuts in; cross: on patrol it
 // goes by in front), and before it strikes everything holds its breath (hush).
 
+import { oldBody, oldHead, F_OLD, F_OLDHEAD, F_RIM } from './oldmother.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dress, U } from './materials.js';
@@ -46,11 +47,11 @@ const F_PARS = 'uniform float uSheet, uCut, uRun; uniform vec2 uBurn;', F_CUT = 
 const F_SAND = /* glsl */`{ float an_ = atan(vO.x, -vO.z), top = vWN.y; float a = texture2D(tGrain, vec2(an_ * 0.055, vO.y * 0.0045 + 0.2)).r, b = texture2D(tGrain, vec2(an_ * 0.13 + 0.3, vO.y * 0.010 + uRun * 0.011)).g, k = uSheet * smoothstep(0.30, 0.62, top * 0.42 + 0.45 * a + 0.28 * b + 0.30 * uSheet - 0.12);
     dwSand = max(dwSand, k); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSandB, uSandA, 0.35 + 0.6 * b) * (0.85 + 0.3 * a), k); }`;
 const F_BURN = /* glsl */`{ float d = -vO.y - uBurn.x, gap = 0.12 + 0.88 * smoothstep(0.62, 0.94, fract(-vO.y + 0.05)); totalEmissiveRadiance += vec3(5.0, 1.35, 0.22) * uBurn.y * exp(-d * d / 2.6) * gap; }`;
-const patch = (sh, sand) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN); };
+const patch = (sh, sand, old) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', (old ? F_OLD + '\n' : '') + F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN + (old ? F_RIM : '')); };
 
-let bodyGeo = null;
-function bodyGeometry(models) {
-  if (bodyGeo) return bodyGeo; const gs = [];
+let bodyGeo = null, oldGeo = null;
+function bodyGeometry(models, old) {
+  if (old) return oldGeo || (oldGeo = mergeGeometries([bodyGeometry(models), ...oldBody()])); if (bodyGeo) return bodyGeo; const gs = [];
   for (const n of ['hide', 'plates', 'setae']) { const s = models.get('dredger', n), g = s.geometry.clone(), c = s.material.color, vc = g.attributes.color, p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g.index ? g.toNonIndexed() : g); }
   return (bodyGeo = mergeGeometries(gs));
 }
@@ -77,12 +78,13 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
   const size = kind === 'pup' ? asked : SIZES[G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
   const spine = Array.from({ length: NB }, () => new THREE.Vector4()), ups = Array.from({ length: NB }, () => new THREE.Vector3(0, 1, 0)), S0 = Array.from({ length: NB }, V), S1 = Array.from({ length: NB }, V);
   const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 } };
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
-  dress(mat, { kind: 'hide', foot: 0.5, dust: 0.25, vertex: { normal: V_NRM, position: V_POS }, pars: PARS, key: 'worm' }); { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { was(sh); patch(sh, true); }; }
+  const old = kind === 'mother', mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
+  dress(mat, { kind: 'hide', foot: 0.5, dust: 0.25, vertex: { normal: V_NRM, position: V_POS }, pars: PARS, key: old ? 'wormold' : 'worm' }); { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { was(sh); patch(sh, true, old); }; }
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vO;\n' + PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n vO = position;\n' + V_POS); patch(s, false); }; depth.customProgramCacheKey = () => 'wormdepth';
-  const mesh = new THREE.Mesh(bodyGeometry(models), mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(bodyGeometry(models, old), mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
   const head = new THREE.Group(); head.add(models.group('dredger', 'collar', 'tusks', 'gullet', 'teeth')); head.traverse((o) => { if (o.name === 'gullet') { o.scale.y = 0.36; o.position.y = -0.67; } }); /* a short throat, or it shows through the neck when he bends hard */ head.visible = false; head.scale.setScalar(size); scene.add(head);
   flesh(models); const jaws = [90, 210, 330].map((a, i) => { const j = new THREE.Group(), src = models.get('dredger', 'jaw_' + i), r = a * Math.PI / 180; j.position.copy(src.position); for (const n of ['jaw_', 'fangs_']) { const m = models.get('dredger', n + i).clone(); m.position.set(0, 0, 0); j.add(m); } j.userData.axis = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)); head.add(j); return j; });
+  let bare = null; if (old) { const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), { kind: 'plain', foot: 0, dust: 0.35, key: 'oldhead' }), was = m.onBeforeCompile; m.onBeforeCompile = (sh) => { was(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_OLDHEAD + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_RIM); }; const off = oldHead(models, m, head, jaws); bare = () => { off(); m.dispose(); }; }
 
   // the hole it has made: points a quarter metre apart, newest first
   const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V();
@@ -395,7 +397,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       if (this.stumps) for (let k = 0; k < 2; k++) { const f = (own.uCut.value + (k ? 1.15 : -1.15)) * (NB - 1) / LEN, i = clamp(Math.floor(f), 1, NB - 3), m = this.stumps[k], p = spine[k ? i + 1 : i], q = spine[k ? i + 2 : i - 1]; m.position.set(p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UP, tmp.set(p.x - q.x, p.y - q.y, p.z - q.z).normalize()); }
       for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, this.open + 0.03 * Math.sin(own.uBreath.value * 1.7));
     },
-    dispose() { for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
+    dispose() { if (bare) bare(); for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
   };
   const mB = new THREE.Matrix4(); for (const B of [...balls, ...mids]) physics.owner.get(B.col.handle).worm = W;
   return W.place(W.x, W.z);

@@ -21,18 +21,18 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
   const at = (n) => new THREE.InstancedBufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage), aP = at(4), aC = at(4), aD = at(4);
   g.setAttribute('aP', aP); g.setAttribute('aC', aC); g.setAttribute('aD', aD); g.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, tPuff: { value: puffTexture }, uAmb: { value: new THREE.Vector3() } }, transparent: true, depthWrite: false,
+    uniforms: { ...U, tPuff: { value: puffTexture }, uAmb: { value: new THREE.Vector3() }, uSmoke: { value: 1 } }, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */`attribute vec4 aP, aC, aD; varying vec2 vUv; varying vec4 vC, vD; varying vec3 vW, vX, vY;
       void main() { float c = cos(aD.x), s = sin(aD.x); vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         vX = X * c + Y * s; vY = Y * c - X * s; vec2 q = position.xy; vec3 w = aP.xyz + (vX * q.x + vY * q.y * (1.0 + aD.w)) * aP.w; vW = w; vC = aC; vD = aD; vUv = (q * 0.5 + 0.5) * 0.5 + 0.5 * vec2(mod(aD.y, 2.0), floor(aD.y * 0.5)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-    fragmentShader: /* glsl */`uniform sampler2D tPuff; uniform vec3 uAmb; varying vec2 vUv; varying vec4 vC, vD; varying vec3 vW, vX, vY;\n${GLSL}
+    fragmentShader: /* glsl */`uniform sampler2D tPuff; uniform vec3 uAmb; uniform float uSmoke; varying vec2 vUv; varying vec4 vC, vD; varying vec3 vW, vX, vY;\n${GLSL}
       void main() { vec4 t = texture2D(tPuff, vUv); float a = t.a * vC.a, glowing = vD.z; 
         if (glowing < 0.5) { a *= smoothstep(-0.05, 0.75, vW.y - dwGround(vW.xz).r); }
         a *= smoothstep(0.35, 2.2, length(vW - cameraPosition)) * (glowing > 0.5 ? 1.0 : 1.0); if (a < 0.004) discard;
         vec3 V = normalize(cameraPosition - vW); vec2 m = t.rg * 2.0 - 1.0; vec3 n = normalize(vX * m.x + vY * m.y + V * sqrt(max(1.0 - dot(m, m), 0.05)));
         float sun = 0.5 + 0.5 * dot(n, uSunDir), back = pow(max(dot(-V, uSunDir), 0.0), 6.0) * (1.0 - 0.75 * t.b);
-        vec3 c = glowing > 0.5 ? vC.rgb : vC.rgb * (uAmb + uSunCol * (sun * sun * 0.85 + back * 1.1)); 
+        vec3 c = glowing > 0.5 ? vC.rgb : vC.rgb * (uAmb + uSunCol * uSmoke * (sun * sun * 0.85 + back * 1.1)); 
         if (glowing < 0.5) { vec4 hz = dwHaze(vW); c = mix(c, hz.rgb, hz.a * (1.0 - 3.0 * glowing)); }
         gl_FragColor = vec4(c * a, glowing > 0.5 ? a * 0.15 : a); }`,
   });
@@ -133,7 +133,7 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
         const e = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z), s = c.s * clamp(c.t * 1.5, 0, 1) * clamp((e - 1.6) * 0.20, 0, 1); /* nothing lands on the lens */ const v = c.rest || c.sx > 1 ? 0 : Math.hypot(c.vx, c.vy, c.vz); if (v > 4) { const l = 1 + Math.min(1.5, v * 0.10); Q.setFromUnitVectors(Yv, Dv.set(c.vx / v, c.vy / v, c.vz / v)); clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), Q, S.set(s / Math.sqrt(l), s * l, s / Math.sqrt(l)))); } else clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), c.q, S.set(s, s * c.sx, s))); if (c.t <= 0) clods.setMatrixAt(i, M.makeScale(0, 0, 0)); }
       if (any) clods.instanceMatrix.needsUpdate = true;
     },
-    setLook(L) { mat.uniforms.uAmb.value.set(L.mid[0] * 0.42 + L.hor[0] * 0.10, L.mid[1] * 0.42 + L.hor[1] * 0.10, L.mid[2] * 0.42 + L.hor[2] * 0.10).multiplyScalar(L.env); this.clear(); },
+    setLook(L) { mat.uniforms.uAmb.value.set(L.mid[0] * 0.42 + L.hor[0] * 0.10, L.mid[1] * 0.42 + L.hor[1] * 0.10, L.mid[2] * 0.42 + L.hor[2] * 0.10).multiplyScalar(L.env); mat.uniforms.uSmoke.value = L.smoke ?? 1; this.clear(); },
     dispose() { scene.remove(mesh, clods); g.dispose(); mat.dispose(); cg.dispose(); cm.dispose(); },
   };
   return X;

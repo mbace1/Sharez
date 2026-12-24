@@ -6,7 +6,7 @@ import { SunLight } from '../vendor/three/examples/jsm/lights/SunLight.js';
 import { U } from './materials.js';
 
 const SKY = /* glsl */`
-uniform vec3 zen, mid, hor, glow, disc, cloudCol, cloudShade, fogA, fogB, uSun; uniform vec2 cloud; uniform float stars, moon, uTime, uCube, storm, bolt, dust; uniform sampler2D tDetail; varying vec3 vDir;
+uniform vec3 zen, mid, hor, glow, disc, cloudCol, cloudShade, fogA, fogB, uSun; uniform vec2 cloud; uniform vec3 back; uniform float coin; uniform float stars, moon, uTime, uCube, storm, bolt, dust; uniform sampler2D tDetail; varying vec3 vDir;
 float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float cl(vec2 u) { vec2 w = vec2(texture2D(tDetail, u * 0.03 + 0.7).a, texture2D(tDetail, u * 0.03 + 0.2).a) * 1.6; return 0.49 + (texture2D(tDetail, (u + w) * 0.021).a - 0.5) * 0.52 + (texture2D(tDetail, (u + w) * 0.058 + 0.3).a - 0.5) * 0.30 + (texture2D(tDetail, u * 0.17).a - 0.5) * 0.15 + (texture2D(tDetail, u * 0.43).a - 0.5) * 0.07; }
 void main() {
@@ -19,11 +19,12 @@ void main() {
   // clouds on a flat ceiling, lit from the sun's side
   { vec2 u = d.xz / (up + 0.14) * 3.2 + uTime * vec2(0.010, 0.004); float a = cl(u), b = cl(u + normalize(uSun.xz + 0.001) * 0.9); float e = 1.0 - cloud.x; float den = smoothstep(e - 0.02, e + 0.20, a) * smoothstep(0.03, 0.16, up);
     float lit = clamp(0.55 + (a - b) * 5.0, 0.0, 1.0); vec3 cc = mix(cloudShade, cloudCol, lit) * cloud.y + glow * pow(s, 9.0) * (1.0 - den * 0.65) * 1.5; c = mix(c, cc, den * 0.86 * (1.0 - moon * 0.35)); 
-    c += disc * smoothstep(0.99955 - 0.0007 * moon, 0.99972 - 0.0007 * moon, s) * (1.0 - den * 0.92) * step(uCube, 0.5) * mix(1.0, 0.75 + 0.5 * texture2D(tDetail, d.xy * 9.0).b, moon); }
+    c += disc * smoothstep(0.99955 - 0.0007 * moon - coin, 0.99972 - 0.0007 * moon - coin * 0.955, s) * (1.0 - den * 0.92) * step(uCube, 0.5) * mix(1.0, 0.75 + 0.5 * texture2D(tDetail, d.xy * 9.0).b, moon); }
   // the haze the land stands in goes on up into the sky
   vec3 hz = mix(fogA, fogB, 0.75 * pow(s, 3.0) + 0.25 * pow(s, 24.0)); c = mix(c, hz, (0.90 + 0.08 * storm) * smoothstep(0.10 + 0.16 * storm, -0.01, d.y));
   // the wall of dust is over you: it takes the sky from the horizon up, in billows, and the sun goes to a coin and then out
   if (dust > 0.0) { vec2 u = d.xz / (up + 0.35); float n = texture2D(tDetail, u * 0.10 + uTime * vec2(0.004, 0.009)).b * 0.6 + texture2D(tDetail, u * 0.31 + uTime * vec2(-0.012, 0.016)).b * 0.4; float k = smoothstep(0.0, 0.55, dust * 1.75 - up * 0.75 - n * 0.35); c = mix(c, hz * (0.66 + 0.75 * n) * (1.0 + 0.45 * up), k * (0.99 - 0.10 * pow(s, 60.0))); }
+  if (uCube > 0.5) c += back * pow(max(dot(d, normalize(vec3(-uSun.x, 0.55, -uSun.z))), 0.0), 2.0);   // what the sky behind you throws on the near side of things
   if (uCube > 0.5 && d.y < 0.0) c = mix(hz * 0.8, U_GROUND, smoothstep(0.0, -0.25, d.y));
   c += vec3(0.55, 0.65, 0.95) * bolt * (0.25 + 0.75 * smoothstep(0.55, 0.0, up));
   gl_FragColor = vec4(c, 1.0);
@@ -31,7 +32,7 @@ void main() {
 
 export function createEnv({ scene, renderer, quality }) {
   const v = () => ({ value: new THREE.Vector3() });
-  const u = { zen: v(), mid: v(), hor: v(), glow: v(), disc: v(), cloudCol: v(), cloudShade: v(), fogA: v(), fogB: v(), uSun: U.uSunDir, cloud: { value: new THREE.Vector2() }, stars: { value: 0 }, moon: { value: 0 }, storm: { value: 0 }, uTime: U.uTime, uCube: { value: 0 }, bolt: { value: 0 }, dust: { value: 0 }, tDetail: U.tDetail, uGroundCol: v() };
+  const u = { back: v(), coin: { value: 0 }, zen: v(), mid: v(), hor: v(), glow: v(), disc: v(), cloudCol: v(), cloudShade: v(), fogA: v(), fogB: v(), uSun: U.uSunDir, cloud: { value: new THREE.Vector2() }, stars: { value: 0 }, moon: { value: 0 }, storm: { value: 0 }, uTime: U.uTime, uCube: { value: 0 }, bolt: { value: 0 }, dust: { value: 0 }, tDetail: U.tDetail, uGroundCol: v() };
   const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     vertexShader: 'varying vec3 vDir; void main() { vDir = mat3(modelMatrix) * position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * vDir, 1.0); gl_Position = p.xyww; }',
     fragmentShader: SKY.replace('uniform vec3 zen', 'uniform vec3 uGroundCol, zen').replace('U_GROUND', 'uGroundCol') });
@@ -52,7 +53,7 @@ export function createEnv({ scene, renderer, quality }) {
     sun, flash, torch, lamp, dome, blow: 0, front: 0, bolt: 0, get look() { return look; },
     set(L) {
       look = L; for (const k of ['zen', 'mid', 'hor', 'glow', 'disc', 'cloudCol', 'cloudShade', 'fogA', 'fogB']) u[k].value.fromArray(L[k]);
-      u.cloud.value.fromArray(L.cloud); u.stars.value = L.stars; u.moon.value = L.moon; u.storm.value = L.storm; u.uGroundCol.value.fromArray(L.sandA).multiplyScalar(L.sunPow * 0.17);
+      u.back.value.fromArray(L.back || [0, 0, 0]); u.coin.value = L.coin || 0; u.cloud.value.fromArray(L.cloud); u.stars.value = L.stars; u.moon.value = L.moon; u.storm.value = L.storm; u.uGroundCol.value.fromArray(L.sandA).multiplyScalar(L.sunPow * 0.17);
       U.uSunDir.value.fromArray(L.sun).normalize(); U.uSunCol.value.fromArray(L.sunCol).multiplyScalar(L.sunPow / 3); U.uFogA.value.fromArray(L.fogA); U.uFogB.value.fromArray(L.fogB); U.uFog.value.set(L.fog[0], L.fog[1], L.fog[2], 0.985);
       for (const [k, a] of [['uSandA', L.sandA], ['uSandB', L.sandB], ['uRockA', L.rockA], ['uRockB', L.rockB]]) U[k].value.fromArray(a); U.uGlint.value = L.glint;
       sun.color.setRGB(...L.sunCol); sun.intensity = L.sunPow; sun.position.copy(U.uSunDir.value).multiplyScalar(100);
