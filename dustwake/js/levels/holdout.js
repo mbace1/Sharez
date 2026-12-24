@@ -1,11 +1,11 @@
 // levels/holdout.js — Holdout. The town after dark, a rifle, and nobody coming. Waves
 // come up out of the street; big ones take the buildings down, small ones jump onto
-// the roofs with you. Supplies land between waves. First person unless you say not.
+// the roofs with you. Supplies land between waves.
 import { LAND, buildTown } from './town.js';
 import { save, keep } from '../save.js';
 
 export default {
-  id: 'holdout', n: '', kicker: 'HOLDOUT', name: 'Holdout', line: 'The town after dark, a rifle, and nobody coming.', when: '', outro: '', key: 36, look: 'night', ...LAND, rifle: true, hook: true, spare: 40, sticks: 3, view: 'first', torch: true, tension: 0.32, weather: { thunder: 30, tumble: 3, tell: false },
+  id: 'holdout', n: '', kicker: 'HOLDOUT', name: 'Holdout', line: 'The town after dark, a rifle, and nobody coming.', when: '', outro: '', key: 36, look: 'night', ...LAND, rifle: true, hook: true, spare: 40, sticks: 3, torch: true, tension: 0.32, weather: { thunder: 30, tumble: 3, tell: false },
   build(G, W) {
     this.T = buildTown(G, W, { planks: true }); W.limit = { x0: -46, x1: 46, z0: -20, z1: 84 }; this.wave = 0; this.t = 5; this.queue = []; this.phase = 'rest'; this.crates = []; this.dead = [];
     W.checkpoint({ id: 'a', x: -12.6, z: 26.6, y: this.T.supply.roofY, yaw: 1.5, name: '' }); for (const [x, z] of [[-8, 18.6], [-9, 30], [8, 27], [2, 6]]) G.things.spawn('tank', x, z); for (const [x, z] of [[4, 14], [-5, 24], [3, 36], [-2, 42]]) G.things.spawn('fuel', x, z); G.goal('Hold');

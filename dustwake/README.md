@@ -12,7 +12,7 @@ picture, Rapier for the physics, no build step.
 | **4 The Boneyard** | a scrapyard with three holes in it and no bridges. The skyhook lifts anything loose: span a crack, raft a lake of quicksand on what floats, weigh a plank down with an engine and jump off the end, then cross live sand while the wind covers you |
 | **5 The Quarry** | two of them, one bell, a boulder with a wedge under it, a wrecking ball on a chain |
 | **6 Old Mother** | she has heard dynamite before and gives it back. She pulls the rocks down |
-| **Holdout** | the town after dark, first person, waves |
+| **Holdout** | the town after dark, a rifle, waves |
 
 ## Playing
 

@@ -2,6 +2,7 @@
 // knows it. Up is safe until it is not. The way out is a bell, a water tower, and
 // the rifle on the roof of the supply store.
 import { LAND, buildTown } from './town.js';
+import { STANDS } from '../made/gags.js';
 
 export default {
   id: 'mainstreet', n: '2', kicker: 'CHAPTER 2', name: 'Main Street', line: 'Five buildings, one street, and all of it on stilts.', when: 'Sundown', outro: 'Somebody answered. They are sending a truck up the pump line.', key: 38, look: 'dusk', sticks: 0, weather: { tumble: 4 }, ...LAND,
@@ -9,6 +10,7 @@ export default {
   build(G, W) {
     const T = (this.T = buildTown(G, W)); this.killed = false; this.armed = false; this.said = {}; W.limit = { x0: -48, x1: 48, z0: -22, z1: 122 };
     W.checkpoint({ id: 'a', x: 0, z: -3, yaw: -0.5, name: 'THE PUMPS', r: 9 });
+    for (const [n, x, z, rot] of [['outhouse', 14, 42, -1.9], ['mailboxes', -5.5, 3.5, 0.6], ['grave', 8.5, 45.5, -2.4]]) W.fixture('home', [n], x, z, { rot, shapes: STANDS[n] });      // the town had a sense of humour
     const dy = T.garage.y; G.stock('crate', -9.9, 15.6, { y: dy + 0.02, leash: 5 }); G.stock('crate', -9.8, 11.4, { y: dy + 0.02, leash: 5 });
     G.stock('plank', -13.4, 14.2, { y: T.garage.roofY + 0.06, yaw: 0, leash: 9 }); W.zone({ x: -13, z: 12.6, w: 5, d: 9, minY: T.garage.roofY - 0.5 }, () => { G.goal('Lay the plank across to the supply store'); this.say(G, 'plank', 'Good. That plank will reach the supply store, if you put it down like you mean it.'); });
     // the rifle, in a crate on the supply store's roof

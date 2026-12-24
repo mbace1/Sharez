@@ -81,7 +81,7 @@ export function createHands({ G, scene, models }) {
     empty(cam, dt, P, W, busyR, busyL, bx, by, m, b, port) {
       const X = port ? 0.62 : 1, breath = Math.sin(S.clock * 1.5) * 0.005; S.clock += dt; const T = P.held, bobK = G.save.bob ?? 1; if (S.had && !T && P.alive) S.push = 0.42; S.had = T; S.push = Math.max(0, S.push - dt); S.air = P.ground || P.ride ? Math.max(0, S.air - dt * 5) : Math.min(1, S.air + dt * 4);
       const tr = G.cam.trauma, gust = (G.weather && G.weather.gust) || 0; if (tr > S.trauma + 0.35) { S.guard = Math.max(S.guard, 0.6); S.dust = Math.min(1, S.dust + 0.22 * tr); } S.trauma = tr; if (gust > 0.75 && !S.blown) { S.blown = true; S.guard = 1.9; } if (gust < 0.35) S.blown = false; S.guard = Math.max(0, S.guard - dt);
-      if (busyR && busyL) return; const sw = Math.sin(b), run = m * (P.ground ? 1 : 0), R = (...v) => { if (!busyR) put(aR, v[0] * X, ...v.slice(1), dt); }, L = (...v) => { if (!busyL) put(aL, -v[0] * X, ...v.slice(1), dt); };
+      if (busyR && busyL) return; const sw = Math.sin(b), run = m * (P.ground ? 1 : 0), R = (...v) => { if (!busyR) put(aR, v[0] * X, ...v.slice(1, 8), dt, ...v.slice(8)); }, L = (...v) => { if (!busyL) put(aL, -v[0] * X, ...v.slice(1, 8), dt, ...v.slice(8)); };
       if (P.mantle && P.mantle.y1 - P.mantle.y0 > 0.55) {                   // both hands on the edge, and up
         const M = P.mantle, s = Math.sin(P.yaw), c = Math.cos(P.yaw); wallN.set(0, 1, 0); vb.set(s, 0, c); for (const A of [aR, aL]) { if (A === aR ? busyR : busyL) continue; const o = 0.20 * A.side; wallP.set(M.x1 - s * 0.20 - c * o, M.y1 + 0.035, M.z1 - c * 0.20 + s * o); plant(A, wallP, wallN, el2.set(s, 0, c), 26, dt); } return;
       }
