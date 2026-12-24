@@ -18,6 +18,7 @@
 
 import { oldBody, oldHead, F_OLD, F_OLDHEAD, F_RIM } from './oldmother.js';
 import * as THREE from 'three';
+import { maw } from './maw.js';
 import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dress, U } from './materials.js';
 import { RAPIER, GROUPS } from './physics.js';
@@ -43,25 +44,21 @@ const V_POS = /* glsl */`{ vec3 P, H, D, X; wormAt(position.y, P, H, D, X); floa
 const V_NRM = /* glsl */`{ vec3 P, H, D, X; wormAt(position.y, P, H, D, X); objectNormal = normalize(X * normal.x + H * normal.y - D * normal.z); }`;
 
 // the picture of the hide: sand still running off it, a glow between the rings when something is burning inside, and where it came in half
-const F_PARS = 'uniform float uSheet, uCut, uRun; uniform vec2 uBurn;', F_CUT = /* glsl */`if (uCut > 0.0 && abs(-vO.y - uCut) < 1.22 + 0.16 * sin(atan(vO.x, vO.z) * 5.0) + 0.07 * sin(atan(vO.x, vO.z) * 13.0)) discard;`;
+const F_PARS = 'uniform float uSheet, uCut, uRun; uniform vec2 uBurn; uniform vec4 uHead; uniform vec3 uLook;', F_CUT = /* glsl */`if (uCut > 0.0 && abs(-vO.y - uCut) < 1.22 + 0.16 * sin(atan(vO.x, vO.z) * 5.0) + 0.07 * sin(atan(vO.x, vO.z) * 13.0)) discard;`;
+/** when it bends hard the neck would come up through the throat: what is inside the funnel is not there */
+const F_THROAT = /* glsl */`{ vec3 q = (vW - uHead.xyz) / uHead.w; float t = dot(q, uLook), r = length(q - uLook * t); if (r < 1.06 && t < 2.5 && t > 0.22 - 1.42 * (1.06 - r)) discard; }`;
 const F_SAND = /* glsl */`{ float an_ = atan(vO.x, -vO.z), top = vWN.y; float a = texture2D(tGrain, vec2(an_ * 0.055, vO.y * 0.0045 + 0.2)).r, b = texture2D(tGrain, vec2(an_ * 0.13 + 0.3, vO.y * 0.010 + uRun * 0.011)).g, k = uSheet * smoothstep(0.30, 0.62, top * 0.42 + 0.45 * a + 0.28 * b + 0.30 * uSheet - 0.12);
     dwSand = max(dwSand, k); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSandB, uSandA, 0.35 + 0.6 * b) * (0.85 + 0.3 * a), k); }`;
 const F_BURN = /* glsl */`{ float d = -vO.y - uBurn.x, gap = 0.12 + 0.88 * smoothstep(0.62, 0.94, fract(-vO.y + 0.05)); totalEmissiveRadiance += vec3(5.0, 1.35, 0.22) * uBurn.y * exp(-d * d / 2.6) * gap; }`;
-const patch = (sh, sand, old) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', (old ? F_OLD + '\n' : '') + F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN + (old ? F_RIM : '')); };
+const patch = (sh, sand, old) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT + (sand ? F_THROAT : '')); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', (old ? F_OLD + '\n' : '') + F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN + (old ? F_RIM : '')); };
 
+/** the neck and its collar come with lids on. There is a throat there now (maw.js) */
+function unlid(g) { if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, keep = []; for (let i = 0; i < p.count; i += 3) { let lid = false; for (let k = i; k < i + 3; k++) if (p.getY(k) > -2 && Math.hypot(p.getX(k), p.getZ(k)) < 0.2) lid = true; if (!lid) keep.push(i, i + 1, i + 2); } const o = new THREE.BufferGeometry(); for (const n of Object.keys(g.attributes)) { const a = g.attributes[n], z = a.itemSize, d = new Float32Array(keep.length * z); keep.forEach((v, i) => { for (let c = 0; c < z; c++) d[i * z + c] = a.getComponent(v, c); }); o.setAttribute(n, new THREE.BufferAttribute(d, z)); } return o; }
 let bodyGeo = null, oldGeo = null;
 function bodyGeometry(models, old) {
   if (old) return oldGeo || (oldGeo = mergeGeometries([bodyGeometry(models), ...oldBody()])); if (bodyGeo) return bodyGeo; const gs = [];
-  for (const n of ['hide', 'plates', 'setae']) { const s = models.get('dredger', n), g = s.geometry.clone(), c = s.material.color, vc = g.attributes.color, p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g.index ? g.toNonIndexed() : g); }
+  for (const n of ['hide', 'plates', 'setae']) { const s = models.get('dredger', n), g = s.geometry.clone(), c = s.material.color, vc = g.attributes.color, p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); let flat = g.index ? g.toNonIndexed() : g; if (n === 'hide') flat = unlid(flat); gs.push(flat); }
   return (bodyGeo = mergeGeometries(gs));
-}
-
-/** the inside of a jaw is meat, not plate: found by which way each face looks */
-let fleshed = false;
-function flesh(models) {
-  if (fleshed) return; fleshed = true;
-  for (let i = 0; i < 3; i++) { const s = models.get('dredger', 'jaw_' + i), p = s.geometry.attributes.position, n = s.geometry.attributes.normal, c = s.geometry.attributes.color, m = s.material.color; if (!c) continue;
-    for (let k = 0; k < p.count; k++) { const x = p.getX(k) + s.position.x, z = p.getZ(k) + s.position.z, r = Math.hypot(x, z) || 1; if ((n.getX(k) * x + n.getZ(k) * z) / r > -0.22) continue; const d = 0.75 + 0.35 * Math.min(1, Math.max(0, p.getY(k) / 2)); c.setXYZ(k, Math.min(1, 0.40 * d / m.r), 0.050 * d / m.g, 0.042 * d / m.b); } c.needsUpdate = true; }
 }
 
 // the raw end, when one has come in half: a rag of meat with the rings of it showing
@@ -77,13 +74,13 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
   // rule is what the fair distances are measured with: it grows slower than the body does, and a blow from above not at all
   const size = kind === 'pup' ? asked : SIZES[kind === 'mother' ? 'mother' : G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
   const spine = Array.from({ length: NB }, () => new THREE.Vector4()), ups = Array.from({ length: NB }, () => new THREE.Vector3(0, 1, 0)), S0 = Array.from({ length: NB }, V), S1 = Array.from({ length: NB }, V);
-  const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 } };
+  const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 }, uHead: { value: new THREE.Vector4(0, -99, 0, 1) }, uLook: { value: new THREE.Vector3(0, 1, 0) } };
   const old = kind === 'mother', mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
   dress(mat, { kind: 'hide', foot: 0.5, dust: 0.25, vertex: { normal: V_NRM, position: V_POS }, pars: PARS, key: old ? 'wormold' : 'worm' }); { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { was(sh); patch(sh, true, old); }; }
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vO;\n' + PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n vO = position;\n' + V_POS); patch(s, false); }; depth.customProgramCacheKey = () => 'wormdepth';
   const mesh = new THREE.Mesh(bodyGeometry(models, old), mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
-  const head = new THREE.Group(); head.add(models.group('dredger', 'collar', 'tusks', 'gullet', 'teeth')); head.traverse((o) => { if (o.name === 'gullet') { o.scale.y = 0.36; o.position.y = -0.67; } }); /* a short throat, or it shows through the neck when he bends hard */ head.visible = false; head.scale.setScalar(size); scene.add(head);
-  flesh(models); const jaws = [90, 210, 330].map((a, i) => { const j = new THREE.Group(), src = models.get('dredger', 'jaw_' + i), r = a * Math.PI / 180; j.position.copy(src.position); for (const n of ['jaw_', 'fangs_']) { const m = models.get('dredger', n + i).clone(); m.position.set(0, 0, 0); j.add(m); } j.userData.axis = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)); head.add(j); return j; });
+  const head = new THREE.Group(), ring = models.get('dredger', 'collar'); if (!ring.geometry.userData.open) { ring.geometry = unlid(ring.geometry); ring.geometry.userData.open = true; } head.add(models.group('dredger', 'collar', 'tusks')); head.visible = false; head.scale.setScalar(size); scene.add(head);
+  const mouth = maw(head, own, { old, rim: F_RIM }), jaws = mouth.jaws;
   let bare = null; if (old) { const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), { kind: 'plain', foot: 0, dust: 0.35, key: 'oldhead' }), was = m.onBeforeCompile; m.onBeforeCompile = (sh) => { was(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_OLDHEAD + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_RIM); }; const off = oldHead(models, m, head, jaws); bare = () => { off(); m.dispose(); }; }
 
   // the hole it has made: points a quarter metre apart, newest first
@@ -419,11 +416,11 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       if (!mesh.visible) return; for (let i = 0; i < NB; i++) { tmp.lerpVectors(S0[i], S1[i], a_); spine[i].set(tmp.x, tmp.y, tmp.z, 0); }
       // carry one idea of "up" down the length of it so it never twists
       const u = tmp2.set(0, 1, 0); for (let i = 0; i < NB; i++) { const j = Math.min(i + 1, NB - 1), k = Math.max(i - 1, 0); tmp.set(spine[k].x - spine[j].x, spine[k].y - spine[j].y, spine[k].z - spine[j].z).normalize(); if (i === 0) { if (Math.abs(tmp.y) > 0.92) u.set(-Math.sin(this.yaw), 0.15, -Math.cos(this.yaw)); } u.addScaledVector(tmp, -u.dot(tmp)); if (u.lengthSq() < 1e-4) u.set(0, 0, 1); u.normalize(); ups[i].copy(u); }
-      b.copy(dir).normalize(); c.copy(ups[0]).addScaledVector(b, -ups[0].dot(b)).normalize(); a.crossVectors(c, b); mB.makeBasis(a, b, c.negate()); head.quaternion.setFromRotationMatrix(mB); head.position.set(spine[0].x, spine[0].y, spine[0].z).addScaledVector(b, 0.35 * size);
+      b.copy(dir).normalize(); c.copy(ups[0]).addScaledVector(b, -ups[0].dot(b)).normalize(); a.crossVectors(c, b); mB.makeBasis(a, b, c.negate()); head.quaternion.setFromRotationMatrix(mB); head.position.set(spine[0].x, spine[0].y, spine[0].z).addScaledVector(b, 0.35 * size); own.uHead.value.set(head.position.x, head.position.y, head.position.z, size); own.uLook.value.copy(b);
       if (this.stumps) for (let k = 0; k < 2; k++) { const f = (own.uCut.value + (k ? 1.15 : -1.15)) * (NB - 1) / LEN, i = clamp(Math.floor(f), 1, NB - 3), m = this.stumps[k], p = spine[k ? i + 1 : i], q = spine[k ? i + 2 : i - 1]; m.position.set(p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UP, tmp.set(p.x - q.x, p.y - q.y, p.z - q.z).normalize()); }
-      for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, this.open + 0.03 * Math.sin(own.uBreath.value * 1.7));
+      { const k = this.open + 0.03 * Math.sin(own.uBreath.value * 1.7); for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, k); mouth.open(k); }
     },
-    dispose() { if (bare) bare(); for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
+    dispose() { if (bare) bare(); mouth.dispose(); for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
   };
   const mB = new THREE.Matrix4(); for (const B of [...balls, ...mids]) physics.owner.get(B.col.handle).worm = W;
   return W.place(W.x, W.z);
