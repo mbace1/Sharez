@@ -15,7 +15,7 @@ import { clone } from './vendor/SkeletonUtils.js';
 
 const MAXL = 40;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
-const _v = Array.from({ length: 10 }, () => new THREE.Vector3()), UP = new THREE.Vector3(0, 1, 0);
+const _v = Array.from({ length: 12 }, () => new THREE.Vector3()), UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u);
 
 // one image, or a flat colour, into a square of `n`
@@ -239,6 +239,10 @@ function dying(C, i, x0, v0, t) {
   C[i] = -(a0 * t2 + 6 * v0 * t + 12 * x0) / (2 * t2 * t3); C[i + 1] = (3 * a0 * t2 + 16 * v0 * t + 30 * x0) / (2 * t2 * t2); C[i + 2] = -(3 * a0 * t2 + 12 * v0 * t + 20 * x0) / (2 * t3); C[i + 3] = a0 / 2; C[i + 4] = v0; C[i + 5] = x0; return t; }
 const left = (C, i, t) => Math.max(0, ((((C[i] * t + C[i + 1]) * t + C[i + 2]) * t + C[i + 3]) * t + C[i + 4]) * t + C[i + 5]);
 
+// from the chest to each hand, and to the steel; and how far the middle of a palm is from the wrist, as a part of his height
+const LEFT = ['clavL', 'armL', 'foreL', 'handL'], RIGHT = ['clavR', 'armR', 'foreR', 'handR', 'sword'], STEEL = ['hips', 'spine', 'chest', ...RIGHT], ARMS = new Set([...LEFT, ...RIGHT]), PALM = .0974;
+const _g = Array.from({ length: 4 }, () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }));
+
 // ---------- one figure ----------
 export class Body {
   constructor(model, { dye = {}, off = [], wear = null, old = [0, 0, 0, 0], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
@@ -254,6 +258,7 @@ export class Body {
     this.q.set(model.rest.q); this.p.set(model.rest.p); this.tq.set(model.rest.q); this.tp.set(model.rest.p); this.bones.forEach((b, j) => { b.quaternion.fromArray(model.rest.q, j * 4); b.position.fromArray(model.rest.p, j * 3); }); this.moving = model.names.map((n, j) => j).filter(j => BODY.has(model.names[j]) && model.names[j] !== 'root');
     this.wet = null; this.was = new THREE.Vector3(); this.ph = Math.random() * 9; this.key = null; this.u0 = 1; this.fade = 0.12;
     this.i = model.at; this.legs = ['L', 'R'].map(s => ({ thigh: this.bone('thigh' + s), shin: this.bone('shin' + s), foot: this.bone('foot' + s) }));
+    this.arms = new Set([...ARMS].map(n => this.i[n])); this.rest = new Set([...Array(B).keys()].filter(j => !this.arms.has(j)));
     this.low = new Set(['hips', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'].map(n => this.i[n]));
   }
   bone(n) { return this.bones[this.i[n]]; }
@@ -288,16 +293,21 @@ export class Body {
   // `key` names what is being done. When it changes, the new move is shown at once, with
   // the difference to where the body just was laid over it; that difference dies away along
   // a curve which starts at the speed the limb already had. Nothing stops in order to start
-  settle(dt, key, fade) {
+  // `turn`, if there is one: how fast a blade may come round between two moves (radians a second, on the whole way) and how long
+  // that may take at most. Ten degrees and two hundred are not done in the same time
+  settle(dt, key, fade, turn = null, held = false, max = 0) {
+    const fresh = key !== this.key;
     const q = this.q, p = this.p, T = this.tq, X = this.tp, O = this.off ||= { ax: new Float32Array(this.B * 3), c: new Float32Array(this.B * 6), t: new Float32Array(this.B), pa: new Float32Array(6), pc: new Float32Array(12), pt: new Float32Array(2) }, Q = this.qWas ||= new Float32Array(q), P = this.pWas ||= new Float32Array(p), two = [this.i.hips, this.i.sword];
     if (key !== this.key) {
-      const first = this.key === null, h = Math.max(this.dtWas || .016, .004); this.key = key; this.u0 = 0;
+      const first = this.key === null, h = Math.max(this.dtWas || .016, .004); this.key = key; this.u0 = 0; let slow = fade;
+      if (turn && !first) { const now = _q.copy(this.along(q, p, STEEL, _g[0]).q), to = this.along(T, X, STEEL, _g[0]).q; slow = clamp(now.angleTo(to) / turn.w, fade, Math.max(fade, turn.t)); }
+      this.slow = slow;
       for (const j of this.moving) {
         const o = j * 4; O.t[j] = 0; if (first) continue;
         const [x, y, z, w] = apart(q, T, o), n = Math.hypot(x, y, z); if (n < 1e-4) continue; const ax = x / n, ay = y / n, az = z / n, x0 = 2 * Math.atan2(n, w), [a, b, c, d] = apart(Q, T, o);
-        O.ax[j * 3] = ax; O.ax[j * 3 + 1] = ay; O.ax[j * 3 + 2] = az; O.t[j] = dying(O.c, j * 6, x0, (x0 - 2 * Math.atan2(a * ax + b * ay + c * az, d)) / h, fade);
+        O.ax[j * 3] = ax; O.ax[j * 3 + 1] = ay; O.ax[j * 3 + 2] = az; O.t[j] = dying(O.c, j * 6, x0, (x0 - 2 * Math.atan2(a * ax + b * ay + c * az, d)) / h, this.arms.has(j) ? slow : fade);
       }
-      two.forEach((id, k) => { const i = id * 3; O.pt[k] = 0; if (first) return; const x = p[i] - X[i], y = p[i + 1] - X[i + 1], z = p[i + 2] - X[i + 2], n = Math.hypot(x, y, z); if (n < 1e-5) return; O.pa.set([x / n, y / n, z / n], k * 3); O.pt[k] = dying(O.pc, k * 6, n, (n - ((P[i] - X[i]) * x + (P[i + 1] - X[i + 1]) * y + (P[i + 2] - X[i + 2]) * z) / n) / h, fade); });
+      two.forEach((id, k) => { const i = id * 3; O.pt[k] = 0; if (first) return; const x = p[i] - X[i], y = p[i + 1] - X[i + 1], z = p[i + 2] - X[i + 2], n = Math.hypot(x, y, z); if (n < 1e-5) return; O.pa.set([x / n, y / n, z / n], k * 3); O.pt[k] = dying(O.pc, k * 6, n, (n - ((P[i] - X[i]) * x + (P[i + 1] - X[i + 1]) * y + (P[i + 2] - X[i + 2]) * z) / n) / h, k ? slow : fade); });
     }
     this.u0 += dt; if (dt > 0) { Q.set(q); P.set(p); this.dtWas = dt; }
     for (const j of this.moving) {
@@ -306,6 +316,45 @@ export class Body {
       q[o] = x; q[o + 1] = y; q[o + 2] = z; q[o + 3] = w; this.bones[j].quaternion.set(x, y, z, w);
     }
     two.forEach((id, k) => { const i = id * 3, r = this.u0 < O.pt[k] ? left(O.pc, k * 6, this.u0) : 0; for (let n = 0; n < 3; n++) p[i + n] = X[i + n] + O.pa[k * 3 + n] * r; this.bones[id].position.set(p[i], p[i + 1], p[i + 2]); });
+    this.lead(dt, held ? this.slow : null, fresh, max);
+  }
+  // The steel leads and the arms go with it. Nine joints that each take their own short way from one move to the next add up to
+  // a long way round for what is held at the end of them. So, seen from his chest, the sword itself is taken from where it was to
+  // where this move has it, along one arc; and then the hand is put on it. `lead` before anything leans, `follow` with the arms in place
+  lead(dt, t, fresh, max) {
+    const B = this.blade ||= { q: new THREE.Quaternion(), p: new THREE.Vector3(), q0: new THREE.Quaternion(), p0: new THREE.Vector3(), ax: new THREE.Vector3(), dir: new THREE.Vector3(), c: new Float32Array(12), t: [0, 0], u: 9, on: false, arm: { thigh: this.bone('armR'), shin: this.bone('foreR'), foot: this.bone('handR') } }, W = this.along(this.tq, this.tp, RIGHT, _g[1]);
+    if (t === null) { B.on = B.busy = false; return; }
+    if (fresh && B.on) {
+      const h = Math.max(this.dtWas || .016, .004), gap = (q, ax) => { _q.copy(q).multiply(_q2.copy(W.q).invert()); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w); const n = Math.hypot(_q.x, _q.y, _q.z); if (ax) ax.set(_q.x, _q.y, _q.z).divideScalar(n || 1); return ax ? 2 * Math.atan2(n, _q.w) : 2 * Math.atan2(_q.x * B.ax.x + _q.y * B.ax.y + _q.z * B.ax.z, _q.w); };
+      const a = gap(B.q, B.ax), l = B.dir.subVectors(B.p, W.p).length(); B.dir.divideScalar(l || 1); B.u = 0;
+      B.t[0] = a > .01 ? dying(B.c, 0, a, (a - gap(B.q0)) / h, t) : 0; B.t[1] = l > .002 ? dying(B.c, 6, l, (l - _v[0].subVectors(B.p0, W.p).dot(B.dir)) / h, t) : 0;
+    }
+    B.u += dt; if (dt > 0) { B.q0.copy(B.q); B.p0.copy(B.p); } B.q.copy(W.q); B.p.copy(W.p); B.busy = B.on && (B.u < B.t[0] || B.u < B.t[1]); const was = B.on; B.on = true;
+    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) B.p.addScaledVector(B.dir, left(B.c, 6, B.u)); }
+    // a yard of steel has weight: unless it is being swung it does not come round faster than `max`, whatever the arm does in the move
+    if (was && max && dt > 0) { const a = B.q0.angleTo(B.q); if (a > max * dt) { B.q.copy(_q.copy(B.q0).slerp(B.q, max * dt / a)); B.busy = true; } }
+  }
+  follow() {
+    const B = this.blade; if (!B || !B.busy) return; const j = this.i.sword, chest = this.bone('chest'); chest.updateWorldMatrix(true, false); chest.getWorldQuaternion(_q3);
+    const hq = _g[0].q.copy(_q3).multiply(B.q).multiply(_q.fromArray(this.q, j * 4).invert()), at = _g[0].p.fromArray(this.p, j * 3).applyQuaternion(_q2.copy(B.q).multiply(_q)).negate().add(B.p).applyMatrix4(chest.matrixWorld); B.arm.foot.updateWorldMatrix(true, false); this.plant(B.arm, at, hq);
+  }
+  // the hand that has the sword goes up by so much, and nothing about how it holds it changes
+  lift(h) { const A = this.blade && this.blade.arm; if (!A) return; const at = _v[10].setFromMatrixPosition(A.foot.matrixWorld); at.y += h; this.plant(A, at, A.foot.getWorldQuaternion(_g[2].q)); }
+  // where a chain of bones ends up in a pose nobody is standing in yet, from the chest or from the root
+  along(Q, X, chain, out) {
+    out.p.set(0, 0, 0); out.q.identity(); const rest = this.model.rest.p;
+    for (const n of chain) { const j = this.i[n]; out.p.add(_g[2].p.fromArray(n === 'sword' || n === 'hips' ? X : rest, j * 3).applyQuaternion(out.q)); out.q.multiply(_g[2].q.fromArray(Q, j * 4)); } return out;
+  }
+  // The other hand. A move says where on the shaft it holds; but one move runs into the next, he leans, he is struck, and each of
+  // those takes the two arms a little apart. So at the end of it the left hand is put back where this move has it. It goes
+  // there from wherever it was, and when the move lets go it lets go. `butt` and `front`: how far back from the right hand, and how far ahead of it, there is anything to hold
+  grip(dt, tip, butt, front) {
+    const L = this.along(this.tq, this.tp, LEFT, _g[0]), W = this.along(this.tq, this.tp, RIGHT, _g[1]), G = this.held ||= { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), arm: { thigh: this.bone('armL'), shin: this.bone('foreL'), foot: this.bone('handL') } };
+    _q3.copy(W.q).invert(); L.p.sub(W.p).applyQuaternion(_q3); L.q.premultiply(_q3); const palm = _v[0].set(0, PALM * this.model.tall, 0).applyQuaternion(L.q).add(L.p), u = _v[1].copy(tip).normalize(), al = palm.dot(u), on = al > -butt && al < front && palm.addScaledVector(u, -al).length() < .06;
+    if (!on && G.w < .01) { G.w = 0; return; }
+    const sword = this.bone('sword'), hand = G.arm.foot; sword.updateWorldMatrix(true, false); hand.updateWorldMatrix(true, false); const at = _v[10].setFromMatrixPosition(hand.matrixWorld), turn = hand.getWorldQuaternion(_g[2].q), sq = sword.getWorldQuaternion(_g[3].q);
+    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; const k = 1 - Math.exp(-24 * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt);
+    const to = _g[3].p.copy(G.p).applyMatrix4(sword.matrixWorld), tq = sq.multiply(G.q); if (G.w < 1) { to.lerpVectors(at, to, G.w); tq.slerpQuaternions(turn, tq, G.w); } this.plant(G.arm, to, tq);
   }
   // turn a bone about an axis given in the figure's own frame (x his left, y up, z forward)
   bend(name, x, y, z) {

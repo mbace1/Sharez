@@ -1,5 +1,26 @@
 # SANGE — versions
 
+## v14 — 2026-12-24
+
+The sword is held.
+
+- **Both hands are on the hilt.** Between two moves the left hand used to come
+  as far as 14 cm away from it. Now it is within 3, and when a move needs it
+  elsewhere, on the back of the blade in a guard or on the scabbard in a draw,
+  it goes there and comes back.
+- **The steel leads and the arms go with it.** From one move to the next the
+  sword takes a single arc, as long as a yard of steel needs. It used to turn
+  over in a frame or two, ten thousand degrees a second at the worst; now it is
+  under three thousand for him, and under four thousand for the quickest of the
+  dead, whose weapons go the same way.
+- **He draws like a swordsman**: along the scabbard, out to the left, and round
+  in front of him. The blade goes home down past his side.
+- **Struck, his body goes first** and his weapon after it.
+- **Nobody breaks into a run in two frames.** It takes a step, and the sword goes
+  behind him while he takes it.
+- A thrust no longer starts by going through his own back.
+- `test/steel.cjs` measures all of this through the real keys.
+
 ## v13 — 2026-12-23
 
 One set of rules, and it holds for everybody.
