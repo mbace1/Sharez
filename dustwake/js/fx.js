@@ -33,7 +33,7 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
         vec3 V = normalize(cameraPosition - vW); vec2 m = t.rg * 2.0 - 1.0; vec3 n = normalize(vX * m.x + vY * m.y + V * sqrt(max(1.0 - dot(m, m), 0.05)));
         float sun = 0.5 + 0.5 * dot(n, uSunDir), back = pow(max(dot(-V, uSunDir), 0.0), 6.0) * (1.0 - 0.75 * t.b);
         vec3 c = glowing > 0.5 ? vC.rgb : vC.rgb * (uAmb + uSunCol * (sun * sun * 0.85 + back * 1.1)); 
-        if (glowing < 0.5) { vec4 hz = dwHaze(vW); c = mix(c, hz.rgb, hz.a); }
+        if (glowing < 0.5) { vec4 hz = dwHaze(vW); c = mix(c, hz.rgb, hz.a * (1.0 - 3.0 * glowing)); }
         gl_FragColor = vec4(c * a, glowing > 0.5 ? a * 0.15 : a); }`,
   });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; scene.add(mesh);
@@ -41,7 +41,7 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
   const F = 20, d = new Float32Array(N * F); let live = 0;
   function puff(x, y, z, vx, vy, vz, life, s0, s1, r, gr, b, a, drag = 1.2, grav = 0, glow = 0, stretch = 0) {
     let i = live; if (i >= N) i = (Math.random() * N) | 0; else live++; i *= F;
-    d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = vx; d[i + 4] = vy; d[i + 5] = vz; d[i + 6] = life; d[i + 7] = life; d[i + 8] = s0; d[i + 9] = s1; d[i + 10] = r; d[i + 11] = gr; d[i + 12] = b; d[i + 13] = a; d[i + 14] = drag; d[i + 15] = grav; d[i + 16] = glow; d[i + 17] = stretch ? rnd(0.10) : Math.random() * 6.28; d[i + 18] = stretch || glow ? 0 : rnd(0.8); d[i + 19] = ((Math.random() * 4) | 0) + stretch * 0.01;
+    d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = vx; d[i + 4] = vy; d[i + 5] = vz; d[i + 6] = life; d[i + 7] = life; d[i + 8] = s0; d[i + 9] = s1; d[i + 10] = r; d[i + 11] = gr; d[i + 12] = b; d[i + 13] = a; d[i + 14] = drag; d[i + 15] = grav; d[i + 16] = glow; d[i + 17] = stretch ? rnd(0.10) : Math.random() * 6.28; d[i + 18] = stretch || glow > 0.5 ? 0 : rnd(0.8); d[i + 19] = ((Math.random() * 4) | 0) + stretch * 0.01;
   }
 
   // ── clods ──
@@ -87,7 +87,7 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
     /** something running under the surface: sand thrown off its shoulders, both sides, in short low arcs */
     wake(x, y, z, dx, dz, p) { for (let i = 0; i < (p > 0.6 ? 2 : 1); i++) { const s = Math.random() < 0.5 ? -1 : 1, c = 0.9 + Math.random() * 0.4, b = rnd(0.8) * p; puff(x + dz * s * 1.2 * p + dx * b, y - 0.2, z - dx * s * 1.2 * p + dz * b, dz * s * (2 + 3.4 * p) - dx * 0.5, 1.6 + Math.random() * 2.4 * p, -dx * s * (2 + 3.4 * p) - dz * 0.5, 0.5 + Math.random() * 0.4, 0.12 * p, 0.62 * p, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.42, 0.9, 11); if (Math.random() < 0.35 * quality.fxk) this.lump(x + dz * s * p, y, z - dx * s * p, dz * s * (2 + 3 * p), 2.5 + Math.random() * 3, -dx * s * (2 + 3 * p), (0.03 + Math.random() * 0.09) * p); } },
     /** the rooster tail of one a long way off: up off the ridge, and left hanging behind it */
-    plume(x, y, z, vx, vz, k, a) { const c = 0.95 + Math.random() * 0.35, up = Math.random(); puff(x + rnd(1.3 * k), y, z + rnd(1.3 * k), vx * 0.30 + rnd(1.6), 1.8 + 4.6 * up, vz * 0.30 + rnd(1.6), 1.1 + 1.1 * Math.random(), 0.5 * k, (1.3 + 1.2 * Math.random()) * k, TAN[0] * c, TAN[1] * c * 0.95, TAN[2] * c * 0.9, 0.55 * a, 1.1, 2.4); },
+    plume(x, y, z, vx, vz, k, a, tall = 1) { const c = (0.95 + Math.random() * 0.35) * (1.15 - 0.15 * tall), up = Math.random(), h = Math.sqrt(tall); puff(x + rnd(1.3 * k), y, z + rnd(1.3 * k), vx * 0.30 + rnd(1.6), (1.8 + 4.6 * up) * tall, vz * 0.30 + rnd(1.6), (1.1 + 1.1 * Math.random()) * h, 0.6 * k * h, (1.3 + 1.2 * Math.random()) * k * h, TAN[0] * c, TAN[1] * c * 0.95, TAN[2] * c * 0.9, 0.55 * a + 0.12 * (tall - 1), 1.1, 2.4 * tall, 0.13 * (tall - 1)); },
     /** sand running off a back in the air: a rope of it, long and thin */
     shed(x, y, z, k = 1, vx = 0, vz = 0) { const c = 0.95 + Math.random() * 0.4; puff(x + rnd(0.7 * k), y, z + rnd(0.7 * k), vx + rnd(0.4), -0.5 - Math.random() * 1.5, vz + rnd(0.4), 0.55 + Math.random() * 0.5, 0.10 * k, 0.36 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.62, 0.3, 12, 0, 4 + Math.random() * 5); },
     /** dynamite, a tank */
@@ -126,11 +126,11 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
         d[i] += d[i + 3] * dt; d[i + 1] += d[i + 4] * dt; d[i + 2] += d[i + 5] * dt; d[i + 17] += d[i + 18] * dt;
       }
       const A = aP.array, B = aC.array, D = aD.array;
-      for (let n = 0; n < live; n++) { const i = n * F, o = n * 4, k = 1 - d[i + 6] / d[i + 7], glow = d[i + 16]; A[o] = d[i]; A[o + 1] = d[i + 1]; A[o + 2] = d[i + 2]; A[o + 3] = d[i + 8] + (d[i + 9] - d[i + 8]) * (1 - (1 - k) * (1 - k)); B[o] = d[i + 10]; B[o + 1] = d[i + 11]; B[o + 2] = d[i + 12]; B[o + 3] = d[i + 13] * clamp(k * (glow ? 30 : 9), 0, 1) * (1 - k) * (glow ? 1 : (1.25 - k * 0.7)); D[o] = d[i + 17]; D[o + 1] = d[i + 19] | 0; D[o + 2] = glow; D[o + 3] = (d[i + 19] % 1) * 100 * Math.min(1, k * 5); }
+      for (let n = 0; n < live; n++) { const i = n * F, o = n * 4, k = 1 - d[i + 6] / d[i + 7], glow = d[i + 16] > 0.5 ? 1 : 0; A[o] = d[i]; A[o + 1] = d[i + 1]; A[o + 2] = d[i + 2]; A[o + 3] = d[i + 8] + (d[i + 9] - d[i + 8]) * (1 - (1 - k) * (1 - k)); B[o] = d[i + 10]; B[o + 1] = d[i + 11]; B[o + 2] = d[i + 12]; B[o + 3] = d[i + 13] * clamp(k * (glow ? 30 : 9), 0, 1) * (1 - k) * (glow ? 1 : (1.25 - k * 0.7)); D[o] = d[i + 17]; D[o + 1] = d[i + 19] | 0; D[o + 2] = d[i + 16]; D[o + 3] = (d[i + 19] % 1) * 100 * Math.min(1, k * 5); }
       g.instanceCount = live; for (const a of [aP, aC, aD]) { a.clearUpdateRanges(); a.addUpdateRange(0, live * 4); a.needsUpdate = true; }
       let any = false;
       for (let i = 0; i < NC; i++) { const c = C[i]; if (c.t <= 0) continue; any = true; c.t -= dt; if (!c.rest) { c.vy -= (c.soft ? 27 : 17) * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; const h = land.inside(c.x, c.z) ? land.height(c.x, c.z) + c.s * 0.35 : -50; if (c.y < h) { c.y = h; if (c.soft) { c.rest = true; c.t = Math.min(c.t, 2.5 + Math.random() * 3); if (c.s > 0.16) { c.s *= 0.55; puff(c.x, h + 0.1, c.z, c.vx * 0.2, 1.2, c.vz * 0.2, 0.7, c.s * 1.2, c.s * 5, TAN[0], TAN[1], TAN[2], 0.4, 2, 1); } } else if (c.vy < -3.5) { c.vy *= -0.28; c.vx *= 0.5; c.vz *= 0.5; } else c.rest = true; } const w = c.w.length(); if (w > 0) { Q.setFromAxisAngle(P.copy(c.w).divideScalar(w), w * dt); c.q.premultiply(Q); } }
-        const e = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z), s = c.s * clamp(c.t * 1.5, 0, 1) * clamp((e - 0.8) * 0.4, 0, 1); /* nothing lands on the lens */ const v = c.rest || c.sx > 1 ? 0 : Math.hypot(c.vx, c.vy, c.vz); if (v > 4) { const l = 1 + Math.min(1.5, v * 0.10); Q.setFromUnitVectors(Yv, Dv.set(c.vx / v, c.vy / v, c.vz / v)); clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), Q, S.set(s / Math.sqrt(l), s * l, s / Math.sqrt(l)))); } else clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), c.q, S.set(s, s * c.sx, s))); if (c.t <= 0) clods.setMatrixAt(i, M.makeScale(0, 0, 0)); }
+        const e = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z), s = c.s * clamp(c.t * 1.5, 0, 1) * clamp((e - 1.6) * 0.20, 0, 1); /* nothing lands on the lens */ const v = c.rest || c.sx > 1 ? 0 : Math.hypot(c.vx, c.vy, c.vz); if (v > 4) { const l = 1 + Math.min(1.5, v * 0.10); Q.setFromUnitVectors(Yv, Dv.set(c.vx / v, c.vy / v, c.vz / v)); clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), Q, S.set(s / Math.sqrt(l), s * l, s / Math.sqrt(l)))); } else clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), c.q, S.set(s, s * c.sx, s))); if (c.t <= 0) clods.setMatrixAt(i, M.makeScale(0, 0, 0)); }
       if (any) clods.instanceMatrix.needsUpdate = true;
     },
     setLook(L) { mat.uniforms.uAmb.value.set(L.mid[0] * 0.42 + L.hor[0] * 0.10, L.mid[1] * 0.42 + L.hor[1] * 0.10, L.mid[2] * 0.42 + L.hor[2] * 0.10).multiplyScalar(L.env); this.clear(); },
