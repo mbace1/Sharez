@@ -73,7 +73,7 @@ function skin(bends) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0, metalness: 1 }); m.name = bends ? 'madebow' : 'made'; m.userData.extra = bends ? { ...BOW, ...sign } : sign; if (bends) m.userData.depth = bowDepth();
   dress(m, { kind: 'plain', dust: 0.5, foot: 0.3, key: m.name, pars: VERT + (bends ? BOW_PARS : ''), vertex: { normal: bends ? BOW_VERTEX.normal : '', position: SET + (bends ? BOW_VERTEX.position : '') } });
   const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was(sh, r); sh.fragmentShader = sh.fragmentShader
-    .replace('vec2 dwBump = vec2(0.0);', `${PARS}\n vec2 dwBump = vec2(0.0);`).replace('#include <color_fragment>', `#include <color_fragment>\n${SKIN}`).replace('#include <normal_fragment_maps>', NORMAL).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += mEmit * (1.0 - dwSand);')
+    .replace('vec3 dwWorldN = vec3(0.0);', `${PARS}\n vec3 dwWorldN = vec3(0.0);`).replace('#include <color_fragment>', `#include <color_fragment>\n${SKIN}`).replace('#include <normal_fragment_maps>', NORMAL).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += mEmit * (1.0 - dwSand);')
     // each face says for itself how much sand it holds
     .replace('uDust * 1.15', 'mMat2.y * 1.15').replace('0.14 * uDust', '0.14 * mMat2.y').replace('uFoot * (0.45', 'max(mFootH, 0.001) * (0.45'); };
   return m;
