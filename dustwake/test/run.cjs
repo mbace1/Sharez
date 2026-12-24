@@ -1,6 +1,6 @@
 // run.cjs — Dustwake, played. Three parts:
 //   1. the bot (bot.js) finishes every chapter and holds a house in Holdout
-//   2. the end of Pump Line plays however it is come at (truck.js); nothing goes through anything (solid.js): beams, boards, dredgers and what lies about
+//   2. the moment in each chapter plays, is skipped and is begun again (moments.js; Pump Line's is truck.js); nothing goes through anything (solid.js): beams, boards, dredgers and what lies about
 //   3. a phone-sized page and a desktop one, driven by real taps and keys: start,
 //      move, change the view, pause, resume; nothing throws, nothing is off screen
 // node dustwake/test/run.cjs [chapter | solid]      needs playwright; CHROMIUM=/path to use another browser
@@ -20,6 +20,7 @@ let bad = 0; const ok = (yes, what) => { console.log(`${yes ? 'ok  ' : 'FAIL'}  
     while (!won && tries++ < 6) { const { c, p, errors } = await open({ viewport: { width: 480, height: 270 } }, `&hold&chapter=${id}`); await p.evaluate(bot); log = await p.evaluate((k) => PLAYS[k](), id).catch((e) => `threw ${e.message}`); won = /^end: won|^WON$/m.test(log); errs = errors; await c.close(); if (errors.length) break; }
     ok(won && !errs.length, `${id}: played to the end${tries > 1 ? ` (try ${tries})` : ''}`); if (!won || errs.length) console.log(log, errs);
   }
+  for (const id of ['breakdown']) { if (only && only !== id) continue; const { c, p, errors } = await open({ viewport: { width: 480, height: 270 } }, `&hold&chapter=${id}`); await p.evaluate(fs.readFileSync(path.join(__dirname, 'moments.js'), 'utf8')); const log = await p.evaluate((k) => MOMENT(k), id).catch((e) => `FAIL  ${id}'s moment: threw ${e.message}`); console.log(log); bad += (log.match(/^FAIL/gm) || []).length; ok(!errors.length, `${id}'s moment: nothing threw`); await c.close(); }
   if (!only || only === 'pumpline') { const { c, p, errors } = await open({ viewport: { width: 480, height: 270 } }, '&hold&chapter=pumpline'), log = await p.evaluate(fs.readFileSync(path.join(__dirname, 'truck.js'), 'utf8')).catch((e) => `FAIL  truck: threw ${e.message}`); console.log(log); bad += (log.match(/^FAIL/gm) || []).length; ok(!errors.length, 'truck: nothing threw'); await c.close(); }
   if (!only || only === 'solid') { const { c, p, errors } = await open({ viewport: { width: 320, height: 180 } }, '&hold&chapter=boneyard'), log = await p.evaluate(`(() => {${fs.readFileSync(path.join(__dirname, 'solid.js'), 'utf8')}})()`).catch((e) => `FAIL  solid: threw ${e.message}`); console.log(log); bad += (log.match(/^FAIL/gm) || []).length; ok(!errors.length, 'solid: nothing threw'); await c.close(); }
   if (!only) for (const [name, opts, touch] of [['phone 412x915', { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true], ['desktop 1280x720', { viewport: { width: 1280, height: 720 } }, false]]) {

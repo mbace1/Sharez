@@ -11,6 +11,7 @@
 // or when he has stood about long enough. A press jumps to the end.
 import { clamp, lerp, smooth } from './util.js';
 import { U } from './materials.js';
+import { film } from './moment.js';
 
 const TELL = 1.5, NEAR = 14, LONG = 7.5;
 const LIT = /* glsl */`varying vec2 vB; varying float vF; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * normal); vF = abs(dot(n, normalize(cameraPosition - w.xyz))); vB = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -25,7 +26,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
     const L = W.lamp(0, 0, 0, { color: 0xfff0c8, power: 90, size: 4 }), m = new T3.ShaderMaterial({ vertexShader: LIT, fragmentShader: BEAM, uniforms: { uK: { value: 0 }, uTeeth: { value: 0 }, uT: { value: 0 } }, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide, toneMapped: false }), b = new T3.Mesh(cone, m); b.position.set(s, 0.95, 2.7); b.rotation.x = 0.03; b.renderOrder = 17; b.frustumCulled = false; truck.add(b); L.s.position.set(s, 0.95, 2.75); truck.add(L.s); mats.push(m); return Object.assign(L, { side: s, b }); });
   const tyre = G.models.group('kit', 'tyre'); tyre.visible = false; tyre.traverse((o) => { o.castShadow = o.receiveShadow = true; }); root.add(tyre);
   const w = G.addWorm({ kind: 'mother', home: { x: X, z: Z - 40, asleep: true, bounds: { x0: X - 60, x1: X + 60, z0: 0, z1: Z + 40 } }, size: 1.75, hp: 60 }); w.keep = true;
-  const S = { phase: '', t: 0, w, truck, k: 1, warm: 0.4, lens: null };
+  const S = { phase: '', t: 0, w, truck, k: 1, warm: 0.4, film: null };
   // drawn once under the sand while the chapter is still dark, so that nothing has to be got ready when she comes up
   w.place(4, 40, 0); w.mesh.visible = w.head.visible = true;
   const hold = () => { X = X0; Z = Z0; y0 = G.land.height(X, Z); S.roll_ = 0; root.add(truck); truck.position.set(X, y0, Z); truck.rotation.set(0, Math.PI, 0); truck.scale.setScalar(1); truck.visible = true; S.held = false; S.k = 1; S.horn = 0; for (const L of lamps) { L.on = true; L.flicker = 0; } }; hold();
@@ -34,7 +35,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
   // ── the three of them ──
   const three = () => G.worms.filter((o) => o !== w && !o.dead && !o.dying && o.state !== 'limp'), SIDE = [[-10, 18], [6.5, 24], [13, 15]];
   const run = () => three().forEach((o, i) => { const [a, b] = SIDE[i % 3]; if (o.act) o.act.quit = true; o.lose(); o.asleep = false; o.home.bounds.z1 = o.bounds.z1 = Z - 14; if (!o.act) o.place(P.x + Math.sign(a) * 17, P.z - 8 - 3 * i, 0); o.script = () => { o.lose(); const by = o.z < Z0 - 48; /* wide of the rock he is standing on, or they come out under his feet */ return { tx: by ? P.x + Math.sign(a) * 17 : P.x + a, tz: by ? Z0 - 40 : Math.min(P.z + b, Z0 - 20), want: 17, turn: 4, amp: 0.85 }; }; });
-  const flee = () => three().forEach((o, i) => { const sx = P.x + [-6.5, 6.5, 12][i % 3] * (G.camera.aspect > 1 ? 1 : 0.62), sz = P.z + [15, 19, 11][i % 3]; let t = 0, up = false; if (o.act) o.act.quit = true;
+  const flee = () => three().forEach((o, i) => { const sx = P.x + [-6.5, 6.5, 12][i % 3] * (G.camera.aspect > 1 ? 1 : 0.62), sz = P.z + [15, 19, 11][i % 3]; let t = 0, up = false; if (o.act) o.act.quit = true; o.deaf = 20;
     o.script = (_, dt) => { t += dt; o.lose(); if (!up) { if (t < 0.75 + 0.12 * i) { o.hush = 1; o.speed *= 0.8; return { tx: o.x, tz: o.z + 9, want: 0, turn: 0, amp: 0.7 }; } up = true; o.place(sx, sz, Math.PI); o.peek(sx, sz, P); return { tx: sx, tz: sz - 9, want: 0, turn: 0, amp: 0 }; }
       const past = o.z < P.z - 6; if (o.z < P.z - 70) { o.asleep = true; o.hide(); } return { tx: past ? o.x + Math.sign(sx - P.x) : sx, tz: P.z - 200, want: 24, turn: 9, amp: 1 }; }; });
 
@@ -49,22 +50,22 @@ export function taken(G, W, { x: X0, z: Z0 }) {
     swell() {
       go('swell'); w.asleep = false; w.place(X, Z, Math.PI); G.goal(''); const D = d() || 1, e = Math.min(D, 32); S.ux = (P.x - X) / D; S.uz = (P.z - Z) / D; S.D = e; S.side = Math.abs(P.x - X) > 4 ? -Math.sign(P.x - X) : 1; S.ax = X + S.ux * e; S.az = Z + S.uz * e; w.lift(X, Z, { x: S.ax, z: S.az }, { tell: TELL, calm: still, far: G.camera.aspect > 1 ? 0.75 : 0.45 }); },
     /** the lens is where he is: low behind him, with all of her in front */
-    cut() { if (S.D < 31) { S.ax = P.x; S.az = P.z; } S.lens = { p: [0, 0, 0], l: [0, 0, 0] }; S.aim(1); S.seen = G.time; G.cam.intro = S.film = { t: 0, len: 99, bare: true, stay: true, twice: true, lens: true, path: [S.lens] }; P.yaw = P.moveYaw = Math.atan2(X - P.x, Z - P.z); },
-    aim(k) {
-      const wide = G.camera.aspect > 1, A = w.act, after = S.phase === 'after', in_ = after ? smooth(0.3, 2.0, S.t) : 0, up = after ? 1 - smooth(0.1, 1.8, S.t) : still ? 1 : A ? smooth(-0.1, 1.2, A.t - A.tell) : 0, out = still ? 1 : after ? 1 : 0.45 + 0.55 * smooth(-1, 1, A ? A.t - A.tell : 0), B = lerp(Math.max(12, (wide ? 32 : 43) - S.D) * out, wide ? 5.6 : 7.4, in_), C = lerp(8 * out, wide ? 2.4 : 1.7, in_) * S.side, L = S.lens;
+    cut() { if (S.D < 31) { S.ax = P.x; S.az = P.z; } S.film = film(G, (w) => S.aim(w)).open(); P.yaw = P.moveYaw = Math.atan2(X - P.x, Z - P.z); },
+    aim(want) {
+      const wide = G.camera.aspect > 1, A = w.act, after = S.phase === 'after', in_ = after ? smooth(0.3, 2.0, S.t) : 0, up = after ? 1 - smooth(0.1, 1.8, S.t) : still ? 1 : A ? smooth(-0.1, 1.2, A.t - A.tell) : 0, out = still ? 1 : after ? 1 : 0.45 + 0.55 * smooth(-1, 1, A ? A.t - A.tell : 0), B = lerp(Math.max(12, (wide ? 32 : 43) - S.D) * out, wide ? 5.6 : 7.4, in_), C = lerp(8 * out, wide ? 2.4 : 1.7, in_) * S.side;
       const ax = lerp(S.ax, P.x, in_), az = lerp(S.az, P.z, in_), bx = ax + S.ux * B + S.uz * C, bz = az + S.uz * B - S.ux * C, by = Math.max(G.land.height(bx, bz), G.world.top(bx, bz)) + 1.1, m = 0.15 + 0.6 * in_, off = lerp((wide ? 0.6 : 0.35) * C, -0.1 * S.side, in_);
-      const want = [bx, by, bz, lerp(X, ax, m) - S.uz * off, y0 + lerp(lerp(wide ? 2.6 : 3.2, 1.0, in_), 9, up), lerp(Z, az, m) + S.ux * off]; for (let i = 0; i < 3; i++) { L.p[i] += (want[i] - L.p[i]) * k; L.l[i] += (want[i + 3] - L.l[i]) * k; }
+      want[0] = bx; want[1] = by; want[2] = bz; want[3] = lerp(X, ax, m) - S.uz * off; want[4] = y0 + lerp(lerp(wide ? 2.6 : 3.2, 1.0, in_), wide ? 9.8 : 9, up); want[5] = lerp(Z, az, m) + S.ux * off;
     },
     /** as it is when all of this is over */
     end(wait) { if (S.phase === 'won') return; go('won'); S.horn = 0; if (S.skip) { rest(); truck.visible = false; S.k = 0; } G.win({ wait }); },
-    reset() { hold(); G.level.gone = false; G.level.dim = 1; S.hailed = false; rest(); tyre.visible = false; if (G.cam.intro === S.film) G.cam.intro = null; S.film = S.lens = null; S.phase = ''; },
+    reset() { hold(); G.level.gone = false; G.level.dim = 1; S.hailed = false; rest(); tyre.visible = false; if (S.film) S.film.drop(); S.film = null; S.phase = ''; },
     update(dt) {
-      if (S.warm > 0 && (S.warm -= dt) <= 0) rest(); if (!S.phase) return; S.t += dt; const t = S.t, A = w.act, I = G.cam.intro;
-      if (S.film && I === S.film && S.phase !== 'won') { if (I.t > 50) { S.skip = true; S.end(350); return; } I.t = Math.min(I.t, 5); }
+      if (S.warm > 0 && (S.warm -= dt) <= 0) rest(); if (!S.phase) return; S.t += dt; const t = S.t, A = w.act;
+      if (S.film && S.phase !== 'won' && S.film.skipped()) { S.skip = true; S.end(350); return; }
       if (S.phase === 'sign') { if (S.said < 1 && t > 0.5) { S.said = 1; G.say('DOT', 'I am coming down. First time in forty years.', { secs: 3.1 }); G.say('DOT', 'Switching off now.', { secs: 1.7 }); } if (t > 5.9 || d() < 36) S.off(); }
       else if (S.phase === 'still') { if (t > 3.3 + 3.4 * S.toot) { S.toot++; S.beep = 0.62; } if (S.beep > 0) { const b = S.beep; S.beep -= dt; for (const k of [0.6, 0.3]) if (b > k && S.beep <= k) G.sfx.horn(ear()); } S.k = S.beep > 0 && (S.beep % 0.3) < 0.13 ? 0.15 : 1; S.drive(dt, t > 2.8 && d() > 20 && Z > Z0 - 36); if (d() < 9 || (t > 3.8 && d() < NEAR) || (t > 5 && d() < 27) || t > LONG) S.swell(); }
       else if (S.phase === 'swell' || S.phase === 'up') {
-        if (!S.lens && t > 0.5) S.cut(); if (A && A.live && S.phase === 'swell') { S.phase = 'up'; S.up = 0; if (S.D < 24 && P.down <= 0) P.knock(S.ux * 6.5 - S.uz * S.side * 2.2, 5, S.uz * 6.5 + S.ux * S.side * 2.2, 0); } if (S.phase === 'up') S.up += dt; const e = ear(); S.k = 1; S.horn = A && A.t > 0.95 ? 1 : 0;
+        if (!S.film && t > 0.5) S.cut(); if (A && A.live && S.phase === 'swell') { S.phase = 'up'; S.up = 0; if (S.D < 24 && P.down <= 0) P.knock(S.ux * 6.5 - S.uz * S.side * 2.2, 5, S.uz * 6.5 + S.ux * S.side * 2.2, 0); } if (S.phase === 'up') S.up += dt; const e = ear(); S.k = 1; S.horn = A && A.t > 0.95 ? 1 : 0;
         if (S.held && A) { const a = A.t - A.tell; for (const c of A.bites) if (a > c && a - dt <= c) { G.sfx.crash(e, 0.6); G.sfx.knock('metal', e, 1); w.maw(v); for (let i = 0; i < 10; i++) G.fx.chip(v.x, v.y, v.z, Math.random() - 0.5, 0.6, Math.random() - 0.5, 'metal'); S.jolt = 0.34; } if (A.away) { S.k = clamp((w.H.y - y0 + 3.2 * w.size) / (2.2 * w.size), 0, 1); S.muf = clamp((y0 + 3.4 * w.size - w.H.y) / (3.6 * w.size), 0, 1); } } S.jolt = Math.max(0, (S.jolt || 0) - dt); if (S.jolt > 0 && Math.random() < 0.5) S.k *= 0.25;
         if (!A) { go('after'); G.level.dim = 0.1; S.k = 0; truck.visible = false; w.asleep = true; w.hide(); S.muf = 1; S.fall = null; }
       } else if (S.phase === 'after') {
@@ -91,11 +92,11 @@ export function taken(G, W, { x: X0, z: Z0 }) {
       if (S.held && A) { const k = smooth(0, 0.32, A.t - S.g0), j = S.jolt || 0; truck.position.lerpVectors(S.p0, u.set(0.05, 1.25 + 0.10 * Math.sin(j * 30) * j, 0), k); truck.quaternion.slerpQuaternions(S.q0, NOSE, k); if (j > 0) truck.rotateZ(Math.sin(j * 40) * 0.3 * j); }
       const sun = G.env.sun; if (S.moon === undefined) S.moon = sun.intensity; sun.intensity = S.moon * (S.phase === 'up' ? lerp(1, 0.22, smooth(0, 0.8, S.up)) : S.phase === 'after' ? lerp(0.22, 1, smooth(0.6, 2.4, S.t)) : 1);
       truck.updateWorldMatrix(true, true); const C = G.camera.position, up = S.held;
-      for (const L of lamps) { L.s.getWorldPosition(v); L.x = v.x; L.y = v.y; L.z = v.z; L.b.getWorldDirection(u); const f = u.dot(q_.subVectors(C, v).normalize()); L.on = S.k > 0.05; L.power = 90 * S.k * (up ? 2.2 : 1); L.s.scale.setScalar(4 * (0.35 + 0.65 * S.k) * (up ? 1.0 + 2.2 * smooth(0.82, 0.99, f) : 1)); L.b.visible = S.k > 0.02 && !!S.phase; L.b.material.uniforms.uK.value = S.k * (up ? 0.95 : 0.34); L.b.material.uniforms.uTeeth.value = up ? 1 : 0; }
-      if (S.lens && S.phase !== 'won') { const n = G.time - S.seen; S.seen = G.time; S.aim(still ? 1 : 1 - Math.exp(-5 * clamp(n, 0, 0.3))); }
+      for (const L of lamps) { L.s.getWorldPosition(v); L.x = v.x; L.y = v.y; L.z = v.z; L.b.getWorldDirection(u); const f = u.dot(q_.subVectors(C, v).normalize()); L.on = S.k > 0.05; L.power = 90 * S.k * (up ? 0.4 : 1); L.s.scale.setScalar(4 * (0.35 + 0.65 * S.k) * (up ? 1.0 + 2.2 * smooth(0.82, 0.99, f) : 1)); L.b.visible = S.k > 0.02 && !!S.phase; L.b.material.uniforms.uK.value = S.k * (up ? 0.95 : 0.34); L.b.material.uniforms.uTeeth.value = up ? 1 : 0; }
+      if (S.film && S.phase !== 'won') S.film.draw();
     },
     /** the one real beam there is leaves his hand and goes to the truck */
-    beam(t) { if (!S.lens || S.phase === 'won' || S.phase === 'after') { t.distance = 46; t.angle = 0.42; return false; } truck.updateWorldMatrix(true, false); t.position.set(0, 0.95, 3.0).applyMatrix4(truck.matrixWorld); t.target.position.set(0, 0.55, 14).applyMatrix4(truck.matrixWorld); t.target.updateMatrixWorld(); t.distance = 95; t.angle = 0.46; t.intensity = 400 * S.k; return true; },
+    beam(t) { if (!S.film || S.phase === 'won' || S.phase === 'after') { t.distance = 46; t.angle = 0.42; return false; } truck.updateWorldMatrix(true, false); t.position.set(0, 0.95, 3.0).applyMatrix4(truck.matrixWorld); t.target.position.set(0, 0.55, 14).applyMatrix4(truck.matrixWorld); t.target.updateMatrixWorld(); t.distance = 95; t.angle = 0.46; t.intensity = 400 * S.k; return true; },
   });
   const q_ = new T3.Vector3(); G.drawn.push({ draw: () => S.draw() }); S.dispose = () => { cone.dispose(); for (const m of mats) m.dispose(); };
   return S;
