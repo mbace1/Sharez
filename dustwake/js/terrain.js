@@ -205,5 +205,11 @@ function apronGeometry(level, x0, z0, W, D) {
   const inX = (i) => xs[i] >= x0 - 0.01 && xs[i + 1] <= x0 + W + 0.01, inZ = (j) => zs[j] >= z0 - 0.01 && zs[j + 1] <= z0 + D + 0.01;
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i, deep = xs[i] > x0 + 2 && xs[i] < x0 + W - 2 && zs[j] > z0 + 2 && zs[j] < z0 + D - 2; pos[k * 3] = xs[i]; pos[k * 3 + 1] = deep ? 0 : level.height(xs[i], zs[j]); pos[k * 3 + 2] = zs[j]; rk[k] = !deep && level.rock ? level.rock(xs[i], zs[j]) : 0; }
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { if (inX(i) && inZ(j)) continue; const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aRock', new THREE.BufferAttribute(rk, 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  // a skirt on the inside too: seen from a coarse tile, the sky showed through the joint as a white crack down the cliff
+  const nr = g.attributes.normal.array, P = [...pos], N = [...nr], R = [...rk], i0 = xs.findIndex((x) => x >= x0 - 0.01), j0 = zs.findIndex((z) => z >= z0 - 0.01), i1 = i0 + Math.round(W), j1 = j0 + Math.round(D), ring = [];
+  for (let i = i0; i < i1; i++) ring.push(j0 * n + i); for (let j = j0; j < j1; j++) ring.push(j * n + i1); for (let i = i1; i > i0; i--) ring.push(j1 * n + i); for (let j = j1; j > j0; j--) ring.push(j * n + i0);
+  const b0 = P.length / 3; for (const k of ring) { P.push(pos[k * 3], pos[k * 3 + 1] - 10, pos[k * 3 + 2]); N.push(nr[k * 3], nr[k * 3 + 1], nr[k * 3 + 2]); R.push(rk[k]); }
+  ring.forEach((k, i) => { const q = (i + 1) % ring.length; idx.push(k, b0 + i, ring[q], ring[q], b0 + i, b0 + q, k, ring[q], b0 + i, ring[q], b0 + q, b0 + i); });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aRock', new THREE.Float32BufferAttribute(R, 1)); g.setIndex(idx); return g;
 }

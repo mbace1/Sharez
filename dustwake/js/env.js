@@ -56,7 +56,8 @@ export function createEnv({ scene, renderer, quality }) {
       U.uSunDir.value.fromArray(L.sun).normalize(); U.uSunCol.value.fromArray(L.sunCol).multiplyScalar(L.sunPow / 3); U.uFogA.value.fromArray(L.fogA); U.uFogB.value.fromArray(L.fogB); U.uFog.value.set(L.fog[0], L.fog[1], L.fog[2], 0.985);
       for (const [k, a] of [['uSandA', L.sandA], ['uSandB', L.sandB], ['uRockA', L.rockA], ['uRockB', L.rockB]]) U[k].value.fromArray(a); U.uGlint.value = L.glint;
       sun.color.setRGB(...L.sunCol); sun.intensity = L.sunPow; sun.position.copy(U.uSunDir.value).multiplyScalar(100);
-      fill.color.setRGB(...L.mid); fill.groundColor.setRGB(...L.sandA); fill.intensity = 0.35 * L.env;
+      // sand in full sun lights whatever stands on it from below: a man, a stone, the shaded foot of a cliff
+      const up = 1 + 0.42 * L.sunPow * Math.sqrt(U.uSunDir.value.y); fill.color.setRGB(...L.mid); fill.groundColor.setRGB(...L.sandA.map((c, i) => c * (0.4 + 0.6 * L.sunCol[i]) * up)); fill.intensity = 0.35 * L.env;
       u.uCube.value = 1; const rt = pm.fromScene(cubeScene, 0, 0.1, 100); u.uCube.value = 0; if (target) target.dispose(); target = rt; scene.environment = rt.texture; scene.environmentIntensity = L.env;
     },
     /** a burst of light: a blast, a muzzle */

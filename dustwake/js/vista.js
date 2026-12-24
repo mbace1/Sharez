@@ -33,7 +33,7 @@ function heap() {
     sheet(rows, kind, shade = () => 1, flip = false, span = 0) {
       const R = rows.length, K = rows[0].length, N = rows.map((r) => r.map(() => new THREE.Vector3())), f = new THREE.Vector3(), quads = [];
       for (let i = 0; i + 1 < R; i++) for (let k = 0; k + 1 < K; k++) for (const t of [[[i, k], [i + 1, k], [i, k + 1]], [[i, k + 1], [i + 1, k], [i + 1, k + 1]]]) { const T = flip ? [t[0], t[2], t[1]] : t, V = T.map(([x, y]) => rows[x][y]); a.subVectors(V[1], V[0]); b.subVectors(V[2], V[0]); f.crossVectors(a, b); if (f.lengthSq() < 1e-6) continue; for (const [x, y] of T) N[x][y].add(f); quads.push(T); }
-      for (const T of quads) for (const [x, y] of T) { const v = rows[x][y], m = f.copy(N[x][y]).normalize(); p.push(v.x, v.y, v.z); n.push(m.x, m.y, m.z); c.push(kind, shade(x / (R - 1), y / (K - 1)), x / (R - 1) * span); }
+      for (const T of quads) for (const [x, y] of T) { const v = rows[x][y], m = f.copy(N[x][y]).normalize(); if (kind === SAND && m.y < 0) m.negate(); p.push(v.x, v.y, v.z); n.push(m.x, m.y, m.z); c.push(kind, shade(x / (R - 1), y / (K - 1)), x / (R - 1) * span); }
     },
     /** a beam from A to B, square, w wide */
     beam(A, B, w, kind, shade = 1, d = w) { const D = new THREE.Vector3().subVectors(B, A).normalize(), X = Math.abs(D.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(D).normalize(), Y = new THREE.Vector3().crossVectors(D, X), at = (P, s, t) => P.clone().addScaledVector(X, s * w / 2).addScaledVector(Y, t * d / 2), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const [s, t] = q[i], [u, v] = q[(i + 1) % 4], a1 = at(A, s, t), b1 = at(A, u, v), c1 = at(B, s, t), d1 = at(B, u, v); H.tri(a1, b1, c1, kind, shade); H.tri(c1, b1, d1, kind, shade); } },
@@ -45,16 +45,26 @@ function heap() {
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** one great dune: a long back on the windward side, a steep clean face on the other, and between them the crest */
-function dune(H, crests, x, z, h, len, yaw, seed, seg, wind, floor, room) {
+function dune(H, crests, x, z, h, len, yaw, seed, seg, wind, floor, room, mid) {
   const dx = Math.sin(yaw), dz = Math.cos(yaw), px = dz, pz = -dx, lee = px * wind.x + pz * wind.y >= 0 ? 1 : -1, back = [], face = [], top = [], back_ = 7, face_ = 4;
+  const crest = (t) => { t = clamp(t, 0, 1); const u = (t - 0.5) * len, end = Math.min(1, Math.sin(PI * t) * 1.6) ** 0.8, w = len * (0.075 * Math.sin(t * 7.5 + seed) + 0.10 * noise2(t * 2.7 + seed, 1.7) + 0.022 * Math.sin(t * 19 + seed * 2) + 0.15 * lee * (2 * t - 1) ** 2); return { u, y: Math.max(0.5, h * end * (0.90 + 0.17 * noise2(t * 2.4 + seed * 1.3, 9.2) + 0.025 * Math.sin(t * 19 + seed * 2 + 1))), x: x + dx * u + px * w, z: z + dz * u + pz * w }; };
+  const put = (a, y, b) => V(a, Math.min(y, room(a, b)), b), soft = (q) => (1 - q) ** 1.35 * (1 + 0.22 * Math.sin(q * PI)), slip = (q) => 1 - q + 0.10 * q * q * (1 - q);
   for (let i = 0; i <= seg; i++) {
-    const t = i / seg, u = (t - 0.5) * len, end = Math.min(1, Math.sin(PI * t) * 1.6) ** 0.8, w = 0.16 * len * (noise2(t * 3.1 + seed, 1.7) + 0.35 * noise2(t * 8 + seed, 5.1)), y = Math.max(0.5, h * end * (0.80 + 0.30 * noise2(t * 3.7 + seed * 1.3, 9.2) + 0.09 * noise2(t * 11 + seed, 2.2)));
-    const cx = x + dx * u + px * w, cz = z + dz * u + pz * w, b = [], f = [], put = (px_, py, pz_) => V(px_, Math.min(py, room(px_, pz_)), pz_); top.push(put(cx, floor + y, cz));
-    for (let k = 0; k <= back_; k++) { const q = k / back_, r = y * 2.6 * q, s = 0.05 * y * Math.sin(u * 0.045 + q * 9 + seed) * q * (1 - q) * 4; b.push(put(cx - px * lee * r, floor + y * (1 - q) ** 1.35 * (1 + 0.22 * Math.sin(q * PI)) + s - 6 * q, cz - pz * lee * r)); }
-    for (let k = 0; k <= face_; k++) { const q = k / face_, r = y * 1.62 * q; f.push(put(cx + px * lee * r, floor + y * (1 - q) - 6 * q + 0.10 * y * q * q * (1 - q), cz + pz * lee * r)); }
+    const { u, y, x: cx, z: cz } = crest(i / seg), b = [], f = []; top.push(put(cx, floor + y, cz));
+    for (let k = 0; k <= back_; k++) { const q = k / back_, r = y * 2.6 * q, s = 0.05 * y * Math.sin(u * 0.045 + q * 9 + seed) * q * (1 - q) * 4; b.push(put(cx - px * lee * r, floor + y * soft(q) + s - 6 * q, cz - pz * lee * r)); }
+    for (let k = 0; k <= face_; k++) { const q = k / face_, r = y * 1.62 * q; f.push(put(cx + px * lee * r, floor + y * slip(q) - 6 * q, cz + pz * lee * r)); }
     back.push(b); face.push(f);
   }
   H.sheet(back, SAND, (a, b) => 1 - 0.25 * b, lee < 0, len); H.sheet(face, SAND, (a, b) => 0.94 - 0.2 * b, lee > 0, len); crests.push({ top, h });
+  // spurs: lesser crests that leave the great one and come winding down toward you, one flank in the sun and one out of it. They are what says how far up it goes
+  const s = px * (mid[0] - x) + pz * (mid[1] - z) >= 0 ? 1 : -1, run = s === lee ? 1.62 : 2.6, prof = s === lee ? slip : soft, under = (a, b) => { const c = crest((((a - x) * dx + (b - z) * dz) / len) + 0.5), r = ((a - c.x) * px + (b - c.z) * pz) * s, q = clamp(r / (c.y * run), 0, 1); return floor + c.y * prof(q) - 6 * q; }, rows = seg > 30 ? 18 : 11;
+  for (const [t0, way] of h > 55 ? [[0.30 + 0.06 * Math.sin(seed), 0.75], [0.52 + 0.06 * Math.cos(seed * 3), -0.55], [0.70 + 0.05 * Math.sin(seed * 2), -0.9]] : [[0.45, 0.6]]) {
+    const c = crest(t0), A = [], B = []; for (let i = 0; i <= rows; i++) {
+      const q = i / rows, r = c.y * run * 0.88 * q, a = c.y * (way * 1.15 * q ** 1.3 + 0.20 * Math.sin(q * 6.5 + seed) * smooth(0, 0.25, q)), sx = c.x + px * s * r + dx * a, sz = c.z + pz * s * r + dz * a, up = 0.27 * c.y * smooth(-0.02, 0.30, q) * (1 - q) ** 0.85, wide = up * 1.75 + 2, ln = [], rn = [];
+      for (let k = 0; k <= 4; k++) { const e = k / 4, hump = up * (1 - e) ** 1.08 - 7 * e * e * e; for (const [L, d] of [[ln, 1], [rn, -1]]) { const X = sx + dx * wide * e * d, Z = sz + dz * wide * e * d; L.push(put(X, under(X, Z) + hump, Z)); } } A.push(ln); B.push(rn);
+    }
+    H.sheet(A, SAND, () => 1, s > 0, c.y * 3); H.sheet(B, SAND, () => 1, s < 0, c.y * 3);
+  }
 }
 
 // ── the enormous things. Each is built round its own foot, looking back at you, about a hundred metres tall ──
@@ -103,7 +113,7 @@ void main() {
   vec3 n = normalize(vN), v = normalize(vW - cameraPosition); float L = length(vW - cameraPosition), kind = vK.x, sun; vec3 c;
   if (kind < 0.5) {
     vec4 a = texture2D(tDetail, vW.xz * 0.0065), b = texture2D(tDetail, vec2(dot(vW.xz, vec2(0.021, 0.004)), dot(vW.xz, vec2(-0.004, 0.021)) + vW.y * 0.02));
-    vec4 r = texture2D(tRipple, vec2(dot(vW.xz, vec2(-uWindDir.y, uWindDir.x)), dot(vW.xz, uWindDir)) * 0.024); n = normalize(n - vec3(r.r - 0.5, 0.0, r.g - 0.5) * 0.5 * smoothstep(420.0, 80.0, L) - vec3(a.r - 0.5, 0.0, a.g - 0.5) * 1.1);
+    vec4 r = texture2D(tRipple, vec2(dot(vW.xz, vec2(-uWindDir.y, uWindDir.x)), dot(vW.xz, uWindDir)) * 0.024); n = normalize(n - vec3(r.r - 0.5, 0.0, r.g - 0.5) * 0.5 * smoothstep(420.0, 80.0, L) - vec3(a.r - 0.5, 0.0, a.g - 0.5) * 0.55);
     // where the steep side has let go and run: long tongues, straight down
     float steep = smoothstep(0.90, 0.80, normalize(vN).y), run = texture2D(tDetail, vec2(vK.z * 0.021 + 0.01 * sin(vW.y * 0.09), vW.y * 0.0035)).b * 0.6 + texture2D(tDetail, vec2(vK.z * 0.067, vW.y * 0.009 + 0.3)).b * 0.4;
     c = mix(uSandB, uSandA, clamp(0.72 + 0.6 * (a.b - 0.47) + 0.35 * (b.a - 0.5), 0.0, 1.0)) * mix(0.92 + 0.3 * (b.b - 0.47), 0.60 + 0.80 * run, steep);
@@ -113,6 +123,7 @@ void main() {
   } else if (kind < 2.5) { float r = texture2D(tDetail, vec2((vW.x + vW.z) * 0.03, vW.y * 0.008)).b, q = texture2D(tDetail, vec2((vW.x - vW.z) * 0.011, vW.y * 0.02)).b; c = mix(vec3(0.115, 0.075, 0.055), vec3(0.26, 0.115, 0.052), smoothstep(0.38, 0.62, r * 0.6 + q * 0.4)) * vK.y; }
   else { float r = texture2D(tDetail, vW.zy * 0.02).b, q = texture2D(tDetail, vW.xy * 0.05).b; c = vec3(0.62, 0.56, 0.45) * (0.45 + 0.75 * r) * (0.7 + 0.5 * q) * vK.y; }
   if (dot(n, v) > 0.0 && kind > 1.5) n = -n;
+  // a crest is a knife edge: which side of it you are on decides, not the grain
   sun = max(dot(n, uSunDir), 0.0) * smoothstep(-0.04, 0.10, dot(normalize(vN) * (dot(normalize(vN), v) > 0.0 && kind > 1.5 ? -1.0 : 1.0), uSunDir));
   vec3 col = c * (uSunCol * 0.955 * sun + mix(uShade, uSky, 0.5 + 0.5 * n.y));
   if (kind < 0.5) col += c * uSunCol * 0.10 * (1.0 - n.y) * smoothstep(70.0, 0.0, vW.y);      // the lit ground throws some of it back up the shaded side
@@ -128,7 +139,7 @@ export function createVista({ G, scene, env, quality, level, look }) {
   const out = (a, d) => { const s = Math.sin(a), c = Math.cos(a), t = Math.min(Math.abs(s) > 1e-3 ? (x1 - mx) / Math.abs(s) : 1e9, Math.abs(c) > 1e-3 ? (z1 - mz) / Math.abs(c) : 1e9) + d; return [mx + s * t, mz + c * t]; };
   // no dune may lean in over the place you play in: past the edge it rises no faster than sand lies
   const room = (x, z) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0)) * 0.64 - 9;
-  at.dunes.forEach(([a, d, h, len, yaw], i) => { const [x, z] = out(a, d + 1.62 * h), f = ground(x, z); dune(H, crests, x, z, h - f, len, yaw, i * 7.3 + level.size[1], seg, wind, f, room); });
+  at.dunes.forEach(([a, d, h, len, yaw], i) => { const [x, z] = out(a, d + 1.62 * h), f = ground(x, z); dune(H, crests, x, z, h - f, len, yaw, i * 7.3 + level.size[1], seg, wind, f, room, [mx, mz]); });
   let beacon = null; const [name, ba, bd, bs, turn] = at.one, [ox, oz] = out(ba, bd), place = new THREE.Matrix4().compose(V(ox, ground(ox, oz) - 1, oz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ba + turn), V(bs, bs, bs)); { const O = heap(); ONES[name](O, r); const p = V(0, 0, 0), q = new THREE.Matrix3().setFromMatrix4(place); for (let i = 0; i < O.p.length; i += 3) { p.set(O.p[i], O.p[i + 1], O.p[i + 2]).applyMatrix4(place); H.p.push(p.x, p.y, p.z); p.set(O.n[i], O.n[i + 1], O.n[i + 2]).applyMatrix3(q).normalize(); H.n.push(p.x, p.y, p.z); } H.c.push(...O.c); if (O.lamp) beacon = O.lamp[0].applyMatrix4(place); }
 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(H.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(H.n, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(H.c, 3));

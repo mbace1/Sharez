@@ -9,14 +9,27 @@
 import * as THREE from 'three';
 import { RAPIER, NOBODY } from './physics.js';
 import { clamp, rnd } from './util.js';
+import { U } from './materials.js';
 
 // ── many copies, one draw call ──
 export function createFlock({ scene, models }) {
+  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), at = new THREE.Vector3();
+  // Only what the lens can see is drawn, and only what stands near enough to throw a shadow
+  // on the ground round you throws one. `all` keeps every copy; the mesh is handed the few,
+  // near ones first, so the shadow pass can stop early.
+  const thrown = function () { this.count = this.userData.cast; }, shown = function () { this.count = this.userData.seen; };
+  function hand(P, cam, reach) {
+    if (!P.ms || !P.ms.length) return; if (P.r === undefined) { P.r = 0; for (const m of P.src) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); P.r = Math.max(P.r, m.geometry.boundingSphere.radius + m.geometry.boundingSphere.center.length()); } }
+    const a = P.all, near = [], far = []; let sum = P.n;
+    for (let i = 0; i < P.n; i++) { const o = i * 16, s = Math.max(Math.hypot(a[o], a[o + 1], a[o + 2]), Math.hypot(a[o + 4], a[o + 5], a[o + 6]), Math.hypot(a[o + 8], a[o + 9], a[o + 10])); if (s < 1e-6) continue; at.set(a[o + 12], a[o + 13], a[o + 14]); ball.center.copy(at); ball.radius = P.r * s; if (Math.hypot(at.x - cam.position.x, at.z - cam.position.z) < reach + ball.radius) near.push(i); else if (fr.intersectsSphere(ball)) far.push(i); else continue; sum = (sum * 31 + i) | 0; }
+    if (sum === P.sum && !P.dirty) return; P.sum = sum; P.dirty = false; const list = near.concat(far);
+    for (const m of P.ms) { const b = m.instanceMatrix.array, c = m.instanceColor && m.instanceColor.array; list.forEach((i, n) => { for (let k = 0; k < 16; k++) b[n * 16 + k] = a[i * 16 + k]; if (c) for (let k = 0; k < 3; k++) c[n * 3 + k] = P.tint[i * 3 + k]; }); m.count = list.length; m.userData.cast = near.length; m.userData.seen = list.length; m.instanceMatrix.needsUpdate = true; if (c) m.instanceColor.needsUpdate = true; m.onBeforeShadow = thrown; m.onBeforeRender = shown; m.onAfterShadow = shown; }
+  }
   const pools = new Map(), M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color(1, 1, 1);
   function pool(file, names) {
     const key = file + '/' + names.join('+'); if (pools.has(key)) return pools.get(key);
-    const P = { key, cap: 0, n: 0, free: [], slots: [], src: names.map((n) => models.get(file, n)), ms: [], tris: 0 };
-    P.grow = (cap) => { const old = P.ms; P.ms = P.src.map((s) => { const m = new THREE.InstancedMesh(s.geometry, s.material, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = key; if (s.material.userData.depth) m.customDepthMaterial = s.material.userData.depth; return m; }); P.cap = cap; old.forEach((o, i) => { P.ms[i].instanceMatrix.array.set(o.instanceMatrix.array); P.ms[i].instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); }); for (const m of P.ms) { m.count = P.n; scene.add(m); } };
+    const P = { key, cap: 0, n: 0, free: [], slots: [], src: names.map((n) => models.get(file, n)), ms: [], all: new Float32Array(0), tint: new Float32Array(0) };
+    P.grow = (cap) => { const old = P.ms, A = P.all, T = P.tint; P.all = new Float32Array(cap * 16); P.all.set(A); P.tint = new Float32Array(cap * 3).fill(1); P.tint.set(T); P.dirty = true; P.ms = P.src.map((s) => { const m = new THREE.InstancedMesh(s.geometry, s.material, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = key; if (s.material.userData.depth) m.customDepthMaterial = s.material.userData.depth; return m; }); P.cap = cap; old.forEach((o) => { scene.remove(o); o.dispose(); }); for (const m of P.ms) { m.count = 0; scene.add(m); } };
     pools.set(key, P); return P;
   }
   // things that never move and are too many to draw all of: only the near ones are
@@ -25,14 +38,16 @@ export function createFlock({ scene, models }) {
     pools, fields,
     scatter(file, names, { scale = 1, far = 80, shadow = true } = {}) { const key = file + '/' + names.join('+'); let F = fields.get(key); if (!F) { F = { list: [], far, shadow, src: names.map((n) => models.get(file, n)), ms: null, cap: 0 }; fields.set(key, F); } const s = Array.isArray(scale) ? new THREE.Vector3(...scale) : new THREE.Vector3(scale, scale, scale), e = { x: 0, z: 0, m: new THREE.Matrix4(), at(x, y, z, yaw = 0) { this.x = x; this.z = z; this.m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, yaw), s); return this; } }; F.list.push(e); F.dirty = true; return e; },
     /** choose what is near enough, whenever the lens has moved a few metres */
-    near(x, z, k = 1) { for (const F of fields.values()) { if (!F.ms || F.cap < F.list.length) { if (F.ms) for (const m of F.ms) { scene.remove(m); m.dispose(); } F.cap = F.list.length; F.ms = F.src.map((g) => { const m = new THREE.InstancedMesh(g.geometry, g.material, F.cap); m.castShadow = F.shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); F.dirty = true; } if (!F.dirty && Math.hypot(x - F.x, z - F.z) < 5) continue; F.dirty = false; F.x = x; F.z = z; let n = 0; const R = (F.far * k) ** 2; for (const e of F.list) if ((e.x - x) ** 2 + (e.z - z) ** 2 < R) { for (const m of F.ms) m.setMatrixAt(n, e.m); n++; } for (const m of F.ms) { m.count = n; m.instanceMatrix.needsUpdate = true; } } },
+    near(x, z, k = 1) {
+      const cam = this.eye && this.eye(), reach = U.uShadowFar.value + 16; if (cam) { fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const P of pools.values()) hand(P, cam, reach); }
+      for (const F of fields.values()) { if (!F.ms || F.cap < F.list.length) { if (F.ms) for (const m of F.ms) { scene.remove(m); m.dispose(); } F.cap = F.list.length; F.all = new Float32Array(F.cap * 16); F.ms = F.src.map((g) => { const m = new THREE.InstancedMesh(g.geometry, g.material, F.cap); m.castShadow = F.shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); F.dirty = true; } if (F.dirty || Math.hypot(x - F.x, z - F.z) >= 5) { F.dirty = false; F.x = x; F.z = z; F.n = 0; const R = (F.far * k) ** 2; for (const e of F.list) if ((e.x - x) ** 2 + (e.z - z) ** 2 < R) e.m.toArray(F.all, F.n++ * 16); F.sum = NaN; } if (cam) hand(F, cam, F.shadow ? (F.far > 100 ? reach : Math.min(reach, 36)) : 0); } },
     slot(file, names, { scale = 1, tint = null, shadow = true } = {}) {
-      const P = pool(file, [].concat(names)); let i = P.free.pop(); if (i === undefined) { if (P.n >= P.cap) P.grow(Math.max(16, P.cap * 2)); i = P.n++; for (const m of P.ms) m.count = P.n; }
+      const P = pool(file, [].concat(names)); let i = P.free.pop(); if (i === undefined) { if (P.n >= P.cap) P.grow(Math.max(16, P.cap * 2)); i = P.n++; }
       const s = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: Array.isArray(scale) ? new THREE.Vector3(...scale) : new THREE.Vector3(scale, scale, scale), visible: true, slot: i,
-        commit() { M.compose(this.position, this.quaternion, this.scale); for (const m of P.ms) { m.setMatrixAt(i, this.visible ? M : Z); m.instanceMatrix.needsUpdate = true; } },
+        commit() { M.compose(this.position, this.quaternion, this.scale); (this.visible ? M : Z).toArray(P.all, i * 16); P.dirty = true; },
         hide(v = true) { this.visible = !v; this.commit(); },
-        tint(c) { for (const m of P.ms) { m.setColorAt(i, c); m.instanceColor.needsUpdate = true; } },
-        parent: { remove() { for (const m of P.ms) { m.setMatrixAt(i, Z); m.instanceMatrix.needsUpdate = true; } P.free.push(i); } },
+        tint(c) { c.toArray(P.tint, i * 3); P.dirty = true; },
+        parent: { remove() { Z.toArray(P.all, i * 16); P.dirty = true; P.free.push(i); } },
         at(x, y, z, yaw = 0) { this.position.set(x, y, z); this.quaternion.setFromAxisAngle(UP, yaw); this.commit(); return this; } };
       s.tint(tint ? new THREE.Color(...tint) : white); if (!shadow) for (const m of P.ms) m.castShadow = false;
       return s;

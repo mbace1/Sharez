@@ -23,10 +23,10 @@ export const LOOKS = {
   // chapter 2: the sun is on its way under; a slate sky, an ember along the bottom of it, and every lamp in town worth walking to
   dusk: { ...base,
     sun: [0.70, 0.105, 0.52], sunCol: [1.0, 0.46, 0.20], sunPow: 2.0, env: 1.00, lamps: 1, storm: 0.2, glint: 0.6,
-    zen: [0.012, 0.030, 0.105], mid: [0.060, 0.105, 0.225], hor: [0.46, 0.29, 0.20], glow: [1.15, 0.38, 0.10], disc: [26, 10, 3], cloud: [0.50, 1.0], cloudCol: [0.80, 0.36, 0.22], cloudShade: [0.045, 0.060, 0.115], stars: 0.75,
-    fogA: [0.070, 0.105, 0.175], fogB: [0.62, 0.29, 0.13], fog: [0.0058, 0.06, 0], air: 0.0016,
+    zen: [0.012, 0.030, 0.105], mid: [0.060, 0.105, 0.225], hor: [0.44, 0.295, 0.17], glow: [1.15, 0.38, 0.10], disc: [26, 10, 3], cloud: [0.50, 1.0], cloudCol: [0.80, 0.41, 0.19], cloudShade: [0.045, 0.060, 0.115], stars: 0.75,
+    fogA: [0.070, 0.105, 0.175], fogB: [0.58, 0.315, 0.115], fog: [0.0058, 0.06, 0], air: 0.0016,
     sandA: [0.52, 0.42, 0.30], sandB: [0.29, 0.215, 0.150], rockA: [0.38, 0.27, 0.195], rockB: [0.15, 0.100, 0.080],
-    grade: { lo: [0.86, 0.97, 1.18], hi: [1.04, 1.0, 0.94], sat: 1.06, con: 1.10, exp: 1.28 } },
+    grade: { lo: [0.86, 0.98, 1.14], hi: [1.04, 1.01, 0.90], sat: 1.06, con: 1.12, exp: 1.24 } },
   // chapter 3: a high moon; everything is silver but what is lit
   night: { ...base,
     sun: [0.46, 0.52, 0.66], sunCol: [0.60, 0.76, 1.0], sunPow: 2.1, env: 1.15, lamps: 1, stars: 1, moon: 1, glint: 0.55, storm: 0.15, rays: 0.5,
@@ -36,18 +36,18 @@ export const LOOKS = {
     grade: { lo: [0.86, 0.98, 1.16], hi: [1.0, 1.0, 1.02], sat: 1.04, con: 1.10, exp: 1.45 } },
   // chapter 4: the light a storm has before it: a bruise of a sky, and the sun let down through it in ropes
   storm: { ...base,
-    sun: [0.60, 0.40, 0.50], sunCol: [1.0, 0.82, 0.50], sunPow: 6.6, env: 0.62, storm: 0.55, wallFog: 6, shafts: 0.16, shaftsAt: 0.25,
-    zen: [0.045, 0.070, 0.080], mid: [0.115, 0.150, 0.145], hor: [0.62, 0.52, 0.30], glow: [1.0, 0.74, 0.36], disc: [16, 12, 7], cloud: [0.74, 0.85], cloudCol: [0.62, 0.56, 0.40], cloudShade: [0.070, 0.085, 0.092],
-    fogA: [0.155, 0.175, 0.155], fogB: [0.82, 0.64, 0.34], fog: [0.0052, 0.05, 0],
-    sandA: [0.56, 0.39, 0.20], sandB: [0.32, 0.185, 0.085], rockA: [0.40, 0.26, 0.155], rockB: [0.165, 0.098, 0.064],
-    grade: { lo: [0.90, 1.02, 1.02], hi: [1.05, 1.0, 0.88], sat: 1.06, con: 1.16, exp: 0.86 } },
+    sun: [0.60, 0.36, 0.50], sunCol: [1.0, 0.78, 0.47], sunPow: 7.4, env: 0.74, storm: 0.55, wallFog: 6, shafts: 0.16, shaftsAt: 0.25,
+    zen: [0.030, 0.052, 0.085], mid: [0.090, 0.130, 0.175], hor: [0.60, 0.50, 0.34], glow: [1.0, 0.74, 0.36], disc: [16, 12, 7], cloud: [0.74, 0.85], cloudCol: [0.60, 0.55, 0.45], cloudShade: [0.052, 0.070, 0.098],
+    fogA: [0.115, 0.150, 0.190], fogB: [0.80, 0.62, 0.36], fog: [0.0052, 0.05, 0],
+    sandA: [0.55, 0.385, 0.235], sandB: [0.32, 0.190, 0.105], rockA: [0.41, 0.235, 0.150], rockB: [0.165, 0.092, 0.066],
+    grade: { lo: [0.86, 0.99, 1.14], hi: [1.05, 1.0, 0.92], sat: 1.12, con: 1.16, exp: 0.84 } },
   // chapter 5: noon. White rock, black shade, nothing in the sky
   morning: { ...base,
     sun: [0.42, 0.84, 0.34], sunCol: [1.0, 0.94, 0.84], sunPow: 7.4, env: 0.60, storm: 0.6, glint: 1.3,
     zen: [0.050, 0.17, 0.44], mid: [0.22, 0.42, 0.66], hor: [0.86, 0.88, 0.86], glow: [0.9, 0.86, 0.76], disc: [46, 44, 40], cloud: [0.22, 0.9], cloudCol: [1.1, 1.08, 1.02], cloudShade: [0.52, 0.58, 0.66],
     fogA: [0.60, 0.64, 0.66], fogB: [0.92, 0.88, 0.78], fog: [0.0036, 0.045, 0], air: 0.0009,
     sandA: [0.68, 0.50, 0.315], sandB: [0.50, 0.33, 0.185], rockA: [0.72, 0.565, 0.40], rockB: [0.40, 0.275, 0.175],
-    grade: { lo: [0.92, 0.99, 1.08], hi: [1.02, 1.0, 0.97], sat: 1.10, con: 1.22, exp: 0.50 } },
+    grade: { lo: [0.92, 0.99, 1.08], hi: [1.02, 1.0, 0.97], sat: 1.14, con: 1.24, exp: 0.44 } },
   // chapter 6: the ground has gone dark, the sky has gone the colour of bone, and the only red thing in it is her
   blood: { ...base,
     sun: [0.16, 0.24, 0.95], sunCol: [1.0, 0.86, 0.68], sunPow: 4.6, env: 0.80, storm: 1, glint: 1.0,

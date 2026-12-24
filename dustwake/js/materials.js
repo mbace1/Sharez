@@ -105,8 +105,8 @@ const KINDS = {
     dwRough = mix(0.10 * (d.b - 0.5), 0.5, rust); dwMetal = 1.0 - rust; dwHt = 0.004 * d.b * rust; }`,
   cloth: /* glsl */`{
     vec3 q = vO * 9.0; vec3 an = abs(vON); vec2 u = an.x > max(an.y, an.z) ? q.zy : (an.y > an.z ? q.xz : q.xy);
-    vec4 d = texture2D(tDetail, u * 0.21), e = texture2D(tDetail, u * 0.05); float weave = texture2D(tFibre, u * 0.42).g;
-    diffuseColor.rgb *= (0.66 + 0.56 * d.b + 0.20 * (e.a - 0.5)) * mix(0.72, 1.12, weave); diffuseColor.rgb = mix(diffuseColor.rgb, uSandA * 0.8, 0.26 * smoothstep(0.46, 0.72, e.b)); dwHt = 0.0016 * weave + 0.012 * d.b; }`,
+    vec4 d = texture2D(tDetail, u * 0.21), e = texture2D(tDetail, u * 0.05); float weave = mix(texture2D(tFibre, u * 0.86).g, 0.55, 0.75 * smoothstep(2.0, 9.0, length(vViewPosition)));
+    diffuseColor.rgb *= (0.66 + 0.56 * d.b + 0.20 * (e.a - 0.5)) * mix(0.80, 1.10, weave); diffuseColor.rgb = mix(diffuseColor.rgb, uSandA * 0.8, 0.26 * smoothstep(0.46, 0.72, e.b)); dwHt = 0.0005 * weave + 0.010 * d.b; }`,
   hide: /* glsl */`{
     vec3 q = vO; float a = atan(q.x, -q.z) * 0.1591549; vec4 d = texture2D(tDetail, vec2(a * 3.0, q.y * 0.40)), e = texture2D(tDetail, vec2(a, q.y * 0.11) + 0.37); float s1 = texture2D(tFibre, vec2(a * 4.0, q.y * 0.55)).a, s2 = texture2D(tFibre, vec2(a * 11.0, q.y * 1.5) + 0.3).a;
     diffuseColor.rgb *= (0.30 + 0.85 * s1) * (0.66 + 0.46 * s2) * (0.72 + 0.56 * d.b); diffuseColor.rgb = mix(diffuseColor.rgb, uSandB * 1.05, 0.62 * smoothstep(0.42, 0.72, e.b + 0.25 * vWN.y));
@@ -158,7 +158,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
         ${kind === 'rock' ? 'dwSand = dwRockSand;' : ''}
         ${foot > 0 ? /* glsl */`{ vec4 g = dwGround(vW.xz); float n = texture2D(tDetail, vW.xz * 0.31 + vW.y * 0.2).b; float a = vW.y - g.r;
           float hi = uFoot * (0.45 + 1.1 * n), b = 1.0 - smoothstep(0.25 * hi, hi, a); b *= dwInside(vW.xz); dwFoot = b * step(-0.6, a); dwSand = max(dwSand, dwFoot); dwGN = normalize(vec3(-g.g, 1.0, -g.b));
-          dwCav *= mix(0.62, 1.0, smoothstep(0.0, 0.8, a)); }` : ''}
+          dwCav *= mix(0.62, 1.0, smoothstep(0.0, 0.8, a)); ${kind === 'rock' ? 'dwCav = 0.5 + 0.5 * dwCav; /* a pebble against the light is not a hole */' : ''} }` : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSandB, uSandA, 0.60) * (0.93 + 0.12 * texture2D(tDetail, vW.xz * 0.63).b), dwSand);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(mix(roughnessFactor + dwRough, 0.97, dwSand), 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= dwMetal * (1.0 - dwSand);')
@@ -251,3 +251,6 @@ export function bake(renderer, { size = 1024 } = {}) {
   U.tRipple.value = ripple; U.tDetail.value = detail; U.tGrain.value = grain; U.tStrata.value = strata; U.tFibre.value = fibre;
   return { ripple, detail, strata, fibre, puff, grain };
 }
+
+/** a wire on poles: thinner the farther off it is, and gone into the haze with everything else */
+export function wireMaterial() { return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec3 vW;\n${GLSL}\n void main() { float L = length(vW - cameraPosition); vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.008), h.rgb, h.a), 0.9 / (1.0 + L / 55.0)); }` }); }
