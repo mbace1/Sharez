@@ -167,7 +167,7 @@ export function createVista({ G, scene, env, quality, level, look }) {
     update() {},
     draw() {
       const L = env.look, F = env.front || 0, k = L.env * (1 - 0.3 * F); uSky.value.set(L.mid[0] * 0.55 + L.zen[0] * 0.55, L.mid[1] * 0.55 + L.zen[1] * 0.55, L.mid[2] * 0.55 + L.zen[2] * 0.55).multiplyScalar(k); uShade.value.set(L.fogA[0], L.fogA[1], L.fogA[2]).multiplyScalar(0.42 * k);
-      if (shafts) shafts.visible = F < 0.8; if (blink) blink.material.opacity = (U.uTime.value % 2.6) < 0.5 ? 1 : 0.06;
+      if (shafts) shafts.visible = F < 0.8; if (blink) blink.material.opacity = level.gone ? 0 : (U.uTime.value % 2.6) < 0.5 ? 1 : 0.06;
     },
     dispose() { scene.remove(group); for (const o of group.children) { if (o.geometry && !o.isSprite) o.geometry.dispose(); o.material.dispose(); } },
   };

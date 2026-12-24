@@ -75,7 +75,7 @@ let hatM = null; function hat(scene, land, G, x, y, z) {
 
 export function createWorm({ G, scene, models, physics, land, index = 0, size: asked = 0.95, kind = 'dredger', home = {}, hp = 6 }) {
   // rule is what the fair distances are measured with: it grows slower than the body does, and a blow from above not at all
-  const size = kind === 'pup' ? asked : SIZES[G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
+  const size = kind === 'pup' ? asked : SIZES[kind === 'mother' ? 'mother' : G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
   const spine = Array.from({ length: NB }, () => new THREE.Vector4()), ups = Array.from({ length: NB }, () => new THREE.Vector3(0, 1, 0)), S0 = Array.from({ length: NB }, V), S1 = Array.from({ length: NB }, V);
   const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 } };
   const old = kind === 'mother', mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
@@ -87,7 +87,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
   let bare = null; if (old) { const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), { kind: 'plain', foot: 0, dust: 0.35, key: 'oldhead' }), was = m.onBeforeCompile; m.onBeforeCompile = (sh) => { was(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_OLDHEAD + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_RIM); }; const off = oldHead(models, m, head, jaws); bare = () => { off(); m.dispose(); }; }
 
   // the hole it has made: points a quarter metre apart, newest first
-  const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V();
+  const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V(), c_ = V();
   const pt = (k, o) => { const i = ((th - k) % NT + NT) % NT * 3; return o.set(tr[i], tr[i + 1], tr[i + 2]); };
   const push = (p) => { th = (th + 1) % NT; tr[th * 3] = p.x; tr[th * 3 + 1] = p.y; tr[th * 3 + 2] = p.z; };
   function at(s, o) { if (s <= acc) return o.copy(H).lerp(pt(0, tmp2), acc > 1e-4 ? s / acc : 0); const k = Math.min((s - acc) / STEP, NT - 3), i = Math.floor(k); return pt(i, o).lerp(pt(i + 1, tmp2), k - i); }
@@ -136,6 +136,10 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     ram(x, z, y, { k = 1.15 * (this.soft || 1), r = 2.9 } = {}) { this.begin({ type: 'ram', x, z, gy: land.height(x, z), y, k, r, tell: 0.75 }); },
     /** straight up out of the sand, as tall as she goes, to be heard */
     howl(x, z, target, { hold = 1.7, tell = 0.6 } = {}) { this.begin({ type: 'howl', x, z, gy: land.height(x, z), target, hold, tell, show: true }); },
+    /** up under something, slowly for her, with it in her jaws: a look all round so everybody sees, two bites, and down with it */
+    lift(x, z, target, { tell = 1.5, hold = 3.3, calm = false, far = 0.8 } = {}) { this.begin({ type: 'lift', far, x, z, gy: land.height(x, z), target, hold, tell, calm, bites: [1.75, 2.75], show: true }); },
+    /** pop up, look about, and go again */
+    peek(x, z, target, { hold = 0.8, tell = 0.12 } = {}) { this.begin({ type: 'peek', x, z, gy: land.height(x, z), target, hold, tell, show: true, quiet: true }); },
     /** run alongside a cart on the surface, mouth open, until it is shot off or gets a bite in */
     chase(cart, { gap = 10, close = 3 } = {}) { this.begin({ type: 'chase', x: this.x, z: this.z, gy: land.height(this.x, this.z), cart, gap, close, tell: 0.05, quiet: true, hits: 0 }); },
     /** flat out, straight, and out through the face of a cliff at z */
@@ -322,6 +326,20 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
         else if (t < rise + A.hold) { const k = (t - rise) / A.hold, r = smooth(0, 0.14, k), sw = Math.sin(k * 7) * 0.20 * r; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z) * 0.5, size); } tmp.set(A.x + dx / l * 1.5 * size * r + dz / l * sw * size, y1 - 0.7 * size * r, A.z + dz / l * 1.5 * size * r - dx / l * sw * size); tmp.lerpVectors(H, tmp, Math.min(1, dt * 7)); dir.lerp(b.set(dx / l + dz / l * sw * 1.6, 0.42 - 0.5 * r, dz / l - dx / l * sw * 1.6).normalize(), Math.min(1, dt * 6)).normalize(); goTo(tmp); this.open = 0.35 + 0.85 * r * (0.93 + 0.07 * Math.sin(A.t * 41)); own.uSheet.value = Math.max(own.uSheet.value, 0.8 * (1 - k)); G.shake(0.30 * r * (1 - 0.6 * k), undefined, undefined, true); }
         else { A.away = (A.away || 0) + dt; this.open = Math.max(0.05, this.open - dt * 3); back(dt * (8 + 26 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.8) done = true; }
       }
+      else if (A.type === 'peek') {
+        const rise = 0.30, y1 = A.gy + 2.3 * size, f = Math.atan2(A.target.x - A.x, A.target.z - A.z);
+        if (t < rise + A.hold) { const k = clamp(t / rise, 0, 1), e = 1 - (1 - k) ** 2, m = smooth(rise, rise + 0.2, t), look = f + (t < rise + A.hold * 0.5 ? 0.5 : -0.55); tmp.set(A.x, lerp(A.y0, y1, e), A.z); tmp.lerpVectors(H, tmp, k < 1 ? 1 : Math.min(1, dt * 10)); dir.lerp(b.set(Math.sin(look) * m, lerp(1, 0.25, m), Math.cos(look) * m).normalize(), Math.min(1, dt * 16)).normalize(); goTo(tmp); this.open = 0.10 + 0.16 * m; }
+        else { A.away = (A.away || 0) + dt; dir.lerp(UP, Math.min(1, dt * 12)).normalize(); this.open = Math.max(0.03, this.open - dt * 4); back(dt * (12 + 40 * A.away)); if (H.y < A.gy - 2.6 * size || A.away > 1) done = true; }
+      }
+      else if (A.type === 'lift') {
+        const rise = 1.15, y1 = A.gy + 4.5 * size, dx = A.target.x - A.x, dz = A.target.z - A.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, bite = A.bites.reduce((m, c) => Math.max(m, Math.exp(-(((t - c) / 0.10) ** 2))), 0);
+        if (t < rise) { const k = t / rise, e = 1 - (1 - k) ** 2.4; tmp.set(A.x, lerp(A.y0, y1, e), A.z); dir.lerp(UP, 0.12).normalize(); goTo(tmp); this.open = lerp(1.05, 0.48, smooth(0.10, 0.45, k)); }
+        else if (t < rise + A.hold) { const k = (t - rise) / A.hold, r = smooth(0, 0.26, k) * (1 - smooth(0.80, 1, k)), sw = A.calm ? 0.22 : -0.95 + 0.93 * smooth(0.10, 0.40, k) + A.far * smooth(0.56, 0.86, k), c = Math.cos(sw), s = Math.sin(sw), hx = ux * c + uz * s, hz = uz * c - ux * s, dip = A.calm ? -0.12 : 0.16 - 0.74 * Math.exp(-(((k - 0.49) / 0.21) ** 2));
+          // she bends like a crane does, from low down: the hole she stands in is drawn again every step, or the neck would run back over itself
+          if (A.neck === undefined) A.neck = H.y - (A.gy + 0.6 * size); back(A.neck); a.copy(H); tmp3.set(A.x + hx * 2.0 * size * r, y1 - 1.35 * size * r + 0.2 * size * bite, A.z + hz * 2.0 * size * r); A.neck = 0; const y2 = lerp((a.y + y1) / 2, y1 + 0.2 * size, r), p0 = b.copy(a), end = c_.copy(tmp3); for (let i = 1; i <= 12; i++) { const m = i / 12, n = 1 - m; tmp.set(n * n * p0.x + 2 * n * m * A.x + m * m * end.x, n * n * p0.y + 2 * n * m * y2 + m * m * end.y, n * n * p0.z + 2 * n * m * A.z + m * m * end.z); A.neck += tmp.distanceTo(H); goTo(tmp); }
+          dir.lerp(tmp.set(hx * r, lerp(1, dip, r), hz * r).normalize(), Math.min(1, dt * 7)).normalize(); this.open = 0.48 + 0.14 * Math.max(0, Math.sin(k * 9)) * r - 0.24 * bite; own.uSheet.value = Math.max(own.uSheet.value, 0.8 * (1 - k)); if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); } G.shake(0.22 * bite, undefined, undefined, true); }
+        else { A.away = (A.away || 0) + dt; dir.lerp(UP, Math.min(1, dt * 5)).normalize(); this.open = Math.max(0.36, this.open - dt); back(dt * (5 + 15 * A.away)); if (H.y < A.gy - 3.2 * size || A.away > 2.6) done = true; }
+      }
       else if (A.type === 'pout') {
         const up = 0.32, sulk = 1.55, dx = P.x - A.x, dz = P.z - A.z, l = Math.hypot(dx, dz) || 1, y1 = A.gy + 2.9 * size;
         if (t < up) { const k = t / up, e = 1 - (1 - k) ** 2; tmp.set(A.x, lerp(A.y0, y1, e), A.z); dir.lerp(b.set(dx / l * 0.5, 1, dz / l * 0.5).normalize(), 0.15).normalize(); goTo(tmp); this.open = 0.9 * k; }
@@ -341,9 +359,9 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       }
       if (this.act !== A) return; if (A.type === 'take') { this.x = H.x; this.z = H.z; B.w *= 0.86; this.pour(dt, A.t > 0.9); if (done) this.finish(); return; }
       this.x = H.x; this.z = H.z; const g = gyNow(H.x, H.z), under = H.y < g;
-      if (wasUnder && !under && !A.out && A.type === 'chase') { A.out = true; G.fx.burst(H.x, g, H.z, 1.2); G.sfx.breach(G.earAt(H.x, H.z), 0.7); } else if (wasUnder && !under && !A.out && A.type !== 'plunge') { A.out = true; A.outT = A.t; const ox = H.x, oz = H.z, big = (A.type === 'ram' ? 0.5 : 1) * size; G.fx.breach(ox, g, oz, A.d ? A.d.x : 0, A.d ? A.d.z : 0, big); G.fx.later(0.36, () => G.fx.dustOff(ox, g, oz, big, 0.62)); G.sfx.breach(G.earAt(ox, oz), size); land.crater(ox, oz, 2.0 * size, 0.95 * size); G.stakes?.knock?.(ox, oz, 5 * size); G.shake(0.95 * size, H.x, H.z); G.punch(H.x, H.z, size); this.kickUp(H.x, g, H.z, A); if (A.type === 'breach') this.bite(A, 2.0 * rule, true); }
+      if (wasUnder && !under && !A.out && (A.type === 'chase' || A.type === 'peek')) { A.out = true; G.fx.burst(H.x, g, H.z, 1.2); G.sfx.breach(G.earAt(H.x, H.z), 0.7); } else if (wasUnder && !under && !A.out && A.type !== 'plunge') { A.out = true; A.outT = A.t; const ox = H.x, oz = H.z, big = (A.type === 'ram' ? 0.5 : 1) * size; G.fx.breach(ox, g, oz, A.d ? A.d.x : 0, A.d ? A.d.z : 0, big); G.fx.later(0.36, () => G.fx.dustOff(ox, g, oz, big, 0.62)); G.sfx.breach(G.earAt(ox, oz), size); land.crater(ox, oz, 2.0 * size, 0.95 * size); G.stakes?.knock?.(ox, oz, 5 * size); G.shake(0.95 * size, H.x, H.z); G.punch(H.x, H.z, size); if (A.type !== 'lift') this.kickUp(H.x, g, H.z, A); if (A.type === 'breach') this.bite(A, 2.0 * rule, true); }
       if (A.type === 'breach' && A.vy > 0 && A.out && !A.bit && H.y < g + 3.6 * size) this.bite(A, 1.7 * rule, true); if (this.act !== A) return;
-      if (!wasUnder && under && A.type !== 'snap' && A.type !== 'pout' && A.type !== 'ram' && A.type !== 'rear' && A.type !== 'chase' && A.type !== 'plunge') { const ox = H.x, oz = H.z; G.fx.breach(ox, g, oz, dir.x, dir.z, 0.85 * size); G.fx.later(0.10, () => G.fx.dustOff(ox, g, oz, 1.15 * size, 0.66)); G.sfx.thud(G.earAt(ox, oz), 1.6 * size, 'sand'); land.crater(ox, oz, 2.1 * size, 0.9 * size); G.shake(0.75 * size, ox, oz); G.punch(ox, oz, 0.5); G.stakes?.knock?.(ox, oz, 6 * size); }
+      if (!wasUnder && under && A.type !== 'snap' && A.type !== 'pout' && A.type !== 'ram' && A.type !== 'rear' && A.type !== 'chase' && A.type !== 'peek' && A.type !== 'plunge') { const ox = H.x, oz = H.z; G.fx.breach(ox, g, oz, dir.x, dir.z, 0.85 * size); G.fx.later(0.10, () => G.fx.dustOff(ox, g, oz, 1.15 * size, 0.66)); G.sfx.thud(G.earAt(ox, oz), 1.6 * size, 'sand'); land.crater(ox, oz, 2.1 * size, 0.9 * size); G.shake(0.75 * size, ox, oz); G.punch(ox, oz, 0.5); G.stakes?.knock?.(ox, oz, 6 * size); }
       B.w *= 0.86; this.pour(dt, A.out && A.t - (A.outT ?? A.t) > 0.36);
       if (done) this.finish();
     },

@@ -45,7 +45,7 @@ export function createCamera({ G, camera, physics }) {
   const C = {
     view: 'third', yaw: 0, pitch: 0.10, dist: 5.2, boom: 5.2, trauma: 0, soft: 0, idle: 0, fpK: 0, intro: null, recoil: 0, y: null, side: 1, fov: 52, zoom: 0, rays: 0, k: 1, hide: false, still: 0,
     /** where the ears are: with the lens, but never far from him */
-    ears: V(), focus: V(), lift: 0, tilt: 0, hunt: 0, frame: 0, turnK: 0, over: 0, swing: 0, tip: 0, busy: false, push: 0, fl: { on: null, k: 0, big: 0, t: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, done: null }, low: V(), flat: 0, sideK: 1, sideT: 0, far: 0, probe: 1, seen: [1, 1, 1, 1], back: 0, room: 27, reach: 0, both: 0, over: 0, swing: 0, low_: 0,
+    calm: CALM, ears: V(), focus: V(), lift: 0, tilt: 0, hunt: 0, frame: 0, turnK: 0, over: 0, swing: 0, tip: 0, busy: false, push: 0, fl: { on: null, k: 0, big: 0, t: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, done: null }, low: V(), flat: 0, sideK: 1, sideT: 0, far: 0, probe: 1, seen: [1, 1, 1, 1], back: 0, room: 27, reach: 0, both: 0, over: 0, swing: 0, low_: 0,
     /** the pitch his hands use. From above, looking further up means further away, and never at his own boots */
     get handPitch() { return this.view === 'high' ? clamp(this.pitch * 0.55 - 0.06, -0.40, 0.24) : this.pitch; },
     /** go to another view. The lens sweeps there; what he is doing goes on */
@@ -195,7 +195,7 @@ export function createCamera({ G, camera, physics }) {
 
     /** what shakes him shakes the picture: a long lens needs less of it */
     shaking(dt, P, fov) {
-      this.trauma = Math.max(0, this.trauma - dt * 1.5); this.soft = Math.max(0, this.soft - dt * 0.8); const less = (G.save.shake ? 1 : 0.25) * (CALM ? 0.4 : 1), T = Math.min(1, this.trauma * this.trauma + this.soft * 0.12) * less, w = G.real * 31, s = 0.05 * T * Math.min(1, fov / 52);
+      this.trauma = Math.max(0, this.trauma - dt * 1.5); this.soft = Math.max(0, this.soft - dt * 0.8); const less = (G.save.shake ? 1 : 0.25) * (CALM ? (this.intro ? 0 : 0.4) : 1), T = Math.min(1, this.trauma * this.trauma + this.soft * 0.12) * less, w = G.real * 31, s = 0.05 * T * Math.min(1, fov / 52);
       e.set(s * Math.sin(w * 1.3) - this.recoil * 0.03 * Math.min(1, fov / 52), s * Math.sin(w * 1.7 + 1), s * 1.2 * Math.sin(w * 0.9 + 2) + this.roll + (P.ride && this.view !== 'high' ? P.ride.lean * -0.3 : 0)); camera.quaternion.multiply(q.setFromEuler(e)); if (T > 0) { camera.position.x += T * 0.08 * Math.sin(w * 1.1); camera.position.y += T * 0.08 * Math.sin(w * 1.9 + 2); }
     },
   };
