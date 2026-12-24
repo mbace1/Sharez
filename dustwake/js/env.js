@@ -46,7 +46,7 @@ export function createEnv({ scene, renderer, quality }) {
   const flash = new THREE.PointLight(0xffa24a, 0, 50, 1.6), lamp = new THREE.PointLight(0xffa24a, 0, 34, 1.7), torch = new THREE.SpotLight(0xffe2b0, 0, 46, 0.42, 0.55, 1.35);
   scene.add(sun, fill, flash, lamp, torch, torch.target);
   let target = null, look = null, flashT = 0, flashLen = 0.3, flashPow = 0, gustT = 40;
-  const near = { d: 1e9 }, A0 = new THREE.Vector3(), B0 = new THREE.Vector3(), C0 = new THREE.Vector3();
+  const lit = [], A0 = new THREE.Vector3(), B0 = new THREE.Vector3(), C0 = new THREE.Vector3(), tint = new THREE.Color();
 
   return {
     sun, flash, torch, lamp, dome, blow: 0, front: 0, bolt: 0, get look() { return look; },
@@ -56,20 +56,23 @@ export function createEnv({ scene, renderer, quality }) {
       U.uSunDir.value.fromArray(L.sun).normalize(); U.uSunCol.value.fromArray(L.sunCol).multiplyScalar(L.sunPow / 3); U.uFogA.value.fromArray(L.fogA); U.uFogB.value.fromArray(L.fogB); U.uFog.value.set(L.fog[0], L.fog[1], L.fog[2], 0.985);
       for (const [k, a] of [['uSandA', L.sandA], ['uSandB', L.sandB], ['uRockA', L.rockA], ['uRockB', L.rockB]]) U[k].value.fromArray(a); U.uGlint.value = L.glint;
       sun.color.setRGB(...L.sunCol); sun.intensity = L.sunPow; sun.position.copy(U.uSunDir.value).multiplyScalar(100);
-      fill.color.setRGB(...L.mid); fill.groundColor.setRGB(...L.sandA); fill.intensity = 0.35 * L.env;
+      // sand in full sun lights whatever stands on it from below: a man, a stone, the shaded foot of a cliff
+      const up = 1 + 0.42 * L.sunPow * Math.sqrt(U.uSunDir.value.y); fill.color.setRGB(...L.mid); fill.groundColor.setRGB(...L.sandA.map((c, i) => c * (0.4 + 0.6 * L.sunCol[i]) * up)); fill.intensity = 0.35 * L.env;
       u.uCube.value = 1; const rt = pm.fromScene(cubeScene, 0, 0.1, 100); u.uCube.value = 0; if (target) target.dispose(); target = rt; scene.environment = rt.texture; scene.environmentIntensity = L.env;
     },
     /** a burst of light: a blast, a muzzle */
     burst(x, y, z, power = 260, secs = 0.32, color = 0xffa24a) { flash.color.set(color); flash.position.set(x, y, z); flashPow = power; flashT = flashLen = secs; },
-    /** call every frame for each lamp that is lit: the nearest gets the one real light there is for them */
-    lampAt(x, y, z, color, power, eye) { const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z); if (d < near.d) Object.assign(near, { d, x, y, z, color, power }); },
+    /** call every frame for each lamp that is lit: the nearest gets the one real light there is for them, the next three a pool of it on the ground */
+    lampAt(x, y, z, color, power, eye) { if (lit.length < 40) lit.push({ d: Math.hypot(x - eye.x, y - eye.y, z - eye.z), x, y, z, color, power }); },
     get gust() { return U.uGust.value; },
     update(dt) {
       gustT += dt; U.uTime.value += dt; const g = 0.5 + 0.5 * Math.sin(gustT * 0.13) * Math.sin(gustT * 0.047 + 1.3); U.uGust.value = Math.min(1, Math.max(g * (0.5 + 0.7 * look.storm) * 0.8, this.blow)); const F = this.front, F2 = F * F * (3 - 2 * F); U.uFog.value.x = look.fog[0] * (1 + 0.35 * U.uGust.value) * (1 + (look.wallFog ?? 5) * F2 * F); U.uFog.value.y = look.fog[1] * (1 - 0.75 * F2);
       if (F > 0 || this.was) { this.was = F > 0; sun.intensity = look.sunPow * (1 - 0.72 * F2); U.uSunCol.value.fromArray(look.sunCol).multiplyScalar(look.sunPow / 3 * (1 - 0.72 * F2)); const tan = look.dust || [0.40, 0.265, 0.150]; C0.fromArray(tan); U.uFogA.value.copy(A0.fromArray(look.fogA)).lerp(C0, 0.85 * F2); U.uFogB.value.copy(B0.fromArray(look.fogB)).lerp(C0.multiplyScalar(1.35), 0.80 * F2); u.fogA.value.copy(U.uFogA.value); u.fogB.value.copy(U.uFogB.value); u.storm.value = look.storm + (3.2 - look.storm) * F2; }
       u.bolt.value = this.bolt; u.dust.value = Math.max(0, (F - 0.42) / 0.58); fill.intensity = 0.35 * look.env + this.bolt * 2.2; scene.environmentIntensity = look.env * (1 - 0.30 * F2) + this.bolt * 1.2;
       if (flashT > 0) { flashT -= dt; flash.intensity = flashPow * Math.max(0, flashT / flashLen) ** 1.6; } else flash.intensity = 0;
-      if (near.d < 1e8) { lamp.color.set(near.color); lamp.position.set(near.x, near.y, near.z); lamp.intensity += (near.power - lamp.intensity) * 0.3; } else lamp.intensity *= 0.8; near.d = 1e9;
+      lit.sort((a, b) => a.d - b.d); const near = lit[0]; if (near) { lamp.color.set(near.color); lamp.position.set(near.x, near.y, near.z); lamp.intensity += (near.power - lamp.intensity) * 0.3; } else lamp.intensity *= 0.8;
+      // the last of them fades as the one behind it draws level, so no pool ever blinks on
+      const last = lit[4] ? lit[4].d : 1e9; for (let i = 0; i < 3; i++) { const l = lit[i + 1], p = U.uPoolP.value[i]; if (!l) { p.w = 0; continue; } p.set(l.x, l.y, l.z, Math.min(1, (last - l.d) / (0.2 * last))); const c = U.uPoolC.value[i]; tint.set(l.color); c.set(tint.r, tint.g, tint.b).multiplyScalar(l.power); } lit.length = 0;
     },
   };
 }
