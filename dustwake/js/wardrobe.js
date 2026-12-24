@@ -80,9 +80,10 @@ export function surface(flut) {
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), m = abs(det); vec3 g = sign(det) * (dFdx(hvH) * r1 + dFdy(hvH) * r2) * (1.0 - smoothstep(4.0, 16.0, length(vViewPosition))); normal = normalize(m * normal - g * min(1.0, m * 0.9 / (length(g) + 1e-12))); }`);
   }; return mat;
 }
-export function build(models, look = LOOKS[LOOK]) {
+const SMALL = new Set(['rope', 'cup', 'buttons', 'halfbelt', 'flap_l', 'flap_r', 'patch_l', 'patch_r', 'satchel2', 'collar']);          // left off where every triangle counts
+export function build(models, look = LOOKS[LOOK], light = false) {
   const gs = []; models.out.hero.updateMatrixWorld(true);
-  for (const name of look.wear) {
+  for (const name of look.wear) { if (light && SMALL.has(name)) continue;
     const [kind, side] = PARTS[name], src = models.get('hero', name), g = src.geometry.clone().applyMatrix4(src.matrixWorld), p = g.attributes.position, n = p.count, f = MOVES[kind](side), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3), stuff = new Float32Array(n * 4), S = STUFF[src.material.name] || [0, src.material.roughness, 0], L = LOOSELY[name] || 0, t = look.tint[src.material.name], c = t ? lin(t) : src.material.color, vc = g.attributes.color;
     for (let i = 0; i < n; i++) { const w = f(p.getX(i), p.getY(i), p.getZ(i)); let s = 0; for (const e of w) s += e[1]; stuff.set([S[0], S[1], S[2], L * (name[0] === 's' && name[1] === 'c' ? smooth(1.50, 0.95, p.getY(i)) : smooth(0.98, 0.45, p.getY(i)) * smooth(-0.10, 0.12, p.getZ(i)))], i * 4); w.forEach(([b, k], j) => { si[i * 4 + j] = ID[b]; sw[i * 4 + j] = k / s; }); col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); }
     for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);

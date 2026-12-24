@@ -42,7 +42,7 @@ export function createRig({ G, scene, models, physics, world }) {
   const bones = ALL.map((b) => { const o = new THREE.Bone(); o.name = b[0]; o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; return o; }); bones.forEach((b) => root.add(b));
   const skel = new THREE.Skeleton(bones, REST.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)));
   const flut = { value: new THREE.Vector2(0, 0) }, mat = surface(flut);
-  const mesh = new THREE.SkinnedMesh(build(models, LOOKS[(G.level && G.level.look) || LOOK] || LOOKS[LOOK]), mat); mesh.bind(skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; root.add(mesh); const meshes = [mesh];
+  const mesh = new THREE.SkinnedMesh(build(models, LOOKS[(G.level && G.level.look) || LOOK] || LOOKS[LOOK], !!(G.quality && G.quality.name === 'LOW')), mat); mesh.bind(skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; root.add(mesh); const meshes = [mesh];
 
   // the pose: a rotation and a place for every bone, in the world
   const R = ALL.map(Qn), T = ALL.map(V), M = new Mix(), FT = [];                         // M: how he stands, before the world has a say
@@ -128,7 +128,7 @@ export function createRig({ G, scene, models, physics, world }) {
         if (t4.z > bk) { t4.z = bk; p.copy(t4).applyQuaternion(pq).add(T[par]); }
         t4.copy(p).sub(low); const l = t4.length() || 1; t4.divideScalar(l);
         // and not further round than cloth goes
-        if (j) ax.copy(sg); else ax.copy(c.arm[0]).applyQuaternion(pq).normalize(); const co = clamp(t4.dot(ax), -1, 1), mx = c.swing[j]; if (co < Math.cos(mx)) { t4.addScaledVector(ax, -co); if (t4.lengthSq() < 1e-6) t4.copy(bz.set(0, 0, -1).applyQuaternion(pq)); t4.normalize().multiplyScalar(Math.sin(mx)).addScaledVector(ax, Math.cos(mx)); }
+        if (j) ax.copy(sg); else ax.copy(c.arm[0]).applyQuaternion(pq).normalize(); const co = clamp(t4.dot(ax), -1, 1), mx = c.swing[j] * (1 - 0.65 * (rig.st.climb || 0)); if (co < Math.cos(mx)) { t4.addScaledVector(ax, -co); if (t4.lengthSq() < 1e-6) t4.copy(bz.set(0, 0, -1).applyQuaternion(pq)); t4.normalize().multiplyScalar(Math.sin(mx)).addScaledVector(ax, Math.cos(mx)); }
         sg.copy(t4); p.copy(low).addScaledVector(t4, c.len[j]); if (p.y < fl) p.y = fl; low.copy(p); } }
       low.copy(A); bz.set(0, 0, 1).applyQuaternion(pq); const fr = t5.copy(bz); for (let j = 0; j < c.id.length; j++) { const i = c.id[j]; T[i].copy(low); t3.copy(c.p[j]).sub(low); aimDown(t3, fr, R[i]); aimDown(c.arm[j], ax.set(0, 0, 1), q1); R[i].multiply(q1.invert()); low.addScaledVector(t3, c.len[j] / (t3.length() || 1)); }
     }
