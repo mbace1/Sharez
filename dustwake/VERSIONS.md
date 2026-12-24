@@ -1,5 +1,32 @@
 # DUSTWAKE — versions
 
+## v8 — 2026-12-24
+
+**2.2.** Bigger, louder, and you can see it coming.
+
+- **The thing under the sand is the star now.** It pushes a hill of sand along in front of it that knocks over fences and flag lines on its way to you. The sand shivers in rings, sinks,
+  splits and then it comes up, three jaws first, and goes over your head. It crushes what is in its mouth,
+  spits plates, chokes on dynamite, sulks when it misses.
+- **They grow.** As thick as a truck in Breakdown, twice that in the Quarry, and Old Mother is a hill.
+- **Being eaten is quick and loud**: up into the light, down the hatch, one word, and you are back on your feet in
+  about four seconds or the moment you press something. It says why: you ran, you jumped, you stood on the wrong stone.
+- **A near miss is a moment.** Time drags for a third of a second and Dot has an opinion.
+- **A new man.** A drifter in a long coat, hat, scarf and bedroll, moving the way recorded people move: he leans, skids, looks
+  over his shoulder, stumbles, cowers, wades, and gets up off his back or his face. A new game starts behind him, Holdout too.
+- **Three views**, with a sweep between them: over the shoulder, through his eyes with real hands, and **from above**,
+  where roofs open up over you and the rifle has its own sight. The eye button, V or SELECT goes round.
+- **A new desert.** Layered red rock and arches, dunes with ripples that boots and dredgers mark, a different sky and a
+  different hour in every chapter, heat, dust in the sun.
+- **The towns were lived in.** Porches, bottles, boots, mailboxes, an outhouse that could be steadier, graves
+  with something to say, a hand-painted warning or two, wrecks in more than one colour.
+- **The opening** shows you what you are up against in the first ten seconds. The title gets rattled.
+- Fence lines and flags fall as it passes, so you can read where it is with the sound off. The arrow only shows
+  when it is somewhere you cannot see.
+- A breath after every checkpoint. A second of peace when you come back.
+- Fixed: Main Street could stop dead when a floor fell in. A jump pressed in the same instant as landing was lost.
+  You could be put inside the garage steps.
+- Lighter: about a quarter to a half fewer triangles in most chapters on LOW and MEDIUM.
+
 ## v7 — 2026-12-23
 
 **2.1.** Bridges, and weather.

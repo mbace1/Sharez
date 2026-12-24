@@ -1,7 +1,7 @@
-# DUSTWAKE 2.1
+# DUSTWAKE 2.2
 
-Something under the sand is listening. Six chapters and an endless mode, in third
-person or first, upright on a phone and wide on a desktop or a TV. Three.js for the
+Something under the sand is listening. Six chapters and an endless mode, seen over
+his shoulder, through his eyes or from above, upright on a phone and wide on a desktop or a TV. Three.js for the
 picture, Rapier for the physics, no build step.
 
 | | |
@@ -25,7 +25,7 @@ picture, Rapier for the physics, no build step.
 | throw what you hold, or fire | THROW / FIRE | left mouse | RT |
 | dynamite | TNT, drag to aim, let go | G or right mouse | Y or LT |
 | sneak | SNEAK | SHIFT (hold), C (toggle) | B |
-| first or third person | the eye | V | SELECT |
+| over the shoulder, his eyes, from above | the eye | V | SELECT |
 | skyhook: lift, then fling | LIFT / FLING | left mouse | RT |
 | skyhook: set it down | SET | E | X |
 | skyhook: turn it | TURN | R | RB |
@@ -84,8 +84,17 @@ The same files, packaged. `tools/bundle-dustwake.py` decides what goes in.
 `NODE_PATH=$(npm root -g) node dustwake/test/run.cjs [chapter]`: the bot plays every
 chapter to its end, then a phone-sized and a desktop page are driven by real taps and keys.
 
-`?chapter=quarry` starts there · `?view=first` · `?quality=low|medium|high` ·
+`?chapter=quarry` starts there · `?view=third|first|high` · `?quality=low|medium|high` ·
 `?fps` shows how fast it is running, for a phone in the hand ·
 `?debug` puts the game on `window.__dw` · `?hold` stops the clock, then
 `__dw.step(60)` runs a second of it and `__dw.draw()` draws one picture ·
 `__dw.warp(2)` goes to a checkpoint · `__dw.info()` says what is going on.
+
+## Credits
+
+- **How he moves**: recorded people. The data used in this project was obtained from
+  [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from
+  NSF EIA-0196217. A few more moves are from the Universal Animation Library by Quaternius (CC0 1.0).
+- **three.js** (MIT) and **Rapier** (Apache 2.0): `vendor/README.md`.
+- **Lettering**: Barlow and Bowlby One, both under the SIL Open Font License: `fonts/`.
+- Everything else, the models, the pictures and every sound, was made for this game.
