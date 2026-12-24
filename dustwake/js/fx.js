@@ -3,7 +3,9 @@
 //   puffs    soft cards that face the lens: dust, smoke, fire, sparks. Each is lit
 //            from the sun's side by a small baked normal map, and fades where it
 //            meets the ground, so it reads as a volume and not as a sticker
-//   clods    lumps of earth, stone and splinter that fly, bounce once and lie there
+//            One with stretch hangs as a rope: sand pouring off something high up
+//   clods    lumps of earth, stone and splinter that fly, bounce once and lie there.
+//            They are drawn long along the way they are going, so they read as fast
 //
 // The calls at the bottom are what the rest of the game asks for: dust, burst,
 // breach, column, blast, spark, splash, muzzle, ring.
@@ -39,17 +41,19 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
   const F = 20, d = new Float32Array(N * F); let live = 0;
   function puff(x, y, z, vx, vy, vz, life, s0, s1, r, gr, b, a, drag = 1.2, grav = 0, glow = 0, stretch = 0) {
     let i = live; if (i >= N) i = (Math.random() * N) | 0; else live++; i *= F;
-    d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = vx; d[i + 4] = vy; d[i + 5] = vz; d[i + 6] = life; d[i + 7] = life; d[i + 8] = s0; d[i + 9] = s1; d[i + 10] = r; d[i + 11] = gr; d[i + 12] = b; d[i + 13] = a; d[i + 14] = drag; d[i + 15] = grav; d[i + 16] = glow; d[i + 17] = Math.random() * 6.28; d[i + 18] = rnd(0.8) * (glow ? 0 : 1); d[i + 19] = ((Math.random() * 4) | 0) + stretch * 0.01;
+    d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = vx; d[i + 4] = vy; d[i + 5] = vz; d[i + 6] = life; d[i + 7] = life; d[i + 8] = s0; d[i + 9] = s1; d[i + 10] = r; d[i + 11] = gr; d[i + 12] = b; d[i + 13] = a; d[i + 14] = drag; d[i + 15] = grav; d[i + 16] = glow; d[i + 17] = stretch ? rnd(0.10) : Math.random() * 6.28; d[i + 18] = stretch || glow ? 0 : rnd(0.8); d[i + 19] = ((Math.random() * 4) | 0) + stretch * 0.01;
   }
 
   // ── clods ──
   const NC = quality.clods, cg = new THREE.DodecahedronGeometry(1, 0), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const k = 0.75 + 0.5 * Math.abs(Math.sin(cp.getX(i) * 12.9 + cp.getY(i) * 78.2 + cp.getZ(i) * 37.7)); cp.setXYZ(i, cp.getX(i) * k, cp.getY(i) * k * 0.8, cp.getZ(i) * k); } cg.computeVertexNormals();
   const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), clods = new THREE.InstancedMesh(cg, cm, NC); clods.frustumCulled = false; clods.castShadow = quality.clodShadow; clods.receiveShadow = true; clods.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NC * 3).fill(1), 3); scene.add(clods);
-  const C = Array.from({ length: NC }, () => ({ t: 0, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sx: 1, q: new THREE.Quaternion(), w: new THREE.Vector3(), rest: false })); let nextC = 0;
+  const C = Array.from({ length: NC }, () => ({ t: 0, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s: 0, sx: 1, q: new THREE.Quaternion(), w: new THREE.Vector3(), rest: false, soft: 0, i: 0 })); C.forEach((c, i) => { c.i = i; }); let nextC = 0;
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = new THREE.Color();
   for (let i = 0; i < NC; i++) clods.setMatrixAt(i, M.makeScale(0, 0, 0));
-  function clod(x, y, z, vx, vy, vz, s, r, gr, b, long = 1) { const c = C[nextC]; nextC = (nextC + 1) % NC; c.t = 5 + Math.random() * 5; c.x = x; c.y = y; c.z = z; c.vx = vx; c.vy = vy; c.vz = vz; c.s = s; c.sx = long; c.rest = false; c.w.set(rnd(9), rnd(9), rnd(9)); clods.setColorAt(C.indexOf(c), col.setRGB(r, gr, b)); clods.instanceColor.needsUpdate = true; }
+  const Yv = new THREE.Vector3(0, 1, 0), Dv = new THREE.Vector3();
+  function clod(x, y, z, vx, vy, vz, s, r, gr, b, long = 1, soft = 0) { const c = C[nextC]; nextC = (nextC + 1) % NC; c.t = 5 + Math.random() * 5; c.x = x; c.y = y; c.z = z; c.vx = vx; c.vy = vy; c.vz = vz; c.s = s; c.sx = long; c.rest = false; c.soft = soft; c.w.set(rnd(9), rnd(9), rnd(9)); clods.setColorAt(c.i, col.setRGB(r, gr, b)); clods.instanceColor.needsUpdate = true; }
 
+  const soon = [];
   const X = {
     puff, clod,
     /** a little dust kicked up */
@@ -63,19 +67,29 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
       for (let i = 0; i < 22 * k * quality.fxk; i++) { const t = Math.random() * 6.283, s = 1.5 + Math.random() * 6 * k, c = 0.75 + Math.random() * 0.4; puff(x + Math.cos(t) * 0.7 * k, y + 0.2, z + Math.sin(t) * 0.7 * k, Math.cos(t) * s, 1.5 + Math.random() * 8 * k, Math.sin(t) * s, 1.1 + Math.random() * 1.5, 0.45 * k, 2.4 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.52, 1.1, 5); }
       for (let i = 0; i < 9 * k * quality.fxk; i++) { const t = Math.random() * 6.283, s = 2 + Math.random() * 6; this.lump(x + Math.cos(t) * 0.5, y + 0.3, z + Math.sin(t) * 0.5, Math.cos(t) * s, 5 + Math.random() * 8 * k, Math.sin(t) * s, 0.06 + Math.random() * 0.12 * k); }
     },
-    lump(x, y, z, vx, vy, vz, s) { const c = 0.5 + Math.random() * 0.5, A = U.uSandB.value; clod(x, y, z, vx, vy, vz, s, A.x * c, A.y * c, A.z * c); },
-    /** the ground opens: the worm coming up through (x, z) */
+    lump(x, y, z, vx, vy, vz, s) { const c = 0.55 + Math.random() * 0.40, k = 0.35 + Math.random() * 0.6, A = U.uSandA.value, B = U.uSandB.value; clod(x, y, z, vx, vy, vz, s, (B.x + (A.x - B.x) * k) * c, (B.y + (A.y - B.y) * k) * c, (B.z + (A.z - B.z) * k) * c, 1, 1); },
+    /** in a moment: f is called t seconds from now, unless everything is cleared first */
+    later(t, f) { soon.push({ t, f }); },
+    /** the ground opens and something comes up through (x, z). First only what it throws: clods, low and fast, and a torn
+     *  skirt of sand round the hole, so that the body can be seen. The dust is dustOff(), a third of a second later */
     breach(x, y, z, dx, dz, k = 1) {
-      this.burst(x, y, z, 1.9 * k); this.ring(x, y, z, 1.5 * k, 0.42);
-      for (let i = 0; i < 26 * quality.fxk; i++) { const t = Math.random() * 6.283, s = Math.random() * 3.5, c = 0.8 + Math.random() * 0.4; puff(x + Math.cos(t) * 1.4 * k, y, z + Math.sin(t) * 1.4 * k, Math.cos(t) * s + dx * 3, 8 + Math.random() * 11 * k, Math.sin(t) * s + dz * 3, 1.5 + Math.random() * 1.4, 0.4, 2.8 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.55, 0.7, 11); }
-      for (let i = 0; i < 40 * quality.fxk; i++) { const t = Math.random() * 6.283, s = 2 + Math.random() * 8; this.lump(x + Math.cos(t), y + 0.4, z + Math.sin(t), Math.cos(t) * s + dx * 4, 8 + Math.random() * 13, Math.sin(t) * s + dz * 4, 0.07 + Math.random() * 0.26 * k); }
+      const n = 46 * quality.fxk; for (let i = 0; i < n; i++) { const t = Math.random() * 6.283, s = (2.5 + Math.random() * 6.5) * Math.sqrt(k), b = Math.random(); this.lump(x + Math.cos(t) * 1.25 * k, y + 0.2, z + Math.sin(t) * 1.25 * k, Math.cos(t) * s + dx * 2, (4 + Math.random() * 7.5) * Math.sqrt(k), Math.sin(t) * s + dz * 2, (0.04 + 0.30 * b * b * b) * k); }
+      const m = 54 * quality.fxk; for (let i = 0; i < m; i++) { const t = i / m * 6.283 + rnd(0.1), up = Math.random(), s = (3.0 + 3.5 * (1 - up)) * Math.sqrt(k), c = 0.85 + Math.random() * 0.35; puff(x + Math.cos(t) * 1.7 * k, y + 0.1, z + Math.sin(t) * 1.7 * k, Math.cos(t) * s, (2.5 + up * 6.5) * Math.sqrt(k), Math.sin(t) * s, 0.6 + 0.45 * up, 0.18 * k, (0.6 + 0.6 * Math.random()) * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.72, 0.8, 15, 0, 0.8 + 1.6 * up); }
     },
-    /** dust lifting off ground that is about to open */
-    column(x, y, z, dt, k) { if (Math.random() > dt * 44 * quality.fxk) return; const c = 0.8 + Math.random() * 0.4; puff(x + rnd(1.8), y + 0.1, z + rnd(1.8), rnd(0.7), 2 + 7 * k + Math.random() * 2, rnd(0.7), 1.3 + Math.random() * 1.2, 0.4, 2.2 + 2 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.36, 0.7, -0.3); },
-    /** the bow wave over something running under the surface */
-    wake(x, y, z, dx, dz, p) { for (let i = 0; i < (p > 0.6 ? 3 : 1); i++) { const s = Math.random() < 0.5 ? -1 : 1, c = 0.8 + Math.random() * 0.4; puff(x + dz * s * 1.1 + rnd(0.5), y + 0.15, z - dx * s * 1.1 + rnd(0.5), dz * s * (1.5 + 3 * p) - dx, 1 + Math.random() * 3.4 * p, -dx * s * (1.5 + 3 * p) - dz, 1 + Math.random() * 1.2, 0.35, 1.7 + 1.1 * p, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.42, 1.1, 1.6); } },
-    /** sand running off a back in the air */
-    shed(x, y, z) { const c = 0.8 + Math.random() * 0.35; puff(x + rnd(0.9), y, z + rnd(0.9), rnd(0.9), -1 - Math.random() * 2, rnd(0.9), 0.8 + Math.random() * 0.6, 0.25, 1.4, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.40, 0.6, 8); },
+    /** nothing hangs between the lens and this: dust that is in the way is gone in a moment */
+    part(e, x, y, z, r) { const dx = x - e.x, dy = y - e.y, dz = z - e.z, L = dx * dx + dy * dy + dz * dz; for (let i = 0; i < live; i++) { const o = i * F, px = d[o] - e.x, py = d[o + 1] - e.y, pz = d[o + 2] - e.z, t = (px * dx + py * dy + pz * dz) / L; if (t < -0.1 || t > 1.15) continue; const q = Math.hypot(px - dx * t, py - dy * t, pz - dz * t); if (q < r) d[o + 13] *= 0.72; } },
+    /** then the dust: low, wide, rolling outward, and not in front of the mouth */
+    dustOff(x, y, z, k = 1, a = 0.42) {
+      const n = Math.round(46 * quality.fxk * Math.min(1.4, k)); for (let i = 0; i < n; i++) { const t = Math.random() * 6.283, s = (4 + Math.random() * 6) * Math.sqrt(k), c = 0.82 + Math.random() * 0.34, r = (1.7 + Math.random() * 0.8) * k; puff(x + Math.cos(t) * r, y + 0.1 + Math.random() * 0.3, z + Math.sin(t) * r, Math.cos(t) * s, 0.5 + Math.random() * 1.7, Math.sin(t) * s, 1.4 + Math.random() * 2.0, 0.7 * k, (2.2 + Math.random() * 2.4) * k, TAN[0] * c, TAN[1] * c * 0.92, TAN[2] * c * 0.86, a, 1.5, 0.35); }
+    },
+    /** grit hopping off ground that is about to open */
+    column(x, y, z, dt, k) { if (Math.random() > dt * 40 * quality.fxk) return; const t = Math.random() * 6.283, r = 2.2 * k * Math.random(); this.spray(x + Math.cos(t) * r, y, z + Math.sin(t) * r, 0, 0, 2, 1 + k); },
+    /** something running under the surface: sand thrown off its shoulders, both sides, in short low arcs */
+    wake(x, y, z, dx, dz, p) { for (let i = 0; i < (p > 0.6 ? 2 : 1); i++) { const s = Math.random() < 0.5 ? -1 : 1, c = 0.9 + Math.random() * 0.4, b = rnd(0.8) * p; puff(x + dz * s * 1.2 * p + dx * b, y - 0.2, z - dx * s * 1.2 * p + dz * b, dz * s * (2 + 3.4 * p) - dx * 0.5, 1.6 + Math.random() * 2.4 * p, -dx * s * (2 + 3.4 * p) - dz * 0.5, 0.5 + Math.random() * 0.4, 0.12 * p, 0.62 * p, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.42, 0.9, 11); if (Math.random() < 0.35 * quality.fxk) this.lump(x + dz * s * p, y, z - dx * s * p, dz * s * (2 + 3 * p), 2.5 + Math.random() * 3, -dx * s * (2 + 3 * p), (0.03 + Math.random() * 0.09) * p); } },
+    /** the rooster tail of one a long way off: up off the ridge, and left hanging behind it */
+    plume(x, y, z, vx, vz, k, a) { const c = 0.95 + Math.random() * 0.35, up = Math.random(); puff(x + rnd(1.3 * k), y, z + rnd(1.3 * k), vx * 0.30 + rnd(1.6), 1.8 + 4.6 * up, vz * 0.30 + rnd(1.6), 1.1 + 1.1 * Math.random(), 0.5 * k, (1.3 + 1.2 * Math.random()) * k, TAN[0] * c, TAN[1] * c * 0.95, TAN[2] * c * 0.9, 0.55 * a, 1.1, 2.4); },
+    /** sand running off a back in the air: a rope of it, long and thin */
+    shed(x, y, z, k = 1, vx = 0, vz = 0) { const c = 0.95 + Math.random() * 0.4; puff(x + rnd(0.7 * k), y, z + rnd(0.7 * k), vx + rnd(0.4), -0.5 - Math.random() * 1.5, vz + rnd(0.4), 0.55 + Math.random() * 0.5, 0.10 * k, 0.36 * k, TAN[0] * c, TAN[1] * c, TAN[2] * c, 0.62, 0.3, 12, 0, 4 + Math.random() * 5); },
     /** dynamite, a tank */
     blast(x, y, z, k = 1) {
       for (let i = 0; i < 16 * k; i++) puff(x + rnd(0.5), y + 0.4 + Math.random(), z + rnd(0.5), rnd(7 * k), 2 + Math.random() * 7 * k, rnd(7 * k), 0.22 + Math.random() * 0.34, 0.8 * k, 2.8 * k, 14, 5.2, 1.3, 0.9, 3.4, -2, 1);
@@ -100,8 +114,9 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
     gore(x, y, z, k = 1, vx = 0, vy = 2, vz = 0) { for (let i = 0; i < 26 * k; i++) puff(x + rnd(0.5 * k), y + rnd(0.5 * k), z + rnd(0.5 * k), vx + rnd(6 * k), vy + Math.random() * 7 * k, vz + rnd(6 * k), 0.6 + Math.random() * 0.8, 0.16 * k, 0.34 * k, 0.75, 0.24, 0.03, 0.95, 0.8, 13); for (let i = 0; i < 8 * k; i++) clod(x, y, z, vx + rnd(7), vy + 3 + Math.random() * 7, vz + rnd(7), 0.08 + Math.random() * 0.2 * k, 0.34, 0.09, 0.03); },
     muzzle(x, y, z, dx, dy, dz) { for (let i = 0; i < 6; i++) puff(x + dx * 0.1 * i, y + dy * 0.1 * i, z + dz * 0.1 * i, dx * 6 + rnd(1), dy * 6 + rnd(1), dz * 6 + rnd(1), 0.05 + Math.random() * 0.04, 0.10, 0.22, 20, 10, 3.2, 0.9, 6, 0, 1); for (let i = 0; i < 4; i++) puff(x, y, z, dx * 3 + rnd(0.6), dy * 3 + 0.5, dz * 3 + rnd(0.6), 0.6 + Math.random() * 0.5, 0.07, 0.6, 0.30, 0.28, 0.26, 0.26, 3, -0.4); env.burst(x, y, z, 60, 0.07, 0xffc070); },
     get count() { return live; },
-    clear() { live = 0; for (const c of C) c.t = 0; },
+    clear() { live = 0; soon.length = 0; for (const c of C) c.t = 0; },
     update(dt, eye, storm = 0.2) {
+      for (let i = soon.length - 1; i >= 0; i--) if ((soon[i].t -= dt) <= 0) soon.splice(i, 1)[0].f();
       const gust = U.uGust.value, wx = U.uWindDir.value.x * (1.4 + 3.4 * gust), wz = U.uWindDir.value.y * (1.4 + 3.4 * gust);
       // grit blowing past
       if (Math.random() < dt * 60 * (0.25 + storm) * quality.fxk) { const a = Math.random() * 6.283, r = 5 + Math.random() * 26, x = eye.x + Math.cos(a) * r - wx * 1.5, z = eye.z + Math.sin(a) * r - wz * 1.5; if (land.inside(x, z)) { const y = land.height(x, z); if (Math.random() < 0.55) puff(x, y + 0.05 + Math.random() * 0.5, z, wx * 3, 0.3, wz * 3, 1 + Math.random(), 0.35, 1.7 + 1.5 * storm, TAN[0], TAN[1], TAN[2], 0.10 + 0.10 * storm, 0.2, 0); else puff(x, y + 0.2 + Math.random() * 2.2, z, wx * 3 + rnd(1), rnd(0.5), wz * 3 + rnd(1), 1.6, 0.014, 0.014, TAN[0] * 1.6, TAN[1] * 1.6, TAN[2] * 1.6, 0.8, 0.1, 0.1); } }
@@ -111,11 +126,11 @@ export function createFx({ scene, quality, puffTexture, env, land }) {
         d[i] += d[i + 3] * dt; d[i + 1] += d[i + 4] * dt; d[i + 2] += d[i + 5] * dt; d[i + 17] += d[i + 18] * dt;
       }
       const A = aP.array, B = aC.array, D = aD.array;
-      for (let n = 0; n < live; n++) { const i = n * F, o = n * 4, k = 1 - d[i + 6] / d[i + 7], glow = d[i + 16]; A[o] = d[i]; A[o + 1] = d[i + 1]; A[o + 2] = d[i + 2]; A[o + 3] = d[i + 8] + (d[i + 9] - d[i + 8]) * (1 - (1 - k) * (1 - k)); B[o] = d[i + 10]; B[o + 1] = d[i + 11]; B[o + 2] = d[i + 12]; B[o + 3] = d[i + 13] * clamp(k * (glow ? 30 : 9), 0, 1) * (1 - k) * (glow ? 1 : (1.25 - k * 0.7)); D[o] = d[i + 17]; D[o + 1] = d[i + 19] | 0; D[o + 2] = glow; D[o + 3] = 0; }
+      for (let n = 0; n < live; n++) { const i = n * F, o = n * 4, k = 1 - d[i + 6] / d[i + 7], glow = d[i + 16]; A[o] = d[i]; A[o + 1] = d[i + 1]; A[o + 2] = d[i + 2]; A[o + 3] = d[i + 8] + (d[i + 9] - d[i + 8]) * (1 - (1 - k) * (1 - k)); B[o] = d[i + 10]; B[o + 1] = d[i + 11]; B[o + 2] = d[i + 12]; B[o + 3] = d[i + 13] * clamp(k * (glow ? 30 : 9), 0, 1) * (1 - k) * (glow ? 1 : (1.25 - k * 0.7)); D[o] = d[i + 17]; D[o + 1] = d[i + 19] | 0; D[o + 2] = glow; D[o + 3] = (d[i + 19] % 1) * 100 * Math.min(1, k * 5); }
       g.instanceCount = live; for (const a of [aP, aC, aD]) { a.clearUpdateRanges(); a.addUpdateRange(0, live * 4); a.needsUpdate = true; }
       let any = false;
-      for (let i = 0; i < NC; i++) { const c = C[i]; if (c.t <= 0) continue; any = true; c.t -= dt; if (!c.rest) { c.vy -= 17 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; const h = land.inside(c.x, c.z) ? land.height(c.x, c.z) + c.s * 0.35 : -50; if (c.y < h) { c.y = h; if (c.vy < -3.5) { c.vy *= -0.28; c.vx *= 0.5; c.vz *= 0.5; } else c.rest = true; } const w = c.w.length(); if (w > 0) { Q.setFromAxisAngle(P.copy(c.w).divideScalar(w), w * dt); c.q.premultiply(Q); } }
-        const s = c.s * clamp(c.t * 1.5, 0, 1); clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), c.q, S.set(s, s * c.sx, s))); if (c.t <= 0) clods.setMatrixAt(i, M.makeScale(0, 0, 0)); }
+      for (let i = 0; i < NC; i++) { const c = C[i]; if (c.t <= 0) continue; any = true; c.t -= dt; if (!c.rest) { c.vy -= (c.soft ? 27 : 17) * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; const h = land.inside(c.x, c.z) ? land.height(c.x, c.z) + c.s * 0.35 : -50; if (c.y < h) { c.y = h; if (c.soft) { c.rest = true; c.t = Math.min(c.t, 2.5 + Math.random() * 3); if (c.s > 0.16) { c.s *= 0.55; puff(c.x, h + 0.1, c.z, c.vx * 0.2, 1.2, c.vz * 0.2, 0.7, c.s * 1.2, c.s * 5, TAN[0], TAN[1], TAN[2], 0.4, 2, 1); } } else if (c.vy < -3.5) { c.vy *= -0.28; c.vx *= 0.5; c.vz *= 0.5; } else c.rest = true; } const w = c.w.length(); if (w > 0) { Q.setFromAxisAngle(P.copy(c.w).divideScalar(w), w * dt); c.q.premultiply(Q); } }
+        const e = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z), s = c.s * clamp(c.t * 1.5, 0, 1) * clamp((e - 0.8) * 0.4, 0, 1); /* nothing lands on the lens */ const v = c.rest || c.sx > 1 ? 0 : Math.hypot(c.vx, c.vy, c.vz); if (v > 4) { const l = 1 + Math.min(1.5, v * 0.10); Q.setFromUnitVectors(Yv, Dv.set(c.vx / v, c.vy / v, c.vz / v)); clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), Q, S.set(s / Math.sqrt(l), s * l, s / Math.sqrt(l)))); } else clods.setMatrixAt(i, M.compose(P.set(c.x, c.y, c.z), c.q, S.set(s, s * c.sx, s))); if (c.t <= 0) clods.setMatrixAt(i, M.makeScale(0, 0, 0)); }
       if (any) clods.instanceMatrix.needsUpdate = true;
     },
     setLook(L) { mat.uniforms.uAmb.value.set(L.mid[0] * 0.42 + L.hor[0] * 0.10, L.mid[1] * 0.42 + L.hor[1] * 0.10, L.mid[2] * 0.42 + L.hor[2] * 0.10).multiplyScalar(L.env); this.clear(); },

@@ -115,6 +115,8 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
     sink(x, z, r, depth) { dig(x, z, r * 1.6, (d) => -depth * Math.exp(-((d / r) ** 2) * 1.4)); },
     /** the ridge something leaves when it goes by underneath */
     furrow(x, z, r, h) { dig(x, z, r * 1.5, (d, k) => { const want = h * Math.exp(-((d / r) ** 2) * 1.6); return delta[k] < want ? (want - delta[k]) * 0.5 : 0; }, false); },
+    /** the trench a big thing leaves behind it: a groove with a lip each side, heading yaw. It stays a minute or so */
+    trench(x, z, yaw, r, depth, solid = false) { const sx = Math.sin(yaw), cz_ = Math.cos(yaw), len = r * 1.1; dig(x, z, r * 2.7, (d, k) => { const dx = x0 + (k % nx) * CELL - x, dz = z0 + ((k / nx) | 0) * CELL - z, a = Math.abs(dx * sx + dz * cz_) / len; if (a > 1) return 0; const q = Math.abs(dx * cz_ - dz * sx) / r, l = (q - 1.75) / 0.62, edge = 1 - smooth(2.1, 2.7, q); return (depth * (0.62 * Math.exp(-l * l) - Math.exp(-q * q / 1.1)) - delta[k]) * 0.45 * (1 - a * a) * edge * (delta[k] < -depth * 1.4 ? 0.1 : 1); }, solid); },
     dig, base, rock, quick, delta,
     frame: 0,
     update(dt) {
