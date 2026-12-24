@@ -9,7 +9,7 @@
   turns you while you aim, climb or stand on an edge, and where you were running is where you go on running.
   It is off if your system asks for less motion, and there is a switch in the options.
 - **From above, he and the thing eating the scenery are both in the picture.** The view backs off for the big ones, leans
-  round when she comes up between you and him, and settles again.
+  round when she comes up between you and him, and settles again. What she covers of him shows through her.
 - **Old Mother, the last of the light.** The sun goes down inside a ribcage the size of a town. The sand burns, the
   shade is violet.
 - **She has a face now.** A crest of broken plates, tusks gone, one jaw snapped short, scars, barnacles, and in her back
