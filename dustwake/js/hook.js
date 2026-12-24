@@ -39,12 +39,16 @@ export function createHook({ G, scene, physics, land }) {
   const K = {
     T: null, reach: 4, turn: 0, yaw: 0, over: null, strain: 0, k: 0, pull: 0, cool: 0, tip,
     /** where the lens is and which way it looks, in either view */
-    line() { const P = G.player, c = G.cam, h = Math.cos(c.pitch); if (G.fp) P.eye(eye); else eye.set(P.x, P.y + 1.55, P.z); aim.set(Math.sin(c.yaw) * h, -Math.sin(c.pitch), Math.cos(c.yaw) * h); return eye; },
+    line() { const P = G.player, c = G.cam, ph = c.handPitch ?? c.pitch, h = Math.cos(ph); if (G.fp) P.eye(eye); else eye.set(P.x, P.y + 1.55, P.z); aim.set(Math.sin(c.yaw) * h, -Math.sin(ph), Math.cos(c.yaw) * h); return eye; },
     /** the loose thing you are looking at, or nearly */
     look() {
-      this.line(); const hit = physics.cast(eye.x, eye.y, eye.z, aim.x, aim.y, aim.z, FAR, GROUPS.R_SOLID); if (hit && hit.who.thing && can(hit.who.thing)) return hit.who.thing;
+      if (G.view === 'high') return this.lookDown(); this.line(); const hit = physics.cast(eye.x, eye.y, eye.z, aim.x, aim.y, aim.z, FAR, GROUPS.R_SOLID); if (hit && hit.who.thing && can(hit.who.thing)) return hit.who.thing;
       let best = null, bk = 0.15; const stop = hit ? hit.t : FAR;
       for (const T of physics.things) { if (!can(T)) continue; t.set(T.p.x - eye.x, T.p.y - eye.y, T.p.z - eye.z); const d = t.length(); if (d > FAR || d < 0.4) continue; const a = Math.acos(clamp(t.dot(aim) / d, -1, 1)) - Math.min(0.22, (T.r || 0.3) / d); if (a > bk || d > stop + 1.6) continue; const see = physics.cast(eye.x, eye.y, eye.z, t.x, t.y, t.z, d + 0.4, GROUPS.R_SOLID); if (see && see.who.thing !== T && see.t < d - 0.7) continue; bk = a; best = T; } return best;
+    },
+    /** from above there is no looking up or down at a thing: the way he faces picks it, and the nearer of two */
+    lookDown() {
+      this.line(); let best = null, bk = 0.42; for (const T of physics.things) { if (!can(T)) continue; const dx = T.p.x - eye.x, dz = T.p.z - eye.z, d = Math.hypot(dx, dz); if (d > FAR - 1 || d < 0.5) continue; const a = Math.max(0, Math.abs(wrapAngle(Math.atan2(dx, dz) - G.cam.yaw)) - Math.min(0.5, (T.r || 0.3) / d)), k = a + d * 0.014; if (k > bk) continue; t.set(dx, T.p.y - eye.y, dz); const L = t.length(), see = physics.cast(eye.x, eye.y, eye.z, t.x, t.y, t.z, L + 0.4, GROUPS.R_SOLID); if (see && see.who.thing !== T && see.t < L - 0.7) continue; bk = k; best = T; } return best;
     },
     shape(T) { return (T.def && T.def.turns) || (T.kind === 'piece' ? 'flat' : 'round'); },
     grab(T) {
@@ -95,5 +99,5 @@ export function createHook({ G, scene, physics, land }) {
     clear() { if (this.T) this.drop(); for (const l of lowering) this.free(l.T); lowering.length = 0; this.k = 0; this.last = null; beam.visible = lines.visible = false; for (const f of feet) f.visible = false; },
     dispose() { this.clear(); scene.remove(beam, lines, ...feet); bg.dispose(); bm.dispose(); rg.dispose(); lines.geometry.dispose(); },
   };
-  void wrapAngle; return K;
+  return K;
 }
