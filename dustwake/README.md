@@ -59,6 +59,7 @@ js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/
 js/env.js, looks.js   sky, sun, times of day       js/materials.js   sand, wood, hide and rust      js/post.js   the finishing pass
 js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
 models/*.glb      what the game loads      models/src/*.sculta   what they are built from: sh models/build.sh
+js/made/           what people made, drawn in code at start-up: houses, signs, cars, tools, town jokes
 vendor/           three.js and Rapier, with their licences      fonts/   lettering, with its licences
 test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it      test/pad.cjs   a pretend gamepad, from the title to LEAVE
 test/solid.js     nothing goes through anything: measured in every chapter (`run.cjs solid`)
