@@ -134,6 +134,8 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     rear(sx, sz, target, { hold = 0.62 } = {}) { this.begin({ type: 'rear', x: sx, z: sz, gy: land.height(sx, sz), target, hold }); this.rearCool = 7; },
     /** up under a floor */
     ram(x, z, y, { k = 1.15 * (this.soft || 1), r = 2.9 } = {}) { this.begin({ type: 'ram', x, z, gy: land.height(x, z), y, k, r, tell: 0.75 }); },
+    /** straight up out of the sand, as tall as she goes, to be heard */
+    howl(x, z, target, { hold = 1.7, tell = 0.6 } = {}) { this.begin({ type: 'howl', x, z, gy: land.height(x, z), target, hold, tell, show: true }); },
     /** run alongside a cart on the surface, mouth open, until it is shot off or gets a bite in */
     chase(cart, { gap = 10, close = 3 } = {}) { this.begin({ type: 'chase', x: this.x, z: this.z, gy: land.height(this.x, this.z), cart, gap, close, tell: 0.05, quiet: true, hits: 0 }); },
     /** flat out, straight, and out through the face of a cliff at z */
@@ -311,8 +313,14 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
         else if (t < rise + A.hold) { const k = (t - rise) / A.hold; tmp.copy(H); tmp.x += Math.sin(A.t * 9) * 0.012; tmp.y += Math.cos(A.t * 7) * 0.010; const fx_ = a.set(T0.x - H.x, T0.y + 0.6 - H.y, T0.z - H.z).normalize(); dir.lerp(fx_, dt * 7).normalize(); goTo(tmp); this.open = 0.5 + 0.7 * k; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); } if (k > 0.55 && !A.to) { // the jaws shut round the spot; the head behind them stops a head's thickness above what he stands on
             A.from = H.clone(); let hx = T0.x - H.x, hz = T0.z - H.z, hd = Math.hypot(hx, hz) || 1; const most = 7.4 * size, go = Math.min(hd, most); hx /= hd; hz /= hd; A.spot = new THREE.Vector3(H.x + hx * go, T0.y + 0.35, H.z + hz * go); A.to = new THREE.Vector3(A.spot.x - hx * 1.75 * size, T0.y + 1.18 * size, A.spot.z - hz * 1.75 * size); A.d0 = dir.clone(); A.d1 = A.spot.clone().sub(A.to).normalize(); } }
         else if (t < rise + A.hold + 0.20) { const k = (t - rise - A.hold) / 0.20; tmp.lerpVectors(A.from, A.to, k * k); tmp.y += Math.sin(k * Math.PI) * 0.5; dir.lerpVectors(A.d0, A.d1, k).normalize(); goTo(tmp); this.open = 1.2 - 0.45 * k; }
-        else if (t < rise + A.hold + 0.55) { this.open = Math.max(0.03, this.open - dt * 7); if (!A.bang) { A.bang = true; this.bite(A, 1.55 * asked); G.shake(0.7, H.x, H.z); G.sfx.thud(G.earAt(H.x, H.z), 1.3, 'rock'); G.fx.dust(A.spot.x, A.spot.y, A.spot.z, 12, 2.2); G.fx.chip(A.spot.x, A.spot.y, A.spot.z, 0, 1, 0, 'rock'); } }
+        else if (t < rise + A.hold + 0.55) { this.open = Math.max(0.03, this.open - dt * 7); if (!A.bang) { A.bang = true; this.bite(A, 1.55 * asked); if (this.onHit) this.onHit(this, A); G.shake(0.7, H.x, H.z); G.sfx.thud(G.earAt(H.x, H.z), 1.3, 'rock'); G.fx.dust(A.spot.x, A.spot.y, A.spot.z, 12, 2.2); G.fx.chip(A.spot.x, A.spot.y, A.spot.z, 0, 1, 0, 'rock'); } }
         else { A.away = (A.away || 0) + dt; back(dt * (5 + 9 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.4) done = true; }
+      }
+      else if (A.type === 'howl') {
+        const rise = 0.9, y1 = A.gy + 6.4 * size, dx = A.target.x - A.x, dz = A.target.z - A.z, l = Math.hypot(dx, dz) || 1;
+        if (t < rise) { const k = t / rise, e = 1 - (1 - k) ** 2; tmp.set(A.x, lerp(A.y0, y1, e), A.z); dir.lerp(b.set(dx / l * 0.25, 1, dz / l * 0.25).normalize(), 0.12).normalize(); goTo(tmp); this.open = 0.35 * k; }
+        else if (t < rise + A.hold) { const k = (t - rise) / A.hold, r = smooth(0, 0.14, k), sw = Math.sin(k * 7) * 0.20 * r; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z) * 0.5, size); } tmp.set(A.x + dx / l * 1.5 * size * r + dz / l * sw * size, y1 - 0.7 * size * r, A.z + dz / l * 1.5 * size * r - dx / l * sw * size); tmp.lerpVectors(H, tmp, Math.min(1, dt * 7)); dir.lerp(b.set(dx / l + dz / l * sw * 1.6, 0.42 - 0.5 * r, dz / l - dx / l * sw * 1.6).normalize(), Math.min(1, dt * 6)).normalize(); goTo(tmp); this.open = 0.35 + 0.85 * r * (0.93 + 0.07 * Math.sin(A.t * 41)); own.uSheet.value = Math.max(own.uSheet.value, 0.8 * (1 - k)); G.shake(0.30 * r * (1 - 0.6 * k), undefined, undefined, true); }
+        else { A.away = (A.away || 0) + dt; this.open = Math.max(0.05, this.open - dt * 3); back(dt * (8 + 26 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.8) done = true; }
       }
       else if (A.type === 'pout') {
         const up = 0.32, sulk = 1.55, dx = P.x - A.x, dz = P.z - A.z, l = Math.hypot(dx, dz) || 1, y1 = A.gy + 2.9 * size;
