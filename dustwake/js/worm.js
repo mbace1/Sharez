@@ -30,7 +30,7 @@ export const SIZES = { title: 0.95, breakdown: 1.0, mainstreet: 1.25, pumpline: 
 const G0 = 20, ease = (v) => G0 * (1 - 0.45 * Math.exp(-v * v / 26));      // it hangs a little at the top
 const arcs = new Map(); /** the way over: how fast it must leave, how high it gets and how far it goes */
 function arc(size, high) { const key = size.toFixed(2) + high; if (arcs.has(key)) return arcs.get(key); const v = Math.sqrt(2 * G0 * (4 * size + 5.3 * size * high)), vh = 7.2 * Math.sqrt(size); let y = -4.4 * size, vy = v, x = 0, up = 0, x0 = null; for (let i = 0; i < 900; i++) { vy -= ease(vy) / 60; y += vy / 60; x += vh / 60; up = Math.max(up, y); if (y > 0 && x0 === null) x0 = x; if (vy < 0 && y < 0) break; } const o = { v, vh, up, far: x - (x0 || 0) }; arcs.set(key, o); return o; }
-const NB = 26, LEN = 24, STEP = 0.25, NT = 420, BALLS = 10, TELL = 0.85;
+const NB = 26, LEN = 24, STEP = 0.25, NT = 600, BALLS = 10, TELL = 0.85; // NT × STEP is how far back a worm remembers where it has been: more than her length and all of the way up and down again
 const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 const PARS = /* glsl */`uniform vec4 uSp[${NB}]; uniform vec3 uSu[${NB}]; uniform float uSize, uBreath; uniform vec2 uLump;
