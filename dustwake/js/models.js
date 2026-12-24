@@ -7,8 +7,10 @@ import { GLTFLoader } from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { dress } from './materials.js';
 import { BOW, BOW_PARS, BOW_VERTEX, bowDepth, slice } from './flex.js';
 import { fbm3, noise3, smooth, clamp } from './util.js';
+import { makeThings } from './made/index.js';
 
-const FILES = ['hero', 'arms', 'dredger', 'kit', 'town', 'stone', 'growth', 'sedan', 'yard', 'truck', 'pump', 'mast', 'letters', 'props'];
+// what grows, lives or lies about. What people made is drawn in js/made
+const FILES = ['hero', 'arms', 'dredger', 'stone', 'growth', 'props'];
 const woodY = [5, 0.55, 5], woodZ = [5, 5, 0.45], woodX = [0.45, 5, 5];
 // material name -> how to dress it
 const LOOK = {
@@ -62,6 +64,7 @@ export async function loadModels(onProgress = () => {}) {
     if (!mats.has(key)) { const bends = m.name === 'plank' || m.name === 'timber'; if (bends) { m.userData.extra = BOW; m.userData.depth = bowDepth(); } dress(m, { ...(LOOK[m.name] || {}), key: m.name, ...(bends ? { pars: BOW_PARS, vertex: BOW_VERTEX } : {}) }); m.envMapIntensity = 1; if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0) m.userData.glow = m.emissiveIntensity; mats.set(key, m); }
     o.material = mats.get(key); o.castShadow = true; o.receiveShadow = true;
   });
+  Object.assign(out, await makeThings());
   for (const [f, n] of [['kit', 'plank'], ['yard', 'timber']]) { const m = out[f].getObjectByName(n); m.geometry = slice(m.geometry); }
   for (const [name, [seed, size, o]] of Object.entries(STONE)) { const m = out.stone.getObjectByName(name); roughen(m.geometry, seed * 7.31, size, o); }
   const get = (file, name) => { const o = out[file].getObjectByName(name); if (!o) throw new Error(`no model ${file}/${name}`); return o; };
