@@ -33,7 +33,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
 
   // ── the three of them ──
   const three = () => G.worms.filter((o) => o !== w && !o.dead && !o.dying && o.state !== 'limp'), SIDE = [[-10, 18], [6.5, 24], [13, 15]];
-  const run = () => three().forEach((o, i) => { const [a, b] = SIDE[i % 3]; if (o.act) o.act.quit = true; o.lose(); o.asleep = false; o.home.bounds.z1 = o.bounds.z1 = Z - 14; if (!o.act) o.place(P.x + a * 1.15, P.z - 8 - 3 * i, 0); o.script = () => { o.lose(); return { tx: P.x + a, tz: Math.min(P.z + b, Z0 - 20), want: 17, turn: 4, amp: 0.85 }; }; });
+  const run = () => three().forEach((o, i) => { const [a, b] = SIDE[i % 3]; if (o.act) o.act.quit = true; o.lose(); o.asleep = false; o.home.bounds.z1 = o.bounds.z1 = Z - 14; if (!o.act) o.place(P.x + Math.sign(a) * 17, P.z - 8 - 3 * i, 0); o.script = () => { o.lose(); const by = o.z < Z0 - 48; /* wide of the rock he is standing on, or they come out under his feet */ return { tx: by ? P.x + Math.sign(a) * 17 : P.x + a, tz: by ? Z0 - 40 : Math.min(P.z + b, Z0 - 20), want: 17, turn: 4, amp: 0.85 }; }; });
   const flee = () => three().forEach((o, i) => { const sx = P.x + [-6.5, 6.5, 12][i % 3] * (G.camera.aspect > 1 ? 1 : 0.62), sz = P.z + [15, 19, 11][i % 3]; let t = 0, up = false; if (o.act) o.act.quit = true;
     o.script = (_, dt) => { t += dt; o.lose(); if (!up) { if (t < 0.75 + 0.12 * i) { o.hush = 1; o.speed *= 0.8; return { tx: o.x, tz: o.z + 9, want: 0, turn: 0, amp: 0.7 }; } up = true; o.place(sx, sz, Math.PI); o.peek(sx, sz, P); return { tx: sx, tz: sz - 9, want: 0, turn: 0, amp: 0 }; }
       const past = o.z < P.z - 6; if (o.z < P.z - 70) { o.asleep = true; o.hide(); } return { tx: past ? o.x + Math.sign(sx - P.x) : sx, tz: P.z - 200, want: 24, turn: 9, amp: 1 }; }; });
@@ -66,7 +66,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
       else if (S.phase === 'swell' || S.phase === 'up') {
         if (!S.lens && t > 0.5) S.cut(); if (A && A.live && S.phase === 'swell') { S.phase = 'up'; S.up = 0; if (S.D < 24 && P.down <= 0) P.knock(S.ux * 6.5 - S.uz * S.side * 2.2, 5, S.uz * 6.5 + S.ux * S.side * 2.2, 0); } if (S.phase === 'up') S.up += dt; const e = ear(); S.k = 1; S.horn = A && A.t > 0.95 ? 1 : 0;
         if (S.held && A) { const a = A.t - A.tell; for (const c of A.bites) if (a > c && a - dt <= c) { G.sfx.crash(e, 0.6); G.sfx.knock('metal', e, 1); w.maw(v); for (let i = 0; i < 10; i++) G.fx.chip(v.x, v.y, v.z, Math.random() - 0.5, 0.6, Math.random() - 0.5, 'metal'); S.jolt = 0.34; } if (A.away) { S.k = clamp((w.H.y - y0 + 3.2 * w.size) / (2.2 * w.size), 0, 1); S.muf = clamp((y0 + 3.4 * w.size - w.H.y) / (3.6 * w.size), 0, 1); } } S.jolt = Math.max(0, (S.jolt || 0) - dt); if (S.jolt > 0 && Math.random() < 0.5) S.k *= 0.25;
-        if (!A) { go('after'); G.level.dim = 0.25; S.k = 0; truck.visible = false; w.asleep = true; w.hide(); S.muf = 1; S.fall = null; }
+        if (!A) { go('after'); G.level.dim = 0.1; S.k = 0; truck.visible = false; w.asleep = true; w.hide(); S.muf = 1; S.fall = null; }
       } else if (S.phase === 'after') {
         // the horn is still going, a long way down, until it is swallowed. Then a wheel
         S.horn = t < 1.0 ? 0.8 : 0; if (t > 1.0 && !S.gulp) { S.gulp = true; G.sfx.gulp(G.earAt(X, Z)); } S.roll(t - 0.7, dt); if (t > 3.9 && !S.last) { S.last = true; S.beepT = 0.5; } if (S.beepT > 0) { S.beepT -= dt; S.horn = S.beepT > 0.2 ? 0.7 : 0; } if (t > 4.4 && !S.line) { S.line = true; G.say('YOU', 'Dot? ... Do not come down.', { secs: 3 }); } if (t > 6.6) S.end(1300);
