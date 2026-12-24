@@ -3,6 +3,7 @@
 // the rifle on the roof of the supply store.
 import { LAND, buildTown } from './town.js';
 import { STANDS } from '../made/gags.js';
+import { tower } from '../moments/tower.js';
 
 export default {
   id: 'mainstreet', n: '2', kicker: 'CHAPTER 2', name: 'Main Street', line: 'Five buildings, one street, and all of it on stilts.', when: 'Sundown', outro: 'Somebody answered. They are sending a truck up the pump line.', key: 38, look: 'dusk', sticks: 0, weather: { tumble: 4 }, ...LAND,
@@ -19,12 +20,12 @@ export default {
     W.use({ x: 0.5, z: 97.0, r: 2.4, label: () => (this.killed ? 'CALL FOR HELP' : null), hint: () => 'NOT WHILE THAT IS DOWN THERE', when: () => !this.done, fn: () => { this.done = true; G.sfx.morse(); G.goal('Calling'); G.win(); } });
     W.checkpoint({ id: 'b', x: -13, z: 24, y: T.supply.roofY, yaw: 0.5, name: 'THE SUPPLY STORE', r: 4, off: false }); W.checkpoint({ id: 'c', x: 0, z: 86, yaw: 0, name: 'THE HILL', r: 9 });
     G.stock('can', 17.6, 36, { leash: 90 });
-    this.w = G.addWorm({ home: { x: 20, z: 46, bounds: { x0: -40, x1: 40, z0: -16, z1: 74 } }, size: 1.0, hp: 7 }); G.goal('Get up on the garage');
+    this.w = G.addWorm({ home: { x: 20, z: 46, bounds: { x0: -40, x1: 40, z0: -16, z1: 74 } }, size: 1.0, hp: 7 }); this.moment = tower(G, W, T, this.w); G.goal('Get up on the garage');
   },
   say(G, k, t, o) { if (this.said[k]) return; this.said[k] = 1; G.say('DOT', t, o); },
   start(G) { G.say('DOT', 'I can see you! I am up on the hill with the mast. No, do not wave. Get on a roof.'); G.say('DOT', 'The garage has crates on the porch. Climb.'); },
-  update(G, dt) { const t = this.T.tower; if (t.landed && !this.killed && !this.missed) { this.late = (this.late || 0) + dt; if (this.late > 2.5) { this.missed = true; G.weapons.sticks = Math.max(G.weapons.sticks, 3); G.goal('Feed it dynamite'); this.say(G, 'miss', 'You MISSED it! All right. It eats what it hears. Give it something with a fuse on.'); } } },
-  onRespawn(G, c) { if (c.id === 'b' && this.T.supply.gone) G.stand({ x: 0, z: -3, yaw: 0 }); },
-  onKill(G, w, why) { this.killed = true; G.goal('Throw the switch at the mast'); G.world.checkpoints[2].off = false; setTimeout(() => this.say(G, 'dead', why === 'tower' ? 'You dropped the TOWER on it. Forty years I have been asking them to take that thing down.' : 'It is dead. I do not believe it. Get up here before it changes its mind.'), 900); },
+  update(G, dt) { const t = this.T.tower, M = this.moment; if (t.fell && !t.landed && !M.on && !M.over && M.near()) M.go(); M.update(dt); if (t.landed && !this.killed && !this.missed) { this.late = (this.late || 0) + dt; if (this.late > 2.5) { this.missed = true; G.weapons.sticks = Math.max(G.weapons.sticks, 3); G.goal('Feed it dynamite'); this.say(G, 'miss', 'You MISSED it! All right. It eats what it hears. Give it something with a fuse on.'); } } },
+  onRespawn(G, c) { this.moment.reset(); if (c.id === 'b' && this.T.supply.gone) G.stand({ x: 0, z: -3, yaw: 0 }); },
+  onKill(G, w, why) { this.killed = true; G.goal('Throw the switch at the mast'); G.world.checkpoints[2].off = false; if (this.moment.on) return; this.moment.lights(); setTimeout(() => this.say(G, 'dead', why === 'tower' ? 'You dropped the TOWER on it. Forty years I have been asking them to take that thing down.' : 'It is dead. I do not believe it. Get up here before it changes its mind.'), 900); },
   onHunt(G) { this.say(G, 'ram', 'It cannot climb, but it can knock. When a floor starts to shake, be on another one.'); },
 };

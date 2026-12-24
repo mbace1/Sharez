@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from '../util.js';
 import { U } from '../materials.js';
 import { moment } from '../moment.js';
 
-const ROLL = 0.5, FALL = 20, AX = 1.55;                          // when it starts, how hard things fall, half the wheelbase
+const ROLL = 0.25, FALL = 20, AX = 1.55;                          // when it starts, how hard things fall, half the wheelbase
 
 /** truck: the fixture. path: where it rolls, backwards, [x, z] by [x, z]; the last is on the sand */
 export function brake(G, W, truck, path) {
@@ -37,7 +37,7 @@ export function brake(G, W, truck, path) {
       } else if (S.phase === 'up') {
         const A = w.act; if (S.held && !S.jolt) { S.jolt = 1; G.sfx.crash(ear(), 1.1); G.sfx.knock('metal', ear(), 1); G.slowT = 1.0; w.maw(v); for (let i = 0; i < 14; i++) G.fx.chip(v.x, v.y, v.z, Math.random() - 0.5, 0.7, Math.random() - 0.5, 'metal'); }
         if (S.held && w.H.y < G.land.height(w.H.x, w.H.z) - 1.2 || A !== S.act) { S.phase = 'gone'; S.t = 0; S.x = w.H.x; S.z = w.H.z; S.y = G.land.height(S.x, S.z) + 1; w.deaf = 6; const tx = S.x > P.x ? 60 : -60; w.script = () => ({ tx, tz: S.z - 12, want: 15, turn: 4, amp: 0.8 }); }
-      } else if (S.phase === 'gone') { if (S.t > 0.9 && S.horn) { S.horn = 0; G.sfx.gulp(G.earAt(S.x, S.z)); } if (S.t > 0.8 && !S.said) { S.said = true; G.say('YOU', 'That was my truck.', { now: true, secs: 1.7 }); G.say('DOT', 'Then you are walking. Keep me on. I talk all day.', { secs: 3 }); } if (S.t > 1.7) M.end(false); }
+      } else if (S.phase === 'gone') { if (S.t > 0.9 && S.horn) { S.horn = 0; G.sfx.gulp(G.earAt(S.x, S.z)); } if (S.t > 0.7 && !S.said) { S.said = true; G.say('YOU', 'That was my truck.', { now: true, secs: 1.7 }); G.say('DOT', 'Then you are walking. Keep me on. I talk all day.', { secs: 3 }); } if (S.t > 1.4) M.end(false); }
       G.sfx.stuck(S.horn, S.phase === 'gone' ? smooth(0, 0.9, S.t) : 0, ear());
     },
     draw() {

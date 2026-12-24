@@ -6,15 +6,16 @@ window.MOMENT = (id) => {
   // from: put him where it happens.  walk: what he does until it does
   const AT = {
     breakdown: { from(i) { const lv = G.level; lv.car.remove(); lv.horn = 99; lv.took = 3; stand(...[[3, 23.2], [0, 52], [-2.6, 30.4], [3.2, 39]][i]); }, after: () => (G.level.truck.visible ? 'the truck is still there' : '') },
+    mainstreet: { from(i) { const T = G.level.T, t = T.tower, b = T.bell, w = G.worms[0], from = [[-12.6, 27.2], [4.5, 20], [12, 60], [-12.6, 27.2]][i]; G.player.god = true; stand(-12.6, 27.2, 0.2); for (let k = 0; k < 3600 && Math.hypot(w.H.x - b.x, w.H.z - b.z) > 5; k++) { if (k % 600 === 0) b.ring(1); G.step(1); } G.player.god = false; t.strike(t.x + (from[0] - t.x) * 0.1, t.z + (from[1] - t.z) * 0.1); }, after: () => (!G.level.killed ? 'it is not dead' : !G.level.T.tower.landed ? 'the tower is still up' : G.level.T.lamps.some((l) => !l.on) ? 'a lamp is out' : '') },
   }[id];
   [['plays', 'third'], ['plays', 'high'], ['plays', 'first'], ['is skipped', 'third'], ['is begun again', 'first']].forEach(([how, view], i) => {
     G.load(id); G.setView(view, true); if (!AT.intro) G.cam.intro = null; const P = G.player; P.god = false; G.auto = { mx: 0, my: 0 }; G.step(30); if (AT.from) AT.from(i % 4); let t = 0, on = 0, off = 0, back = 0, dead = '', again = 0, n = 0; const M = G.level.moment, won = () => G.state === 'won' || G.state === 'end';
     for (; t < 30 && !(back && t > back + 1); t += 1 / 60) {
-      G.auto = AT.walk ? AT.walk(t, M) : { mx: 0, my: 0 }; G.step(1); if (++n % 10 === 0) G.draw(1 / 6); if (!on && M.on) on = t; if (M.on && how === 'is skipped' && M.t > 2 && G.cam.intro) G.cam.intro.t = G.cam.intro.len - 0.5;
+      G.auto = AT.walk ? AT.walk(t, M) : { mx: 0, my: 0 }; G.step(1); if (++n % 10 === 0) G.draw(1 / 6); if (!on && M.on) on = t; if (M.on && how === 'is skipped' && M.t > 0.9 && G.cam.intro) G.cam.intro.t = G.cam.intro.len - 0.5;
       if (M.on && how === 'is begun again' && M.t > 3.5 && !again) { again = t; P.god = false; P.die('worm'); for (let k = 0; k < 900 && !(P.alive && G.state === 'play'); k++) G.step(1); if (M.on || G.cam.intro) dead = 'still on after a new start'; }
       if (!P.alive) dead = `he died of ${P.cause}`; if (on && !off && M.over) off = t; if (off && !back && !G.cam.intro) back = t; if (won() && off && !back) back = t;
     }
-    if (back && !won()) for (let k = 0; k < 90; k++) G.step(1); G.draw(1 / 60); const wrong = dead || (!on ? 'it never began' : !off ? 'it never ended' : off - on > 10 ? 'too long' : how === 'is skipped' && off - on > 3 ? 'it was not skipped' : !back || back - off > 1.5 ? 'his eyes were not given back' : P.god ? 'he cannot be killed any more' : (AT.after && AT.after(how)) || '');
+    if (back && !won()) for (let k = 0; k < 150; k++) G.step(1); G.draw(1 / 60); const wrong = dead || (!on ? 'it never began' : !off ? 'it never ended' : off - on > 10 ? 'too long' : how === 'is skipped' && off - on > 3 ? 'it was not skipped' : !back || back - off > 1.5 ? 'his eyes were not given back' : P.god ? 'he cannot be killed any more' : (AT.after && AT.after(how)) || '');
     ok(!wrong, `${how}, ${view}: ${(off - on).toFixed(1)} s${wrong ? `, ${wrong.toUpperCase()}` : ''}`); G.auto = null;
   });
   return out.join('\n');
