@@ -1,42 +1,157 @@
-// camera.js — the lens. Over the shoulder in third person, on a boom that shortens
-// when something is in the way; behind the eyes in first. One key or button swaps
-// them at any time. It also does the shaking, the opening shot of a chapter, and the
-// look back at whatever got you.
+// camera.js — the lens, and the three places it can be:
+//
+//   third    over the shoulder: wide when it is quiet, low and close when something
+//            is after him, back again to get him and the ridge into one picture
+//   first    behind his eyes
+//   high     far above and behind through a long lens: the dunes are a pattern, he is
+//            small in it, and what comes under the sand draws its own line toward him
+//
+// Each view works out one shot a picture: where the lens is, which way it looks, how
+// wide. Changing view sweeps from wherever the lens was to the new shot, round him and
+// not through him. cam.yaw and cam.pitch are the player's: they steer walking and
+// aiming, so nothing in here turns them to make a better picture. What the picture
+// wants is added on top and taken away the moment he aims or looks for himself.
+//
+// The lens is never inside anything: every shot is tried with rays before it is used.
 
 import * as THREE from 'three';
 import { GROUPS } from './physics.js';
 import { clamp, lerp, damp, smooth, wrapAngle } from './util.js';
 
+export const VIEWS = ['third', 'first', 'high'];
+const SWEEP = 0.55, CLEAR = 0.28, NEAR = 0.12, LIFTS = [0, 0.30, 0.62, 0.98], TILTS = [0, 0.20, 0.42, 0.66];
+const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function createCamera({ G, camera, physics }) {
-  const f = new THREE.Vector3(), p = new THREE.Vector3(), l = new THREE.Vector3(), t = new THREE.Vector3(), look = new THREE.Vector3(), rt = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const V = () => new THREE.Vector3(), f = V(), p = V(), l = V(), t = V(), u = V(), hd = V(), rt = V(), w3 = V(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ'), Y = V().set(0, 1, 0), lead = V(), maw = V();
+  const S = { az: 0, el: 0, d: 4, yaw: 0, pitch: 0, fov: 52 }, F = { ...S }, N = { ...S };        // now, where the sweep began, what the view wants
+  const land = () => G.world.land, under = (x, z) => land().height(x, z) + Math.max(0, land().swell ? land().swell(x, z) : 0);
+
+  // ── what stands in the way of a lens: the ground, rock, standing walls, wrecks and trucks. Not posts, not what he could kick aside ──
+  const inWay = (c) => { const w = physics.owner.get(c.handle); if (!w || w.kind === 'post' || w.kind === 'player') return false; const T = w.thing; if (!T) return true; if (T.held || T.float || T.swallowed) return false; if (T.kind === 'piece') return !T.loose && C.view !== 'high'; return (T.r || 0) >= 0.9; };
+  const ray = new physics.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
+  /** how much of the way from a to b is open, 0..1, less a hand's breadth */
+  function open(a, b, keep = CLEAR) { t.subVectors(b, a); const L = t.length(); if (L < 1e-4) return 1; t.divideScalar(L); Object.assign(ray.origin, { x: a.x, y: a.y, z: a.z }); Object.assign(ray.dir, { x: t.x, y: t.y, z: t.z }); C.rays++; const h = physics.world.castRay(ray, L + keep, true, undefined, GROUPS.R_SOLID, undefined, undefined, inWay); return h ? clamp(((h.timeOfImpact ?? h.toi) - keep) / L, 0, 1) : 1; }
+  /** the same for the whole mouth of the lens: down the middle and a little to each side */
+  function openWide(a, b, r) { let k = open(a, b); const fx = b.x - a.x, fz = b.z - a.z, L = Math.hypot(fx, fz) || 1; rt.set(-fz / L, 0, fx / L); for (const [s, h] of [[r, 0], [-r, 0], [0, r], [0, -r]]) k = Math.min(k, open(a, u.set(b.x + rt.x * s, b.y + h, b.z + rt.z * s))); return k; }
+  const dir = (yaw, pitch, o) => { const c = Math.cos(pitch); return o.set(Math.sin(yaw) * c, -Math.sin(pitch), Math.cos(yaw) * c); };
+  /** a shot told as a place round his head and a way to look, so that two shots can be mixed */
+  function told(o, at, yaw, pitch, fov) { t.subVectors(at, hd); o.d = t.length(); o.az = wrapAngle(Math.atan2(t.x, t.z) - C.yaw); o.el = o.d > 0.01 ? Math.asin(clamp(t.y / o.d, -1, 1)) : 0; o.yaw = wrapAngle(yaw - C.yaw); o.pitch = pitch; o.fov = fov; return o; }
+
   const C = {
-    yaw: 0, pitch: 0.10, dist: 5.2, boom: 5.2, trauma: 0, soft: 0, idle: 0, fpK: 0, intro: null, recoil: 0, y: null, side: 1, fov: 60, zoom: 0,
-    snap() { this.y = null; this.boom = this.dist; }, shake(a, soft) { if (soft) this.soft = Math.max(this.soft, a); else this.trauma = Math.min(1.2, this.trauma + a); },
+    view: 'third', yaw: 0, pitch: 0.10, dist: 5.2, boom: 5.2, trauma: 0, soft: 0, idle: 0, fpK: 0, intro: null, recoil: 0, y: null, side: 1, fov: 52, zoom: 0, rays: 0, k: 1, hide: false, still: 0,
+    /** where the ears are: with the lens, but never far from him */
+    ears: V(), focus: V(), lift: 0, tilt: 0, hunt: 0, frame: 0, turnK: 0, tip: 0, sideK: 1, sideT: 0, far: 0, probe: 1, seen: [1, 1, 1, 1], back: 0, room: 27,
+    /** the pitch his hands use. From above, looking further up means further away, and never at his own boots */
+    get handPitch() { return this.view === 'high' ? clamp(this.pitch * 0.55 - 0.06, -0.40, 0.24) : this.pitch; },
+    /** go to another view. The lens sweeps there; what he is doing goes on */
+    to(v, cut = false) { if (!VIEWS.includes(v)) v = 'third'; if (v === this.view && !cut) return; const was = this.view; this.view = v; if (v === 'first') this.pitch = clamp(this.pitch, -0.6, 0.6); else this.pitch = clamp(this.pitch, -0.35, v === 'high' ? 0.35 : 0.45); this.fresh = true; if (cut || this.y === null || !was) this.k = 1; else { Object.assign(F, S); this.k = 0; } this.idle = 0; },
+    snap() { this.y = null; this.k = 1; this.fresh = true; this.boom = this.dist; lead.set(0, 0, 0); this.frame = this.turnK = this.tip = 0; }, shake(a, soft) { if (soft) this.soft = Math.max(this.soft, a); else this.trauma = Math.min(1.2, this.trauma + a); },
     turn(d, dt, P) {
-      const k = this.zoom > 0.5 ? 0.6 : 1; this.yaw = wrapAngle(this.yaw - d.x * k); this.pitch = clamp(this.pitch + d.y * k, G.fp ? -1.35 : -0.55, G.fp ? 1.35 : 1.15); this.idle = d.used ? 0 : this.idle + dt;
-      // third person: left alone, it drifts round behind you as you go
-      if (!G.fp && this.idle > 1.3 && P.speed > 2 && P.aim < 0.3 && !P.gun && !P.ride) { const a = wrapAngle(P.moveYaw - this.yaw); if (Math.abs(a) < 2.3) this.yaw = wrapAngle(this.yaw + a * Math.min(1, dt * 0.8)); this.pitch += (0.12 - this.pitch) * dt * 0.35; }
+      const v = this.view, k = this.zoom > 0.5 ? 0.6 : 1, lo = v === 'first' ? -1.35 : -0.55, hi = v === 'first' ? 1.35 : v === 'high' ? 0.85 : 1.15; this.yaw = wrapAngle(this.yaw - d.x * k); this.pitch = clamp(this.pitch + d.y * k, lo, hi); this.idle = d.used ? 0 : this.idle + dt;
+      // left alone, the view drifts round behind him as he goes; not while everything holds its breath
+      if (v !== 'first' && this.idle > 1.3 && P.speed > 2 && P.aim < 0.3 && !P.gun && !P.ride && G.threat.state !== 'tell') { const a = wrapAngle(P.moveYaw - this.yaw); if (Math.abs(a) < 2.3) this.yaw = wrapAngle(this.yaw + a * Math.min(1, dt * (v === 'high' ? 0.35 : 0.8))); this.pitch += (0.12 - this.pitch) * dt * 0.35; }
     },
+
+    /** over the shoulder */
+    third(dt, P, rig, wide, x, by, z) {
+      const T = G.threat, gun = P.gun ? 1 : 0, aim = Math.max(P.aim, gun * 0.85), hold = P.held && P.held.carry && P.held.carry.mode ? 1 : 0, big = T.w ? Math.max(0, T.w.size - 1) : 0, still = T.onYou && T.state === 'tell' && T.d < 45, up_ = T.onYou && T.state === 'up' && T.d < 60, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+      const ease = (n, to, r) => { if (!still || this.fresh) this[n] += (to - this[n]) * (this.fresh ? 1 : damp(r, dt)); };
+      // hunted: low and close. The ridge near enough to see: back, and both of them in it
+      const free = !gun && P.aim < 0.1 && !P.held && !P.ride && P.alive; ease('hunt', T.onYou ? 1 : 0, 1.6); const rel = T.w ? wrapAngle(T.bearing - this.yaw) : 0, near = T.onYou && T.d < 45 + big * 8 && free ? 1 : 0;
+      ease('frame', near, 1.7); ease('turnK', near && this.idle > 0.5 && !up_ ? clamp(rel, -0.35, 0.35) * smooth(2.7, 1.5, Math.abs(rel)) : 0, 1.7); ease('back', !T.onYou && free && P.speed > 3 && this.idle > 0.8 ? 1 : 0, 0.7);
+      // which shoulder: the open one, and the one that leaves room for what is coming
+      this.sideT -= dt; const want = gun || P.aim > 0.1 ? 1 : near && Math.abs(rel) < 2.6 && Math.abs(rel) > 0.12 ? (rel < 0 ? 1 : -1) : this.side; if (want !== this.side && this.sideT <= 0 && !still) { this.side = want; this.sideT = 1.6; } this.sideK += (this.side - this.sideK) * (this.fresh ? 1 : damp(2.6, dt));
+      const h = this.hunt * (1 - this.frame), sh = lerp(wide ? 1.12 : 0.56, wide ? 0.74 : 0.36, aim) * (1 + 0.45 * this.frame) * this.sideK, crouch = rig.st.crouch;
+      // room to run into: he sits back from the way he is going
+      w3.set(P.vel.x, 0, P.vel.z).multiplyScalar(free && P.ground ? 0.085 : 0.03); if (w3.length() > 0.6) w3.setLength(0.6); if (!still) lead.lerp(w3, damp(2.2, dt));
+      rt.set(-cy, 0, sy); u.set(x, by + 1.45 - 0.45 * crouch - P.sink * 0.8, z); f.set(x + lead.x + rt.x * sh, by + lerp(wide ? 1.56 : 1.92, wide ? 1.55 : 1.66, aim) - 0.40 * crouch - P.sink * 0.8 - 0.34 * h + 0.55 * this.frame + P.spring * 0.7, z + lead.z + rt.z * sh);
+      const s0 = open(u, f, 0.25); if (s0 < 1) { f.lerpVectors(u, f, s0); if (s0 < 0.45 && this.sideT <= 0 && !gun) { this.side = -this.side; this.sideT = 1.6; } }
+      let D = lerp(wide ? 4.9 : 5.9, wide ? 3.15 : 3.75, aim) + (P.ride ? 1.7 : 0) + hold * 0.8; D += this.back * (wide ? 1.0 : 0.9) - h * (1 - aim) * 0.7 + this.frame * ((wide ? 2.6 : 2.7) + Math.min(7, big * 1.6)); this.dist = D;
+      // up with its head when it comes out
+      let tip = 0, tw = 0; if (up_ && free) { const lx = f.x - sy * D, lz = f.z - cy * D, dx = T.w.H.x - lx, dz = T.w.H.z - lz, el = Math.atan2(T.w.H.y - f.y - 1, Math.hypot(dx, dz) + 0.1), hv = camera.fov * Math.PI / 360; tip = clamp(el - hv * 0.5, 0, 0.5); tw = clamp(wrapAngle(Math.atan2(dx, dz) - this.yaw), -0.5, 0.5) * smooth(2.2, 1.2, Math.abs(rel)); } this.tip += (tip - this.tip) * damp(6, dt); if (up_ && free && this.idle > 0.2) this.turnK += (tw - this.turnK) * damp(5, dt);
+      const yaw = this.yaw + this.turnK, base = this.pitch - 0.05 * h; const place = (lift, d, o) => { const a = clamp(base + lift, -0.55, 1.32), c = Math.cos(a); return o.set(f.x - Math.sin(yaw) * d * c, Math.max(f.y + d * Math.sin(a) + 0.12, under(f.x - Math.sin(yaw) * d * c, f.z - Math.cos(yaw) * d * c) + 0.4), f.z - Math.cos(yaw) * d * c); };
+      // walls: rather over him, looking down, than up against his back. One other height is tried each picture
+      const n = LIFTS.length; for (const i of this.fresh ? [0, 1, 2, 3] : [this.probe]) this.seen[i] = open(f, place(LIFTS[i], D, p)); this.probe = (this.probe + 1) % n; let b = 0; const enough = Math.min(0.72, 3.0 / D); while (b < n && this.seen[b] < enough) b++; if (b >= n) { b = 0; for (let i = 1; i < n; i++) if (this.seen[i] > this.seen[b] + 0.05) b = i; }
+      this.lift += (LIFTS[b] - this.lift) * (this.fresh ? 1 : damp(LIFTS[b] > this.lift ? 5 : 1.6, dt));
+      place(this.lift, D, p); let far = Math.min(openWide(f, p, 0.24), 1) * D; if (open(u, p, 0.15) < 0.97) this.sideK *= 1 - damp(6, dt); if (this.fresh || far < this.boom) this.boom = far; else this.boom += (far - this.boom) * damp(3.2, dt);
+      p.lerpVectors(f, p, clamp(this.boom / D, 0.04, 1)); return told(N, p, yaw, clamp(base + this.lift * 0.86 - this.tip, -1.2, 1.3), this.fov * (1 + 0.05 * clamp((P.speed - 5) / 4, 0, 1) + 0.07 * h) * (P.vaulting ? 1.06 : 1));
+    },
+
+    /** behind the eyes */
+    first(dt, P, wide, a) {
+      P.eye(p, a); const b = G.save.bob ?? (CALM ? 0 : 1), run = P.ground && !P.ride ? Math.min(1, P.speed / 6) : 0, ph = P.phase * Math.PI, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); rt.set(-cy, 0, sy);
+      p.y += (0.02 - Math.abs(Math.cos(ph)) * 0.05) * run * b + Math.sin(G.real * 1.5) * 0.006 * b * (1 + 1.6 * G.dangerK); p.addScaledVector(rt, Math.sin(ph) * 0.024 * run * b); if (P.mantle) p.y -= 0.12 * Math.sin(Math.PI * Math.min(1, P.mantle.t)); if (P.ride) p.y += 0.35;
+      p.y = Math.max(p.y, under(p.x, p.z) + 0.17); this.roll = (Math.sin(ph) * 0.0045 * run + clamp((P.vel.x * rt.x + P.vel.z * rt.z) / 6, -1, 1) * 0.012) * b;
+      const y = this.yaw, d = p.distanceTo(hd); told(N, p, y, this.pitch - P.spring * 0.35 * b, this.fov * (wide ? 1.16 : 1.06) * (1 + 0.04 * clamp((P.speed - 5) / 4, 0, 1)) * (P.vaulting ? 1.05 : 1)); N.d = d; return N;
+    },
+
+    /** from above */
+    high(dt, P, wide, x, by, z) {
+      const T = G.threat, big = T.w ? Math.max(0, T.w.size - 1) : 0, tw = Math.max(P.aim, P.gun ? 0.35 : 0, G.hook && G.hook.T ? 0.8 : 0), still = T.onYou && T.state === 'tell' && T.d < 45, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), ease = (n, to, r) => { if (!still || this.fresh) this[n] += (to - this[n]) * (this.fresh ? 1 : damp(r, dt)); };
+      const near = T.w && T.d < 60 + big * 12 && T.state !== 'none' && (T.onYou || T.state === 'curious' || T.state === 'hunt') ? 1 : 0; ease('frame', near, 1.1);
+      // far enough back for the two of them, close enough to see where he puts his feet
+      const base = (wide ? 25 : 31) * lerp(1, 0.74, tw) + (P.ride ? 6 : 0), fit = near ? clamp(T.d * (wide ? 0.62 : 0.78) + big * 5 - 10, 0, 17 + big * 9) * (1 - tw * 0.6) : 0; ease('room', base + fit * this.frame, 1.2); const D = this.room; this.dist = D;
+      // and the middle of the picture lies between them: ahead of him when there is nobody else
+      const hw = Math.tan(this.wideAt() * Math.PI / 360) * D, off = hw * (wide ? 0.42 : 0.40), k = near ? Math.min(0.5, off / Math.max(1, T.d)) * this.frame : 0; w3.set(sy, 0, cy).multiplyScalar(off * (1 - 0.7 * this.frame)); if (near) w3.add(t.set(T.w.x - x, 0, T.w.z - z).multiplyScalar(k)); if (this.fresh) lead.copy(w3); else if (!still) lead.lerp(w3, damp(1.5, dt));
+      const el = clamp(0.44 + (this.pitch + 0.55) / 1.4 * 0.80, 0.4, 1.25), place = (add, d, o) => { const a = Math.min(1.42, el + add), c = Math.cos(a) * d; return o.set(x + lead.x - sy * c, by + 0.9 + Math.sin(a) * d, z + lead.z - cy * c); }; f.set(x, by + 1.35 - P.sink * 0.8, z);
+      const n = TILTS.length; for (const i of this.fresh ? [0, 1, 2, 3] : [this.probe]) this.seen[i] = open(f, place(TILTS[i], D, p), 0.8); this.probe = (this.probe + 1) % n; let b = 0; while (b < n && this.seen[b] < 0.98) b++; if (b >= n) { b = 0; for (let i = 1; i < n; i++) if (this.seen[i] > this.seen[b] + 0.06) b = i; }
+      this.tilt += (TILTS[b] - this.tilt) * (this.fresh ? 1 : damp(TILTS[b] > this.tilt ? 3 : 0.9, dt)); place(this.tilt, D, p); const far = openWide(f, p, 0.7); if (this.fresh || far < this.far) this.far = this.fresh ? far : Math.max(far, this.far - dt * 2.2); else this.far += (far - this.far) * damp(1.2, dt); if (far < this.far && open(f, u.lerpVectors(f, p, this.far)) < 0.99) this.far = far;
+      // no room for the long way up: closer, and wider to make up for it
+      const s = clamp(this.far, 0.12, 1); p.lerpVectors(f, p, s); u.set(x + lead.x * s, by + 0.9, z + lead.z * s).sub(p); const wideK = clamp(9 / (D * s), 1, 1.9); return told(N, p, Math.atan2(u.x, u.z), -Math.atan2(u.y, Math.hypot(u.x, u.z)), this.wideAt() * wideK * (1 + 0.02 * Math.sin(G.real * 0.4)));
+    },
+    wideAt() { return (camera.aspect > 1.05 ? 31 : 40) * (G.save.fov || 1); },
+
     place(a, dt, P, rig) {
-      const wide = camera.aspect > 1.05, fp = G.fp && P.alive && !P.down && !P.takenBy; this.fpK += ((fp ? 1 : 0) - this.fpK) * (fp ? damp(16, dt) : damp(9, dt)); if (Math.abs(this.fpK - (fp ? 1 : 0)) < 0.01) this.fpK = fp ? 1 : 0;
-      const aim = P.aim, x = lerp(P.px, P.x, a), yy = lerp(P.py, P.y, a) + P.sag, z = lerp(P.pz, P.z, a); if (this.y === null) this.y = yy; this.y += (yy - this.y) * damp(P.ride ? 30 : Math.abs(yy - this.y) > 1.2 ? 14 : 9, dt); const by = P.mantle || !P.alive ? this.y : lerp(yy, this.y, 0.7);
-      const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); rt.set(-cy, 0, sy);
-      // third person
-      const gunny = P.gun ? 1 : 0, sh = (wide ? 0.62 : 0.28) * (1 + 0.25 * gunny), crouch = rig.st.crouch; f.set(x, by + (wide ? 1.52 : 1.62) - 0.40 * crouch - P.sink * 0.8, z);
-      let D = lerp(wide ? 4.5 : 5.6, wide ? 2.7 : 3.4, Math.max(aim, gunny * 0.8)) + (P.ride ? 1.6 : 0) + (P.held && P.held.carry.mode ? 0.6 : 0) + Math.min(1.0, G.dangerK * 0.5); f.addScaledVector(rt, sh); const s0 = physics.cast(x, f.y, z, rt.x, 0, rt.z, sh + 0.25, GROUPS.R_CAM); if (s0) f.addScaledVector(rt, -(sh + 0.25 - s0.t));
-      p.set(f.x - sy * D * cp, f.y + D * sp + 0.15, f.z - cy * D * cp); t.subVectors(p, f); const L = t.length(); let far = L; const h = physics.cast(f.x, f.y, f.z, t.x, t.y, t.z, L + 0.3, GROUPS.R_CAM); if (h) far = Math.max(0.6, h.t - 0.28);
-      this.boom += (far - this.boom) * (far < this.boom ? 1 : damp(4, dt)); p.copy(f).addScaledVector(t.divideScalar(L), Math.min(this.boom, L)); const gy = G.world.land.height(p.x, p.z) + 0.35; if (p.y < gy) p.y = gy; l.set(f.x + sy * 6 * cp, f.y - 6 * sp, f.z + cy * 6 * cp);
-      // first person
-      if (this.fpK > 0) { const bob = P.ground && !P.ride ? Math.min(1, P.speed / 6) : 0, ph = P.phase * Math.PI; P.eye(t, a); t.y += -Math.abs(Math.cos(ph)) * 0.045 * bob + 0.02 * bob; t.addScaledVector(rt, Math.sin(ph) * 0.022 * bob); if (P.mantle) t.y -= 0.12 * Math.sin(Math.PI * Math.min(1, P.mantle.t)); if (P.ride) t.y += 0.35; look.set(t.x + sy * 6 * cp, t.y - 6 * sp, t.z + cy * 6 * cp); if (this.fpK >= 1) { p.copy(t); l.copy(look); } else { p.lerp(t, this.fpK); l.lerp(look, this.fpK); } }
-      // it has you: look at it
-      if (P.takenBy) { const w = P.takenBy; this.hold = this.hold || p.clone(); const k = clamp(G.deadT / 0.7, 0, 1); t.copy(w.H); l.lerp(t, smooth(0, 1, k)); this.hold.y = Math.max(this.hold.y, G.world.land.height(this.hold.x, this.hold.z) + 1.4); p.copy(this.hold); } else this.hold = null;
-      if (this.intro) { const I = this.intro; I.t += dt; const k = clamp(I.t / I.len, 0, 1), ek = smooth(0.0, 1, k), n = I.path.length - 1, u = Math.min(ek * (n + 1), n + 1), i = Math.min(Math.floor(u), n), a0 = I.path[i], b0 = i < n ? I.path[i + 1] : null, w = u - i; if (b0) { p.set(lerp(a0.p[0], b0.p[0], w), lerp(a0.p[1], b0.p[1], w), lerp(a0.p[2], b0.p[2], w)); l.set(lerp(a0.l[0], b0.l[0], w), lerp(a0.l[1], b0.l[1], w), lerp(a0.l[2], b0.l[2], w)); } else { t.set(...a0.p); p.lerpVectors(t, p, smooth(0, 1, w)); t.set(...a0.l); l.lerpVectors(t, l, smooth(0, 1, w)); } if (k >= 1) this.intro = null; }
-      this.recoil = Math.max(0, this.recoil - dt * 6);
-      camera.position.copy(p); m.lookAt(p, l, Y); q.setFromRotationMatrix(m); camera.quaternion.copy(q);
-      this.trauma = Math.max(0, this.trauma - dt * 1.5); this.soft = Math.max(0, this.soft - dt * 0.8); const T = Math.min(1, this.trauma * this.trauma + this.soft * 0.12) * (G.save.shake ? 1 : 0.25), w = G.real * 31; e.set(T * 0.05 * Math.sin(w * 1.3) - this.recoil * 0.03, T * 0.05 * Math.sin(w * 1.7 + 1), T * 0.06 * Math.sin(w * 0.9 + 2) + (P.ride ? P.ride.lean * -0.3 : 0)); camera.quaternion.multiply(q.setFromEuler(e)); if (T > 0) { camera.position.x += T * 0.10 * Math.sin(w * 1.1); camera.position.y += T * 0.10 * Math.sin(w * 1.9 + 2); }
-      const want = this.fov * (1 + 0.05 * clamp((P.speed - 5) / 4, 0, 1)) * (P.vaulting ? 1.06 : 1) * lerp(1, 0.62, this.zoom); if (Math.abs(camera.fov - want) > 0.02) { camera.fov += (want - camera.fov) * damp(10, dt); camera.updateProjectionMatrix(); }
-      camera.updateMatrixWorld();
+      this.rays = 0; const wide = camera.aspect > 1.05, x = lerp(P.px, P.x, a), z = lerp(P.pz, P.z, a), yy = lerp(P.py, P.y, a) + P.sag; if (this.y === null) this.y = yy; this.y += (yy - this.y) * damp(P.ride ? 30 : Math.abs(yy - this.y) > 1.2 ? 14 : 9, dt); this.y = clamp(this.y, yy - 0.9, yy + 0.9); const by = P.mantle || !P.alive ? this.y : lerp(yy, this.y, 0.7);
+      let v = this.view; if (v === 'first' && (!P.alive || P.down || P.takenBy)) v = 'third'; if (v !== this.was) { if (this.was && this.k >= 1 && !this.fresh) { Object.assign(F, S); this.k = 0; } this.was = v; this.fresh = true; }
+      this.k = Math.min(1, this.k + dt / SWEEP); P.eye(hd, a); this.roll = 0;
+      if (v === 'first') this.first(dt, P, wide, a); else if (v === 'high') this.high(dt, P, wide, x, by, z); else this.third(dt, P, rig, wide, x, by, z); this.fresh = false;
+      if (this.k < 1) {        // on the way: round him, not through him
+        const k = this.k * this.k * (3 - 2 * this.k), az0 = F.d < 0.3 ? N.az : F.az, el0 = F.d < 0.3 ? N.el : F.el, az1 = N.d < 0.3 ? az0 : N.az, el1 = N.d < 0.3 ? el0 : N.el; S.az = az0 + wrapAngle(az1 - az0) * k; S.el = lerp(el0, el1, k); S.d = Math.exp(lerp(Math.log(F.d + 0.5), Math.log(N.d + 0.5), k)) - 0.5; S.yaw = F.yaw + wrapAngle(N.yaw - F.yaw) * k; S.pitch = lerp(F.pitch, N.pitch, k); S.fov = lerp(F.fov, N.fov, k);
+        const c = Math.cos(S.el) * S.d; p.set(hd.x + Math.sin(this.yaw + S.az) * c, hd.y + Math.sin(S.el) * S.d, hd.z + Math.cos(this.yaw + S.az) * c); if (S.d > 0.4) { const s = open(hd, p, 0.2); if (s < 1) p.lerpVectors(hd, p, s); }
+      } else Object.assign(S, N);
+      let fov = S.fov; dir(this.yaw + S.yaw, S.pitch, l).multiplyScalar(6).add(p); this.fpK = v === 'first' ? this.k : this.was === 'first' ? 1 - this.k : 0;
+      if (P.takenBy) this.eaten(dt, P, wide); else this.hold = null;
+      this.clear(P);
+      if (this.intro) this.opening(dt);
+      this.recoil = Math.max(0, this.recoil - dt * 6); m.lookAt(p, l, Y); camera.position.copy(p); q.setFromRotationMatrix(m); camera.quaternion.copy(q); this.shaking(dt, P, fov);
+      // a long way up the near plane can come forward too: it sharpens the shadows and cuts away what hangs over the lens
+      const d = p.distanceTo(hd), near = v === 'high' && !this.intro && !P.takenBy ? Math.max(NEAR, d * 0.32) : NEAR, want = fov * lerp(1, 0.62, this.zoom), fv = this.k < 1 || v === 'high' ? want : camera.fov + (want - camera.fov) * damp(10, dt); if (Math.abs(camera.fov - fv) > 0.01 || Math.abs(camera.near - near) > 0.02) { camera.fov = fv; camera.near = near; camera.updateProjectionMatrix(); }
+      const sun = G.env && G.env.sun; if (sun && G.quality) { const far = Math.max(G.quality.shadowFar, v === 'high' ? d * 1.7 : 0); sun.shadow.camera.far = far; if (G.U) G.U.uShadowFar.value = far; }
+      this.hide = d < 0.62 && P.alive; this.focus.set(x, by, z); this.ears.copy(p); if (d > 7) this.ears.lerpVectors(hd, p, 7 / d); camera.updateMatrixWorld();
+    },
+
+    /** last look: not in the sand, not in a barrel, not in the dredger */
+    clear(P) {
+      const fp = this.view === 'first' && P.alive && !P.takenBy, g = under(p.x, p.z) + (fp ? 0.17 : 0.36); let dy = Math.max(0, g - p.y); if (!fp) for (const T of physics.things) { if (T.gone || T.held || T.swallowed || (T.r || 0) >= 0.9) continue; const r = (T.def && T.def.half ? 0.3 : T.r || 0.3) + 0.3; if (Math.abs(T.p.x - p.x) < r && Math.abs(T.p.z - p.z) < r && Math.abs(T.p.y - p.y) < r + (T.h || 0) * 0.4 && T.kind !== 'piece') dy = Math.max(dy, T.p.y + (T.h || 0.3) + 0.3 - p.y); }
+      if (dy > 0 && dy < 3) { p.y += dy; l.y += dy * 0.8; }
+      if (!P.takenBy) for (const w of G.worms) { if (!w.above || !w.at) continue; for (let s = -1.5; s < 14; s += 1.4) { w.at(Math.max(0, s) * w.size, t); if (s < 0) t.addScaledVector(w.dir, -s * w.size); const r = 1.5 * w.size + 0.35, dd = t.distanceTo(p); if (dd < r) { t.subVectors(p, t).setY(Math.max(0.1, p.y - t.y)); if (t.lengthSq() < 1e-4) t.set(0, 1, 0); t.setLength(r - dd); p.add(t); l.add(t); } } }
+    },
+
+    /** it has him: from down in the sand, up into the mouth, and then up and back as it goes over */
+    eaten(dt, P, wide) {
+      const w = P.takenBy, z = w.size; if (w.maw) w.maw(maw); else maw.copy(w.H); const k = clamp(G.deadT / 0.45, 0, 1), rise = smooth(0.55, 2.2, G.deadT);
+      if (!this.hold) { const fx = p.x - maw.x, fz = p.z - maw.z, L = Math.hypot(fx, fz) || 1; this.hold = { p: p.clone(), l: l.clone(), a: Math.atan2(fx / L, fz / L), g: maw.clone(), top: this.view === 'high' };
+        // the side it can be seen from: the way the lens already was, or the nearest to it with nothing in between
+        let best = -1; for (const o of [0, 0.6, -0.6, 1.2, -1.2, 1.9]) { const D = this.reach_(z); f.set(maw.x, under(maw.x, maw.z) + 1.6, maw.z); u.set(maw.x + Math.sin(this.hold.a + o) * D, 0, maw.z + Math.cos(this.hold.a + o) * D); u.y = under(u.x, u.z) + 0.9; const s = open(f, u); if (s > best + 0.1) { best = s; this.hold.o = o; this.hold.s = Math.max(0.45, s); } if (s > 0.95) break; } this.hold.a += this.hold.o; }
+      const H = this.hold, D = this.reach_(z) * H.s * (1 + 0.45 * rise); if (H.top) { u.copy(p); l.lerp(maw, 0.75 * smooth(0, 1, k)); return; }
+      u.set(H.g.x + Math.sin(H.a) * D, 0, H.g.z + Math.cos(H.a) * D); u.y = under(u.x, u.z) + 0.55 + rise * (2.2 + 2.6 * z); p.lerpVectors(H.p, u, smooth(0, 1, k)); l.lerpVectors(H.l, maw, smooth(0, 0.7, k)); if (l.y < p.y - 3) l.y = p.y - 3;
+    },
+    reach_: (z) => (camera.aspect > 1.05 ? 5.2 : 6.4) + 3.6 * z,
+
+    /** the first look round a chapter */
+    opening(dt) {
+      const I = this.intro; I.t += dt; const k = clamp(I.t / I.len, 0, 1), ek = smooth(0.0, 1, k), n = I.path.length - 1, s = Math.min(ek * (n + 1), n + 1), i = Math.min(Math.floor(s), n), a0 = I.path[i], b0 = i < n ? I.path[i + 1] : null, w = s - i;
+      if (b0) { p.set(lerp(a0.p[0], b0.p[0], w), lerp(a0.p[1], b0.p[1], w), lerp(a0.p[2], b0.p[2], w)); l.set(lerp(a0.l[0], b0.l[0], w), lerp(a0.l[1], b0.l[1], w), lerp(a0.l[2], b0.l[2], w)); } else { const j = smooth(0, 1, w); u.set(...a0.p); p.lerpVectors(u, p, j); u.set(...a0.l); l.lerpVectors(u, l, j); }
+      p.y = Math.max(p.y, under(p.x, p.z) + 0.5); if (k >= 1) this.intro = null;
+    },
+
+    /** what shakes him shakes the picture: a long lens needs less of it */
+    shaking(dt, P, fov) {
+      this.trauma = Math.max(0, this.trauma - dt * 1.5); this.soft = Math.max(0, this.soft - dt * 0.8); const less = (G.save.shake ? 1 : 0.25) * (CALM ? 0.4 : 1), T = Math.min(1, this.trauma * this.trauma + this.soft * 0.12) * less, w = G.real * 31, s = 0.05 * T * Math.min(1, fov / 52);
+      e.set(s * Math.sin(w * 1.3) - this.recoil * 0.03 * Math.min(1, fov / 52), s * Math.sin(w * 1.7 + 1), s * 1.2 * Math.sin(w * 0.9 + 2) + this.roll + (P.ride && this.view !== 'high' ? P.ride.lean * -0.3 : 0)); camera.quaternion.multiply(q.setFromEuler(e)); if (T > 0) { camera.position.x += T * 0.08 * Math.sin(w * 1.1); camera.position.y += T * 0.08 * Math.sin(w * 1.9 + 2); }
     },
   };
-  const Y = new THREE.Vector3(0, 1, 0); return C;
+  camera.near = NEAR; camera.updateProjectionMatrix(); return C;
 }
