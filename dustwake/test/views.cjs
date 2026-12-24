@@ -3,9 +3,11 @@
 //   what it shows is never one brown wall from edge to edge;
 //   he is never out of sight for more than a moment.
 // Changing view is tried too, at bad moments. Nothing is drawn, so this is quick.
-// node dustwake/test/views.cjs [chapter[,chapter] | all] [third|first|high] [wide|upright]
+// Then sixteen near misses to order, from every side: her head has to be IN the picture, through his own
+//   eyes and from above, wide and upright, small one and big one; and he may not shrink to nothing for it.
+// node dustwake/test/views.cjs [chapter[,chapter] | all | heads] [third|first|high] [wide|upright]
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const ROOT = path.resolve(__dirname, '../..'), ALL = ['breakdown', 'mainstreet', 'pumpline', 'boneyard', 'quarry', 'mother', 'holdout'], chapters = process.argv[2] === 'all' ? ALL : (process.argv[2] || 'breakdown,mainstreet').split(','), views = process.argv[3] ? [process.argv[3]] : ['third', 'first', 'high'], shapes = { wide: { width: 480, height: 270 }, upright: { width: 270, height: 585 } }, shape = shapes[process.argv[4]] || shapes.wide;
+const ROOT = path.resolve(__dirname, '../..'), ALL = ['breakdown', 'mainstreet', 'pumpline', 'boneyard', 'quarry', 'mother', 'holdout'], chapters = process.argv[2] === 'heads' ? [] : process.argv[2] === 'all' ? ALL : (process.argv[2] || 'breakdown,mainstreet').split(','), views = process.argv[3] ? [process.argv[3]] : ['third', 'first', 'high'], shapes = { wide: { width: 480, height: 270 }, upright: { width: 270, height: 585 } }, shape = shapes[process.argv[4]] || shapes.wide;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 
@@ -27,6 +29,22 @@ function watch(view, shuffle) {
     if (had && G.cam.k >= 1 && !fp && P.alive && !P.takenBy && G.cam.boom) { const j = p.distanceTo(last); if (j > S.jump && was.distanceTo(P) < 0.5) { S.jump = j; S.jumpAt = `${P.x.toFixed(1)},${P.z.toFixed(1)} after ${clock.toFixed(1)} s, from ${last.x.toFixed(0)},${last.y.toFixed(0)},${last.z.toFixed(0)} to ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}`; } } last.copy(p); was.set(P.x, P.y, P.z); had = true; } };
   window.SEEN = S;
 }
+/** in the page: sixteen near misses, the same ones every time, and what was in the frame for the 0.8 s after she broke the sand */
+function heads(view) {
+  const G = window.__dw, P = G.player, C = G.camera, L = G.land, W = G.world, V = () => new G.THREE.Vector3(), v = V(), a = V(), none = { x: 0, y: 0, used: false }, out = [];
+  const dice = (n) => { let s = (n * 2654435761 + 12345) >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  // the widest piece of open sand there is
+  let S = null, most = -1; const c = W.limit || { x0: -50, x1: 50, z0: 0, z1: 150 }; for (let x = c.x0 + 14; x < c.x1 - 14; x += 4) for (let z = c.z0 + 16; z < c.z1 - 20; z += 4) { const g = L.height(x, z); let k = 0; if (L.rockAt(x, z) > 0.1 || L.quickAt(x, z) > 0.05) continue; for (let r = 4; r <= 24; r += 2) { let free = W.clear(x, z, r); for (let q = 0; q < 6.3 && free; q += 0.785) { const px = x + Math.cos(q) * r, pz = z + Math.sin(q) * r; if (Math.abs(L.height(px, pz) - g) > 2.6 || G.build.houseAt(px, pz, 0.5) || L.quickAt(px, pz) > 0.05) free = false; } if (!free) break; k = r; } if (k > most) { most = k; S = { x, z }; } }
+  const inn = (p) => { v.copy(p).project(C); return v.z < 1 && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.97; }; G.setView(view, true);
+  for (const side of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) for (const run of [0, 1]) for (const across of [true, false]) {
+    dice(7 + side * 3 + run); G.cam.intro = null; P.god = true; for (const w of G.worms) { w.script = null; w.asleep = true; w.act = null; w.hide(); } const w = G.worms.find((o) => o.kind !== 'pup') || G.worms[0];
+    P.place(S.x, L.height(S.x, S.z) + 0.05, S.z, 0); G.cam.yaw = 0; G.cam.pitch = view === 'first' ? 0.02 : 0.1; G.cam.snap(); w.asleep = false; w.place(S.x + Math.sin(side) * 18, S.z + Math.cos(side) * 18, side + Math.PI); w.lose(); w.cool = 99; w.deaf = 99;
+    const go = () => { G.auto = { mx: 0, my: run }; G.step(1); G.cam.turn(none, 1 / 60, P); G.cam.place(1, 1 / 60, P, G.rig); C.updateMatrixWorld(); }; for (let i = 0; i < 50; i++) go();
+    const D = 2.25 * w.rule + 1; w.breach(P.x + P.vel.x * 0.85 + Math.sin(side) * D, P.z + P.vel.z * 0.85 + Math.cos(side) * D, { yaw: across ? side + Math.PI / 2 : side + Math.PI + 0.45, high: 1 }); w.act.near = false; let up = false, n = 0, h = 0, small = 1;
+    for (let i = 0; i < 260 && n < 48; i++) { go(); if (w.act && w.act.out) up = true; if (!up) continue; n++; w.mouth(a); if (inn(w.H) || inn(a)) h++; v.set(P.x, P.y, P.z).project(C); const y = v.y; v.set(P.x, P.y + 1.8, P.z).project(C); small = Math.min(small, Math.abs(v.y - y) / 2); } out.push({ from: Math.round(side * 57.3), run, n, share: n ? h / n : 0, small });
+  }
+  return out;
+}
 let bad = 0; const ok = (yes, what) => { console.log(`${yes ? 'ok  ' : 'FAIL'}  ${what}`); if (!yes) bad++; };
 (async () => {
   await new Promise((r) => server.listen(0, r)); const guess = ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium'].find((p) => fs.existsSync(p) && fs.statSync(p).isFile()), exe = process.env.CHROMIUM || (fs.existsSync(chromium.executablePath()) ? undefined : guess), bot = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8');
@@ -37,6 +55,14 @@ let bad = 0; const ok = (yes, what) => { console.log(`${yes ? 'ok  ' : 'FAIL'}  
     const what = Object.entries(S.bad).map(([k, n]) => `${k} x${n} (${S.first[k]})`).join('; '), name = `${id}, ${view}`;
     ok(S.n > 600 && !errors.length && !/^threw/.test(log), `${name}: played ${(S.n / 60).toFixed(0)} s${errors.length ? ` ${errors[0]}` : ''}${/^threw/.test(log) ? log.split('\n').filter((l) => !/wasm:/.test(l)).join(' ').slice(0, 700) : ''}`); ok(!what, `${name}: the lens is never inside anything ${what}`);
     if (view !== 'first') ok(S.hidMax < 0.8, `${name}: he is never lost for long (at most ${S.hidMax.toFixed(2)} s${S.hidMax ? ` at ${S.hidAt}` : ''}, ${(100 * S.hidAll / S.n).toFixed(1)}% in all)`); console.log(`        rays ${(S.rays / S.n).toFixed(1)} a picture, ${S.raysMax} at most; ${(S.ms / S.n).toFixed(3)} ms; nearest ${S.near.toFixed(2)} m; biggest step ${S.jump.toFixed(2)} m at ${S.jumpAt}`);
+  }
+  if (!process.argv[2] || process.argv[2] === 'heads' || process.argv[2] === 'all') for (const id of ['breakdown', 'mother']) for (const [how, size] of Object.entries(shapes)) {
+    const c = await browser.newContext({ viewport: size }), p = await c.newPage(); await p.goto(`http://127.0.0.1:${server.address().port}/dustwake/?debug&hold&quality=low&chapter=${id}`); await p.waitForFunction(() => window.__dw && window.__dw.ready, null, { timeout: 400000 });
+    for (const view of ['first', 'high']) {
+      const R = await p.evaluate(`(${heads})('${view}')`), seen = R.filter((r) => r.share * r.n >= 18).length, mean = R.reduce((s, r) => s + r.share, 0) / R.length, worst = R.reduce((a, r) => (r.share < a.share ? r : a)), small = Math.min(...R.map((r) => r.small)), want = view === 'first' ? [14, 0.72] : [16, 0.93], name = `${id}, ${view}, ${how}: a near miss is seen`;
+      ok(R.every((r) => r.n === 48) && seen >= want[0] && mean >= want[1], `${name}: her head in the picture in ${seen} of ${R.length} (${want[0]} wanted), ${(mean * 100).toFixed(0)} % of the time (${want[1] * 100} wanted); worst from ${worst.from} degrees${worst.run ? ', running' : ''}: ${(worst.share * 100).toFixed(0)} %`);
+      if (view === 'high') ok(small > 0.035, `${id}, high, ${how}: and he is still somebody: never less than ${(small * 100).toFixed(1)} % of the picture's height`);
+    } await c.close();
   }
   await browser.close(); server.close(); console.log(bad ? `\n${bad} failed` : '\nall good'); process.exitCode = bad ? 1 : 0;
 })().catch((e) => { console.error(e); process.exit(1); });
