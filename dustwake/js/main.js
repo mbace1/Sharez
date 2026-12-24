@@ -156,7 +156,7 @@ async function boot() {
     // the world slows for the worst moments
     const want = state === 'dead' && P.takenBy && G.deadT < 1.8 ? 0.34 : G.slowT > 0 ? 0.35 : 1; if (G.slowT > 0) G.slowT -= dt; slowmo += (want - slowmo) * 0.2; const sd = dt * slowmo; acc += sd; if (state === 'dead') { G.deadT += dt; const w = P.cause === 'worm' ? 1.9 : 1.25; if (G.deadT > w && !shown && !L.level.over) { shown = true; menus.dead(P.cause, L.level); } if (shown && ((G.deadT > w + 0.35 && inp.any) || G.deadT > w + 6)) { shown = false; respawn(); return; } } else shown = false;
     if (live) { G.stats.time += dt; inp.camYaw = cam.yaw; inp.face = undefined; if (G.fp && !P.gun && P.aim < 0.3 && !P.vaulting) { const r = wrapAngle(P.moveYaw - cam.yaw), n = Math.abs(r) > 1.7 ? wrapAngle(r - Math.PI) : r; inp.face = cam.yaw + (P.speed > 0.6 ? clamp(n, -0.6, 0.6) : 0); } if (inp.view) { viewWant = VIEWS[(VIEWS.indexOf(G.view) + 1) % VIEWS.length]; G.setView(viewWant); save.view = viewWant; save.chose = true; keep(); sfx.tick(); hud.note({ third: 'OVER THE SHOULDER', first: 'THROUGH HIS EYES', high: 'FROM ABOVE' }[viewWant], 1); } play(inp, dt, P, W); } else { inp.mx = inp.my = 0; inp.jump = false; inp.camYaw = cam.yaw; W.aim(false); }
-    while (acc >= 1 / 60 - 1e-6) { acc -= 1 / 60; tick(1 / 60, inp); inp.jump = false; }
+    if (inp.jump && live) jumped = true; else if (!live) jumped = false; while (acc >= 1 / 60 - 1e-6) { acc -= 1 / 60; inp.jump = jumped; tick(1 / 60, inp); inp.jump = jumped = false; }      // a press that falls between two ticks (a fast screen, or the world slowed down) waits for the next one
     // how bad is it
     near = null; nearD = 999; for (const w of G.worms) { if (w.dead || w.state === 'limp' || w.asleep) continue; const d = Math.hypot(w.x - P.x, w.z - P.z); if (d < nearD) { nearD = d; near = w; } } const hunted = near && G.worms.some((w) => w.hunting && !w.dead && w.state !== 'limp'), you = G.worms.find((w) => w.onYou && !w.dead && w.state !== 'limp'); noise = Math.max(0, noise - dt * 1.5); const cl = near ? clamp(1 - nearD / 40, 0, 1) : 0, dg = live || state === 'dead' ? (you ? 0.62 + 0.38 * cl : hunted ? 0.42 : cl > 0.55 ? 0.28 : 0.08) : 0; G.dangerK += ((you ? clamp(1.1 - nearD / 45, 0.25, 1) : 0) - G.dangerK) * damp(3, dt); G.danger = dg;
     // what everyone may ask about the one that matters: the camera, his face, the sound
@@ -169,7 +169,7 @@ async function boot() {
     if (DEBUG) debug(P, W);
   }
   const ear = { threat: G.threat };
-  let acc = 0, shown = false;
+  let acc = 0, shown = false, jumped = false;
   const input0 = { mx: 0, my: 0 };
 
   function play(inp, dt, P, W) {
