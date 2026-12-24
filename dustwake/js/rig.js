@@ -150,6 +150,8 @@ export function createRig({ G, scene, models, physics, world }) {
   const rig = {
     root, bones, meshes, st, T, R, IX, get ragged() { return rag; }, get acting() { return act && act.name; }, feet: FT,
     /** hide him but keep his shadow: first person */
+    /** how much of the light he keeps: a dark coat on dark ground, or with the sun behind it, is hard to find */
+    lift(k) { mat.color.setScalar(k); },
     ghost(on) { mat.colorWrite = !on; mat.depthWrite = !on; },
     show(on) { root.visible = on; },
     bone(n) { return bones[IX[n]].matrixWorld; }, at(n) { return T[IX[n]]; }, act: begin,

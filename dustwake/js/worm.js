@@ -25,7 +25,7 @@ import { trail, letGo, tell } from './wakelook.js';
 
 /** how big they are, by chapter: about as thick as a truck to begin with, and Old Mother is a hill. The body, the ridge,
  *  the hole, what flies and how far it hears all follow from this. A chapter that is not here says its own */
-export const SIZES = { title: 0.95, breakdown: 1.0, mainstreet: 1.15, pumpline: 1.25, boneyard: 1.4, quarry: 1.55, mother: 2.9 };
+export const SIZES = { title: 0.95, breakdown: 1.0, mainstreet: 1.25, pumpline: 1.5, boneyard: 1.8, quarry: 2.1, mother: 3.4 };
 const G0 = 20, ease = (v) => G0 * (1 - 0.45 * Math.exp(-v * v / 26));      // it hangs a little at the top
 const arcs = new Map(); /** the way over: how fast it must leave, how high it gets and how far it goes */
 function arc(size, high) { const key = size.toFixed(2) + high; if (arcs.has(key)) return arcs.get(key); const v = Math.sqrt(2 * G0 * (4 * size + 5.3 * size * high)), vh = 7.2 * Math.sqrt(size); let y = -4.4 * size, vy = v, x = 0, up = 0, x0 = null; for (let i = 0; i < 900; i++) { vy -= ease(vy) / 60; y += vy / 60; x += vh / 60; up = Math.max(up, y); if (y > 0 && x0 === null) x0 = x; if (vy < 0 && y < 0) break; } const o = { v, vh, up, far: x - (x0 || 0) }; arcs.set(key, o); return o; }
@@ -74,7 +74,7 @@ let hatM = null; function hat(scene, land, G, x, y, z) {
 
 export function createWorm({ G, scene, models, physics, land, index = 0, size: asked = 0.95, kind = 'dredger', home = {}, hp = 6 }) {
   // rule is what the fair distances are measured with: it grows slower than the body does, and a blow from above not at all
-  const size = kind === 'pup' ? asked : SIZES[G.level.id] ?? asked, rule = asked * (size / asked) ** 0.6;
+  const size = kind === 'pup' ? asked : SIZES[G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
   const spine = Array.from({ length: NB }, () => new THREE.Vector4()), ups = Array.from({ length: NB }, () => new THREE.Vector3(0, 1, 0)), S0 = Array.from({ length: NB }, V), S1 = Array.from({ length: NB }, V);
   const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;

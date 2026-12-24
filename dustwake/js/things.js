@@ -87,12 +87,19 @@ export const TYPES = {
 
 export function createThings({ G, physics, scene, models, flock, land }) {
   const list = new Set();
+  // the wrecks came out of one mould, and it is painted red: two more coats, over the red and nothing else
+  const PAINT = { teal: [0.20, 0.62, 0.60], mustard: [1.05, 0.62, 0.14] }, COATS = ['teal', 'mustard', '']; let coat = 0;
+  function painted(parts) {
+    const c = COATS[coat++ % 3], name = 'sedan_' + c; if (!c) return parts; const box = models.out.sedan;
+    if (!box.getObjectByName(name)) { const m = models.get('sedan', 'sedan').clone(), [r, g, b] = PAINT[c]; m.name = name; m.geometry = m.geometry.clone(); const a = m.geometry.attributes.color; for (let i = 0; i < a.count; i++) { const k = a.getX(i); if (k > 1.5 * a.getY(i) && k > 0.04) a.setXYZ(i, k * r, k * g, k * b); } box.add(m); }
+    return [name, ...parts.slice(1)];
+  }
   const api = {
     list, TYPES,
     /** make one. y omitted: it stands on whatever is there */
     spawn(type, x, z, { y = null, yaw = 0, q = null, lie = false, scale = 1, asleep = true, tint = null, data = {} } = {}) {
       const t = TYPES[type]; if (!t) throw new Error('no such thing: ' + type);
-      const obj = flock.slot(t.file, t.parts, { scale, tint });
+      const obj = flock.slot(t.file, type === 'wreck' ? painted(t.parts) : t.parts, { scale, tint });
       const Q = q || new THREE.Quaternion().setFromAxisAngle(UP, yaw); if (lie) Q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
       const h = lie ? (t.r || t.h) : t.h * scale; if (y === null) y = G.world.top(x, z) + h + 0.02; else y += h;
       const T = physics.thing({ shapes: t.shapes(scale), obj, x, y, z, q: Q, mass: t.mass || 0, density: t.density || 200, friction: t.friction || 0.8, bounce: t.bounce || 0.1, angDamp: t.angDamp ?? 0.4, kind: 'thing', surface: t.surface, noise: t.loud, asleep, data: { type, def: t, carry: t.carry || null, scale, r: (t.r || 0.3) * scale, h: t.h * scale, hot: t.tough || 0, ...data } });
