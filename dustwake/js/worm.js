@@ -248,7 +248,12 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       for (const o of [0.46, -0.46, 0.2, -0.2, 0.8, -0.8]) for (const e of [0, 4]) { const f = G.camYaw + o * (wide ? 1 : 0.5), d = 8.5 + 3.2 * size + e, x = P.x + Math.sin(f) * d, z = P.z + Math.cos(f) * d; if (x < bounds.x0 || x > bounds.x1 || z < bounds.z0 || z > bounds.z1 || Math.hypot(x - this.x, z - this.z) > 30 || Math.abs(land.height(x, z) - P.y) > 2.6 || land.quickAt(x, z) > 0.2 || !G.world.clear(x, z, 1.7 * size)) continue; this.missed = 0; this.begin({ type: 'pout', x, z, gy: land.height(x, z), show: true, tell: 0.62 }); return true; }
       return false;
     },
-    leap() { const P = G.player, gy = land.height(this.x, this.z); if (!P.alive) return false; const T = 0.86, dx = P.x - this.x, dz = P.z - this.z, dy = P.y + 1.0 - (gy - 1.2); this.begin({ type: 'leap', x: this.x, z: this.z, gy, tell: 0.45, vx: dx / T, vz: dz / T, vy: dy / T + 10 * T, y0: gy - 1.2 }); this.cool = 2.4 + Math.random() * 1.6; return true; },
+    leap() { const P = G.player, T = 0.86; if (!P.alive) return false;
+      const way = (x, z) => { const y0 = land.height(x, z) - 1.2, vx = (P.x - x) / T, vz = (P.z - z) / T, vy = (P.y + 1.0 - y0) / T + 10 * T; if (!G.world.clear(x, z, 0.5)) return null; for (let t = 0.04; t < T; t += 0.05) { const px = x + vx * t, py = y0 + vy * t - 10 * t * t, pz = z + vz * t, h = physics.cast(px, 60, pz, 0, -1, 0, 90, (0xffff << 16) | 2); if (h && h.who.kind === 'stone' && h.y > py - 0.1) return null; } return { x, z, vx, vz, vy, y0 }; };
+      let go = way(this.x, this.z); const f = Math.atan2(this.x - P.x, this.z - P.z);      // up through a boulder is no way to jump: then from open sand beside him
+      if (!go) out: for (const d of [3, 4.5, 6]) for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, 3.1]) { const x = P.x + Math.sin(f + o) * d, z = P.z + Math.cos(f + o) * d; if (Math.hypot(x - this.x, z - this.z) < 7 && (go = way(x, z))) break out; }
+      if (!go) { this.cool = 0.5; return false; }
+      this.begin({ type: 'leap', x: go.x, z: go.z, gy: go.y0 + 1.2, tell: 0.45, vx: go.vx, vz: go.vz, vy: go.vy, y0: go.y0 }); this.cool = 2.4 + Math.random() * 1.6; return true; },
 
     move(dt, tx, tz, want, turn, amp, gy) {
       tx = clamp(tx, bounds.x0, bounds.x1); tz = clamp(tz, bounds.z0, bounds.z1); let vx = tx - this.x, vz = tz - this.z; const L = Math.hypot(vx, vz) || 1; vx /= L; vz /= L;
