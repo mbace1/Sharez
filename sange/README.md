@@ -54,6 +54,7 @@ node sange/test/boot.cjs Sange-v10.html
 node sange/test/watches.cjs
 node sange/test/cast.cjs
 node sange/test/motion.cjs
+node sange/test/rules.cjs
 node sange/test/opening.cjs
 node sange/test/phone.cjs
 node sange/test/read.cjs
