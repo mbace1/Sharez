@@ -142,7 +142,8 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     ok('he sits on the title', await p.evaluate(() => { const a = document.getElementById('toko').getBoundingClientRect(), t = document.getElementById('title').getBoundingClientRect(); return a.width >= 44 && Math.abs(a.bottom - t.top) < 14 && a.right <= t.right + 14; }));
     await p.locator('#toko').click(); await p.waitForTimeout(100);
     ok('press him and the title is bricks', await p.evaluate(() => __sharez.game.on && __sharez.game.state.whole > 40 && getComputedStyle(document.getElementById('screen')).visibility === 'hidden'));
-    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(400); await p.keyboard.up('ArrowRight');
+    // held until he is there: he goes by the picture, and a busy box may draw two of them in half a second
+    await p.keyboard.down('ArrowRight'); await p.waitForFunction(() => __sharez.game.state.pad.x > innerWidth * .55, null, { timeout: 8000 }).catch(() => {}); await p.keyboard.up('ArrowRight');
     ok('the arrows move him, not the channel', await sel(p) === was && await p.evaluate(() => __sharez.game.state.pad.x > innerWidth * .55));
     const up = await bot(p, 'level');
     ok('break a title and the next channel comes up', up.level === 1 && up.sel === (was + 1) % await p.evaluate(() => __sharez.GAMES.length) && up.score > 500, JSON.stringify(up));

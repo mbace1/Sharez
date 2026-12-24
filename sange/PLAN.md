@@ -67,6 +67,11 @@ goes wrong: when it is not clear why something worked or failed. So:
 
 `node sange/test/rules.cjs` sets each of these up by hand and fails if one bends.
 
+**v14 is the sword itself**, because the owner named weapon handling as what kept
+SANGE from standing beside other games. The moves were not the trouble so much as
+what happened between them: nine joints each took their own short way, and what they
+held went a long way round. Now the steel leads and the arms go with it.
+
 ## What v8 taught
 
 1. **A filter was hiding the figures.** At 360 lines only the hat read. At full

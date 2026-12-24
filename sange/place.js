@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=13';
-import { Fog } from './fog.js?v=13';
+import { LOOK } from './looks.js?v=14';
+import { Fog } from './fog.js?v=14';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;

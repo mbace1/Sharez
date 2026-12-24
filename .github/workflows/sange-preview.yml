@@ -41,6 +41,8 @@ jobs:
         run: node sange/test/motion.cjs
       - name: The same rules for everybody
         run: node sange/test/rules.cjs
+      - name: Both hands on the hilt, and no blade that snaps
+        run: node sange/test/steel.cjs
       - name: Fight by two thumbs on an upright phone
         run: node sange/test/phone.cjs
       - uses: actions/upload-artifact@v4

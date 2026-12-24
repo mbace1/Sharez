@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=13';
+import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, isBoss, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=14';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { crows, fires, souls } from './wood.js?v=13';
-import { GLOWS, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=13';
-import { litter, reap, smallThings } from './small.js?v=13';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=13';
-import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=13';
-import { Voices } from './voices.js?v=13';
-import { buildRyu } from './ryu.js?v=13';
+import { crows, fires, souls } from './wood.js?v=14';
+import { GLOWS, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=14';
+import { litter, reap, smallThings } from './small.js?v=14';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=14';
+import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=14';
+import { Voices } from './voices.js?v=14';
+import { buildRyu } from './ryu.js?v=14';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 

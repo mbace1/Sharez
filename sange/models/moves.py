@@ -60,7 +60,8 @@ CUT3 = [(0, END2),                                                              
   on(GUARD, 2.35, pel=(0, .57, .885), g=(.015, .965, 1.055), fR=(.115, .86, 0, -4, 2), fL=(-.125, .42, 0, 24, 16), root=(.59,))]
 # low and gone: the blade trails, the hat leads
 SLIP = dict(pel=(0, .10, .600), hip=(-26, 34, 0), tr=(-14, 26, 2), hd=(6, 16), g=(.360, -.02, .760), b=(.44, -.88, -.16), e=(.10, .23, -.97), fR=(.15, .52, 0, -4, 0), fL=(-.13, -.62, 0, 12, 62))
-DODGEF = [P(0), P(.07, **SLIP), P(.24, **{**SLIP, 'pel': (0, .12, .590)}), P(.40, pel=(0, .08, .760), hip=(-20, 14, 0), tr=(-6, 12, 0), g=(.20, .22, .93), b=(.20, .60, .60), e=(.2, .6, -.77), fR=(.12, .36, 0, -4, 0), fL=(-.13, -.30, 0, 20, 34)), P(.62), P(.7)]
+ASIDE = dict(b=(.86, .12, .26), e=(.10, .38, -.92))                               # the blade goes round by his right side, there and back
+DODGEF = [P(0), P(.07, **{**SLIP, 'g': (.305, .16, .880), **ASIDE}), P(.20, **SLIP), P(.27, **{**SLIP, 'pel': (0, .12, .590)}), P(.42, pel=(0, .08, .760), hip=(-20, 14, 0), tr=(-6, 12, 0), g=(.27, .18, .90), **ASIDE, fR=(.12, .36, 0, -4, 0), fL=(-.13, -.30, 0, 20, 34)), P(.62), P(.7)]
 BACKP = dict(pel=(0, -.22, .720), hip=(-20, -6, 0), tr=(-6, 8, 0), hd=(0, 12), g=(.09, .24, 1.08), b=(-.06, .78, .62), e=(0, .62, -.78), fR=(.12, .34, .05, -4, -22), fL=(-.14, -.42, 0, 26, 30))
 DODGEB = [P(0), P(.07, **BACKP), P(.24, **{**BACKP, 'pel': (0, -.20, .700), 'fR': (.12, .30, .0, -4, 0)}), P(.42, pel=(0, -.08, .80), hip=(-16, 4, 0), fR=(.115, .28, 0, -4, 0), fL=(-.13, -.30, 0, 24, 20)), P(.62), P(.7)]
 # the edge between you and them, the left hand behind it
@@ -88,9 +89,13 @@ def home_in(t, out, **k):
     d.update(g=tuple(g), b=tuple(way), e=tuple(nrm(V(0, 0, 1) - way * way[2])), lh=tuple(grip), ld=tuple(nrm(V(.55, .62, -.30)))); return t, d
 AFTER = FLICK[4][1]; LOW = dict(pel=(-.01, -.03, .862), hip=(-30, 5, 1), tr=(-4, 13, 1), hd=(6, 22))
 QUIET = dict(pel=(0, -.03, .915), hip=(-13, 1, 0), tr=(-2, 3, 0), hd=(2, 13), fR=(.115, .20, 0, -8, 0), fL=(-.125, -.12, 0, 22, 6))
-NOTO = [(0, AFTER), home_in(.50, .62, **{**LOW, 'pel': (-.01, -.02, .868)}), home_in(.72, .55, **LOW), home_in(1.45, .11, **LOW), home_in(1.80, .10, **LOW), home_in(1.93, 0, **LOW), home_in(2.25, 0, **LOW), home_in(3.0, 0, **QUIET), home_in(3.2, 0, **QUIET)]
-NUKI = [home_in(0, 0, **QUIET), home_in(.12, .03, **{**LOW, 'pel': (0, -.02, .872)}), home_in(.24, .40, **{**LOW, 'hip': (-38, 7, 0)}), P(.36, pel=(0, .02, .850), hip=(-20, 9, 0), tr=(-10, 9, 0), hd=(2, 9), g=(.30, .52, 1.14), b=(.62, .76, .16), e=(.76, -.62, 0), lh=(-.20, .06, .95), ld=(.3, .5, -.6)),
-  P(.50, pel=(0, .02, .862), hip=(-24, 5, 0), tr=(-14, 6, 0), hd=(3, 8), g=(.36, .34, 1.16), b=(.70, .52, .48), e=(.5, -.2, -.84), lh=(-.18, .14, 1.0), ld=(.3, .7, -.4)), P(.82), P(.95)]
+NOTO = [(0, AFTER), on(AFTER, .25, hip=(-26, 4, 1), tr=(-9, 9, 1), g=(.21, .47, 1.03), b=(-.08, -.30, -.95), e=(.20, -.94, .28), lh=(-.22, .12, .92)), home_in(.50, .62, **{**LOW, 'pel': (-.01, -.02, .868)}), home_in(.72, .55, **LOW), home_in(1.45, .11, **LOW), home_in(1.80, .10, **LOW), home_in(1.93, 0, **LOW), home_in(2.25, 0, **LOW), home_in(3.0, 0, **QUIET), home_in(3.2, 0, **QUIET)]
+# out along the scabbard, and the point leaves it on his left, comes round in front of him edge first, and stops on his right
+NUKI = [home_in(0, 0, **QUIET), home_in(.14, .03, **{**LOW, 'pel': (0, -.02, .872)}), home_in(.31, .56, **{**LOW, 'hip': (-38, 7, 0)}),
+  P(.405, pel=(0, .0, .855), hip=(-32, 8, 0), tr=(-8, 10, 0), hd=(3, 10), g=(-.02, .50, 1.10), b=(-.90, .06, -.16), e=(.06, .99, .06), lh=(-.20, .06, .95), ld=(.3, .5, -.6)),
+  P(.465, pel=(0, .015, .850), hip=(-26, 9, 0), tr=(-9, 10, 0), hd=(2, 9), g=(.15, .60, 1.13), b=(-.32, .94, .02), e=(.94, .32, .04), lh=(-.20, .06, .95), ld=(.3, .5, -.6)),
+  P(.54, pel=(0, .02, .850), hip=(-20, 9, 0), tr=(-10, 9, 0), hd=(2, 9), g=(.30, .52, 1.14), b=(.62, .76, .16), e=(.76, -.62, 0), lh=(-.20, .06, .95), ld=(.3, .5, -.6)),
+  P(.70, pel=(0, .02, .862), hip=(-24, 5, 0), tr=(-14, 6, 0), hd=(3, 8), g=(.36, .34, 1.16), b=(.70, .52, .48), e=(.5, -.2, -.84), lh=(-.18, .14, 1.0), ld=(.3, .7, -.4)), P(1.05), P(1.2)]
 for t, d in NUKI:
     if d['lh'] is None: bl = nrm(np.array(d['b'], float)); d['lh'] = tuple(np.array(d['g']) + bl * -.165); d['ld'] = (.3, .8, .3)
 RUNP = dict(pel=(0, 0, .85), hip=(0, 14, 0), tr=(-10, 14, 0), hd=(0, 10), g=(.350, -.02, .860), b=(.36, -.90, .06), e=(.05, -.02, -.99), fR=(.1, .2, 0, 0, 0), fL=(-.1, -.2, 0, 0, 0))
@@ -330,11 +335,11 @@ CLIPS = {
   'Walk': (hero_walk, dict(loop=1)), 'Jog': (hero_jog, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
   'Cut': (lambda: (play(ronin.CUT), {}), dict(load=1.22, strike=1)), 'Cut2': (lambda: (play(CUT2), {}), dict(load=.30, strike=1)), 'Cut3': (lambda: (play(CUT3), {}), dict(load=.34, strike=1)),
   'Sweep': (lambda: (play(ronin.SWP), {}), dict(load=1.32, strike=1)), 'Thrust': (lambda: (play(ronin.THR), {}), dict(load=1.24, strike=1)),
-  'DodgeF': (lambda: (play(DODGEF), {}), {}), 'DodgeB': (lambda: (play(DODGEB), {}), {}),
+  'DodgeF': (lambda: (play(DODGEF), {}), dict(quick=1)), 'DodgeB': (lambda: (play(DODGEB), {}), dict(quick=1)),
   'Block': (lambda: (cycle(sway(WARD, pel=[((0, .004, .006), 0, 1)], tr=[((.6, -1.2, 0), .4, 1)], g=[((.002, .003, .006), .8, 1)]), 3.), {}), dict(loop=1)),
-  'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), {}), 'Hit': (lambda: (play(FLINCH), {}), {}),
+  'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), dict(quick=1)), 'Hit': (lambda: (play(FLINCH), {}), {}),
   'Fall': (lambda: (play(FALLK), {}), {}), 'Down': (lambda: (cycle(sway(KNEEL, pel=[((0, 0, .006), 0, 1)], tr=[((0, -2.2, 0), .3, 1)], hd=[((0, 2.5), .9, 1)]), 2.6), {}), dict(loop=1)), 'Stand': (lambda: (play(STAND), {}), {}),
-  'Flick': (lambda: (play(FLICK), {}), {}), 'Noto': (lambda: (play(NOTO), {}), {}), 'Nuki': (lambda: (play(NUKI), {}), {}),
+  'Flick': (lambda: (play(FLICK), {}), {}), 'Noto': (lambda: (play(NOTO), {}), {}), 'Nuki': (lambda: (play(NUKI), {}), dict(quick=1)),
   # the dead
   'Sway': (lambda: (cycle(sway(SLUMP, pel=[((.018, .006, .004), 0, 1), ((0, 0, .004), 1, 2)], hip=[((2, 0, 1.2), .3, 1)], tr=[((3.5, 2, 2.4), .7, 1), ((0, 1.5, 0), 2, 3)], hd=[((7, 3), 1.4, 1), ((3, 2), .3, 3)], g=[((.01, .012, .006), .9, 1)], lh=[((.012, .02, .006), 1.6, 1)]), 5.), {}), dict(loop=1)),
   'Shamble1': (lambda: shamble('120_22', 1.6, 8, (1., 1.6), low=.05, pose=SLUMP), dict(loop=1)), 'Shamble2': (lambda: shamble('91_25', 4, 12, (1., 1.5), bow=10, low=.03, pose=SLUMP), dict(loop=1)), 'Shamble3': (lambda: shamble('137_33', 2, 10, (.6, 1.1), pose=SLUMP, w=.6, mix=.15), dict(loop=1)),
@@ -365,10 +370,10 @@ CLIPS = {
 }
 FALLS = ['Die', 'Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnees', 'Kneels', 'OnFace', 'Rolls', 'Heap', 'Timber', 'Topples']      # out of fall.py
 def work(n):
-    f, o = CLIPS[n]; fr, m = f(); T = of(fr) if isinstance(fr, list) else fr; root = T.X['root'].copy(); tr = -root[:, 1]
-    fps = 60 if o.get('strike') else 30; idx = np.arange(0, T.n, FPS // fps)
+    f, o = CLIPS[n]; fr, m = f(); T = calm(of(fr) if isinstance(fr, list) else fr, bool(o.get('loop'))); root = T.X['root'].copy(); tr = -root[:, 1]
+    fps = 60 if o.get('strike') or o.get('quick') else 30; idx = np.arange(0, T.n, FPS // fps)
     L = local(T); q = np.stack([Ro.from_matrix(L[b] if b != 'hips' else T.R['hips']).as_quat() for b in BONES], 1); hp = T.X['hips'] - root; sw = np.einsum('nji,nj->ni', T.R['handR'], T.X['sword'] - T.X['handR'])
-    meta = dict(fps=fps, n=len(idx), sec=round((len(idx) - 1) / fps, 3), **{k: v for k, v in o.items() if k != 'strike'}, **m)
+    meta = dict(fps=fps, n=len(idx), sec=round((len(idx) - 1) / fps, 3), **{k: v for k, v in o.items() if k not in ('strike', 'quick')}, **m)
     if o.get('strike'):
         tip = T.X['sword'] - root + np.einsum('nij,j->ni', T.R['sword'], GRIP0 * .7); s = np.linalg.norm(np.gradient(tip, axis=0), axis=1) * FPS; k0 = int(o['load'] * FPS); pk = k0 + int(s[k0:].argmax()); lo = hi = pk
         while lo > k0 and s[lo] > s[pk] * .45: lo -= 1
