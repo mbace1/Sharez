@@ -299,7 +299,7 @@ export class Body {
     const fresh = key !== this.key;
     const q = this.q, p = this.p, T = this.tq, X = this.tp, O = this.off ||= { ax: new Float32Array(this.B * 3), c: new Float32Array(this.B * 6), t: new Float32Array(this.B), pa: new Float32Array(6), pc: new Float32Array(12), pt: new Float32Array(2) }, Q = this.qWas ||= new Float32Array(q), P = this.pWas ||= new Float32Array(p), two = [this.i.hips, this.i.sword];
     if (key !== this.key) {
-      const first = this.key === null, h = Math.max(this.dtWas || .016, .004); this.key = key; this.u0 = 0; let slow = fade;
+      const first = this.key === null, h = Math.max(this.dtWas || .016, .004); this.home = this.key === 'noto' || this.key === 'nuki'; this.key = key; this.u0 = 0; let slow = fade;
       if (turn && !first) { const now = _q.copy(this.along(q, p, STEEL, _g[0]).q), to = this.along(T, X, STEEL, _g[0]).q; slow = clamp(now.angleTo(to) / turn.w, fade, Math.max(fade, turn.t)); }
       this.slow = slow;
       for (const j of this.moving) {
@@ -330,7 +330,7 @@ export class Body {
       B.t[0] = a > .01 ? dying(B.c, 0, a, (a - gap(B.q0)) / h, t) : 0; B.t[1] = l > .002 ? dying(B.c, 6, l, (l - _v[0].subVectors(B.p0, W.p).dot(B.dir)) / h, t) : 0;
     }
     B.u += dt; if (dt > 0) { B.q0.copy(B.q); B.p0.copy(B.p); } B.q.copy(W.q); B.p.copy(W.p); B.busy = B.on && (B.u < B.t[0] || B.u < B.t[1]); const was = B.on; B.on = true;
-    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) B.p.addScaledVector(B.dir, left(B.c, 6, B.u)); }
+    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) { B.p.addScaledVector(B.dir, left(B.c, 6, B.u)); if (this.home) { const w = Math.sin(B.u / B.t[1] * Math.PI); B.p.z += .17 * w; B.p.x += .18 * w; } } }      // out of the scabbard is forward and out first: the short way up from his hip is through him
     // a yard of steel has weight: unless it is being swung it does not come round faster than `max`, whatever the arm does in the move
     if (was && max && dt > 0) { const a = B.q0.angleTo(B.q); if (a > max * dt) { B.q.copy(_q.copy(B.q0).slerp(B.q, max * dt / a)); B.busy = true; } }
   }
@@ -353,8 +353,11 @@ export class Body {
     _q3.copy(W.q).invert(); L.p.sub(W.p).applyQuaternion(_q3); L.q.premultiply(_q3); const palm = _v[0].set(0, PALM * this.model.tall, 0).applyQuaternion(L.q).add(L.p), u = _v[1].copy(tip).normalize(), al = palm.dot(u), on = al > -butt && al < front && palm.addScaledVector(u, -al).length() < .06;
     if (!on && G.w < .01) { G.w = 0; return; }
     const sword = this.bone('sword'), hand = G.arm.foot; sword.updateWorldMatrix(true, false); hand.updateWorldMatrix(true, false); const at = _v[10].setFromMatrixPosition(hand.matrixWorld), turn = hand.getWorldQuaternion(_g[2].q), sq = sword.getWorldQuaternion(_g[3].q);
-    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; const k = 1 - Math.exp(-24 * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt);
-    const to = _g[3].p.copy(G.p).applyMatrix4(sword.matrixWorld), tq = sq.multiply(G.q); if (G.w < 1) { to.lerpVectors(at, to, G.w); tq.slerpQuaternions(turn, tq, G.w); } this.plant(G.arm, to, tq);
+    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; if (G.key !== this.key) { G.key = this.key; G.t = 0; } G.t += dt; const k = 1 - Math.exp(-(24 + 70 * clamp(G.t / .16, 0, 1) ** 2) * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt);
+    // an arm that is too short for where he has leaned to does not let go: the sword comes to the hand, both arms with it
+    const to = _g[3].p.copy(G.p).applyMatrix4(sword.matrixWorld), sh = _v[11].setFromMatrixPosition(G.arm.thigh.matrixWorld), el = _v[2].setFromMatrixPosition(G.arm.shin.matrixWorld), short = (to.distanceTo(sh) - (sh.distanceTo(el) + el.distanceTo(at)) * .995) * G.w;
+    if (on && short > 0 && this.blade) { const A = this.blade.arm, R = _v[9].copy(sh).sub(to).setLength(Math.min(short, .12)); to.add(R); R.add(_v[8].setFromMatrixPosition(A.foot.matrixWorld)); this.plant(A, R, A.foot.getWorldQuaternion(this.turnR ||= new THREE.Quaternion())); at.setFromMatrixPosition(hand.matrixWorld); }
+    const tq = sq.multiply(G.q); if (G.w < 1) { to.lerpVectors(at, to, G.w); tq.slerpQuaternions(turn, tq, G.w); } this.plant(G.arm, to, tq);
   }
   // turn a bone about an axis given in the figure's own frame (x his left, y up, z forward)
   bend(name, x, y, z) {
@@ -413,7 +416,7 @@ export class Body {
   }
   // an ankle to `at`, the foot turned as `q`; the knee keeps to the side it was on
   plant(L, at, q) {
-    const a = _v[0].setFromMatrixPosition(L.thigh.matrixWorld), k = _v[1].setFromMatrixPosition(L.shin.matrixWorld), e = _v[2].setFromMatrixPosition(L.foot.matrixWorld), l1 = a.distanceTo(k), l2 = k.distanceTo(e), t = _v[3].subVectors(at, a), D = clamp(t.length(), .2, (l1 + l2) * .999); t.normalize();
+    const a = _v[0].setFromMatrixPosition(L.thigh.matrixWorld), k = _v[1].setFromMatrixPosition(L.shin.matrixWorld), e = _v[2].setFromMatrixPosition(L.foot.matrixWorld), l1 = a.distanceTo(k), l2 = k.distanceTo(e), t = _v[3].subVectors(at, a), D = clamp(t.length(), .145, (l1 + l2) * .999); t.normalize();
     const pole = _v[4].subVectors(k, a); pole.addScaledVector(t, -pole.dot(t)); if (pole.lengthSq() < 1e-6) return; pole.normalize(); const u = (l1 * l1 - l2 * l2 + D * D) / (2 * D), v = Math.sqrt(Math.max(1e-6, l1 * l1 - u * u)), knee = _v[5].copy(a).addScaledVector(t, u).addScaledVector(pole, v);
     this.aim(L.thigh, _v[7].subVectors(k, a).normalize(), _v[8].subVectors(knee, a).normalize()); k.setFromMatrixPosition(L.shin.matrixWorld); e.setFromMatrixPosition(L.foot.matrixWorld); this.aim(L.shin, _v[7].subVectors(e, k).normalize(), _v[8].copy(a).addScaledVector(t, D).sub(k).normalize());
     L.foot.parent.getWorldQuaternion(_q2); L.foot.quaternion.copy(_q2.invert().multiply(q)); L.foot.updateMatrixWorld(true);
