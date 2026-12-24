@@ -1,4 +1,4 @@
-# DUSTWAKE 2.2
+# DUSTWAKE 2.3
 
 Something under the sand is listening. Six chapters and an endless mode, seen over
 his shoulder, through his eyes or from above, upright on a phone and wide on a desktop or a TV. Three.js for the
@@ -54,6 +54,7 @@ js/hook.js        the skyhook: it steers the real body, so it swings, bumps and 
 js/flex.js        long wood gives under him: worked out from where it rests, drawn by the graphics chip
 js/weather.js     gusts (which cover footsteps), thunder, dust devils, the storm wall      js/cloth.js, birds.js   flags, washing, crows
 js/worm.js        the dredgers: what they hear, what they decide, and the acts (breach, snap, rear, ram, chase...)
+js/oldmother.js   what makes the last one herself: her crest, her scars, and everything stuck in her
 js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero's bones, his boots on the ground, reach, coat and rag doll
 js/clips.js   recorded motion (baked by models/src/motion/bake.mjs)   js/motion.js   mixes it   js/wardrobe.js   what he wears, as data: a look is a list of parts
 js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/camera.js   three views (third, first, high), the sweep between them, cut scenes      js/cutaway.js  windows in roofs from above      js/sight.js   the rifle aimed from above
@@ -65,7 +66,7 @@ vendor/           three.js and Rapier, with their licences      fonts/   letteri
 test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it      test/pad.cjs   a pretend gamepad, from the title to LEAVE
 test/man.cjs      his boots hold the ground, his bones keep their length, the controls do not wait: measured
 test/solid.js     nothing goes through anything: measured in every chapter (`run.cjs solid`)
-test/views.cjs    the bot plays a chapter in each view: the lens is never inside anything and never loses him
+test/views.cjs    the bot plays a chapter in each view: the lens is never inside anything and never loses him, and a near miss is in the picture (`views.cjs heads`)
 sw.js, app.webmanifest   so that an installed copy starts with no signal
 ```
 

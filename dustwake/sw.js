@@ -1,6 +1,6 @@
 // sw.js — lets an installed Dustwake start with no signal. The network always comes
 // first, so nobody is ever left on an old version; the copy is only for when it fails.
-const NAME = 'dustwake-2.2';
+const NAME = 'dustwake-2.3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('dustwake-') && n !== NAME).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

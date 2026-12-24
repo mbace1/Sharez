@@ -1,11 +1,11 @@
-// DUSTWAKE 2.2 — this file boots the page, puts a chapter up and takes it down, and
+// DUSTWAKE 2.3 — this file boots the page, puts a chapter up and takes it down, and
 // runs the clock. Everything talks through one object, G. Where to look:
 //
 //   the ground    terrain.js (heights, digging, dunes), sandlook.js (how it looks),
 //                 wakelook.js (what moves under it), stakes.js (what shows it), prints.js (boots)
 //   solid things  physics.js (Rapier), things.js (loose), build.js (houses), machines.js
 //   people        player.js (how he moves), rig.js (how he looks), hands.js (first person)
-//   the enemy     worm.js             tools   weapons.js (rifle, dynamite), hook.js (the skyhook), worn.js
+//   the enemy     worm.js, oldmother.js   tools   weapons.js (rifle, dynamite), hook.js (the skyhook), worn.js
 //   quicksand     soup.js             the air   weather.js, birds.js, cloth.js
 //   the picture   looks.js env.js materials.js models.js fx.js post.js camera.js quality.js vista.js
 //   the chapters  levels/*.js, listed in levels/index.js; world.js is what they build with
