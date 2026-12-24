@@ -3,7 +3,7 @@
 // the parts of a chapter start together and only their loudness moves, so the band
 // cannot fall out of step with itself, and a slow phone cannot make it stutter.
 //
-//   nothing near      silence, and now and then a few notes of the theme
+//   nothing near      the wind, and every so often a line of the theme, strolled to a boot and a hubcap
 //   something listens struck metal, slowly, over a drone
 //   it hunts          drums, then the riff, then the lead as it closes
 //   the hush          nothing at all; the band comes back in on a beat
@@ -83,9 +83,9 @@ function amp(d, drive) { let hp = 0, l1 = 0, l2 = 0; const n = d.length, one = (
   const buffer = (d) => { const b = ctx.createBuffer(1, d.length, sr); b.copyToChannel ? b.copyToChannel(d, 0) : b.getChannelData(0).set(d); return b; };
 
   // ── printing a chapter. Everything is cut into slices of a few milliseconds ──
-  const M = { id: '', key: 40, song: null, set: {}, epoch: 0, want: 0, i: 0, on: null, quiet: 0, calm: 9, held: 0 };
+  const M = { id: '', key: 40, song: null, set: {}, epoch: 0, want: 0, i: 0, on: null, quiet: 0, calm: 9, turn: 0 };
   function build(id, key) {
-    const e = ++M.epoch, G = SONGS[id], mine = (f) => later(() => { if (e === M.epoch) f(); }); M.id = id; M.key = key; M.song = G; M.set = {}; M.calm = id === 'title' ? 1.5 : 14 + Math.random() * 8; M.i = M.want = 0;
+    const e = ++M.epoch, G = SONGS[id], mine = (f) => later(() => { if (e === M.epoch) f(); }); M.id = id; M.key = key; M.song = G; M.set = {}; M.calm = id === 'title' ? 1.5 : 8 + Math.random() * 6; M.i = M.want = 0; M.turn = 0;
     const k = key + (key < 38 ? 12 : 0), g = k; // the guitar stays where a phone can hear it
     mine(drums);
     if (G) {
@@ -99,8 +99,8 @@ function amp(d, drive) { let hp = 0, l1 = 0, l2 = 0; const n = d.length, one = (
     // a drone that beats against itself; whole turns only, so the loop has no seam
     mine(() => { const secs = 4, n = sr * secs, d = new Float32Array(n), whole = (f) => Math.round(f * secs) / secs, fs = [whole(hz(k)), whole(hz(k)) + 0.25, whole(hz(k + 7)), whole(hz(k + 12)) + 0.5], ph = [0, 0.3, 0.6, 0.1]; let a = 0, b = 0, c = 0; for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { let v = 0; for (let j = 0; j < 4; j++) { ph[j] += fs[j] / sr; if (ph[j] > 1) ph[j] -= 1; v += (ph[j] * 2 - 1) * (j > 1 ? 0.5 : 1); } a += (v - a) * (0.10 + 0.06 * Math.sin(6.2832 * i / n)); b += (a - b) * 0.24; c += (b - c) * 0.035; d[i] = b - c; } M.set.drone = buffer(level(d)); });
     // what is played when nothing is wrong: the tune, half remembered
-    const phrase = (line, from, to, bpm, up) => { const T = tape((to - from) * 60 / bpm + 2.4), b = 60 / bpm; T.put(string(k), 0, 0.5); for (const [at, n] of TUNE[line]) if (at >= from && at < to) T.put(string(k + n + up), (at - from) * b + Math.random() * 0.02, 0.62, Math.random() < 0.4 ? -2 : 0, 0.14); return buffer(level(trem(T.d, Math.round(T.d.length / sr * 5.2), 0.4))); };
-    M.set.calm = []; if (id === 'title') mine(() => { M.set.calm.push(tune(2, 84, true)); }); else for (const a of [[0, 0, 4, 66, 12], [0, 4, 8, 60, 12], [2, 0, 4, 66, 0]]) mine(() => { M.set.calm.push(phrase(...a)); });
+    const phrase = (line, from, to, bpm, up) => { const T = tape((to - from) * 60 / bpm + 2.4), b = 60 / bpm; T.put(string(k), 0, 0.5); for (const [at, n] of TUNE[line]) if (at >= from && at < to) T.put(string(k + n + up), (at - from) * b + Math.random() * 0.02, 0.62, Math.random() < 0.4 ? -2 : 0, 0.14); trem(T.d, Math.round(T.d.length / sr * 5.2), 0.4); const K = drums(); for (let q = 0; q < (to - from) * 2; q++) { const t = q * b / 2 + (q % 2 ? b * 0.09 : 0); if (q % 4 === 0) T.put(K.tom, t, 0.42, 0, 0, 0.9); if (q % 4 === 2) T.put(K.tin, t, 0.16, 0, 0, 0.8); T.put(K.shake, t, q % 2 ? 0.22 : 0.12); } return buffer(level(T.d)); };
+    M.set.calm = []; if (id === 'title') { mine(() => { M.set.calm.push(tune(2, 84, true)); }); mine(() => { M.set.calm.push(tune(4, 126, false, true)); }); /* one guitar on a porch, and the next time round the whole band falls through the door */ } else for (const a of [[0, 0, 8, 96, 12], [1, 0, 8, 92, 12], [2, 0, 8, 100, 0]]) mine(() => { M.set.calm.push(phrase(...a)); });
     mine(() => { M.set.win = tune(G ? G.end : 1, 118, false, id === 'mother'); });
     // the small ones
     mine(() => { const K = drums(), T = tape(1.7); for (const [n, v] of [[0, 0.6], [7, 0.5], [13, 0.45]]) T.put(string(g + n), 0.05, v, 5, 0.12); T.put(K.tom, 0.05, 1, 0, 0, 0.8); T.put(K.metal, 0.05, 0.5, 0, 0, 0.8); T.put(K.tom, 0.24, 0.6); T.put(K.tom, 0.36, 0.8, 0, 0, 0.9); M.set.hunt = buffer(amp(T.d, 2.4)); });
@@ -134,20 +134,20 @@ function amp(d, drive) { let hp = 0, l1 = 0, l2 = 0; const n = d.length, one = (
 
   return {
     /** a chapter goes up */
-    chapter(id, key) { still(0.05); hushOnes(); build(id, key); },
+    chapter(id, key) { still(0.05); hushOnes(); build(id, key); M.quiet = 0; /* a win keeps the band quiet; the next chapter starts fresh */ },
     /** t now · want 0..1 how bad it is · calm: may it hum to itself · dt */
     update(t, want, calm, dt) {
       const L = M.on; M.want = want; M.quiet -= dt; M.i += (want - M.i) * Math.min(1, dt * (want > M.i ? 2.6 : 0.42)); const i = M.i;
-      if (!L && want > 0.15 && M.quiet <= 0 && M.set.metal) { hushOnes(0.2); strike(t); return; } if (L && want < 0.1 && i < 0.09) { still(0.5); M.calm = 16 + Math.random() * 14; return; }
+      if (!L && want > 0.15 && M.quiet <= 0 && M.set.metal) { hushOnes(0.2); strike(t); return; } if (L && want < 0.1 && i < 0.09) { still(0.5); M.calm = 9 + Math.random() * 8; return; }
       if (L) { const v = { drone: 0.26 * clamp(i * 4 - 0.4, 0, 1) * (1 - 0.6 * clamp(i * 2 - 1, 0, 1)), metal: 0.34 * clamp(i * 4 - 0.5, 0, 1), drums: 0.55 * clamp((i - 0.36) * 5, 0, 1), riff: 0.38 * clamp((i - 0.5) * 6, 0, 1), lead: 0.24 * clamp((i - 0.78) * 7, 0, 1) }; for (const n in L.g) if (Math.abs(v[n] - (L.v[n] ?? 0)) > 0.004) { L.v[n] = v[n]; L.g[n].gain.setTargetAtTime(v[n], t, 0.09); } }
-      else if (calm && (M.calm -= dt) < 0 && M.quiet <= 0) { const c = M.set.calm; if (c && c.length) { once(c[(Math.random() * c.length) | 0], M.id === 'title' ? 0.5 : 0.24); M.calm = 26 + Math.random() * 24 + (M.id === 'title' ? 14 : 0); } }
+      else if (calm && (M.calm -= dt) < 0 && M.quiet <= 0) { const c = M.set.calm; if (c && c.length) { once(c[M.id === 'title' ? M.turn++ % c.length : (Math.random() * c.length) | 0], M.id === 'title' ? 0.55 : 0.58); M.calm = 17 + Math.random() * 15 + (M.id === 'title' ? 4 : 0); } }
     },
     /** nothing until `s` seconds from now, and then in on a beat */
     hold(s) { const t = ctx.currentTime, L = M.on; let back = t + s; if (L) { const b = beat(); back = L.t0 + Math.ceil((back - L.t0) / b) * b; } gate.gain.cancelScheduledValues(t); gate.gain.setTargetAtTime(0, t, 0.02); gate.gain.setTargetAtTime(1, back, 0.012); },
     quiet(s) { M.quiet = Math.max(M.quiet, s); }, get playing() { return !!M.on; }, get key() { return M.key; }, get ready() { return !!M.set.solve; },
     sting(kind) {
       const b = M.set[kind === 'title' ? 'calm' : kind], one = Array.isArray(b) ? b[0] : b; if (kind === 'win' || kind === 'dead') { still(0.12); M.i = M.want = 0; hushOnes(); M.calm = 30; } if (kind === 'win') M.quiet = 30;
-      once(one, { hunt: 0.62, kill: 0.6, win: 0.62, dead: 0.55, solve: 0.36, title: 0.5 }[kind] ?? 0.4, kind === 'dead' ? 0.12 : 0, big);
+      once(one, { hunt: 0.66, kill: 0.74, win: 0.86, dead: 0.55, solve: 0.36, title: 0.5 }[kind] ?? 0.4, kind === 'dead' ? 0.12 : 0, big);
     },
     stop() { still(0.05); hushOnes(0.03); M.i = M.want = 0; },
   };

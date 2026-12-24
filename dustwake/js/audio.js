@@ -36,7 +36,7 @@ export function createSfx(save) {
   const alive = gain(0, muffle), duck = gain(1, alive), fxDuck = gain(1, muffle), fx = gain(1, fxDuck), me = gain(1, muffle), bed = gain(1, duck), mus = gain(1, duck);
   const send = gain(1), verb = ctx.createConvolver(), wet = gain(0.5, fxDuck); send.connect(verb); verb.connect(wet); const air = gain(0, send);   // the band's way into the canyon: shuts when `alive` does
   const slap = gain(1), slapT = ctx.createDelay(1), slapF = filter('lowpass', 1500, 0.4), slapB = gain(0.3); slapT.delayTime.value = 0.24; slap.connect(slapT); slapT.connect(slapF); slapF.connect(fxDuck); slapF.connect(slapB); slapB.connect(slapT);
-  const vol = () => { me.gain.value = bed.gain.value = save.sfx; fx.gain.value = 0.85 * save.sfx; mus.gain.value = save.music * 0.6; }; vol();
+  const vol = () => { me.gain.value = bed.gain.value = save.sfx; fx.gain.value = 0.85 * save.sfx; mus.gain.value = save.music * 0.72; }; vol();
 
   // ── printing, a little at a time ──
   const jobs = []; let pumping = false;
