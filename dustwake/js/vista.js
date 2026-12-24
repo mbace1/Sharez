@@ -19,7 +19,7 @@ const PLACES = {
   pumpline: { dunes: [[0.45, 60, 92, 360, 0.8], [1.35, 14, 100, 440, 0.05], [2.1, 24, 96, 380, -0.4], [-0.5, 70, 100, 380, -0.6], [-1.4, 14, 104, 440, 0], [-2.1, 30, 90, 400, 0.5], [3.1, 40, 70, 420, 1.5], [0.2, 460, 84, 560, 1.3], [-0.3, 520, 80, 520, 1.8]], one: ['dish', -0.10, 130, 1, 0] },
   boneyard: { dunes: [[0.7, 40, 90, 340, 0.5], [1.5, 14, 96, 400, 0], [2.4, 24, 92, 380, -0.5], [-0.7, 60, 90, 360, -0.4], [-1.6, 16, 100, 400, 0.1], [-2.5, 24, 84, 380, 0.6], [3.14, 40, 74, 420, 1.55], [0.4, 380, 80, 520, 1.3]], one: ['digger', -0.12, 130, 1.05, 0.35] },
   quarry: { dunes: [[0.62, 70, 82, 360, 0.6], [1.6, 14, 86, 400, 0], [2.5, 24, 92, 380, -0.5], [-0.62, 60, 88, 360, -0.6], [-1.6, 14, 90, 400, 0], [-2.5, 24, 80, 380, 0.5], [3.14, 30, 84, 420, 1.55]], one: ['tower', 0.10, 150, 1.1, 0] },
-  mother: { dunes: [[0.75, 90, 96, 420, 0.5], [1.5, 14, 110, 440, 0], [2.3, 24, 104, 400, -0.5], [-0.7, 90, 104, 420, -0.5], [-1.5, 14, 116, 440, 0], [-2.3, 24, 100, 400, 0.6], [3.14, 30, 92, 440, 1.55], [0.36, 520, 84, 640, 1.2], [-0.42, 560, 96, 680, 1.9]], one: ['bones', -0.05, 230, 1.75, 0.95] },
+  mother: { pit: 90, dunes: [[0.75, 90, 96, 420, 0.5], [1.5, 14, 110, 440, 0], [2.3, 24, 104, 400, -0.5], [-0.7, 90, 104, 420, -0.5], [-1.5, 14, 116, 440, 0], [-2.3, 24, 100, 400, 0.6], [3.14, 30, 92, 440, 1.55], [0.36, 520, 84, 640, 1.2], [-0.42, 560, 96, 680, 1.9]], one: ['bones', -0.05, 230, 1.75, 0.95] },
   title: { box: [-70, 70, -48, 78], dunes: [[0.7, 60, 80, 360, 0.6], [-0.7, 40, 90, 360, -0.6], [1.6, 20, 70, 380, 0], [-1.6, 20, 76, 380, 0], [0.1, 300, 100, 620, 1.5], [3.1, 40, 60, 400, 1.5]], one: ['bones', 0.32, 110, 0.9, 0.95] },
 };
 PLACES.holdout = { ...PLACES.mainstreet, one: ['dish', -0.45, 150, 0.9, 0] };
@@ -138,7 +138,8 @@ export function createVista({ G, scene, env, quality, level, look }) {
   // out along a bearing to the edge of play, and so far past it
   const out = (a, d) => { const s = Math.sin(a), c = Math.cos(a), t = Math.min(Math.abs(s) > 1e-3 ? (x1 - mx) / Math.abs(s) : 1e9, Math.abs(c) > 1e-3 ? (z1 - mz) / Math.abs(c) : 1e9) + d; return [mx + s * t, mz + c * t]; };
   // no dune may lean in over the place you play in: past the edge it rises no faster than sand lies
-  const room = (x, z) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0)) * 0.64 - 9;
+  // (and where the land falls away at the end of the chapter it falls too, or it stands between you and the drop)
+  const pit = at.pit || 0, room = (x, z) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1 - pit, 0)) * 0.64 - 9 + (pit ? Math.min(0, level.height(x, z), level.height(x, z + 24)) : 0);
   at.dunes.forEach(([a, d, h, len, yaw], i) => { const [x, z] = out(a, d + 1.62 * h), f = ground(x, z); dune(H, crests, x, z, h - f, len, yaw, i * 7.3 + level.size[1], seg, wind, f, room, [mx, mz]); });
   let beacon = null; const [name, ba, bd, bs, turn] = at.one, [ox, oz] = out(ba, bd), place = new THREE.Matrix4().compose(V(ox, ground(ox, oz) - 1, oz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ba + turn), V(bs, bs, bs)); { const O = heap(); ONES[name](O, r); const p = V(0, 0, 0), q = new THREE.Matrix3().setFromMatrix4(place); for (let i = 0; i < O.p.length; i += 3) { p.set(O.p[i], O.p[i + 1], O.p[i + 2]).applyMatrix4(place); H.p.push(p.x, p.y, p.z); p.set(O.n[i], O.n[i + 1], O.n[i + 2]).applyMatrix3(q).normalize(); H.n.push(p.x, p.y, p.z); } H.c.push(...O.c); if (O.lamp) beacon = O.lamp[0].applyMatrix4(place); }
 

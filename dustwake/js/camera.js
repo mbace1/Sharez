@@ -146,11 +146,11 @@ export function createCamera({ G, camera, physics }) {
     },
     reach_: (z) => (camera.aspect > 1.05 ? 5.2 : 6.4) + 3.6 * z,
 
-    /** the first look round a chapter */
+    /** the first look round a chapter; at its end it comes back to him, unless there is nothing to come back to */
     opening(dt) {
       const I = this.intro; I.t += dt; const k = clamp(I.t / I.len, 0, 1), ek = smooth(0.0, 1, k), n = I.path.length - 1, s = Math.min(ek * (n + 1), n + 1), i = Math.min(Math.floor(s), n), a0 = I.path[i], b0 = i < n ? I.path[i + 1] : null, w = s - i;
-      if (b0) { p.set(lerp(a0.p[0], b0.p[0], w), lerp(a0.p[1], b0.p[1], w), lerp(a0.p[2], b0.p[2], w)); l.set(lerp(a0.l[0], b0.l[0], w), lerp(a0.l[1], b0.l[1], w), lerp(a0.l[2], b0.l[2], w)); } else { const j = smooth(0, 1, w); u.set(...a0.p); p.lerpVectors(u, p, j); u.set(...a0.l); l.lerpVectors(u, l, j); }
-      p.y = Math.max(p.y, under(p.x, p.z) + 0.5); if (k >= 1) this.intro = null;
+      if (b0) { p.set(lerp(a0.p[0], b0.p[0], w), lerp(a0.p[1], b0.p[1], w), lerp(a0.p[2], b0.p[2], w)); l.set(lerp(a0.l[0], b0.l[0], w), lerp(a0.l[1], b0.l[1], w), lerp(a0.l[2], b0.l[2], w)); } else { const j = I.stay ? 0 : smooth(0, 1, w); u.set(...a0.p); p.lerpVectors(u, p, j); u.set(...a0.l); l.lerpVectors(u, l, j); }
+      p.y = Math.max(p.y, under(p.x, p.z) + 0.5); if (k >= 1 && !I.stay) this.intro = null;
     },
 
     /** what shakes him shakes the picture: a long lens needs less of it */

@@ -17,12 +17,15 @@ const SHAPES = {
   board: () => mergeGeometries([paint(new THREE.BoxGeometry(0.24, 0.045, 1.9), 0.36, 0.27, 0.18)]),
 };
 
+// a flag right in front of the lens is a red wall: that one is not drawn
+const NOSE = { normal: '', position: 'if (length((modelViewMatrix * instanceMatrix * vec4(0.0, 1.3, 0.0, 1.0)).xyz) < 2.0) transformed *= 0.0;' };
+
 export function createStakes({ G, scene, models, physics, land, flock }) {
   void models; void physics; void flock;
   const sets = {}, wires = []; let wire = null, awake = false, quiet = 0, seed = 1;
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3();
   function set(kind) {
-    if (sets[kind]) return sets[kind]; const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), kind === 'flag' ? { kind: 'cloth', foot: 0, dust: 0 } : { kind: 'wood', grain: kind === 'board' ? [5, 5, 0.45] : [5, 0.55, 5], foot: kind === 'board' ? 0.03 : 0.22, dust: 0.3 });
+    if (sets[kind]) return sets[kind]; const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), kind === 'flag' ? { kind: 'cloth', foot: 0, dust: 0, key: 'flag', vertex: NOSE } : { kind: 'wood', grain: kind === 'board' ? [5, 5, 0.45] : [5, 0.55, 5], foot: kind === 'board' ? 0.03 : 0.22, dust: 0.3 });
     const mesh = new THREE.InstancedMesh(SHAPES[kind](), m, MAX); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); return (sets[kind] = { mesh, list: [], kind });
   }
   /** lean is how far it has gone over (lx, lz: which way and how much, in radians), v how fast */
