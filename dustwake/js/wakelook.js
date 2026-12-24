@@ -47,7 +47,8 @@ export const WAKE_PARS = /* glsl */`uniform vec4 uBulge[4], uTrail[${N}], uTrail
       float best = 1e9, s = 0.0; vec2 off = vec2(0.0), dir = vec2(0.0, 1.0);
       for (int i = 0; i < ${N - 1}; i++) { vec2 a = uTrail[i].xy, e = uTrail[i + 1].xy - a, q = p - a; float L = dot(e, e); if (L < 1e-3) continue; float t = clamp(dot(q, e) / L, 0.0, 1.0); vec2 c = q - e * t; float dd = dot(c, c); if (dd < best) { best = dd; off = c; dir = e / sqrt(L); s = mix(uTrail[i].z, uTrail[i + 1].z, t); } }
       float z = 1.0 / uTrailK.x, d = sqrt(best) * z; s *= z;
-      if (d < 4.0) { float h = dwRidge(s, d), hd = (dwRidge(s, d + 0.08) - h) * 12.5, hs = (dwRidge(s + 0.3, d) - h) * 3.33; vec2 n = off / max(sqrt(best), 1e-3); o += vec3(h, (n * hd + dir * hs) * z); k = vec3(off.x * dir.y - off.y * dir.x < 0.0 ? -d : d, s, uTrailK.w); }
+      float left = off.x * dir.y - off.y * dir.x < 0.0 ? -1.0 : 1.0; k = vec3(left * min(d, 9.0), s, uTrailK.w * (1.0 - smoothstep(4.0, 5.2, d)));      // fades out before it ends: a side that jumps from left to right between two corners draws a line
+      if (d < 4.0) { float h = dwRidge(s, d), hd = (dwRidge(s, d + 0.08) - h) * 12.5, hs = (dwRidge(s + 0.3, d) - h) * 3.33; vec2 n = off / max(sqrt(best), 1e-3); o += vec3(h, (n * hd + dir * hs) * z); }
     }
     #ifdef attribute
     vWk = k;
@@ -74,7 +75,8 @@ export const WAKE_SAND = /* glsl */`
       // the ground throws no real shadow, so its dark side and the shade beyond it are painted
       vec2 up = vBul / max(length(vBul), 1e-3); float lee = dot(up, sun);
       float shade = smoothstep(0.05, 0.50, dot(vBul, sun)) * 0.62 + smoothstep(0.15, 0.8, lee) * smoothstep(1.2, 2.0, wd_) * (1.0 - smoothstep(2.5, 3.9, wd_)) * hump * 0.50;
-      shade *= vWk.z * low * back; c *= 1.0 - min(shade, 0.72); sAO *= 1.0 - 0.45 * min(shade, 0.8);
+      shade *= vWk.z * low * back * (0.22 + 0.78 * smoothstep(0.08, 0.38, uSunDir.y));      // with the sun on the horizon the dark side is dark enough already
+      c *= 1.0 - min(shade, 0.72); sAO *= 1.0 - 0.45 * min(shade, 0.8);
       c *= 1.0 + 0.22 * vWk.z * smoothstep(0.10, 0.55, -dot(vBul, sun)) * back;
     }
     for (int i = 0; i < 2; i++) { vec4 T = uTell[i]; if (T.w <= 0.0) continue; vec2 q = p - T.xy; float r = length(q) / T.z; if (r > 1.7) continue;
@@ -107,7 +109,7 @@ export function trail(w, dt, { at, size, h, run, d, clock }) {
   own.d = d; own.h = h; own.k += ((own.next ? 0 : 1) - own.k) * Math.min(1, dt * 7); if (own.next && own.k < 0.06) { own.w = null; own.next = null; WAKE.uTrailB.value.w = 0; return 0; }
   const B = WAKE.uTrailB.value, K = WAKE.uTrailK.value, H = h * own.k; if (H < 0.02 || run < 0.5) { B.w = 0; return own.k; }
   const T = WAKE.uTrail.value; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < N; i++) { const s = Math.min(run, BACK[i] * size); at(s, tmp); T[i].set(tmp.x, tmp.z, s, 0); x0 = Math.min(x0, tmp.x); x1 = Math.max(x1, tmp.x); z0 = Math.min(z0, tmp.z); z1 = Math.max(z1, tmp.z); }
-  const R = Math.hypot(x1 - x0, z1 - z0) / 2 + 4 * size; B.set((x0 + x1) / 2, (z0 + z1) / 2, R * R, 1); K.set(size, H, clock, Math.min(1, H / (0.35 * size))); return own.k;
+  const R = Math.hypot(x1 - x0, z1 - z0) / 2 + 5.4 * size; B.set((x0 + x1) / 2, (z0 + z1) / 2, R * R, 1); K.set(size, H, clock, Math.min(1, H / (0.35 * size))); return own.k;
 }
 /** it has gone: a new chapter, or it died */
 export function letGo(w) { if (own.w === w || !w) { own.w = own.next = null; own.k = 0; WAKE.uTrailB.value.w = 0; } if (own.next === w) own.next = null; }

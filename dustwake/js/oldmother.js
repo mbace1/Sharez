@@ -20,7 +20,7 @@ function piece(g, m, paint) {
 }
 /** a plate of horn h tall, w long, standing on y = 0 and leaning back; cut = where it broke off */
 function fin(h, w, d, lean, cut = 1) {
-  const g = new THREE.CylinderGeometry(0.001, 1, 1, 7, 5, true); g.translate(0, 0.5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let t = p.getY(i); const a = Math.atan2(p.getX(i), p.getZ(i)), jag = 0.10 * Math.sin(a * 3 + h * 9) + 0.06 * Math.sin(a * 7 + w * 11); const top = Math.min(t, cut < 1 ? cut + jag : 1), k = (1 - top) ** 0.62; t = top; const cap = cut < 1 && p.getY(i) > 0.99 ? 0 : 1; p.setXYZ(i, Math.sin(a) * d * k * cap, t * h, Math.cos(a) * w * k * cap - lean * h * t * t); }
+  const g = new THREE.CylinderGeometry(0.001, 1, 1, 6, 4, true); g.translate(0, 0.5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let t = p.getY(i); const a = Math.atan2(p.getX(i), p.getZ(i)), jag = 0.10 * Math.sin(a * 3 + h * 9) + 0.06 * Math.sin(a * 7 + w * 11); const top = Math.min(t, cut < 1 ? cut + jag : 1), k = (1 - top) ** 0.62; t = top; const cap = cut < 1 && p.getY(i) > 0.99 ? 0 : 1; p.setXYZ(i, Math.sin(a) * d * k * cap, t * h, Math.cos(a) * w * k * cap - lean * h * t * t); }
   return g;
 }
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
@@ -31,9 +31,9 @@ const rod = (r, l, n = 5, r2 = r) => new THREE.CylinderGeometry(r2, r, l, n).tra
 
 function harpoon(out, m, l, rope) {
   out.push(piece(rod(0.040, l), m, WOOD), piece(rod(0.055, 0.34, 5, 0.045), m, IRON), piece(rod(0.052, 0.07), by(m, M(0, l - 0.1, 0)), RUST)); if (!rope) return;
-  let x = 0, y = l - 0.12, z = 0; for (let i = 0; i < 6; i++) { const L = 0.34, a = 1.9 + i * 0.16, b = 0.5 + 0.25 * Math.sin(i * 1.7 + l * 9); out.push(piece(rod(0.022, L + 0.03, 4), by(m, M(x, y, z, 0, b, a)), ROPE)); const v = new THREE.Vector3(0, L, 0).applyEuler(new THREE.Euler(0, b, a)); x += v.x; y += v.y; z += v.z; }
+  let x = 0, y = l - 0.12, z = 0; for (let i = 0; i < 6; i++) { const L = 0.34, a = 1.9 + i * 0.16, b = 0.5 + 0.25 * Math.sin(i * 1.7 + l * 9); out.push(piece(new THREE.CylinderGeometry(0.022, 0.022, L + 0.03, 3, 1, true).translate(0, L / 2, 0), by(m, M(x, y, z, 0, b, a)), ROPE)); const v = new THREE.Vector3(0, L, 0).applyEuler(new THREE.Euler(0, b, a)); x += v.x; y += v.y; z += v.z; }
 }
-function wheel(out, m, r) { out.push(piece(new THREE.TorusGeometry(r, 0.050, 5, 15, 5.5), m, (x, y, z) => (Math.hypot(x, y) > r + 0.02 ? RUST : WOOD)), piece(new THREE.CylinderGeometry(0.09, 0.09, 0.20, 7).rotateX(Math.PI / 2), m, IRON)); for (let i = 0; i < 7; i++) if (i !== 2 && i !== 6) out.push(piece(rod(0.024, r, 4), by(m, M(0, 0, 0, 0, 0, i * 0.8976)), WOOD)); }
+function wheel(out, m, r) { out.push(piece(new THREE.TorusGeometry(r, 0.050, 4, 13, 5.5), m, (x, y, z) => (Math.hypot(x, y) > r + 0.02 ? RUST : WOOD)), piece(new THREE.CylinderGeometry(0.09, 0.09, 0.20, 7).rotateX(Math.PI / 2), m, IRON)); for (let i = 0; i < 7; i++) if (i !== 2 && i !== 6) out.push(piece(rod(0.024, r, 4), by(m, M(0, 0, 0, 0, 0, i * 0.8976)), WOOD)); }
 function cactus(out, m) { const c = (r, l) => new THREE.CapsuleGeometry(r, l, 2, 7).translate(0, l / 2, 0), g = (x, y, z) => mixc(GREEN, [0.12, 0.19, 0.08], 0.5 + 0.5 * Math.sin(Math.atan2(x, z) * 7)); out.push(piece(c(0.13, 0.85), m, g), piece(c(0.075, 0.22).rotateZ(1.45), by(m, M(-0.06, 0.42, 0)), g), piece(c(0.075, 0.34), by(m, M(-0.33, 0.44, 0)), g), piece(c(0.07, 0.16).rotateZ(-1.45), by(m, M(0.06, 0.58, 0)), g), piece(c(0.07, 0.22), by(m, M(0.27, 0.60, 0)), g), piece(new THREE.IcosahedronGeometry(0.06, 0), by(m, M(0, 1.02, 0)), PAINT)); }
 
 let made = null;
@@ -46,7 +46,7 @@ export function oldBody() {
     out.push(piece(fin(h * 0.40, 0.42, 0.13, 0.5), on(y - 0.45, a + Math.sign(a) * 0.52, { lean: -a, sink: 0.10 }), horn(h * 0.5)));
   }
   // barnacles: stone that has grown on, in patches
-  for (let i = 0; i < 46; i++) { const y = -1.2 - 9.5 * rnd(), a = (rnd() < 0.5 ? 1 : -1) * (0.75 + 1.1 * rnd()), r = 0.07 + 0.13 * rnd() * rnd(); out.push(piece(new THREE.CylinderGeometry(r * 0.55, r, r * 1.1, 6), on(y, a, { sink: 0.02, tilt: rnd() * 0.4 }), mixc([0.13, 0.11, 0.10], [0.30, 0.25, 0.20], rnd()))); }
+  for (let i = 0; i < 36; i++) { const y = -1.2 - 9.5 * rnd(), a = (rnd() < 0.5 ? 1 : -1) * (0.75 + 1.1 * rnd()), r = 0.07 + 0.13 * rnd() * rnd(); out.push(piece(new THREE.CylinderGeometry(r * 0.55, r, r * 1.1, 5), on(y, a, { sink: 0.02, tilt: rnd() * 0.4 }), mixc([0.13, 0.11, 0.10], [0.30, 0.25, 0.20], rnd()))); }
   // and everything that did not work
   harpoon(out, on(-1.6, 0.95, { tilt: -0.75, lean: 0.10 }), 1.55, true); harpoon(out, on(-2.7, -1.05, { tilt: -0.9, lean: -0.2 }), 1.35, true); harpoon(out, on(-3.3, -0.80, { tilt: -0.5, lean: 0.25 }), 1.75, false); harpoon(out, on(-4.7, 1.15, { tilt: -0.85, lean: -0.1 }), 1.4, true); harpoon(out, on(-6.6, -1.0, { tilt: -0.7 }), 1.5, false);
   wheel(out, on(-3.4, 1.18, { tilt: -1.15, turn: 0.5, sink: -0.10 }), 0.52); wheel(out, on(-7.6, -1.2, { tilt: -1.3, sink: -0.08 }), 0.40);
@@ -62,7 +62,7 @@ export function oldHead(models, mat, head, jaws) {
   head.traverse((o) => { if (o.name === 'tusks') o.visible = false; });
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.52, gone = i === 1 || i === 4, l = gone ? 0.85 : 1.9 + 0.35 * (i % 3), g = fin(l, 0.21, 0.21, 0, gone ? 0.42 : 1), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const t = p.getY(k) / l; p.setZ(k, p.getZ(k) + 0.95 * t * (1 - t) * l * 0.55); }     // they bow out and come in again at the point
     const o = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, o), up, o).setPosition(o.x * 1.20, -0.30, o.z * 1.20).multiply(M(0, 0, 0, 0.40)); out.push(piece(g, m, (x, y) => (gone && y > l * 0.30 ? RAW : mixc([0.16, 0.115, 0.080], [0.62, 0.52, 0.37], Math.min(1, y / l * 1.25))))); }
-  for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, r = 0.07 + 0.10 * rnd(); out.push(piece(new THREE.CylinderGeometry(r * 0.5, r, r * 1.2, 6).rotateX(Math.PI / 2), new THREE.Matrix4().makeRotationY(a).multiply(M(0, -0.45 + 0.7 * rnd(), 1.36)), mixc([0.13, 0.11, 0.10], [0.30, 0.25, 0.20], rnd()))); }
+  for (let i = 0; i < 20; i++) { const a = rnd() * 6.283, r = 0.07 + 0.10 * rnd(); out.push(piece(new THREE.CylinderGeometry(r * 0.5, r, r * 1.2, 5).rotateX(Math.PI / 2), new THREE.Matrix4().makeRotationY(a).multiply(M(0, -0.45 + 0.7 * rnd(), 1.36)), mixc([0.13, 0.11, 0.10], [0.30, 0.25, 0.20], rnd()))); }
   shadow(mergeGeometries(out), head);
   jaws.forEach((j, i) => {
     const o = j.position.clone().setY(0).normalize(), side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), o), v = new THREE.Vector3(), SNAP = i === 1 ? 1.95 : 9, bits = []; let shell = null;
