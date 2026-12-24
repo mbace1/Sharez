@@ -1,7 +1,7 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=21';
+import { Score } from './music.js?v=22';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids

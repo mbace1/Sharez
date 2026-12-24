@@ -87,6 +87,19 @@ MEASURED, FIRST TIPPY BUILD (six bots. First plan step: 200 runs, and 68 more fo
 
 The two costs come from running a race twice, the same to the last bit until one throw, and comparing: 75 pairs, 42 with the victim behind. The spread between single races is still bigger than the averages. "Seen" is worked out from the sim's own state. It says the pose was there, not that a person looked at it or that nothing stood in front. Bots cannot say whether any of it is funny.
 
+## Keeping what you hold (v22)
+
+Owner, 2026-12-24, asked if a weapon should stay in your hand when you fall in: *"most yes"*. So a keeper is only dropped when a person's hands put you in (`TOYS.taken`: toss, yank, steal). Every other way in, you come up holding it. 18 runs of six bots each, the same seeds:
+
+| dropped by | one hold, median | drops a run | worn out a run | dunks a rider | something in hand |
+|---|---|---|---|---|---|
+| every fall (v21) | 9.5 s | 12.6 | 1.4 | 4.6 | 49% |
+| any person | 15 s | 9.1 | 2.0 | 4.0 | 58% |
+| hands only (built) | 28 s | 2.4 | 2.3 | 3.9 | 65% |
+| a stolen tube only | 47 s | 0.5 | 2.1 | 4.0 | 67% |
+
+It meets the 18 to 30 s v21 missed, and it makes hands the answer to a paddle. The price is fewer toys to fish out.
+
 ## Steps 3 and 4 as built (v21)
 
 Owner, 2026-12-23. Taking tubes: *"sure, maybe the other spawns a tube soon or can hit back"*. The plunger for the slingshot: *"yes"*. *"Maybe some weapons are available longer, extrapolate on best designs"*.

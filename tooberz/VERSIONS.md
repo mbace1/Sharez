@@ -1,5 +1,15 @@
 # TOOBERZ
 
+## v22 — 2026-12-24
+
+Hang on to it.
+
+- **You keep your weapon when you fall in.** The paddle, the noodle, the squirt
+  gun and the plunger come up with you after a flip, a crash, a duck or a bump.
+- **Only hands can take it.** Get thrown, yanked or tipped out of your tube and
+  it floats off, for anybody.
+- One weapon now stays with you for about 28 seconds, up from 10.
+
 ## v21 — 2026-12-23
 
 Steal their tube.

@@ -11,19 +11,19 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=21';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=21';
-import { createPost } from './post.js?v=21';
-import { Face, faceSeen, REST } from './face.js?v=21';
-import { gorgeGround, buildGorge } from './gorge.js?v=21';
-import { Weather } from './weather.js?v=21';
-import { Whitewater } from './whitewater.js?v=21';
-import { calm, comeHome, homeCamera } from './homecoming.js?v=21';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=21';
-import { Toybox } from './toybox.js?v=21';
-import { Eye, EYE, Panes } from './panes.js?v=21';
+import { CLASSIC } from './river.js?v=22';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=22';
+import { createPost } from './post.js?v=22';
+import { Face, faceSeen, REST } from './face.js?v=22';
+import { gorgeGround, buildGorge } from './gorge.js?v=22';
+import { Weather } from './weather.js?v=22';
+import { Whitewater } from './whitewater.js?v=22';
+import { calm, comeHome, homeCamera } from './homecoming.js?v=22';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=22';
+import { Toybox } from './toybox.js?v=22';
+import { Eye, EYE, Panes } from './panes.js?v=22';
 
-import { COLORS, CREW } from './palette.js?v=21';
+import { COLORS, CREW } from './palette.js?v=22';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();

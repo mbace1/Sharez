@@ -25,7 +25,8 @@ In Whitewater Canyon with friends. In the water, hold HANDS beside somebody's tu
 climb up and take it. They can hop to shake you off. Robbed? Grab their rim straight
 back, or wait two seconds for a new tube. The plunger is a grip at nine metres: hold on
 for a tow, pull away and let go to yank, or stick it to a boulder and swing. Paddle,
-noodle, squirt gun and plunger are yours until you go in; then they float, for anybody.
+noodle, squirt gun and plunger stay with you when you fall in. Only somebody's hands (a throw, a yank, a stolen tube)
+make you drop them; then they float, for anybody.
 
 ## Impact and recovery
 
