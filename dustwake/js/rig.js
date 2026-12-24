@@ -43,6 +43,9 @@ export function createRig({ G, scene, models, physics, world }) {
   const skel = new THREE.Skeleton(bones, REST.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)));
   const flut = { value: new THREE.Vector2(0, 0) }, mat = surface(flut);
   const mesh = new THREE.SkinnedMesh(build(models, LOOKS[(G.level && G.level.look) || LOOK] || LOOKS[LOOK], !!(G.quality && G.quality.name === 'LOW')), mat); mesh.bind(skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; root.add(mesh); const meshes = [mesh];
+  // seen from above, something the size of a hill can be in the way: where it covers him his shape shows through. Asked a metre nearer than he is, so that he never covers himself
+  const shape = new THREE.SkinnedMesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false })); shape.bind(skel, new THREE.Matrix4()); shape.frustumCulled = false; shape.matrixAutoUpdate = false; shape.visible = false; shape.renderOrder = 9; root.add(shape);
+  shape.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nearer = projectionMatrix * vec4(mvPosition.xyz + vec3(0.0, 0.0, 1.4), 1.0); gl_Position.z = nearer.z / nearer.w * gl_Position.w;'); };
 
   // the pose: a rotation and a place for every bone, in the world
   const R = ALL.map(Qn), T = ALL.map(V), M = new Mix(), FT = [];                         // M: how he stands, before the world has a say
@@ -152,6 +155,8 @@ export function createRig({ G, scene, models, physics, world }) {
     /** hide him but keep his shadow: first person */
     /** how much of the light he keeps: a dark coat on dark ground, or with the sun behind it, is hard to find */
     lift(k) { mat.color.setScalar(k); },
+    /** the view from above: he is drawn after the dust, so that no cloud buries him, and his shape shows through her */
+    through(above, on, dt) { mat.transparent = above; mesh.renderOrder = above ? 8 : 0; const m = shape.material; m.opacity += ((on ? 0.85 : 0) - m.opacity) * Math.min(1, dt * 14); shape.visible = m.opacity > 0.02; },
     ghost(on) { mat.colorWrite = !on; mat.depthWrite = !on; },
     show(on) { root.visible = on; },
     bone(n) { return bones[IX[n]].matrixWorld; }, at(n) { return T[IX[n]]; }, act: begin,
@@ -277,6 +282,8 @@ export function createRig({ G, scene, models, physics, world }) {
       base.y = Math.min(base.y, T[0].y);
     },
     /** where the body lies */
+    /** where his head is, whatever is moving him */
+    headAt(out) { if (rag) this.follow(); return out.copy(T[IX.head]); },
     middle(out) { const p = rag ? rag.by.hips.th.p : T[0]; return out.set(p.x, p.y, p.z); },
     velocity() { return rag ? rag.by.hips.th.v : { x: 0, y: 0, z: 0 }; },
     push(ix, iy, iz) { if (rag) for (const p of rag.parts) p.th.push(ix * p.th.mass, iy * p.th.mass, iz * p.th.mass); },
@@ -306,7 +313,7 @@ export function createRig({ G, scene, models, physics, world }) {
         t4.set(side * 0.50, 0.16 + 0.04 * Math.sin(t * 23 + i), 0.05).applyQuaternion(pq).add(T[IX['arm' + S]]); o1.copy(t4); o2.set(side * 0.3, -0.9, -0.3).applyQuaternion(pq); reach(IX['arm' + S], IX['fore' + S], IX['hand' + S], o1, o2, A1, A2); R[IX['hand' + S]].copy(R[IX['fore' + S]]); }
       base.y = -1e3; hang(dt); base.copy(last); hats(dt); s.gone = t > 1.7; write();
     },
-    dispose() { if (rag) this.rise(); scene.remove(root); mesh.geometry.dispose(); mat.dispose(); skel.dispose(); },
+    dispose() { if (rag) this.rise(); scene.remove(root); mesh.geometry.dispose(); mat.dispose(); shape.material.dispose(); skel.dispose(); },
   };
   return rig;
 }

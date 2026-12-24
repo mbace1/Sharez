@@ -108,7 +108,7 @@ const ONES = {
 };
 function butte(H, x, z, R, h, seed) { const rows = [], L = 12; for (const [q, k] of [[-0.1, 2.3], [0.22, 1.35], [0.24, 1.0], [0.55, 0.95], [0.57, 0.86], [0.93, 0.80], [1, 0.72], [1.01, 0]]) { const r = []; for (let i = 0; i <= L; i++) { const a = i / L * 2 * PI, j = 1 + 0.26 * noise2(Math.cos(a) * 1.6 + seed * 3, Math.sin(a) * 1.6 + seed); r.push(V(x + Math.cos(a) * R * k * j, h * q, z + Math.sin(a) * R * k * j)); } rows.push(r); } for (let i = 0; i + 1 < rows.length; i++) H.sheet([rows[i], rows[i + 1]], STONE, () => 1); }
 
-const LIT = /* glsl */`varying vec3 vW, vN, vK; uniform vec3 uSky, uShade; uniform float uAir;\n${GLSL}
+const LIT = /* glsl */`varying vec3 vW, vN, vK; uniform vec3 uSky, uShade; uniform float uAir, uBone;\n${GLSL}
 void main() {
   vec3 n = normalize(vN), v = normalize(vW - cameraPosition); float L = length(vW - cameraPosition), kind = vK.x, sun; vec3 c;
   if (kind < 0.5) {
@@ -125,11 +125,12 @@ void main() {
   if (dot(n, v) > 0.0 && kind > 1.5) n = -n;
   // a crest is a knife edge: which side of it you are on decides, not the grain
   sun = max(dot(n, uSunDir), 0.0) * smoothstep(-0.04, 0.10, dot(normalize(vN) * (dot(normalize(vN), v) > 0.0 && kind > 1.5 ? -1.0 : 1.0), uSunDir));
+  float up = kind > 2.5 ? smoothstep(-34.0, 4.0, vW.y) : 1.0; sun *= up;      // a bone that goes down past the rim goes down into the shade, and into the blue
   vec3 col = c * (uSunCol * 0.955 * sun + mix(uShade, uSky, 0.5 + 0.5 * n.y));
   if (kind < 0.5) col += c * uSunCol * 0.10 * (1.0 - n.y) * smoothstep(70.0, 0.0, vW.y);      // the lit ground throws some of it back up the shaded side
   // the edge toward a low sun burns: sand is a million little mirrors laid flat
   if (kind < 0.5) col += uSunCol * uSandA * 0.42 * pow(1.0 - max(dot(-v, n), 0.0), 4.0) * pow(max(dot(v, uSunDir), 0.0), 2.0);
-  vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(col, h.rgb, 1.0 - (1.0 - h.a) * exp(-L * uAir)), 1.0);
+  vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(col, h.rgb, max((1.0 - (1.0 - h.a) * exp(-L * uAir)) * (kind > 2.5 ? uBone : 1.0), 0.94 * (1.0 - up))), 1.0);
 }`;
 
 export function createVista({ G, scene, env, quality, level, look }) {
@@ -144,7 +145,7 @@ export function createVista({ G, scene, env, quality, level, look }) {
   let beacon = null; const [name, ba, bd, bs, turn] = at.one, [ox, oz] = out(ba, bd), place = new THREE.Matrix4().compose(V(ox, ground(ox, oz) - 1, oz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ba + turn), V(bs, bs, bs)); { const O = heap(); ONES[name](O, r); const p = V(0, 0, 0), q = new THREE.Matrix3().setFromMatrix4(place); for (let i = 0; i < O.p.length; i += 3) { p.set(O.p[i], O.p[i + 1], O.p[i + 2]).applyMatrix4(place); H.p.push(p.x, p.y, p.z); p.set(O.n[i], O.n[i + 1], O.n[i + 2]).applyMatrix3(q).normalize(); H.n.push(p.x, p.y, p.z); } H.c.push(...O.c); if (O.lamp) beacon = O.lamp[0].applyMatrix4(place); }
 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(H.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(H.n, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(H.c, 3));
-  const uSky = { value: V(0, 0, 0) }, uShade = { value: V(0, 0, 0) }, m = new THREE.ShaderMaterial({ uniforms: { ...U, uSky, uShade, uAir: { value: look.air ?? 0.0011 } }, side: THREE.DoubleSide, vertexShader: 'attribute vec3 k; varying vec3 vW, vN, vK; void main() { vW = position; vN = normal; vK = k; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: LIT });
+  const uSky = { value: V(0, 0, 0) }, uShade = { value: V(0, 0, 0) }, m = new THREE.ShaderMaterial({ uniforms: { ...U, uSky, uShade, uAir: { value: look.air ?? 0.0011 }, uBone: { value: look.bone ?? 1 } }, side: THREE.DoubleSide, vertexShader: 'attribute vec3 k; varying vec3 vW, vN, vK; void main() { vW = position; vN = normal; vK = k; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: LIT });
   const land_ = new THREE.Mesh(g, m); land_.frustumCulled = false; land_.renderOrder = 3; group.add(land_);
 
   // ── sand coming off the tops: a veil that starts at the crest and lets go downwind ──

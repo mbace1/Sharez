@@ -62,6 +62,7 @@ export function surface(flut) {
   mat.onBeforeCompile = (sh) => {
     was(sh); sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vStuff; float hvH = 0.0;')
+      .replace('#include <opaque_fragment>', 'diffuseColor.a = 1.0;\n#include <opaque_fragment>')   // he is drawn late from above, and must be no less solid for it
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
       { vec3 an = abs(vON); vec2 u = an.x > max(an.y, an.z) ? vO.zy : (an.y > an.z ? vO.xz : vO.xy); float ty = vStuff.x;
         float a1 = texture2D(tDetail, u * 1.3 + 0.13).a, a2 = texture2D(tDetail, u * 4.7).a, a3 = texture2D(tDetail, u * 15.0 + 0.4).a, far = length(vViewPosition);

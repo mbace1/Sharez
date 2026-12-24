@@ -16,6 +16,7 @@
 // seen coming (pass: it runs level with him before it cuts in; cross: on patrol it
 // goes by in front), and before it strikes everything holds its breath (hush).
 
+import { oldBody, oldHead, F_OLD, F_OLDHEAD, F_RIM } from './oldmother.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dress, U } from './materials.js';
@@ -46,11 +47,11 @@ const F_PARS = 'uniform float uSheet, uCut, uRun; uniform vec2 uBurn;', F_CUT = 
 const F_SAND = /* glsl */`{ float an_ = atan(vO.x, -vO.z), top = vWN.y; float a = texture2D(tGrain, vec2(an_ * 0.055, vO.y * 0.0045 + 0.2)).r, b = texture2D(tGrain, vec2(an_ * 0.13 + 0.3, vO.y * 0.010 + uRun * 0.011)).g, k = uSheet * smoothstep(0.30, 0.62, top * 0.42 + 0.45 * a + 0.28 * b + 0.30 * uSheet - 0.12);
     dwSand = max(dwSand, k); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSandB, uSandA, 0.35 + 0.6 * b) * (0.85 + 0.3 * a), k); }`;
 const F_BURN = /* glsl */`{ float d = -vO.y - uBurn.x, gap = 0.12 + 0.88 * smoothstep(0.62, 0.94, fract(-vO.y + 0.05)); totalEmissiveRadiance += vec3(5.0, 1.35, 0.22) * uBurn.y * exp(-d * d / 2.6) * gap; }`;
-const patch = (sh, sand) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN); };
+const patch = (sh, sand, old) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', (old ? F_OLD + '\n' : '') + F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN + (old ? F_RIM : '')); };
 
-let bodyGeo = null;
-function bodyGeometry(models) {
-  if (bodyGeo) return bodyGeo; const gs = [];
+let bodyGeo = null, oldGeo = null;
+function bodyGeometry(models, old) {
+  if (old) return oldGeo || (oldGeo = mergeGeometries([bodyGeometry(models), ...oldBody()])); if (bodyGeo) return bodyGeo; const gs = [];
   for (const n of ['hide', 'plates', 'setae']) { const s = models.get('dredger', n), g = s.geometry.clone(), c = s.material.color, vc = g.attributes.color, p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g.index ? g.toNonIndexed() : g); }
   return (bodyGeo = mergeGeometries(gs));
 }
@@ -77,12 +78,13 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
   const size = kind === 'pup' ? asked : SIZES[G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
   const spine = Array.from({ length: NB }, () => new THREE.Vector4()), ups = Array.from({ length: NB }, () => new THREE.Vector3(0, 1, 0)), S0 = Array.from({ length: NB }, V), S1 = Array.from({ length: NB }, V);
   const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 } };
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
-  dress(mat, { kind: 'hide', foot: 0.5, dust: 0.25, vertex: { normal: V_NRM, position: V_POS }, pars: PARS, key: 'worm' }); { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { was(sh); patch(sh, true); }; }
+  const old = kind === 'mother', mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
+  dress(mat, { kind: 'hide', foot: 0.5, dust: 0.25, vertex: { normal: V_NRM, position: V_POS }, pars: PARS, key: old ? 'wormold' : 'worm' }); { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { was(sh); patch(sh, true, old); }; }
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vO;\n' + PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n vO = position;\n' + V_POS); patch(s, false); }; depth.customProgramCacheKey = () => 'wormdepth';
-  const mesh = new THREE.Mesh(bodyGeometry(models), mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(bodyGeometry(models, old), mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
   const head = new THREE.Group(); head.add(models.group('dredger', 'collar', 'tusks', 'gullet', 'teeth')); head.traverse((o) => { if (o.name === 'gullet') { o.scale.y = 0.36; o.position.y = -0.67; } }); /* a short throat, or it shows through the neck when he bends hard */ head.visible = false; head.scale.setScalar(size); scene.add(head);
   flesh(models); const jaws = [90, 210, 330].map((a, i) => { const j = new THREE.Group(), src = models.get('dredger', 'jaw_' + i), r = a * Math.PI / 180; j.position.copy(src.position); for (const n of ['jaw_', 'fangs_']) { const m = models.get('dredger', n + i).clone(); m.position.set(0, 0, 0); j.add(m); } j.userData.axis = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)); head.add(j); return j; });
+  let bare = null; if (old) { const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), { kind: 'plain', foot: 0, dust: 0.35, key: 'oldhead' }), was = m.onBeforeCompile; m.onBeforeCompile = (sh) => { was(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_OLDHEAD + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_RIM); }; const off = oldHead(models, m, head, jaws); bare = () => { off(); m.dispose(); }; }
 
   // the hole it has made: points a quarter metre apart, newest first
   const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V();
@@ -124,7 +126,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     // ── what it can do ──
     /** over the top: out of the sand at (x, z), through the air, back in */
     breach(x, z, { show = false, yaw = this.yaw, high = 1 } = {}) {
-      const gy = land.height(x, z), o = arc(size, high); this.yaw = yaw; this.begin({ type: 'breach', x, z, gy, vy: o.v, vh: o.vh, show, d: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)) });
+      const gy = land.height(x, z), o = arc(size, high); this.yaw = yaw; this.begin({ type: 'breach', x, z, gy, vy: o.v, vh: o.vh, far: o.far, top: o.up, show, d: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)) });
     },
     /** straight up, jaws round whatever is there, and down again with it */
     snap(x, z, { reach = 2.4, tell = TELL * 0.8, show = false } = {}) { this.begin({ type: 'snap', x, z, gy: land.height(x, z), reach: reach * size, tell, show }); },
@@ -132,6 +134,8 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     rear(sx, sz, target, { hold = 0.62 } = {}) { this.begin({ type: 'rear', x: sx, z: sz, gy: land.height(sx, sz), target, hold }); this.rearCool = 7; },
     /** up under a floor */
     ram(x, z, y, { k = 1.15 * (this.soft || 1), r = 2.9 } = {}) { this.begin({ type: 'ram', x, z, gy: land.height(x, z), y, k, r, tell: 0.75 }); },
+    /** straight up out of the sand, as tall as she goes, to be heard */
+    howl(x, z, target, { hold = 1.7, tell = 0.6 } = {}) { this.begin({ type: 'howl', x, z, gy: land.height(x, z), target, hold, tell, show: true }); },
     /** run alongside a cart on the surface, mouth open, until it is shot off or gets a bite in */
     chase(cart, { gap = 10, close = 3 } = {}) { this.begin({ type: 'chase', x: this.x, z: this.z, gy: land.height(this.x, this.z), cart, gap, close, tell: 0.05, quiet: true, hits: 0 }); },
     /** flat out, straight, and out through the face of a cliff at z */
@@ -309,8 +313,14 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
         else if (t < rise + A.hold) { const k = (t - rise) / A.hold; tmp.copy(H); tmp.x += Math.sin(A.t * 9) * 0.012; tmp.y += Math.cos(A.t * 7) * 0.010; const fx_ = a.set(T0.x - H.x, T0.y + 0.6 - H.y, T0.z - H.z).normalize(); dir.lerp(fx_, dt * 7).normalize(); goTo(tmp); this.open = 0.5 + 0.7 * k; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); } if (k > 0.55 && !A.to) { // the jaws shut round the spot; the head behind them stops a head's thickness above what he stands on
             A.from = H.clone(); let hx = T0.x - H.x, hz = T0.z - H.z, hd = Math.hypot(hx, hz) || 1; const most = 7.4 * size, go = Math.min(hd, most); hx /= hd; hz /= hd; A.spot = new THREE.Vector3(H.x + hx * go, T0.y + 0.35, H.z + hz * go); A.to = new THREE.Vector3(A.spot.x - hx * 1.75 * size, T0.y + 1.18 * size, A.spot.z - hz * 1.75 * size); A.d0 = dir.clone(); A.d1 = A.spot.clone().sub(A.to).normalize(); } }
         else if (t < rise + A.hold + 0.20) { const k = (t - rise - A.hold) / 0.20; tmp.lerpVectors(A.from, A.to, k * k); tmp.y += Math.sin(k * Math.PI) * 0.5; dir.lerpVectors(A.d0, A.d1, k).normalize(); goTo(tmp); this.open = 1.2 - 0.45 * k; }
-        else if (t < rise + A.hold + 0.55) { this.open = Math.max(0.03, this.open - dt * 7); if (!A.bang) { A.bang = true; this.bite(A, 1.55 * asked); G.shake(0.7, H.x, H.z); G.sfx.thud(G.earAt(H.x, H.z), 1.3, 'rock'); G.fx.dust(A.spot.x, A.spot.y, A.spot.z, 12, 2.2); G.fx.chip(A.spot.x, A.spot.y, A.spot.z, 0, 1, 0, 'rock'); } }
+        else if (t < rise + A.hold + 0.55) { this.open = Math.max(0.03, this.open - dt * 7); if (!A.bang) { A.bang = true; this.bite(A, 1.55 * asked); if (this.onHit) this.onHit(this, A); G.shake(0.7, H.x, H.z); G.sfx.thud(G.earAt(H.x, H.z), 1.3, 'rock'); G.fx.dust(A.spot.x, A.spot.y, A.spot.z, 12, 2.2); G.fx.chip(A.spot.x, A.spot.y, A.spot.z, 0, 1, 0, 'rock'); } }
         else { A.away = (A.away || 0) + dt; back(dt * (5 + 9 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.4) done = true; }
+      }
+      else if (A.type === 'howl') {
+        const rise = 0.9, y1 = A.gy + 6.4 * size, dx = A.target.x - A.x, dz = A.target.z - A.z, l = Math.hypot(dx, dz) || 1;
+        if (t < rise) { const k = t / rise, e = 1 - (1 - k) ** 2; tmp.set(A.x, lerp(A.y0, y1, e), A.z); dir.lerp(b.set(dx / l * 0.25, 1, dz / l * 0.25).normalize(), 0.12).normalize(); goTo(tmp); this.open = 0.35 * k; }
+        else if (t < rise + A.hold) { const k = (t - rise) / A.hold, r = smooth(0, 0.14, k), sw = Math.sin(k * 7) * 0.20 * r; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z) * 0.5, size); } tmp.set(A.x + dx / l * 1.5 * size * r + dz / l * sw * size, y1 - 0.7 * size * r, A.z + dz / l * 1.5 * size * r - dx / l * sw * size); tmp.lerpVectors(H, tmp, Math.min(1, dt * 7)); dir.lerp(b.set(dx / l + dz / l * sw * 1.6, 0.42 - 0.5 * r, dz / l - dx / l * sw * 1.6).normalize(), Math.min(1, dt * 6)).normalize(); goTo(tmp); this.open = 0.35 + 0.85 * r * (0.93 + 0.07 * Math.sin(A.t * 41)); own.uSheet.value = Math.max(own.uSheet.value, 0.8 * (1 - k)); G.shake(0.30 * r * (1 - 0.6 * k), undefined, undefined, true); }
+        else { A.away = (A.away || 0) + dt; this.open = Math.max(0.05, this.open - dt * 3); back(dt * (8 + 26 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.8) done = true; }
       }
       else if (A.type === 'pout') {
         const up = 0.32, sulk = 1.55, dx = P.x - A.x, dz = P.z - A.z, l = Math.hypot(dx, dz) || 1, y1 = A.gy + 2.9 * size;
@@ -355,7 +365,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     finish() { const A = this.act; own.uBurn.value.y = 0; this.act = null; this.t = 0; this.x = H.x; this.z = H.z; this.yaw = Math.abs(dir.x) + Math.abs(dir.z) > 0.2 && A.type === 'breach' ? Math.atan2(dir.x, dir.z) : this.yaw; this.speed = 5; this.depth = land.height(H.x, H.z) - H.y; this.state = A.bit ? 'search' : this.alert > 0.6 ? 'hunt' : 'search'; if (A.bit) { this.lose(); this.deaf = 2; } if (A.then) A.then(this); if (this.onDone) this.onDone(this, A);
       if (this.act || this.dead || this.dying) return; if (A.bit === 'player') this.missed = 0; else if (A.type === 'breach' && !A.show && !A.bit && G.player.alive) { this.missed++; if (this.pout()) return; } if (A.bit === 'thing') this.more(A); },
     /** throw about whatever is standing where it comes up */
-    kickUp(x, y, z, A) { physics.near(x, y, z, 5.2 * size, (T, d, dx, dy, dz) => { if (T.kind === 'worm' || T.held || T.swallowed) return; const f = (1 - d / (5.2 * size)) * 9 * size, m = Math.min(T.mass, 260); T.push(dx / (d + 0.4) * f * m * 0.7, (0.5 + Math.random() * 0.6) * f * m, dz / (d + 0.4) * f * m * 0.7); if (T.def && T.def.boom && f > 6) G.things.hit(T, 5, 'worm'); }); const P = G.player, d = Math.hypot(P.x - x, P.z - z); if (P.alive && d < 5 * rule && P.y - y < 2.2 && d > 1.9 * rule) P.knock((P.x - x) / d * 6.5, 6.5, (P.z - z) / d * 6.5, 18); },
+    kickUp(x, y, z, A) { physics.near(x, y, z, 5.2 * size, (T, d, dx, dy, dz) => { if (T.kind === 'worm' || T.held || T.swallowed) return; const f = (1 - d / (5.2 * size)) * 9 * size, m = Math.min(T.mass, 260); T.push(dx / (d + 0.4) * f * m * 0.7, (0.5 + Math.random() * 0.6) * f * m, dz / (d + 0.4) * f * m * 0.7); if (T.def && T.def.boom && f > 6) G.things.hit(T, 5, 'worm'); }); const P = G.player, d = Math.hypot(P.x - x, P.z - z); if (P.alive && d < 5 * rule && P.y - y < 2.2 && d > 1.9 * rule) { const k = 6.5 * Math.min(1.45, size ** 0.4); P.knock((P.x - x) / d * k, 6.5, (P.z - z) / d * k, 18); }; },
     /** close the jaws: the player, or the nearest thing */
     bite(A, r, soft = false) {
       if (A.show || A.bit) return; const P = G.player, c = A.spot || H; if (P.alive && Math.hypot(P.x - c.x, (P.y + 0.7 - Math.max(c.y, P.y)) * 0.8, P.z - c.z) < r * (A.type === 'rear' ? 1 : 1.02) && (A.type === 'rear' || P.y < A.gy + 1.9 * rule)) { A.bit = 'player'; P.taken(this); if (!P.alive) { if (A.type !== 'rear') this.act = { type: 'take', x: H.x, z: H.z, gy: A.gy, t: 0, tell: 0, live: true, out: true, bit: 'player' }; return; } }
@@ -395,7 +405,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       if (this.stumps) for (let k = 0; k < 2; k++) { const f = (own.uCut.value + (k ? 1.15 : -1.15)) * (NB - 1) / LEN, i = clamp(Math.floor(f), 1, NB - 3), m = this.stumps[k], p = spine[k ? i + 1 : i], q = spine[k ? i + 2 : i - 1]; m.position.set(p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UP, tmp.set(p.x - q.x, p.y - q.y, p.z - q.z).normalize()); }
       for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, this.open + 0.03 * Math.sin(own.uBreath.value * 1.7));
     },
-    dispose() { for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
+    dispose() { if (bare) bare(); for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
   };
   const mB = new THREE.Matrix4(); for (const B of [...balls, ...mids]) physics.owner.get(B.col.handle).worm = W;
   return W.place(W.x, W.z);

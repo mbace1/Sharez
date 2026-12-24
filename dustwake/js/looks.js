@@ -7,6 +7,8 @@
 //   fogA    haze away from the sun · fogB toward it · fog [density, fall-off with height, floor]
 //   sandA/B, rockA/B   the land's two colours each
 //   grade   { lo, hi, sat, con, exp } shadows, highlights, saturation, contrast, exposure
+//   coin    how big the sun is, bone how much haze the great bones on the horizon stand in, smoke how brightly dust takes the sun
+//   back    what the sky behind you throws on the near side of things
 //   air     how fast the great dunes past the edge go to haze · shafts, shaftsAt   light let down through dust, and which way
 //   stars, glint, lamps (whether lamps matter), storm (blown dust, 0..1)
 
@@ -48,11 +50,11 @@ export const LOOKS = {
     fogA: [0.60, 0.64, 0.66], fogB: [0.92, 0.88, 0.78], fog: [0.0036, 0.045, 0], air: 0.0009,
     sandA: [0.68, 0.50, 0.315], sandB: [0.50, 0.33, 0.185], rockA: [0.72, 0.565, 0.40], rockB: [0.40, 0.275, 0.175],
     grade: { lo: [0.92, 0.99, 1.08], hi: [1.02, 1.0, 0.97], sat: 1.14, con: 1.24, exp: 0.44 } },
-  // chapter 6: the ground has gone dark, the sky has gone the colour of bone, and the only red thing in it is her
+  // chapter 6: the last of the light. The sun is going down inside the ribs of a dead one, everything it does not touch is wine and violet, and there is nothing else like it in the game
   blood: { ...base,
-    sun: [0.16, 0.24, 0.95], sunCol: [1.0, 0.86, 0.68], sunPow: 4.6, env: 0.80, storm: 1, glint: 1.0,
-    zen: [0.17, 0.185, 0.195], mid: [0.40, 0.40, 0.37], hor: [1.10, 0.96, 0.74], glow: [0.95, 0.78, 0.52], disc: [26, 22, 16], cloud: [0.70, 1.0], cloudCol: [0.95, 0.88, 0.74], cloudShade: [0.20, 0.205, 0.205],
-    fogA: [0.40, 0.40, 0.375], fogB: [1.05, 0.88, 0.63], fog: [0.0052, 0.045, 0], dust: [0.34, 0.27, 0.19],
-    sandA: [0.155, 0.125, 0.105], sandB: [0.066, 0.050, 0.043], rockA: [0.150, 0.118, 0.100], rockB: [0.045, 0.034, 0.031],
-    grade: { lo: [0.94, 0.99, 1.06], hi: [1.03, 1.0, 0.94], sat: 1.10, con: 1.22, exp: 0.96 } },
+    sun: [-0.03, 0.075, 1], sunCol: [1.0, 0.36, 0.13], sunPow: 9.0, env: 0.90, storm: 0.10, glint: 1.2, coin: 0.0036, bone: 0.20, back: [0.085, 0.14, 0.32], stars: 0.9, smoke: 0.42,
+    zen: [0.003, 0.005, 0.022], mid: [0.024, 0.022, 0.078], hor: [0.17, 0.060, 0.095], glow: [1.9, 0.33, 0.065], disc: [13, 3.6, 0.8], cloud: [0.50, 1.0], cloudCol: [0.95, 0.15, 0.06], cloudShade: [0.012, 0.012, 0.036],
+    fogA: [0.022, 0.024, 0.066], fogB: [0.62, 0.125, 0.035], fog: [0.0020, 0.05, 0], air: 0.0006, dust: [0.20, 0.085, 0.06],
+    sandA: [0.25, 0.195, 0.175], sandB: [0.075, 0.066, 0.074], rockA: [0.070, 0.068, 0.084], rockB: [0.021, 0.022, 0.034],
+    grade: { lo: [0.80, 0.96, 1.20], hi: [1.05, 1.0, 0.92], sat: 1.10, con: 1.20, exp: 1.36 } },
 };

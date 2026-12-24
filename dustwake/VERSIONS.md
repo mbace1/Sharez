@@ -1,5 +1,24 @@
 # DUSTWAKE — versions
 
+## v9 — 2026-12-24
+
+**2.3.** Look at her.
+
+- **Through his eyes, a near miss is something you see.** His head snaps round to it and comes back by itself, and if it
+  knocks him flat you stay down there with him. Your own hand on the mouse, stick or glass always wins, it never
+  turns you while you aim, climb or stand on an edge, and where you were running is where you go on running.
+  It is off if your system asks for less motion, and there is a switch in the options.
+- **From above, he and the thing eating the scenery are both in the picture.** The view backs off for the big ones, leans
+  round when she comes up between you and him, and settles again. What she covers of him shows through her.
+- **Old Mother, the last of the light.** The sun goes down inside a ribcage the size of a town. The sand burns, the
+  shade is violet.
+- **She has a face now.** A crest of broken plates, tusks gone, one jaw snapped short, scars, barnacles, and in her back
+  everything anybody ever tried: harpoons, wheels, a telegraph pole, a cactus that has had time to grow.
+- **Four things worth being there for**: how she comes in, what she says when the engine starts, what she does to a
+  rock you are standing on, and how she leaves.
+- Fixed: going over to his own eyes showed the back of his head first. The ridge of a big one had a jagged black edge.
+  In the last chapter the rocks threw no shadow until you had walked a way.
+
 ## v8 — 2026-12-24
 
 **2.2.** Bigger, louder, and you can see it coming.
