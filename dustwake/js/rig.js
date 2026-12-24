@@ -12,11 +12,11 @@
 // He never moves the player: where he is and how fast is player.js, the same frame.
 
 import * as THREE from 'three';
-import { dress, U } from './materials.js';
+import { U } from './materials.js';
 import { RAPIER, GROUPS } from './physics.js';
 import { smooth, clamp, lerp, damp, wrapAngle } from './util.js';
 import { Mix, CLIPS } from './motion.js';
-import { build, ALL, AT, ID as IX, LOOKS, LOOK } from './wardrobe.js';
+import { build, surface, ALL, AT, ID as IX, LOOKS, LOOK } from './wardrobe.js';
 
 const N = ALL.length, NB = 21, PARENT = ALL.map((b) => (b[1] ? IX[b[1]] : -1)), REST = AT;
 const L1 = 0.425, L2 = 0.415, A1 = 0.265, A2 = 0.255, REACH = L1 + L2 - 0.004, TOE = REST[IX.toeL].clone().sub(REST[IX.footL]);
@@ -30,25 +30,25 @@ const frac = (x) => x - Math.floor(x), eu = (x, y, z) => q2.setFromEuler(e1.set(
 function aimDown(d, f, out) { by.copy(d).negate().normalize(); bz.copy(f).addScaledVector(by, -f.dot(by)); if (bz.lengthSq() < 1e-6) bz.set(0, 0, 1); bz.normalize(); bx.crossVectors(by, bz); return out.setFromRotationMatrix(m1.makeBasis(bx, by, bz)); }
 
 // what hangs: each chain swings from its first bone. pull: how much it wants its own shape, air: how much wind it catches,
-// back: how far behind his middle each end of it has to stay
+// back: how far behind his middle each end of it has to stay, swing: how far each link may turn from the one above it
 const HANG = [
-  { b: ['tailL1', 'tailL2'], end: [0.15, 0.36, -0.22], air: 1.5, pull: 34, back: [-0.15, -0.17], leg: 'L' }, { b: ['tailR1', 'tailR2'], end: [-0.15, 0.36, -0.22], air: 1.5, pull: 34, back: [-0.15, -0.17], leg: 'R' },
-  { b: ['scarfA1', 'scarfA2', 'scarfA3'], end: [0.045, 0.74, -0.13], air: 5.2, pull: 3, back: [-0.21, -0.32, -0.28] }, { b: ['scarfB1', 'scarfB2'], end: [-0.055, 0.98, -0.13], air: 5.6, pull: 3, back: [-0.21, -0.32] },
-  { b: ['bag'], end: [0.262, 0.86, 0.0], air: 0.1, pull: 170, back: [0.12] },
+  { b: ['tailL1', 'tailL2'], end: [0.15, 0.36, -0.22], air: 1.0, pull: 28, back: [-0.15, -0.17], leg: 'L', swing: [1.15, 0.55] }, { b: ['tailR1', 'tailR2'], end: [-0.15, 0.36, -0.22], air: 1.15, pull: 26, back: [-0.15, -0.17], leg: 'R', swing: [0.95, 0.5] },
+  { b: ['scarfA1', 'scarfA2', 'scarfA3'], end: [0.045, 0.74, -0.13], air: 5.2, pull: 3, back: [-0.21, -0.32, -0.28], swing: [1.9, 0.75, 0.75] }, { b: ['scarfB1', 'scarfB2'], end: [-0.055, 0.98, -0.13], air: 5.6, pull: 3, back: [-0.21, -0.32], swing: [1.9, 0.75] },
+  { b: ['bag'], end: [0.262, 0.86, 0.0], air: 0.1, pull: 170, back: [0.12], swing: [0.8] },
 ];
 
 export function createRig({ G, scene, models, physics, world }) {
   const root = new THREE.Group(); root.name = 'drifter'; scene.add(root); root.matrixAutoUpdate = false;
   const bones = ALL.map((b) => { const o = new THREE.Bone(); o.name = b[0]; o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; return o; }); bones.forEach((b) => root.add(b));
   const skel = new THREE.Skeleton(bones, REST.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)));
-  const mat = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), { kind: 'cloth', foot: 0.10, dust: 0.3, key: 'hero' });
+  const flut = { value: new THREE.Vector2(0, 0) }, mat = surface(flut);
   const mesh = new THREE.SkinnedMesh(build(models, LOOKS[(G.level && G.level.look) || LOOK] || LOOKS[LOOK]), mat); mesh.bind(skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; root.add(mesh); const meshes = [mesh];
 
   // the pose: a rotation and a place for every bone, in the world
   const R = ALL.map(Qn), T = ALL.map(V), M = new Mix(), FT = [];                         // M: how he stands, before the world has a say
   const was = { q: new Float32Array(NB * 4), h: new Float32Array(3), k: 0, rate: 8 };     // the pose he is coming out of
-  for (let i = 0; i < 2; i++) FT.push({ at: V(), lock: V(), down: false, e: V(), step: -1, from: V(), gy: 0, gl: 0, asked: false, tilt: Qn(), c: V(), cy: 0, yaw: 0, slid: 0, broke: false });
-  const st = { crouch: 0, air: 0, hold: 0, aim: 0, gun: 0, land: 0, throwT: 0, climb: 0, sink: 0, idle: 0, turn: 0, lean: 0, bank: 0, lookY: 0, lookP: 0, fear: 0, scare: 0, pant: 0, flat: 0, wipe: 0, duck: 0, dip: 0, peak: 0, yaw: 0, yawV: 0, glance: 0, still: 0, close: false, maw: 0, gone: false };
+  for (let i = 0; i < 2; i++) FT.push({ at: V(), lock: V(), down: false, e: V(), step: -1, from: V(), gy: 0, gl: 0, asked: false, tilt: Qn(), c: V(), cy: 0, yaw: 0, slid: 0, out: false, till: 0, rel: 0 });
+  const st = { crouch: 0, air: 0, hold: 0, aim: 0, gun: 0, land: 0, throwT: 0, climb: 0, sink: 0, idle: 0, turn: 0, lean: 0, bank: 0, lookY: 0, lookP: 0, fear: 0, scare: 0, pant: 0, flat: 0, push: 0, wipe: 0, duck: 0, dip: 0, peak: 0, yaw: 0, yawV: 0, glance: 0, still: 0, close: false, maw: 0, gone: false };
   const last = V(), vel = V(), vsm = V(), acc = V(), base = V(); let act = null, first = true, tstate = 'none';
   const child = (i, q) => { const p = PARENT[i]; T[i].copy(REST[i]).sub(REST[p]).applyQuaternion(R[p]).add(T[p]); R[i].copy(R[p]); if (q) R[i].multiply(q); return T[i]; };
   /** two bones from `a` to reach `to`, bending toward pole */
@@ -64,7 +64,7 @@ export function createRig({ G, scene, models, physics, world }) {
   function model() { for (let i = 0; i < NB; i++) { M.get(i, loc[i]); const p = PARENT[i]; if (p < 0) { mr[0].copy(loc[0]); mp[0].set(M.h[0], M.h[1] + REST[0].y, M.h[2]); } else { mr[i].copy(mr[p]).multiply(loc[i]); mp[i].copy(REST[i]).sub(REST[p]).applyQuaternion(mr[p]).add(mp[p]); } } }
 
   // ── the things he does once ── legs: whose his legs are while he does it: 'own' the walk's, 'clip' the act's
-  const ACT = { skid: { legs: 'clip', in: 0.05, out: 0.22 }, land: { legs: 'own', in: 0.03, out: 0.2 }, crash: { legs: 'clip', in: 0.03, out: 0.3 }, roll: { legs: 'clip', in: 0.04, out: 0.2 }, stumble: { legs: 'own', upper: true, in: 0.07, out: 0.25 }, cower: { legs: 'own', in: 0.12, out: 0.4 }, risef: { legs: 'clip', in: 0.01, out: 0.25 }, riseb: { legs: 'clip', in: 0.01, out: 0.25 }, flail: { legs: 'own', upper: true, in: 0.1, out: 0.2 } };
+  const ACT = { skid: { legs: 'clip', in: 0.05, out: 0.22 }, land: { legs: 'own', in: 0.03, out: 0.2 }, crash: { legs: 'clip', in: 0.03, out: 0.3 }, roll: { legs: 'clip', in: 0.04, out: 0.2 }, stumble: { legs: 'own', upper: true, in: 0.07, out: 0.25 }, cower: { legs: 'own', in: 0.12, out: 0.4 }, risef: { legs: 'clip', in: 0.01, out: 0.25 }, riseb: { legs: 'clip', in: 0.01, out: 0.25 }, flail: { legs: 'own', upper: true, in: 0.1, out: 0.2 }, hit: { legs: 'own', upper: true, in: 0.03, out: 0.3 } };
   function begin(name, o = {}) { const d = ACT[name]; if (!d) return; if (act) from(9); act = { name, t: 0, len: CLIPS[name].secs, u0: 0, u1: 1, flip: false, k: 1, w: 0, ...d, ...o }; }
   const from = (rate) => { was.q.set(M.q); was.h.set(M.h); was.k = 1; was.rate = rate; };
   const legsClip = () => (act && act.legs === 'clip' ? act.w : 0);
@@ -96,8 +96,8 @@ export function createRig({ G, scene, models, physics, world }) {
     const s = st, S = i ? 'R' : 'L', side = i ? -1 : 1, cl = IX['cla' + S], ar = IX['arm' + S], fo = IX['fore' + S], ha = IX['hand' + S], f = s.fear * (1 - s.gun); void dt;
     // hunched: the shoulders come up round his ears
     child(cl, eu(0, 0, side * (0.10 * f + 0.10 * s.pant + br * 2)).multiply(q3.copy(loc[cl]))); child(ar, q3.copy(loc[ar])); child(fo, q3.copy(loc[fo])); child(ha, q3.copy(loc[ha]));
-    const g = s.gun, h = P.held ? s.hold : 0, clo = s.climb > 0.02 && (s.mh || 0) > 0.6 ? s.climb * (1 - smooth(0.62, 0.9, s.mu || 0)) : 0, thr = i && s.throwT > 0 ? 1 : 0, am = s.aim * (1 - g), wp = s.wipe > 0 && i ? smooth(0, 0.3, s.wipe) * smooth(1.9, 1.6, s.wipe) : 0, dk = i ? 0 : smooth(0, 0.35, s.duck), pt = s.pant, sk = s.sink * smooth(0.3, 0.8, P.sink || 0);
-    if (Math.max(g, h, clo, thr, am, wp, dk, pt) < 0.01) return;
+    const g = s.gun, h = P.held ? s.hold : 0, clo = s.climb > 0.02 && (s.mh || 0) > 0.6 ? s.climb * (1 - smooth(0.62, 0.9, s.mu || 0)) : 0, thr = i && s.throwT > 0 ? 1 : 0, am = s.aim * (1 - g), wp = s.wipe > 0 && i ? smooth(0, 0.3, s.wipe) * smooth(1.9, 1.6, s.wipe) : 0, dk = i ? 0 : smooth(0, 0.35, s.duck), pu = s.push * (1 - smooth(0.9, 1.5, Math.hypot(P.shoveAt.x - base.x, P.shoveAt.z - base.z))), pt = s.pant, sk = s.sink * smooth(0.3, 0.8, P.sink || 0);
+    if (Math.max(g, h, clo, thr, am, wp, dk, pt, pu) < 0.01) return;
     const ch = R[IX.chest], sp = T[ar]; q1.copy(ch).invert(); const E = CR.copy(T[ha]).sub(sp).applyQuaternion(q1); let sx = E.x, sy = E.y, sz = E.z; const el = sh3.copy(T[fo]).sub(sp).applyQuaternion(q1); let px = el.x, py = el.y, pz = el.z - 0.02; const to = (x, y, z, k) => { sx = lerp(sx, x, k); sy = lerp(sy, y, k); sz = lerp(sz, z, k); }, bend = (x, y, z, k) => { px = lerp(px, x, k); py = lerp(py, y, k); pz = lerp(pz, z, k); };
     if (h > 0.01) { const c = P.held.carry || {}, m = c.mode; to((m === 'long' ? (i ? -0.02 : 0.02) : m === 'pole' ? side * 0.10 : side * (c.w || 0.24)) - side * 0.05, m === 'long' ? 0.02 : m === 'pole' ? (i ? -0.34 : -0.22) : c.over ? 0.40 : -0.16, m === 'long' ? (i ? 0.10 : 0.34) : m === 'pole' ? (i ? 0.02 : 0.36) : 0.34, h); bend(side * 0.55, -0.35, -0.8, h); }
     if (g > 0.01) { const up = 0.5 * Math.sin(P.lookPitch || 0) * -1; to(i ? 0.10 : -0.20, (i ? -0.12 : -0.05) + (i ? 0.2 : 0.5) * up, i ? 0.24 : 0.45, g); bend(side * 0.55, -0.45, -0.7, g); }
@@ -108,15 +108,16 @@ export function createRig({ G, scene, models, physics, world }) {
     if (sk > 0.01) { /* arms wide and flat: the clip has them */ }
     hand.set(sx, sy, sz).applyQuaternion(ch).add(sp);
     if (pt > 0.01) { const K = T[IX['shin' + S]]; t1.copy(K).addScaledVector(fwd, 0.06).setY(K.y + 0.12); hand.lerp(t1, pt); bend(side * 0.8, 0.1, -0.2, pt); }                                // hands on knees
+    if (pu > 0.01) { t1.copy(P.shoveAt).addScaledVector(fwd, -0.05); t1.x += Math.cos(P.yaw) * side * 0.19; t1.z -= Math.sin(P.yaw) * side * 0.19; hand.lerp(t1, pu); bend(side * 0.9, -0.5, -0.4, pu); }                      // both palms flat on it
     if (clo > 0.01 && P.mantle) { const m = P.mantle, l = Math.hypot(m.x1 - m.x0, m.z1 - m.z0) || 1, dx = (m.x1 - m.x0) / l, dz = (m.z1 - m.z0) / l; t1.set(m.x1 - dx * 0.30 + dz * side * 0.21, m.y1 + 0.03, m.z1 - dz * 0.30 - dx * side * 0.21); hand.lerp(t1, clo); bend(side * 0.7, -0.4, -0.5, clo); }
     pole.set(px, py, pz).applyQuaternion(ch); reach(ar, fo, ha, hand, pole.clone(), A1, A2); R[ha].copy(R[fo]);
   }
 
   // ── what hangs from him ──
   const CH = HANG.map((c) => { const id = c.b.map((n) => IX[n]), pts = [...id.map((i) => REST[i]), new THREE.Vector3(...c.end)]; return { ...c, id, arm: c.b.map((_, j) => pts[j + 1].clone().sub(pts[j])), len: c.b.map((_, j) => pts[j + 1].distanceTo(pts[j])), p: c.b.map(V), o: c.b.map(V) }; });
-  const pq = Qn(), pqi = Qn(), wind = V(), low = V(), ax = V();
+  const pq = Qn(), pqi = Qn(), wind = V(), low = V(), ax = V(), sg = V();
   function hang(dt) {
-    const g = 0.4 + 2.6 * U.uGust.value, gu = 0.6 + 0.4 * Math.sin(st.idle * 2.1) + 0.25 * Math.sin(st.idle * 5.3); wind.set(U.uWindDir.value.x, 0, U.uWindDir.value.y).multiplyScalar((1.4 + 3.2 * g) * gu); const n = clamp(Math.ceil(dt / 0.018), 1, 3), h = Math.min(dt, 0.05) / n, fl = base.y + 0.03;
+    { const sp = Math.min(1, vsm.length() / 6.5), w = clamp(0.25 + 0.75 * sp + 0.8 * U.uGust.value, 0, 1.5); flut.value.set(w, (flut.value.y + dt * (4 + 13 * sp + 6 * U.uGust.value)) % 628.318); } const g = 0.4 + 2.6 * U.uGust.value, gu = 0.6 + 0.4 * Math.sin(st.idle * 2.1) + 0.25 * Math.sin(st.idle * 5.3); wind.set(U.uWindDir.value.x, 0, U.uWindDir.value.y).multiplyScalar((1.4 + 3.2 * g) * gu); const n = clamp(Math.ceil(dt / 0.018), 1, 3), h = Math.min(dt, 0.05) / n, fl = base.y + 0.03;
     for (const c of CH) {
       const f = c.id[0], par = PARENT[f]; child(f); pq.copy(R[par]); pqi.copy(pq).invert(); const A = T[f];
       for (let s_ = 0; s_ < n && h > 1e-5; s_++) { low.copy(A); for (let j = 0; j < c.id.length; j++) {
@@ -125,7 +126,10 @@ export function createRig({ G, scene, models, physics, world }) {
         // not through him: behind his back, and behind whichever leg is there
         t4.copy(p).sub(T[par]).applyQuaternion(pqi); let bk = c.back[j] - REST[par].z; if (c.leg) { const K = T[IX['shin' + c.leg]], L = T[IX['leg' + c.leg]], Fo = T[IX['foot' + c.leg]]; ax.copy(K).sub(T[par]).applyQuaternion(pqi); bk = Math.min(bk, j ? ax.z - 0.13 : (ax.z + ax.copy(L).sub(T[par]).applyQuaternion(pqi).z) * 0.5 - 0.13); if (j) { ax.copy(Fo).sub(T[par]).applyQuaternion(pqi); bk = Math.min(bk, ax.z * 0.35 + bk * 0.65); } }
         if (t4.z > bk) { t4.z = bk; p.copy(t4).applyQuaternion(pq).add(T[par]); }
-        t4.copy(p).sub(low); const l = t4.length() || 1; p.copy(low).addScaledVector(t4, c.len[j] / l); if (p.y < fl) p.y = fl; low.copy(p); } }
+        t4.copy(p).sub(low); const l = t4.length() || 1; t4.divideScalar(l);
+        // and not further round than cloth goes
+        if (j) ax.copy(sg); else ax.copy(c.arm[0]).applyQuaternion(pq).normalize(); const co = clamp(t4.dot(ax), -1, 1), mx = c.swing[j]; if (co < Math.cos(mx)) { t4.addScaledVector(ax, -co); if (t4.lengthSq() < 1e-6) t4.copy(bz.set(0, 0, -1).applyQuaternion(pq)); t4.normalize().multiplyScalar(Math.sin(mx)).addScaledVector(ax, Math.cos(mx)); }
+        sg.copy(t4); p.copy(low).addScaledVector(t4, c.len[j]); if (p.y < fl) p.y = fl; low.copy(p); } }
       low.copy(A); bz.set(0, 0, 1).applyQuaternion(pq); const fr = t5.copy(bz); for (let j = 0; j < c.id.length; j++) { const i = c.id[j]; T[i].copy(low); t3.copy(c.p[j]).sub(low); aimDown(t3, fr, R[i]); aimDown(c.arm[j], ax.set(0, 0, 1), q1); R[i].multiply(q1.invert()); low.addScaledVector(t3, c.len[j] / (t3.length() || 1)); }
     }
   }
@@ -175,7 +179,7 @@ export function createRig({ G, scene, models, physics, world }) {
       if (th.state !== tstate) { if (th.state === 'up' && th.d < 9 && P.alive && P.ground) { s.close = true; if (v > 2.5) begin('stumble', { k: 0.9, flip: frac(P.phase / 2) > 0.5 }); else if (!P.held && !P.gun) begin('cower', { u1: 0.8, len: 1.5 }); if (G.sfx.gasp) G.sfx.gasp(1); } else if (s.close && th.state !== 'up') { s.close = false; if (!moving) s.wipe = 1.9; } tstate = th.state; }
 
       // ── in the air, and coming down ──
-      if (!onG && !P.mantle) { if (!s.up) { s.up = true; s.peak = y; s.t0 = 0; s.hop = v < 2.2; s.flip = frac(P.phase / 2) > 0.5; from(12); } s.t0 = (s.t0 || 0) + dt; s.peak = Math.max(s.peak, y); }
+      if (!onG && !P.mantle) { if (!s.up) { s.up = true; s.peak = y; s.t0 = 0; s.hop = Math.hypot(vd.x, vd.z) < 2.2; s.flip = frac(P.phase / 2) > 0.5; from(12); } s.t0 = (s.t0 || 0) + dt; s.peak = Math.max(s.peak, y); }
       else if (s.up) { s.up = false; const fell = P.mantle ? 0 : s.peak - y; if (fell > 3) { if (v > 2.4 || Math.hypot(vd.x, vd.z) > 2.4) begin('roll', { len: 0.85, flip: s.flip }); else begin('crash', { len: 1.15 }); if (G.sfx.cloth) G.sfx.cloth(1); } else if (fell > 0.7 && v < 1.6) begin('land', { k: clamp(fell / 2, 0.35, 0.9), len: 0.55 }); else from(12); }
       if (P.skid > 0 && P.ground && !(act && (act.name === 'skid' || act.name === 'roll'))) begin('skid', { len: 0.72, flip: frac(P.phase / 2) > 0.5, k: clamp(P.skid, 0.4, 1) });
 
@@ -185,7 +189,10 @@ export function createRig({ G, scene, models, physics, world }) {
       M.clear(); const up = go * (1 - c); M.add('walk', u, up * (1 - wJ)); M.add('jog', u, up * wJ * (1 - wR)); M.add('run', u, up * wR * (1 - wild)); M.add('panic', u, up * wR * wild); M.add('creep', u, go * c);
       const rest = 1 - go, w1 = rest * (1 - c), sc = clamp(s.scare * 1.3, 0, 1) * (1 - s.pant); M.add('idle', s.tick / CLIPS.idle.secs, w1 * (1 - sc)); M.add('wary', s.tick / CLIPS.wary.secs, w1 * sc); M.add('low', s.tick / CLIPS.low.secs, rest * c); M.done();
       const cyc = 2 * stride, sc_ = M.go > 0.05 ? clamp(cyc / (M.go / Math.max(0.05, go)), 0.45, 1.5) : 1;
-      if (s.air > 0.01) { const vy = clamp(0.5 - P.vel.y / 15, 0, 1); M.over('hop', 0.32 + 0.45 * vy, s.hop ? s.air : 0, s.flip); M.over('leap', 0.16 + 0.66 * vy, s.hop ? 0 : s.air, s.flip); const f = smooth(0.62, 1.1, s.t0 || 0) * smooth(-7, -12, P.vel.y); M.over('flail', s.idle / 1.3, f * s.air * 0.9); }
+      if (s.air > 0.01) { const vy = clamp(0.5 - P.vel.y / 15, 0, 1); M.over('hop', 0.32 + 0.45 * vy, s.hop ? s.air : 0, s.flip); if (!s.hop) { const o = s.flip ? 0.5 : 0; M.over('run', o + 0.375 + 0.115 * smooth(0.1, 1, vy), s.air); M.over('leap', 0.3 + 0.4 * vy, s.air * 0.30 * smooth(0.5, 0.95, vy), s.flip, true); }
+        // too far down: arms and legs go everywhere
+        const f = smooth(0.26, 0.5, s.t0 || 0) * smooth(-4.5, -8, P.vel.y); M.over('flail', s.idle / 1.05, f * s.air * 0.95); }
+      ease('push', P.shoving > 0 && P.ground && !P.held && !armed ? 1 : 0, P.shoving > 0 ? 12 : 7); if (s.push > 0.01) M.over('push', s.idle / CLIPS.push.secs, s.push, false, true);
       if (s.climb > 0.01) { const m = P.mantle; if (m) { s.mu = clamp(m.t, 0, 1); s.mh = m.y1 - m.y0; } if (s.mh > 0.6) M.over('climb', 0.08 + 0.92 * s.mu, s.climb); }
       if (s.sink > 0.01) { M.over('swim', s.idle / 3.4, s.sink * 0.9); M.over('flail', s.idle / 1.1, s.sink * 0.55 * smooth(0.75, 0.25, P.sink), false, true); }
       if (act) { act.t += dt; const A = act, q = A.t / A.len, on = smooth(0, A.in, A.t) * (1 - smooth(A.len - A.out, A.len, A.t)); if (A.t >= A.len || (P.mantle && A.name !== 'stumble') || ((A.name === 'skid' || A.name === 'riseb' || A.name === 'risef' || A.name === 'crash' || A.name === 'cower' || A.name === 'land') && moving && v > (A.name === 'skid' ? 1.2 : 2.2) && !(P.skid > 0))) { from(9); act = null; } else { A.w = on * A.k; M.over(A.name, A.u0 + (A.u1 - A.u0) * q, A.w, A.flip, A.upper); } }
@@ -201,12 +208,12 @@ export function createRig({ G, scene, models, physics, world }) {
         if (free) { F.down = false; F.step = -1; if (!F.was) { F.e.subVectors(F.at, t1.copy(F.c).setY(y + F.cy)); F.was = true; } F.e.multiplyScalar(Math.exp(-dt * 13)); F.at.copy(F.c).setY(y + tm.y - 0.03).add(F.e); F.tilt.slerp(IDQ, k(10)); if (P.ground && F.at.y < y) F.at.y = y; }
         else if (moving) {
           const d = Math.min((i ? M.dr : M.dl) / Math.max(0.05, go) || 0.4, (P.sneaking ? 0.80 : 0.80) / cyc), rel0 = frac(u - (i ? 0.5 : 0)), rel = back ? frac(d - rel0) : rel0;
-          if (rel < d && !F.broke) { if (!F.down) { F.down = true; F.lock.copy(F.at); F.gy = F.gl = ground(F.lock.x, F.lock.z, y); slope(F, P); F.asked = false; }
-            // too far under or behind him to be true: let it go
-            if (Math.hypot(F.lock.x - x, F.lock.z - z) > 0.95) { F.down = false; F.broke = true; F.from.copy(F.at); } }
-          else { if (rel >= d) F.broke = false; if (F.down || F.step >= 0 || F.was) { F.down = false; F.step = -1; F.from.copy(F.at); F.asked = false; F.k0 = F.broke ? 0 : clamp((rel - d) / (1 - d), 0, 0.9); } }
+          // a boot leaves the ground when the clip says so, or sooner, when his leg will not reach it any more
+          if (rel < F.rel - 0.25) F.till = 0; F.rel = rel; if (F.down && !F.till && (F.out || Math.hypot(F.lock.x - x, F.lock.z - z) > 0.95)) F.till = Math.max(rel, 1e-3); const dd = F.till ? Math.min(d, F.till) : d;
+          if (rel < dd) { if (!F.down) { F.down = true; F.lock.copy(F.at); F.gy = F.gl = ground(F.lock.x, F.lock.z, y); slope(F, P); F.asked = false; } }
+          else if (F.down || F.step >= 0 || F.was) { F.down = false; F.step = -1; F.from.copy(F.at); F.asked = false; F.k0 = clamp((rel - dd) / (1 - dd), 0, 0.9); }
           if (F.down) { F.at.x = F.lock.x; F.at.z = F.lock.z; F.at.y += (F.gy - F.at.y) * k(30); }
-          else { let q = F.broke ? 0 : clamp((rel - d) / (1 - d), 0, 1); const k0 = F.k0 || 0; q = clamp((q - k0) / Math.max(0.1, 1 - k0), 0, 1); const secs = F.broke ? 0.1 : (1 - rel) * cyc / Math.max(0.5, v), ahead = secs * v + 0.42 * d * cyc;
+          else { let q = clamp((rel - dd) / (1 - dd), 0, 1); const k0 = F.k0 || 0; q = clamp((q - k0) / Math.max(0.1, 1 - k0), 0, 1); const secs = (1 - rel) * cyc / Math.max(0.5, v), ahead = secs * v + 0.42 * d * cyc;
             // where it will come down, if he goes on as he is going
             t1.set(x + dirv.x * ahead + cosy * cx, 0, z + dirv.z * ahead - siny * cx); if (!F.asked && q > 0.45) { F.asked = true; F.gl = ground(t1.x, t1.z, y); }
             const w1 = 1 - smooth(0, 0.7, q), w2 = smooth(0.25, 1, q), g = lerp(F.gy, F.asked ? F.gl : y, smooth(0.35, 0.95, q)); t2.set(F.from.x - F.c.x, 0, F.from.z - F.c.z); F.at.x = lerp(F.c.x + t2.x * w1, t1.x, w2); F.at.z = lerp(F.c.z + t2.z * w1, t1.z, w2); const hy = Math.max(g, lerp(F.gy, y, 0.5) - 0.2) + F.cy * (1 - smooth(0.9, 1, q)) + (P.sneaking ? 0.05 : 0.03) * Math.sin(q * Math.PI); F.at.y = lerp(F.from.y, hy, smooth(0, 0.25, q)); F.tilt.slerp(IDQ, k(8)); }
@@ -221,8 +228,8 @@ export function createRig({ G, scene, models, physics, world }) {
       }
 
       // ── the trunk: leaning, turning, looking ──
-      const lat = clamp(-v * s.yawV * 0.028, -0.30, 0.30), al = clamp((acc.x * dirv.x + acc.z * dirv.z) * (moving ? 1 : 0), -30, 30); ease('bank', moving ? lat : 0, 9); ease('lean', moving ? clamp(al * 0.011, -0.22, 0.30) + 0.05 * smooth(3, 6, v) : 0, 10);
-      const run = clamp(v / 6.2, 0, 1), sag = 0.16 * s.land + 0.10 * s.pant + 0.05 * s.fear * (moving ? 1 : 0.6);
+      const lat = clamp(-v * s.yawV * 0.028, -0.30, 0.30), al = clamp((acc.x * dirv.x + acc.z * dirv.z) * (moving ? 1 : 0), -30, 30); ease('bank', moving ? lat : 0, 9); ease('lean', moving ? clamp(al * 0.011, -0.22, 0.30) + 0.05 * smooth(3, 6, v) + 0.30 * s.push : 0.30 * s.push, 10);
+      const run = clamp(v / 6.2, 0, 1), sag = 0.16 * s.land + 0.10 * s.pant + 0.05 * s.fear * (moving ? 1 : 0.6) + 0.07 * s.push;
       // hips: the clip's, over where he is; then as low as the longer leg asks
       const hp = T[0], hz = mp[0].z * (free ? 1 : 0.6); hp.set(x + cosy * mp[0].x + siny * hz, y + mp[0].y - sag - (P.sink || 0) * 0.9 - s.climb * (s.mh > 0.6 ? 0 : 0.12), z - siny * mp[0].x + cosy * hz);
       q3.setFromAxisAngle(t1.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), s.lean).multiply(q1.setFromAxisAngle(fwd, s.bank)); if (!free) { t1.copy(hp).sub(base).applyQuaternion(q3); hp.copy(base).add(t1); }
@@ -230,7 +237,7 @@ export function createRig({ G, scene, models, physics, world }) {
       const ank = AN; let need = 0;
       for (let i = 0; i < 2; i++) { const F = FT[i], S = i ? 'R' : 'L', Fq = R[IX['foot' + S]]; Fq.copy(F.tilt).multiply(lq).multiply(mr[IX['foot' + S]]); leg(i, F, ank[i], 0); T[IX['leg' + S]].copy(REST[IX['leg' + S]]).sub(REST[0]).applyQuaternion(R[0]).add(hp);
         if (!free) { const J = T[IX['leg' + S]]; for (let e = 1; e < 7 && ank[i].distanceTo(J) > REACH; e++) leg(i, F, ank[i], e * 0.18); const h = Math.hypot(ank[i].x - J.x, ank[i].z - J.z), can = Math.sqrt(Math.max(0.02, REACH * REACH - h * h)); need = Math.max(need, J.y - ank[i].y - can); } }
-      s.dip += (clamp(need, 0, moving ? 0.07 + 0.10 * c : 0.34) - s.dip) * k(need > s.dip ? 40 : 12); if (!free) hp.y -= s.dip;
+      for (let i = 0; i < 2; i++) FT[i].out = false; s.dip += (clamp(need, 0, moving ? 0.07 + 0.10 * c : 0.34) - s.dip) * k(need > s.dip ? 40 : 12); if (!free) hp.y -= s.dip;
       // where he looks
       const T0 = look(P, th, moving, v, dt); ease('lookY', T0[0], 7); ease('lookP', T0[1], 7);
       const aimT = 0.55 * s.aim * (1 - s.gun) - 0.95 * (s.throwT > 0 ? Math.sin(s.throwT * Math.PI) : 0) - 0.42 * s.gun, still = 1 - Math.max(legsClip(), smooth(0, 0.3, s.flat)), f = s.fear * still, br = Math.sin(s.idle * (1.7 + 3.4 * s.scare)) * (0.010 + 0.022 * s.scare) * live * (moving ? 0.3 : 1), pt = s.pant, wob = moving ? s.fear * run * (Math.sin(s.idle * 7.3) * 0.07 + Math.sin(s.idle * 4.1) * 0.06) : 0, ly_ = s.lookY * still, un = -s.turn * 0.7;
@@ -240,7 +247,7 @@ export function createRig({ G, scene, models, physics, world }) {
       // the arms: the clip's, or to what he holds
       for (let i = 0; i < 2; i++) arm(P, i, th, br, dt);
       for (let i = 0; i < 2; i++) { const S = i ? 'R' : 'L', L = IX['leg' + S], sh = IX['shin' + S], ft = IX['foot' + S], F = FT[i], Fq = q3.copy(R[ft]);
-        child(L); t1.copy(mp[sh]).sub(t2.copy(mp[L]).add(mp[ft]).multiplyScalar(0.5)); t1.z += 0.10; pole.copy(t1).applyQuaternion(lq); if (free && legsClip() > 0.5) pole.copy(t1.setZ(t1.z - 0.1)).applyQuaternion(lq); const A = ank[i]; if (!free) { hand.copy(A); } else hand.copy(A); reach(L, sh, ft, hand, pole.clone(), L1, L2); R[ft].copy(Fq); const to = IX['toe' + S]; child(to, loc[to]); if (F.down) R[to].copy(F.tilt).multiply(lq); }
+        child(L); t1.copy(mp[sh]).sub(t2.copy(mp[L]).add(mp[ft]).multiplyScalar(0.5)); t1.z += 0.10; pole.copy(t1).applyQuaternion(lq); if (free && legsClip() > 0.5) pole.copy(t1.setZ(t1.z - 0.1)).applyQuaternion(lq); const A = ank[i]; if (!free) { hand.copy(A); } else hand.copy(A); reach(L, sh, ft, hand, pole.clone(), L1, L2); if (F.down && moving && !free) F.out = T[ft].distanceTo(hand) > 0.012; R[ft].copy(Fq); const to = IX['toe' + S]; child(to, loc[to]); if (F.down) R[to].copy(F.tilt).multiply(lq); }
       hang(dt); hats(dt); write();
     },
 
@@ -282,7 +289,7 @@ export function createRig({ G, scene, models, physics, world }) {
     /** put down somewhere: nothing swings, nothing is remembered */
     settle(x, y, z, yaw) {
       first = false; last.set(x, y, z); base.copy(last); vsm.set(0, 0, 0); acc.set(0, 0, 0); act = null; was.k = 0; st.yaw = yaw; st.yawV = 0; st.gone = false; st.maw = 0; st.up = false; st.air = st.climb = st.flat = st.sink = 0; st.scare = st.fear = 0; st.wipe = 0; st.still = 0; tstate = 'none'; hat.off = false; hat.back = 0;
-      FT.forEach((F, i) => { const k = i ? -0.11 : 0.11; F.at.set(x + Math.cos(yaw) * k, y, z - Math.sin(yaw) * k); F.lock.copy(F.at); F.gy = F.gl = y; F.down = true; F.step = -1; F.was = false; F.broke = false; F.tilt.set(0, 0, 0, 1); });
+      FT.forEach((F, i) => { const k = i ? -0.11 : 0.11; F.at.set(x + Math.cos(yaw) * k, y, z - Math.sin(yaw) * k); F.lock.copy(F.at); F.gy = F.gl = y; F.down = true; F.step = -1; F.was = false; F.tilt.set(0, 0, 0, 1); });
       q1.setFromAxisAngle(UP, yaw); for (const c of CH) c.p.forEach((p, j) => { p.copy(j < c.id.length - 1 ? REST[c.id[j + 1]] : t1.set(...c.end)).applyQuaternion(q1).add(last); c.o[j].copy(p); });
     },
     /** in its mouth: braced across it, then down */

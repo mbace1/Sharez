@@ -20,12 +20,12 @@ const WALKS = {
   run: ['cmu:127_07', 0.05, 1.21, 26], jog: ['cmu:16_35', 0.05, 1.3, 28], walk: ['cmu:136_20', 3.4, 6.2, 30], creep: ['cmu:120_12', 1.0, 6.4, 40], panic: ['ual:Sprint_Loop', 0, 0.667, 24, { whole: true }],
 };
 const STANDS = {   // loops that go nowhere
-  idle: ['ual:Idle_Loop', 0, 2.5, 20], wary: ['cmu:79_73', 3.2, 5.7, 26], low: ['cmu:77_01', 5.0, 8.2, 30], swim: ['ual:Swim_Idle_Loop', 0, 3.333, 24],
+  idle: ['ual:Idle_Loop', 0, 2.5, 20], wary: ['cmu:79_73', 3.2, 5.7, 26], low: ['cmu:77_01', 5.0, 8.2, 30], swim: ['ual:Swim_Idle_Loop', 0, 3.333, 24], push: ['ual:Push_Loop', 0, 9, 30],
 };
 const ACTS = {
   skid: ['cmu:127_05', 0.42, 2.05, 1.05], leap: ['cmu:127_25', 0.40, 1.20, 0.80], hop: ['cmu:143_06', 1.25, 1.78, 0.6], fall: ['ual:Jump_Loop', 0, 1.2, 1.2], land: ['ual:Jump_Land', 0.06, 1.0, 0.8], crash: ['cmu:82_03', 12.12, 14.7, 1.5],
   roll: ['cmu:128_10', 0.72, 2.45, 1.0], stumble: ['cmu:104_13', 0.62, 1.68, 0.85], cower: ['cmu:77_09', 2.0, 4.3, 1.9], climb: ['cmu:81_14', 16.0, 12.4, 1.0],
-  risef: ['cmu:140_01', 2.0, 4.6, 1.15], riseb: ['cmu:140_08', 3.0, 5.2, 1.15], flat: ['cmu:140_01', 0.4, 2.2, 1.0], flail: ['cmu:104_13', 2.0, 4.5, 1.6],
+  risef: ['cmu:140_01', 2.0, 4.6, 1.15], riseb: ['cmu:140_08', 3.0, 5.2, 1.15], flat: ['cmu:140_01', 0.4, 2.2, 1.0], flail: ['cmu:104_13', 2.0, 4.5, 1.6], hit: ['ual:Hit_Chest', 0, 9, 0.5],
 };
 const RATE = 30;
 
