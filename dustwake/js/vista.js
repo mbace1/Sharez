@@ -125,11 +125,12 @@ void main() {
   if (dot(n, v) > 0.0 && kind > 1.5) n = -n;
   // a crest is a knife edge: which side of it you are on decides, not the grain
   sun = max(dot(n, uSunDir), 0.0) * smoothstep(-0.04, 0.10, dot(normalize(vN) * (dot(normalize(vN), v) > 0.0 && kind > 1.5 ? -1.0 : 1.0), uSunDir));
+  float up = kind > 2.5 ? smoothstep(-34.0, 4.0, vW.y) : 1.0; sun *= up;      // a bone that goes down past the rim goes down into the shade, and into the blue
   vec3 col = c * (uSunCol * 0.955 * sun + mix(uShade, uSky, 0.5 + 0.5 * n.y));
   if (kind < 0.5) col += c * uSunCol * 0.10 * (1.0 - n.y) * smoothstep(70.0, 0.0, vW.y);      // the lit ground throws some of it back up the shaded side
   // the edge toward a low sun burns: sand is a million little mirrors laid flat
   if (kind < 0.5) col += uSunCol * uSandA * 0.42 * pow(1.0 - max(dot(-v, n), 0.0), 4.0) * pow(max(dot(v, uSunDir), 0.0), 2.0);
-  vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(col, h.rgb, (1.0 - (1.0 - h.a) * exp(-L * uAir)) * (kind > 2.5 ? uBone : 1.0)), 1.0);
+  vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(col, h.rgb, max((1.0 - (1.0 - h.a) * exp(-L * uAir)) * (kind > 2.5 ? uBone : 1.0), 0.94 * (1.0 - up))), 1.0);
 }`;
 
 export function createVista({ G, scene, env, quality, level, look }) {

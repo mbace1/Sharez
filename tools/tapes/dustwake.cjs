@@ -27,7 +27,7 @@ const shots = {
   },
   mother: {
     frames: 80,
-    async setup(p) { await go(p, 'mother'); await p.eval(() => { const G = __dw; G.setFp(false); const lv = G.level; G.warp(1); G.player.god = true; G.step(20); lv.points = true; lv.fuel = 2; lv.launch(G); for (let i = 0; i < 1500 && lv.phase !== 'over'; i++) G.step(1); const w = G.worms[0]; for (let i = 0; i < 300 && w.H.z < 149; i++) G.step(1); }); },
+    async setup(p) { await go(p, 'mother'); await p.eval(() => { const G = __dw; G.setFp(false); const lv = G.level; G.warp(1); G.player.god = true; G.step(20); lv.points = true; lv.fuel = 2; lv.launch(G); for (let i = 0; i < 1500 && lv.phase !== 'over'; i++) G.step(1); const w = G.worms[0]; for (let i = 0; i < 300 && w.H.z < 149; i++) G.step(1); G.step(44); }); },
     async frame(p) { await roll(p); },   // the chapter's own last picture
   },
 };
