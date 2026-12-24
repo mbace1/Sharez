@@ -80,7 +80,7 @@ export function createHands({ G, scene, models }) {
     /** nothing in his hands, or something big: they swing, brace, hold on, push off, and keep the sand out of his eyes */
     empty(cam, dt, P, W, busyR, busyL, bx, by, m, b, port) {
       const X = port ? 0.62 : 1, breath = Math.sin(S.clock * 1.5) * 0.005; S.clock += dt; const T = P.held, bobK = G.save.bob ?? 1; if (S.had && !T && P.alive) S.push = 0.42; S.had = T; S.push = Math.max(0, S.push - dt); S.air = P.ground || P.ride ? Math.max(0, S.air - dt * 5) : Math.min(1, S.air + dt * 4);
-      const tr = G.cam.trauma, gust = (G.weather && G.weather.gust) || 0; if (tr > S.trauma + 0.35) { S.guard = Math.max(S.guard, 0.85); S.dust = Math.min(1, S.dust + 0.22 * tr); } S.trauma = tr; if (gust > 0.75 && !S.blown) { S.blown = true; S.guard = 1.9; } if (gust < 0.35) S.blown = false; S.guard = Math.max(0, S.guard - dt);
+      const tr = G.cam.trauma, gust = (G.weather && G.weather.gust) || 0; if (tr > S.trauma + 0.35) { S.guard = Math.max(S.guard, 0.6); S.dust = Math.min(1, S.dust + 0.22 * tr); } S.trauma = tr; if (gust > 0.75 && !S.blown) { S.blown = true; S.guard = 1.9; } if (gust < 0.35) S.blown = false; S.guard = Math.max(0, S.guard - dt);
       if (busyR && busyL) return; const sw = Math.sin(b), run = m * (P.ground ? 1 : 0), R = (...v) => { if (!busyR) put(aR, v[0] * X, ...v.slice(1), dt); }, L = (...v) => { if (!busyL) put(aL, -v[0] * X, ...v.slice(1), dt); };
       if (P.mantle && P.mantle.y1 - P.mantle.y0 > 0.55) {                   // both hands on the edge, and up
         const M = P.mantle, s = Math.sin(P.yaw), c = Math.cos(P.yaw); wallN.set(0, 1, 0); vb.set(s, 0, c); for (const A of [aR, aL]) { if (A === aR ? busyR : busyL) continue; const o = 0.20 * A.side; wallP.set(M.x1 - s * 0.20 - c * o, M.y1 + 0.035, M.z1 - c * 0.20 + s * o); plant(A, wallP, wallN, el2.set(s, 0, c), 26, dt); } return;
@@ -92,15 +92,16 @@ export function createHands({ G, scene, models }) {
       if (P.sink > 0.25) { const f = S.clock * 5; R(0.24, -0.06 + 0.05 * Math.sin(f), 0.44, -0.9, -0.2, 0.2, true, 9, 0.34, -0.5, 0.1); L(0.24, -0.06 + 0.05 * Math.sin(f + 2.1), 0.44, -0.9, -0.2, 0.2, true, 9, 0.34, -0.5, 0.1); return; }
       if (P.ride) { R(0.27, -0.25 + breath, 0.50, 0.05, 0.1, -0.1, false, 14); L(0.27, -0.25 + breath, 0.50, 0.05, 0.1, -0.1, false, 14); return; }
       if (S.wipe >= 0) { const k = S.wipe; R(lerp(-0.16, 0.30, k), -0.06 - 0.10 * Math.abs(k - 0.5), 0.36, -0.9, 0.7, 0.35, true, 22, 0.50, -0.42, 0.26); L(0.27, -0.33, 0.40, -0.1, 0.1, 0.2, true, 8); return; }
-      if (S.guard > 0 && !busyL) {                    // an arm across the brow; after a blast both hands come up
-        L(0.02, 0.115 + breath, 0.42, 0.0, 1.35, 0.5, true, 13, 0.56, -0.12, 0.36); if (S.trauma > 0.3) R(0.27, -0.13, 0.46, -1.15, 0.15, 0.25, true, 16); else R(0.25, -0.30 + by, 0.42 + sw * 0.05 * run, -0.15, 0.10, 0.25, true, 10); return;
-      }
+      if (S.guard > 0 && !busyL) {
+        if (S.trauma > 0.3 || S.shock) { S.shock = true; R(0.29, -0.15, 0.47, -1.15, 0.15, 0.25, true, 16); L(0.29, -0.13, 0.46, -1.15, 0.15, 0.25, true, 16); }     // a blast: both hands up beside his face, and what did it in plain sight between them
+        else { L(0.10, 0.185 + breath, 0.44, 0.0, 1.35, 0.42, true, 13, 0.62, 0.02, 0.36); R(0.25, -0.30 + by, 0.42 + sw * 0.05 * run, -0.15, 0.10, 0.25, true, 10); } return;     // a gust: an arm along the brow, like a brim
+      } S.shock = false;
       // a wall in front of him: he puts his hands out before his face finds it
       const s = Math.sin(G.cam.yaw), c = Math.cos(G.cam.yaw), h = P.ground && S.push <= 0 && G.physics && !busyL ? G.physics.cast(P.x, P.y + 1.28, P.z, s, 0, c, 0.82, GROUPS.R_SOLID) : null; S.wall += ((h && Math.abs(h.ny) < 0.5 && !(h.who.thing && !h.who.thing.fixed && h.who.thing.mass < 60) ? 1 : 0) - S.wall) * damp(16, dt);
       if (h && S.wall > 0.4 && Math.abs(h.ny) < 0.5) { wallN.set(h.nx, h.ny, h.nz).normalize(); for (const A of [aR, aL]) { if (A === aR ? busyR : busyL) continue; const o = 0.17 * A.side * (port ? 0.7 : 1); wallP.set(h.x + wallN.x * 0.03 - c * o, h.y + 0.02 * A.side + breath, h.z + wallN.z * 0.03 + s * o); wallP.addScaledVector(wallN, 0.015); plant(A, wallP, wallN, Y1, 18, dt); } return; }
       const a = S.air, hang = P.speed < 0.6 ? 1 : 0, low = -0.030 * hang * (1 - a), amp = run * (0.35 + 0.65 * bobK);      // running they pump, standing they hang just in sight, in the air they go out for balance
-      R(0.245 + 0.10 * a - 0.035 * amp * Math.max(0, sw) + S.x * 0.5, -0.235 + low + 0.085 * a + amp * 0.075 * sw + breath + S.y * 0.5 + P.spring * 0.3, 0.42 + amp * 0.115 * sw, -0.18 - 0.55 * amp * Math.max(0, sw) - 0.35 * a, 0.10 - 0.4 * a, 0.62 + 0.5 * amp - 0.5 * a, run < 0.55 || a > 0.3, 15);
-      L(0.245 + 0.10 * a - 0.035 * amp * Math.max(0, -sw) - S.x * 0.5, -0.235 + low + 0.085 * a - amp * 0.075 * sw - breath + S.y * 0.5 + P.spring * 0.3, 0.42 - amp * 0.115 * sw, -0.18 - 0.55 * amp * Math.max(0, -sw) - 0.35 * a, 0.10 - 0.4 * a, 0.62 + 0.5 * amp - 0.5 * a, run < 0.55 || a > 0.3, 15);
+      R(0.245 + 0.10 * a - 0.035 * amp * Math.max(0, sw) + S.x * 0.5, -0.212 + low + 0.085 * a + amp * 0.058 * sw + breath + S.y * 0.5 + P.spring * 0.3, 0.42 + amp * 0.115 * sw, -0.18 - 0.55 * amp * Math.max(0, sw) - 0.35 * a, 0.10 - 0.4 * a, 0.62 + 0.5 * amp - 0.5 * a, run < 0.55 || a > 0.3, 15);
+      L(0.245 + 0.10 * a - 0.035 * amp * Math.max(0, -sw) - S.x * 0.5, -0.212 + low + 0.085 * a - amp * 0.058 * sw - breath + S.y * 0.5 + P.spring * 0.3, 0.42 - amp * 0.115 * sw, -0.18 - 0.55 * amp * Math.max(0, -sw) - 0.35 * a, 0.10 - 0.4 * a, 0.62 + 0.5 * amp - 0.5 * a, run < 0.55 || a > 0.3, 15);
     },
     /** the grit: gusts, blasts and running through soft sand put it there, time and the back of a glove take it away */
     glass(cam, dt, P) {

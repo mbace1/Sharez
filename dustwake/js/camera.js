@@ -29,6 +29,7 @@ export function createCamera({ G, camera, physics }) {
 
   // ── what stands in the way of a lens: the ground, rock, standing walls, wrecks and trucks. Not posts, not what he could kick aside ──
   const inWay = (c) => { const w = physics.owner.get(c.handle); if (!w || w.kind === 'post' || w.kind === 'player') return false; const T = w.thing; if (!T) return true; if (T.held || T.float || T.swallowed) return false; if (T.kind === 'piece') return !T.loose && C.view !== 'high'; return (T.r || 0) >= 0.9; };
+  const touches = (c) => { const w = physics.owner.get(c.handle); if (!w || w.kind === 'player' || w.kind === 'rag' || w.kind === 'worm') return false; const T = w.thing; return !(T && (T.held || T.swallowed || T.gone)); };
   const ray = new physics.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
   /** how much of the way from a to b is open, 0..1, less a hand's breadth */
   function open(a, b, keep = CLEAR) { t.subVectors(b, a); const L = t.length(); if (L < 1e-4) return 1; t.divideScalar(L); Object.assign(ray.origin, { x: a.x, y: a.y, z: a.z }); Object.assign(ray.dir, { x: t.x, y: t.y, z: t.z }); C.rays++; const h = physics.world.castRay(ray, L + keep, true, undefined, GROUPS.R_SOLID, undefined, undefined, inWay); return h ? clamp(((h.timeOfImpact ?? h.toi) - keep) / L, 0, 1) : 1; }
@@ -41,7 +42,7 @@ export function createCamera({ G, camera, physics }) {
   const C = {
     view: 'third', yaw: 0, pitch: 0.10, dist: 5.2, boom: 5.2, trauma: 0, soft: 0, idle: 0, fpK: 0, intro: null, recoil: 0, y: null, side: 1, fov: 52, zoom: 0, rays: 0, k: 1, hide: false, still: 0,
     /** where the ears are: with the lens, but never far from him */
-    ears: V(), focus: V(), lift: 0, tilt: 0, hunt: 0, frame: 0, turnK: 0, tip: 0, sideK: 1, sideT: 0, far: 0, probe: 1, seen: [1, 1, 1, 1], back: 0, room: 27,
+    ears: V(), focus: V(), lift: 0, tilt: 0, hunt: 0, frame: 0, turnK: 0, tip: 0, sideK: 1, sideT: 0, far: 0, probe: 1, seen: [1, 1, 1, 1], back: 0, room: 27, reach: 0,
     /** the pitch his hands use. From above, looking further up means further away, and never at his own boots */
     get handPitch() { return this.view === 'high' ? clamp(this.pitch * 0.55 - 0.06, -0.40, 0.24) : this.pitch; },
     /** go to another view. The lens sweeps there; what he is doing goes on */
@@ -55,10 +56,10 @@ export function createCamera({ G, camera, physics }) {
 
     /** over the shoulder */
     third(dt, P, rig, wide, x, by, z) {
-      const T = G.threat, gun = P.gun ? 1 : 0, aim = Math.max(P.aim, gun * 0.85), hold = P.held && P.held.carry && P.held.carry.mode ? 1 : 0, big = T.w ? Math.max(0, T.w.size - 1) : 0, still = T.onYou && T.state === 'tell' && T.d < 45, up_ = T.onYou && T.state === 'up' && T.d < 60, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+      const T = G.threat, gun = P.gun ? 1 : 0, aim = Math.max(P.aim, gun * 0.85), hold = P.held && P.held.carry && P.held.carry.mode ? 1 : 0, big = T.w ? Math.max(0, T.w.size - 1) : 0, still = T.onYou && T.state === 'tell' && T.d < 45, up_ = T.state === 'up' && T.d < (T.onYou ? 60 : 38), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
       const ease = (n, to, r) => { if (!still || this.fresh) this[n] += (to - this[n]) * (this.fresh ? 1 : damp(r, dt)); };
       // hunted: low and close. The ridge near enough to see: back, and both of them in it
-      const free = !gun && P.aim < 0.1 && !P.held && !P.ride && P.alive; ease('hunt', T.onYou ? 1 : 0, 1.6); const rel = T.w ? wrapAngle(T.bearing - this.yaw) : 0, near = T.onYou && T.d < 45 + big * 8 && free ? 1 : 0;
+      const free = !gun && P.aim < 0.1 && !P.held && !P.ride && P.alive; ease('hunt', T.onYou ? 1 : 0, 1.6); const rel = T.w ? wrapAngle(T.bearing - this.yaw) : 0, near = ((T.onYou && T.d < 45 + big * 8) || up_) && free ? 1 : 0;
       ease('frame', near, 1.7); ease('turnK', near && this.idle > 0.5 && !up_ ? clamp(rel, -0.35, 0.35) * smooth(2.7, 1.5, Math.abs(rel)) : 0, 1.7); ease('back', !T.onYou && free && P.speed > 3 && this.idle > 0.8 ? 1 : 0, 0.7);
       // which shoulder: the open one, and the one that leaves room for what is coming
       this.sideT -= dt; const want = gun || P.aim > 0.1 ? 1 : near && Math.abs(rel) < 2.6 && Math.abs(rel) > 0.12 ? (rel < 0 ? 1 : -1) : this.side; if (want !== this.side && this.sideT <= 0 && !still) { this.side = want; this.sideT = 1.6; } this.sideK += (this.side - this.sideK) * (this.fresh ? 1 : damp(2.6, dt));
@@ -88,12 +89,13 @@ export function createCamera({ G, camera, physics }) {
 
     /** from above */
     high(dt, P, wide, x, by, z) {
-      const T = G.threat, big = T.w ? Math.max(0, T.w.size - 1) : 0, tw = Math.max(P.aim, P.gun ? 0.35 : 0, G.hook && G.hook.T ? 0.8 : 0), still = T.onYou && T.state === 'tell' && T.d < 45, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), ease = (n, to, r) => { if (!still || this.fresh) this[n] += (to - this[n]) * (this.fresh ? 1 : damp(r, dt)); };
-      const near = T.w && T.d < 60 + big * 12 && T.state !== 'none' && (T.onYou || T.state === 'curious' || T.state === 'hunt') ? 1 : 0; ease('frame', near, 1.1);
+      const T = G.threat, big = T.w ? Math.max(0, T.w.size - 1) : 0, W = G.weapons, tw = Math.max(P.aim, P.gun ? 0.35 : 0, G.hook && G.hook.T ? 0.8 : 0), aims = P.aim > 0.1 ? (P.held ? 9 : W.range || 16) : P.gun && G.sight && G.sight.target ? Math.min(30, G.sight.dist) : 0, still = T.onYou && T.state === 'tell' && T.d < 45, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), ease = (n, to, r) => { if (!still || this.fresh) this[n] += (to - this[n]) * (this.fresh ? 1 : damp(r, dt)); };
+      const near = T.w && T.d < 60 + big * 12 && T.state !== 'none' && (T.onYou || T.state !== 'patrol') ? 1 : 0; ease('frame', near, T.state === 'up' ? 2.4 : 1.1);
       // far enough back for the two of them, close enough to see where he puts his feet
-      const base = (wide ? 25 : 31) * lerp(1, 0.74, tw) + (P.ride ? 6 : 0), fit = near ? clamp(T.d * (wide ? 0.62 : 0.78) + big * 5 - 10, 0, 17 + big * 9) * (1 - tw * 0.6) : 0; ease('room', base + fit * this.frame, 1.2); const D = this.room; this.dist = D;
+      ease('reach', aims, 2.6); const base = Math.max((wide ? 19.5 : 25) * lerp(1, 0.94, tw) + Math.min(6.5, P.speed) * 0.55 * (1 - tw) + 3 * this.frame, this.reach ? (this.reach + 6) * (wide ? 1.42 : 1.12) : 0) + (P.ride ? 6 : 0),      // what he aims at belongs in the picture as much as he does
+         behind = near ? smooth(1.5, 2.6, Math.abs(wrapAngle(T.bearing - this.yaw))) : 0, fit = near ? clamp(T.d * (wide ? 0.62 : 0.78) + big * 5 - 12, 0, 12 + big * 9) * (1 - tw * 0.6) * (1 - 0.35 * behind * smooth(22, 34, T.d)) + (T.state === 'up' || T.state === 'tell' ? (wide ? 10 : 7) + big * 7 : 0) : 0; ease('room', base + fit * this.frame, T.state === 'up' ? 2.4 : 1.2); const D = this.room; this.dist = D;
       // and the middle of the picture lies between them: ahead of him when there is nobody else
-      const hw = Math.tan(this.wideAt() * Math.PI / 360) * D, off = hw * (wide ? 0.42 : 0.40), k = near ? Math.min(0.5, off / Math.max(1, T.d)) * this.frame : 0; w3.set(sy, 0, cy).multiplyScalar(off * (1 - 0.7 * this.frame)); if (near) w3.add(t.set(T.w.x - x, 0, T.w.z - z).multiplyScalar(k)); if (this.fresh) lead.copy(w3); else if (!still) lead.lerp(w3, damp(1.5, dt));
+      const hw = Math.tan(this.wideAt() * Math.PI / 360) * D, off = hw * (wide ? 0.42 : 0.40), k = near ? Math.min(T.state === 'up' ? 0.62 : 0.5, off * (T.state === 'up' ? 1.35 : 1) / Math.max(1, T.d)) * this.frame * (1 - behind * lerp(0.25, 0.9, smooth(16, 32, T.d))) : 0;   /* it is behind him: he still needs to see where he is running */ w3.set(sy, 0, cy).multiplyScalar(Math.max(off * (1 - 0.7 * this.frame * (1 - 0.7 * behind)), this.reach * 0.5)); if (near) w3.add(t.set(T.w.x - x, 0, T.w.z - z).multiplyScalar(k)); if (this.fresh) lead.copy(w3); else if (!still) lead.lerp(w3, damp(1.5, dt));
       const el = clamp(0.44 + (this.pitch + 0.55) / 1.4 * 0.80, 0.4, 1.25), place = (add, d, o) => { const a = Math.min(1.42, el + add), c = Math.cos(a) * d; return o.set(x + lead.x - sy * c, by + 0.9 + Math.sin(a) * d, z + lead.z - cy * c); }; f.set(x, by + 1.35 - P.sink * 0.8, z);
       const n = TILTS.length; for (const i of this.fresh ? [0, 1, 2, 3] : [this.probe]) this.seen[i] = open(f, place(TILTS[i], D, p), 0.8); this.probe = (this.probe + 1) % n; let b = 0; while (b < n && this.seen[b] < 0.98) b++; if (b >= n) { b = 0; for (let i = 1; i < n; i++) if (this.seen[i] > this.seen[b] + 0.06) b = i; }
       this.tilt += (TILTS[b] - this.tilt) * (this.fresh ? 1 : damp(TILTS[b] > this.tilt ? 3 : 0.9, dt)); place(this.tilt, D, p); const far = openWide(f, p, 0.7); if (this.fresh || far < this.far) this.far = this.fresh ? far : Math.max(far, this.far - dt * 2.2); else this.far += (far - this.far) * damp(1.2, dt); if (far < this.far && open(f, u.lerpVectors(f, p, this.far)) < 0.99) this.far = far;
@@ -126,13 +128,15 @@ export function createCamera({ G, camera, physics }) {
     clear(P) {
       const fp = this.view === 'first' && P.alive && !P.takenBy, g = under(p.x, p.z) + (fp ? 0.17 : 0.36); let dy = Math.max(0, g - p.y); if (!fp) for (const T of physics.things) { if (T.gone || T.held || T.swallowed || (T.r || 0) >= 0.9) continue; const r = (T.def && T.def.half ? 0.3 : T.r || 0.3) + 0.3; if (Math.abs(T.p.x - p.x) < r && Math.abs(T.p.z - p.z) < r && Math.abs(T.p.y - p.y) < r + (T.h || 0) * 0.4 && T.kind !== 'piece') dy = Math.max(dy, T.p.y + (T.h || 0.3) + 0.3 - p.y); }
       if (dy > 0 && dy < 3) { p.y += dy; l.y += dy * 0.8; }
+      // and out of whatever is still touching it, posts and loose tin too: pushed off the nearest face, so it slides round a thing and never through it
+      if (!fp) for (let i = 0; i < 3; i++) { const h = physics.world.projectPoint(p, false, undefined, undefined, undefined, undefined, touches); if (!h) break; t.set(p.x - h.point.x, p.y - h.point.y, p.z - h.point.z); const d = t.length(), r = 0.17; if (!h.isInside && d >= r - 1e-3) break; if (d < 1e-4) t.set(0, 1, 0); else t.multiplyScalar((h.isInside ? -(d + r) : r - d) / d); p.add(t); l.add(t); }
       if (!P.takenBy) for (const w of G.worms) { if (!w.above || !w.at) continue; for (let s = -1.5; s < 14; s += 1.4) { w.at(Math.max(0, s) * w.size, t); if (s < 0) t.addScaledVector(w.dir, -s * w.size); const r = 1.5 * w.size + 0.35, dd = t.distanceTo(p); if (dd < r) { t.subVectors(p, t).setY(Math.max(0.1, p.y - t.y)); if (t.lengthSq() < 1e-4) t.set(0, 1, 0); t.setLength(r - dd); p.add(t); l.add(t); } } }
     },
 
     /** it has him: from down in the sand, up into the mouth, and then up and back as it goes over */
     eaten(dt, P, wide) {
       const w = P.takenBy, z = w.size; if (w.maw) w.maw(maw); else maw.copy(w.H); const k = clamp(G.deadT / 0.45, 0, 1), rise = smooth(0.55, 2.2, G.deadT);
-      if (!this.hold) { const fx = p.x - maw.x, fz = p.z - maw.z, L = Math.hypot(fx, fz) || 1; this.hold = { p: p.clone(), l: l.clone(), a: Math.atan2(fx / L, fz / L), g: maw.clone(), top: this.view === 'high' };
+      if (!this.hold) { let fx = p.x - maw.x, fz = p.z - maw.z, L = Math.hypot(fx, fz) || 1; if (L < 2 || this.view === 'first') { fx = -Math.sin(this.yaw); fz = -Math.cos(this.yaw); L = 1; }  this.hold = { p: p.clone(), l: l.clone(), a: Math.atan2(fx / L, fz / L), g: maw.clone(), top: this.view === 'high' };
         // the side it can be seen from: the way the lens already was, or the nearest to it with nothing in between
         let best = -1; for (const o of [0, 0.6, -0.6, 1.2, -1.2, 1.9]) { const D = this.reach_(z); f.set(maw.x, under(maw.x, maw.z) + 1.6, maw.z); u.set(maw.x + Math.sin(this.hold.a + o) * D, 0, maw.z + Math.cos(this.hold.a + o) * D); u.y = under(u.x, u.z) + 0.9; const s = open(f, u); if (s > best + 0.1) { best = s; this.hold.o = o; this.hold.s = Math.max(0.45, s); } if (s > 0.95) break; } this.hold.a += this.hold.o; }
       const H = this.hold, D = this.reach_(z) * H.s * (1 + 0.45 * rise); if (H.top) { u.copy(p); l.lerp(maw, 0.75 * smooth(0, 1, k)); return; }
