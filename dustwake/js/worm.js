@@ -124,7 +124,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     // ── what it can do ──
     /** over the top: out of the sand at (x, z), through the air, back in */
     breach(x, z, { show = false, yaw = this.yaw, high = 1 } = {}) {
-      const gy = land.height(x, z), o = arc(size, high); this.yaw = yaw; this.begin({ type: 'breach', x, z, gy, vy: o.v, vh: o.vh, show, d: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)) });
+      const gy = land.height(x, z), o = arc(size, high); this.yaw = yaw; this.begin({ type: 'breach', x, z, gy, vy: o.v, vh: o.vh, far: o.far, top: o.up, show, d: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)) });
     },
     /** straight up, jaws round whatever is there, and down again with it */
     snap(x, z, { reach = 2.4, tell = TELL * 0.8, show = false } = {}) { this.begin({ type: 'snap', x, z, gy: land.height(x, z), reach: reach * size, tell, show }); },
