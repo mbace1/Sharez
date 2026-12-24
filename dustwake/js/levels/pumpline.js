@@ -31,7 +31,7 @@ export default {
   start(G) { G.say('DOT', 'Truck is at the far end. Trouble is, on a night like this they hear you breathing.'); G.say('DOT', 'So start a pump. There is a can by your feet. While it pounds, they are busy.'); },
   beam(t) { return this.end.beam(t); },
   update(G, dt) {
-    this.end.update(dt); if (!this.end.phase || this.end.phase === 'sign') G.sfx.carrier(G.hud.talking ? 0.034 : 0.022);
+    this.end.update(dt); if (!this.end.phase || this.end.phase === 'sign') G.sfx.carrier(G.hud.talking ? 0.05 : 0.032);
     if (this.ride && this.cart.s > this.cart.track.len - 24) this.end.hail(); if (!this.ride) return; this.ride += dt; this.nextBite -= dt; const K = this.cart, P = G.player; if (!P.alive) return; const busy = G.worms.some((w) => w.act && w.act.type === 'chase'), three = G.worms.filter((w) => w.kind !== 'mother');
     if (!busy && this.nextBite <= 0 && K.s < K.track.len - 26) { const w = three.filter((o) => !o.dead && o.state !== 'limp' && !o.dying)[(Math.random() * 3) | 0] || three.find((o) => !o.dead && o.state !== 'limp' && !o.dying); this.nextBite = 1.6; if (w && !w.act) { const o = K.track.at(Math.max(0, K.s - 13)); w.x = o.x; w.z = o.z; w.chase(K, { gap: 11, close: 2.9 }); } }
   },
