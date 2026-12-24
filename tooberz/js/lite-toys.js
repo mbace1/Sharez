@@ -1,7 +1,7 @@
 // The toybox for the flat renderer: hands on a rim, what is in the fist and how worn it is, a cord,
 // and whatever is adrift. Boxes and lines, the same shapes and colours as toybox.js.
-import { COLORS } from './palette.js?v=21';
-import { belly, climber, cord, grasp, leant } from './holding.js?v=21';
+import { COLORS } from './palette.js?v=22';
+import { belly, climber, cord, grasp, leant } from './holding.js?v=22';
 
 const INK = '#2b2229', WOOD = '#c98a45', RED = '#ee2f2f', PINK = '#ff7ad1', TAU = Math.PI * 2, still = v => v; still.q = q => q;
 const T = { x: 0, y: 1, z: 0 }, D = { x: 0, y: 0, z: 0 }, A = {}, pts = [];

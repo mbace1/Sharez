@@ -66,11 +66,17 @@ await part('cup', () => {
 });
 
 await part('drop', () => {
-  for (const how of ['river', 'steal', 'toss']) for (const kind of KEEP) {
+  for (const how of ['yank', 'steal', 'toss']) for (const kind of KEEP) {
     const p = pair({ kind }), it = p.a.item; it.uses = it.max / 2; it.wear = .5; const q = p.a.rider.translation();
-    if (how === 'steal') { p.s._unseat(p.b, { x: 0, y: 0, z: 0 }, null, 'flip'); p.a.guest = p.b; p.b.rim = { host: p.a, tube: p.a.tube, k: 1, age: 1, nx: -1, nz: 0 }; p.s.scuffle.rim._steal(p.b, p.b.rim); } else p.s._unseat(p.a, { x: 0, y: 0, z: 0 }, how === 'toss' ? p.b : null, how);
+    if (how === 'steal') { p.s._unseat(p.b, { x: 0, y: 0, z: 0 }, null, 'flip'); p.a.guest = p.b; p.b.rim = { host: p.a, tube: p.a.tube, k: 1, age: 1, nx: -1, nz: 0 }; p.s.scuffle.rim._steal(p.b, p.b.rim); } else p.s._unseat(p.a, { x: 0, y: 0, z: 0 }, p.b, how);
     const o = p.s.toys[0], e = p.s.events.find(e => e.t === 'dropitem'); ok(!p.a.item && p.s.toys.length === 1 && o.kind === kind && o.wear === .5 && e?.id === 0 && e.kind === kind && Number.isFinite(e.x + e.y + e.z), `${how}: the ${kind} floats off as worn as it was`); ok(Math.hypot(o.x - q.x, o.z - q.z) < .5, 'from where they were'); p.s.free();
   }
+  // anything but a pair of hands, and you come up still holding it, exactly as worn. And it works from the water
+  for (const [why, who] of [['flip', 0], ['crash', 0], ['bump', 1], ['mine', 1], ['paddle', 1], ['squirt', 1], ['recoil', 1]]) for (const kind of KEEP) {
+    const p = pair({ kind }), it = p.a.item; it.uses = it.max / 2; it.wear = .5; p.s._unseat(p.a, { x: 0, y: 0, z: 0 }, who ? p.b : null, why); p.go(20);
+    ok(!p.a.seated && p.a.item === it && it.wear === .5 && !p.s.toys.length, `${why}: the ${kind} stays in your hand`); p.s.free();
+  }
+  { const p = pair({ kind: 'paddle' }), it = p.a.item; p.s._unseat(p.a, { x: 0, y: 0, z: 0 }, p.a, 'toss'); ok(p.a.item === it, 'and your own doing never costs you it'); p.s.free(); }
   for (const kind in BANG) { const p = pair({ kind }); p.s._unseat(p.a, { x: 0, y: 0, z: 0 }, null, 'flip'); ok(p.a.item?.kind === kind && !p.s.toys.length, `a ${kind} stays with you, as it always has`); p.s.free(); }
   const w = pair({ kind: 'paddle', gap: 1.7 }); w.go(3, { ax: -1, fire: true }); if (!w.a.wind) w.s._use(w.a, .2); w.s._unseat(w.a, { x: 0, y: 0, z: 0 }, null, 'flip'); w.go(30); ok(!w.saw('whack').length, 'a swing that was on its way goes with it'); w.s.free();
   const m = pair({ gap: 6 }), sank = []; for (let k = 0; k < 6; k++) { m.s._give(m.a, 'noodle'); m.s.scuffle.toys.drop(m.a); sank.push(m.s.toys.length); } ok(Math.max(...sank) === TOYS.most && m.s.toys[0].id === 2, 'four afloat at most: the oldest sinks'); m.s.free();
@@ -131,12 +137,12 @@ await part('bots', () => {
     }
     ok(s.phase === 'done' && s.firstFinishT < 105, `they get home (${s.firstFinishT.toFixed(0)} s)`); s.free();
   }
-  ok(!bad, 'everything adds up: ' + bad); ok(fast < 25, `nothing flies (${fast.toFixed(0)} m/s)`); ok(most <= TOYS.most, `never more than four afloat (${most})`); ok(hand / all > .4 && hand / all < .7, `something in hand ${(100 * hand / all).toFixed(0)}% of the race`);
-  ok(n.dropitem > 16 && n.river > 8 && n.mend > 2 && n.snapitem > 0, `in four races: dropped ${n.dropitem}, fished out ${n.river}, mended ${n.mend}, worn out ${n.snapitem}`); ok(n.grab > 36, `and hands are still the main event (${n.grab} grips)`);
+  ok(!bad, 'everything adds up: ' + bad); ok(fast < 25, `nothing flies (${fast.toFixed(0)} m/s)`); ok(most <= TOYS.most, `never more than four afloat (${most})`); ok(hand / all > .4 && hand / all < .75, `something in hand ${(100 * hand / all).toFixed(0)}% of the race`);
+  ok(n.dropitem > 3 && n.river > 1 && n.mend > 2 && n.snapitem > 3, `in four races: dropped ${n.dropitem}, fished out ${n.river}, mended ${n.mend}, worn out ${n.snapitem}`); ok(n.grab > 36, `and hands are still the main event (${n.grab} grips)`);
 });
 
 await part('same', () => {
-  const run = () => { const s = new Sim({ seed: 21, players: bots(6), countdown: 0, river: R, rowdy: true }); let h = 0, n = 0; const mix = v => { h = Math.imul(h ^ Math.round(v * 1e6), 16777619); }; for (let k = 0; k < 3000; k++) { s.step(); n += s.events.filter(e => e.t === 'dropitem').length; s.events.length = 0; for (const t of s.tubers) { const p = t.rider.translation(); mix(p.x); mix(p.z); mix(t.item?.wear || 0); } for (const o of s.toys) { mix(o.x); mix(o.z); } } s.free(); return h + ':' + n; };
+  const run = () => { const s = new Sim({ seed: 11, players: bots(6), countdown: 0, river: R, rowdy: true }); let h = 0, n = 0; const mix = v => { h = Math.imul(h ^ Math.round(v * 1e6), 16777619); }; for (let k = 0; k < 4200; k++) { s.step(); n += s.events.filter(e => e.t === 'dropitem').length; s.events.length = 0; for (const t of s.tubers) { const p = t.rider.translation(); mix(p.x); mix(p.z); mix(t.item?.wear || 0); } for (const o of s.toys) { mix(o.x); mix(o.z); } } s.free(); return h + ':' + n; };
   const a = run(); ok(a === run() && !a.endsWith(':0'), 'a seed plays the same twice, floating toys and all: ' + a);
 });
 

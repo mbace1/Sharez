@@ -16,9 +16,9 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=21';
-import { Water } from './water.js?v=21';
-import { Scuffle, HOLD } from './scuffle.js?v=21';
+import { CLASSIC } from './river.js?v=22';
+import { Water } from './water.js?v=22';
+import { Scuffle, HOLD } from './scuffle.js?v=22';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -245,7 +245,7 @@ export class Sim {
     t.rider.applyTorqueImpulse({ x: (this.rnd() - 0.5) * 3, y: (this.rnd() - 0.5), z: (this.rnd() - 0.5) * 3 }, true);
     t.stats.swims++; t.dive = true;
     if (by && by !== t) by.stats.dunks++;
-    this.scuffle?.over(t, by);
+    this.scuffle?.over(t, by, why);
     const p = t.rider.translation();
     this.events.push({ t: 'dunk', id: t.id, by: by ? by.id : -1, why, x: p.x, y: p.y, z: p.z });
   }

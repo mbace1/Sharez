@@ -3,7 +3,7 @@
 // player, the next drop in the last 25 metres, and an arrow for anybody the one lens left out.
 // Goes with panes.js. A colour here always belongs to the person, never to the tube they sit in.
 
-import { urgent, idle } from './words.js?v=21';
+import { urgent, idle } from './words.js?v=22';
 
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
