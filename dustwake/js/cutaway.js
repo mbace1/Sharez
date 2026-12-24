@@ -4,7 +4,7 @@
 // He himself is lit along his edges up there: he is forty pixels tall and wears brown.
 import * as THREE from 'three';
 
-const uCut = { value: new THREE.Vector4(0, 0, -10, 0) }, uCutR = { value: 2 }, uEdge = { value: new THREE.Color(0.17, 0.13, 0.08) };      // him, as the lens sees him, and how open the window is
+const uCut = { value: new THREE.Vector4(0, 0, -10, 0) }, uCutR = { value: 2 }, uEdge = { value: new THREE.Color(0.18, 0.15, 0.11) };      // him, as the lens sees him, and how open the window is
 const seen = new WeakSet();
 
 /** let a material be cut. Must come before it is first drawn, or it is made again */
@@ -25,7 +25,7 @@ function lit(mat) {
   if (seen.has(mat) || !mat.isMeshStandardMaterial) return; seen.add(mat); const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.onBeforeCompile = function (sh, r) {
     if (was) was.call(this, sh, r); sh.uniforms.uCut = uCut; sh.uniforms.uEdge = uEdge;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCut; uniform vec3 uEdge;').replace('#include <opaque_fragment>', /* glsl */`{ float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); outgoingLight = outgoingLight * (1.0 + 0.12 * uCut.w) + uEdge * (0.05 + 1.4 * e * e) * (1.0 + 1.6 * (1.0 - smoothstep(0.0, 0.16, dot(outgoingLight, vec3(0.33))))) * uCut.w; }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCut; uniform vec3 uEdge;').replace('#include <opaque_fragment>', /* glsl */`{ float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), dim = 1.0 - smoothstep(0.0, 0.16, dot(outgoingLight, vec3(0.33))); outgoingLight = outgoingLight * (1.0 + (0.12 + 0.5 * dim) * uCut.w) + uEdge * (0.04 + 1.4 * e * e) * (1.0 + 1.3 * dim) * uCut.w; }
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = function () { return `${key ? key.call(this) : ''}|edge`; }; mat.needsUpdate = true;
