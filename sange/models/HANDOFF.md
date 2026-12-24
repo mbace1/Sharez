@@ -60,11 +60,25 @@ Takes I picked by eye:
 - **Dead** walk: `120_22`, `91_25` (drags a leg), `137_33` (bent double). Getting up: `140_01`, `139_16` (face down),
   `139_18` (on the back). Collapse: play `139_16` backwards and faster; thrown back: `90_18`.
 
+Every walk goes through `gait()` in `moves.py`: it loops the take, and `planted()` pins the ball of each foot for as long
+as that foot is down and writes down when that is (`down` in the clip's header). The game reads it: `walks()` in `body.js`
+measures how fast each body goes with it (short legs cover less ground), `gaitAt()` in `puppet.js` picks and mixes the
+walks for a speed, and `stand()` in `body.js` keeps a foot where it was put. `test/motion.cjs` fails if one slides.
+Hero jog `16_35`, run `09_06`; the dead's brisk walk and the giants' tread `136_09`.
+
+## Moves made by hand, and falls made by weight
+`moves.py` holds every move that is not a capture as a list of keys: a pose from `solve.py` (GUARD, SLUMP, PIKE, SAI, GAKI, HULK …)
+and what differs from it at that second. `python moves.py Points Cracks` solves those two and packs all of them into `moves.bin`.
+`beat=[…]` in a clip's options is when it makes a sound: the game calls `told.beat` in `main.js` at that moment.
+`fall.py` drops a jointed body in MuJoCo and writes down what happened (`hits` when he meets the ground and how hard, `end` where he lies).
+MuJoCo is only for making the file: nothing of it ships.
+In `puppet.js`: `FALLS` and `fallOf` choose the fall, `Dropped` is the thing that left his hand, `STANDS`, `SHOWS` and `SMALL` are the habits,
+`hitOf` is where he was hit, `VARY` the other ways to throw a blow, `BOTH` what is also played the other way round (only for empty hands: a sword stays in the right one).
+A taunt is started in `ai()` with `shows0()`, one or two of them at a time, never by somebody who may strike.
+
 Known faults:
 - `warp`, `blend`, `inplace` and `mirror` are written but have never been run.
 - Raw `02_07` wind-up puts the blade through the big hat. Move the hands aside with `arm()` and check with `hat_check`.
-- Foot planting barely triggers on `136_09` (left 16%, right 0% of frames), so that walk will slide. The ground height
-  or speed limit in `take` needs tuning for it.
 - `120_22` asks for legs up to 72 mm longer than ours, so its long steps get pulled short. Lower the hips a little.
 
 ## My advice

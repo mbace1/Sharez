@@ -1,5 +1,131 @@
 # SANGE — versions
 
+## v13 — 2026-12-23
+
+One set of rules, and it holds for everybody.
+
+- **Steel that meets steel stops.** A cut or a thrust into a raised guard goes
+  back the way it came, and the arms with it. Yours into theirs, and theirs into
+  yours: hold the guard and his blade goes up over his head while you still have
+  yours. A sweep still goes through.
+- **The dead with swords know what they are for.** Half the bandits, every ronin
+  and every shinobi will put the blade in the way of a first cut they can see
+  coming. From the side, from behind, or on the second cut they cannot. A ronin
+  who has stopped you answers.
+- **Nobody in a crowd is alone.** Whoever is sent backwards goes into whoever is
+  behind him, and that one loses his footing and the blow he was about to strike.
+- **What is swung without looking does not care who it was for.** Clubs, glaives
+  and long blades hit the other dead. An arrow stops in the first back it meets.
+- **Cut a man while his arms are up and it is the hands you cut.** His weapon
+  goes, turning over in the light, and he comes on without it.
+- **The blade decides who is hit, and when**: the one it reaches first, first. A
+  row goes down from one end to the other.
+- A near miss is a thing that happened. Those who can still think take half a
+  step back from it.
+- A guard asked for a moment too soon still comes.
+
+## v12 — 2026-12-23
+
+The steel is there when the hit is.
+
+- **Every blow lands where the blade is.** A hit used to be counted a tenth of a
+  second early, with the sword still overhead, and on a wide sweep still behind
+  him. Now the mark, the sound, the freeze and the steel are one moment, for his
+  strikes and for theirs. A blow is easier to parry when you can see it arrive.
+- A sweep meets them one after another as it goes round, not all at once.
+- When steel is in somebody the two of them stop for an instant. The rest of the
+  wood does not stop with them.
+- He keeps the speed he had. A run carries on into the step of a blow, and out
+  of the blow into the next run: push, and he goes.
+- He comes round with the blade instead of snapping to face where it is going.
+- A dodge asked for a moment too soon still comes.
+- You hear the swing just before it arrives.
+- A thrust goes in at the length of a sword. He used to be standing inside them
+  before the point was. A spear counts when its point arrives, too.
+- The mark a cut leaves runs the way the blade ran, and pushes them that way. The
+  streak behind a thrust is where the point has been, not where it is going.
+- What is heavy lies where it landed: a troll's club stays down in the ground
+  until he heaves it out, and so do a kanabo and the headless man's long blade.
+
+## v11 — 2026-12-23
+
+The dead have habits, and they fall like bodies.
+
+**How they fall**
+- Thirteen new falls, worked out by a physics simulation of a body with weight in
+  it. The blow decides which: a thrust folds him, a sweep takes his legs, a cut
+  spins him, and somebody caught at a run goes on over.
+- What he held leaves his hand and falls by itself: blades ring on stone and
+  lie flat, spears roll, and now and then one stays standing in the ground.
+- They come to rest along the slope that is there, and not in a tree.
+- Giants go over like trees, and the clearing feels it.
+
+**What they do before that**
+- No two stand alike. One sags and is pulled upright again, one leans on his
+  sword, one keeps the blade low behind him, as somebody once taught him.
+- When it is not their turn they do something else: point at you, crack their
+  necks, bang a spear on the ground, draw one sai down the other, sniff, weep.
+- They are hit where they are hit: in the belly, in the back, across the legs.
+- New blows: a backhand from the left hip, a one-armed claw, and either hand.
+- An oni roars when he sees you, and again at half his life. It pushes you, it
+  lays the lantern flames flat, and he stands wide open while he does it.
+- Break a giant's balance and he goes down on one knee.
+- Shadows drop out of the redwoods. Needles fall first, just before.
+- When nobody is left alive the dead forget why they came, and wander off.
+
+**You**
+- Left alone a while you push up your hat, look round, lay the sword on your
+  shoulder or wipe it on your sleeve.
+- You kneel to raise a friend. You are knocked about by where a blow came from.
+
+**The wood**
+- The tall trees are redwoods: dark, ropy bark, burnt hollows, needles.
+- Something watches from the hollows, and shuts its eyes when you come near.
+- Moths at the lanterns, fish and frogs in the pond, paper that moves in the
+  wind, your breath in the cold, rain off the brim of your hat.
+- A blade cuts the pale grass, and shakes blossom out of a tree it hits.
+- No trunk stands across the moon any more.
+- The path of a blade is dry brush, hair by hair, and no longer a pale sheet: dark
+  ink for the dead, white for you.
+
+## v10 — 2026-12-23
+
+The blossom wood. One arena now: a clearing in a tall, dark forest, with cherry
+trees standing inside it and fog lying over the ground.
+
+**The place**
+- Trunks taller than the picture close the clearing in on every side, and the
+  only light comes from the sky beyond them.
+- The cherry trees are in the ring with you: you fight round them, under them
+  and through what they drop.
+
+**The fog is a thing, not a tint.** It flows. A cut parts it, a dodge drags it,
+a heavy blow throws it back in a ring, and it closes again behind whoever walks
+through it. It thins where a foe winds up, so the warning is never hidden.
+
+**The motion and the marks**
+- A dodge leaves a double of you standing in smoke.
+- Steel on steel flashes: two crossed lines and a broken brush ring. A thrust
+  draws a needle, and blood leaves in threads.
+- Everybody is edged with the light of the fog behind them, so black figures no
+  longer sink into a black wood.
+- Petals already on the ground lift when something passes over them.
+- The petals lie thickest under the trees they fell from.
+- The drowned woman's sleeves are cloth now: they hang from her wrists and swing.
+
+**How everyone moves**
+- A foot that is down stays where it was put. When somebody starts, turns or
+  changes his mind he picks it up and takes a step.
+- New walks, a jog and a run, and one runs into the next as the speed does. A
+  longer stride before a quicker one: nobody patters.
+- Bodies have weight. The dead gather speed and lose it; a giant takes his time;
+  a blow is stepped into, not slid into.
+- Speeds to match: you run at 4.8 metres a second instead of 5.4.
+- Spears and glaives are carried level at a run, and no club goes through the
+  ground any more.
+- Your tread can be heard, straw on earth, and so can a giant's: each when the
+  foot comes down.
+
 ## v9 — 2026-12-23
 
 One clearing, one blade. The reference was *Tuesday Morning* (Fear Ahead

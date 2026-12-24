@@ -1,5 +1,59 @@
 # TOOBERZ
 
+## v21 — 2026-12-23
+
+Steal their tube.
+
+- **Take somebody's tube.** In the water beside them, hold HANDS: you hang off
+  the rim, climb, and tip them out. They can hop to shake you off or lean away.
+  Let go early and you yank them instead.
+- **Get it back.** Robbed? You may grab the thief's rim at once. If you do not,
+  a new tube pops up beside you about two seconds later.
+- **The plunger** takes the slingshot's place in the canyon. Stick it to a
+  friend and hold on for a tow, pull away and let go to yank them, or stick it
+  to a boulder and swing round it. A hop pops it off.
+- **Weapons that last.** The paddle, the noodle, the squirt gun and the plunger
+  are yours until somebody throws you in. Then they float, and anybody can fish
+  them out. They wear out where you can see it, and a crate mends them. Misses
+  cost nothing, but a missed paddle swing spins you round.
+- Nobody swims for more than about six seconds.
+- All of it is in Whitewater Canyon with friends. Original River, Dam Break and
+  the Daily Rush play exactly as before.
+
+## v20 — 2026-12-23
+
+Fizzy Grande.
+
+- Everybody holds a **Fizzy Grande**: a can far too big for them, in six
+  flavours, one per person. The beer is gone. A knock sends the can flying in
+  its own colour of foam, with a fizz.
+- It is only a look. Nothing you drink changes how you race, and the rivers,
+  the fights and the Daily Rush play exactly as in v19.
+
+## v19 — 2026-12-23
+
+A new river, a close camera, and fights. Original River, Dam Break and the
+Daily Rush are still here and play exactly as they did.
+
+- **Whitewater Canyon** is the first river now: 560 m of wild canyon with wave
+  trains, holes, boils, boulders with pools behind them, and drops. The water
+  you see is the water you float on: waves, wakes, eddies and foam come from
+  the same numbers that push the tubes.
+- **The light changes as you go down**: dawn, day, gold, dusk, then a storm with
+  rain before the finish.
+- **A close, fast camera** for one player, and a look at your own face as you
+  cross the line.
+- **HOLD ON: fights.** Grab a rival, lean back until they are TIPPY!, then let
+  go. Steady people wobble, wobbly people swim. Hop to break out of a grip. The
+  body, the word and the rule are one thing, so you can always see it coming.
+  Being thrown in costs a couple of seconds, not the race.
+- **Weird faces** instead of scared ones, from a raised eyebrow to a full howl.
+- **Pick who you are** in the lobby; the game remembers.
+- **On one couch**, two share a close camera until they drift apart, then get a
+  pane each. Three and four have a corner each. Options has split or shared.
+- **Slow machines** drop detail step by step instead of stuttering, and phones
+  without 3D graphics get the canyon too.
+
 ## v18 — 2026-12-22
 
 Music, options, and menus you can walk with a controller. The race is unchanged.

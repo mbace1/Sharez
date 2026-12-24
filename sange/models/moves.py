@@ -1,6 +1,8 @@
 # moves.py - every move in the game, for every body on our skeleton, in one small file.
 #   python moves.py            -> moves.bin
 #   python moves.py Cut2 Run   -> only those are worked out again; the rest come from the last run
+#   python moves.py -p         -> none are; moves.bin is only put together again
+# How the dead fall is not here: fall.py lets go of them and saves what happens.
 # Strikes are posed by hand, because a strike is a promise about time. Walking, running, rising and falling
 # are captured from people (see fetch_capture.sh and the credit in HANDOFF.md).
 # A clip holds each bone's turn from its rest, against its parent, in the body's own frame, so it does not
@@ -168,14 +170,13 @@ WAIL = [(0, FLOAT), on(FLOAT, .45, pel=(0, -.16, 1.10), hip=(0, -10, 0), tr=(0, 
 # on all fours, because it is quicker
 GAKI = {**SLUMP, **dict(pel=(0, -.36, .500), hip=(0, 58, 0), tr=(0, 14, 0), hd=(0, -8), g=(.250, .330, .075), b=(-.97, .10, .2), e=(0, -.8, .6), lh=(-.250, .330, .075), lb=(.97, .10, .2), ld=(0, .3, -.95), fR=(.20, -.46, 0, -24, 26), fL=(-.20, -.46, 0, 24, 26))}
 def paw(u, A, h): u %= 1; return (A * (1 - 4 * u), 0.) if u < .5 else (A * (-1 + 2 * smooth(.5, 1, u)), h * np.sin((u - .5) * 2 * np.pi))
-CRAWL_A, CRAWL_T = .19, .44
+CRAWL_A, CRAWL_T = .24, .46
 def crawl(w):
     u = w / (2 * np.pi); o = {q: None if v is None else np.array(v, float) for q, v in GAKI.items()}
     for k, ph, A, h in (('g', 0, CRAWL_A, .10), ('fL', .06, CRAWL_A, .08), ('lh', .5, CRAWL_A, .10), ('fR', .56, CRAWL_A, .08)): y, z = paw(u + ph, A, h); o[k][1] += y; o[k][2] += z
     o['pel'] = o['pel'] + V(.012 * np.sin(w), 0, .022 * np.sin(2 * w + .6)); o['hip'] = o['hip'] + V(9 * np.sin(w), 4 * np.sin(2 * w), 5 * np.cos(w)); o['tr'] = o['tr'] + V(-13 * np.sin(w), 0, -7 * np.cos(w)); o['hd'] = o['hd'] + np.array([5 * np.sin(w), 3 * np.sin(2 * w)]); return o
 POUNCE = [(0, GAKI), on(GAKI, .30, pel=(0, -.52, .380), hip=(0, 44, 0), tr=(0, 26, 0), hd=(0, -20), fR=(.22, -.46, 0, -30, 34), fL=(-.22, -.46, 0, 30, 34)), on(GAKI, .50, pel=(0, -.55, .370), hip=(0, 42, 0), tr=(0, 26, 0), hd=(0, -24), fR=(.22, -.46, 0, -30, 34), fL=(-.22, -.46, 0, 30, 34)), on(GAKI, .64, pel=(0, .16, .860), hip=(0, 40, 0), tr=(0, -8, 0), hd=(0, -14), g=(.260, .86, 1.300), b=(-.5, .2, .85), e=(0, -.3, .9), lh=(-.260, .86, 1.300), lb=(.5, .2, .85), ld=(0, .9, .3), fR=(.16, -.50, .24, -10, 80), fL=(-.16, -.56, .20, 10, 80), root=(.44,)),
   on(GAKI, .76, pel=(0, .52, .800), hip=(0, 56, 0), tr=(0, 10, 0), hd=(0, -4), g=(.140, 1.24, .880), b=(-.7, .3, .6), e=(0, -.6, .7), lh=(-.140, 1.24, .880), lb=(.7, .3, .6), ld=(0, .8, -.5), fR=(.18, .0, .30, -16, 70), fL=(-.18, -.06, .28, 16, 70), root=(.76,)), on(GAKI, .92, pel=(0, .52, .430), hip=(0, 52, 0), tr=(0, 18, 0), hd=(0, 4), g=(.24, 1.20, .075), lh=(-.24, 1.20, .075), fR=(.22, .40, 0, -26, 30), fL=(-.22, .40, 0, 26, 30), root=(.86,)), (1.25, ahead(GAKI, .88)), (1.4, ahead(GAKI, .88))]
-DIEL = [(0, GAKI), on(GAKI, .14, pel=(0, -.46, .600), hip=(16, 40, 10), tr=(12, -6, 12), hd=(10, -30)), on(GAKI, .42, pel=(.04, -.46, .200), hip=(20, 74, 24), tr=(10, 8, 14), hd=(24, -14), g=(.42, .22, .075), lh=(-.30, .42, .075), fR=(.26, -.86, 0, -40, 60), fL=(-.12, -.92, 0, 30, 70)), on(GAKI, .60, pel=(.05, -.46, .130), hip=(20, 82, 28), tr=(8, 6, 12), hd=(30, 2), g=(.44, .22, .060), lh=(-.30, .46, .060), fR=(.26, -.92, 0, -46, 64), fL=(-.12, -.98, 0, 34, 74)), on(GAKI, 1.0, pel=(.05, -.46, .125), hip=(20, 83, 28), tr=(8, 7, 12), hd=(32, 4), g=(.44, .22, .060), lh=(-.30, .46, .060), fR=(.26, -.92, 0, -46, 64), fL=(-.12, -.98, 0, 34, 74))]
 # weight. Everything starts late and stops later
 HULK = {**SLUMP, **dict(pel=(.0, -.02, .830), hip=(-8, 8, 0), tr=(-6, 18, 3), hd=(4, 14), g=(.420, .10, .760), b=(.20, .66, -.72), e=(0, -.72, -.66), lh=(-.40, .16, .74), ld=(-.05, .25, -.96), fR=(.22, .10, 0, -24, 0), fL=(-.22, -.10, 0, 24, 2))}
 SLAM = [(0, HULK), on(HULK, .55, pel=(0, -.10, .850), hip=(-14, -2, 0), tr=(-14, -8, 2), hd=(8, 4), g=(.400, .02, 1.420), b=(.20, -.30, .93), e=(0, .93, .3), lh=(-.300, .10, 1.360), ld=(.1, .1, .98)), on(HULK, 1.05, pel=(0, -.14, .870), hip=(-12, -6, 0), tr=(-10, -20, 1), hd=(6, 10), g=(.240, -.04, 1.760), b=(.08, -.66, .74), e=(0, .74, .66), lh=(-.200, .0, 1.700), ld=(.2, -.1, .97), fR=(.22, .14, .06, -24, 0)), on(HULK, 1.22, pel=(0, -.15, .870), hip=(-12, -7, 0), tr=(-10, -22, 1), hd=(6, 10), g=(.240, -.07, 1.770), b=(.08, -.70, .71), e=(0, .71, .70), lh=(-.200, -.02, 1.710), ld=(.2, -.1, .97), fR=(.22, .20, .14, -24, 0)),
@@ -184,6 +185,67 @@ HAUL = [(0, HULK), on(HULK, .55, pel=(0, -.13, .800), hip=(-52, 12, 2), tr=(-40,
   on(HULK, 1.43, pel=(-.02, .20, .755), hip=(46, 12, -2), tr=(42, 12, -3), hd=(-20, 8), g=(-.360, .70, 1.040), b=(-.93, .35, .10), e=(-.35, -.93, 0), lh=(-.58, -.24, .98), ld=(-.8, -.4, -.1), fR=(.24, .48, 0, -8, 6), root=(.26,)), on(HULK, 1.58, pel=(-.03, .20, .765), hip=(60, 10, -3), tr=(52, 12, -4), hd=(-28, 10), g=(-.50, .30, 1.120), b=(-.70, -.68, .22), e=(.68, -.7, 0), lh=(-.56, -.30, .92), ld=(-.7, -.5, -.3), fR=(.24, .48, 0, 0, 20), root=(.28,)), on(HULK, 2.0, pel=(-.03, .20, .765), hip=(58, 10, -3), tr=(50, 14, -4), hd=(-26, 14), g=(-.48, .30, 1.060), b=(-.72, -.66, .16), e=(.68, -.7, 0), lh=(-.56, -.28, .88), ld=(-.6, -.4, -.6), fR=(.24, .48, 0, 0, 20), root=(.28,)), (2.8, ahead(HULK, .28)), (3.0, ahead(HULK, .28))]
 HURL = [(0, HULK), on(HULK, .50, pel=(-.04, .02, .660), hip=(-20, 34, -4), tr=(-22, 40, -6), hd=(0, 26), lh=(-.300, .62, .16), ld=(.1, .4, -.9), g=(.46, -.12, .72)), on(HULK, .68, pel=(-.04, .02, .660), hip=(-20, 34, -4), tr=(-22, 40, -6), hd=(0, 26), lh=(-.300, .60, .15), ld=(.1, .5, -.85), g=(.46, -.12, .72)), on(HULK, 1.08, pel=(0, -.14, .840), hip=(26, -6, 0), tr=(26, -14, -4), hd=(-16, -4), lh=(-.300, -.14, 1.660), ld=(.0, -.4, .92), g=(.46, .26, .92), b=(.3, .8, -.5)), on(HULK, 1.24, pel=(0, -.16, .840), hip=(30, -7, 0), tr=(30, -16, -4), hd=(-18, -4), lh=(-.300, -.20, 1.660), ld=(.0, -.5, .87), g=(.46, .28, .94), b=(.3, .8, -.5)), on(HULK, 1.38, pel=(0, .16, .800), hip=(-14, 16, 0), tr=(-20, 14, 2), hd=(6, 6), lh=(-.060, .88, 1.480), ld=(.1, .98, .1), g=(.52, -.16, .90), b=(.3, -.5, -.8), fL=(-.22, .40, .04, 16, 0), root=(.20,)),
   on(HULK, 1.52, pel=(0, .26, .740), hip=(-34, 24, 0), tr=(-36, 28, 2), hd=(14, 12), lh=(.140, .84, .840), ld=(.3, .5, -.8), g=(.54, -.22, .80), b=(.3, -.5, -.8), fL=(-.22, .44, 0, 12, 0), root=(.28,)), on(HULK, 1.95, pel=(0, .26, .740), hip=(-32, 24, 0), tr=(-34, 30, 2), hd=(14, 16), lh=(.100, .78, .720), ld=(.2, .3, -.93), g=(.52, -.14, .76), b=(.3, -.2, -.9), fL=(-.22, .44, 0, 12, 0), root=(.28,)), (2.7, ahead(HULK, .30)), (2.9, ahead(HULK, .30))]
+# ── what they do when nothing is asked of them ──
+# hangs there, further and further, and is pulled up again by whatever it is that holds him up
+SAG = {**SLUMP, **dict(pel=(-.035, -.02, .830), hip=(8, 8, -5), tr=(10, 24, -9), hd=(-14, 32), g=(.31, .16, .70), b=(.12, .58, -.80), lh=(-.30, .10, .72))}
+HANG = [(0, SAG), on(SAG, 1.5, pel=(-.04, -.02, .815), tr=(12, 33, -11), hd=(-20, 50), lh=(-.28, .18, .67)), on(SAG, 2.6, pel=(-.04, -.02, .812), tr=(13, 35, -12), hd=(-22, 53), lh=(-.28, .20, .66)), on(SAG, 2.74, pel=(-.02, -.02, .850), tr=(4, 14, -2), hd=(18, 2), g=(.33, .16, .76), lh=(-.31, .12, .78)), on(SAG, 2.84, tr=(7, 18, -4), hd=(8, 14)), on(SAG, 2.94, pel=(-.02, -.02, .848), tr=(4, 15, -2), hd=(17, 4), lh=(-.31, .12, .77)), on(SAG, 3.8, tr=(5, 17, -4), hd=(14, 10)), on(SAG, 5.0, tr=(9, 22, -8), hd=(-8, 26)), (5.6, SAG)]
+# leans on what he once kept clean, and looks for you where you are not
+LEAN = {**SLUMP, **dict(pel=(.055, .0, .850), hip=(-18, 6, 6), tr=(-14, 20, 8), hd=(4, 14), g=(.300, .310, .800), b=(.04, .24, -.97), e=(0, .97, .24), lh=(-.27, .14, .74), fR=(.15, .10, 0, -18, 0), fL=(-.15, -.10, 0, 26, 10))}
+# the point behind him and the edge up: somebody taught him this
+LOWG = {**GUARD, **dict(pel=(0, -.06, .795), hip=(-40, 10, 2), tr=(-22, 17, 3), hd=(30, 15), g=(.325, .06, .800), b=(.44, -.86, -.24), e=(.10, .30, -.95), fR=(.16, -.28, 0, -44, 6), fL=(-.13, .28, 0, 2, 0))}
+# and this: the blade over his head, and all the time in the world
+HIGHG = {**GUARD, **dict(pel=(0, -.03, .865), hip=(18, 4, 0), tr=(12, 1, -1), hd=(-10, 13), g=(.105, .150, 1.590), b=(.16, -.60, .78), e=(0, .79, .61), fR=(.12, .22, 0, -6, 0), fL=(-.15, -.22, 0, 34, 6))}
+POINTS = [(0, SLUMP), on(SLUMP, .60, pel=(.02, -.02, .862), hip=(-14, 4, 3), tr=(-12, 8, 4), hd=(8, 10), g=(.37, .30, .92), b=(.25, .80, -.54)), on(SLUMP, 1.15, pel=(.02, .0, .872), hip=(-18, 3, 3), tr=(-20, 3, 3), hd=(16, 6), g=(.20, .640, 1.350), b=(-.05, .997, .05), e=(0, .05, -.997), lh=(-.27, .02, .80)), on(SLUMP, 1.95, pel=(.02, .0, .870), hip=(-18, 3, 3), tr=(-20, 4, 3), hd=(16, 8), g=(.20, .630, 1.325), b=(-.05, .998, .02), e=(0, .02, -.998), lh=(-.27, .02, .80)), on(SLUMP, 2.6), on(SLUMP, 2.8)]
+CRACKS = [(0, SLUMP), on(SLUMP, .45, tr=(-6, 20, 6), hd=(4, 12)), on(SLUMP, .62, tr=(2, 16, -4), hd=(44, 2)), on(SLUMP, 1.05, tr=(2, 17, -4), hd=(46, 4)), on(SLUMP, 1.19, tr=(-14, 18, 10), hd=(-40, 0)), on(SLUMP, 1.70, tr=(-14, 19, 10), hd=(-41, 3)), on(SLUMP, 2.2), on(SLUMP, 2.4)]
+STAFFY = dict(pel=(0, -.03, .885), hip=(-18, 3, 1), tr=(-6, 7, 1), hd=(10, 10), b=(.03, .05, .998), e=(0, .998, -.05), lo=(.24,), fR=(.16, -.14, 0, -34, 2), fL=(-.12, .18, 0, 8, 0))
+STAMPS = [(0, PIKE), on(PIKE, .42, **{**STAFFY, 'g': (.235, .300, 1.160)}), on(PIKE, .56, **{**STAFFY, 'g': (.235, .300, 1.210)}), on(PIKE, .66, **{**STAFFY, 'g': (.235, .310, .990), 'pel': (0, -.02, .850), 'tr': (-6, 14, 1), 'hd': (10, 18)}), on(PIKE, .80, **{**STAFFY, 'g': (.235, .310, 1.000)}), on(PIKE, 1.00, **{**STAFFY, 'g': (.235, .300, 1.210)}), on(PIKE, 1.10, **{**STAFFY, 'g': (.235, .310, .990), 'pel': (0, -.02, .848), 'tr': (-6, 15, 1), 'hd': (10, 19)}), on(PIKE, 1.55, **{**STAFFY, 'g': (.235, .310, 1.000), 'hd': (10, 8)}), on(PIKE, 2.1), on(PIKE, 2.3)]
+# one sai drawn down along the other, slowly, so that you hear it
+SCRAPE = [(0, SAI), on(SAI, .45, pel=(0, -.04, .750), tr=(-4, 14, 0), hd=(6, 6), g=(.090, .420, 1.300), b=(-.70, .12, .70), e=(.2, .9, -.2), lh=(-.110, .470, 1.180), lb=(.70, .12, .70)), on(SAI, .75, pel=(0, -.04, .750), tr=(-4, 14, 0), hd=(6, 4), g=(.085, .420, 1.310), b=(-.70, .12, .70), e=(.2, .9, -.2), lh=(-.105, .470, 1.180), lb=(.70, .12, .70)), on(SAI, 1.20, pel=(0, -.04, .735), tr=(-10, 16, 0), hd=(12, 6), g=(.330, .360, 1.060), b=(-.66, .16, .73), e=(.2, .9, -.2), lh=(-.200, .470, 1.240), lb=(.72, .12, .68)), (1.75, SAI), (1.9, SAI)]
+SIT = {**GAKI, **dict(pel=(0, -.40, .440), hip=(0, 18, 0), tr=(0, 4, 0), hd=(0, -14), g=(.200, .02, .820), b=(-.30, .30, .90), e=(0, -.8, .3), lh=(-.200, .02, .820), lb=(.30, .30, .90), ld=(0, .6, .3), fR=(.21, -.36, 0, -30, 34), fL=(-.21, -.36, 0, 30, 34))}
+SHAKES = [(0, GAKI), on(SIT, .34), on(SIT, .46, tr=(20, 2, 8), hd=(-24, -16)), on(SIT, .55, tr=(-22, 2, -8), hd=(26, -12)), on(SIT, .64, tr=(22, 2, 8), hd=(-28, -16)), on(SIT, .73, tr=(-22, 2, -8), hd=(26, -12)), on(SIT, .82, tr=(18, 2, 6), hd=(-22, -16)), on(SIT, .92, tr=(-8, 0, -3), hd=(8, -26)), on(SIT, 1.25, tr=(0, -2, 0), hd=(0, -34)), (1.75, GAKI), (1.9, GAKI)]
+SNIFFS = [(0, GAKI), on(GAKI, .5, pel=(0, -.36, .47), hip=(8, 60, 0), tr=(12, 18, 0), hd=(26, 14)), on(GAKI, .72, pel=(0, -.36, .47), hip=(8, 60, 0), tr=(12, 18, 0), hd=(30, 6)), on(GAKI, .9, pel=(0, -.36, .47), hip=(8, 60, 0), tr=(12, 18, 0), hd=(26, 16)), on(GAKI, 1.35, hip=(-8, 58, 0), tr=(-12, 18, 0), hd=(-30, 12)), on(GAKI, 1.55, hip=(-8, 58, 0), tr=(-12, 18, 0), hd=(-34, 4)), on(GAKI, 1.75, hip=(-8, 58, 0), tr=(-12, 18, 0), hd=(-30, 14)), (2.3, GAKI), (2.4, GAKI)]
+# everything he has, at the sky
+WIDE = dict(pel=(0, -.08, .895), hip=(0, -7, 0), tr=(0, -22, 0), hd=(0, -34), g=(.640, .06, 1.260), b=(.62, .10, .78), e=(0, .95, -.12), lh=(-.640, .06, 1.260), ld=(-.6, .25, .75), fR=(.25, .14, 0, -26, 0), fL=(-.25, -.10, 0, 28, 2))
+ROARS = [(0, HULK), on(HULK, .42, pel=(0, .02, .765), hip=(0, 20, 0), tr=(0, 34, 0), hd=(0, 26), g=(.360, .36, .760), lh=(-.330, .38, .760)), on(HULK, .80, **WIDE)] + [on(HULK, .92 + i * .11, **{**WIDE, 'tr': (0, -23, 0), 'hd': ((9, -9)[i % 2], -36), 'pel': (0, -.08, (.890, .900)[i % 2])}) for i in range(9)] + [on(HULK, 2.05, **{**WIDE, 'tr': (0, -10, 0), 'hd': (0, -14)}), (2.6, HULK), (2.8, HULK)]
+# ── being hit, from where it came ──
+GUTS = [(0, SLUMP), on(SLUMP, .07, pel=(0, -.18, .800), hip=(-6, 20, 0), tr=(-4, 42, 0), hd=(0, 34), g=(.330, .36, .820), b=(.25, .82, -.50), lh=(-.110, .30, .960), ld=(.7, .1, -.6)), on(SLUMP, .26, pel=(0, -.29, .740), hip=(-6, 28, 0), tr=(-4, 54, 0), hd=(0, 24), g=(.340, .24, .640), b=(.2, .7, -.68), lh=(-.030, .10, .860), ld=(.8, .1, -.5), fL=(-.15, -.46, 0, 28, 12)), on(SLUMP, .58, pel=(0, -.27, .755), hip=(-6, 24, 0), tr=(-4, 46, 0), hd=(0, 12), g=(.340, .20, .660), lh=(-.030, .10, .880), ld=(.8, .1, -.5), fL=(-.15, -.46, 0, 28, 12)), on(SLUMP, 1.0), on(SLUMP, 1.1)]
+BACKS = [(0, SLUMP), on(SLUMP, .07, pel=(0, .12, .862), hip=(-6, -8, 0), tr=(-4, -22, 2), hd=(0, -38), g=(.470, -.10, .980), b=(.55, -.30, -.78), lh=(-.450, -.08, 1.020), ld=(-.6, -.3, .6)), on(SLUMP, .24, pel=(0, .28, .795), hip=(-8, 14, 0), tr=(-6, 18, 2), hd=(0, 10), g=(.420, .36, .860), lh=(-.360, .44, .900), fR=(.14, .50, 0, -8, 0), fL=(-.13, -.16, 0, 24, 34)), on(SLUMP, .55, pel=(.02, .26, .805), hip=(-8, 14, 2), tr=(-6, 28, 4), hd=(2, 30), g=(.360, .34, .740), lh=(-.300, .44, .760), fR=(.14, .50, 0, -8, 0), fL=(-.13, -.12, 0, 24, 30)), on(SLUMP, 1.0), on(SLUMP, 1.1)]
+LEGS = [(0, SLUMP), on(SLUMP, .07, pel=(-.05, -.02, .775), hip=(16, 12, -14), tr=(8, 30, -12), hd=(0, 22), g=(.470, .20, .860), b=(.6, .5, -.62), lh=(-.470, .26, .900), ld=(-.6, .4, -.5), fL=(-.08, .06, .10, 20, 20)), on(SLUMP, .24, pel=(-.03, -.02, .590), hip=(6, 16, -6), tr=(4, 36, -4), hd=(0, 34), g=(.420, .30, .620), lh=(-.300, .38, .420), ld=(0, .4, -.9), fR=(.15, -.36, 0, -10, 58), fL=(-.14, .20, 0, 8, 0)), on(SLUMP, .62, pel=(-.02, -.02, .600), hip=(4, 15, -4), tr=(4, 30, -4), hd=(0, 14), g=(.400, .28, .640), lh=(-.300, .36, .440), ld=(0, .4, -.9), fR=(.15, -.36, 0, -10, 58), fL=(-.14, .20, 0, 8, 0)), on(SLUMP, 1.1), on(SLUMP, 1.2)]
+# a giant that has lost his balance: back, back, and down on one knee with the club to hold him
+KNEELG = dict(pel=(-.02, -.30, .545), hip=(-10, 16, 2), tr=(-6, 34, 3), hd=(6, 30), g=(.400, .250, .820), b=(.10, .22, -.97), e=(0, .97, .22), lh=(-.300, .10, .560), ld=(.2, .5, -.8), fR=(.24, .10, 0, -20, 0), fL=(-.22, -.66, 0, 14, 62))
+REELS = [(0, HULK), on(HULK, .10, pel=(-.03, -.16, .835), hip=(16, -8, -5), tr=(24, -18, -9), hd=(-18, -18), g=(.600, .02, 1.120), b=(.6, .1, .7), e=(0, .9, -.1), lh=(-.620, .16, 1.300), ld=(-.6, .3, .7)), on(HULK, .36, pel=(-.04, -.32, .760), hip=(10, 6, -4), tr=(16, 14, -6), hd=(-10, 24), g=(.560, .10, .980), b=(.5, .4, -.6), lh=(-.520, .10, .960), fL=(-.24, -.62, 0, 26, 12)), on(HULK, .74, **KNEELG), on(HULK, 1.20, **{**KNEELG, 'tr': (-6, 38, 3), 'hd': (6, 36), 'pel': (-.02, -.30, .535)}), on(HULK, 1.75, **{**KNEELG, 'tr': (-6, 32, 3), 'hd': (6, 14)}), on(HULK, 2.3, pel=(0, -.10, .800), fL=(-.22, -.20, 0, 22, 10)), (2.6, HULK), (2.7, HULK)]
+# you, from the side, and from behind
+SIDEH = [P(0), P(.06, pel=(.03, -.13, .850), hip=(-34, -6, -5), tr=(-40, -10, -7), hd=(14, -8), g=(.300, .10, 1.000), b=(.62, .52, .58), e=(.3, .5, -.8), fR=(.15, -.10, .04, -20, 10)), P(.18, pel=(.04, -.19, .815), hip=(-36, 2, -4), tr=(-42, 2, -6), hd=(12, 10), g=(.310, .06, .930), b=(.66, .60, .44), e=(.3, .4, -.86), fR=(.17, -.30, 0, -24, 8)), P(.40, pel=(.01, -.09, .840), hip=(-26, 6, -1), tr=(-14, 9, 0), hd=(6, 10), fR=(.14, .10, 0, -10, 6)), P(.62), P(.7)]
+BACKH = [P(0), P(.06, pel=(0, .14, .850), hip=(-14, -8, 0), tr=(-8, -20, 1), hd=(0, -26), g=(.200, .60, 1.160), b=(.10, .60, .79), e=(0, .79, -.60)), P(.20, pel=(0, .24, .800), hip=(-14, 16, 0), tr=(-6, 20, 1), hd=(0, 16), g=(.090, .72, .880), b=(.02, .92, -.10), e=(0, -.1, -.99), fR=(.12, .56, 0, -4, 0)), P(.42, pel=(0, .12, .830), hip=(-16, 10, 0), fR=(.12, .46, 0, -4, 0)), P(.64), P(.72)]
+# ── a moment to himself ──
+TIPS = [P(0), P(.55, pel=(0, -.02, .892), hip=(-18, 3, 0), tr=(-10, 5, 0), hd=(6, 8), g=(.340, .20, .860), b=(.44, .60, -.66), e=(0, -.74, -.67), lh=(-.180, .330, 1.440), ld=(.2, .5, .8)), P(.90, pel=(0, -.02, .896), hip=(-18, 3, 0), tr=(-10, 5, 0), hd=(8, 14), g=(.345, .18, .850), b=(.42, .58, -.70), e=(0, -.77, -.64), lh=(-.150, .330, 1.640), ld=(.3, .4, .86)), P(1.25, pel=(0, -.02, .894), hip=(-18, 3, 0), tr=(-10, 7, 0), hd=(8, 27), g=(.345, .18, .850), b=(.42, .58, -.70), e=(0, -.77, -.64), lh=(-.150, .350, 1.570), ld=(.3, .4, .86)), P(1.85, pel=(0, -.02, .894), hip=(-18, 3, 0), tr=(-10, 7, 0), hd=(-6, 24), g=(.345, .18, .850), b=(.42, .58, -.70), e=(0, -.77, -.64), lh=(-.155, .340, 1.580), ld=(.3, .4, .86)), P(2.55), P(2.8)]
+SHLD = dict(pel=(.035, -.02, .905), hip=(-26, 1, 3), tr=(-6, 2, 3), hd=(12, 8), g=(.290, .235, 1.150), b=(.02, -.80, .60), e=(0, .60, .80), lh=(-.215, .02, .930), ld=(.1, -.2, -.95), fR=(.14, -.04, 0, -26, 0), fL=(-.12, .16, 0, 6, 4))
+SHLDS = [P(0), P(.55, **{**SHLD, 'g': (.300, .330, 1.260), 'b': (.10, -.10, .99), 'e': (0, .99, .1), 'lh': (-.200, .22, 1.00)}), P(.90, **SHLD), P(1.05, **{**SHLD, 'g': (.290, .235, 1.140), 'pel': (.035, -.02, .900)}), P(2.0, **{**SHLD, 'hd': (34, 6)}), P(3.2, **{**SHLD, 'hd': (-28, 8), 'tr': (-10, 3, 3)}), P(4.0, **SHLD), P(4.45, pel=(.01, -.01, .890), g=(.220, .40, 1.250), b=(.05, .30, .95), e=(0, .95, -.30), lh=(-.12, .30, 1.10), ld=(.2, .8, .3)), P(4.85), P(5.0)]
+LOOKS = [P(0), P(.6, pel=(0, -.03, .890), hip=(-16, 4, 0), tr=(6, 6, 0), hd=(54, 6), g=(.180, .32, .840), b=(.06, .84, -.54), e=(0, -.54, -.84)), P(1.3, pel=(0, -.03, .890), hip=(-14, 4, 0), tr=(8, 6, 0), hd=(60, 4), g=(.180, .32, .835), b=(.06, .84, -.55), e=(0, -.55, -.84)), P(1.75, pel=(0, -.03, .892), hip=(-24, 4, 0), tr=(-14, 6, 0), hd=(-30, 8), g=(.210, .30, .840), b=(.10, .84, -.54), e=(0, -.54, -.84)), P(2.5, pel=(0, -.03, .892), hip=(-26, 4, 0), tr=(-16, 6, 0), hd=(-52, 5), g=(.215, .30, .840), b=(.12, .84, -.54), e=(0, -.54, -.84)), P(3.2), P(3.4)]
+# the edge drawn through the crook of the sleeve, and looked at
+WIPE = dict(pel=(0, -.03, .892), hip=(-20, 3, 1), tr=(-10, 7, 1), hd=(16, 22), e=(.1, .5, .86), ld=(.7, .3, .6))
+WIPES = [P(0), P(.55, **{**WIPE, 'g': (.170, .345, 1.115), 'b': (-.93, .22, .29), 'lh': (-.010, .400, 1.150)}), P(.80, **{**WIPE, 'g': (.170, .345, 1.115), 'b': (-.93, .22, .29), 'lh': (-.010, .400, 1.150)}), P(1.60, **{**WIPE, 'g': (.500, .230, 1.060), 'b': (-.93, .28, .24), 'lh': (-.050, .390, 1.170), 'hd': (6, 20)}), P(1.85, **{**WIPE, 'g': (.480, .300, 1.080), 'b': (-.60, .70, .38), 'lh': (-.180, .30, 1.060), 'hd': (4, 16)}), P(2.45, pel=(0, -.03, .892), g=(.300, .420, 1.140), b=(-.10, .90, .42), e=(.9, .1, 0), hd=(8, 12), tr=(-8, 5, 0), lh=(-.200, .16, .960), ld=(0, .3, -.9)), P(2.9), P(3.1)]
+for K in (TIPS, SHLDS, WIPES):                                                  # and the hand that left the hilt comes back to it
+    for t, d in K:
+        if d['lh'] is None: bl = nrm(np.array(d['b'], float)); d['lh'] = tuple(np.array(d['g']) + bl * -.165); d['ld'] = (.3, .8, .3)
+# down beside a friend, a hand under him
+LIFT = {**KNEEL, **dict(pel=(.02, .02, .500), hip=(-10, 18, 0), tr=(6, 26, -4), hd=(4, 36), g=(.360, .06, .560), b=(.52, .72, -.46), e=(0, -.5, -.86), lh=(-.100, .560, .560), ld=(.1, .8, -.5), fR=(.16, .34, 0, -8, 0), fL=(-.13, -.32, 0, 10, 62))}
+# out of the trees
+TUCK = {**SAI, **dict(pel=(0, 0, .700), hip=(-10, 26, 0), tr=(0, 24, 0), hd=(0, 10), g=(.420, -.10, 1.420), b=(.4, -.6, .7), e=(.2, .6, .5), lh=(-.420, -.10, 1.420), lb=(-.4, -.6, .7), ld=(-.3, -.1, .9), fR=(.15, .06, .30, -16, 40), fL=(-.14, .22, .22, 10, 30))}
+LANDS = [(0, TUCK), on(TUCK, .22, tr=(0, 12, 0), fR=(.17, -.02, .06, -20, 30), fL=(-.15, .20, .04, 10, 20)), on(SAI, .30, pel=(0, .0, .480), hip=(-12, 40, 0), tr=(-4, 34, 0), hd=(6, -6), g=(.300, .44, .420), b=(.4, .5, .5), lh=(-.300, -.16, .860), lb=(-.30, -.92, .10), ld=(-.2, -.2, -.95), fR=(.18, -.16, 0, -30, 34), fL=(-.16, .22, 0, 10, 0)), on(SAI, .40, pel=(0, .0, .385), hip=(-12, 46, 0), tr=(-4, 38, 0), hd=(6, -14), g=(.300, .46, .200), b=(.6, .6, .3), lh=(-.330, -.22, .880), lb=(-.30, -.92, .20), ld=(-.2, -.2, -.95), fR=(.18, -.20, 0, -30, 40), fL=(-.16, .24, 0, 10, 0)), on(SAI, .85, pel=(0, .0, .400), hip=(-12, 44, 0), tr=(-4, 34, 0), hd=(6, -10), g=(.300, .44, .220), b=(.6, .6, .3), lh=(-.330, -.22, .880), lb=(-.30, -.92, .20), ld=(-.2, -.2, -.95), fR=(.18, -.20, 0, -30, 40), fL=(-.16, .24, 0, 10, 0)), (1.5, SAI), (1.6, SAI)]
+# the drowned one, with her face in her hands
+WEEPS = [(0, FLOAT), on(FLOAT, .7, tr=(0, 22, 0), hd=(0, 44), g=(.075, .230, 1.440), b=(-.3, .1, .95), e=(0, .9, .1), lh=(-.075, .230, 1.440), ld=(.1, .3, .9))] + [on(FLOAT, 1.0 + i * .22, tr=(0, (26, 22)[i % 2], 0), hd=(0, (48, 43)[i % 2]), g=(.075, .230, 1.430), b=(-.3, .1, .95), e=(0, .9, .1), lh=(-.075, .230, 1.430), ld=(.1, .3, .9)) for i in range(8)] + [(3.3, FLOAT), (3.5, FLOAT)]
+# the long one goes up on the shoulder, and the shoulder tries it
+ROLLS = [(0, NOD), on(NOD, .55, pel=(.03, -.02, .872), hip=(-22, 2, 3), tr=(-14, 3, 5), g=(.220, .260, 1.280), b=(.16, -.88, .45), e=(0, .45, .88)), on(NOD, .85, pel=(.03, -.02, .868), hip=(-20, 3, 3), tr=(-6, 6, 9), g=(.225, .230, 1.250), b=(.16, -.90, .40), e=(0, .40, .90)), on(NOD, 1.25, pel=(.03, -.02, .870), hip=(-20, 2, 3), tr=(-18, 0, 1), g=(.225, .240, 1.285), b=(.16, -.90, .40), e=(0, .40, .90)), on(NOD, 1.65, pel=(.03, -.02, .868), hip=(-20, 3, 3), tr=(-4, 6, 8), g=(.225, .230, 1.250), b=(.16, -.90, .40), e=(0, .40, .90)), (2.3, NOD), (2.5, NOD)]
+# ── other ways to swing ──
+# from the left hip, backhanded: the same time to see it, the other side to see it on
+DCUT2 = [(0, SLUMP), on(SLUMP, .45, pel=(-.03, -.08, .835), hip=(20, 8, -3), tr=(28, 16, -5), hd=(-14, 20), g=(-.080, .32, 1.040), b=(-.80, -.36, .48), e=(-.4, .9, .1), lh=(-.34, -.04, .94), ld=(-.3, -.4, -.8)), on(SLUMP, .92, pel=(-.04, -.12, .845), hip=(34, 4, -4), tr=(42, 8, -6), hd=(-24, 14), g=(-.230, .14, 1.230), b=(-.55, -.74, .40), e=(-.79, .60, .0), lh=(-.36, -.16, 1.00), ld=(-.4, -.4, -.7)), on(SLUMP, 1.12, pel=(-.04, -.13, .843), hip=(36, 3, -4), tr=(44, 7, -6), hd=(-25, 13), g=(-.240, .12, 1.250), b=(-.52, -.77, .38), e=(-.79, .60, .0), lh=(-.36, -.18, 1.01), ld=(-.4, -.4, -.7)),
+  on(SLUMP, 1.25, pel=(-.02, .10, .810), hip=(10, 13, -1), tr=(16, 14, -1), hd=(-6, 16), g=(-.080, .58, 1.180), b=(-.55, .83, .08), e=(.83, .55, 0), lh=(-.34, .20, .92), ld=(-.1, .3, -.9), fR=(.14, .48, .05, -8, 0), root=(.15,)), on(SLUMP, 1.32, pel=(0, .26, .770), hip=(-6, 17, 1), tr=(-6, 18, 2), hd=(2, 20), g=(.260, .80, 1.020), b=(.36, .93, -.06), e=(.93, -.36, 0), lh=(-.32, .22, .86), ld=(0, .1, -.97), fR=(.14, .60, 0, -6, 0), root=(.30,)),
+  on(SLUMP, 1.42, pel=(.02, .32, .755), hip=(-34, 18, 3), tr=(-36, 20, 5), hd=(12, 24), g=(.560, .44, .900), b=(.93, .34, -.14), e=(.34, -.93, 0), lh=(-.26, .40, .84), ld=(.2, .3, -.9), fR=(.14, .60, 0, -6, 0), fL=(-.13, -.16, 0, 20, 42), root=(.36,)), on(SLUMP, 1.95, pel=(.02, .32, .755), hip=(-36, 20, 3), tr=(-38, 28, 5), hd=(14, 34), g=(.540, .34, .740), b=(.80, .28, -.53), e=(.3, -.9, 0), lh=(-.24, .42, .76), ld=(.1, .2, -.95), fR=(.14, .60, 0, -6, 0), fL=(-.13, -.16, 0, 20, 42), root=(.38,)),
+  on(SLUMP, 2.75, pel=(.02, .38, .815), hip=(-10, 14, 3), tr=(-8, 30, 6), hd=(4, 38), g=(.36, .52, .700), lh=(-.28, .58, .72), fR=(.14, .60, 0, -10, 0), fL=(-.13, .18, .02, 24, 20), root=(.42,)), on(SLUMP, 3.2, pel=(.03, .42, .840), g=(.345, .54, .720), lh=(-.27, .66, .74), fR=(.14, .60, 0, -14, 0), fL=(-.13, .28, 0, 24, 8), root=(.44,))]
+# one hand, and all of him behind it
+DCLAW2 = [(0, REACHP), on(REACHP, .45, pel=(.02, -.12, .845), hip=(-26, 0, 3), tr=(-34, -6, 6), hd=(22, 2), g=(.500, -.16, 1.360), b=(.3, -.5, .8), e=(0, .8, .5), lh=(-.10, .52, 1.060), ld=(0, .95, .1)), on(REACHP, .72, pel=(.02, -.15, .840), hip=(-30, 0, 3), tr=(-40, -8, 7), hd=(26, 0), g=(.480, -.22, 1.400), b=(.3, -.5, .8), e=(0, .8, .5), lh=(-.08, .54, 1.060), ld=(0, .95, .1)), on(REACHP, .84, pel=(0, .18, .800), hip=(4, 14, 0), tr=(6, 14, 0), hd=(0, 8), g=(.220, .84, 1.200), b=(-.3, .8, .5), e=(0, .5, -.8), lh=(-.36, .20, .940), ld=(-.2, .1, -.9), fR=(.14, .54, 0, -6, 0), root=(.22,)),
+  on(REACHP, .96, pel=(-.02, .30, .745), hip=(28, 22, -3), tr=(36, 26, -5), hd=(-10, 16), g=(-.300, .72, .800), b=(-.7, .5, -.2), e=(0, .3, -.9), lh=(-.42, -.10, .860), ld=(-.3, -.3, -.9), fR=(.14, .58, 0, -6, 0), fL=(-.13, -.16, 0, 34, 44), root=(.32,)), on(REACHP, 1.35, pel=(-.02, .30, .748), hip=(30, 24, -3), tr=(36, 34, -5), hd=(-10, 28), g=(-.260, .62, .680), b=(-.7, .5, -.4), e=(0, .3, -.9), lh=(-.40, -.06, .780), ld=(-.2, -.1, -.95), fR=(.14, .58, 0, -6, 0), fL=(-.13, -.16, 0, 34, 44), root=(.34,)), on(REACHP, 2.0, pel=(.03, .36, .840), g=(.26, .78, 1.02), lh=(-.25, .82, 1.00), fR=(.14, .54, 0, -14, 0), fL=(-.13, .22, 0, 24, 8), root=(.38,)), on(REACHP, 2.2, pel=(.03, .36, .840), g=(.26, .78, 1.02), lh=(-.25, .82, 1.00), fR=(.14, .54, 0, -14, 0), fL=(-.13, .22, 0, 24, 8), root=(.38,))]
 GLP = nrm(np.cross(nrm(J['handL'][1] - J['handL'][0]), V(0, 1, 0))); GLP = GLP if GLP[2] > 0 else -GLP
 def armed(T, pose, follow=.6, lag=5):
     """both arms from a pose, a weapon in each, on legs that were captured"""
@@ -191,8 +253,10 @@ def armed(T, pose, follow=.6, lag=5):
     gl = X['handL'] + R['handL'] @ (J['handL'][1] - J['handL'][0]); bl = R['handL'] @ GLP
     for i in range(T.n): Y = yawm(yaw[i]); arm(T.X, T.R, 'L', i, slow[i] * (1 - follow) + T.X['chest'][i] * follow + Y @ (gl - X['chest']), Y @ bl)
     return T
+def saiwalk():
+    T, m = gait('136_09', 1.4, 6., (.8, 1.8)); return armed(limbs(T, bow=8, head=(0, -8)), SAI), m
 def saigait(bow, pose, secs=(.5, .95)):
-    T, m = gait('127_03', 2.0, 4.5, secs, mix=.12); return armed(limbs(T, bow=bow, head=(0, -bow), low=.07), pose), m
+    T, m = gait('09_06', 0, 1.2, secs, mix=.1, low=.09); return armed(limbs(T, bow=bow, head=(0, -bow)), pose), m
 
 GRIP_DEAD = None
 def limbs(T, armR=None, bow=0, head=(0, 0), low=0):
@@ -208,9 +272,36 @@ def limbs(T, armR=None, bow=0, head=(0, 0), low=0):
 def upper(T, pose, w=1., follow=.5, both=True, lag=5, free=None):
     """legs from the capture, sword arm from a pose"""
     G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); T = carry(T, G, w, follow, lag); return hilt(T, pose.get('lo', (-.165,))[0]) if both else T
-def gait(name, a, b, secs, face='path', fix=None, mix=.2):
-    T = take(name, a, b, face=face); T = fix(T) if fix else T; T, d, i = loop(T, secs, mix); n = T.n - 1; yaw = np.arctan2(d[0], -d[1])       # the heading of the loop itself, made straight ahead
-    line = np.outer(np.arange(T.n) / n, d); T = Take({k: v - (line if k != 'root' else 0) for k, v in T.X.items()}, T.R, T.hold); Z = yawm(-yaw); T = Take({k: v @ Z.T for k, v in T.X.items()}, {k: v if k == 'root' else Z @ v for k, v in T.R.items()}, T.hold); return T, dict(speed=round(float(np.linalg.norm(d)) / (n / FPS), 3), err=i['err'])
+def planted(T, d, secs, low=0):
+    """a gait whose feet are really on the ground: finds when each foot carries him, holds it there, and brings the body down to where it should have been.
+    -> Take, [[on, off] ...] for the left and the right foot, as parts of the loop"""
+    n = T.n - 1; v = float(np.linalg.norm(d)) / secs; tile = lambda a, step=0: np.concatenate([a[:n] + step * (k - 1) for k in range(3)] + [a[:1] + step * 2]); W = Take({k: tile(x, d if k != 'root' else 0) for k, x in T.X.items()}, {k: tile(x) for k, x in T.R.items()}, {k: tile(x) for k, x in T.hold.items()})
+    fl = J['toeL'][0][2]; on = {}; drop = []
+    for s in 'LR':
+        t = W.X['toe' + s]; sp = np.linalg.norm(np.gradient(smoothn(t, 2), axis=0)[:, :2], axis=1) * FPS; z0 = np.percentile(t[sp < max(.35, .3 * v)][:, 2], 20); c = (sp < max(.38, .30 * v)) & (t[:, 2] < z0 + .075); i = 0; L = []
+        while i < W.n:
+            if not c[i]: i += 1; continue
+            j = i
+            while j < W.n and c[j:j + 4].any(): j += 1
+            if j - i > 6: L.append((i, j)); drop.append(np.percentile(t[i:j, 2], 30) - fl)
+            i = j + 1
+        on[s] = L
+    dz = float(np.clip(np.mean(drop), -.02, .12)); W = Take({k: x - (V(0, 0, dz + low) if k != 'root' else 0) for k, x in W.X.items()}, W.R, W.hold); k = np.arange(W.n); r = 6 if v < 2 else 4
+    for s in 'LR':
+        t = W.X['toe' + s] + V(0, 0, low); tgt = t.copy(); w = np.zeros(W.n); tgt[:, 2] = np.maximum(tgt[:, 2], fl + .006)
+        for i, j in on[s]: q = np.median(t[i:j], 0); q[2] = fl; ww = smooth(i - r, i + 1, k) * (1 - smooth(j - 1, j + r, k)); tgt = tgt * (1 - ww[:, None]) + q * ww[:, None]; w = np.maximum(w, ww)
+        W.hold[s] = w
+        for i in range(n - 1, 2 * n + 2):
+            f = W.R['foot' + s][i]; tt = W.R['toe' + s][i]
+            if w[i] > 0:
+                y = f @ V(0, -1, 0); yy = nrm(y * V(1, 1, 0)); pitch = np.degrees(np.arcsin(np.clip(-y[2], -1, 1))); base = frame(yy, V(0, 0, 1)) @ frame(V(0, -1, 0), V(0, 0, 1)).T; fl2 = base @ rot((1, 0, 0), max(0, pitch - 9)); f = Slerp([0, 1], Ro.from_matrix([f, fl2]))(w[i]).as_matrix(); tt = Slerp([0, 1], Ro.from_matrix([tt, base]))(w[i]).as_matrix()
+            an = tgt[i] - f @ (J['toe' + s][0] - J['foot' + s][0]); an[2] = max(an[2], .055); pole = nrm(W.X['shin' + s][i] - (W.X['thigh' + s][i] + W.X['foot' + s][i]) / 2 + (W.R['hips'][i] @ V(0, -1, 0)) * .02); leg(W.X, W.R, s, i, an, f, tt, pole)
+    O = W.cut(n, 2 * n + 1); down = []
+    for s in 'LR': down.append([[round((i - n) / n, 3), round((j - n) / n, 3)] for i, j in on[s] if n <= (i + j) / 2 < 2 * n])
+    return shift(O, V(0, 0, 0)), down
+def gait(name, a, b, secs, face='path', fix=None, mix=.2, low=0):
+    T = take(name, a, b, face=face, feet=False); T, d, i = loop(T, secs, mix); n = T.n - 1; T, down = planted(T, d, n / FPS, low); T = fix(T) if fix else T; yaw = np.arctan2(d[0], -d[1])       # the heading of the loop itself, made straight ahead
+    line = np.outer(np.arange(T.n) / n, d); T = Take({k: v - (line if k != 'root' else 0) for k, v in T.X.items()}, T.R, T.hold); Z = yawm(-yaw); T = Take({k: v @ Z.T for k, v in T.X.items()}, {k: v if k == 'root' else Z @ v for k, v in T.R.items()}, T.hold); return T, dict(speed=round(float(np.linalg.norm(d)) / (n / FPS), 3), down=down, err=i['err'])
 def turnto(T, k, still_at=None):                                                # stand the body over the middle, facing ahead, at frame k
     d = T.R['hips'][k] @ V(0, -1, 0); Z = yawm(-np.arctan2(d[0], -d[1])); o = T.X['hips'][k] * V(1, 1, 0); return Take({b: (v - (o if b != 'root' else 0)) @ Z.T for b, v in T.X.items()}, {b: v if b == 'root' else Z @ v for b, v in T.R.items()}, T.hold)
 def into(T, pose, secs, both=True):
@@ -221,23 +312,22 @@ def c_guard(): return play_loop(ronin.idle, 4.), {}
 def play_loop(f, T): n = int(T * FPS); return [solve.solve({q: None if v is None else np.array(v, float) for q, v in f(i / FPS).items()}) for i in range(n + 1)]
 def hero_walk(back=False):
     T, m = gait('136_09', 1.4, 6., (.8, 1.8)); return upper(limbs(T, bow=-9, head=(0, -13)), GUARD, follow=.7), m
+def hero_jog():
+    T, m = gait('16_35', 0, 1.4, (.5, .95), mix=.1, low=.03); return upper(limbs(T, bow=3, head=(0, -8)), {**GUARD, **RUNP}, follow=.8, both=False), m
 def hero_run():
-    T, m = gait('127_03', 2.0, 4.5, (.5, .95), mix=.12); pose = {**GUARD, **RUNP}; T = limbs(T, bow=7, head=(0, -10)); return upper(T, pose, follow=.8, both=False), m
-def shamble(name, a, b, secs, bow=0, head=(0, 0), low=0, pose=None, w=.85):
-    T, m = gait(name, a, b, secs, fix=lambda T: limbs(T, bow=bow, head=head, low=low) if bow or low or head != (0, 0) else T); return (upper(T, pose, w, follow=.6, both=False) if pose else T), m
+    T, m = gait('09_06', 0, 1.2, (.5, .85), mix=.1, low=.03); return upper(limbs(T, bow=6, head=(0, -10)), {**GUARD, **RUNP}, follow=.8, both=False), m
+def shamble(name, a, b, secs, bow=0, head=(0, 0), low=0, pose=None, w=.85, mix=.2):
+    T, m = gait(name, a, b, secs, fix=lambda T: limbs(T, bow=bow, head=head) if bow or head != (0, 0) else T, mix=mix, low=low); return (upper(T, pose, w, follow=.6, both=False) if pose else T), m
 def rise(name, a, b, face, pose, secs=.9, keys=None):
     T = take(name, a, b, face=face, lay=True); T = turnto(T, T.n - 1); T = into(T, pose, secs); return (warp(T, keys) if keys else T), {}
 def drop(name, a, b, face, pose, keys, secs=.25, lay=True):
     """a fall: out of a pose, quickly"""
     T = take(name, a, b, face=face, lay=lay, feet=False); T = turnto(T, 0); G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); T = warp(T, keys); n = T.n; w = smooth(0, int(secs * FPS), np.arange(n)); return blend(still(G, n), T, w), {}
-def undo(name, a, b, face, pose, keys, secs=.3):
-    """a rise, run backwards: a collapse"""
-    T = take(name, a, b, face=face, lay=True, feet=False); T = turnto(T, T.n - 1); T = Take({k: v[::-1].copy() for k, v in T.X.items()}, {k: v[::-1].copy() for k, v in T.R.items()}, {k: v[::-1].copy() for k, v in T.hold.items()}); T = warp(T, keys); G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); n = T.n; w = smooth(0, int(secs * FPS), np.arange(n)); return blend(still(G, n), T, w), {}
 
 CLIPS = {
   # the living one
   'Guard': (lambda: (play_loop(ronin.idle, 4.), {}), dict(loop=1)),
-  'Walk': (hero_walk, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
+  'Walk': (hero_walk, dict(loop=1)), 'Jog': (hero_jog, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
   'Cut': (lambda: (play(ronin.CUT), {}), dict(load=1.22, strike=1)), 'Cut2': (lambda: (play(CUT2), {}), dict(load=.30, strike=1)), 'Cut3': (lambda: (play(CUT3), {}), dict(load=.34, strike=1)),
   'Sweep': (lambda: (play(ronin.SWP), {}), dict(load=1.32, strike=1)), 'Thrust': (lambda: (play(ronin.THR), {}), dict(load=1.24, strike=1)),
   'DodgeF': (lambda: (play(DODGEF), {}), {}), 'DodgeB': (lambda: (play(DODGEB), {}), {}),
@@ -245,30 +335,35 @@ CLIPS = {
   'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), {}), 'Hit': (lambda: (play(FLINCH), {}), {}),
   'Fall': (lambda: (play(FALLK), {}), {}), 'Down': (lambda: (cycle(sway(KNEEL, pel=[((0, 0, .006), 0, 1)], tr=[((0, -2.2, 0), .3, 1)], hd=[((0, 2.5), .9, 1)]), 2.6), {}), dict(loop=1)), 'Stand': (lambda: (play(STAND), {}), {}),
   'Flick': (lambda: (play(FLICK), {}), {}), 'Noto': (lambda: (play(NOTO), {}), {}), 'Nuki': (lambda: (play(NUKI), {}), {}),
-  'Die': (lambda: undo('140_01', .3, 5.2, 5.0, GUARD, [(0, 0), (.45, 1.2), (.85, 2.3), (1.25, 3.4), (1.7, 4.4), (2.0, 4.88)]), {}),
   # the dead
   'Sway': (lambda: (cycle(sway(SLUMP, pel=[((.018, .006, .004), 0, 1), ((0, 0, .004), 1, 2)], hip=[((2, 0, 1.2), .3, 1)], tr=[((3.5, 2, 2.4), .7, 1), ((0, 1.5, 0), 2, 3)], hd=[((7, 3), 1.4, 1), ((3, 2), .3, 3)], g=[((.01, .012, .006), .9, 1)], lh=[((.012, .02, .006), 1.6, 1)]), 5.), {}), dict(loop=1)),
-  'Shamble1': (lambda: shamble('120_22', 1.6, 8, (1., 2.6), low=.03, pose=SLUMP), dict(loop=1)), 'Shamble2': (lambda: shamble('91_25', 4, 12, (1., 2.4), bow=10, low=.02, pose=SLUMP), dict(loop=1)), 'Shamble3': (lambda: shamble('137_33', 2, 10, (.8, 2.2), pose=SLUMP, w=.6), dict(loop=1)),
-  'Reach': (lambda: shamble('20_08', 0, 1.7, (.9, 1.6), bow=6, low=.02), dict(loop=1)),
-  'Lope': (lambda: shamble('127_03', 2.0, 4.5, (.5, .95), bow=16, head=(0, -14), low=.03, pose={**GUARD, **RUNP}), dict(loop=1)),
+  'Shamble1': (lambda: shamble('120_22', 1.6, 8, (1., 1.6), low=.05, pose=SLUMP), dict(loop=1)), 'Shamble2': (lambda: shamble('91_25', 4, 12, (1., 1.5), bow=10, low=.03, pose=SLUMP), dict(loop=1)), 'Shamble3': (lambda: shamble('137_33', 2, 10, (.6, 1.1), pose=SLUMP, w=.6, mix=.15), dict(loop=1)),
+  'Reach': (lambda: shamble('20_08', 0, 1.7, (.9, 1.6), bow=6, low=.04), dict(loop=1)),
+  'Stride': (lambda: shamble('136_09', 1.4, 6., (.8, 1.8), bow=7, head=(4, -4), pose=SLUMP, w=.8), dict(loop=1)),
+  'Lope': (lambda: shamble('16_35', 0, 1.4, (.5, .95), bow=15, head=(0, -14), low=.05, pose={**GUARD, **RUNP}, mix=.1), dict(loop=1)),
   'DCut': (lambda: (play(DCUT), {}), dict(load=1.12, strike=1)), 'DSweep': (lambda: (play(DSWEEP), {}), dict(load=1.08, strike=1)), 'DClaw': (lambda: (play(DCLAW), {}), dict(load=.72, strike=1)), 'DPike': (lambda: (play(DPIKE), {}), dict(load=.74, strike=1)),
   'PikeIdle': (lambda: (cycle(sway(PIKE, pel=[((.012, .006, .004), 0, 1)], tr=[((2, 1.5, 1), .7, 1)], hd=[((4, 3), 1.4, 1)], g=[((.006, .01, .006), .9, 1)]), 4.), {}), dict(loop=1)),
   'BowIdle': (lambda: (cycle(sway(BOWP, pel=[((.012, .006, .004), 0, 1)], tr=[((2, 1.5, 1), .7, 1)], hd=[((4, 3), 1.4, 1)]), 4.), {}), dict(loop=1)), 'Draw': (lambda: (play(DRAW), {}), {}),
   'DHit': (lambda: (play(DHIT), {}), {}),
   'Rise1': (lambda: rise('140_01', .6, 5.2, 5.0, SLUMP, 1.1, [(0, 0), (.9, .9), (2.6, 4.3), (2.9, 4.6)]), {}), 'Rise2': (lambda: rise('139_18', .3, 6., 5.8, SLUMP, 1.1), {}), 'Rise3': (lambda: rise('140_08', 1.0, 5.6, 5.5, SLUMP, 1.0, [(0, 0), (.5, .5), (2.7, 4.3), (3.0, 4.6)]), {}),
   'DieBack': (lambda: drop('90_18', .42, 2.0, .5, SLUMP, [(0, 0), (.62, .66), (.9, .98), (1.4, 1.5)], .14), {}),
-  'DieFront': (lambda: undo('140_01', .3, 5.2, 5.0, SLUMP, [(0, .2), (.22, 1.4), (.5, 2.6), (.82, 3.9), (1.2, 4.7), (1.4, 4.88)], .2), {}),
-  'DieKnees': (lambda: undo('139_16', .6, 4.0, 3.9, SLUMP, [(0, 0), (.3, .7), (.55, 1.1), (.95, 1.5), (1.25, 2.2), (1.5, 2.9), (1.8, 3.38)], .25), {}),
   # the odd ones
-  'SaiIdle': (lambda: (cycle(sway(SAI, pel=[((.014, .0, .008), 0, 1), ((0, 0, .006), 1, 2)], tr=[((3, 2, 0), .6, 1)], hd=[((4, 2), 1.2, 1)], g=[((.012, .018, .014), .8, 1)], lh=[((-.014, .016, .012), 1.9, 1)]), 2.4), {}), dict(loop=1)), 'SaiRun': (lambda: saigait(24, SAIBACK), dict(loop=1)),
+  'SaiIdle': (lambda: (cycle(sway(SAI, pel=[((.014, .0, .008), 0, 1), ((0, 0, .006), 1, 2)], tr=[((3, 2, 0), .6, 1)], hd=[((4, 2), 1.2, 1)], g=[((.012, .018, .014), .8, 1)], lh=[((-.014, .016, .012), 1.9, 1)]), 2.4), {}), dict(loop=1)), 'SaiWalk': (saiwalk, dict(loop=1)), 'SaiRun': (lambda: saigait(20, SAIBACK, (.5, .85)), dict(loop=1)),
   'SaiX': (lambda: (play(SAIX), {}), dict(load=.44, strike=1)), 'SaiStab': (lambda: (play(SAIS), {}), dict(load=.38, strike=1)), 'SaiLeap': (lambda: (play(SAIL), {}), dict(load=.38, strike=1)), 'SaiCatch': (lambda: (play(SAIC), {}), {}),
   'NodIdle': (lambda: (cycle(sway(NOD, pel=[((.016, .006, .005), 0, 1)], tr=[((2.5, 2, 1.5), .7, 1)], g=[((.004, .006, .008), .9, 1)]), 4.4), {}), dict(loop=1)), 'NodSweep': (lambda: (play(NODS), {}), dict(load=.82, strike=1)), 'NodCut': (lambda: (play(NODC), {}), dict(load=.92, strike=1)), 'PikeSweep': (lambda: (play(PSW), {}), dict(load=.74, strike=1)),
   'MonkIdle': (lambda: (cycle(sway(MONK, pel=[((.006, .006, .004), 0, 1)], tr=[((1, 2, 1), .7, 1)], hd=[((5, 2), 1.4, 1)]), 5.), {}), dict(loop=1)), 'Ring': (lambda: (play(RING), {}), {}),
   'Float': (lambda: (cycle(sway(FLOAT, pel=[((.03, .02, .035), 0, 1)], tr=[((4, 4, 3), .8, 1)], hd=[((7, 4), 1.6, 1)], g=[((.01, .012, .03), 1.1, 1)], lh=[((.01, .012, .03), 1.8, 1)], fR=[((0, .03, .02, 0, 6), 2.2, 1)], fL=[((0, .03, .02, 0, 6), 2.9, 1)]), 4.), {}), dict(loop=1)), 'Wail': (lambda: (play(WAIL), {}), dict(load=.72, strike=1)),
   'Crawl': (lambda: (cycle(crawl, CRAWL_T), dict(speed=round(4 * CRAWL_A / CRAWL_T, 3))), dict(loop=1)), 'CrawlIdle': (lambda: (cycle(sway(GAKI, pel=[((.02, .02, .012), 0, 1)], tr=[((6, 3, 3), .5, 1)], hd=[((16, 6), 1.1, 1), ((8, 5), .2, 3)]), 3.), {}), dict(loop=1)), 'Pounce': (lambda: (play(POUNCE), {}), dict(load=.50, strike=1)),
-  'DieLow': (lambda: (play(DIEL), {}), {}), 'Hulk': (lambda: (cycle(sway(HULK, pel=[((.022, .006, .010), 0, 1), ((0, 0, .008), 1, 2)], hip=[((2, 0, 1.5), .3, 1)], tr=[((3, 3, 2.5), .7, 1)], hd=[((8, 4), 1.4, 1)], g=[((.01, .02, .01), .9, 1)], lh=[((.014, .025, .01), 1.6, 1)]), 5.), {}), dict(loop=1)), 'Tread': (lambda: shamble('91_25', 4, 12, (1., 2.4), bow=4, pose=HULK, w=.55), dict(loop=1)),
+  'Hulk': (lambda: (cycle(sway(HULK, pel=[((.022, .006, .010), 0, 1), ((0, 0, .008), 1, 2)], hip=[((2, 0, 1.5), .3, 1)], tr=[((3, 3, 2.5), .7, 1)], hd=[((8, 4), 1.4, 1)], g=[((.01, .02, .01), .9, 1)], lh=[((.014, .025, .01), 1.6, 1)]), 5.), {}), dict(loop=1)), 'Tread': (lambda: shamble('136_09', 1.4, 6., (.8, 1.8), bow=9, head=(0, -6), low=.02, pose=HULK, w=.7), dict(loop=1)),
   'Slam': (lambda: (play(SLAM), {}), dict(load=1.22, strike=1)), 'Haul': (lambda: (play(HAUL), {}), dict(load=1.05, strike=1)), 'Hurl': (lambda: (play(HURL), {}), {}),
+  # when nothing is asked of them
+  'Hang': (lambda: (play(HANG), {}), dict(loop=1)), 'Lean': (lambda: (cycle(sway(LEAN, pel=[((.012, .004, .004), 0, 1)], tr=[((5, 2, 1.5), .2, 1)], hd=[((26, 5), 0, 1), ((5, 2), .7, 3)], g=[((.003, .003, .004), .9, 1)], lh=[((.01, .015, .01), 1.8, 1)]), 6.), {}), dict(loop=1)),
+  'LowG': (lambda: (cycle(sway(LOWG, pel=[((.010, .008, .008), 0, 1)], tr=[((2, 1.5, .6), .5, 1)], hd=[((3, 2), 1., 1)], g=[((.008, .012, .008), .8, 1)]), 3.2), {}), dict(loop=1)), 'HighG': (lambda: (cycle(sway(HIGHG, pel=[((.012, .010, .006), 0, 1)], tr=[((2.5, 1.5, .8), .5, 1)], hd=[((3, 2), 1., 1)], g=[((.010, .010, .012), .8, 1)]), 3.8), {}), dict(loop=1)),
+  'Lift': (lambda: (cycle(sway(LIFT, pel=[((0, .006, .006), 0, 1)], tr=[((0, 2, 0), .3, 1)], lh=[((0, .010, .016), .5, 1)]), 1.8), {}), dict(loop=1)),
+  **{n: (lambda K=K: (play(K), {}), dict(o)) for n, K, o in [('Points', POINTS, {}), ('Cracks', CRACKS, dict(beat=[.60, 1.17])), ('Stamps', STAMPS, dict(beat=[.65, 1.09])), ('Scrape', SCRAPE, dict(beat=[.80])), ('Shakes', SHAKES, {}), ('Sniffs', SNIFFS, {}), ('Roars', ROARS, dict(beat=[.70])), ('Weeps', WEEPS, {}), ('ShouldersIt', ROLLS, {}), ('Lands', LANDS, dict(beat=[.30])),
+    ('GutHit', GUTS, {}), ('BackHit', BACKS, {}), ('LegHit', LEGS, {}), ('Reels', REELS, dict(beat=[.70])), ('SideHit', SIDEH, {}), ('HitBack', BACKH, {}), ('HatTip', TIPS, {}), ('Shoulder', SHLDS, dict(beat=[.92])), ('LooksRound', LOOKS, {}), ('Wipes', WIPES, {}), ('DCut2', DCUT2, dict(load=1.12, strike=1)), ('DClaw2', DCLAW2, dict(load=.72, strike=1))]},
 }
+FALLS = ['Die', 'Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnees', 'Kneels', 'OnFace', 'Rolls', 'Heap', 'Timber', 'Topples']      # out of fall.py
 def work(n):
     f, o = CLIPS[n]; fr, m = f(); T = of(fr) if isinstance(fr, list) else fr; root = T.X['root'].copy(); tr = -root[:, 1]
     fps = 60 if o.get('strike') else 30; idx = np.arange(0, T.n, FPS // fps)
@@ -285,9 +380,9 @@ def work(n):
 if __name__ == '__main__':
     os.makedirs(WORK, exist_ok=True); a = [x for x in sys.argv[1:] if not x.startswith('-')]
     if '-w' in sys.argv: [work(n) for n in a]; sys.exit()
-    t0 = time.time(); todo = a or list(CLIPS); jobs = 4; ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '-w', *todo[i::jobs]]) for i in range(jobs) if todo[i::jobs]]; bad = [p.wait() for p in ps]
+    t0 = time.time(); todo = [] if '-p' in sys.argv else a or list(CLIPS); jobs = 4; ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '-w', *todo[i::jobs]]) for i in range(jobs) if todo[i::jobs]]; bad = [p.wait() for p in ps]
     head = {}; data = []; off = 0
-    for n in CLIPS:
+    for n in [*CLIPS, *FALLS]:
         f = f'{WORK}/{n}.npz'
         if not os.path.exists(f): print('missing', n); continue
         z = np.load(f); m = json.loads(str(z['meta'])); m['at'] = off; head[n] = m; data.append(z['rows']); off += len(z['rows'])

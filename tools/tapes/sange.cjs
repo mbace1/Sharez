@@ -26,7 +26,8 @@ const lens = (p, u, a, b = a) => p.eval(([u, a, b]) => {
 const shots = [
   { // out of the mist, and through them
     frames: 74,
-    async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 11, foes: [['ronin', 1.7, .5], ['bandit', 2, -.9], ['zombie', 2.7, 1.5], ['zombie', 4.2, .3], ['spear', 5, 1.8], ['zombie', 5.6, -1.3], ['bandit', 6.4, .9]] }); await quiet(p, 500); },
+    // (a night opens with the camera coming down into the clearing: let it land first)
+    async setup(p) { await p.eval(() => T.field()); await quiet(p, 2600); await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 11, foes: [['ronin', 1.7, .5], ['bandit', 2, -.9], ['zombie', 2.7, 1.5], ['zombie', 4.2, .3], ['spear', 5, 1.8], ['zombie', 5.6, -1.3], ['bandit', 6.4, .9]] }); await quiet(p, 500); },
     async frame(p, i) { await lens(p, i / 74, [-3.5, -.9, 1.35, .8, .25, 1.15], [-2.9, -.2, 1.0, 1, .35, 1.1]); await play(p, i, [[8, 'KeyJ'], [22, 'KeyK'], [42, 'KeyJ'], [56, 'KeyL']]); },
   },
   { // the troll brings his log down where you were
@@ -59,7 +60,7 @@ module.exports = {
   url: '?graphics=full',          // sharp, however slow the machine that films it
   async ready(p) {
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
-      const __place = await import('./place.js?v=9'); pacer.due = () => true;                    // the tape has its own clock
+      const __place = await import('./place.js?v=13'); pacer.due = () => true;                    // the tape has its own clock
       { const R = __place.renderer, real = R.render.bind(R); let blind = false; R.render = (s, c) => { if (!blind) real(s, c); };
         window.T = { get players() { return players; }, get dragon() { return dragon; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
           field() { if (mode !== 'play') start({ kind: 'kb' }, 'horde'); for (const e of enemies) e.remove(); enemies.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; players[0].mercy = 1e9; players[0].atk = null; window.__camO = null; } }; }` }));
@@ -72,5 +73,5 @@ module.exports = {
     await p.hide('.arcade-home, .sange-boot, .sange-quality, #title, #hud, #card, #msg, #boons, #touch, #tune, #tuneBtn, #over, #pause, #edges, #floaters');
   },
   shots: only ? only.map((i) => shots[i]) : shots,
-  still: 98,
+  still: 150,
 };

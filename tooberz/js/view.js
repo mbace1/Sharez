@@ -11,11 +11,19 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=18';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=18';
-import { createPost } from './post.js?v=18';
+import { CLASSIC } from './river.js?v=21';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=21';
+import { createPost } from './post.js?v=21';
+import { Face, faceSeen, REST } from './face.js?v=21';
+import { gorgeGround, buildGorge } from './gorge.js?v=21';
+import { Weather } from './weather.js?v=21';
+import { Whitewater } from './whitewater.js?v=21';
+import { calm, comeHome, homeCamera } from './homecoming.js?v=21';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=21';
+import { Toybox } from './toybox.js?v=21';
+import { Eye, EYE, Panes } from './panes.js?v=21';
 
-import { COLORS, CREW } from './palette.js?v=18';
+import { COLORS, CREW } from './palette.js?v=21';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -45,6 +53,23 @@ const DESKTOP_WATER = [176, 47, .85];
 const PHONE_WATER = [120, 33, 1.24];
 const WAKE_ROWS = 19;
 const _fl = { x: 0, z: 0 };
+// FIZZY GRANDE: the label that wraps the can everybody holds. Printed twice, so one side always faces you
+const fizzLabels = {};
+const fizzLabel = (color, flavour) => fizzLabels[flavour] ||= printLabel(color, flavour);
+const printLabel = (color, flavour) => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d'), type = (s, px, y, fill, sq = 1) => { g.save(); g.translate(0, y); g.scale(sq, 1); g.font = `900 ${px}px ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif`; g.lineWidth = px * .2; g.strokeStyle = '#23314f'; g.strokeText(s, 0, 0); g.fillStyle = fill; g.fillText(s, 0, 0); g.restore(); };
+  g.fillStyle = color; g.fillRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const x of [0, 256]) {
+    g.save(); g.beginPath(); g.rect(x, 0, 256, 256); g.clip(); g.translate(x + 128, 0);
+    g.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 16; i++) { g.beginPath(); g.arc((i * 83) % 250 - 125, (i * 57) % 250, 4 + (i * 7) % 11, 0, 7); g.fill(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-128, 214); g.bezierCurveTo(-50, 170, 50, 250, 128, 200); g.lineTo(128, 256); g.lineTo(-128, 256); g.fill();
+    g.rotate(-.1); type('FIZZY', 66, 66, '#fff', .84); type('GRANDE', 62, 132, '#fff36b', .68); g.rotate(.1);
+    g.font = '900 27px system-ui, sans-serif'; g.fillStyle = '#23314f'; g.fillText(flavour, 0, 234);
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+};
 const softDot = () => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -53,11 +78,12 @@ const softDot = () => {
   return new THREE.CanvasTexture(c);
 };
 
-// Desktop only: a camera-centred sky with a fixed sun bearing. Draw it
+// A camera-centred sky with a fixed sun bearing; a phone has it in the canyon only. Draw it
 // after solid scenery so the sky shader only shades the exposed skyline.
 // No scene colour capture, post stack or extra render targets.
-function eveningSky() {
+function eveningSky(sky) {
   const mat = new THREE.ShaderMaterial({
+    uniforms: sky,
     side: THREE.BackSide, depthWrite: false,
     vertexShader: `
       varying vec3 ray;
@@ -66,10 +92,26 @@ function eveningSky() {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
-      varying vec3 ray;
+      varying vec3 ray; uniform float uDay, uPuffK, uT; uniform vec3 uZen, uMid, uHor, uPuff, uSunC, uSunV;
+      float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+vec2(1,1)), f.x), f.y); }
+      // the canyon's sky: the hour's three colours in long soft steps, and torn cloud, lit at its edges
+      vec3 canyon(vec3 dir, float h) {
+        vec3 c = mix(uHor, uMid, smoothstep(-.02,.24,h)); c = mix(c, uZen, smoothstep(.16,.68,h));
+        vec2 a = dir.xz / (h + .30) * vec2(1.5,2.6); a.x += uT * .008;
+        float p = cn(a) * .56 + cn(a * 2.1 + 4.) * .28 + cn(a * 4.7 + 9.) * .16;
+        float cover = .80 - uPuffK * .32, k = smoothstep(cover, cover + .07, p) * smoothstep(.0,.10,h);
+        vec3 body = mix(uPuff, uPuff * .66 + uMid * .2, smoothstep(cover + .06, cover + .20, p));
+        c = mix(c, body, k * .92);
+        float r = distance(dir, uSunV);
+        return c + uSunC * (.010 / (.02 + r*r*3.)) * (1. - .8 * k);
+      }
       void main() {
         vec3 dir = normalize(ray);
         float h = dir.y;
+        if (uDay > .5) { gl_FragColor = vec4(canyon(dir, h), 1.);
+        #include <colorspace_fragment>
+          return; }
         vec3 glow = vec3(1.,.51,.18);
         vec3 sky = mix(glow, vec3(.96,.24,.25), smoothstep(-.04,.125,h));
         sky = mix(sky, vec3(.25,.16,.43), smoothstep(.055,.25,h));
@@ -91,9 +133,13 @@ function eveningSky() {
   return dome;
 }
 
+// an arc a few centimetres wide that runs out to nothing at both ends
+function streak() { const g = new THREE.RingGeometry(.985, 1, 30, 1, 0, 1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); if (r < .99) { const k = 1 - .045 * Math.sin(Math.PI * Math.atan2(p.getY(i), p.getX(i)) / 1.3); p.setXY(i, p.getX(i) / r * k, p.getY(i) / r * k); } } g.rotateX(-Math.PI / 2); return g; }
+
 export class View {
   constructor(host) {
     this.host = host;
+    this.eye = new Eye();                 // where we look from; with panes there is one each (panes.js)
     // A PHONE GETS A LIGHTER FRAME (v6). On the owner's phone the canvas went to the browser's
     // lost-context sad face a few seconds in: full-screen portrait at pixel ratio 2 with MSAA and
     // a 2048 shadow map is more GPU memory than a mobile browser tab is given. So a touch-first
@@ -116,9 +162,11 @@ export class View {
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08;
     host.appendChild(r.domElement);
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
+    this.uDay = { value: 0 };             // 1 in the canyon: the light of the hour, not sunset
+    this.yaw = 0;                         // where the solo camera faces; main.js turns the stick by it
+    this.wet = 0;
     this.camera.position.set(0, 16, 14);
-    this.focus = new THREE.Vector3(0, 0, -CLASSIC.START_S);
+    this.focus.set(0, 0, -CLASSIC.START_S);
     this.shakeOn = true;                  // the player's, from the options (v18)
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
     // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
@@ -132,12 +180,14 @@ export class View {
     grad.addColorStop(0, '#68a6ca'); grad.addColorStop(0.42, '#acd0df'); grad.addColorStop(0.6, '#ffe7b6'); grad.addColorStop(1, '#c6bda8');
     g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
     const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
-    this.scene.background = sky;
+    this.scene.background = this.skyTex = sky;
+    const c0 = () => ({ value: new THREE.Color() });
+    this.skyU = { uDay: this.uDay, uZen: c0(), uMid: c0(), uHor: c0(), uPuff: c0(), uSunC: c0(), uPuffK: { value: 0 }, uT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    this.skyDome = eveningSky(this.skyU); this.skyDome.visible = !phone;
+    this.scene.add(this.skyDome);
     this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
     if (!phone) {
-      this.skyDome = eveningSky();
       this.scene.background = null;
-      this.scene.add(this.skyDome);
       // A low-resolution, directional environment for vinyl and wet rock.
       const dusk = g.createLinearGradient(0, 0, 0, c.height);
       dusk.addColorStop(0, '#5064b4'); dusk.addColorStop(.4, '#a399d6');
@@ -149,8 +199,9 @@ export class View {
       this.scene.environment = env; this.scene.environmentIntensity = .65;
     }
 
-    this.scene.add(phone ? new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05)
-      : new THREE.HemisphereLight('#ccdafe', '#e7a497', 1.31));
+    this.hemi = phone ? new THREE.HemisphereLight('#e2eaf5', '#d2a787', 1.05)
+      : new THREE.HemisphereLight('#ccdafe', '#e7a497', 1.31);
+    this.scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight(phone ? '#ffe3b0' : '#ffc076', phone ? 2.48 : 3.17);
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
@@ -158,12 +209,14 @@ export class View {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
     this.scene.add(sun, sun.target);
 
+    this.weather = new Weather(this);
     this.course = new THREE.Group();     // rebuilt per sim
     this.scene.add(this.course);
     this.sprayScale = { value: 1 };
     this._water();
     this._particles();
     this._fx();
+    this.panes = new Panes(this);           // idle unless two or more people are in the canyon
     this.resize();
   }
 
@@ -193,12 +246,13 @@ export class View {
     this.sprayScale.value = h * this.renderer.getPixelRatio();
     this.camera.fov = this.fov0 = w < h ? 62 : 45;
     // Keep the pale sky gradient on the horizon when switching orientation.
-    const sky = this.scene.background;
+    const sky = this.skyTex;
     if (sky) {
       sky.repeat.y = w < h ? 1.24 : 1.46;
       sky.offset.y = 1 - sky.repeat.y;
     }
     this.camera.updateProjectionMatrix();
+    this.panes?.resize();
   }
 
   // ── water ────────────────────────────────────────────────────────────────
@@ -227,13 +281,13 @@ export class View {
       : new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.19, metalness: 0.0 });
     const uTime = this.wTime = { value: 0 };
     if (!this.phone) mat.onBeforeCompile = sh => {
-      sh.uniforms.uTime = uTime;
+      sh.uniforms.uTime = uTime; sh.uniforms.uDay = this.uDay;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aFoam;\nattribute vec2 aFlow;\nvarying float vFoam;\nvarying vec2 vFlow;\nvarying vec3 vWp;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFoam = aFoam; vFlow = aFlow; vWp = position;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform float uTime; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
+uniform float uTime, uDay; varying float vFoam; varying vec2 vFlow; varying vec3 vWp;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -255,7 +309,7 @@ float wS = flowN(vWp.xz, vFlow, vec2(2.6, mix(.85,.28,wSpeed)));
 // each boundary twice with the moving flow field; avoid a solid foam mask.
 float wPressure = smoothstep(.09,.65,vFoam);
 float wBreak = vFoam * .58 + wN * .61 + wS * .39;
-float wFoam = smoothstep(.765,.844,wBreak);
+float wFoam = smoothstep(.765,mix(.844,.93,uDay),wBreak);
 float wLace = smoothstep(.645,.765,wBreak);
 float wThreads = 1.-smoothstep(.007,.032,abs(wBreak-.711));
 float wBubbles = smoothstep(.42,.66,wS) * wThreads * (.3+.7*wPressure);
@@ -268,17 +322,23 @@ vec3 wWater = diffuseColor.rgb * (.78 + wS * .38);
 wWater += vec3(.01, .16, .14) * smoothstep(.55,.74,wS) * wSpeed;
 wWater += vec3(.025,.19,.22) * wLace + wGlint * .44;
 wWater += vec3(.035,.38,.32) * wPressure + vec3(.28,.65,.71) * wBubbles;
-diffuseColor.rgb = mix(wWater, vec3(.74, .94, 1.), wFoam);
+// Whitewater is not white paint: it is a heap of bubbles, blue in its hollows.
+float wHeap = fbm(vWp.xz * vec2(3.1,2.6) - vFlow * uTime * .12) * .55 + wS * .45;
+vec3 wWhite = mix(vec3(.74, .94, 1.), mix(vec3(.40,.66,.74), vec3(1.), smoothstep(.28,.62,wHeap)), uDay);
+wWater = mix(wWater, wWater * vec3(.62,.86,.72), uDay * (1.-wPressure));
+diffuseColor.rgb = mix(wWater, wWhite, wFoam);
 diffuseColor.a = mix(diffuseColor.a, 1., wFoam);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wFres = pow(1. - clamp(abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.);
 // Small ripples disturb the specular streak but never move wave geometry.
 normal = normalize(normal + vec3(wS - .5, wN - .5, 0.) * (.32 * (1.-wFoam)));
-vec3 wSky = mix(vec3(.47,.37,.73),vec3(1.,.36,.1),wGold);
+wGold *= 1. - uDay;
+normal = normalize(normal + uDay * wFoam * vec3(dFdx(wHeap), dFdy(wHeap), 0.) * -5.);
+vec3 wSky = mix(mix(vec3(.47,.37,.73),vec3(.50,.74,.90),uDay),vec3(1.,.36,.1),wGold);
 diffuseColor.rgb = mix(diffuseColor.rgb, wSky, wFres * .52 * (1.-wFoam));
 totalEmissiveRadiance += vec3(1.,.41,.10) * wGold * (.035 + wFres * .34 + wSpark * (.86 + wFres)) * (1.-wFoam);
 // Backscatter on crests so foam is still readable in a rider's shadow.
-totalEmissiveRadiance += vec3(.16,.27,.32) * (wFoam + wBubbles * .6);
+totalEmissiveRadiance += vec3(.16,.27,.32) * (wFoam + wBubbles * .6) * (1. - .55 * uDay);
 roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     };
     this.water = new THREE.Mesh(geo, mat);
@@ -288,18 +348,19 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     this.cShallow = new THREE.Color('#32ecca'); this.cDeep = new THREE.Color('#0461af');
   }
 
-  _updateWater(t) {
-    const [W_ROWS, W_COLS, W_STEP] = this.waterGrid;
+  _updateWater(t, dt = 0) {
+    if (this.white) { this.white.update(t, dt); return; }       // the canyon draws its own
     const R = this.sim.river;
+    const [W_ROWS, W_COLS] = this.waterGrid, W_STEP = this.waterGrid[2] * (R.canyon ? .7 : 1);   // shorter sight lines, finer water
     const W = this.sim.water;
     const s0 = Math.floor((-this.camera.position.z - 10) / W_STEP) * W_STEP;
     const P = this.wPos, C = this.wCol, N = this.wNor, F = this.wFoam, FL = this.wFlow, sh = this.cShallow, dp = this.cDeep;
     let k = 0, i = 0;
     for (let r = 0; r < W_ROWS; r++) {
-      const s = s0 + r * W_STEP, c0 = R.cx(s), hw = R.halfW(s) + 1.5, rp = R.rapid(s), sl = R.slope(s), base = R.surfY(s), slackScale = R.speed(s) * .45;
+      const s = s0 + r * W_STEP, c0 = R.cx(s), hw = R.halfW(s) + 1.5, rp = R.rapid(s), sl = R.slope(s), base = R.surfY(s), slackScale = R.speed(s) * .45, lean = R.tilt(s);
       for (let c = 0; c < W_COLS; c++, i++, k += 3) {
         const f = c / (W_COLS - 1) * 2 - 1, x = c0 + f * hw, z = -s;
-        const y = W.height(x, z), wv = y - base;
+        const y = W.height(x, z), wv = y - base - lean * f * hw;
         P[k] = x; P[k + 1] = y; P[k + 2] = z;
         W.flow(x, z, _fl);
         FL[i * 2] = _fl.x; FL[i * 2 + 1] = _fl.z;
@@ -375,6 +436,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   }
   burst(x, y, z, n, speed, size, color = '#ffffff', up = 1) {
     tmpC.set(color);
+    if (this.white && Math.min(tmpC.r, tmpC.g, tmpC.b) > .4) { this.white.burst(x, y, z, n, speed * Math.sqrt(up)); return; }
     n = this.phone ? Math.max(1, Math.ceil(n * .58)) : n;
     for (let i = 0; i < n; i++) {
       const j = this.pNext = (this.pNext + 1) % this.pN, p = this.pData[j];
@@ -394,7 +456,12 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       if (p.life > 0) {
         p.life -= dt; p.vy -= 20 * dt;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        const s = p.life > 0 ? p.size * Math.min(1, p.life * 3) : 0;
+        let s = p.life > 0 ? p.size * Math.min(1, p.life * 3) : 0;
+        if (this.chasing) {                 // with the lens on the water a drop is a drop, not a snowball
+          const c = this.camera.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+          s *= .3 + .7 * clamp((d - 3) / 16, 0, 1); if (d < 1.4) s = 0;
+        }
+        if (this.white) s *= .6;
         const stretch = Math.min(2.1, 1 + Math.abs(p.vy) * .1);
         tmpM.makeScale(s, s * stretch, s).setPosition(p.x, p.y, p.z);
         this.pMesh.setColorAt(live, p.tint);
@@ -482,6 +549,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     this.emitT = 0;
   }
   puff(x, y, z, n, spread, rise, alpha = 0.5, life = 1.2) {
+    if (this.white) { for (let i = 0; i < n; i += 3) this.white.mist(x + (Math.random() - .5) * spread, y, z + (Math.random() - .5) * spread, spread * (.7 + .5 * Math.random()), alpha * .3, 0, rise * .4, 0, life * 1.4); return; }
     for (let i = 0; i < n; i++) {
       const j = this.mNext = (this.mNext + 1) % this.mN, d = this.mData[j];
       this.mPos[j * 3] = x + (Math.random() - 0.5) * spread; this.mPos[j * 3 + 1] = y + Math.random() * 0.4; this.mPos[j * 3 + 2] = z + (Math.random() - 0.5) * spread;
@@ -490,15 +558,18 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
   }
   fleck(x, z, size, life = 1.1, vx = 0, vz = 0) {
+    if (this.white) return;                                     // the sim's own foam is already there
     const j = this.fNext = (this.fNext + 1) % this.fN, d = this.fData[j];
     d.x = x; d.z = z; d.vx = vx; d.vz = vz; d.size = size; d.life = d.max = life;
   }
   ring(x, y, z, r, life = 0.6, color = '#ffffff') {
+    if (this.white && color === '#ffffff') { this.white.ring(x, z, r, life); return; }
     const m = this.rings[this.rNext = (this.rNext + 1) % this.rings.length];
     m.position.set(x, y, z); m.material.color.set(color); m.visible = true;
     m.userData.life = m.userData.max = life; m.userData.r = r;
   }
   _crown(x, z, power) {
+    if (this.white && power >= .15 && Math.abs(z - this.focus.z) < 38) { this.white.crown(x, z, power); return; }
     if (!this.crowns.length || power < .15 || Math.abs(z-this.focus.z)>38) return;
     const m = this.crowns[this.crownIndex++ % this.crowns.length];
     m.position.set(x, this.sim.water.height(x,z), z);
@@ -517,6 +588,8 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       d.vy *= 1 - dt * 0.8;
       const k = d.life / d.max;
       this.mCol[j * 4 + 3] = d.life > 0 ? d.a * Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
+      // on the water a puff at the lens is a white wall, and it hides everybody's face
+      if (this.chasing) { const c = this.camera.position; this.mCol[j * 4 + 3] *= clamp((Math.hypot(this.mPos[j * 3] - c.x, this.mPos[j * 3 + 2] - c.z) - 4) / 10, .06, 1); }
     }
     this.mist.geometry.attributes.position.needsUpdate = this.mist.geometry.attributes.color.needsUpdate = true;
     let activeFoam = 0;
@@ -550,6 +623,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       m.scale.set(r, .12 + Math.sin(Math.PI * Math.sqrt(k)) * (1.2 + d.power), r);
       m.material.opacity = .94 * (1-k*k);
     }
+    if (this.white) { this.white.updateAir(dt); return; }
     // standing spray: the foot of every drop, and the white water of a rapid
     this.emitT += dt;
     while (this.emitT > 0.033) {
@@ -568,6 +642,15 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
         const u = (Math.random() * 2 - 1) * (R.halfW(s) - 0.6), x = R.cx(s) + u;
         if (Math.random() < 0.5) this.puff(x, W.height(x, -s) + 0.1, -s, 1, 0.8, 0.9, 0.22, 0.9);
         else this.fleck(x, -s, 0.25 + Math.random() * 0.4, 1.4);
+      }
+      for (const f of this.sideFalls) {                        // where a fall meets the river
+        if (f.s < fs - 15 || f.s > fs + 70) continue;
+        this.puff(f.x, R.surfY(f.s) + .3, -f.s + (Math.random() - .5) * f.w, 1, 1.4, 2, .34, 1.8);
+      }
+      if (R.canyon) for (const f of R.TRAINS) {                // canyon crests are torn off in sheets
+        if (f.s + f.n * f.L < fs - 6 || f.s > fs + 55) continue;
+        const i = Math.random() * f.n | 0, s = f.s + i * f.L + (Math.random() - .5), x = R.cx(s) + f.u + (Math.random() * 2 - 1) * f.w * .8, y = W.height(x, -s);
+        this.burst(x, y + .1, -s, 3, 2.4 + f.A, .085); this.puff(x, y + .2, -s, 1, 1, 1.6, .26, .9);
       }
       for (const f of R.HOLES) {                              // a hole throws spray off its pile, all the time
         if (f.s < fs - 20 || f.s > fs + 80) continue;
@@ -611,11 +694,14 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   setSim(sim) {
     const R = sim.river;
     this.sim = sim;
+    this.panes?.begin(sim); this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
       this.cShallow.set(dam ? '#73dbc9' : '#58c9ad');
       this.cDeep.set(dam ? '#284d79' : '#1f6475');
+      this.scene.fog.near = 42; this.scene.fog.far = 170; this.renderer.toneMappingExposure = 1.08;
+      this.skyDome.visible = !!R.canyon; this.scene.background = R.canyon ? null : this.skyTex;
     } else {
       this.scene.fog.color.set(dam ? '#f6b6b5' : '#ffba87');
       this.scene.fog.near = 25;
@@ -623,6 +709,24 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       this.cShallow.set(dam ? '#49e7de' : '#42ebc6');
       this.cDeep.set(dam ? '#173977' : '#065577');
     }
+    const canyon = R.canyon;
+    this.uDay.value = canyon ? 1 : 0;
+    if (this.phone) {
+      this.sun.color.set('#ffe3b0'); this.sun.intensity = 2.48;
+      this.hemi.color.set('#e2eaf5'); this.hemi.groundColor.set('#d2a787'); this.hemi.intensity = 1.05;
+    } else {
+      this.sun.color.set('#ffc076'); this.sun.intensity = 3.17;
+      this.hemi.color.set('#ccdafe'); this.hemi.groundColor.set('#e7a497'); this.hemi.intensity = 1.31;
+      this.sunDir.set(4, 17, -32).normalize();
+      this.renderer.toneMappingExposure = 1.08; this.scene.environmentIntensity = .65;
+    }
+    this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
+    this.weather.reset(canyon);                              // the canyon brings its own light, and it starts at dawn
+    // the canyon's live water has a sheet and spray of its own; the old rivers keep theirs
+    this.white = canyon ? this.whitewater ||= new Whitewater(this) : null;
+    if (this.whitewater) this.whitewater.group.visible = canyon;
+    this.white?.begin(sim);
+    this.water.visible = this.mist.visible = this.foam.visible = !canyon;
     // Everything under course belongs to this run. Dispose shared assets
     // once (including instance buffers) when changing lobby/race/seed.
     const expired = new Set();
@@ -662,7 +766,9 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       }
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const land = add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
+    const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+    if (canyon) gorgeGround(landMat, geo, G, R, col, this.phone);
+    const land = add(new THREE.Mesh(geo, landMat));
     land.receiveShadow = true;
 
     // rocks
@@ -673,7 +779,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       rocks.setMatrixAt(i, tmpM.compose(tmp.set(k.x, k.y, k.z), tmpQ, new THREE.Vector3(k.r * 1.04, k.r, k.r * 1.04)));
       rocks.setColorAt(i, tmpC.setHSL(0.63, 0.14, 0.62 + (k.spin % 1) * 0.16));
     });
-    rocks.castShadow = rocks.receiveShadow = true;
+    rocks.castShadow = rocks.receiveShadow = true; rocks.visible = !canyon;   // gorge.js cuts its own
 
     // lollipop trees along both banks
     const rnd = R.mulberry(sim.seed + 5);
@@ -684,7 +790,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       [new THREE.IcosahedronGeometry(1, 0), '#e0eadc', at(.87, 2.18, .24, .69, .75, .74)],
     ]);
     const spots = [];
-    for (let s = -20; s < R.LENGTH + R.RUNOUT; s += 2.2) {
+    for (let s = -20; s < R.LENGTH + R.RUNOUT && !canyon; s += 2.2) {
       for (const side of [-1, 1]) {
         if (rnd() > 0.55) continue;
         const d = 6 + rnd() * rnd() * 30, x = R.cx(s) + side * (R.halfW(s) + d);
@@ -746,7 +852,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     ]);
     const pines = [], bushes = [], reeds = [], flowers = [], stones = [];
     const pineC = ['#2fa878', '#3dbb86', '#249a7a', '#4cc98f'], bushC = ['#6fd67a', '#8fe37c', '#58c98a', '#ff9ec4'], flC = ['#ff7ab0', '#ffd23f', '#ffffff', '#b28dff', '#ff9a4d', '#7ad7ff'];
-    for (let s = -24; s < R.LENGTH + R.RUNOUT; s += 1.1) {
+    for (let s = -24; s < R.LENGTH + R.RUNOUT && !canyon; s += 1.1) {
       for (const side of [-1, 1]) {
         const hw = R.halfW(s), c0 = R.cx(s), put = d => { const x = c0 + side * (hw + d); return [x, R.ground(x, -s), -s]; };
         if (rnd() < 0.2) { const [x, y, z] = put(6 + rnd() * 34); const sc = 0.8 + rnd() * 1.1; pines.push([x, y - 0.1, z, sc, sc * (0.9 + rnd() * 0.5), rnd() * 6, pineC[rnd() * 4 | 0]]); }
@@ -767,7 +873,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       [new THREE.IcosahedronGeometry(.55, 0), '#478e9a', at(0, 0, .28)],
     ]);
     const peaks = [], peakC = ['#f3f5ff', '#edd6ff', '#b8f5ff', '#ffffff'];
-    for (let s = -80; s < R.LENGTH + 220; s += 26) for (const side of [-1, 1]) {
+    for (let s = -80; s < R.LENGTH + 220 && !canyon; s += 26) for (const side of [-1, 1]) {
       const d = 64 + rnd() * 26, h = 16 + rnd() * 20, x = R.cx(clamp(s, 0, R.LENGTH)) + side * d;
       peaks.push([x, R.surfY(clamp(s, 0, R.LENGTH + 50)) - 6, -s, 18 + rnd() * 12, h, rnd() * 6, peakC[rnd() * 4 | 0]]);
     }
@@ -778,9 +884,9 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       [new THREE.IcosahedronGeometry(1, 1), '#ffffff', at(-1.8, -0.2, -0.1, 1.5, 0.8, 1.1)],
       [new THREE.IcosahedronGeometry(1, 1), '#ffffff', at(0.5, 0.55, 0, 1.3, 0.9, 1.0)],
     ]);
-    this.clouds = [];
+    this.clouds = []; this.sideFalls = [];
     const cMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#cfe6f5', emissiveIntensity: 0.55 });
-    for (let s = -60; s < R.LENGTH + 260; s += 34) {
+    for (let s = -60; s < R.LENGTH + 260 && !canyon; s += 34) {
       const m = add(new THREE.Mesh(cloudGeo, cMat)), sc = 2.5 + rnd() * 3.5;
       m.position.set(R.cx(clamp(s, 0, R.LENGTH)) + (rnd() * 2 - 1) * 90, R.surfY(clamp(s, 0, R.LENGTH)) + 38 + rnd() * 26, -s);
       m.scale.setScalar(sc); m.userData.v = 0.4 + rnd() * 0.8;
@@ -810,7 +916,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       const m = add(new THREE.Mesh(balloons[i % 3], festival));
       // A low basket directly over the surge sign can hide the chosen lane.
       const clearGate = !this.phone && R.GATES.some(g => Math.abs(g.s - s) < 14);
-      const y = R.surfY(s) + (clearGate ? 14 : 6.85) + (i % 3) * .5;
+      const y = R.surfY(s) + (canyon ? 30 : clearGate ? 14 : 6.85) + (i % 3) * .5;
       m.position.set(R.cx(s) + (i % 2 ? -1 : 1) * (9 + i % 4), y, -s);
       m.userData.y = y;
       m.scale.setScalar(1.19);
@@ -841,7 +947,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
     station.push([new THREE.BoxGeometry(.24,.18,1.5), timber, at(0,5.66,-.62)]);
     const lookout = merge(station);
-    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].filter(s => s < R.LENGTH - 15 && !R.GATES.some(g => Math.abs(g.s - s) < 14)).entries()) {
+    for (const [i, s] of [40, ...R.RAPIDS.map(([start]) => start + 24), 188, 392, 572].filter(s => !canyon && s < R.LENGTH - 15 && !R.GATES.some(g => Math.abs(g.s - s) < 14)).entries()) {
       const side = i % 2 ? 1 : -1;
       const x = R.cx(s) + side * (R.halfW(s) + 2.8);
       const m = add(new THREE.Mesh(lookout, festival));
@@ -873,7 +979,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const signMat=new THREE.MeshBasicMaterial({map:shackLabel});
     const floatSignGeo=new THREE.PlaneGeometry(3.3,.65);
     this.shacks=[];
-    for(const [i,s] of [27,154,281,405,526].filter(s=>s<R.LENGTH-20 && !R.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
+    for(const [i,s] of [27,154,281,405,526].filter(s=> !canyon && s<R.LENGTH-20 && !R.GATES.some(g=>Math.abs(g.s-s)<17)).entries()){
       const side=i%2 ? 1 : -1, x=R.cx(s)+side*(R.halfW(s)+4.8);
       const m=add(new THREE.Group()); m.position.set(x,R.ground(x,-s)-.13,-s);m.rotation.y=-side*.58;
       const house=new THREE.Mesh(shack,festival);house.castShadow=true;m.add(house);
@@ -891,7 +997,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     // bunting across the river, and a warning sign before every drop
     const flagC = ['#ff5fa2', '#ffd23f', '#35b6ff', '#5fe08a', '#b28dff', '#ff9a4d'];
     const wood = new THREE.MeshStandardMaterial({ color: '#b7845a', roughness: 0.8 });
-    for (let s = 60; s < R.LENGTH - 20; s += 75) {
+    for (let s = 60; s < R.LENGTH - 20 && !canyon; s += 75) {
       if (R.DROPS.some(([d]) => Math.abs(s - d) < 10)) continue;
       const hw = R.halfW(s) + 1.8, y0 = R.surfY(s), parts = [];
       for (const side of [-1, 1]) { const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 6, 6), wood)); post.position.set(R.cx(s) + side * hw, y0 + 2.6, -s); post.castShadow = true; }
@@ -976,7 +1082,8 @@ void main(){
   #endif
 }`,
     });
-    for (const [d, h] of R.DROPS) {
+    // the canyon's own water breaks over its drops, and takes the light this sheet does not
+    for (const [d, h] of canyon ? [] : R.DROPS) {
       const rows = 26, cols = 9, pos = [], uv = [], ix = [];
       for (let r = 0; r <= rows; r++) {
         const f = r / rows, sx = d - 2.4 + f * (5.4 + h * 0.5), hw = R.halfW(sx) + 0.9;
@@ -988,7 +1095,7 @@ void main(){
       const m = add(new THREE.Mesh(g, fallMat)); m.renderOrder = 2;
     }
 
-    if (!this.phone) {
+    if (!this.phone && !canyon) {
       // A single draw of ballistic droplets across the active waterfall.
       // The per-drop launch samples are immutable; the vertex stage loops
       // their trajectories, so there's no per-frame sample or upload cost.
@@ -1052,7 +1159,8 @@ void main(){
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }));
       ban.position.y = hw + 1.6; grp.add(ban);
     };
-    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : 'LAST CALL FLOAT');
+    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : canyon ? 'GOOD LUCK' : 'LAST CALL FLOAT');
+    if (canyon) buildGorge(this, add, R);
     arch(R.LENGTH, '#ff5fa2', 'FINISH');
 
     this.sluices = R.GATES.map((gate, i) => {
@@ -1212,6 +1320,7 @@ void main(){
     }
 
     // tubes and the beans in them
+    this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     this.winT = 0;
@@ -1327,27 +1436,23 @@ void main(){
       ...(this.phone ? [flat(0,-.02,-.381,.32,.11,.025,cotton), flat(-.05,-.02,-.398,.13,.024,.015,'#9a583b')] : []),
       oval(.083,0,.29,.357,1,1,1,profile.skin),
     ];
-    for(const side of [-1,1]){
-      actor.push(oval(.075,side*.13,.365,.327,1,1,.4,cotton), oval(.036,side*.13,.366,.36,1,1,.52,ink));
-      actor.push(flat(side*.135,.461,.335,.12,.029,.035,hair));
-    }
+    const hatParts = [];          // comes off in a fall, so it is its own mesh (face.js)
     if(profile.hat==='bucket') {
-      actor.push(disk(.313,.376,.245,0,.682,0,'#e1bd79'),disk(.362,.49,.11,0,.535,0,'#bc974b'),
+      hatParts.push(disk(.313,.376,.245,0,.682,0,'#e1bd79'),disk(.362,.49,.11,0,.535,0,'#bc974b'),
         disk(.372,.39,.066,0,.59,0,'#705a43'),flat(0,.68,-.35,.13,.066,.032,'#eadabc'));
     } else if(profile.hat==='trucker'||profile.hat==='visor') {
-      if(profile.hat==='trucker') actor.push(oval(.36,0,.582,-.025,1,.51,1.07,'#64798b'));
-      actor.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
+      if(profile.hat==='trucker') hatParts.push(oval(.36,0,.582,-.025,1,.51,1.07,'#64798b'));
+      hatParts.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
     } else if(profile.hat==='bandana') {
-      actor.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
+      hatParts.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
     } else if(profile.hat==='braid') {
-      actor.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
+      hatParts.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
     } else {
-      actor.push(flat(-.14,.353,.36,.19,.106,.039,'#465866'),flat(.14,.353,.36,.19,.106,.039,'#465866'),
+      hatParts.push(flat(-.14,.353,.36,.19,.106,.039,'#465866'),flat(.14,.353,.36,.19,.106,.039,'#465866'),
         flat(0,.365,.387,.11,.032,.05,ink));
     }
     if(profile.hat==='trucker'||profile.hat==='bandana') {
-      actor.push(oval(.108,-.079,.224,.34,1,.34,.33,hair),oval(.108,.079,.224,.34,1,.34,.33,hair),
-        oval(.16,0,.137,.3,1,.65,.64,hair));
+      actor.push(oval(.16,0,.137,.3,1,.65,.64,hair));          // the moustache acts, so face.js has it
     }
     if (!this.phone) {
       const gold = '#ffae36', lens = '#245780';
@@ -1360,12 +1465,12 @@ void main(){
         actor.push(oval(.049,side*.37,.285,.044,.85,1.08,.41,'#bd645b'));
         actor.push(oval(.046,side*.228,.265,.29,1.14,.55,.44,'#e57964'));
         if (profile.hat === 'glasses') {
-          actor.push(oval(.115,x,.353,.382,1,.72,.26,ink),
+          hatParts.push(oval(.115,x,.353,.382,1,.72,.26,ink),
             oval(.102,x,.353,.393,1,.71,.24,lens),
             [new THREE.BoxGeometry(.032,.096,.008), '#8bebed', at(x-.017,.36,.419,1,1,1,0,-.35)],
             [new THREE.BoxGeometry(.012,.077,.008), '#e8ffff', at(x+.017,.353,.419,1,1,1,0,-.35)],
             flat(x,.424,.393,.165,.016,.018,gold));
-        } else actor.push(oval(.016,side*.13-.011,.379,.379,1,1,.4,'#ffffff'));
+        }
         actor.push(oval(.061,side*.318,.412,.07,.87,1.37,.86,hair));
         // Padded front panels with cream edging and seatbelt buckles.
         actor.push(oval(.13,side*.30,-.113,.202,1.03,1.85,.78,color),
@@ -1382,20 +1487,23 @@ void main(){
         flat(0,-.105,-.431,.236,.024,.014,'#67f6ed'),
         flat(0,-.143,-.43,.176,.018,.014,cotton));
       if (profile.hat==='bucket') {
-        actor.push(hoop(.474,.019,.488,cotton), hoop(.323,.017,.785,'#f3d9a1'),
+        hatParts.push(hoop(.474,.019,.488,cotton), hoop(.323,.017,.785,'#f3d9a1'),
           disk(.372,.377,.079,0,.62,0,'#2d4d60'),
           flat(0,.633,.385,.135,.095,.027,color), flat(0,.633,.401,.076,.026,.008,cotton));
       } else if (profile.hat==='trucker'||profile.hat==='visor') {
-        actor.push(hoop(.386,.012,.516,cotton),oval(.052,0,.758,0,1,.51,1,color),
+        hatParts.push(hoop(.386,.012,.516,cotton),oval(.052,0,.758,0,1,.51,1,color),
           flat(0,.591,.36,.16,.122,.043,cotton),flat(0,.59,.388,.096,.049,.02,color));
       } else if (profile.hat==='bandana') {
-        actor.push(hoop(.39,.012,.493,cotton),oval(.09,.082,.406,-.406,1.22,.54,.87,color));
+        hatParts.push(hoop(.39,.012,.493,cotton),oval(.09,.082,.406,-.406,1.22,.54,.87,color));
       }
     }
-    const body = new THREE.Mesh(merge(actor), this.crewMat);
-    body.castShadow=true; bean.add(body);
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(.055,8,7),new THREE.MeshBasicMaterial({color:'#49242c'}));
-    mouth.position.set(0,.205,.377); mouth.scale.set(1.2,.5,.4); bean.add(mouth);
+    // the head turns and the hat leaves it: anything above the collar is the head's
+    const skull = ([, , m]) => m.elements[13] > .1, head = new THREE.Group(), hat = new THREE.Group();
+    const body = new THREE.Mesh(merge(actor.filter(p => !skull(p))), this.crewMat);
+    const headM = new THREE.Mesh(merge(actor.filter(skull)), this.crewMat), hatM = new THREE.Mesh(merge(hatParts), this.crewMat);
+    body.castShadow=headM.castShadow=hatM.castShadow=true;
+    head.add(headM, hat); hat.add(hatM); bean.add(body, head);
+    const face = new Face(head, hat, profile.hat, { skin: profile.skin, hair, phone: this.phone });
     const legs = new THREE.Mesh(merge([-1,1].flatMap(side=>[
       oval(.2,side*.23,-.46,.32,1,1.05,1.8,shorts),
       oval(.16,side*.245,-.47,.62,.9,1.18,1.5,profile.skin),
@@ -1403,22 +1511,18 @@ void main(){
       flat(side*.251,-.39,.79,.217,.063,.087,color),
     ])),this.crewMat);
     bean.add(legs);
-    const cup = add(new THREE.Mesh(merge([
-      disk(.129,.102,.32,0,0,0,profile.cup),
-      disk(.133,.133,.024,0,.159,0,'#e4e6dc'),
-      disk(.128,.128,.09,0,.034,0,'#fff0c1'),
-      flat(0,.174,0,.052,.009,.068,'#495256'),
-      flat(0,.034,.127,.072,.062,.015,'#9b4b42'),
-      ...(this.phone ? [] : [
-        disk(.108,.113,.018,0,-.154,0,'#dad8cd'),
-        disk(.123,.125,.025,0,-.071,0,'#512a55'),
-        disk(.112,.111,.008,0,.175,0,'#a2a3a0'),
-        oval(.036,0,.181,.05,1,.15,1.31,ink),
-        flat(0,.187,-.019,.051,.011,.09,cotton),
-        oval(.038,0,.032,-.129,1,.94,.19,'#eb7033'),
-      ]),
+    // the tall can: the printed wall is one mesh, the metal and the foam another riding on it
+    const cup = add(new THREE.Mesh(new THREE.CylinderGeometry(.134, .134, .43, this.phone ? 12 : 18, 1, true),
+      new THREE.MeshStandardMaterial({ map: fizzLabel(profile.cup, profile.fizz), roughness: .3, metalness: .1 })));
+    cup.add(new THREE.Mesh(merge([
+      disk(.112,.134,.034,0,.232,0,'#e4e6dc'),
+      disk(.134,.112,.034,0,-.232,0,'#cfd3d2'),
+      disk(.114,.114,.014,0,.254,0,'#b9bdbb'),
+      flat(0,.266,.018,.05,.009,.08,'#495256'),
+      oval(.05,.055,.262,-.045,1.1,.5,1,'#ffffff'),
+      ...(this.phone ? [] : [oval(.036,-.02,.264,-.075,1,.6,1,'#ffffff'), oval(.03,.1,.24,-.062,1,.9,1,'#ffffff')]),
     ]),this.vcMat));
-    cup.castShadow=true;
+    cup.castShadow=true; cup.scale.setScalar(1.45);      // grande
     const sipAt = new THREE.Vector3(), handAt = new THREE.Vector3();
     // the slingshot, held out front
     const wood = new THREE.MeshStandardMaterial({ color: '#b7783f', roughness: 0.7 });
@@ -1479,12 +1583,13 @@ void main(){
       return a;
     });
     arms[1].add(armHeld);
+    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld);
     // aim arrow on the water, in the player's colour
     const sh = new THREE.Shape();
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { g, bean, mouth, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1509,7 +1614,7 @@ void main(){
         const power = e.power ?? .65;
         jolt(e.id, 1.15);
         this.shake = Math.max(this.shake, .26+.23*power);
-        this._crown(e.x,e.z,power);
+        this._crown(e.x,e.z,e.in === false ? power*.3 : power);      // still aboard: do not hide the wobble behind the splash
         if (!this.phone) {
           this.burst(e.x,e.y+.13,e.z,12,2+power*2,.115,col(e.id));
           for (let i=0; i<7; i++) this.fleck(e.x,e.z,.24,1,(e.sweep||0)*6 + i-3, -i*.6);
@@ -1525,7 +1630,17 @@ void main(){
         this.shake = Math.max(this.shake, .15+.23*power);
         break;
       }
-      case 'beer': this.burst(e.x,e.y,e.z,10,3.8,.085,'#ffb233'); this.burst(e.x,e.y+.08,e.z,4,2.1,.10,'#fff0c1'); break;
+      // TAKING A TUBE, and the plunger
+      case 'rim': jolt(e.id, .5); this.burst(e.x, e.y + .15, e.z, 12, 2.6, .1); this.ring(e.x, W.height(e.x, e.z) + .06, e.z, 1.2, .4); break;
+      case 'steal': jolt(e.id, 1.1); jolt(e.by, .9); this._crown(e.x, e.z, .8); this.burst(e.x, e.y + .2, e.z, 26, 5, .18); this.ring(e.x, W.height(e.x, e.z) + .08, e.z, 2.6, .6, col(e.by)); this.shake = Math.max(this.shake, .4); break;
+      case 'rimoff': this.burst(e.x, e.y, e.z, e.why === 'hop' || e.why === 'hit' ? 16 : 7, 3.2, .12); break;
+      case 'yank': jolt(e.id, 1); this.burst(e.x, e.y + .2, e.z, 9, 3, .1, '#ffec8c'); break;
+      case 'freshtube': { const y = W.height(e.x, e.z); this._crown(e.x, e.z, .62); this.burst(e.x, y + .1, e.z, 28, 4.6, .16); this.ring(e.x, y + .07, e.z, 2.2, .7); this.ring(e.x, y + .09, e.z, 1.4, .5, col(e.id)); break; }
+      case 'plunge': this.burst(e.x, e.y, e.z, 5, 2, .07); break;
+      case 'thunk': jolt(e.id, .8); this.burst(e.x, e.y, e.z, 10, 2.8, .09, '#fff27a'); break;
+      case 'snapitem': this.burst(e.x, e.y + .5, e.z, 8, 3, .08, e.kind === 'paddle' ? '#c98a45' : '#ff7ad1'); break;
+      case 'mend': this.burst(e.x, e.y + .7, e.z, 12, 2.6, .09, '#8dffb0'); jolt(e.id, .4); break;
+      case 'beer': this.burst(e.x,e.y,e.z,9,4.2,.085,this.riders[e.id].fizz); this.burst(e.x,e.y+.08,e.z,10,3.4,.10,'#ffffff'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
@@ -1548,6 +1663,46 @@ void main(){
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
       case 'rescue': this.puff(e.x, e.y, e.z, 6, 1.5, 0.6, 0.5); break;
     }
+    this.box?.event(e); this.panes?.felt(e);
+  }
+
+  _inLens(body) {
+    const p = body.translation(), c = this.camera.position, h = this.head, dx = p.x - c.x, dz = p.z - c.z;
+    const along = dx * h.x + dz * h.z;
+    return along < 3 && along > -3 && Math.abs(dx * h.z - dz * h.x) < 1.9 && Math.abs(p.y - c.y) < 3;
+  }
+
+  // ONE PLAYER (v19): sit right behind the tube, on the water, and look where the river goes.
+  // The lens rides the swell a beat late, so a wave ahead stands UP in the frame, and at a lip
+  // it tips over with you.
+  _chase(tu, dt, t) {
+    const R = this.sim.river, W = this.sim.water, p = tu.rider.translation(), v = tu.rider.linvel(), s = -p.z;
+    const first = !this.chasing, e = k => first ? 1 : 1 - Math.exp(-dt * k);
+    this.chasing = true;
+    // heading: the river's own direction a little ahead, pulled toward where you are really going
+    const rx = R.dcx(s + 5), sp = Math.hypot(v.x, v.z), hx = rx + (sp > 2 && v.z < -1 ? clamp(v.x / -v.z - rx, -.5, .5) * .35 : 0);
+    const l = 1 / Math.hypot(hx, 1);
+    const two = this.panes?.on ? null : room(this, tu, dt);              // HOLD ON: one player's lens makes room for both
+    const turn = (this.eye.hold || two?.hold) && !first ? 0 : e(2.6);     // in a grip a pane may slide, never turn
+    this.head.x += (hx * l - this.head.x) * turn; this.head.z += (-l - this.head.z) * turn;
+    this.yaw = Math.atan2(this.head.x, -this.head.z);
+    this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
+    const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5 + (two ? two.back : 0), up = (tall === 1 ? 3 : 2.15 + .85 * tall) + (two ? two.up : 0), sx = two ? two.x : 0, sz = two ? two.z : 0;
+    this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
+    let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
+    const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
+    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up, floor);
+    this.camera.position.x = x; this.camera.position.z = z;
+    this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
+    this.shake = Math.max(0, this.shake - dt * 1.6);
+    const s2 = this.shakeOn ? this.shake * this.shake * .5 : 0, a = 7, ls = s + a;
+    const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35;
+    this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6);
+    this.camera.up.set(this.shakeOn ? Math.sin(this.yaw) * 0 - R.tilt(s) * .8 : 0, 1, 0).normalize();
+    this.camera.lookAt(this.focus.x + sx + this.head.x * a + Math.sin(t * 61) * s2, this.lookY + Math.cos(t * 47) * s2, this.focus.z + sz + this.head.z * a);
+    this.camera.up.set(0, 1, 0);
+    // water on the lens: a hit, a hard landing, or your own head under
+    if (!tu.seated && p.y < W.height(p.x, p.z) - .1) this.wet = Math.min(1, this.wet + dt * 1.6);
   }
 
   toScreen(x, y, z, out) {
@@ -1569,7 +1724,7 @@ void main(){
       light.material.color.set(phase.open ? '#66ffb9' : '#ffae4f');
     }
     if (!sim || this.lost) return;
-    const t = sim.clock;
+    const t = sim.clock, couch = this.panes?.live(), home = couch ? null : comeHome(this, dt);
 
     sim.tubes.forEach((tb, i) => {
       const v = this.tubes[i], p = tb.body.translation(), q = tb.body.rotation();
@@ -1587,11 +1742,11 @@ void main(){
         const a = Math.random() * 6.28;
         this.fleck(p.x + Math.cos(a) * 0.8, p.z + Math.sin(a) * 0.8, 0.22 + Math.min(0.5, rel * 0.1) + Math.random() * 0.15, 1.1 + Math.random() * 0.6);
       }
-      this._wake(v.wake, tb.wakeLine, t);
+      if (this.white) v.wake.visible = false; else this._wake(v.wake, tb.wakeLine, t);      // the canyon draws wakes into the water itself
       const surf = tb.rider?.wakeSurf || 0;
       v.rip.material.color.setRGB(1, 1, 1 - surf);
-      v.rip.material.opacity = .44 + surf * .56;
-      v.rip.visible = tb.wet > 0;
+      v.rip.material.opacity = this.white ? surf * .8 : .44 + surf * .56;
+      v.rip.visible = tb.wet > 0 && v.rip.material.opacity > .02;
       v.rip.position.set(p.x, wy + 0.04, p.z);
       const pulse = 1 + 0.06 * Math.sin(t * 5 + i) + .21 * surf;
       v.rip.scale.set(pulse, pulse, 1);
@@ -1617,37 +1772,41 @@ void main(){
       v.legs.visible = tu.seated || (!this.phone && p.y > sim.water.height(p.x,p.z) + .14);
       if (tu.seated) v.legs.rotation.x = Math.sin(t*3+i*2)*.11;
       else if (v.legs.visible) v.legs.rotation.x = .99 + Math.sin(t*13+i) * (tu.flopT > 0 ? .43 : .18);
-      const open = tu.grip || tu.grippedBy ? 2.3 : !tu.seated || tu.bubbleT > 0 ? 2.6 : tu.charging || tu.dizzyT > 0 ? 1.6 : 1;
-      v.mouth.scale.set(1.2, 0.5 * open, 0.4);
       tu.arms.forEach((a, k) => {
         const ap = a.translation(), aq = a.rotation();
         v.arms[k].position.set(ap.x, ap.y, ap.z); v.arms[k].quaternion.set(aq.x, aq.y, aq.z, aq.w);
       });
+      if (sim.scuffle) { teeter(THREE, v, sim.scuffle.pose(tu)); if (v.over > .01) v.legs.rotation.x -= v.over * (.5 + .3 * Math.sin(t * 9 + i)); }      // over they go, heels in the air
+      if (v.limbs) clamber(THREE, v, tu, dt, t);
       // A sip here is a visual beat on slow water, never a physics penalty.
       const sip = Math.max(0, 1 - Math.abs(((t+i*2.27)%(sim.rowdy ? 6.8 : 10))-4.9)*1.32);
-      const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip : 0;
-      v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
+      const sipBlend = tu.seated && !tu.charging && R.rapid(tu.s)<.25 ? sip*sip*(1-v.face.busy) : 0;
+      v.cupOn = v.cup.visible = !!tu.beer || tu.seated && tu.bubbleT <= 0 && tu.beerBack <= 0;
       if (tu.beer) {
         const b=tu.beer;
         v.cup.position.set(b.x,b.y,b.z); v.cup.rotation.set(b.age*9,b.age*12,b.age*6.8);
       } else if (v.cup.visible) {
         v.handAt.set(0,-.29,.105).applyQuaternion(v.arms[0].quaternion).add(v.arms[0].position);
         // A seated rider keeps the can above the tube, including on idle water.
-        v.sipAt.set(-.65,.21,.045).applyQuaternion(v.g.quaternion).add(v.g.position);
+        v.sipAt.set(-.84,.36,.02).applyQuaternion(v.g.quaternion).add(v.g.position);
         v.cup.position.copy(v.sipAt);
-        v.sipAt.set(-.14,.28,.46).applyQuaternion(v.g.quaternion).add(v.g.position);
+        v.sipAt.set(-.2,.27,.6).applyQuaternion(v.g.quaternion).add(v.g.position);
         v.cup.position.lerp(v.sipAt,sipBlend);
+        if (v.over > .01 && !tu.grip && !tu.grippedBy) v.cup.position.lerp(v.handAt, Math.min(1, v.over * 1.3));      // the can goes where the arm is flung
         v.arms[0].position.x += (v.cup.position.x-v.handAt.x)*.58;
         v.arms[0].position.y += (v.cup.position.y-.13-v.handAt.y)*.57;
         v.arms[0].position.z += (v.cup.position.z-v.handAt.z)*.58;
-        v.cup.rotation.set(.08 + sipBlend*1.24, t*.12, v.bean.rotation.z*.78);
+        v.cup.rotation.set(.08 + sipBlend*1.24, Math.PI/2 + .3*Math.sin(t*.7+i), v.bean.rotation.z*.78);
       }
+      v.face.pose(v, tu, this.fear?.riders[i] || REST, { t, dt, cam: this.nearLens(p), seen: faceSeen(p, this.nearLens(p)), view: this });
+      hold(THREE, v, tu, dt, sim.scuffle); cling(THREE, v, tu);
       // the band: fork tips to the pouch, pulled back by the charge
       const pull = 0.62 - 0.55 * tu.charge, bp = v.band.geometry.attributes.position.array;
       bp[0] = 0.14; bp[1] = 0.33; bp[2] = 0.62; bp[3] = 0; bp[4] = 0.3; bp[5] = pull; bp[6] = -0.14; bp[7] = 0.33; bp[8] = 0.62;
       v.band.geometry.attributes.position.needsUpdate = true;
       const kind = tu.item ? tu.item.kind : '';
-      for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
+      for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !v.toys?.[k] && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
+      if (v.toys) this.box.hold(v, tu, dt, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
       v.stream.visible = tu.squirting;
@@ -1659,7 +1818,12 @@ void main(){
       }
       v.swooshT -= dt;
       v.swoosh.visible = v.swooshT > 0;
-      if (v.swoosh.visible) {
+      if (v.swoosh.visible && this.sim.river.canyon) {
+        // the canyon: a thin streak off the end of the paddle, low and gone at once, so it hides nobody's face
+        const k = 1 - v.swooshT / .22; v.swoosh.visible = k < .7; if (v.swoosh.geometry !== this.streak) v.swoosh.geometry = this.streak ||= streak();
+        v.swoosh.position.set(p.x, p.y + .02, p.z); v.swoosh.rotation.y = Math.atan2(tu.aim.x, tu.aim.z) - Math.PI / 2 - 1.1 + (k - .35) * 2.6;
+        v.swoosh.scale.setScalar(v.swooshR * .8); v.swoosh.material.opacity = .8 * (1 - k / .7);
+      } else if (v.swoosh.visible) {
         const k = 1 - v.swooshT / 0.22;
         v.swoosh.position.set(p.x, p.y + 0.35, p.z);
         v.swoosh.rotation.y = Math.atan2(tu.aim.x, tu.aim.z) - Math.PI / 2 - 1.1 + (k - 0.5) * 1.6;
@@ -1684,6 +1848,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
+    this.box?.update(dt, t);
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -1770,14 +1935,16 @@ void main(){
 
     // THE PODIUM (v17): when it is over, the first three climb onto a raft at the finish and
     // bounce with their arms up. Only the drawing moves; the bodies stay in the river.
-    const podium = sim.phase === 'done' && !this.lost ? this._podium(sim) : null;
+    const over = sim.phase === 'done' && !home && !(this.packT > 0);      // the race may end just as the lens has gone to the others: they get their second first
+    const raft = this.podium, podium = over && !this.lost ? this._podium(sim) : null;
+    if (podium && !raft && R.canyon) this.cut = true;          // the raft is on the far side of them: a flight there goes through a head
     if (podium) {
       sim.standings().filter(tu => tu.finished).slice(0, 3).forEach((tu, k) => {
         const v = this.riders[tu.id], s = podium.spots[k], hop = Math.abs(Math.sin(t * (5.5 + k) + k * 1.3)) * (k ? .18 : .32);
         v.g.position.set(s.x, s.y + hop, s.z); v.g.quaternion.copy(podium.face);
         v.bean.rotation.z = Math.sin(t * 7 + k) * .14; v.bean.rotation.x = -.1;
         v.legs.visible = true; v.legs.rotation.x = 0;
-        v.mouth.scale.set(1.2, 1.2, .4);
+        v.face.force = 'relief';          // drawn from the next frame on
         for (let a = 0; a < 2; a++) {
           const sg = a ? 1 : -1, w = Math.sin(t * 9 + a * 2 + k) * .12;
           v.arms[a].position.set(s.x + sg * (.44 + w), s.y + hop + .78, s.z);
@@ -1790,11 +1957,12 @@ void main(){
       });
     }
     // the race is over: go and look at who won
-    const win = sim.phase === 'done' ? sim.standings()[0] : null;
+    const win = over ? sim.standings()[0] : null;
     if (win) {
-      this.winT += dt;
+      if (!(R.canyon && calm())) this.winT += dt;
+      if (this.cut) { this.chasing = false; this.rush = this.shake = 0; }        // or the lens would go on widening for a chase
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
-         ck = 1 - Math.exp(-dt * 3);
+         ck = this.cut ? 1 : 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
       const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
       this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
@@ -1806,7 +1974,9 @@ void main(){
         this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * 6 | 0], 0.4);
         this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
       }
-    } else if (n) {
+    } else if (couch) this.panes.follow(dt, t);
+    else if (home) homeCamera(this, home, dt);
+    else if (n) {
       cx /= n; cy /= n; cz /= n;
       // The camera looks DOWN the river, so whoever is ahead is already in the
       // picture, further up it. Only the one at the back can fall off the
@@ -1817,14 +1987,21 @@ void main(){
       let spread = 0;
       for (const tu of sim.tubers) { if (!framed(tu)) continue; const p = tu.rider.translation(), dz = p.z - cz; spread = Math.max(spread, Math.hypot(p.x - cx, dz > 0 ? dz * 1.3 : dz * 0.3)); }
       spread = Math.min(spread, 18);
-      const k = 1 - Math.exp(-dt * 3.5);
-      this.focus.x += (cx - this.focus.x) * k; this.focus.y += (cy - this.focus.y) * k * 0.6; this.focus.z += (cz - this.focus.z) * k;
+      if (this.cut) { this.spread = undefined; this.shake = 0; }
+      const k = this.cut ? 1 : 1 - Math.exp(-dt * 3.5);
+      this.focus.x += (cx - this.focus.x) * k; this.focus.y += (cy - this.focus.y) * (this.cut ? 1 : k * 0.6); this.focus.z += (cz - this.focus.z) * k;
       const sp = this.spread = (this.spread ?? spread) + (spread - (this.spread ?? spread)) * (1 - Math.exp(-dt * 2));
+      const solo = humansOut ? sim.tubers.filter(framed) : [];
+      if (solo.length === 1 && sim.phase === 'run') { this._chase(solo[0], dt, t); }
+      else {
+      this.yaw = 0; this.chasing = false;
       const tall = this.camera.aspect < 1 ? 1.25 : 1;
       // low and close behind the pack: the river is the picture, the banks are its frame
       const h = ((this.phone ? 6.4 : 5.45) + sp * 0.5) * tall, back = (11.5 + sp * 1.0) * tall;
-      const ck = 1 - Math.exp(-dt * 4);
+      const ck = this.cut ? 1 : 1 - Math.exp(-dt * 4);
+      if (this.cut) this.camera.position.z = this.focus.z + back;            // the wall beside it is looked up from here
       this.camera.position.x += (this.focus.x * 0.9 + R.cx(-this.focus.z) * 0.1 - this.camera.position.x) * ck;
+      if (R.canyon) { const s = -this.camera.position.z, w = R.halfW(s); this.camera.position.x = clamp(this.camera.position.x, R.cx(s) - w, R.cx(s) + w); }     // stay over the river, not in the wall beside it
       this.camera.position.y += (this.focus.y + h - this.camera.position.y) * ck;
       this.camera.position.z += (this.focus.z + back - this.camera.position.z) * ck;
       this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -1838,40 +2015,71 @@ void main(){
         this.camera.position.set(this.focus.x + 16 * k, this.focus.y + h + 22 * k, this.focus.z + back * (1 - 0.6 * k));
         this.camera.lookAt(this.focus.x, this.focus.y, this.focus.z - (5.5 + sp * 0.3) * (1 - k) - 8 * k);
       }
+      }
     }
-    this.kick = Math.max(0, this.kick - dt * 3.5);
-    const fov = this.fov0 + this.kick * this.kick * 5;
-    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (!couch) { if (this.cut) { this.fovAt = undefined; this.kick = 0; } this._fov(dt); }
+    this.cut = false;
     this.fallTime.value = t;
     this.sun.target.position.copy(this.focus);
-    if (this.phone) this.sun.position.set(this.focus.x + 21, this.focus.y + 30, this.focus.z - 7);
-    else {
-      this.sun.position.set(this.focus.x + 4, this.focus.y + 17, this.focus.z - 32);
-      this.skyDome.position.copy(this.camera.position);
-    }
-
-    for (const { m, s } of this.banks) {
-      const dz = s + this.camera.position.z;
-      m.visible = dz > -64 && dz < (this.phone ? 140 : 190);
-    }
-    for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
-    this._updateWater(t);
-    this._updateParticles(dt);
-    this._updateFx(dt, t);
+    this.weather.update(dt, t);
     // the frame: hits punch, the fly-in and the winner shot get letterbox bars
     this.punch = this.shakeOn ? Math.max(0, this.punch - dt * 1.6) : 0;
-    const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01) || !!win;
+    const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
-    if (this.post && this.post.on) {
+    // two or more people have a pace of their own (panes.js), podium and all: this one judges a picture for one
+    if (this.panes?.people.length > 1) { this.slowFrames = 0; this.frameMs = 16; this._last = 0; }
+    else if (this.post && this.post.on) {
       const now = performance.now();
       if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
       this._last = now;
       this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
       if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
-      const U = this.post.U;
+    }
+    if (couch) { this.panes.draw(dt, t); return; }
+    this.skyDome.position.copy(this.camera.position);
+    this._sun(this.focus);
+    this._hide(); this._cull();
+    this._updateWater(t, dt);
+    this._updateParticles(dt);
+    this._updateFx(dt, t);
+    this._picture(dt, this.post);
+  }
+
+  // ── the parts of a frame that belong to one lens (panes.js runs them once for each) ──
+  _fov(dt) {
+    this.kick = Math.max(0, this.kick - dt * 3.5);
+    this.fovAt = (this.fovAt ?? this.fov0) + ((this.chasing && !this.home ? this.fov0 + 17 + this.rush * 9 : this.fov0) - (this.fovAt ?? this.fov0)) * Math.min(1, dt * 3);
+    const fov = this.fovAt + this.kick * this.kick * 5;
+    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+  }
+  _sun(at) {
+    this.sun.target.position.copy(at);
+    if (this.phone && !this.sim.river.canyon) this.sun.position.set(at.x + 21, at.y + 30, at.z - 7);
+    else this.sun.position.copy(at).addScaledVector(this.sunDir, 38);
+  }
+  // nobody else sits between you and your own lens
+  _hide() {
+    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
+    sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
+    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
+  }
+  _cull() {
+    for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
+      const dz = (s + this.camera.position.z) * (this.eye.turned ? -1 : 1);
+      if (this.panes.thin && m.isInstancedMesh && dz > (m.castShadow ? 100 : 58)) { m.visible = false; continue; }
+      m.visible = dz > near && dz < far;
+    }
+    for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
+  }
+  _picture(dt, post, vig = 1) {
+    if (post && this.post && this.post.on) {
+      const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
-      U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1;
-      this.post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
+      this.wet = Math.max(0, this.wet - dt * .5); U.uWet.value = this.chasing && this.shakeOn ? this.wet : 0; U.uDay.value = this.uDay.value;
+      U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1; U.uVig.value = vig;
+      post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);
   }
+  nearLens(p) { return (this.panes?.lenses ? this.panes.near(p) : this.camera).position; }
 }
+for (const k of EYE) Object.defineProperty(View.prototype, k, { get() { return this.eye[k]; }, set(v) { this.eye[k] = v; } });

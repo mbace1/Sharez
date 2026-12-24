@@ -14,6 +14,7 @@
   const elWave = document.getElementById("wave");
   const overlay = document.getElementById("overlay");
   const playBtn = document.getElementById("play");
+  const xmas = document.getElementById("xmas");              // the way to the Xmas level, on the title
   const elMult = document.getElementById("mult");
   const elSuds = document.getElementById("suds");
   const overlayTag = overlay.querySelector(".tag");
@@ -21,7 +22,7 @@
   const overlayHowto = overlay.querySelector(".howto");
   const overlayHint = overlay.querySelector(".hint");
 
-  const VERSION = "v7";
+  const VERSION = "v8";
   const LANES = 9, MID = 4;
   const SLICE_COUNT = 31;
   const SLICE_SPACING = 0.036;
@@ -437,6 +438,12 @@
     if (pad.buttons[15]?.pressed) move = 1;
     const jump = !!(pad.buttons[0]?.pressed || pad.buttons[1]?.pressed);
     const start = !!pad.buttons[9]?.pressed;
+    // on the title a pad picks between PLAY and the Xmas level
+    if (mode === "title" && xmas) {
+      const y = pad.axes[1] || 0, to = move > 0 || y > 0.5 || pad.buttons[13]?.pressed ? 1 : move < 0 || y < -0.5 || pad.buttons[12]?.pressed ? -1 : 0;
+      if (to) { (to > 0 ? xmas : playBtn).focus({ preventScroll: true }); xmas.classList.toggle("on", to > 0); playBtn.classList.toggle("on", to < 0); }
+      if (jump && !padJumpDown && document.activeElement === xmas) { padJumpDown = true; xmas.click(); return 0; }
+    }
     if (move || jump) via = "pad";
     if (start && !padStartDown && mode === "play") pause(!held);
     padStartDown = start;
@@ -458,6 +465,8 @@
   function again(wait = 0.6) { if (mode === "title" || (mode === "over" && t - overAt > wait)) startGame(); }
 
   window.addEventListener("keydown", e => {
+    // on the way to the Xmas level Enter and Space are the link's, not the start of a run
+    if (xmas && document.activeElement === xmas && (e.code === "Enter" || e.code === "Space")) { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) xmas.click(); } return; }
     if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code)) e.preventDefault();
     if (e.repeat || keys.has(e.code)) return;
     keys.add(e.code); via = "key";
@@ -473,7 +482,7 @@
   document.addEventListener?.("visibilitychange", () => { if (document.hidden && !held) pause(true); });
   window.addEventListener("blur", () => { keys.clear(); thumbs.clear(); steer = null; });
 
-  overlay.addEventListener("click", () => again(0.4));             // anywhere, the button included
+  overlay.addEventListener("click", e => { if (!e.target.closest?.("a")) again(0.4); });      // anywhere, the button included, the Xmas level not
   document.getElementById("pause")?.addEventListener("click", () => pause(true));
 
   function onTS(e) {

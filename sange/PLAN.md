@@ -54,6 +54,19 @@ think you know. Four things came over, none of its content did:
 - **Hands know things.** A warning, a cut, a block and a parry each feel different.
 - **Ceremony.** Putting the blade away is part of the fight.
 
+**v13 went back to it for the fighting itself.** Its shop page speaks of one arena
+where you work out for yourself what holds in a fight. Reviews of it say where that
+goes wrong: when it is not clear why something worked or failed. So:
+
+- **One rule, everybody.** If a guard stops your blade, yours stops theirs. If a club
+  can hit you, it can hit the dead man beside you. No rule is written for one side.
+- **The steel decides**, not a shape on the ground: who is hit, in which order, when.
+- **The body says why.** A blow that was stopped goes back up. A blow that landed on
+  raised arms leaves them empty. Nothing is told in numbers.
+- **What happens to one happens to the next.** They stand close; they should pay for it.
+
+`node sange/test/rules.cjs` sets each of these up by hand and fails if one bends.
+
 ## What v8 taught
 
 1. **A filter was hiding the figures.** At 360 lines only the hat read. At full
@@ -103,6 +116,8 @@ points of the top, where the camera hole is.
 - **Three strikes, three jobs.** *Cut* is quick and chains. *Sweep* is slow,
   wide and breaks a guard. *Thrust* crosses ground and goes through a line.
   Everything in the arc is hit.
+- **A raised guard stops a cut or a thrust and sends it back**, whoever holds it.
+  Sweep it, go round it, or make them commit first.
 - **Guard is a hold, parry is its first instant.** Dodge goes where you push and
   passes through blows. Both cancel a recovery.
 - **Foes say what they are about to do**: a mark on the ground in the shape of
@@ -136,7 +151,7 @@ into the address (`?seed=ASH7`) gives a friend the same night.
 
 | | what | done when |
 |---|---|---|
-| 1 | v9 live | the owner says merge |
+| 1 | v11: simulated falls, the dead's habits, the redwoods and what lives in them | the owner has said to put it live |
 | 2 | Played on a phone, and by two people on one sofa | we know what is slow, unclear or dull |
 | 3 | A look for each act, from the pitch board | the owner has picked |
 | 4 | One new idea from the board, built and measured | it is fun with the plain dead, before any boss uses it |
@@ -153,9 +168,10 @@ Not planned: co-op across the internet, which needs a server the disk does not h
 
 `node sange/test/run.cjs --measure 8 good` plays eight nights through the real
 keys and prints how far each got. Skills are `new` (hardly ever dodges), `ok`
-and `good`. On the same 24 nights `good` saw dawn in 14 at v8 and in 11 at v9: a
-gap chance alone could make, so it neither shows nor rules out a slightly harder
-game. (Eight nights had said seven and two: eight is too few to compare with.) At v9 `ok` saw dawn in one of six, and `new` in
+and `good`. On the same 24 nights `good` saw dawn in 14 at v8, in 11 at v9 and
+in 15 at v10, with trees standing in the ring and everyone walking at the pace of
+their own legs: gaps chance alone could make, so they neither show nor rule out a
+small change either way. (Eight nights had said seven and two: eight is too few to compare with.) The same six nights gave `ok` one dawn at v10 and two at v11. At v9 `ok` saw dawn in one of six, and `new` in
 none of six, every one of them stopped by the first boss. Those are a
 bot's nights on a handful of seeds: use them to see which way a change pushed, not
 to say the game is fair.

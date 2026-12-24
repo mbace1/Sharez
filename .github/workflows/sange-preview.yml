@@ -39,6 +39,8 @@ jobs:
         run: node sange/test/opening.cjs
       - name: Verify animation contacts and combat timing
         run: node sange/test/motion.cjs
+      - name: The same rules for everybody
+        run: node sange/test/rules.cjs
       - name: Fight by two thumbs on an upright phone
         run: node sange/test/phone.cjs
       - uses: actions/upload-artifact@v4

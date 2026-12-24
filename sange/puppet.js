@@ -4,9 +4,9 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { LIE, few, ground, pall } from './place.js?v=9';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=9';
-import { Stroke } from './ink.js?v=9';
+import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=13';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=13';
+import { Stroke } from './ink.js?v=13';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -14,9 +14,13 @@ const rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() 
 
 let stuff = null;
 export async function loadPuppets(base, light) {
-  const at = n => globalThis.SANGE_MODELS?.[n] || base + n;                       // the single-file build carries them inside
+  const at = n => globalThis.SANGE_MODELS?.[n] || base + n + new URL(import.meta.url).search;   // the same ?v= as the code, or old moves meet new code out of a cache. The single-file build carries them inside
   const [moves, [ronin, , crowd, troll]] = await Promise.all([loadMoves(at('moves.bin')), loadWardrobe(['ronin.glb', 'dead.glb', 'crowd.glb', 'troll.glb'].map(at), { size: light ? 256 : 512, aniso: light ? 1 : 8 })]);
-  Object.assign(moves.clips.Hurl, { load: 1.24, live: [1.33, 1.42] });
+  Object.assign(moves.clips.Hurl, { load: 1.24, live: [1.33, 1.42] }); Object.assign(moves.clips.DieBack, { hits: [[.52, 1]], end: [0, -.8] }); Object.assign(moves.clips.Wail, { hits: [], end: [0, 0] });
+  for (const n in CONTACT) moves.clips[n].hit = CONTACT[n];
+  for (const n of FALLS) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, end: [-c.end[0], c.end[1]] }; }
+  moves.clips.Scrape.beat = [.80, .88, .96, 1.04, 1.12];
+  for (const n of BOTH) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, ...c.down && { down: [c.down[1], c.down[0]] } }; }
   for (const m of [ronin, crowd, troll]) teach(m, moves); return stuff = { ronin, crowd, troll, moves };
 }
 
@@ -55,14 +59,62 @@ const MOVE = { cut: ['Cut', 'Cut2', 'Cut3'], sweep: ['Sweep', 'Cut2', 'Sweep'], 
 const DMOVE = { cut: ['DCut', 'DSweep', 'DClaw'], sweep: ['DSweep', 'DCut', 'DSweep'], thrust: ['DCut'], claw: ['DClaw'], smash: ['DClaw'], swipe: ['DSweep'], pike: ['DPike'], kiai: ['DSweep'] };
 // the ones with a way of their own: how they stand, how they go, what each blow is
 const OWN = {
-  shinobi: { stand: 'SaiIdle', run: 'SaiRun', from: 1.5, block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
+  shinobi: { stand: 'SaiIdle', go: ['SaiWalk', 'SaiRun'], block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
   headless: { stand: 'NodIdle', nodsweep: ['NodSweep'], nodcut: ['NodCut'], edge: 'nodachi' }, glaive: { stand: 'PikeIdle', reap: ['PikeSweep'], pike: ['DPike'], edge: 'glaive' },
-  monk: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', walk: 'Float', wail: ['Wail'], fell: 'Wail', edge: 'blade' },
-  gaki: { stand: 'CrawlIdle', walk: 'Crawl', run: 'Crawl', from: 9, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'DieLow', edge: 'blade' },
-  ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', walk: 'Tread', smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
+  monk: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', float: true, wail: ['Wail'], fell: 'Wail', edge: 'blade' },
+  gaki: { stand: 'CrawlIdle', go: ['Crawl'], four: true, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'Heap', edge: 'blade' },
+  ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', go: ['Tread'], smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
 };
-const WALKS = ['Shamble1', 'Shamble2', 'Shamble3'];
-const FELL = { back: ['DieBack'], front: ['DieFront', 'DieKnees'], sweep: ['DieKnees', 'DieFront', 'DieBack'] };
+const WALKS = ['Shamble1', 'Shamble2', 'Shamble3', 'Reach'];
+// No two of them are the same dead man. Whoever has nothing in his hands is as often the other way round
+const BOTH = ['DHit', 'LegHit', 'DClaw', 'DClaw2', 'Sway', 'Hang', ...WALKS], either = n => some(.5) ? n : n + '~';
+const STANDS = { zombie: ['Sway', 'Hang', 'Sway~', 'Hang~'], bandit: ['Sway', 'Hang', 'Lean', 'LowG'], ronin: ['LowG', 'LowG', 'Sway', 'Lean'], marked: ['LowG', 'HighG'] }, CARRIED = new Set(['LowG']);
+// The instant in each blow when the steel is where the enemy is: read off the moves themselves, and
+// test/motion.cjs reads it again. The game's own instant (the end of the wind-up) is laid on this one,
+// so what is felt, heard and seen is one thing.
+const HEFT = { smash: 1.9, swipe: 1.3, nodcut: 1.6, nodsweep: 1.3, reap: 1.25, pike: 1.15 };
+export const CONTACT = { Cut: 1.53, Cut2: .465, Cut3: .52, Sweep: 1.655, Thrust: 1.485, DCut: 1.315, DCut2: 1.285, DSweep: 1.33, DClaw: .88, DClaw2: .85, DPike: .84, SaiX: .52, SaiStab: .45, SaiLeap: .45, NodSweep: 1.045, NodCut: 1.085, PikeSweep: .92, Wail: .79, Pounce: .58, Slam: 1.345, Haul: 1.345, Hurl: 1.33 };
+const VARY = { DCut: ['DCut', 'DCut2'], DClaw: ['DClaw', 'DClaw2'] };
+// what they do when it is not their turn, and you are looking
+const SHOWS = { zombie: ['Cracks'], bandit: ['Points', 'Cracks'], ronin: ['Points', 'Cracks'], archer: ['Cracks'], marked: ['Points'], spear: ['Stamps'], glaive: ['Stamps'], shinobi: ['Scrape'], gaki: ['Shakes', 'Sniffs'], headless: ['ShouldersIt'], ghost: ['Weeps'], troll: ['Roars'], oni: ['Roars'], lord: ['Roars'] };
+export function showOf(kind) { const l = SHOWS[kind]; if (!l) return null; const n = pick(l); return { n, T: stuff.crowd.clips[n].T - .12 }; }
+// and he, when nobody is near enough to matter
+const SMALL = ['HatTip', 'LooksRound', 'Shoulder', 'Wipes'], LOW = new Set(['Lift', 'Lands']);
+// ---------- how they are hit ----------
+// `f.hitX`, `f.hitZ`: which way he was sent; `f.hitA`: with what. No blow at all is a parry, or a guard that broke
+function hitOf(f, own, hero, long) {
+  if (own.big) return long > 1.2 ? 'Reels' : 'DHit'; if (own.hit) return own.hit; const x = f.hitX || 0, z = f.hitZ || 0, l = Math.hypot(x, z); if (l < .1) return hero ? 'Hit' : 'DHit';
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), side = (x * c - z * s) / l, on = (x * s + z * c) / l; if (hero) return on > .5 ? 'HitBack' : side > .45 ? 'SideHit' : 'Hit';
+  if (own.float) return 'DHit'; if (on > .5) return 'BackHit'; const a = f.hitA; return a === 'thrust' ? 'GutHit' : a === 'sweep' ? f.kind === 'zombie' ? either('LegHit') : 'LegHit' : f.kind === 'zombie' && f.hitCh === 1 ? 'DHit~' : 'DHit';
+}
+// ---------- how they go ----------
+// Every walk was made at one speed. In between two of them it is some of both, in step with each
+// other; and what is left over is shared: half of it a longer stride, half of it a quicker one.
+const wrap = v => v - Math.floor(v), rampTo = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+function gaitAt(C, set, v) {
+  let i = 0; while (i < set.length - 2 && v > C[set[i + 1]].speed) i++; const a = C[set[i]], b = C[set[i + 1]], w = b ? rampTo(Math.min(a.speed * 1.45, b.speed * .6), b.speed * .84, v) : 0;
+  const beat = b ? (1 - w) / a.T + w / b.T : 1 / a.T, own = b ? (a.speed * a.T * (1 - w) + b.speed * b.T * w) * beat : a.speed, q = v / own; return { a, b: w > 0 ? b : null, w, k: clamp(Math.sqrt(q), .55, 1.36), rate: beat * clamp(q / clamp(Math.sqrt(q), .55, 1.36), .3, 1.7) };
+}
+const LONG = new Set(['spear', 'glaive', 'archer', 'monk']);       // what is long is carried in both hands, also at a run
+const HERO = ['Walk', 'Jog', 'Run'], DOWN = [[[0, .6]], [[.5, 1.1]]], onOf = c => (c.down || DOWN)[0][0][0], bears = (c, ph, side) => (c.down || DOWN)[side].some(([on, off]) => wrap(ph + onOf(c) - on) < off - on);
+// ---------- how they fall ----------
+// The blow decides. Each of these was let happen to a body with weight in it (models/fall.py), and each of
+// them also exists the other way round, for a cut that comes from the other side
+const FALLS = ['Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnees', 'Kneels', 'OnFace', 'Rolls', 'Heap', 'DieBack', 'Timber', 'Topples'], lately = [];
+// `x`, `z`: which way he is sent. `ran`: he was on his way somewhere
+export function fallOf(f, x, z, a, ran) {
+  const kind = f.kind, C = stuff.crowd.clips, s = Math.sin(f.yaw), c = Math.cos(f.yaw), side = x * c - z * s, on = x * s + z * c, type = a ? a.type : '', cut = type === 'cut', behind = on > .45, own = OWN[kind] || {};
+  if (f.isPlayer || kind === 'master') return 'Die'; if (own.fell) return own.fell === 'Heap' && some(.5) ? 'Heap~' : own.fell;
+  let l = own.big ? behind ? ['Topples'] : type === 'thrust' || type === 'kiai' ? ['Timber'] : ['Timber', 'Topples'] : type === 'strings' ? ['Crumple'] : !type ? ['Crumple', 'Kneels', 'ToKnees'] : type === 'kiai' ? ['Tumble', 'Flung', 'Tumble']
+    : ran ? behind || type !== 'thrust' ? ['OnFace', 'Rolls', ...type === 'sweep' ? ['Rolls', 'LegGone'] : []] : ['Flung', 'Folds'] : behind ? ['OnFace', 'ToKnees'] : type === 'thrust' ? ['Folds', 'Flung', 'Kneels'] : type === 'sweep' ? ['LegGone', 'LegGone', 'Folds']
+      : cut && a.ch === 2 ? ['Kneels', 'Flung', 'ToKnees', 'Crumple', 'DieBack'] : ['Spun', 'Spun', 'ToKnees', 'Folds', 'DieBack', 'Crumple'];
+  // the blade goes across him from his left, the second cut from his right; and he does not fall into a tree
+  const way = Math.abs(side) > .5 ? side > 0 : cut || type === 'sweep' ? a.ch === 1 : some(.5), clear = n => { const e = (C[n] || C.Flung).end, r = .35 * f.S, X = f.pos.x + (e[0] * c + e[1] * s) * f.S, Z = f.pos.z + (e[1] * c - e[0] * s) * f.S; return !COLS.some(o => Math.hypot(o.x - X, o.z - Z) < o.r + r); };
+  l = l.map(n => way ? n + '~' : n); const free = l.filter(clear), from = free.length ? free : l, fresh = from.filter(n => !lately.includes(n)), n = pick(fresh.length ? fresh : from); lately.push(n); if (lately.length > 2) lately.shift(); return n;
+}
+// what is seen here and heard elsewhere: `land` when a body or a thing meets the ground
+// `beat` when a move has a sound in it
+export const told = { land() {}, beat() {} };
 
 // ---------- what goes on under the moves ----------
 // The moves are what he means to do. This is what happens to him anyway: he breathes, his
@@ -79,7 +131,7 @@ class Nerves {
     // a blow arrives
     if (f.flinch > this.was + .25) { const l = Math.hypot(f.kv.x, f.kv.z) || 1, x = f.kv.x / l, z = f.kv.z / l; this.struck(x * c - z * s, x * s + z * c, (big ? .42 : f.isPlayer ? 1.75 : 1.1) * Math.min(1, f.flinch) * (l > .4 ? 1 : .6)); } this.was = f.flinch;
     // and one is given: the arms stop, and the rest of him has not yet
-    const ph = a ? a.phase : ''; if (ph !== this.phase) { if (ph === 'r' && this.phase === 'a') { const k = big ? .5 : 1; if (a.type === 'sweep' || a.type === 'reap' || a.type === 'swipe') { this.twist.v += 2.2 * k; this.hx.v -= .30 * k; } else this.pitch.v += (a.type === 'thrust' || a.type === 'pike' ? 1.1 : 2.4) * k; this.hy.v -= .55 * k; this.nod.v += 1.2 * k; this.work = Math.min(1, this.work + .3); } this.phase = ph; }
+    const ph = a ? a.phase : ''; if (ph !== this.phase) { if (ph === 'r' && a.bounce) { this.pitch.v -= 2.6; this.nod.v += 1.6; this.hz.v -= .7; this.twist.v += rand(-2, 2); } else if (ph === 'r' && this.phase === 'a') { const k = big ? .5 : 1; if (a.type === 'sweep' || a.type === 'reap' || a.type === 'swipe') { this.twist.v += 2.2 * k; this.hx.v -= .30 * k; } else this.pitch.v += (a.type === 'thrust' || a.type === 'pike' ? 1.1 : 2.4) * k; this.hy.v -= .55 * k; this.nod.v += 1.2 * k; this.work = Math.min(1, this.work + .3); } this.phase = ph; }
     this.work *= Math.exp(-.16 * dt); this.air += dt * (1.7 + 3.4 * this.work); this.ph += dt;
     // starting, stopping, turning on the spot: the body is late
     if (dt > 0) { _a.subVectors(p.vel, this.v0).divideScalar(dt); this.v0.copy(p.vel); this.acc.lerp(_a, 1 - Math.exp(-11 * dt)); } const ax = clamp((this.acc.x * c - this.acc.z * s) * .0105, -.2, .2), az = clamp((this.acc.x * s + this.acc.z * c) * .0105, -.24, .24), free = !a && f.evT <= 0 ? 1 : .25;
@@ -121,12 +173,45 @@ class Loose {
   free() { this.scene.remove(this.mesh); this.mesh.material.dispose(); }
 }
 
+// ---------- what falls out of a hand ----------
+// Two weights with a stick between them, and nothing else: that is enough for a sword to turn over, land on
+// one end, slap down on the other and lie flat. Now and then a point goes in, and it stands there
+const HANDS = [[['blade', 'ito'], 'sword'], [['haft', 'spike', 'glaive'], 'sword'], [['nodachi', 'longito', 'tsuba'], 'sword'], [['staff', 'rings'], 'sword'], [['sai', 'saiwrap'], 'sword'], [['sai', 'saiwrap'], 'handL'], [['log'], 'sword'], [['kanabo', 'kstud', 'kgrip'], 'sword'], [['bow'], 'handL']], WOODEN = new Set(['staff', 'log', 'bow']), POINT = new Set(['blade', 'haft', 'nodachi', 'sai']), _d = new V3(), _e = new V3();
+class Dropped {
+  constructor(scene, mesh, S, what, a, b, va, vb) {
+    const h = mesh.geometry.hold; Object.assign(this, { scene, mesh, S, what, h, p: [a, b], v: [va, vb], L: h.half * 2 * S, r: Math.max(.012, h.thick) * S, t: 0, calm: 0, heard: 0, on: [false, false] }); this.dir = _d.subVectors(b, a).normalize().clone(); this.roll = h.round ? 0 : rand(-7, 7); scene.add(mesh);
+  }
+  update(dt) {
+    if (dt <= 0 || this.still) return; this.t += dt; const { p, v, L, r } = this, n = Math.max(1, Math.ceil(dt / .009)), h = dt / n;
+    if (this.stuck) { const k = Math.exp(-3.2 * this.t) * .16 * Math.sin(this.t * 38); _d.copy(this.dir).addScaledVector(this.stuck, k).normalize(); this.lay(_d, 0); this.mesh.position.copy(p[1]).addScaledVector(_d, -L / 2); if (this.t > 1.6) this.still = true; return; }
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 2; k++) {
+        const q = p[k], w = v[k]; w.y -= 9.8 * h; q.addScaledVector(w, h); const y = ground(q.x, q.z) + r; if (q.y > y) { this.on[k] = false; continue; }
+        const hit = -w.y; if (hit > 1.1) { if (!this.heard++ || hit > 2.2 && this.heard < 3) told.land(WOODEN.has(this.what) ? 'wood' : 'steel', q, Math.min(1, hit / 5) * this.S);
+          _e.subVectors(p[1], p[0]).normalize(); if (k === 1 && hit > 2 && POINT.has(this.what) && _e.y < -.72 && !this.stood) { this.stood = true; if (some(.6)) { q.y = y - r - Math.min(.16, L * .14); this.dir.copy(_e); this.stuck = new V3(w.x, 0, w.z).normalize(); if (!this.stuck.lengthSq()) this.stuck.set(1, 0, 0); this.t = 0; return; } }
+          w.y *= -.26; w.x *= .62; w.z *= .62; } else { w.y = Math.max(0, w.y); const f = Math.exp(-(this.h.round ? 3 : 9) * h); w.x *= f; w.z *= f; } q.y = y; this.on[k] = true;
+      }
+      _d.subVectors(p[1], p[0]); const l = _d.length() || 1e-4; _d.divideScalar(l); const e = (l - L) / 2; p[0].addScaledVector(_d, e); p[1].addScaledVector(_d, -e); const u = _e.subVectors(v[1], v[0]).dot(_d) / 2; v[0].addScaledVector(_d, u); v[1].addScaledVector(_d, -u);
+    }
+    for (let k = 0; k < 2; k++) { const y = ground(p[k].x, p[k].z) + r; if (p[k].y < y) p[k].y = y; }
+    this.lay(_d.subVectors(p[1], p[0]).normalize(), dt); this.mesh.position.lerpVectors(p[0], p[1], .5);
+    this.calm = v[0].lengthSq() + v[1].lengthSq() < .05 && this.on[0] && this.on[1] ? this.calm + dt : 0; if (this.calm > .35) this.still = true;
+  }
+  // along `d`, and once it is down, on its flat side
+  lay(d, dt) {
+    const q = this.mesh.quaternion; _s.copy(this.h.u).applyQuaternion(q); q.premultiply(_w.setFromUnitVectors(_s, d)); const down = this.on[0] && this.on[1]; if (this.h.round || this.stuck) return;
+    if (!down && !this.on[0] && !this.on[1]) { q.premultiply(_w.setFromAxisAngle(d, this.roll * dt)); return; }
+    _s.copy(this.h.flat).applyQuaternion(q); const up = _y.identity() && _e.copy(YUP).addScaledVector(d, -d.y).normalize(); if (_s.dot(up) < 0) up.negate(); _w.setFromUnitVectors(_s, up); q.premultiply(_y.slerp(_w, 1 - Math.exp(-(down ? 14 : 5) * dt)));
+  }
+  free() { this.scene.remove(this.mesh); this.mesh.material.dispose(); }
+}
+
 // one drawn once, too small to see, so that the first real one does not stop the picture
 export function rehearse(scene) { const b = new Body(stuff.crowd, { wear: ['basket', 'basketin'] }), m = b.shed(['basket', 'basketin']); if (!m) return; m.scale.setScalar(1e-4); m.position.set(0, 1, 0); m.frustumCulled = false; scene.add(m); setTimeout(() => scene.remove(m), 4000); }
 
 // ---------- one puppet ----------
 const _a = new V3(), _b = new V3(), blob = new THREE.RingGeometry(0, 1, 20, 3).rotateX(-Math.PI / 2);
-const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 1 } }, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d * k); }' });
+const blobM = new THREE.ShaderMaterial({ transparent: true, ...STAINS, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 1 } }, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d * k); }' });
 export class Puppet {
   constructor(scene, f) {
     this.f = f; this.scene = scene; const kind = f.isPlayer || f.display ? 'live' : f.kind; this.hero = kind === 'live' || kind === 'master' || kind === 'marked';
@@ -137,57 +222,73 @@ export class Puppet {
     const tip = b.model.edge[w] || new V3(0, 1, 0); this.tip = tip.clone(); this.base = tip.clone().multiplyScalar(w === 'spear' ? .84 : w === 'glaive' ? .74 : .36);
     this.high = new Set([...Array(b.B).keys()].filter(j => !b.low.has(j)));
     this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
-    if (kind === 'ghost') for (const n of ['shinL', 'shinR']) this.bone(n).scale.setScalar(.02), this.body.u.uHem.value = .92;      // the drowned have no feet, and there is less of them the further down you look
+    if (kind === 'ghost') { this.body.limp = true; this.body.u.uHem.value = .92; for (const n of ['shinL', 'shinR']) this.bone(n).scale.setScalar(.02); }      // the drowned have no feet, and there is less of them the further down you look
     this.trail = ['zombie', 'archer', 'monk', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
-    this.walk = pick(WALKS); this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
+    this.stand0 = STANDS[kind] ? pick(STANDS[kind]) : null; this.gaits = [kind === 'zombie' ? either(pick(WALKS)) : pick(WALKS), 'Stride', 'Lope']; this.wait = 0; this.wait1 = rand(3, 6); this.acts = 0; this.beat = 0; this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
     if (kind === 'archer') this.string = this.strung(); this.nerves = new Nerves(this);
   }
   strung() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xb8ae9a, transparent: true, opacity: .8 })); l.frustumCulled = false; this.scene.add(l); return l; }
   bone(n) { return this.body.bone(n); }
   // the clip, the moment in it, and how long to take getting there
+  // steel does not go into the ground: a club too long for the arm that carries it trails along on top
+  above(sword) {
+    const o = _a.setFromMatrixPosition(sword.matrixWorld), t = this.tipG = sword.localToWorld((this.tipG || new V3()).copy(this.tip)), y = ground(t.x, t.z) + (this.own.big ? .055 * this.f.S : .015); if (t.y >= y) return;
+    const d = t.sub(o), L = d.length(), up = clamp(y - o.y, -L * .995, L * .6), flat = Math.hypot(d.x, d.z) || 1e-4, k = Math.sqrt(L * L - up * up) / flat; _s.copy(d).divideScalar(L); d.set(d.x * k, up, d.z * k).divideScalar(L); this.body.aim(sword, _s, d);
+  }
   choose(dt) {
     const f = this.f, a = f.atk, b = this.body, C = b.model.clips, hero = this.hero, own = this.own, S = f.S, sp = this.speed;
     const go = (key, fade, rate = 1) => { if (key !== this.key) { this.key = key; this.T = 0; this.fade = fade; } else this.T += dt * rate; return this.T; };
     const say = (clip, t, extra) => ({ clip, t, ...extra });
     if (f.dead) {
-      if (!this.fell) this.fell = hero ? 'Die' : own.fell || pick(own.big ? FELL.sweep : FELL[f.fall] || FELL.front), this.unhat();
+      if (!this.fell) { this.fell = f.fell && C[f.fell] ? f.fell : fallOf(f, -Math.sin(f.yaw), -Math.cos(f.yaw), null); this.unhat(); this.open(); }
       if (this.fell === 'Wail') return say('Wail', Math.min(.7, go('dead', .15, .8)));
-      if (own.big) return say(this.fell, go('dead', .22, .8) + .05);
-      return say(this.fell, go('dead', .10, hero ? 1.1 : 1.15) + (hero ? .12 : .1));
+      return say(this.fell, go('dead', own.big ? .22 : .11));
     }
     if (f.down) { this.up0 = true; const t = go('down', .12, 1); return t < C.Fall.T ? say('Fall', t) : say('Down', t - C.Fall.T); }
     if (this.up0) { this.up0 = false; this.up = 0; }
     this.up += dt; if (this.up < 1 && !a && f.evT <= 0 && (sp < .6 || this.up < .3)) return say('Stand', go('stand', .1, 1.1));
+    if (f.state === 'drop') { go('drop', 0); return say('Lands', Math.max(0, f.dropT - f.landT + .30)); }
     if (f.state === 'rise') { const c = C[this.rise]; go('rise', 0); return say(this.rise, c.T * (1 - clamp(f.riseT / (f.riseN ||= f.riseT), 0, 1)) ** .9); }
     if (a) {
-      if (a !== this.a) { this.a = a; this.n++; }
-      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, clip = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
+      if (a !== this.a) { this.a = a; this.n++; this.vary = Math.random(); }
+      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, name = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], ways = VARY[name], one = ways ? ways[this.vary * ways.length | 0] : name, clip = this.kind === 'zombie' && name === 'DClaw' && this.vary * 7 % 1 < .5 ? one + '~' : one, c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
       const from = f.isPlayer ? c.load - .04 : a.ch ? Math.max(0, c.load - .35) : Math.min(.12, c.load); let t;
-      if (a.phase === 'w') { const u = clamp(a.t / a.dw, 0, 1); t = f.isPlayer ? lerp(from, c.live[0], u * u * .4 + u * .6) : u < .8 ? lerp(from, c.load, ease(u / .8)) : lerp(c.load, c.live[0], (u - .8) / .2); }     // the dead raise it, hold it there a moment, and then
-      else if (a.phase === 'a') t = lerp(c.live[0], c.live[1], clamp(a.t / a.da, 0, 1));
-      else t = c.live[1] + a.t * clamp((c.T - c.live[1]) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5);
+      // a blow is played at the speed it was made, counted back from the steel arriving
+      const rem = a.dw - a.t, fall = c.hit - c.load;
+      if (a.bounce) return say(clip, c.hit + a.bt - .12 * (1 - Math.exp(-a.t * 7)));          // stopped by steel: back the way it came, slower than it went in
+      if (a.phase === 'w') t = f.isPlayer ? Math.max(from, c.hit - rem) : rem < fall ? c.hit - rem : lerp(from, c.load, ease(clamp(a.t / Math.max(.05, a.dw - fall) / .9, 0, 1)));     // the dead raise it, hold it there a moment, and then
+      else if (a.phase === 'a') t = c.hit + a.t;
+      else { const rate = clamp((c.T - c.hit - a.da) / Math.max(.2, a.dr), .9, f.isPlayer ? 1.15 : 1.5), w = HEFT[a.type] || 1; t = c.hit + a.da + a.dr * rate * Math.pow(Math.min(1, a.t / a.dr), w); }          // what is heavy lies where it landed, and then has to be heaved out
       return say(clip, t);
     }
     if (f.evT > 0 || this.evA < .5) {
       const back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
     }
-    if (f.stagger > 0) { const clip = hero ? 'Hit' : own.hit || 'DHit', t = go('h' + this.hits, .10); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
+    if (f.stagger > 0) { const clip = this.hitC || (hero ? 'Hit' : 'DHit'), t = go('h' + this.hits, .10); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
     if (f.riposteT > .75 && f.isPlayer) return say('Parry', go('parry', .08) + .1);
     if (f.state === 'busy' && f.busyKeys) return say('Flick', go('flick', .2, 1.25));
     if (f.drawT > 0) return say('Draw', (go('draw', .2), f.drawT)); if (this.key === 'draw' && this.T < .7) return say('Draw', 1.15 + (this.T += dt));
     if (f.ringT > 0) return say('Ring', (go('ring', .2), f.ringT));
+    if (f.showT > 0 && (f.speedNow || 0) < .13) return say(f.show, Math.min(C[f.show].T, go('s' + f.shows, .24)));
+    if (hero && f.lifting && sp < .22) return say('Lift', go('lift', .24));
     // it is over: the blade goes home. And when it is not over any more, out again
     if (hero && f.sheath && sp < .22 && !f.guarding) { const t = go('noto', f.sheathed ? this.key[0] === 'W' ? .4 : .02 : .34, 1.12); f.notoT = f.sheathed ? 0 : t; if (t > C.Noto.T - .1) f.sheathed = true; return say('Noto', f.sheathed ? C.Noto.T : Math.min(C.Noto.T, t)); }
     if (hero && sp < .6 && !f.guarding && (this.key === 'noto' && (this.T > 1.5 || f.sheathed) || this.key === 'nuki' && this.T < C.Nuki.T - .04)) { if (this.key === 'noto') f.drawn = true; return say('Nuki', go('nuki', .06)); }
-    const guard = f.guarding, bow = !!this.string, stand = own.stand || (this.weapon === 'spear' ? 'PikeIdle' : bow ? 'BowIdle' : null);
+    const guard = f.guarding, bow = !!this.string, stand = own.stand || (this.weapon === 'spear' ? 'PikeIdle' : bow ? 'BowIdle' : this.stand0);
     if (guard && f.guardT < (own.caught ? .5 : .28)) return own.caught ? say(own.caught, go('bh' + f.guardP.toFixed(2), .03)) : say('BlockHit', go('bh' + f.guardP.toFixed(2), .03));
     if (sp > (guard ? .12 : .22)) {
-      const run = hero ? sp > 2.5 && !guard : sp > (own.from || 2.7), clip = hero ? run ? 'Run' : 'Walk' : run ? own.run || 'Lope' : own.walk || this.walk, c = C[clip], rev = Math.abs(this.hip) > 1.9 || this.backwards ? -1 : 1;
-      this.step += dt * (c.speed ? clamp(sp / (c.speed * S), .45, hero ? 2.3 : 2.6) : 1) * rev; go(clip + (guard ? 'g' : ''), run ? .26 : .36);
-      return say(clip, this.step + this.off, { topT: hero && f.sheath && f.sheathed ? C.Noto.T : null, top: hero && f.sheath && f.sheathed ? 'Noto' : guard ? own.block || 'Block' : own.walk || run && own.run ? null : stand, moving: !own.walk || own.big });
+      if (own.float) { go('stay', .42); return say(stand, this.T + this.off); }
+      const set = own.go || (hero ? HERO : this.gaits), g = gaitAt(C, set, sp / S), was = this.key; go(guard ? 'wayg' : 'way', hero ? .20 : .30); if (was !== this.key && was.slice(0, 3) !== 'way') this.beat = Math.random() < .5 ? .28 : .78;      // the first step is one already begun
+      this.beat = wrap(this.beat + dt * g.rate * (this.backwards ? -1 : 1)); this.step += dt * g.rate; const fast = g.b && g.w > .6, on = side => (g.w > .85 || bears(g.a, this.beat, side)) && (g.w < .15 || bears(g.b, this.beat, side)); g.down = own.four ? null : [on(0), on(1)];
+      return say(g.a.name, (this.beat + onOf(g.a)) * g.a.T, { gait: g, topT: hero && f.sheath && f.sheathed ? C.Noto.T : null, top: hero && f.sheath && f.sheathed ? 'Noto' : guard ? own.block || 'Block' : own.go || fast && !LONG.has(this.kind) || this.stand0 && !CARRIED.has(stand) ? null : stand, moving: !own.four });
     }
     if (guard && !own.block) return say('Block', go('block', hero ? .07 : .22)); this.step = 0;
-    return say(hero ? 'Guard' : stand || 'Sway', go('stay', .42) + this.off);
+    // a moment to himself. It is over the instant it has to be
+    if (f.isPlayer && f.quiet) {
+      if (this.key === 'q' + this.acts && this.T < C[this.act].T - .2) return say(this.act, go(this.key, .3));
+      if ((this.wait += dt) > this.wait1) { this.wait = 0; this.wait1 = rand(4, 9); this.act = pick(SMALL.filter(n => n !== this.act)); return say(this.act, go('q' + ++this.acts, .32)); }
+    } else this.wait = 0;
+    return say(stand || (hero ? 'Guard' : 'Sway'), go('stay', .42) + this.off);
   }
   update(dt, wind) {
     const f = this.f, b = this.body, S = f.S; if (this.still) return;
@@ -196,17 +297,23 @@ export class Puppet {
     // what the game walked him at, not what a crowd shoved him by
     this.speed = Math.min(Math.hypot(this.vel.x, this.vel.z), (f.speedNow || 0) + .5) * (f.speedNow > .05 || f.isPlayer || f.display ? 1 : 0);
     if (f.evT > this.evT + .05) { this.evA = 0; this.evN = (this.evN || 0) + 1; } else this.evA += dt; this.evT = f.evT;
-    if (f.stagger > this.stag + .08) { this.hits = (this.hits || 0) + 1; this.stagN = f.stagger; } this.stag = f.stagger;
-    const p = this.choose(dt), quick = 1 - Math.exp(-10 * dt); let top = null;
-    b.read(p.clip, p.t); if (p.top) { top = p.top; b.read(top, p.topT ?? this.clock, 1, this.high); }
+    if (f.stagger > this.stag + .08) { this.hits = (this.hits || 0) + 1; this.stagN = f.stagger; this.hitC = hitOf(f, this.own, this.hero, f.stagger); } this.stag = f.stagger;
+    const p = this.choose(dt), quick = 1 - Math.exp(-10 * dt); let top = null; const beats = b.model.clips[p.clip].beat;
+    if (beats && !f.hush) { const from = this.key === this.beatK ? this.beatT : -1; for (let i = 0; i < beats.length; i++) if (from < beats[i] && p.t >= beats[i]) told.beat(p.clip, i, f, this); this.beatK = this.key; this.beatT = p.t; }
+    b.read(p.clip, p.t); if (p.gait && p.gait.b) b.read(p.gait.b.name, (this.beat + onOf(p.gait.b)) * p.gait.b.T, p.gait.w); if (p.top) { top = p.top; b.read(top, p.topT ?? this.clock, 1, this.high); }
     b.settle(dt, this.key + (top || ''), this.fade);
     // ---- where he faces, and where his hips go when he does not walk where he faces
     let yaw = f.yaw + (f.spin || 0), hip = 0; this.backwards = false;
     if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = angDiff(to, f.yaw); } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
-    if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > 1.75) { hip = angDiff(hip, Math.PI); this.backwards = true; } hip = clamp(hip, -1.15, 1.15); }
-    this.hip += (hip - this.hip) * quick;
-    b.root.position.set(f.pos.x, ground(f.pos.x, f.pos.z), f.pos.z); b.root.rotation.y = yaw; b.root.updateMatrixWorld(true);
-    if (Math.abs(this.hip) > .02 && !f.dead) { b.bend('hips', 0, this.hip, 0); b.bend('spine', 0, -this.hip * .55, 0); b.bend('chest', 0, -this.hip * .45, 0); }
+    if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > (this.back0 ? 1.35 : 1.85)) { hip = angDiff(hip, Math.PI); this.backwards = true; } } this.back0 = this.backwards;
+    this.hip += clamp((hip - this.hip) * quick, -9 * dt, 9 * dt);
+    b.root.position.set(f.pos.x, ground(f.pos.x, f.pos.z) + (f.alt || 0), f.pos.z); b.root.rotation.set(0, yaw, 0); b.root.updateMatrixWorld(true);
+    if (f.dead) this.lies(p.clip, yaw);
+    // ---- his feet, where the move has them; they are put on the ground at the end
+    const own = this.own, firm = !own.float && !own.four && !f.dead && !f.down && this.up > .9 && f.state !== 'rise' && f.state !== 'lurk' && !LOW.has(p.clip); if (firm) b.feet(); else b.loose();
+    if (Math.abs(this.hip) > .02 && !f.dead) { const h = firm ? this.hip * .5 : clamp(this.hip, -1.15, 1.15); b.bend('hips', 0, h, 0); b.bend('spine', 0, -h * .55, 0); b.bend('chest', 0, -h * .45, 0); }
+    // a giant is made stooping: to roar he has to come up out of all of that
+    if (p.clip === 'Roars') { const k = rampTo(.45, .85, p.t) * (1 - rampTo(1.95, 2.6, p.t)), q = .05 * Math.sin(p.t * 41) * k; b.bend('spine', -.24 * k, 0, 0); b.bend('chest', -.28 * k, 0, 0); b.bend('neck', .30 * k, q, 0); b.bend('head', .26 * k, q, 0); }
     // ---- he leans into a turn and a start, and looks at whoever matters
     if (dt > 0) { const w = clamp(angDiff(f.yaw, this.yaw0) / dt, -8, 8); this.yaw0 = f.yaw; this.yawV += (w - this.yawV) * quick; }
     const calm = !f.atk && !f.dead && !f.down && f.stagger <= 0 && f.state !== 'rise' ? 1 : 0; this.lean += (clamp(-this.yawV * this.speed * .012, -.22, .22) * calm - this.lean) * quick;
@@ -214,11 +321,12 @@ export class Puppet {
     const o = calm ? f.lock : null; let look = 0; if (o && !o.dead) { look = angDiff(Math.atan2(o.pos.x - f.pos.x, o.pos.z - f.pos.z), yaw); look = Math.abs(look) > 1.9 ? 0 : clamp(look, -.75, .75); }
     this.look += (look - this.look) * (1 - Math.exp(-5 * dt)); if (Math.abs(this.look) > .03) { b.bend('neck', 0, this.look * .45, 0); b.bend('head', 0, this.look * .45, 0); }
     this.nerves.update(dt);
+    this.way = firm ? p.gait : null; if (firm) { const g = p.gait; b.stand(dt, g ? { S, down: g.down, k: g.k, turn: this.hip, dir: yaw + this.hip } : { S, free: this.key[0] === 'e' && f.evT > 0, busy: !!f.atk || f.stagger > 0 }, ground); }
     this.clock += dt; b.swing(dt, wind);
     // ---- steel
-    const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
-    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .05 || a.phase === 'r' && a.t < .05) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
-    if (this.string) this.draw(); if (this.loose) this.loose.update(dt);
+    const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(false, false); if (f.state !== 'rise' && f.state !== 'lurk' && !this.dropped) this.above(sword); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); if (dt > .004) { this.tipO ||= this.tipW.clone(); (this.tipV ||= new V3()).subVectors(this.tipW, this.tipO).divideScalar(dt); this.tipO.copy(this.tipW); } this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
+    if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .09 || a.phase === 'r' && a.t < .03) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .29 && this.T < .46 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
+    if (this.hold) this.slip(dt); if (this.string) this.draw(); if (this.loose) this.loose.update(dt); if (this.dropped) for (const d of this.dropped) d.update(dt);
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
     // ---- light from inside: a blow, the kiai, the last few in the row
     const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
@@ -226,20 +334,46 @@ export class Puppet {
     if (this.veil > 0 && !f.dead) { if (f.state !== 'lurk' || f.riseN) this.veil = Math.max(0, this.veil - dt * .8); u.uGone.value = this.veil; if (!this.veil) u.uAsh.value.set(...this.kind === 'ghost' ? [.10, .20, .30] : [1.5, .40, .13]); this.shadow.visible = this.veil < .5; } else if (!f.dead) { u.uGone.value = f.fade; if (f.fade > 0) this.shadow.visible = f.fade < .5; }
     // ---- the eyes: brighter as the arm goes back
     if (this.eye) { const a = f.atk, k = this.eye * (f.dead ? Math.max(0, 1 - f.deadT * 1.6) : a && a.phase === 'w' ? 1 + 2.6 * a.t / a.dw : f.state === 'lurk' ? .8 + .3 * Math.sin(this.clock * 2) : 1); if (Math.abs(k - this.lk) > .02 || this.lk === undefined) { this.lk = k; u.uLit.value.forEach((v, i) => v.copy(this.lit[i]).multiplyScalar(k)); } }
-    if (f.dead && !f.isPlayer) { const g = clamp((f.deadT - (f.lie ?? 4.5)) / 1.5, 0, 1); u.uGone.value = g; this.shadow.visible = g < .4; if (f.deadT > 2.4 && g === 0) this.rest = true; }
+    if (f.dead && !f.isPlayer) { const g = clamp((f.deadT - (f.lie ?? 4.5)) / 1.5, 0, 1); u.uGone.value = g; this.shadow.visible = g < .4; if (g === 0 && this.T > this.body.model.clips[this.fell || 'DieBack'].T + .1 && (!this.loose || this.loose.still) && !this.hold && (!this.dropped || this.dropped.every(d => d.still))) this.rest = true; }
+  }
+  // A fall was made on a floor, and this is a wood: he comes to lie along the ground that is there. And where he meets it, it is heard
+  lies(clip, yaw) {
+    const f = this.f, S = f.S, c = this.body.model.clips[clip], root = this.body.root, hits = c.hits || [], t = this.key === 'dead' ? this.T : 0, main = hits.reduce((m, h) => h[1] > m[1] ? h : m, [.6, 0])[0], w = ease(clamp((t - .15) / Math.max(.2, main - .15), 0, 1));
+    if (!this.bed) { const s = Math.sin(yaw), k = Math.cos(yaw), [x, z] = c.end || [0, 0], X = f.pos.x + (x * k + z * s) * S, Z = f.pos.z + (z * k - x * s) * S, r = .5 * S, g = ground; this.bed = { x: X - f.pos.x, z: Z - f.pos.z, up: g(X, Z), n: new V3((g(X - r, Z) - g(X + r, Z)) / (2 * r), 1, (g(X, Z - r) - g(X, Z + r)) / (2 * r)).normalize() }; this.hitN = 0; }
+    this.body.slack = clamp((t - .2) / .5, 0, 1); this.body.bed = lerp(root.position.y, this.bed.up, w); const b = this.bed, X = f.pos.x + b.x, Z = f.pos.z + b.z, y = root.position.y; _w.setFromUnitVectors(YUP, b.n); _y.identity().slerp(_w, w); _a.set(-b.x, 0, -b.z).applyQuaternion(_y); root.position.set(X + _a.x, y + _a.y + (b.up - y) * w, Z + _a.z); root.quaternion.premultiply(_y); if (this.own.big) { const k = w * w; root.position.y += .085 * S * k; if (clip.startsWith('Topples')) { this.body.bend('neck', -.42 * k, .25 * k, 0); this.body.bend('head', -.42 * k, .35 * k, 0); } } root.updateMatrixWorld(true);      // a giant is thicker than the man who fell for him
+    if (this.hatOn && !this.loose && t > 1.36) this.unhat();      // yours stays on until you go forward
+    while (this.hitN < hits.length && t >= hits[this.hitN][0]) { this.bone('hips').getWorldPosition(_a); _a.y = ground(_a.x, _a.z); told.land('body', _a, hits[this.hitN++][1], f); }
+  }
+  // the hands open: a moment after he is hit, and by then what was in them is on its way somewhere
+  open() {
+    const f = this.f, big = this.own.big, wait = big ? .30 : this.hero ? .62 : f.fell && /^(Kneels|ToKnees)/.test(f.fell) ? rand(.35, .62) : rand(.09, .26);
+    this.hold = HANDS.filter(([p]) => this.body.wear.includes(p[0]) || this.body.wear.includes(p[1])).map(([parts, bone]) => ({ parts, bone, wait: wait + (bone === 'handL' ? rand(0, .12) : 0), a: new V3(), b: new V3(), a0: new V3(), b0: new V3(), n: 0 })); if (!this.hold.length) this.hold = null;
+  }
+  // alive, and with his hands empty: from here on he fights like the ones who never had anything in them
+  lets(dirv) {
+    if (this.hold || this.dropped) return false; this.open(); if (!this.hold) return false; for (const h of this.hold) h.wait = rand(.0, .04);
+    this.flung = new V3(dirv.x * 1.2 + rand(-1, 1), rand(2.2, 3.4), dirv.z * 1.2 + rand(-1, 1)); this.own = {}; this.weapon = 'hands'; this.stand0 = pick(STANDS.zombie); this.gaits[0] = either(pick(WALKS)); if (this.trail) { this.trail.free(); this.trail = null; } return true;
+  }
+  slip(dt) {
+    const b = this.body, S = this.f.S; if (dt <= 0) return;
+    this.hold = this.hold.filter(h => {
+      h.a0.copy(h.a); h.b0.copy(h.b); if (!b.ends(h.parts, h.bone, h.a, h.b)) return false; if (h.n++ < 1 || this.T < h.wait) return true;
+      const v = (p, q) => { const o = p.clone().sub(q).divideScalar(dt), l = o.length(), m = 5.5 * Math.sqrt(S); if (l > m) o.multiplyScalar(m / l); return o; }, m = b.shed(h.parts, h.bone); if (!m) return false; const va = v(h.a, h.a0), vb = v(h.b, h.b0), up = this.own.big ? 0 : rand(.2, 1.1);
+      va.y += up; vb.y += up * rand(.2, 1.6); va.x += rand(-.3, .3); va.z += rand(-.3, .3); if (this.flung) { va.add(this.flung); vb.addScaledVector(this.flung, rand(.3, 1.5)); } m.castShadow = !few; (this.dropped ||= []).push(new Dropped(this.scene, m, S, h.parts[0], h.a, h.b, va, vb)); if (h.parts[0] === 'bow' && this.string) this.string.visible = false; return false; });
+    if (!this.hold.length) this.hold = null;
   }
   unhat() {
-    const f = this.f, b = this.body; if (this.hero || this.own.big) return; const what = OFF.find(o => o.some(p => b.wear.includes(p))); if (!what || what[0] === 'helm' && some(.4)) return;
-    const m = b.shed(what); if (m) this.loose = new Loose(this.scene, m, f.S, what[0] === 'basket', -Math.sin(f.yaw) * 1.3, -Math.cos(f.yaw) * 1.3);
+    const f = this.f, b = this.body; if (this.hero && !this.hatOn) { this.hatOn = true; return; } if (this.own.big) return; const what = OFF.find(o => o.some(p => b.wear.includes(p))); if (!what || what[0] === 'helm' && some(.4)) return;
+    const m = b.shed(what); if (m) { const k = this.hero ? -.9 : 1.3; this.loose = new Loose(this.scene, m, f.S, what[0] === 'basket', -Math.sin(f.yaw) * k, -Math.cos(f.yaw) * k); if (this.hero) { this.loose.v.y = .5; this.loose.w.multiplyScalar(.3); this.loose.flip = 1; } }
   }
   // the bowstring, from tip to tip by way of the hand that draws it
   draw() {
-    const h = this.bone('handL'), P = this.string.geometry.attributes.position, S = this.f.S, W = this.body.model.W[this.body.i.handL];
+    if (this.dropped) return; const h = this.bone('handL'), P = this.string.geometry.attributes.position, S = this.f.S, W = this.body.model.W[this.body.i.handL];
     this.ends ||= bowEnds(this.body.model).map(e => e.clone().sub(W.p).applyQuaternion(W.q.clone().invert()));
     h.updateWorldMatrix(false, false); const [p, q] = this.ends.map(e => h.localToWorld(e.clone())), drawn = this.f.drawT > .3 && !this.f.dead, m = drawn ? this.bone('handR').getWorldPosition(_b).addScaledVector(_a.set(Math.sin(this.f.yaw), 0, Math.cos(this.f.yaw)), .06 * S) : _b.lerpVectors(p, q, .5);
     P.setXYZ(0, p.x, p.y, p.z); P.setXYZ(1, m.x, m.y, m.z); P.setXYZ(2, q.x, q.y, q.z); P.needsUpdate = true; this.string.visible = !(this.f.dead && this.f.deadT > 3);
   }
-  free() { this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.loose) this.loose.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
+  free() { this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.loose) this.loose.free(); if (this.dropped) for (const d of this.dropped) d.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
 }
 function bowEnds(m) {
   if (m.bowEnds) return m.bowEnds; const r = m.parts.bow, P = m.geo.attributes.position, I = m.geo.index.array, lo = new V3(0, 9, 0), hi = new V3(0, -9, 0), v = new V3();
