@@ -56,7 +56,7 @@ L.push('sw '+lv.p1.sw.x.toFixed(1)+','+lv.p1.sw.z.toFixed(1)); L.push(B.go(lv.p1
 L.push(B.wait(3)); L.push(B.path([[-8,48],[4,60],[12,69]])); say('two'); L.push(B.grab('can')); L.push(B.go(lv.p2.sw.x,lv.p2.sw.z,{tol:0.9,max:8})); B.use(); G.step(5); say('p2 on='+lv.p2.on);
 L.push(B.path([[4,102],[0,124]])); say('rail'); const K=lv.cart; L.push(B.go(K.p1.x,K.p1.z,{tol:1.6,max:8})); B.use(); G.step(20); say('in='+!!K.rider); B.use(); G.step(20); say('go v='+K.v.toFixed(1));
 let shots=0; for(let i=0;i<60*40&&P.ride;i++){ const w=G.worms.find(w=>w.act&&w.act.type==='chase'&&w.open>0.4); if(w&&i%40===0){const m=w.mouth({x:0,y:0,z:0,copy(a){this.x=a.x;this.y=a.y;this.z=a.z;return this},addScaledVector(a,k){this.x+=a.x*k;this.y+=a.y*k;this.z+=a.z*k;return this}});B.shoot(m.x,m.y,m.z);shots++} G.auto={mx:0,my:0};G.step(1); if(i%240===0)L.push('s='+K.s.toFixed(0)+' v='+K.v.toFixed(1)+' hp='+P.hp+' '+G.worms.map(w=>w.state+(w.act?'/'+w.act.type+':'+(w.act.gap||0).toFixed(1):'')+' hp'+w.hp).join(' ')); if(!P.alive)break; }
-say('ride over shots='+shots); B.wait(3); say('after'); L.push(B.go(0,285,{max:12,tol:1.5})); say('truck'); B.use(); G.step(10); say('end');
+say('ride over shots='+shots); B.wait(3); say('after'); for(let i=0;i<60*40&&G.state==='play';i++){G.cam.yaw=Math.atan2(-P.x,341-P.z);G.auto={mx:0,my:1};G.step(1);} say('end');
 return L.join('\n');
 },
 boneyard() {

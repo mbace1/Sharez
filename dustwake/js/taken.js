@@ -33,7 +33,7 @@ export function taken(G, W, { x: X0, z: Z0 }) {
 
   // ── the three of them ──
   const three = () => G.worms.filter((o) => o !== w && !o.dead && !o.dying && o.state !== 'limp'), SIDE = [[-10, 18], [6.5, 24], [13, 15]];
-  const run = () => three().forEach((o, i) => { const [a, b] = SIDE[i % 3]; if (o.act) o.act.quit = true; o.lose(); o.asleep = false; o.home.bounds.z1 = o.bounds.z1 = Z - 14; if (!o.act && (o.z < P.z - 26 || o.z > P.z + 30)) { o.x = P.x + a * 1.2; o.z = P.z - 7 - 3 * i; } o.script = () => { o.lose(); return { tx: P.x + a, tz: Math.min(P.z + b, Z0 - 20), want: 17, turn: 4, amp: 0.85 }; }; });
+  const run = () => three().forEach((o, i) => { const [a, b] = SIDE[i % 3]; if (o.act) o.act.quit = true; o.lose(); o.asleep = false; o.home.bounds.z1 = o.bounds.z1 = Z - 14; if (!o.act) o.place(P.x + a * 1.15, P.z - 8 - 3 * i, 0); o.script = () => { o.lose(); return { tx: P.x + a, tz: Math.min(P.z + b, Z0 - 20), want: 17, turn: 4, amp: 0.85 }; }; });
   const flee = () => three().forEach((o, i) => { const sx = P.x + [-6.5, 6.5, 12][i % 3] * (G.camera.aspect > 1 ? 1 : 0.62), sz = P.z + [15, 19, 11][i % 3]; let t = 0, up = false; if (o.act) o.act.quit = true;
     o.script = (_, dt) => { t += dt; o.lose(); if (!up) { if (t < 0.12 * i) { o.hush = 1; return { tx: o.x, tz: o.z + 9, want: 0, turn: 0, amp: 0.7 }; } up = true; o.place(sx, sz, Math.PI); o.peek(sx, sz, P); return { tx: sx, tz: sz - 9, want: 0, turn: 0, amp: 0 }; }
       const past = o.z < P.z - 6; if (o.z < P.z - 70) { o.asleep = true; o.hide(); } return { tx: past ? o.x + Math.sign(sx - P.x) : sx, tz: P.z - 200, want: 24, turn: 9, amp: 1 }; }; });
@@ -51,9 +51,9 @@ export function taken(G, W, { x: X0, z: Z0 }) {
     /** the lens is where he is: low behind him, with all of her in front */
     cut() { if (S.D < 31) { S.ax = P.x; S.az = P.z; } S.lens = { p: [0, 0, 0], l: [0, 0, 0] }; S.aim(1); S.seen = G.time; G.cam.intro = S.film = { t: 0, len: 99, bare: true, stay: true, twice: true, path: [S.lens] }; P.yaw = P.moveYaw = Math.atan2(X - P.x, Z - P.z); },
     aim(k) {
-      const wide = G.camera.aspect > 1, A = w.act, after = S.phase === 'after', in_ = after ? smooth(0.3, 2.0, S.t) : 0, up = after ? 1 - smooth(0.1, 1.8, S.t) : still ? 1 : A ? smooth(-0.1, 1.2, A.t - A.tell) : 0, out = still ? 1 : after ? 1 : 0.45 + 0.55 * smooth(-1, 1, A ? A.t - A.tell : 0), B = lerp((wide ? 15 : 17) * out, wide ? 5.6 : 7.4, in_), C = lerp(8 * out, wide ? 2.4 : 1.7, in_) * S.side, L = S.lens;
+      const wide = G.camera.aspect > 1, A = w.act, after = S.phase === 'after', in_ = after ? smooth(0.3, 2.0, S.t) : 0, up = after ? 1 - smooth(0.1, 1.8, S.t) : still ? 1 : A ? smooth(-0.1, 1.2, A.t - A.tell) : 0, out = still ? 1 : after ? 1 : 0.45 + 0.55 * smooth(-1, 1, A ? A.t - A.tell : 0), B = lerp((wide ? 18 : 17) * out, wide ? 5.6 : 7.4, in_), C = lerp(8 * out, wide ? 2.4 : 1.7, in_) * S.side, L = S.lens;
       const ax = lerp(S.ax, P.x, in_), az = lerp(S.az, P.z, in_), bx = ax + S.ux * B + S.uz * C, bz = az + S.uz * B - S.ux * C, by = Math.max(G.land.height(bx, bz), G.world.top(bx, bz)) + 1.1, m = 0.15 + 0.6 * in_, off = lerp(0.6 * C, -0.1 * S.side, in_);
-      const want = [bx, by, bz, lerp(X, ax, m) - S.uz * off, y0 + lerp(lerp(wide ? 2.6 : 3.2, 1.0, in_), wide ? 8.2 : 9, up), lerp(Z, az, m) + S.ux * off]; for (let i = 0; i < 3; i++) { L.p[i] += (want[i] - L.p[i]) * k; L.l[i] += (want[i + 3] - L.l[i]) * k; }
+      const want = [bx, by, bz, lerp(X, ax, m) - S.uz * off, y0 + lerp(lerp(wide ? 2.6 : 3.2, 1.0, in_), wide ? 9 : 9, up), lerp(Z, az, m) + S.ux * off]; for (let i = 0; i < 3; i++) { L.p[i] += (want[i] - L.p[i]) * k; L.l[i] += (want[i + 3] - L.l[i]) * k; }
     },
     /** as it is when all of this is over */
     end(wait) { if (S.phase === 'won') return; go('won'); S.horn = 0; if (S.skip) { rest(); truck.visible = false; S.k = 0; } G.win({ wait }); },

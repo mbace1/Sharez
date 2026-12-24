@@ -59,7 +59,7 @@ export default {
     const b = { x0: -34, x1: 34, z0: 121, z1: 168 }; for (const [x, z] of [[-16, 142], [16, 158]]) G.addWorm({ home: { x, z, bounds: { ...b }, asleep: true }, size: 0.95, hp: 5 }); G.goal('Find the skyhook. It is on the bench');
   },
   say(G, k, t, o) { if (this.said[k]) return; this.said[k] = 1; G.say('DOT', t, o); },
-  start(G) { G.say('DOT', 'That is Hollis\'s boneyard. Everything that ever broke in this valley is in there.'); G.say('DOT', 'He had a thing he lifted engines with. He called it the skyhook. Look on the bench by the shed.'); },
+  start(G) { G.say('DOT', 'So that was our ride. I went back up. I am on the air again.'); G.say('DOT', 'Funny thing. I started talking, and the big one settled right down. I do not care for that.'); G.say('DOT', 'Anyway. That is Hollis\'s boneyard. Everything that ever broke in this valley is in there.'); G.say('DOT', 'He had a thing he lifted engines with. He called it the skyhook. Look on the bench by the shed.'); },
   onLift(G, T) { if (this.said.first) return; this.said.first = 1; G.say('DOT', 'There. Weighs nothing now, does it? You can turn it, push it out, pull it in. Set it down soft, or let it have it.'); void T; },
   update(G) { if (G.L.cp >= 4) for (const w of G.worms) w.asleep = false; for (const s of this.left) if (!s.T.gone && s.T.p.y < -7) s.T.remove(); },
 };
