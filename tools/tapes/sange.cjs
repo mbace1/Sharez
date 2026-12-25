@@ -27,8 +27,7 @@ const lens = (p, u, a, b = a) => p.eval(([u, a, b]) => {
 const shots = [
   { // out of the mist, and through them
     frames: 74,
-    // (a night opens with the camera coming down into the clearing: let it land first)
-    async setup(p) { await p.eval(() => T.field()); await quiet(p, 2600); await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 11, gifts: [['fox', 'cut'], ['crane', 'sweep']], foes: [['ronin', 1.7, .5], ['bandit', 2, -.9], ['zombie', 2.7, 1.5], ['zombie', 4.2, .3], ['spear', 5, 1.8], ['zombie', 5.6, -1.3], ['bandit', 6.4, .9]] }); await quiet(p, 500); },
+    async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 11, gifts: [['fox', 'cut'], ['crane', 'sweep']], foes: [['ronin', 1.7, .5], ['bandit', 2, -.9], ['zombie', 2.7, 1.5], ['zombie', 4.2, .3], ['spear', 5, 1.8], ['zombie', 5.6, -1.3], ['bandit', 6.4, .9]] }); await quiet(p, 500); },
     async frame(p, i) { await lens(p, i / 74, [-3.5, -.9, 1.35, .8, .25, 1.15], [-2.9, -.2, 1.0, 1, .35, 1.1]); await play(p, i, [[8, 'KeyJ'], [22, 'KeyK'], [42, 'KeyJ'], [56, 'KeyL']]); },
   },
   { // the troll brings his log down where you were
@@ -73,6 +72,8 @@ module.exports = {
     await p.page.waitForFunction(() => window.T && window.__sange && document.querySelector('.sange-boot')?.hidden !== false, null, { polling: 100, timeout: 60000 });
     await p.hide('.arcade-home, .sange-boot, .sange-quality, #title, #hud, #card, #msg, #boons, #touch, #tune, #tuneBtn, #over, #pause, #edges, #floaters');
   },
+  // a night opens with the camera coming down into the clearing: let it land first
+  async start(p) { await p.eval(() => T.field()); await quiet(p, 2600); },
   shots: only ? only.map((i) => shots[i]) : shots,
-  still: 150,
+  still: 36,
 };

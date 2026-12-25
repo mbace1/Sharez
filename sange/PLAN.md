@@ -29,6 +29,8 @@ What they have said since, 22 December, in order:
 - 22 December, late: *"focus on refining Sange. Look, feel, design. What's the
   Tuesday Morning game. Use as reference"*, and then *"Keep working on look,
   animations, atmosphere."*
+- 25 December, on v14: *"Looks great but can look better. Gameplay is good but can be
+  better with innovation. Hades as a reference on many sides come to mind."*
 
 **In one line: faceless swordsmen, side by side, against the dead, in falling
 blossom and mist.**
