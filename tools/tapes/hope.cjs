@@ -1,5 +1,5 @@
 // HOPE on the TV: the last evening from the rail; the same few steps across the atrium in
-// 2060 and again 220 years later; and a lamp going into the dark.
+// 2060 and again 220 years later; and the live pool on the coast path.
 //
 // The page's own loop is held and stepped from here, two ticks to a frame, so every take is
 // the real game walking at its real speed. A shot says where to stand, then which way to go
@@ -25,10 +25,10 @@ const shots = {
     async setup(p) { await chapter(p, 'NONE'); await p.eval(() => { const K = __sky; K.story.enter(K.G.state); K.advance(20); const at = window.__there || [3.2, 3.8]; K.look(at[0], at[1], 0, 0.21, 0.07); K.draw(); }); },
     frame: (p, i) => roll(p, { f: 0.8, yaw: 0.21 - 0.0008 * i, pitch: 0.07 }),
   },
-  lamp: {
-    frames: 40,
-    async setup(p) { await chapter(p, 'AR'); await p.eval(() => { const K = __sky; K.look(-0.9, 13.3, 0, 2.75, -0.02); K.advance(40); K.look(-0.9, 13.3, 0, 2.75, -0.02); K.draw(); }); },
-    frame: (p, i) => roll(p, { f: 0.4, yaw: 2.75 - 0.3 * ease(i / 40), pitch: -0.03 }),
+  coast: {
+    frames: 60,
+    async setup(p) { await chapter(p, 'land'); await p.eval(() => { const K = __sky; K.look(23.4, -43.4, -4.9, 1.66, -0.08); K.advance(20); K.look(23.4, -43.4, -4.9, 1.66, -0.08); K.story.story.pulse = 2.6; K.draw(); }); },   // the lamp, then the cable
+    frame: (p, i) => roll(p, { f: 0.35 * (1 - ease((i - 30) / 20)), yaw: 1.66 + 0.06 * ease(i / 60), pitch: -0.08 + 0.03 * ease(i / 60) }),
   },
 };
 module.exports = {

@@ -1,5 +1,15 @@
 # HOPE — versions
 
+## v0.5 — 2026-12-26
+
+- 2280 starts outside now: you land in a clearing below the building and walk up
+  the coast path to it.
+- There is a live cable in a pool on the way. A lamp warns before every pulse.
+  Pull the isolator, or cross while the lamp is dark.
+- A survey drone waits beside the lander. Launch it from the lookout and it marks
+  the way on your wrist computer. You can also leave it where it is.
+- Chapters has the landing in it.
+
 ## v0.4 — 2026-12-26
 
 - The Founder's message is the real one now, sent from the terminal in Reception

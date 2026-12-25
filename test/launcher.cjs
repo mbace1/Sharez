@@ -88,7 +88,8 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     for (let i = 0; i < await p.evaluate(() => __sharez.GAMES.length); i++) { await p.evaluate((j) => __sharez.select(j), i); await p.waitForTimeout(60); sizes.push(await p.evaluate(() => document.getElementById('tvbox').offsetHeight)); }
     ok('the picture is the same size on every channel', Math.max(...sizes) - Math.min(...sizes) <= 1, sizes.join(' '));
     await p.evaluate(() => { __sharez.select(0); document.getElementById('strip').scrollLeft = 0; }); await p.waitForTimeout(700);
-    const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.item')].map((b) => b.getBoundingClientRect()).find((b) => b.right > innerWidth - 12); return { x: Math.min(innerWidth - 6, r.left + 12), y: r.top + 30 }; });
+    // the last cover that shows at all: the very edge of the screen can fall in the gap between two
+    const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.item')].map((b) => b.getBoundingClientRect()).filter((b) => b.left + 12 <= innerWidth - 6).pop(); return { x: r.left + 12, y: r.top + 30 }; });
     const name = await p.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.item').id.slice(5), at);
     await p.touchscreen.tap(at.x, at.y); await p.waitForTimeout(140); await p.touchscreen.tap(at.x, at.y);
     await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
