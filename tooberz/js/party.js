@@ -106,8 +106,8 @@ export class Party {
   }
   /** on the way to a deck: a hand under you, no stronger than a good shove from somebody can undo */
   _home(t) {
-    const { sim } = this, a = t.loft, left = a.at - sim.clock; if (left < .06 || t.deck || !t.seated || t.finished || t.bubbleT > 0 || t.grippedBy) { t.loft = null; return; }
-    const p = t.tube.body.translation(), v = t.tube.body.linvel(), M = DECK.help * DT, n = { x: (a.x - p.x) / left - v.x, y: (a.y - p.y) / left + G / 2 * left - v.y, z: (a.z - p.z) / left - v.z }, k = Math.min(1, M / (Math.hypot(n.x, n.y, n.z) || 1));
+    const { sim } = this, a = t.loft, left = a.at - sim.clock; const p = t.tube.body.translation(); if (left < .06 || t.deck || !t.seated || t.finished || t.bubbleT > 0 || t.grippedBy || Math.hypot(a.x - p.x, a.z - p.z) > 22) { t.loft = null; return; }
+    const v = t.tube.body.linvel(), M = DECK.help * DT, n = { x: (a.x - p.x) / left - v.x, y: (a.y - p.y) / left + G / 2 * left - v.y, z: (a.z - p.z) / left - v.z }, k = Math.min(1, M / (Math.hypot(n.x, n.y, n.z) || 1));
     for (const b of [t.tube.body, t.rider]) { const w = b.linvel(); b.setLinvel({ x: w.x + n.x * k, y: w.y + n.y * k, z: w.z + n.z * k }, true); }
   }
   /** can this board put you on that deck? Only while the deck is on its way forward when you come down */
@@ -128,7 +128,7 @@ export class Party {
     const f = Math.sin(th) * d.L, x = p.x - d.x - d.fx * f, z = p.z - d.z - d.fz * f, y = p.y - (d.y - Math.cos(th) * d.L);
     if (Math.abs(x * -d.fz + z * d.fx) > DECK.w + .6 || Math.abs(x * d.fx + z * d.fz) > DECK.l + .9 || y < -.35 || y > DECK.high) return false;
     const free = DECK.slots.filter(u => !d.who.some(o => o.deckU === u)), across = x * -d.fz + z * d.fx;
-    t.deckU = free.reduce((a, b) => Math.abs(b - across) < Math.abs(a - across) ? b : a); t.deck = d; t.deckT = 0; t.padT = 0; t.loft = null; d.who.push(t);
+    t.deckU = free.reduce((a, b) => Math.abs(b - across) < Math.abs(a - across) ? b : a); t.deck = d; t.deckT = 0; t.padT = 0; t.loft = null; if (!d.who.length && this.sim.clock > d.left + d.T) d.left = this.sim.clock + DECK.wait; d.who.push(t);      // it had stopped: off it goes again
     this.sim.events.push({ t: 'party', what: 'deck', who: t.id, i: d.i, x: p.x, y: p.y, z: p.z });
     return true;
   }
@@ -137,7 +137,7 @@ export class Party {
     const top = at > 2.75;
     for (const t of [...d.who]) {
       t.deckT += DT;
-      const gone = !t.seated || t.finished || t.bubbleT > 0 || t.grippedBy;
+      const q = t.rider.translation(), gone = !t.seated || t.finished || t.bubbleT > 0 || t.grippedBy || Math.hypot(q.x - x, q.z - z) > 6;      // airlifted off it: let go
       if (gone || top) {
         d.who.splice(d.who.indexOf(t), 1); t.deck = null; if (gone) continue;
         const R = sim.river, p = t.tube.body.translation(), s = d.s + 18, tx = R.cx(s) + d.u * .5 + t.deckU * .6 - p.x, tz = -s - p.z, far = Math.hypot(tx, tz) || 1, q = sim.water.flow(R.cx(d.s + 12) + d.u, -d.s - 12, this._f ||= {}), F = clamp(Math.max(DECK.fling, q.x * tx / far + q.z * tz / far + DECK.over), 0, DECK.most);

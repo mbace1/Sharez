@@ -18,7 +18,7 @@ await initPhysics();
 
 export function race(river, seed, { players = 6, track = null, limit = 300 } = {}) {
   const s = new Sim({ seed, players: Array.from({ length: players }, () => ({ bot: true })), countdown: 0, river, rowdy: true }), h = createHash('sha1');
-  const out = { t: 0, first: 0, vmax: 0, stall: 0, rescues: {}, hits: {}, bumps: {}, crashes: 0, nan: false, ms: 0, at: [], stalls: [] };
+  const out = { t: 0, first: 0, vmax: 0, stall: 0, rescues: {}, hits: {}, bumps: {}, crashes: 0, nan: false, ms: 0, at: [], stalls: [], ride: 0 };
   const t0 = performance.now();
   for (let k = 0; k < limit * 60 && s.phase !== 'done'; k++) {
     s.step();
@@ -36,6 +36,7 @@ export function race(river, seed, { players = 6, track = null, limit = 300 } = {
       const fast = Math.max(Math.hypot(v.x, v.y, v.z), Math.hypot(q.x, q.y, q.z));
       if (!t.finished && fast > out.vmax) { out.vmax = fast; out.vat = Math.round(-p.z); }
       if (!t.finished && t.stallT > out.stall) out.stall = t.stallT;
+      if (t.deck && t.deckT > out.ride) out.ride = t.deckT;
       if (!t.finished && Math.abs(t.stallT - 6) < .009) out.stalls.push(Math.round(-p.z));
       if (k % 20 === 0) h.update(`${p.x},${p.y},${p.z};`);
     }
@@ -98,6 +99,7 @@ for (const L of TOUR.filter(l => !ids.length || ids.includes(l.id))) {
     ok(!runs.some(r => r.nan), `${pace}: no NaN`);
     ok(Math.max(...all('vmax')) < 25, `${pace}: nobody over 25 m/s (${Math.max(...all('vmax')).toFixed(1)})`);
     ok(!runs.some(r => r.rescues.stall), `${pace}: nobody stuck for 12 s (${runs.flatMap(r => r.at.filter(a => /stall/.test(a)))})`);
+    if (river.level.decks) ok(Math.max(...all('ride')) < 5, `${pace}: a swinging deck lets go of everybody (${Math.max(...all('ride')).toFixed(1)} s at most)`);
     const mean = all('first').reduce((a, b) => a + b, 0) / runs.length;
     if (pace === 'white') ok(mean >= 60 && mean <= 110, `${mean.toFixed(0)} s to win, 60 to 110 wanted`);
     table.push([L.name, PACES[pace].name, mean.toFixed(0), Math.max(...all('t')).toFixed(0), Math.max(...all('vmax')).toFixed(1), Math.max(...all('stall')).toFixed(1), JSON.stringify(sum('rescues')).replace(/[{}"]/g, ''), (runs.reduce((a, r) => a + r.crashes, 0) / runs.length).toFixed(0), (JSON.stringify(sum('hits')) + ' ' + JSON.stringify(sum('bumps'))).replace(/[{}"]/g, '').trim() || '-', (Math.max(...all('ms'))).toFixed(2)]);

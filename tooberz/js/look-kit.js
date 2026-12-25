@@ -102,13 +102,15 @@ function painted(time, sign, soft) {
 // ── geometry kit ───────────────────────────────────────────────────────────
 const _v = new THREE.Vector3(), _c = new THREE.Color(), _m = new THREE.Matrix4(), BALL = {}, ball = (a, b) => BALL[a + ',' + b] ||= new THREE.SphereGeometry(1, a, b);
 // On a phone small round things get two thirds of the corners: nobody can count them there, and they are most of what a village costs.
-let LEAN = false;
-const few = (n, size, least = 6) => LEAN && size < .9 && n > least ? Math.max(least, Math.round(n * .64)) : n;
+let LEAN = false, COARSE = 0;
+const few = (n, size, least = 6) => COARSE && size < 1.2 ? Math.max(least > 5 ? 4 : 3, Math.round(n * COARSE)) : LEAN && size < .9 && n > least ? Math.max(least, Math.round(n * .64)) : n;
 const PILL = {}, pillow = (a, h, e) => PILL[[a, h, e]] ||= (() => { const g = ball(a, h).clone(), P = g.attributes.position, w = v => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = Math.hypot(x, z), cy = w(y), cq = w(q); P.setXYZ(i, q ? cq * w(x / q) : 0, cy, q ? cq * w(z / q) : 0); } return g; })();
 export class Kit {
   constructor(R, AT = {}, flood = null) { this.R = R; this.AT = AT; this.p = []; this.c = []; this.t = []; this.i = []; this.n = 0; this.m = new THREE.Matrix4(); this.st = []; this.flood = flood; this.feet = []; this.w = []; this.sw = null; this.gloss = 0; this.nn = []; this.nr = []; }
   // everything drawn inside goes to and fro: by `dir`, growing from nothing at `from` to all of it at `to`; hz a second; `run` makes the wave travel
   sway(o, draw) { const L = Math.hypot(...o.dir) || 1, d = new THREE.Vector3(...o.dir).transformDirection(this.m).multiplyScalar(L * this.scale()), A = o.from && new THREE.Vector3(...o.from).applyMatrix4(this.m), B = o.to && new THREE.Vector3(...o.to).applyMatrix4(this.m).sub(A), was = this.sw; this.sw = { d, A, B, bb: B ? B.lengthSq() : 1, hz: Math.max(1, Math.round(o.hz * 12.566)), ph: o.ph || 0, run: o.run || 0 }; draw(); this.sw = was; return this; }
+  // the copy that is only ever seen from sixty metres off: everything round drawn inside gets this share of its corners, and sticks have no ends
+  coarse(k, draw) { const was = COARSE; COARSE = k; try { draw(this); } finally { COARSE = was; } }
   scale() { const e = this.m.elements; return Math.hypot(e[4], e[5], e[6]); }
 // it stands in the water here (r thick, its sole at y), or floats here (2 L long the way z points, 2 H wide): white water and shade go round it
   foot(x, z, r, y = 0) { _v.set(x, y, z).applyMatrix4(this.m); this.feet.push({ x: _v.x, y: _v.y, z: _v.z, r: r * this.scale() }); return this; }
@@ -135,7 +137,7 @@ export class Kit {
   pole(a, b, r0, r1, color, kind = TRIM, n = 7, end = null) {
     n = few(n, Math.max(r0, r1) * 3, 5);
     const [m, l] = this.basis(a, b); this.push(m); this.col(color); const o = this.n; for (let k = 0; k <= n; k++) { const t = k / n * 2 * PI; this.v(Math.cos(t) * r0, Math.sin(t) * r0, 0, kind, t * r0, 0); this.v(Math.cos(t) * r1, Math.sin(t) * r1, l, kind, t * r1, l); } for (let k = 0; k < n; k++) { const q = o + k * 2; this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); }
-    if (end) this.col(end); for (const [z, r, s] of [[0, r0, -1], [l, r1, 1]]) if (r > .015) { const c = this.v(0, 0, z, TRIM, 0, 0), f = this.n; for (let k = 0; k <= n; k++) { const t = k / n * 2 * PI; this.v(Math.cos(t) * r, Math.sin(t) * r, z, TRIM, 0, 0); } for (let k = 0; k < n; k++) s > 0 ? this.i.push(c, f + k, f + k + 1) : this.i.push(c, f + k + 1, f + k); } this.pop();
+    if (end) this.col(end); if (!COARSE || r0 > .2) for (const [z, r, s] of [[0, r0, -1], [l, r1, 1]]) if (r > .015) { const c = this.v(0, 0, z, TRIM, 0, 0), f = this.n; for (let k = 0; k <= n; k++) { const t = k / n * 2 * PI; this.v(Math.cos(t) * r, Math.sin(t) * r, z, TRIM, 0, 0); } for (let k = 0; k < n; k++) s > 0 ? this.i.push(c, f + k, f + k + 1) : this.i.push(c, f + k + 1, f + k); } this.pop();
   }
   cyl(x, y0, z, r0, y1, r1, n, color, kind = TRIM, cap = true, wrap = null) {
     n = few(n, Math.max(r0, r1) * 2);

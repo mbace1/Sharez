@@ -47,11 +47,13 @@ const MIST = { sun: '#ffdf9c', si: 4.6, dir: [14, 17, -16], h1: '#d8e2d0', h2: '
 const NOON = { sun: '#fff4d2', si: 5.4, dir: [12, 26, -10], h1: '#c4ecf4', h2: '#8a9a48', hi: 1.25, lift: 1, env: .6, fog: '#c6ead8', fn: 46, ff: 270, w1: '#48e0b8', w2: '#0c7c74', exp: 1, sky: ['#1f8fd8', '#7fd0e6', '#dff4d8'], cloud: '#ffffff', puff: .7, rain: 0, shaft: .3 };
 const GREEN = { sun: '#fff08c', si: 4.8, dir: [14, 26, -12], h1: '#a4dca8', h2: '#5f6a2a', hi: 1.1, lift: 1.05, env: .5, fog: '#8fc88a', fn: 20, ff: 120, w1: '#52cc94', w2: '#0c4a3a', exp: 1, sky: ['#4aa0a8', '#a4dcaa', '#ecf4a4'], cloud: '#f8fcd8', puff: .5, rain: 0, shaft: 1.5 };
 const RAIN = { sun: '#d4e4d4', si: 1.8, dir: [-12, 22, -8], h1: '#9fb8ac', h2: '#5a6048', hi: 1.5, lift: 1.1, env: .55, fog: '#728c80', fn: 14, ff: 100, w1: '#8ab48c', w2: '#2c4a38', exp: 1.02, sky: ['#3a4e4c', '#5c746c', '#8ea296'], cloud: '#52645e', puff: 1.8, rain: 1, shaft: 0 };
-const DUSK = { sun: '#ff9f48', si: 5, dir: [15, 12, -18], h1: '#c0a0c4', h2: '#a45c2c', hi: 1.3, lift: 1.08, env: .5, fog: '#f0a468', fn: 34, ff: 190, w1: '#cf9458', w2: '#6a3c1c', exp: 1.02, sky: ['#3f4a94', '#e07a72', '#ffc066'], cloud: '#ffb488', puff: .8, rain: 0, shaft: .7 };
-const LAMPS = { sun: '#ff8a4a', si: 2.7, dir: [12, 12, -18], h1: '#7a6cc0', h2: '#b8602c', hi: 1.45, lift: 1.12, env: .45, fog: '#a05a6a', fn: 24, ff: 150, w1: '#c48450', w2: '#4a2618', exp: 1.05, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: .7, rain: 0, shaft: .2 };
+// and what the bank does to the colour of it
+const SLIP = { ...RAIN, h2: '#7a5a38', fog: '#84807a', w1: '#b88a58', w2: '#5e3c20' };
+const DUSK = { sun: '#ff9f48', si: 5, dir: [15, 12, -18], h1: '#c0a0c4', h2: '#a45c2c', hi: 1.3, lift: 1.08, env: .5, fog: '#f0a468', fn: 34, ff: 190, w1: '#d89c5e', w2: '#7a4a26', exp: 1.02, sky: ['#3f4a94', '#e07a72', '#ffc066'], cloud: '#ffb488', puff: .8, rain: 0, shaft: .7 };
+const LAMPS = { sun: '#ff8a4a', si: 2.9, dir: [12, 12, -18], h1: '#8a7ccc', h2: '#c8703a', hi: 1.8, lift: 1.12, env: .45, fog: '#a05a6a', fn: 24, ff: 150, w1: '#cc8c56', w2: '#6a3e24', exp: 1.05, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: .7, rain: 0, shaft: .2 };
 // indoors: every lamp in the place is on
 const INDOORS = { sun: '#ffb45a', si: 3.4, dir: [4, 22, 10], h1: '#ffcf98', h2: '#c06a34', hi: 2.1, lift: 1.15, env: .5, fog: '#8a4630', fn: 26, ff: 130, w1: '#c88a54', w2: '#4a2818', exp: 1.12, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: 0, rain: 0, shaft: 0 };
-const light = [[24, MIST], [104, NOON], [232, NOON], [276, GREEN], [326, GREEN], [362, RAIN], [446, RAIN], [492, DUSK], [566, DUSK], [606, LAMPS], [622, LAMPS], [634, INDOORS], [720, INDOORS]];
+const light = [[24, MIST], [104, NOON], [232, NOON], [276, GREEN], [326, GREEN], [362, RAIN], [436, RAIN], [456, SLIP], [466, SLIP], [492, DUSK], [566, DUSK], [606, LAMPS], [622, LAMPS], [634, INDOORS], [720, INDOORS]];
 
 function ground(s, d, h) {
   if (inside(s) > .5) return d < 0 ? '#4a3524' : d < LEDGE ? (Math.floor(s * 1.2) % 2 ? '#8a5c38' : '#7c5230') : h > 5 ? '#6a3a26' : '#8a4e30';
@@ -79,7 +81,7 @@ const banana = [limb([0, 0, 0], [.1, 2.6, 0], .22, '#9aa04a', { top: .7 }), ...[
 const giant = [limb([0, -1, 0], [.4, 14, 0], 1, '#7a6a52', { top: .6 }), ...[0, 1, 2, 3].map(i => limb([0, 2, 0], [2.4 * Math.cos(i * 1.57), -.8, 2.4 * Math.sin(i * 1.57)], .5, '#6a5a46', { top: .5 })), ball(.4, 15, 0, 5.2, 2.6, 5, '#3f7f34'), ball(3, 13.4, 1.4, 3, 1.7, 3, '#5a9a3c'), ball(-2.6, 13.8, -1, 3, 1.8, 3, '#4c8c38')];
 /** a tower of limestone with a wood on its head. h high, r wide */
 const karst = (h, r, c) => [cyl(0, h * .3, 0, r, h * .4, r * .9, c, { top: .86 }), cyl(r * .12, h * .72, 0, r * .8, h * .3, r * .74, c, { top: .62 }), ball(0, h * .12, 0, r * 1.5, h * .16, r * 1.4, '#4f8a3a'), ball(r * .12, h * 1.02, 0, r * .56, h * .08, r * .52, '#5a9a3e'), ball(r * .85, h * .55, 0, r * .4, h * .07, r * .5, '#5a9a3e'), ball(-r * .8, h * .42, r * .2, r * .36, h * .06, r * .5, '#4f8a3a')];
-export const TOWERS = [[30, -1, 60, 46, 15], [62, 1, 78, 62, 19], [86, -1, 88, 74, 22], [118, 1, 52, 40, 13], [150, -1, 64, 58, 17], [176, 1, 74, 70, 21], [214, -1, 56, 48, 15], [240, 1, 60, 66, 18], [268, -1, 84, 82, 24], [292, 1, 92, 60, 20], [452, 1, 70, 52, 17], [500, -1, 86, 70, 22], [548, 1, 80, 56, 18], [600, -1, 92, 78, 24], [690, 0, 0, 86, 26]];
+export const TOWERS = [[30, -1, 60, 46, 15], [62, 1, 78, 62, 19], [86, -1, 88, 74, 22], [118, 1, 52, 40, 13], [150, -1, 64, 58, 17], [176, 1, 74, 70, 21], [214, -1, 56, 48, 15], [240, 1, 60, 66, 18], [268, -1, 84, 82, 24], [292, 1, 92, 60, 20], [452, 1, 70, 52, 17], [500, -1, 86, 70, 22], [548, 1, 80, 56, 18], [600, -1, 92, 78, 24], [738, 0, 0, 96, 27]];
 export const BALLOONS = [[70, -34, 30, RED], [96, 26, 44, SUNNY], [150, 48, 52, PINK], [560, -40, 40, SUNNY], [610, 30, 48, RED]];
 const balloon = c => [ball(0, 6, 0, 4.6, 5.2, 4.6, c), cone(0, .4, 0, 2.6, 1.6, 2.6, c, { rx: Math.PI }), cyl(0, 6, 0, 4.68, .5, 4.68, CREAM), box(0, -3, 0, .7, .5, .7, '#8a5a34')];
 
@@ -102,6 +104,7 @@ export default {
   id: 'vang-vieng', name: 'Vang Vieng', short: 'Vang Vieng', place: 'Nam Song, Laos', sign: 'TUBES THIS WAY', bank: '#ff4f9a',
   brief: 'Bars, bamboo and rope swings, and a muddy street with a saloon at the end of it.',
   course, light, ground, stones: '#8f9a90', moss: 2.4, pads, decks, ropes, doors: [{ s: SALOON + 1.6, w: 8.6, gap: 8.75, y: 2.5, h: 2.1, m: 10 }],
+  look: () => import('./vang-vieng-look.js?v=25'),
   noArch: [[128, 144], [176, 192], [BRIDGE - 5, BRIDGE + 5], [426, STREET], [SALOON - 6, 680]],
 
   dress(R) {
