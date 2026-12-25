@@ -94,7 +94,7 @@ Four toys on the World Tour rivers and nowhere else (`js/tour-toys.js`; `sim.scu
 | toy | what it is for | uses | who finds it |
 |---|---|---|---|
 | Fizz Rocket | going faster: 0.7 s of shaking (a knock bursts it), then 1.5 s of jet that you can lean, and a kick for whoever is right behind | 2 | the back |
-| Big Brolly | a wall in front for 2.6 s. Paddle, noodle, balloon, bubble, bun, hands and the squirt gun bounce off, and whoever hit it wobbles. Nothing from behind | 3 bounces, stays with you when you fall | the front |
+| Big Brolly | a wall in front for 2.6 s. Paddle, noodle, balloon, bubble, bun, hands and the squirt gun bounce off, and whoever hit it wobbles. Nothing from behind | 3 bounces, or 6 openings that stop nothing; stays with you when you fall | the front |
 | Sticky Bun | the two of you are stuck for up to 6 s. The same way is faster. After 1.5 s the first to hop gets a kick and the other wobbles; nobody hops and you are both thrown forward, friends | 1 | the back |
 | Birch Whisk | steadies you and everybody within 2.6 m and gives you all a push. Alone it is half as good. Kalja Kellunta only | 4 | anybody |
 

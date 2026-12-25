@@ -8,12 +8,12 @@ const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export const FIZZ = { shake: .7, jet: 1.5, push: 80, fast: 12.5, turn: 1.8, loose: 7, cone: 3.8, kick: 40, spin: 34 };
-export const BROLLY = { open: 2.6, arc: .26, near: 6, bounce: 20, give: 7 };
+export const BROLLY = { open: 2.6, arc: .26, near: 6, bounce: 20, give: 7, idle: .5 };
 export const BUN = { range: 7, speed: 13, hit: 1.15, last: 6, set: 1.5, reel: 1, len: 2.12, pull: 66, ride: .3, together: .4, tear: 5, high: 5, slow: .8, kick: 24, back: 10, thanks: 1.2, near: 2, far: 6.5 };
 export const WHISK = { reach: 2.6, lift: 1.2, alone: .6, rest: 2 };
 export const MORE = {                                     // odds: in the lead, at the back
   fizz: { name: 'Fizz Rocket', uses: 2, odds: [.5, 3.5] },
-  brolly: { name: 'Big Brolly', uses: 3, odds: [3.5, .5] },
+  brolly: { name: 'Big Brolly', uses: 3, odds: [2.2, .4] },
   bun: { name: 'Sticky Bun', uses: 1, odds: [1, 3] },
   whisk: { name: 'Birch Whisk', uses: 4, odds: [2, 2], only: 'kalja-kellunta' },
 };
@@ -48,7 +48,7 @@ export class TourToys {
     this._say('block', t, { by: by ? by.id : -1, why });
     t.tube.body.applyImpulse({ x: x / l * BROLLY.give, y: 0, z: z / l * BROLLY.give }, true);
     if (by && by !== t && !by.finished) { const p = by.rider.translation(), q = t.rider.translation(); if (Math.hypot(p.x - q.x, p.z - q.z) < 4) { (by.seated ? by.tube.body : by.rider).applyImpulse({ x: -x / l * BROLLY.bounce * (by.seated ? 1 : .33), y: 0, z: -z / l * BROLLY.bounce * (by.seated ? 1 : .33) }, true); this.S.knock(by, .4, -x / l, -z / l, { x: -x / l * 4, y: 1, z: -z / l * 4 }, t, 'brolly'); } }
-    if (this.S.toys.wear(t, 'brolly')) t.brolly = null;
+    b.hit = true; if (this.S.toys.wear(t, 'brolly')) t.brolly = null;
     return true;
   }
 
@@ -133,7 +133,8 @@ export class TourToys {
   }
   step() {
     for (let i = this.flying.length - 1; i >= 0; i--) if (this._fly(this.flying[i])) this.flying.splice(i, 1);
-    for (const t of this.sim.tubers) { if (t.fizz) this._jet(t); if (t.brolly && ((t.brolly.T -= DT) <= 0 || !t.seated || t.item?.kind !== 'brolly')) t.brolly = null; if (t.bun && t.bun.a === t) this._pair(t.bun); }
+    // a brolly put up for nothing wears too: the wind has a go at it
+    for (const t of this.sim.tubers) { if (t.fizz) this._jet(t); if (t.brolly && ((t.brolly.T -= DT) <= 0 || !t.seated || t.item?.kind !== 'brolly')) { const idle = t.brolly.T <= 0 && !t.brolly.hit; t.brolly = null; if (idle) this.S.toys.wear(t, 'brolly', BROLLY.idle); } if (t.bun && t.bun.a === t) this._pair(t.bun); }
   }
 
   // ── the bots ─────────────────────────────────────────────────────────────

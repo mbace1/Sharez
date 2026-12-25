@@ -35,6 +35,7 @@ await part('brolly', () => {
   }
   { const p = pair({ kind: 'brolly' }); p.use(1, 0); ok(!!p.a.brolly && p.a.brolly.x > .9, 'it opens towards whoever is near'); let n = 0; while (p.a.item && n < 9) { p.a.brolly = { T: 2, x: 1, z: 0 }; p.s.scuffle.extra.guard(p.a, -1, 0, p.b, 'paddle'); n++; } ok(n === 3 && p.s.events.concat(p.log).some(e => e.t === 'snapitem' && e.kind === 'brolly'), `three things bounce off it and then it is inside out (${n})`); p.s.free(); }
   { const p = pair({ kind: 'brolly' }); p.use(1, 0); const was = p.b.reelT; p.s.scuffle.extra.guard(p.a, -1, 0, p.b, 'paddle'); ok(p.b.reelT > was, 'and whoever hit it wobbles'); p.go(BROLLY.open * 60 + 5 | 0); ok(!p.a.brolly && p.a.item?.kind === 'brolly', 'it shuts by itself, and is still yours'); p.s.free(); }
+  { const p = pair({ kind: 'brolly', dx: 9 }); let n = 0; while (p.a.item && n < 12) { p.use(1, 0); p.go(BROLLY.open * 60 + 5 | 0); p.put(); n++; } ok(n === 6, `opened for nothing it lasts six times (${n})`); p.s.free(); }
   { const p = pair({ kind: 'brolly' }); p.a.brolly = { T: 2, x: 1, z: 0 }; ok(p.s.scuffle.extra.snag(p.b, p.a, { vx: -9, vz: 0 }) && !p.a.item && p.s.toys.some(t => t.kind === 'brolly'), 'a plunger has it out of your hands, into the water'); p.s.free(); }
 });
 
