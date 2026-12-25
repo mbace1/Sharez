@@ -1,6 +1,8 @@
 // WEST COAST — fast and twisting under trees as wide as houses, straight through one that fell;
 // then out into a foggy bay on a long swell, and home between the boardwalks of a wooden town.
 import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix, turn, quat } from '../parts.js?v=25';
+import { partyPool, withPool } from '../pool.js?v=25';
+const POOL = partyPool({ name: 'THE BEACH PARTY', wear: 'hotdog', s: 438, to: 496, hw: 15, pour: .03, pads: [[452, -8.5], [460.5, -6.5], [469, -4]], giant: 478, train: 449, treats: [[454, 7.5], [454, 9.9], [492, 7], [492, 9.4]], boats: [[462, 10, .2], [484, 10, -.2]] });
 import { between, bush, fern, house, people, shore } from './kit.js?v=25';
 import { passed } from '../pieces.js?v=25';
 
@@ -8,12 +10,12 @@ export const LOG = 175, MOUTH = 262, BRIDGE = 404, TOWN = 482, DOCK = 290;
 const bay = s => between(s, MOUTH + 24, TOWN - 10, 30), town = s => smooth(TOWN - 14, TOWN + 8, s), forest = s => 1 - smooth(MOUTH - 4, MOUTH + 22, s);
 const TURN = s => (.55 * Math.sin(s * .046 + .2) + .15 * Math.sin(s * .1)) * (1 - smooth(MOUTH - 26, MOUTH + 4, s)) + .1 * Math.sin((s - MOUTH) * .03) * bay(s) + .34 * Math.sin((s - TOWN) * .043) * town(s);
 
-const course = {
+const course = withPool({
   LENGTH: 630, ...walk(TURN, 630),
   fall: [.014, .095], current: [3.9, 12.4], chop: [.06, .27], bed: 3, squeeze: 1.6, rocky: .6, bends: true,
   pour: s => .027 * bay(s),
   width: s => 9 + .7 * Math.sin(s * .05) - 2.2 * between(s, 162, 190, 12) + 12 * bay(s) + 2.6 * town(s),
-  names: [[14, 'BIG TREES'], [104, 'THE CORKSCREW'], [160, 'THROUGH THE LOG'], [250, 'RIVER MOUTH'], [300, 'FOG BAY'], [378, 'UNDER THE BRIDGE'], [TOWN + 4, 'THE BOARDWALK']],
+  names: [[14, 'BIG TREES'], [104, 'THE CORKSCREW'], [160, 'THROUGH THE LOG'], [250, 'RIVER MOUTH'], [300, 'FOG BAY'], [378, 'UNDER THE BRIDGE'], [TOWN + 16, 'THE BOARDWALK']],
   RAPIDS: [[40, 98, .85], [110, 154, 1], [198, 256, 1], [508, 540, .7], [576, 616, .9]],
   DROPS: [[54, 1.4], [108, 2.2], [146, 1.6], [202, 2.2], [230, 1.8], [MOUTH, 3.8], [512, 1.6], [582, 2.4]],
   TRAINS: [{ s: 62, uf: 0, w: 4, n: 3, L: 8.5, A: 1.05 }, { s: 118, uf: 0, w: 4.2, n: 3, L: 9, A: 1.25 }, { s: 208, uf: .1, w: 4.2, n: 2, L: 8.5, A: 1.2 }, { s: 238, uf: 0, w: 4.4, n: 2, L: 9, A: 1.3 }, { s: 270, uf: 0, w: 5, n: 2, L: 9, A: 1.1 }, { s: 520, uf: 0, w: 4.4, n: 2, L: 8.5, A: .9 }, { s: 590, uf: 0, w: 4.6, n: 3, L: 9, A: 1.2 }],
@@ -32,7 +34,7 @@ const course = {
     const quay = d < -.25 ? -bed : -bed + (bed + 1.5) * smooth(-.25, .3, d) + 3 * smooth(12, 34, far) * bump(s * .04, side * 3);
     return mix(mix(wood, beach, 1 - forest(s)), quay, town(s));
   },
-};
+}, POOL);
 
 // green shade with gold falling through it; then white fog with nothing in it; then all at once a bridge
 const GREEN = { sun: '#ffdf94', si: 5, dir: [14, 26, -12], h1: '#9fd0c4', h2: '#6e5a34', hi: 1.05, lift: 1.05, env: .5, fog: '#a9cf9c', fn: 22, ff: 128, w1: '#5fcaa0', w2: '#0f4640', exp: 1, sky: ['#4f9cc0', '#b0dcc0', '#f2f3b8'], cloud: '#fdfae0', puff: .5, rain: 0, shaft: 1.5 };
@@ -82,10 +84,10 @@ const ferry = [box(0, .35, 0, 2.7, 1.05, 7.6, '#f4efe0', { hard: 1 }), box(0, .1
   ...glow([...[-3.8, -2, -.2, 1.6, 3.4].flatMap(z => [-1, 1].map(k => box(k * 2.2, 2.6, z, .05, .45, .6, '#ffe2a0'))), box(0, 4.8, 3.7, 1.05, .4, .05, '#ffe2a0'), ball(0, 1.8, 7.5, .3, .3, .3, '#fff2c0')])];
 
 export default {
-  id: 'west-coast', ropes: [{ s: 32, u: -1.6, side: -1, c: '#7a4436', leaf: '#3f7a4a' }], name: 'West Coast', short: 'West Coast', place: 'Northern California', sign: 'WEST COAST', bank: '#d9492c',
+  id: 'west-coast', ropes: [{ s: 472, u: 5.5, side: 1, c: '#7a4436', leaf: '#3f7a4a' }, { s: 32, u: -1.6, side: -1, c: '#7a4436', leaf: '#3f7a4a' }], noArch: [POOL.shut], name: 'West Coast', short: 'West Coast', place: 'Northern California', sign: 'WEST COAST', bank: '#d9492c',
   brief: 'Through the big trees, through one of the trees, and under a red bridge in the fog.',
   look: () => import('./west-coast-look.js?v=25'),
-  course, light, ground, stones: '#7a7568', moss: 1.8, isle: '#6a6a66',
+  pool: POOL, pads: POOL.pads, course, light, ground, stones: '#7a7568', moss: 1.8, isle: '#6a6a66',
 
   dress(R) {
     const marks = [{ s: LOG, u: 0, parts: hollow, reach: 20 }], hw = R.halfW(BRIDGE), x = .62 * hw;
@@ -116,7 +118,7 @@ export default {
     const RISE = 2, TOP = 3.5, DIVE = 6.3, GONE = 7.8, LAP = 8.5;
     // It goes looking for people: at the start of each lap it picks the thickest bunch that has not had a ride yet,
     // swims along under them, breathes out where it is coming up, and lifts.
-    const aim = { s: BRIDGE - 40, u: 1, v: 6.4, deep: 0, lean: 1, who: null }, had = new Set(), LAST = TOWN - 16;
+    const aim = { s: BRIDGE - 40, u: 1, v: 6.4, deep: 0, lean: 1, who: null }, had = new Set(), LAST = TOWN - 42;
     const track = (t, back = 0) => aim.s + aim.v * t - back, spot = (a, s, u, y) => { const h = heading(R, s); a.x = R.cx(s) + u * Math.cos(h); a.z = -s - u * Math.sin(h); a.y = R.surfY(s) + y - aim.deep; a.yaw = h; a.pitch = a.roll = 0; };
     const lift = t => smooth(RISE - .8, TOP, t) - smooth(DIVE, GONE, t);
     const body = { parts: whale, pose(t, a) { const y = -5.4 + 6 * lift(t); spot(a, track(t), aim.u, y); a.yaw += Math.PI; a.pitch = -.1 * smooth(RISE, TOP, t) + .34 * smooth(DIVE - .3, GONE, t); a.roll = aim.lean * (-.12 * between(t, RISE, RISE + .8, .8) + .26 * smooth(DIVE - .2, DIVE + 1, t)); } };
@@ -130,7 +132,7 @@ export default {
     const follow = (sim, tau, k) => { const l = aim.who.filter(t => !t.finished).map(at); if (!l.length) return; const v = clamp(mean(l, q => q.v), 4, 11), s = mean(l, q => q.s) - 1.6, u = clamp(mean(l, q => q.u), -7, 7); aim.v += (v - aim.v) * k * .3; aim.s += (s - aim.v * tau - aim.s) * k; aim.u += (u - aim.u) * k; };
     const afloat = [[498, -5.6, .15], [528, 5.4, -.1], [562, -5.4, .1]].map(([s, u, yaw]) => ({ s, u, yaw, folk: 1, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 }));
     // the bay's own people: they hold the buoys, and they do not like visitors
-    afloat.push(...[[318, 5.6, .3], [331, -3.6, -.4], [344, 6.8, .8], [357, -7.4, .2], [369, 3.8, -.6]].map(([s, u, yaw]) => ({ id: 'sealion', lions: 1, mad: 0, rest: 0, s, u, yaw, hx: 1.45, hy: .36, hz: 1.45, m: 70, parts: lions, hold: 1.1 })), ...[[306, 8.6], [337, 1.6], [446, -7], [462, 6.4]].map(([s, u]) => ({ id: 'buoy', bell: 1, s, u, hx: .7, hy: .4, hz: .7, m: 26, parts: bell, hold: 1.2 })), ...[[436, 4.6, .5], [471, -4.4, -.4]].map(([s, u, yaw]) => ({ s, u, yaw, folk: 1, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 })));
+    afloat.push(...[[318, 5.6, .3], [331, -3.6, -.4], [344, 6.8, .8], [357, -7.4, .2], [369, 3.8, -.6]].map(([s, u, yaw]) => ({ id: 'sealion', lions: 1, mad: 0, rest: 0, s, u, yaw, hx: 1.45, hy: .36, hz: 1.45, m: 70, parts: lions, hold: 1.1 })), ...[[306, 8.6], [337, 1.6]].map(([s, u]) => ({ id: 'buoy', bell: 1, s, u, hx: .7, hy: .4, hz: .7, m: 26, parts: bell, hold: 1.2 })));
     // the ferry comes out of the fog on the left, lights first, and ties up; what you feel is its wake
     const GO = 1.3, RUN = 62, SLOW = 12.4, sail = t => { const f = clamp((t - GO) / SLOW, 0, 1); return DOCK + RUN * (1 - (1.35 * f - .35 * f * f * f)); };
     const hull = { parts: ferry, r: 4.6, pose(t, a) { const s = sail(t); spot(a, s, -14.6, t < GO ? -40 : .1 + .07 * Math.sin(t * 1.4)); a.roll = .02 * Math.sin(t * 1.1); } };

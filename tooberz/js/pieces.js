@@ -26,10 +26,13 @@ import { placed, quat, qmul, turn, heading, clamp } from './parts.js?v=25';
 import { folk } from './folk.js?v=25';
 import { Swings } from './swings.js?v=25';
 import { Party } from './party.js?v=25';
+import { Pool } from './pool.js?v=25';
 
 const DT = 1 / 60;
 const rest = () => ({ x: 0, y: -50, z: 0, yaw: 0, pitch: 0, roll: 0 });
 const facing = a => qmul(quat(0, a.yaw, 0), quat(a.pitch, 0, a.roll));
+// q and -q are one way of facing, but not to the solver: a yaw that wraps from 5 to -1.28 was a whole turn in one tick, and whoever stood by the buffalo left at 30 m/s
+const same = (q, was) => q.x * was.x + q.y * was.y + q.z * was.z + q.w * was.w < 0 ? { x: -q.x, y: -q.y, z: -q.z, w: -q.w } : q;
 /** did the clock pass `when` in this step? */
 export const passed = (before, tau, when) => before < when && tau >= when;
 
@@ -51,11 +54,13 @@ export class Pieces {
     this.sim = sim; this.RAPIER = RAPIER; this.group = group;
     const R = sim.river, set = R.level.pieces?.(R) || {};
     this.swings = R.level.ropes ? new Swings(sim, R.level.ropes) : null;
+    const Q = R.level.pool, afloat = [...(set.afloat || []), ...(Q ? Q.boats : [])];
+    this.pool = Q ? new Pool(sim, Q) : null;
     this.party = R.level.pads || R.level.decks || R.level.doors ? new Party(sim, R.level) : null;
-    this.list = [...(set.moving || []), ...(this.swings?.pieces() || []), ...(this.party?.pieces() || [])].map((p, i) => ({ wake: 50, every: 0, until: 26, warn: 0, ...p, i, on: p.always ? 0 : -1, tau: p.always ? 0 : -1, run: 0, done: false, met: new Map(),
+    this.list = [...(set.moving || []), ...(this.swings?.pieces() || []), ...(this.party?.pieces() || []), ...(this.pool?.pieces() || [])].map((p, i) => ({ wake: 50, every: 0, until: 26, warn: 0, ...p, i, on: p.always ? 0 : -1, tau: p.always ? 0 : -1, run: 0, done: false, met: new Map(),
       bodies: p.bodies.map(b => ({ ...b, at: rest(), q: null, body: null, cols: [] })) }));
     for (const p of this.list) for (const b of p.bodies) { b.pose(0, b.at, 0); b.q = facing(b.at); }
-    this.rafts = (set.afloat || []).map((b, i) => ({ hx: 1.4, hy: .3, hz: 1.9, m: 30, yaw: 0, hold: .9, drift: 0, ...b, i, home: b.s, body: null, gone: false }));
+    this.rafts = afloat.map((b, i) => ({ hx: 1.4, hy: .3, hz: 1.9, m: 30, yaw: 0, hold: .9, drift: 0, ...b, i, home: b.s, body: null, gone: false }));
     for (const b of this.rafts) this._moor(b);
     this.party?.hang(RAPIER, group);
     // what stands in the river for good
@@ -97,7 +102,7 @@ export class Pieces {
       p.run = run; p.tau = since - run * p.every;
       for (const b of p.bodies) {
         const ox = b.at.x, oy = b.at.y, oz = b.at.z;
-        b.pose(p.tau, b.at, run); b.q = facing(b.at);
+        b.pose(p.tau, b.at, run); b.q = same(facing(b.at), b.q);
         if (!b.body) continue;
         if (Math.hypot(b.at.x - ox, b.at.y - oy, b.at.z - oz) > .8) { b.body.setTranslation(b.at, true); b.body.setRotation(b.q, true); }      // back to its mark for the next go
         else { b.body.setNextKinematicTranslation(b.at); b.body.setNextKinematicRotation(b.q); }
@@ -106,7 +111,7 @@ export class Pieces {
       if (this.ticks % 3 === 0 && p.woken) this._felt(p);
     }
     for (const b of this.rafts) this._raft(b, still, lead, tail, R);
-    if (!still) { this.swings?.step(); this.party?.step(); }
+    if (!still) { this.swings?.step(); this.party?.step(); this.pool?.step(); }
     for (const d of this.party?.doors || []) { this.party._swung(); if (this.ticks % 3 === 0) { d.run = Math.floor(sim.clock / 1.5); this._felt(d, 'door'); } }
   }
 

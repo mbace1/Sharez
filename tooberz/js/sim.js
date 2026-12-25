@@ -254,6 +254,7 @@ export class Sim {
     this.scuffle?.over(t, by, why);
     const p = t.rider.translation();
     this.events.push({ t: 'dunk', id: t.id, by: by ? by.id : -1, why, x: p.x, y: p.y, z: p.z });
+    this.pieces?.pool?.cheer(t, by);
   }
 
   // ── forces ───────────────────────────────────────────────────────────────
@@ -1312,6 +1313,7 @@ export class Sim {
     }
     if (this.pieces?.swings) want = this.pieces.swings.steer(t, s, want);
     if (this.pieces?.party) want = this.pieces.party.steer(t, s, want);             // before the ducks and the rocks: those still win
+    if (this.pieces?.pool) want = this.pieces.pool.steer(t, s, u, want);
     for (const m of this.mines) {
       if (!m.body) continue;
       const q = m.body.translation(), ds = -q.z - s, mu = q.x - this.river.cx(-q.z);
@@ -1322,6 +1324,7 @@ export class Sim {
       if (ds > -1 && ds < 10 && Math.abs(k.u - u) < k.r + 1.5) { want = k.u + (u >= k.u ? 1 : -1) * (k.r + 2.4); break; }
     }
     if (this.pieces) want = this.pieces.steer(t, s, u, want);
+    if (this.pieces?.pool) want = this.pieces.pool.last(t, s, u, want);
     for (const f of this.river.LEDGES) {                          // a ledge has one gap: go for it early
       const ds = f.s - s;
       if (ds > -2 && ds < 26) want = f.gu;
@@ -1349,6 +1352,7 @@ export class Sim {
     const chase = mate && mate.s > s + 6;                 // a player is getting away: no crates, no scraps, paddle
     inp.mz = chase ? -1 : -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
+    if (this.pieces && t.stallT > 3.5) { inp.mx = clamp((this.river.thal(s) - u) * .5, -1, 1); inp.mz = -.35; }       // an eddy behind a big rock runs backwards faster than anybody paddles: out sideways, into the stream
     if (this.river.canyon && t.tip > .4 && !(this.pieces && t.stallT > 1.5) && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five, and on the tour's rivers give it up when it gets them nowhere: all of the Big Falls is a tip
     if (this.river.canyon && t.stallT > 2 && t.tube.wet >= 2) inp.hop = true;       // aground, or a hole has them: jump for it
     if (this.scuffle) { if (this.phase === 'run' && this.scuffle.bot(t, inp)) return inp; }
@@ -1467,7 +1471,7 @@ export class Sim {
         if (run && t.safeT <= 0 && !t.finished) {
           const by = this.clock - tube.hitT < 2 ? tube.hitBy : null;
           if (t.bubbleT > 0) tube.flipT = 0;
-          else if (dv > TUNE.crash) this._unseat(t, { x: v.x * 0.5, y: 2, z: v.z * 0.5 }, by, 'crash');
+          else if (dv > TUNE.crash && !(t.softT > this.clock)) this._unseat(t, { x: v.x * 0.5, y: 2, z: v.z * 0.5 }, by, 'crash');
           else if ((tube.flipT = tube.upY < 0.1 ? (tube.flipT || 0) + DT : 0) > 0.2) this._unseat(t, { x: 0, y: 0, z: 0 }, by, by ? 'bump' : 'flip');
         }
       } else {

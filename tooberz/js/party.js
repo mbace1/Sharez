@@ -10,6 +10,7 @@
 //
 // Once it has left, a deck only follows the clock, so a board knows where it will be when you come down.
 // Rules only, on the sim's clock: the same seed is the same race, and bots get what people get.
+import { tailOf } from './pool.js?v=25';
 import { limb, cyl, box, heading, clamp, quat, qmul } from './parts.js?v=25';
 
 const DT = 1 / 60, G = 14, FLAT = { x: 0, y: 0, z: 0, w: 1 };
@@ -47,7 +48,7 @@ export class Party {
     this.pads = (L.pads || []).map((p, i) => ({ ...p, i, x: R.cx(p.s) + p.u, z: -p.s, yaw: heading(R, p.s), met: new Map(), hit: -9 }));
     this.decks = (L.decks || []).map((d, i) => { const k = { H: DECK.H, L: DECK.L, A: DECK.A, T: DECK.T, left: -99, ...d }, yaw = heading(R, d.s); return { ...k, i, x: R.cx(d.s) + d.u, y: R.surfY(d.s) + k.H, z: -d.s, yaw, fx: -Math.sin(yaw), fz: -Math.cos(yaw), who: [] }; });
     // what each board points at: the deck in front of it, or the next board
-    for (const p of this.pads) { const on = q => q.s > p.s + 3 && q.s < p.s + PAD.look && Math.abs(q.u - p.u) < 4.5; p.deck = this.decks.find(on) || null; p.next = this.pads.find(on) || null; }
+    for (const p of this.pads) { const on = q => q.s > p.s + 3 && q.s < p.s + PAD.look && Math.abs(q.u - p.u) < 4.5; p.deck = this.decks.find(on) || null; p.next = this.pads.find(on) || (L.pool && on(L.pool.giant) ? tailOf(sim.river) : null); }
     this.doors = (L.doors || []).map((d, i) => ({ w: 8, h: 2.2, y: 2.6, m: 9, k: 7, c: 1.3, ...d, id: 'doors', i, done: false, leaves: [] }));
   }
   /** boards and decks as moving pieces with no body: somewhere to be drawn. (The drawing may bend them.) */
@@ -65,6 +66,7 @@ export class Party {
   // ── bots: about half of them go looking for the next board ──
   fancies(t, p) { return (t.id * 3 + this.sim.seed + (p.s / 40 | 0)) % 5 < 3; }
   steer(t, s, want) {
+    const Q = this.sim.river.level.pool; if (Q && s > Q.s - 26 && s < Q.to) return want;
     const p = this.pads.find(p => p.s > s + .5 && p.s < s + 22); if (p && !t.grip && this.fancies(t, p)) return p.u;
     return want;
   }

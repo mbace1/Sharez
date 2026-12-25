@@ -5,6 +5,8 @@
 // Where everything stands is in kalja-kellunta-places.js, which the drawing (kalja-kellunta-look.js) reads too.
 // The part lists here are what is SOLID, and what a phone without the big drawing shows.
 import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, clamp, mix } from '../parts.js?v=25';
+import { partyPool, withPool } from '../pool.js?v=25';
+const POOL = partyPool({ name: 'LAVATANSSIT', wear: 'pike', s: 226, to: 280, hw: 15, pour: .02, pads: [[238, -8.5], [246.5, -6.5], [255, -4]], giant: 263.5, train: 235, treats: [[240, 7.5], [240, 9.9], [274, 7], [274, 9.4]], boats: [[250, 10.5, .2], [268, 10.5, -.2]] });
 import { spruce, birch, bush, reeds, house, people } from './kit.js?v=25';
 import { passed } from '../pieces.js?v=25';
 import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=25';
@@ -14,11 +16,11 @@ const BEND = s => .34 * Math.tanh(1.8 * Math.sin(s * .0235 + .25)) + .07 * Math.
 const TURN = s => mix(mix(mix(BEND(s), BEND(s + 118), smooth(112, 145, s)), BEND(s - 113), smooth(232, 272, s)), BEND(s), smooth(328, 372, s));      // the sauna reach is one long lazy bend, the stage crosses on another
 const RED = '#a23b2c', TIMBER = '#8a6a48', PLANK = '#b0885c', BRIDGE = 482;
 
-const course = {
+const course = withPool({
   LENGTH: 560, ...walk(TURN, 560),
   fall: [.008, .075], current: [3.9, 11.4], chop: [.1, .26], bed: 3, squeeze: 3.2, rocky: .5, bends: true,
   width: s => 12.6 + 1.3 * Math.sin(s * .031 + 1) - 3 * near(s, 405, 15),
-  names: [[14, 'KALJA KELLUNTA'], [142, 'SAUNARANTA'], [264, 'ERIKOISKOE'], [366, 'MYLLYKOSKI'], [462, 'VANHA SILTA']],
+  names: [[14, 'KALJA KELLUNTA'], [142, 'SAUNARANTA'], [282, 'ERIKOISKOE'], [366, 'MYLLYKOSKI'], [462, 'VANHA SILTA']],
   RAPIDS: [[96, 128, .6], [281, 327, .8], [386, 430, .95], [470, 505, .7]],
   DROPS: [[295, 1.5], [396, 4.6], [486, 1.4]],
   TRAINS: [{ s: 100, uf: 0, w: 5, n: 3, L: 8.5, A: .9 }, { s: 303, uf: .05, w: 5, n: 3, L: 8.5, A: 1 }, { s: 404, uf: 0, w: 5.4, n: 3, L: 9, A: 1.25 }, { s: 490, uf: 0, w: 5, n: 2, L: 8.5, A: .9 }],
@@ -33,7 +35,7 @@ const course = {
     const far = d - 1.5;
     return .55 + .9 * smooth(0, 5, far) + 2.2 * smooth(8, 34, far) * (.5 + bump(s * .03, side * 7.7)) + (bump(s * .33, far * .3 + side * 5) - .5) * Math.min(.7, far * .25);
   },
-};
+}, POOL);
 
 // One midsummer night, eleven to one. The sun never changes sides: the mist only turns it down. `disc` is where the sun itself hangs.
 const GOLD = {
@@ -84,9 +86,9 @@ const elk = [box(0, 1.98, 0, .5, .55, 1.15, '#6a4a36'), box(0, 2.45, .75, .36, .
 const splashDisc = c => [cyl(0, .02, 0, 1, .02, 1, c)];
 
 export default {
-  id: 'kalja-kellunta', ropes: [{ s: 88, u: -2.6, side: -1, c: '#e9e4d6', leaf: '#8fb53c' }, { s: 234, u: 2.8, side: 1, c: '#e9e4d6', leaf: '#8fb53c' }], name: 'Kalja Kellunta', short: 'Kellunta', place: 'Vantaanjoki, Finland', sign: 'TERVETULOA', bank: '#ffd23c',
+  id: 'kalja-kellunta', ropes: [{ s: 238, u: 5.5, side: 1, c: '#e9e4d6', leaf: '#8fb53c' }, { s: 88, u: -2.6, side: -1, c: '#e9e4d6', leaf: '#8fb53c' }], noArch: [POOL.shut], name: 'Kalja Kellunta', short: 'Kellunta', place: 'Vantaanjoki, Finland', sign: 'TERVETULOA', bank: '#ffd23c',
   brief: 'A midsummer float on the Vantaa. Wide and warm, and a rally goes over your head.',
-  course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=25'),
+  pool: POOL, pads: POOL.pads, course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=25'),
 
   dress(R) {
     const marks = [], bank = (s, side, d, turn, parts, o) => marks.push({ s, side, d, yaw: -side * turn * DEG, parts, ...o });
