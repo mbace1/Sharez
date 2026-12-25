@@ -10,9 +10,9 @@
 //
 // The dice are its own, seeded from the run: neither the sim's nor the river's stream moves.
 
-import { Rim } from './rim.js?v=21';
-import { Plunger } from './plunger.js?v=21';
-import { Toys } from './toys.js?v=21';
+import { Rim } from './rim.js?v=23';
+import { Plunger } from './plunger.js?v=23';
+import { Toys, TOYS } from './toys.js?v=23';
 
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -65,7 +65,7 @@ export class Scuffle {
   _span(r) { return r[0] + (r[1] - r[0]) * this.dice(); }
   manner(t) { return MANNERS[t.color % MANNERS.length]; }
   seated(t) { this.gone(t); t.robbed = null; t.tube.meant = -1; t.reelT = t.knockT = 0; t.climbT = t.thrown ? HOLD.climb : 0; t.soreT = t.thrown ? HOLD.climb + HOLD.sore : 0; t.tube.wallow = t.thrown; t.ring = t.tube; this._settle(t); t.thrown = false; t.scrap = null; t.seatAt = this.sim.clock; }
-  over(t, by) { this.gone(t); this.toys.drop(t); t.keen = undefined; t.tries = 0; t.reelT = 0; if (t.climbT > 0) { t.climbT = 0; t.ring.wallow = false; } this._settle(t); t.scrap = null; t.reach = null; if (by && by !== t) t.grudge = by.id; }
+  over(t, by, why) { this.gone(t); if (by && by !== t && TOYS.taken.includes(why)) this.toys.drop(t); else this.toys.keep(t); t.keen = undefined; t.tries = 0; t.reelT = 0; if (t.climbT > 0) { t.climbT = 0; t.ring.wallow = false; } this._settle(t); t.scrap = null; t.reach = null; if (by && by !== t) t.grudge = by.id; }
   /** whatever they were hanging from or tied to, and whoever was hanging from them: they are not there any more */
   gone(t) { this.rim.clear(t); this.plunger.clear(t); }
   /** just climbed in: dripping, no paddle in hand, and the tube wallows */

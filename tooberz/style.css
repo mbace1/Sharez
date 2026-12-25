@@ -140,13 +140,14 @@ body.touch .card .st:empty { display: none; }
 .seat.in { -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
 .seat b { font-size: 16px; }
 #bots, #daily-best { font-size: 14px; }
-#bots { background: transparent; border: none; box-shadow: none; }
-#bots small { color: #52607d; margin-left: 6px; }
+#bots, #water { background: transparent; border: none; box-shadow: none; font-size: 14px; }
+#water[hidden] { display: none; }
+#bots small, #water small { color: #52607d; margin-left: 6px; }
 #daily-best { line-height: 44px; }
 #count, #rematch, #recovery button { background: var(--sun); }
 #count { display: block; width: 100%; font-size: 21px; margin: 4px auto 14px; min-height: 52px; }
 #lobby .keys { line-height: 1.8; }
-#lobby-touch, body.touch #lobby-keys, body.touch #bots small { display: none; }
+#lobby-touch, body.touch #lobby-keys, body.touch #bots small, body.touch #water small { display: none; }
 body.touch #lobby-touch { display: block; }
 /* v18: menus you can walk. The highlighted line is the focused one. */
 .panel .item { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; margin: 8px 0 0; background: #e6f4ff; font-size: 17px; font-weight: 700; text-align: left; }
@@ -166,7 +167,7 @@ body.touch .menu-help, body.touch .item small, body.touch #open-options small { 
 #res-team { color: #b31c60; }
 #recovery { position: fixed; inset: 0; z-index: 7; background: #23314faa; }
 @media (pointer:coarse) {
-  #lobby-keys, #bots small { display: none; }
+  #lobby-keys, #bots small, #water small { display: none; }
   #lobby-touch { display: block; }
 }
 @media (max-width: 880px) {
@@ -377,3 +378,17 @@ body.hands #tuse { width: 112px; height: 112px; font-size: 22px; }
 @media (max-width: 760px) { body.hands #thop { width: 78px; height: 78px; right: 134px; } }
 @media (max-height: 520px) { body.hands #tuse { width: 96px; height: 96px; font-size: 19px; } body.hands #thop { width: 72px; height: 72px; } }
 body.hands .no-hands, body:not(.hands) .in-hands { display: none; }
+
+/* LAST ONE AFLOAT (v23): the one the next arch would take, on the card, over the head and in the pane */
+.wob.last { -webkit-text-stroke-color: #d3222f; font-size: 30px; animation: last .5s ease-in-out infinite alternate; }
+@keyframes last { to { transform: translate(-50%, -112%); } }
+#gates i.arch { width: 7px; height: 21px; border-radius: 4px; background: #ff8a2b; }
+.card.danger { border-color: #d3222f; box-shadow: 0 0 0 4px #d3222f66, 0 4px 0 var(--ink); }
+.card.danger b { color: #d3222f; }
+.card.cpu.out { opacity: .5; }
+#couch .drop.last, #couch .drop.last.now { color: #fff; -webkit-text-stroke-color: #d3222f; font-size: calc(var(--u) * 1.8); }
+body.quarters #couch .drop.last { font-size: calc(var(--u) * 1.4); }
+@media (prefers-reduced-motion: reduce) { .wob.last { animation: none; } }
+#lobby .lobby-row { flex-wrap: nowrap; } #lobby .lobby-row button { white-space: nowrap; padding-inline: 6px; } #lobby .lobby-row small { margin-left: 4px; }
+body.ashore #tuse { font-size: 19px; } body.ashore #thop { font-size: 16px; }
+@media (max-width: 520px) { #lobby .wide { display: none; } #lobby .lobby-row { flex-wrap: nowrap; gap: 2px; } #lobby .lobby-row button { white-space: nowrap; font-size: 13px; padding-inline: 6px; } }

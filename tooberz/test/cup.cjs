@@ -53,7 +53,7 @@ const { chromium } = require('playwright');
     };
     await mode('lobby');
     assert.equal(!!await p.evaluate(() => __tz.view.compatible), !webgl);
-    await press('Space'); await press('Enter'); await press('KeyR');
+    await press('Space'); await press('Enter'); await press('KeyR'); await press('KeyR');      // past Last one afloat
     assert.equal(await p.locator('[data-act=cup]').getAttribute('aria-pressed'), 'true');
     assert.equal(await p.locator('#cup-route li').count(), 3);
     await p.locator('#count').click();

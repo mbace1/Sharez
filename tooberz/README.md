@@ -25,7 +25,8 @@ In Whitewater Canyon with friends. In the water, hold HANDS beside somebody's tu
 climb up and take it. They can hop to shake you off. Robbed? Grab their rim straight
 back, or wait two seconds for a new tube. The plunger is a grip at nine metres: hold on
 for a tow, pull away and let go to yank, or stick it to a boulder and swing. Paddle,
-noodle, squirt gun and plunger are yours until you go in; then they float, for anybody.
+noodle, squirt gun and plunger stay with you when you fall in. Only somebody's hands (a throw, a yank, a stolen tube)
+make you drop them; then they float, for anybody.
 
 ## Impact and recovery
 
@@ -56,6 +57,16 @@ Choose a course in the lobby with the buttons, C, or the pad's left bumper.
 Use `?course=dam-break` to preselect Dam Break, `?course=canyon` for the canyon.
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
 
+**Last one afloat** (any of the three rivers, 3 to 6 riders with the CPUs): an arch
+hangs over the river for all but one of you, and whoever is last when the others are
+through is out. LAST! says who it would be, at least a second and a half before it
+counts. Whoever is out rides along the bank and throws: HANDS (or USE) throws, HOP
+picks the next target, aiming at somebody picks them. The last one left wins.
+
+**The water** has three speeds in Couch Race and Last one afloat: Lazy River,
+Whitewater and Flash Flood (V, the pad's right bumper, or `?water=lazy`, `?water=flood`).
+Records are kept for each.
+
 **Daily Rush** is a solo race against two CPUs on the day's UTC seed, with
 three split times and a personal best stored in this browser. You can retry
 the same course as often as you like. `?seed=N` pins the Couch Race layout.
@@ -85,6 +96,7 @@ See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Window
 ```
 node test/core.mjs                              # the rules, bare node
 node test/pinned.mjs                            # Original River and Dam Break still replay v18 exactly
+node test/last.mjs                              # Last one afloat and the three speeds, about 90 s
 node test/canyon.mjs                            # the canyon: course, light, water, whole races
 node test/canyon-ride.mjs                       # nothing traps you, and leaning keeps you in the tube
 node test/fear.mjs                              # faces and voices
@@ -93,6 +105,7 @@ node test/impact.mjs                            # contact chains and impact tuni
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
 NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk phone] runs half
+NODE_PATH=$(npm root -g) node test/last.cjs     # the same in a browser: lobby, bank, couch, records
 NODE_PATH=$(npm root -g) node test/canyon.cjs   # course picker, who you are, solo camera, the finish, lost pad, phone, Compatible 3D
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
