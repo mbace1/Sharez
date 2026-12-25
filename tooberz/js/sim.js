@@ -1304,7 +1304,8 @@ export class Sim {
       for (const c of this.crates) { const ds = c.s - s; if (c.respawn <= 0 && ds > 1.5 && ds < bd) { bd = ds; want = c.u; } }
       const o = !t.item && this.scuffle?.toys.spot(t, s); if (o && -o.z - s < bd) want = o.x - this.river.cx(-o.z);      // or what somebody dropped
     }
-    if (this.pieces?.swings) want = this.pieces.swings.steer(t, s, want);           // before the ducks and the rocks: those still win
+    if (this.pieces?.swings) want = this.pieces.swings.steer(t, s, want);
+    if (this.pieces?.party) want = this.pieces.party.steer(t, s, want);             // before the ducks and the rocks: those still win
     for (const m of this.mines) {
       if (!m.body) continue;
       const q = m.body.translation(), ds = -q.z - s, mu = q.x - this.river.cx(-q.z);

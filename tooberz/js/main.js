@@ -569,6 +569,7 @@ function drain() {
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
     else if (e.t === 'bubbled') pop('BUBBLED!', e);
     else if (e.t === 'rope') { const mine = devOf[e.who]; if (e.what === 'near') { if (mine) pop('GRAB THE ROPE!', e, 'gold'); } else if (e.what === 'off' && e.good) pop('WHEEEE!', e, mine ? 'gold' : 'dim'); if (mine && e.what !== 'near') input.rumble(mine, 90, e.what === 'on' ? .5 : .35); }
+    else if (e.t === 'party') { const mine = devOf[e.who]; if (e.what === 'fling') pop('WHEEEE!', e, mine ? 'gold' : 'dim'); else if (e.what === 'bounce' && mine) pop(e.deck ? 'UP YOU GO!' : 'BOING!', e, e.deck ? 'gold' : ''); if (mine) input.rumble(mine, 90, .5); }
     else if (e.t === 'piece' && e.what === 'gift') pop('CHEERS!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? 'gold' : 'dim');
     else if (e.t === 'piece' && e.what === 'cross') pop('OI!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? '' : 'dim');
     else if (e.t === 'piece' && e.what === 'bucket') { pop(e.who < 0 ? 'MISSED!' : 'SOAKED!', e, devOf[e.who] ? '' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 140, .6); }
@@ -611,7 +612,7 @@ function hud() {
     if (it) { if (held.said !== name + says || !held.firstElementChild) { held.said = name + says; held.innerHTML = `<span>${name}</span> <span class="am">${says}</span>`; } }
     else held.textContent = t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
     held.classList.toggle('none', !it);
-    $('st' + i).textContent = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || sim.pieces?.swings?.word(t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
+    $('st' + i).textContent = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || sim.pieces?.swings?.word(t) || sim.pieces?.party?.word(t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
     if (t.out && devOf[i] && devOf[i] !== 'touch' && (t.stats.lobs || 0) < 2 && $('st' + i).textContent === 'THROW!') $('st' + i).textContent = input.name(devOf[i]) + ' THROWS';      // until they know
     if (couch) $('st' + i).classList.toggle('long', $('st' + i).textContent.length > 12);
     $('pl' + i).style.width = (effort(t) * 100 | 0) + '%';

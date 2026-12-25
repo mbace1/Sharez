@@ -38,5 +38,6 @@ export function dress(v) {
   }
   for (const m of D.marks) { const d = m.s - s0; if (d > -8 && d < 92 + (m.reach || 0)) thing(v, m.parts, m.x, m.y, m.z, quat(0, m.yaw, 0), m.k, d > 45 ? .22 : 0); }
   for (const p of sim.pieces.list) if (!p.done) for (const b of p.bodies) { const d = -b.at.z - s0; if (d > -8 && d < 95) thing(v, b.parts, b.at.x, b.at.y, b.at.z, b.q, 1, d > 50 ? .2 : 0, R.surfY(-b.at.z) - .5); }
+  for (const D of sim.pieces.party?.doors || []) for (const b of D.leaves) { const d = -b.at.z - s0; if (d > -8 && d < 95) thing(v, b.parts, b.at.x, b.at.y, b.at.z, b.q, 1, 0, R.surfY(-b.at.z) - .5); }
   for (const r of sim.pieces.rafts) { const d = r.home - s0; if (r.gone || d < -8 || d > 85) continue; const b = r.body, p = b ? b.translation() : { x: r.x, y: W.height(r.x, r.z) + .1, z: r.z }; thing(v, r.parts, p.x, p.y, p.z, b ? b.rotation() : quat(0, r.turn, 0), 1, d > 30 ? .2 : 0); }
 }

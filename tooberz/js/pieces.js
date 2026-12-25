@@ -16,12 +16,16 @@
 //     s, u, yaw, hx, hy, hz (half sizes), m (kg), parts, hold (how short the mooring is), drift (m/s), to
 //     folk: 1          somebody lives on it, and has a temper (folk.js)
 //
+// Rope swings (swings.js), springboards, swinging decks and saloon doors (party.js) are lists of their own in the
+// level, and come through here so that everybody draws them.
+//
 // Parts marked `hard` in the level's marks (piers, posts, a hollow trunk) are fixed, and solid too.
 // Every clock here is the sim's own, so a seed always gives the same race.
 
 import { placed, quat, qmul, turn, heading, clamp } from './parts.js?v=25';
 import { folk } from './folk.js?v=25';
 import { Swings } from './swings.js?v=25';
+import { Party } from './party.js?v=25';
 
 const DT = 1 / 60;
 const rest = () => ({ x: 0, y: -50, z: 0, yaw: 0, pitch: 0, roll: 0 });
@@ -47,11 +51,13 @@ export class Pieces {
     this.sim = sim; this.RAPIER = RAPIER; this.group = group;
     const R = sim.river, set = R.level.pieces?.(R) || {};
     this.swings = R.level.ropes ? new Swings(sim, R.level.ropes) : null;
-    this.list = [...(set.moving || []), ...(this.swings?.pieces() || [])].map((p, i) => ({ wake: 50, every: 0, until: 26, warn: 0, ...p, i, on: p.always ? 0 : -1, tau: p.always ? 0 : -1, run: 0, done: false, met: new Map(),
+    this.party = R.level.pads || R.level.decks || R.level.doors ? new Party(sim, R.level) : null;
+    this.list = [...(set.moving || []), ...(this.swings?.pieces() || []), ...(this.party?.pieces() || [])].map((p, i) => ({ wake: 50, every: 0, until: 26, warn: 0, ...p, i, on: p.always ? 0 : -1, tau: p.always ? 0 : -1, run: 0, done: false, met: new Map(),
       bodies: p.bodies.map(b => ({ ...b, at: rest(), q: null, body: null, cols: [] })) }));
     for (const p of this.list) for (const b of p.bodies) { b.pose(0, b.at, 0); b.q = facing(b.at); }
     this.rafts = (set.afloat || []).map((b, i) => ({ hx: 1.4, hy: .3, hz: 1.9, m: 30, yaw: 0, hold: .9, drift: 0, ...b, i, home: b.s, body: null, gone: false }));
     for (const b of this.rafts) this._moor(b);
+    this.party?.hang(RAPIER, group);
     // what stands in the river for good
     this.posts = [];
     const fixed = sim.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -100,7 +106,8 @@ export class Pieces {
       if (this.ticks % 3 === 0 && p.woken) this._felt(p);
     }
     for (const b of this.rafts) this._raft(b, still, lead, tail, R);
-    if (!still) this.swings?.step();
+    if (!still) { this.swings?.step(); this.party?.step(); }
+    for (const d of this.party?.doors || []) { this.party._swung(); if (this.ticks % 3 === 0) { d.run = Math.floor(sim.clock / 1.5); this._felt(d, 'door'); } }
   }
 
   // who has been touched, once each time it comes round

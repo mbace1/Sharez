@@ -468,6 +468,16 @@ export const BIG = {
     say(k, o, t) { for (const [d, n] of [[0, .5], [.75, 1.5]]) k.horn(o, [147, 185, 220], t + d, n, .085); },
     hit(k, o, t) { k.bell(o, 172, t, .26); k.tone(o, 'sine', 118, 58, t, .5, .32, .004); k.puff(o, 'lowpass', 900, 300, .8, t, .16, .2, .003); },
   },
+  // two big plank doors on old hinges
+  doors: { reach: 60, ref: 14, hit(k, o, t) { for (const d of [0, .34, .62]) { k.puff(o, 'lowpass', 900, 240, .7, t + d, .12, .34 - d * .4, .003); k.tone(o, 'triangle', 170, 84, t + d, .12, .24 - d * .3, .003); } k.tone(o, 'sawtooth', 240, 330, t + .1, .5, .04, .05, 900, 8); } },
+  // up to its chest in the high street, and in no hurry
+  buffalo: {
+    reach: 60, ref: 12, voice: 6,
+    say(k, o, t) { k.tone(o, 'sawtooth', 92, 128, t, .25, .1, .06, 480, 4); k.tone(o, 'sawtooth', 128, 80, t + .24, .8, .1, .04, 420, 4); },
+    hit(k, o, t) { k.tone(o, 'sine', 140, 56, t, .26, .36, .004); k.tone(o, 'sawtooth', 150, 96, t + .06, .5, .12, .02, 560, 4); },
+  },
+  // the bamboo speaks for itself (audio.js)
+  board: { reach: 1, ref: 10 }, deck: { reach: 1, ref: 10 },
   // somebody nobody told this file about: it whooshes as it moves, and it is heavy when it lands
   '*': {
     reach: 70, ref: 13, live: 'air', feet: 1,

@@ -134,6 +134,7 @@ export class LevelLook {
     // the set pieces
     this.moving = [];
     for (const p of sim.pieces.list) for (const [i, body] of p.bodies.entries()) { const mine = p.id === 'rope' ? null : look?.piece && tryLook('piece ' + p.id, () => thin(look.piece(p.id, i, body, kit), { soft: 1 })); const g = add(mine === false ? new THREE.Group() : mine || this._thing(body.parts, true)); this.moving.push({ g, body, p }); }
+    for (const d of sim.pieces.party?.doors || []) d.leaves.forEach((leaf, i) => { const mine = look?.piece && tryLook('piece doors', () => thin(look.piece('doors', i, leaf, kit), { soft: 1 })); this.moving.push({ g: add(mine || this._thing(leaf.parts, true)), body: leaf, p: d }); });      // on hinges, so the physics says where
     this.rafts = sim.pieces.rafts.map(r => { const mine = look?.raft && tryLook('raft', () => thin(look.raft(r, kit), { soft: 1 })), g = add(mine || this._thing(r.parts, !phone)); if (!g.userData.wet?.length) g.userData.wet = [{ x: 0, y: 0, z: 0, L: r.hz, H: r.hx, dx: 0, dz: 1 }]; return { g, r }; });
     if (kit) { tryLook('water', () => kit._soak(look.wet && (map => look.wet(map, R, kit)))); this.wetOnes = [...this.moving, ...this.rafts].map(o => o.g); }
     this.update(0, time.value);
