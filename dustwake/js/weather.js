@@ -16,7 +16,7 @@ const between = (a) => a[0] + Math.random() * (a[1] - a[0]), TAN = [0.70, 0.46, 
 export function createWeather({ G, scene, env, land, physics, sfx, quality }) {
   { const w = G.level.wind || [0.94, 0.34], l = Math.hypot(...w); U.uWindDir.value.set(w[0] / l, w[1] / l); }
   const cfg = { gusts: { every: [14, 26], len: [4.5, 7.5] }, tumble: 2, devils: null, thunder: 0, wall: false, ...(G.level.weather || {}) }, wd = U.uWindDir.value, tumbles = [], devils = [];
-  let gt = cfg.gusts ? between(cfg.gusts.every) * 0.6 : 1e9, gl = 0, gk = 0, told = false, thT = cfg.thunder ? cfg.thunder * 0.5 : 1e9, rollT = 0, devT = cfg.devils ? between(cfg.devils.every) * 0.5 : 1e9, tmT = 3, front = 0, frontTo = 0, frontRate = 0.1, bolt = 0, creak = 2;
+  let gt = cfg.gusts ? between(cfg.gusts.every) * 0.6 : 1e9, gl = 0, gk = 0, told = false, thT = cfg.thunder ? cfg.thunder * 0.5 : 1e9, rollT = 0, devT = cfg.devils ? between(cfg.devils.every) * 0.5 : 1e9, tmT = 3, front = 0, frontTo = 0, frontRate = 0.1, bolt = 0, held = 0, heldK = 1, creak = 2;
   const pending = [];
 
   // the wall of dust: a bent sheet across the wind, boiling
@@ -46,7 +46,7 @@ export function createWeather({ G, scene, env, land, physics, sfx, quality }) {
 
   const W = {
     cfg, devils, cover: 0, get gust() { return gk; }, get storm() { return front; },
-    front(k, secs = 20) { frontTo = clamp(k, 0, 1); frontRate = Math.abs(frontTo - front) / Math.max(0.1, secs); }, setFront(k) { front = frontTo = k; }, gustNow(len = 6) { gl = len; gt = 1e3; }, devil, strike,
+    front(k, secs = 20) { frontTo = clamp(k, 0, 1); frontRate = Math.abs(frontTo - front) / Math.max(0.1, secs); }, setFront(k) { front = frontTo = k; }, gustNow(len = 6) { gl = len; gt = 1e3; }, devil, strike, /** light up the whole sky, this bright, and keep it lit this long */ flash(secs, k = 1) { heldK = k; held = secs; },
     update(dt) {
       const P = G.player, play = G.state === 'play';
       // gusts
@@ -55,7 +55,7 @@ export function createWeather({ G, scene, env, land, physics, sfx, quality }) {
       let roll = 0; rollT = Math.max(0, rollT - dt); if (rollT > 0) roll = Math.min(1, rollT * 1.5); this.cover = Math.max(smooth(0.55, 0.88, U.uGust.value) * (cfg.gusts || front > 0.5 ? 1 : 0), roll);
       // thunder
       if (cfg.thunder) { thT -= dt; if (thT <= 0) { thT = cfg.thunder * (0.5 + Math.random()); strike(); } } for (let i = pending.length - 1; i >= 0; i--) { const p = pending[i]; p.t -= dt; if (p.t <= 0) { pending.splice(i, 1); sfx.thunder(p.e, p.k); rollT = 1.8; G.shake(0.10, undefined, undefined, true); } }
-      bolt = Math.max(0, bolt - dt * 3.4); env.bolt = bolt > 0 ? bolt * (Math.random() < 0.3 ? 0.4 : 1) : 0;
+      if (held > 0) { held -= dt; bolt = 1; env.bolt = heldK * (G.cam.calm ? 1 : 0.88 + 0.12 * Math.sin(held * 40)); if (held <= 0) bolt = heldK; } else { bolt = Math.max(0, bolt - dt * 3.4); env.bolt = bolt > 0 ? bolt * (Math.random() < 0.3 ? 0.4 : 1) : 0; }
       // loose light things feel it
       const g = U.uGust.value, wx = wd.x * g, wz = wd.y * g; if (g > 0.3) for (const T of physics.things) { if (T.gone || T.held || T.float || T.swallowed || T.body.isFixed()) continue; const sail = T.def && T.def.sail; if (!sail && (T.mass > 16 || g < 0.7 || !T.awake || T.kind === 'rag')) continue; const k = (sail ? 13 : 2.2) * T.mass * dt; T.push(wx * k, sail ? 0.25 * k * Math.random() : 0, wz * k); }
       for (const t of G.tethers.list) for (const e of [t.A, t.B]) if (e.T && !e.T.gone && e.T.body.isDynamic() && !e.T.float) { const s = Math.sin(U.uTime.value * 1.1 + e.T.mass) * 0.5 + 0.6; e.T.push(wx * s * e.T.mass * 1.1 * dt, 0, wz * s * e.T.mass * 1.1 * dt); if (g > 0.6 && (creak -= dt) <= 0) { creak = 1.2 + Math.random() * 2.5; sfx.creak(G.ear(e.T.p), g); } }

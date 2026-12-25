@@ -41,7 +41,7 @@ export function createPost(renderer, { quality }) {
   const aoBlur = mk({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 px; void main() { float s = 0.0; for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) s += texture2D(t, vUv + (vec2(float(x), float(y)) - 0.5) * px).r; gl_FragColor = vec4(vec3(s / 16.0), 1.0); }`);
 
   const v3 = (a = 1) => ({ value: new THREE.Vector3(a, a, a) }), F = (x = 0) => ({ value: x });
-  const UU = { tScene: F(null), tGlow: F(null), tAO: F(null), tFar: F(null), tDepth: F(null), uTime: F(), uAspect: F(1), uSun: v3(0), uLo: v3(), uHi: v3(), uSat: F(1), uCon: F(1), uExp: F(1), uRays: F(1), uBloom: F(1), uHorizon: F(0.6), uDanger: F(), uPunch: F(), uFade: F(1), uBars: F(), uHurt: F(), uHeat: F(1), uPx: { value: new THREE.Vector2() }, uSharp: F(0) };
+  let look_ = null; const UU = { tScene: F(null), tGlow: F(null), tAO: F(null), tFar: F(null), tDepth: F(null), uTime: F(), uAspect: F(1), uSun: v3(0), uLo: v3(), uHi: v3(), uSat: F(1), uCon: F(1), uExp: F(1), uRays: F(1), uBloom: F(1), uHorizon: F(0.6), uDanger: F(), uPunch: F(), uFade: F(1), uBars: F(), uHurt: F(), uHeat: F(1), uPx: { value: new THREE.Vector2() }, uSharp: F(0) };
   const last = mk(UU, /* glsl */`
     uniform sampler2D tScene, tGlow, tAO, tFar, tDepth; uniform float uTime, uAspect, uHorizon, uDanger, uPunch, uFade, uBars, uSat, uCon, uExp, uRays, uBloom, uHurt, uHeat, uSharp; uniform vec3 uSun, uLo, uHi; uniform vec2 uPx;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -69,7 +69,9 @@ export function createPost(renderer, { quality }) {
   const pass = (m, to) => { tri.material = m; renderer.setRenderTarget(to); renderer.render(quad, cam); };
   const api = {
     U: UU, rt, ao: quality.ao, levels: quality.bloom,
-    setLook(L) { const g = L.grade; UU.uLo.value.fromArray(g.lo); UU.uHi.value.fromArray(g.hi); UU.uSat.value = g.sat; UU.uCon.value = g.con; UU.uExp.value = g.exp; UU.uRays.value = L.rays; UU.uBloom.value = L.bloom; UU.uHeat.value = L.moon ? 0 : 1; },
+    /** the whole picture darker, 0 to 1, and colder with it: what a storm does before it lets go */
+    dim(k) { const g = look_.grade; UU.uExp.value = g.exp * (1 - k); UU.uSat.value = g.sat * (1 - 0.45 * k); UU.uRays.value = look_.rays * (1 - k); },
+    setLook(L) { look_ = L; const g = L.grade; UU.uLo.value.fromArray(g.lo); UU.uHi.value.fromArray(g.hi); UU.uSat.value = g.sat; UU.uCon.value = g.con; UU.uExp.value = g.exp; UU.uRays.value = L.rays; UU.uBloom.value = L.bloom; UU.uHeat.value = L.moon ? 0 : 1; },
     resize() {
       renderer.getDrawingBufferSize(size); rt.setSize(size.x, size.y); let w = size.x, h = size.y;
       for (let i = 0; i < LV; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); down[i].setSize(w, h); up[i].setSize(w, h); }

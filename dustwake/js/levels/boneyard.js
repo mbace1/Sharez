@@ -4,6 +4,7 @@
 //
 // Each crossing has an answer Dot will give you, and several she has not thought of:
 // nothing here is scripted, it is only weight, length and what floats.
+import { storm } from '../moments/storm.js';
 import { dunes, wall, disc, smooth, noise2, fbm2 } from './land.js';
 
 const G1 = 30.22, G2 = 110.32, wob = (x, c) => c + 0.8 * noise2(x * 0.07, c), crack = (x, z, c, w) => smooth(w / 2 + 0.35, w / 2 - 0.35, Math.abs(z - wob(x, c)));
@@ -45,8 +46,8 @@ export default {
     // ── the balance ──
     W.checkpoint({ id: 'd', x: 0, z: 97, yaw: 0, name: 'DRY LAND', r: 8, fn: () => { G.goal('Get across. Nothing is long enough'); this.say(G, 'bal', 'Nothing there is long enough by itself. So put something heavy on the end you are not standing on, walk out, and jump.'); } }); K('plank', -5, 99.5, { yaw: 1.3 }); K('plank', -5.2, 100.4, { yaw: 1.6 }); K('girder', 6.5, 100, { yaw: 1.5 }); K('engine', 3, 102.5, { yaw: 0.4 }); K('engine', 9.6, 103, { yaw: 1.4 }); S('drum', -9.5, 101); S('drum', -10.2, 100.4); S('wreck', -12, 95.5, { yaw: 1.9 }); S('door', 11.5, 98, { yaw: 0.6 });
     // ── the flats ──
-    W.checkpoint({ id: 'e', x: 0, z: 116.2, yaw: 0, name: 'THE FLATS', r: 7, fn: () => { G.goal('Cross the live sand'); G.weather.front(0.55, 45); this.say(G, 'flat', 'Live sand, and two of them in it. They cannot feel a thing that does not touch it. Set it down soft, walk on it, bring it along.'); this.say(G, 'storm', 'And there is weather coming. When it blows, they are deaf.'); } });
-    STONES.forEach(([x, z, s], i) => { W.rock(['slab_a', 'mesa', 'slab_b', 'slab_a'][i], x, z, { s: i === 1 ? [0.42, 0.3, 0.42] : s * 1.1, rot: i * 1.3 }); }); W.checkpoint({ id: 'f', x: STONES[1][0], z: STONES[1][1], yaw: -0.8, name: 'HIGH GROUND', r: 5, fn: () => G.weather.front(0.9, 40) });
+    W.checkpoint({ id: 'e', x: 0, z: 116.2, yaw: 0, name: 'THE FLATS', r: 7, fn: () => { G.goal('Cross the live sand'); this.wait = 0.9; } }); this.moment = storm(G, W);
+    STONES.forEach(([x, z, s], i) => { W.rock(['slab_a', 'mesa', 'slab_b', 'slab_a'][i], x, z, { s: i === 1 ? [0.42, 0.3, 0.42] : s * 1.1, rot: i * 1.3 }); }); W.checkpoint({ id: 'f', x: STONES[1][0], z: STONES[1][1], yaw: -0.8, name: 'HIGH GROUND', r: 5, fn: () => { G.weather.front(0.9, 40); G.fx.later(4, () => this.moment.again()); } });
     for (const [t, x, z, o] of [['pallet', -3, 121, { yaw: 0.4 }], ['pallet', 3.5, 121.6, { yaw: 1 }], ['door', 0.5, 120.8, { yaw: 0.2 }], ['pallet', -8, 132.5, { yaw: 0.3 }], ['drum', 9, 146], ['drum', 9.7, 145.5], ['crate', 6.4, 146.2], ['door', -4, 151, { yaw: 1 }], ['plank', -12.4, 146.6, { yaw: 0.5 }]]) S(t, x, z, o); for (const [x, z, r] of [[-19, 139, 0.6], [17, 133, 2.4], [19, 156, 1.1], [-17, 163, 2.8]]) S('wreck', x, z, { yaw: r }); S('fridge', 13, 150, { yaw: 1 }); S('tank', -14, 147); S('fuel', 15, 143); const r2 = G.build.house({ id: 'ruin', x: 19, z: 146, rot: -Math.PI / 2 + 0.2, nx: 2, nz: 2, front: 'w.', back: 'wo', left: 'w.', right: 'ow', porch: false, roof: false, floor: 0.5 }); r2.scrap = true;
     W.zone({ x: 0, z: 178, w: 30, d: 8 }, () => G.win()); W.lamp(0, L.height(0, 176) + 4.4, 176, { color: 0xffc070, power: 60, size: 3 }); W.fixture('town', ['post'], 0, 176, { s: 1.7, surface: 'wood', shapes: [['box', 0.1, 2, 0.1, 0, 2, 0]] });
     // ── dressing ──
@@ -58,8 +59,11 @@ export default {
     G.birds.vultures(0, 70, 3, 44); G.birds.crows(11, 24, 5); G.birds.crows(ISLES[1][0], ISLES[1][1], 6, { r: 1.8 }); G.birds.crows(-9, 128, 6, { r: 2 }); G.birds.crows(-7, 154, 6, { r: 2 }); G.birds.crows(18, 134, 5, { r: 3 });
     const b = { x0: -34, x1: 34, z0: 121, z1: 168 }; for (const [x, z] of [[-16, 142], [16, 158]]) G.addWorm({ home: { x, z, bounds: { ...b }, asleep: true }, size: 0.95, hp: 5 }); G.goal('Find the skyhook. It is on the bench');
   },
+  /** what she has to say about the live sand, once the sky has been seen to */
+  flats(G) { this.say(G, 'flat', 'Now. Live sand, and two of them in it. They cannot feel a thing that does not touch it. Set it down soft, walk on it, bring it along.'); this.say(G, 'storm', 'And when it blows, they are deaf.'); },
+  onRespawn() { this.moment.reset(); },
   say(G, k, t, o) { if (this.said[k]) return; this.said[k] = 1; G.say('DOT', t, o); },
   start(G) { G.say('DOT', 'So that was our ride. I went back up. I am on the air again.'); G.say('DOT', 'Funny thing. I started talking, and the big one settled right down. I do not care for that.'); G.say('DOT', 'Anyway. That is Hollis\'s boneyard. Everything that ever broke in this valley is in there.'); G.say('DOT', 'He had a thing he lifted engines with. He called it the skyhook. Look on the bench by the shed.'); },
   onLift(G, T) { if (this.said.first) return; this.said.first = 1; G.say('DOT', 'There. Weighs nothing now, does it? You can turn it, push it out, pull it in. Set it down soft, or let it have it.'); void T; },
-  update(G) { if (G.L.cp >= 4) for (const w of G.worms) w.asleep = false; for (const s of this.left) if (!s.T.gone && s.T.p.y < -7) s.T.remove(); },
+  update(G, dt) { const M = this.moment, P = G.player; if (this.wait > 0 && !M.over && P.alive && P.ground && !P.onSand && !P.takenBy && (this.wait -= dt) <= 0) M.go(); M.update(dt); if (G.L.cp >= 4) for (const w of G.worms) w.asleep = false; for (const s of this.left) if (!s.T.gone && s.T.p.y < -7) s.T.remove(); },
 };
