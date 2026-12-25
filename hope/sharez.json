@@ -1,0 +1,19 @@
+{
+  "title": "HOPE",
+  "exe": "HOPE.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "FIRST-PERSON STORY",
+  "players": "1",
+  "line": "Two lives, one place, 220 years apart. What you save decides the way down.",
+  "blurb": "The last evening of 2060, on a robotics campus by the bay. Get power to the lift, seat the kit, choose which room your one closure panel protects, and send a message. Then walk the same building in 2280 and live with the choice. Three ways down, each a short run. A prototype: no music yet, sound on.",
+  "keys": [
+    "WASD walks, SHIFT faster, the mouse looks, RIGHT MOUSE looks closer",
+    "E uses (hold it where it says so), M the wrist computer, F the lamp, H a hint, G puts down",
+    "pad: sticks walk and look, A uses, B puts down, X a hint, Y the lamp, SELECT the wrist",
+    "touch: left thumb walks, right thumb looks, tap the round button to use things",
+    "Slow? Options, Picture: Fast"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}
