@@ -344,7 +344,7 @@ export class LookKit {
   /** draw(b) with a Kit. o.at: 'river' is the world itself (the default); 'float' is a thing round 0, 0, 0 whose y = 0 is
    *  the waterline; 'land' is a thing round 0, 0, 0 standing dry on y = 0 */
   build(draw, o = {}) { const at = o.at || 'river', b = new Kit(this.R, this.AT, at === 'river' ? null : at === 'float' ? 0 : DRY); draw(b); const g = b.geo(); if (at === 'river') g.userData.still = true; return g; }
-  paint(o = {}) { return this._mat('p' + (o.soft || 0), () => { this.none ||= (() => { const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; this.loose.push(t); return t; })(); return painted(this.time, this.sheet || this.none, o.soft || 0); }); }
+  paint(o = {}) { return this._mat('p' + (o.soft || 0) + (o.time ? 't' : ''), () => { this.none ||= (() => { const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; this.loose.push(t); return t; })(); return painted(o.time || this.time, this.sheet || this.none, o.soft || 0); }); }
   leaf(sway = 0) { return this._mat('l' + sway, () => leafMat(this.phone, this.time, sway)); }
   rock() { return this._mat('r', () => rockMat(this.phone)); }
   _mat(k, make) { if (!this.mats.has(k)) this.mats.set(k, make()); return this.mats.get(k); }

@@ -88,5 +88,6 @@ export function placed(R) {
     marks.push({ s: r.s, u: r.u, rope: 1, tree: leaf === 'none' ? null : { side, H, bx, foot, c, leaf }, ...put(r.s, 1, 0, r.u, { wet: 1 }), parts: [limb([bx, foot - 1, 0], e, .42, c, { top: .72 }), limb(e, [-side * .7, H + .12, 0], .3, c, { top: .5 }), limb(e, [bx * .7, H * 1.5, .5], .2, c, { top: .4 }),
       ...(leaf === 'none' ? [] : [ball(bx * .72, H * 1.55, .4, 2.1, 1.3, 1.8, leaf), ball(bx * .32, H * 1.22, -.5, 1.5, .9, 1.4, leaf), ball(-side * .9, H + .5, .1, .9, .55, .8, leaf)])] });
   }
+  for (const m of R.level.pool?.crowd(R) || []) marks.push({ ...m, ...put(m.s, m.side || 1, m.d ?? 3, m.side ? undefined : m.u ?? 0, m) });      // last, so nothing before them changes its number
   const out = { kinds, marks }; KEPT.set(R, out); return out;
 }

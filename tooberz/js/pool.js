@@ -2,7 +2,7 @@
 // giant down the middle for speed, crews and crates on the other side for something to throw. One new toy
 // lives here, THE GIANT: an inflatable as long as a bus with a chute down its back. The boards are party.js, the rope is
 // swings.js, the crews are folk.js and the fast water down the middle is an ordinary wave train.
-import { heading, clamp, smooth, box, ball, cone, mix } from './parts.js?v=25';
+import { heading, clamp, smooth, box, ball, cone, limb, mix } from './parts.js?v=25';
 const DT = 1 / 60, FLAT = { x: 0, y: 0, z: 0, w: 1 };
 // THE GIANT: an inflatable as long as a bus with a chute down its back. A belt takes you up its tail and it spits you out of the other end.
 export const GIANT = {
@@ -10,14 +10,27 @@ export const GIANT = {
   w: 1.9, wall: 2.9, lane: .7,      // half the chute, and half of all of it; and how far off its middle you may ride
   belt: 6.5, out: 10.5, over: 3, spring: 3, most: 14.5,
 };
-const lift = f => f < GIANT.top ? GIANT.H * smooth(0, GIANT.top, f) : GIANT.lip + (GIANT.H - GIANT.lip) * (1 - smooth(GIANT.top, GIANT.L, f));
+/** how high the chute is, f metres from its tail */
+export const lift = f => f < GIANT.top ? GIANT.H * smooth(0, GIANT.top, f) : GIANT.lip + (GIANT.H - GIANT.lip) * (1 - smooth(GIANT.top, GIANT.L, f));
 /** its hard sides, for pieces(): two bolsters and a pointed bow each side of the way in. Local -z is downstream. */
 export const giantWalls = c => { const G = GIANT, out = []; for (const k of [-1, 1]) { for (let i = 0; i < 4; i++) { const f = 2.6 + i * 2.7, h = lift(f) * .5 + .45; out.push(box(k * (G.wall - .45), h, -f, .45, h, 1.4, c, { hard: 1 })); } out.push(ball(k * (G.wall - .4), .3, -1, .6, .6, .9, c, { hard: 1 })); } return out; };
+/** and the rest of it, the plain way: the belt, the bumps and the eyes. Its real clothes are pool-look.js */
+const PLAIN = { pike: ['#7fb02e', '#ffe27a', '#ffb01f'], longneck: ['#5f7fe6', '#ffcf9a', '#ff8ab0'], croc: ['#35a24c', '#ffd76a', '#ffc832'], hotdog: ['#eba548', '#c9442c', '#ffd21f'], dragon: ['#e8281f', '#ffd23a', '#ffd23a'], falls: ['#2f8fe6', '#bfe9ff', '#ffffff'] };
+const plainGiant = wear => { const [skin, belt, dot] = PLAIN[wear] || PLAIN.croc, out = giantWalls(skin); for (let k = 0; k < 13; k++) out.push(box(0, lift(k + .5) - .1, -k - .5, 1.95, .12, .58, k % 2 ? belt : '#fff3c4', { rx: Math.atan(lift(k + 1) - lift(k)) }));
+  for (const k of [-1, 1]) { for (let i = 0; i < 4; i++) out.push(ball(k * 2.45, 2 * (lift(2.6 + i * 2.7) * .5 + .45), -(2.6 + i * 2.7), .5, .35, 1.2, i % 2 ? dot : skin)); out.push(ball(k * 2.6, 3.5, -10.6, .8, .8, .8, skin), ball(k * 2.6, 3.55, -9.95, .6, .6, .3, '#ffffff'), ball(k * 2.55, 3.5, -9.7, .28, .32, .16, '#1c1c20')); } return out; };
+const FOLD = ['#ff4f8b', '#ffd23f', '#3fc1e8', '#7ae05a', '#ffffff'];
+/** the crowd and the flags for whoever draws from plain parts: five people to a mark. A level's own drawing leaves these out (`party`) */
+export function crowd(R) {
+  const Q = R.level.pool, out = [], five = sd => Array.from({ length: 5 }, (_, i) => { const x = (i - 2) * .8, z = Math.sin(i * 5.1 + sd) * .5, c = FOLD[(i * 2 + sd) % 5], up = (i + sd) % 2 ? .25 : 0; return [box(x, .75 + up, z, .22, .4, .15, c), ball(x, 1.42 + up, z, .22, .23, .21, ['#e8b893', '#a56a48', '#c98a5f'][(i + sd) % 3]), limb([x - .2, 1 + up, z], [x - .42, 1.75 + up, z], .06, c), limb([x + .2, 1 + up, z], [x + .42, 1.75 + up, z], .06, c)]; }).flat();
+  for (let s = Q.s + 2, i = 0; s < Q.to; s += 5.5, i++) for (const side of [-1, 1]) out.push({ s, side, d: 1.7, party: 1, yaw: -side * Math.PI / 2, parts: five(i + (side > 0 ? 3 : 0)) });
+  for (const s of [Q.s - 3, Q.to + 1]) { const w = R.halfW(s) + 1, H = 8.4, y = t => H - 1.4 * (1 - t * t); out.push({ s, u: 0, wet: 1, reach: 40, party: 1, parts: [...[-1, 1].map(k => limb([k * w, -1, 0], [k * w, H, 0], .14, '#f4ecd8')), ...Array.from({ length: 19 }, (_, i) => { const t = -1 + (i + 1) / 10; return cone(w * t, y(t) - .38, 0, .3, .36, .05, FOLD[i % 5], { rx: Math.PI }); })] }); }
+  return out;
+}
 // a boat with two of the guests on it, the plain one. Its real drawing is pool-look.js
 const guest = (x, z, c) => [cone(x, .95, z, .3, .5, .3, c), ball(x, 1.55, z, .24, .26, .24, '#c98a5c')], BOAT = [box(0, .1, 0, 1.3, .4, 2.6, '#9a6a3c'), ...guest(-.4, -.7, '#ff5d8f'), ...guest(.4, .6, '#2fb5d8')];
 /** a pool in short, as a level writes it. pads [s, u], boats [s, u, yaw], giant and train: where they start; side: 1 with the boats on the right.
  * `shut` is for the level's noArch: no arch of Last one afloat in here */
-export const partyPool = ({ pads, boats, giant, train, waves = 3, side = 1, ...P }) => ({ ...P, side, shut: [P.s - 6, giant + 15], pads: pads.map(([s, u]) => ({ s, u })), giant: { s: giant, u: 0 }, train: { s: train, uf: 0, w: 4, n: waves, L: 8, A: 1 },
+export const partyPool = ({ pads, boats, giant, train, waves = 3, side = 1, ...P }) => ({ ...P, side, crowd, shut: [P.s - 6, giant + 15], pads: pads.map(([s, u]) => ({ s, u })), giant: { s: giant, u: 0 }, train: { s: train, uf: 0, w: 4, n: waves, L: 8, A: 1 },
   boats: boats.map(([s, u, yaw], i) => ({ s, u, yaw, party: 1 + i, folk: 1, hx: 1.3, hy: .45, hz: 2.6, m: 60, hold: .7, parts: BOAT })) });
 /** a level's course with its pool in it: wider, a touch steeper, the fast water down the middle, and nothing loose or left over */
 export function withPool(K, P) {
@@ -32,7 +45,7 @@ export const giantAt = R => { const g = R.level.pool.giant, yaw = heading(R, g.s
 export const tailOf = R => { const g = giantAt(R); return { s: g.s + 1.2, u: g.u, x: g.x + g.fx * 1.2, z: g.z + g.fz * 1.2 }; };
 export class Pool {
   constructor(sim, pool) { this.sim = sim; this.pool = pool; this.pads = pool.pads; this.giant = { ...giantAt(sim.river), on: new Map() }; }
-  pieces() { const g = this.giant; return [{ id: 'giant', s: g.s, always: 1, until: 40, bodies: [{ parts: giantWalls('#f2c14e'), pose(tau, a) { a.x = g.x; a.y = g.y; a.z = g.z; a.yaw = g.yaw; a.pitch = a.roll = 0; } }] }]; }
+  pieces() { const g = this.giant; return [{ id: 'giant', s: g.s, always: 1, until: 40, bodies: [{ parts: plainGiant(this.pool.wear), pose(tau, a) { a.x = g.x; a.y = g.y; a.z = g.z; a.yaw = g.yaw; a.pitch = a.roll = 0; } }] }]; }
   line(t) { const l = this.pool.share || [2, 2, 2]; const n = l[0] + l[1] + l[2], k = (t.id * 5 + this.sim.seed * 3) % n; return k < l[0] ? 'pads' : k < l[0] + l[1] ? 'roll' : 'slow'; }
   steer(t, s, u, want) {
     const P = this.pool; if (s < P.s - 26 || s > P.to) return want;

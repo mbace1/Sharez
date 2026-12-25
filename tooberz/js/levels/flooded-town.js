@@ -86,7 +86,7 @@ export default {
       for (const far of [16, 24, 32]) for (const e of [-1, 1]) marks.push({ s: JUNCTION + e * 9.6, side: sd, d: far - 7, wet: 1, yaw: e > 0 ? 0 : Math.PI, parts: front(WALLS[(far + e + sd + 9) % 7], 3.8, 2 + far % 3, far + e, 0, '') }); }
     marks.push({ s: JUNCTION, u: 0, reach: 30, parts: [limb([-36, 5.6, 0], [36, 5.6, 0], .04, '#23262c')] });
     marks.push({ s: JUNCTION - 3, u: 0, reach: 30, parts: [limb([-16, 7, 0], [16, 7, 0], .04, '#23262c'), box(0, 5.4, 0, 2.1, .6, .12, '#ffd23f'), sign(0, 5.4, .14, 1.9, .48, 'TRAM!', '#17181e', '#ffd23f'), ...glow([ball(-2.6, 5.4, .1, .44, .44, .2, '#ff3a2a'), ball(2.6, 5.4, .1, .44, .44, .2, '#ff3a2a')])] });      // the one signal a tall narrow picture can see
-    marks.push({ s: 500, u: 0, parts: [...glow([box(0, 8.2, 0, 5.6, .09, .1, PINK), box(0, 10.4, 0, 5.6, .09, .1, CYAN), box(-5.6, 9.3, 0, .09, 1.15, .1, PINK), box(5.6, 9.3, 0, .09, 1.15, .1, CYAN)]), sign(0, 9.3, .05, 5.2, .85, 'NEON MILE', '#1c1430', '#ff8ad8'), limb([-5.6, 9.3, 0], [-9, 9.3, 0], .08, '#3a4048'), limb([5.6, 9.3, 0], [9, 9.3, 0], .08, '#3a4048')] });
+    marks.push({ s: 511, u: 0, parts: [...glow([box(0, 8.2, 0, 5.6, .09, .1, PINK), box(0, 10.4, 0, 5.6, .09, .1, CYAN), box(-5.6, 9.3, 0, .09, 1.15, .1, PINK), box(5.6, 9.3, 0, .09, 1.15, .1, CYAN)]), sign(0, 9.3, .05, 5.2, .85, 'NEON MILE', '#1c1430', '#ff8ad8'), limb([-5.6, 9.3, 0], [-9, 9.3, 0], .08, '#3a4048'), limb([5.6, 9.3, 0], [9, 9.3, 0], .08, '#3a4048')] });
     return { marks, scatter: [] };
   },
 

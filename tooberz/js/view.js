@@ -1629,6 +1629,7 @@ void main(){
           for (let i = 0; i <= 7; i++) { const f = i / 7, lift = 4 * f * (1 - f) * .9; this.burst(e.fx + (e.x - e.fx) * f, e.fy + (e.y + .5 - e.fy) * f + lift, e.fz + (e.z - e.fz) * f, 4 + i, 1 + 2.6 * f, .13); }
           this._crown(e.x, e.z, .5); this.puff(e.x, e.y + .3, e.z, 4, 1.1, 1.3, .4); if (e.who >= 0) jolt(e.who, 1);
         } break;
+      case 'party': this.levelLook?.pool?.event(e); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
       case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
