@@ -11,7 +11,7 @@ import { rng } from '../../dustwake/js/util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
 export const BASE = new URL('../../dustwake/models/', import.meta.url).href;
 export async function loadFiles(on = () => {}) {
-  const L = new GLTFLoader(), out = {}, F = ['hero', 'stone', 'growth', 'dredger', 'arms']; let n = 0;
+  const L = new GLTFLoader(), out = {}, F = ['hero', 'stone', 'growth', 'arms']; let n = 0;
   await Promise.all(F.map(async (f) => { out[f] = (await L.loadAsync(BASE + f + '.glb')).scene; on(++n / F.length); }));
   return { out, get(f, name) { const o = out[f].getObjectByName(name); if (!o) throw new Error(`no ${f}/${name}`); return o; } };
 }
@@ -118,7 +118,7 @@ let ironM = null; const IRON = () => ironM || (ironM = dress(new THREE.MeshStand
 const mesh = (p, m) => { const o = new THREE.Mesh(p.done(), m); o.castShadow = o.receiveShadow = true; return o; };
 function truck(p, z, sp = 0) { for (const dz of [-0.85, 0.85]) for (const s of [-1, 1]) { p.cyl(s * 0.72, 0.46, z + dz, 0.44, 0.44, 0.12, 0x34302d, 'x', 20); p.cyl(s * 0.80, 0.46, z + dz, 0.16, 0.12, 0.10, 0x4a433c, 'x', 10); } for (const s of [-1, 1]) { p.box(s * 0.90, 0.50, z, 0.09, 0.20, 2.3, 0x2b2724); p.box(s * 0.92, 0.62, z, 0.12, 0.34, 0.5, 0x3a332c); } p.box(0, 0.62, z, 1.7, 0.16, 0.4, 0x2b2724); }
 export function makeCar(kind, seed = 1) {
-  const g = new THREE.Group(), r = rng(seed * 977), wx = new Pile(seed), wy = new Pile(seed + 1), wz = new Pile(seed + 2), ir = new Pile(seed + 3), W = 2.7, jit = (h, k = 0.10) => C(h).multiplyScalar(1 + (r() - 0.5) * k * 2).getHex();
+  const g = new THREE.Group(), r = rng(seed * 977), wx = new Pile(seed), wy = new Pile(seed + 1), wz = new Pile(seed + 2), ir = new Pile(seed + 3), W = kind === 'loco' || kind === 'tender' ? 2.7 : 3.5, jit = (h, k = 0.10) => C(h).multiplyScalar(1 + (r() - 0.5) * k * 2).getHex();
   const len = { box: 10.6, coach: 11.4, flat: 9.6, tender: 6.2, loco: 9.4, caboose: 8 }[kind]; g.userData.len = len; const L = len / 2;
   const deck = (y, hex) => { const n = Math.round(len / 0.24); for (let i = 0; i < n; i++) wx.box(0, y, -L + (i + 0.5) * len / n, W, 0.09, len / n - 0.012, jit(hex, 0.16)); };
   const under = () => { truck(ir, -L + 1.75); truck(ir, L - 1.75); for (const s of [-1, 1]) wz.box(s * 0.95, 0.98, 0, 0.16, 0.24, len - 0.1, 0x3a2516); ir.cyl(0, 0.72, 0, 0.17, 0.17, 1.2, 0x2f2b28); for (const e of [-1, 1]) { ir.box(0, 0.92, e * (L + 0.28), 0.22, 0.22, 0.7, 0x2f2b28); } };
@@ -127,12 +127,12 @@ export function makeCar(kind, seed = 1) {
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) wy.box(s * (W / 2 - 0.03), y0 + H / 2, -L + (i + 0.5) * len / n, 0.07, H, len / n - 0.012, jit(paint, 0.12));
     for (const e of [-1, 1]) for (let i = 0; i < 13; i++) wy.box(-W / 2 + (i + 0.5) * W / 13, y0 + H / 2 + 0.05, e * (L - 0.03), W / 13 - 0.012, H + 0.1, 0.07, jit(paint, 0.12));
     // the roof: boards across a low curve, a walk down the middle
-    const R = 3.6, half = Math.asin((W / 2 + 0.12) / R), rows = 12, yt = y0 + H + 0.02; for (let i = 0; i < rows; i++) { const a = -half + (i + 0.5) * 2 * half / rows; wz.box(Math.sin(a) * R, yt + (Math.cos(a) - Math.cos(half)) * R, 0, 2 * half * R / rows - 0.012, 0.06, len + 0.16, jit(kind === 'coach' ? 0x4a3a30 : 0x6a4a30, 0.16), [0, 0, -a]); }
+    const R = 5.2, half = Math.asin((W / 2 + 0.12) / R), rows = 12, yt = y0 + H + 0.02; for (let i = 0; i < rows; i++) { const a = -half + (i + 0.5) * 2 * half / rows; wz.box(Math.sin(a) * R, yt + (Math.cos(a) - Math.cos(half)) * R, 0, 2 * half * R / rows - 0.012, 0.06, len + 0.16, jit(kind === 'coach' ? 0x4a3a30 : 0x6a4a30, 0.16), [0, 0, -a]); }
     const top = yt + (1 - Math.cos(half)) * R; g.userData.top = top + 0.10; for (const x of [-0.19, 0, 0.19]) wz.box(x, top + 0.075, 0, 0.17, 0.045, len + 0.3, jit(0x9a7446, 0.12)); for (let z = -L + 0.4; z < L; z += 1.3) wx.box(0, top + 0.035, z, 0.7, 0.05, 0.10, 0x5a3a20);
     if (kind === 'box') { for (const s of [-1, 1]) { for (let i = 0; i < 10; i++) wy.box(s * (W / 2 + 0.05), y0 + H / 2 - 0.05, -1 + (i + 0.5) * 0.2, 0.06, H - 0.25, 0.188, jit(0x8a4a24, 0.12)); ir.box(s * (W / 2 + 0.07), y0 + H - 0.10, 0.6, 0.05, 0.07, 3.6, 0x2b2724); wz.box(s * (W / 2 + 0.09), y0 + H / 2, 0, 0.04, 0.10, 2.0, 0x4a2a16, [s * 0.75, 0, 0]); for (const e of [-1, 1]) ir.box(s * (W / 2 + 0.01), y0 + H / 2, e * (L - 0.06), 0.07, H, 0.12, 0x2b2724); }
       for (const s of [-1, 1]) for (let k = 0; k < 6; k++) ir.box(s * (W / 2 + 0.09), y0 + 0.25 + k * 0.36, s * (L - 0.45), 0.03, 0.03, 0.45, 0x2b2724); }
     else { const nw = kind === 'coach' ? 8 : 3; for (const s of [-1, 1]) { for (let i = 0; i < nw; i++) { const z = -L + 1 + (i + 0.5) * (len - 2) / nw; wy.box(s * (W / 2 + 0.02), y0 + 1.32, z, 0.05, 0.98, 0.78, 0xc9a45c); ir.box(s * (W / 2 + 0.045), y0 + 1.32, z, 0.03, 0.82, 0.62, 0x1a2026); } wz.box(s * (W / 2 + 0.03), y0 + 0.62, 0, 0.05, 0.07, len, 0xc9a45c); wz.box(s * (W / 2 + 0.03), y0 + 2.02, 0, 0.05, 0.07, len, 0xc9a45c); }
-      if (kind === 'coach') { wz.box(0.62, top + 0.13, 0, 0.05, 0.22, len - 1.4, 0x6e1712).box(-0.62, top + 0.13, 0, 0.05, 0.22, len - 1.4, 0x6e1712); } }
+      if (kind === 'coach') { wz.box(1.62, top - 0.10, 0, 0.05, 0.22, len - 0.4, 0x6e1712).box(-1.62, top - 0.10, 0, 0.05, 0.22, len - 0.4, 0x6e1712); } }
   }
   if (kind === 'flat') { under(); deck(1.14, 0x7d5a36); g.userData.top = 1.19; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const z = -L + 0.6 + i * (len - 1.2) / 4; wy.box(s * (W / 2 - 0.05), 1.6, z, 0.10, 0.85, 0.12, 0x5a3a20); if (i < 4) wz.box(s * (W / 2 - 0.05), 1.85, z + (len - 1.2) / 8, 0.06, 0.16, (len - 1.2) / 4, jit(0x8a6238, 0.15)); }
     const crate = (x, y, z, w, h, d, hex) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) wx.box(x + a * w / 2, y + h / 2, z + b * d / 2, a ? 0.05 : w, h, b ? 0.05 : d, jit(hex, 0.1)); wx.box(x, y + h, z, w + 0.04, 0.05, d + 0.04, jit(hex, 0.1)); for (const a of [-1, 1]) for (const b of [-1, 1]) wy.box(x + a * w / 2, y + h / 2, z + b * d / 2, 0.11, h + 0.02, 0.11, jit(0x6a4a2a)); };

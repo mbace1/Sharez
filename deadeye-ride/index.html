@@ -1,7 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Deadeye Express: the first ride</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Deadeye Express: the running ride</title>
 <style>html,body{margin:0;height:100%;background:#17100e;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{touch-action:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}</style>
 <script type="importmap">{ "imports": { "three": "../dustwake/vendor/three/build/three.module.min.js" } }</script></head>
 <body><canvas id="c"></canvas><canvas id="ui"></canvas><script type="module">
-import { createGame } from './js/game.js'; const q = new URLSearchParams(location.search);
-const g = window.__de = await createGame({ canvas: document.getElementById('c'), ui: document.getElementById('ui'), quality: q.get('quality') || 'auto', style: q.get('style') || 'noon', hold: q.has('hold') }); if (q.has('photo')) { const { PHOTOS } = await import('./photo.js'); g.start(); g.G.hats = 99; PHOTOS[q.get('photo')](g, g.debug, g.G); g.G.hats = 3; g.debug.draw(); document.title = 'ready'; } if (!q.has('hold')) { g.start(); g.onEnd(() => setTimeout(g.start, 900)); }
+// ?place=start|posse|tunnel|jack  ?quality=low|auto  ?bot plays itself  ?hold stops the clock (for tests and stills)
+import { createGame } from './js/game.js'; import { createBot } from './js/bot.js'; const q = new URLSearchParams(location.search), place = q.get('place') || 'start';
+const g = window.__de = await createGame({ canvas: document.getElementById('c'), ui: document.getElementById('ui'), quality: q.get('quality') || 'auto', hold: q.has('hold') }); g.bot = (o) => createBot(g, o);
+if (!q.has('hold')) { g.start(place); g.onEnd((r) => setTimeout(() => g.start(r.place), 1400)); if (q.has('bot')) { const b = g.bot(); setInterval(b, 8); } }
 </script></body></html>
