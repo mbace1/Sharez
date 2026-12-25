@@ -1352,7 +1352,7 @@ void main(){
     const g = add(new THREE.Group());
     // Vinyl sidewall, contrasting safety panels, dark piping and twin
     // grab handles share a draw. Keep the outside diameter of the collider.
-    const many = this.phone && this.sim.tubers.length > 6, ink = '#343136', parts = [
+    const many = this.phone && this.sim.tubers?.length > 6, ink = '#343136', parts = [
       [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
       [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, many ? 4 : 5, many ? 28 : 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
     ];
@@ -1436,7 +1436,7 @@ void main(){
     const skin = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: .63 });
     const ink='#332832', cotton='#fff2d6', {hair, shorts}=profile;
     // Spend the triangles on heads and shoulders, not on eye glints.
-    const small = r => this.phone ? r < .2 && this.sim.tubers.length > 6 : r < .16;      // seven and eight on a phone: ears, noses and shins as coarse as a desktop's ears
+    const small = r => this.phone ? r < .2 && this.sim.tubers?.length > 6 : r < .16;      // seven and eight on a phone: ears, noses and shins as coarse as a desktop's ears
     const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, small(r) ? 8 : this.phone ? 10 : r>.34 ? 20 : 13,
       small(r) ? 5 : this.phone ? 9 : r>.34 ? 12 : 8),col,at(x,y,z,sx,sy,sz)];
     const flat=(x,y,z,w,h,d,col)=>[new THREE.BoxGeometry(w,h,d),col,at(x,y,z)];

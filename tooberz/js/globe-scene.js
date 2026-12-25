@@ -132,6 +132,7 @@ const drops = Array.from({ length: puffN }, () => ({ p: V(), r: 0, a: 0, c: null
 for (const j of jets) j.col = new THREE.Color(j.c);
 
 // ── you, and who else is in the pool ───────────────────────────────────────
+// the map has a crew and no race: whatever `_tube` and `_rider` in view.js ask of a view has to be here, or be asked with a ?.
 const crew = { phone, geo: {}, sim: { scuffle: null, water: { height: () => 0 } }, box: null, riders: [], burst() {}, vcMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35 }), bubMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }) };
 crew.crewMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .48 });
 crew.crewMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float edge = 1. - max(0., dot(normal, normalize(vViewPosition))), key = smoothstep(-.3,.8,normal.y - normal.x * .38); outgoingLight += vec3(1.,.51,.19) * key * edge * edge * .47 + diffuseColor.rgb * .095;\n#include <opaque_fragment>`); };
