@@ -9,9 +9,10 @@
 // Eye, and the view reads whichever Eye it has been handed.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=22';
-import { COLORS } from './palette.js?v=22';
-import { tied } from './holding.js?v=22';
+import { createPost } from './post.js?v=23';
+import { COLORS } from './palette.js?v=23';
+import { tied } from './holding.js?v=23';
+import { ashore, bankSeat } from './last-view.js?v=23';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -67,7 +68,7 @@ export class Panes {
     this.on = false; this.apart = this.want = this.mode === 'split' ? 1 : 0; this.since = 9; v.eye = this.main; this.spots = this.lenses = this.shown = null;
     this.people = men.length > 1 ? men : [];
     this.locks = men.map(() => 0); this.dunk = null; this.sub = null; this.warm = true; this.swap = new Map();
-    for (const e of [...this.own, ...this.lens, this.group, this.spare]) { e.chasing = e.hold = false; e.fovAt = e.y0 = undefined; e.wet = e.shake = e.kick = e.rush = 0; e.head.set(0, 0, -1); e.off = { u: 0, h: 0, f: 0, du: 0, dh: 0, a: 0 }; e.duo = 0; e.fade = new Map(); }
+    for (const e of [...this.own, ...this.lens, this.group, this.spare]) { e.chasing = e.hold = false; e.bank = -1; e.turned = e === this.spare; e.fovAt = e.y0 = undefined; e.wet = e.shake = e.kick = e.rush = 0; e.head.set(0, 0, -1); e.off = { u: 0, h: 0, f: 0, du: 0, dh: 0, a: 0 }; e.duo = 0; e.fade = new Map(); }
     // a new race gives a slow machine one step back, in case it was only a bad minute
     // (the lobby and a race alone are not a new race: what this machine can carry is remembered through them)
     const n = this.people.length; if (n > 1) this.level = Math.max(n > 2 && this.mode !== 'shared' ? 1 : 0, this.level - 1);
@@ -160,14 +161,14 @@ export class Panes {
   /** is the couch camera in charge this frame? The fly-in, the winner and the podium keep the old one. */
   live() {
     const s = this.view.sim, T = s.tubers, was = this.on;
-    this.on = this.people.length > 1 && (s.phase === 'run' || s.phase === 'count' && s.countT > 0 && s.countT <= 1.05) && this.people.some(i => !T[i].finished);
+    this.on = this.people.length > 1 && (s.phase === 'run' || s.phase === 'count' && s.countT > 0 && s.countT <= 1.05) && this.people.some(i => !T[i].finished || s.last);
     if (was && !this.on) { this.view.eye = this.main; this.main.chasing = false; this.spots = this.lenses = null; for (const o of this.rings) o.m.visible = false; }
     return this.on;
   }
   // once you are in, your pane goes to watch somebody who is still racing
   _who(i) {
     const s = this.view.sim, T = s.tubers, me = T[this.people[i]];
-    if (!me.finished || s.time - me.finishT < 2.5) return me;
+    if (!me.finished || me.out || s.time - me.finishT < 2.5) return me;      // out: they have a seat of their own on the bank
     return T[this.people.find(k => !T[k].finished)] || me;
   }
 
@@ -179,7 +180,7 @@ export class Panes {
     this.gap = gap; this._bodies();
     if (this.mode === 'mix') {
       this.since += dt;
-      const want = this.want ? (gap < MEET ? 0 : 1) : (gap > PART ? 1 : 0), ok = this._calm(dt);
+      const out = this.people.some(i => T[i].out), want = out ? 1 : this.want ? (gap < MEET ? 0 : 1) : (gap > PART ? 1 : 0), ok = this._calm(dt) || out;      // on the bank you look the other way
       if (want !== this.want && this.since > HOLD && ok) { this.want = want; this.since = 0; }
       this.apart = clamp(this.apart + (this.want ? dt : -dt) / SLIDE, 0, 1);
     }
@@ -187,7 +188,9 @@ export class Panes {
     if (this.apart > 0) for (let i = 0; i < n; i++) {
       const e = v.eye = this.own[i], who = this._who(i);
       if (e.mine !== who.id) e.chasing = false;             // a new subject is a cut, not a flight up the river
-      e.mine = who.id; e.hold = !!tied(v.sim, who); this._undo(e); v._chase(who, dt, t); v._fov(dt); this._place(e, [who], dt);
+      e.mine = who.id; e.hold = !!tied(v.sim, who); this._undo(e);
+      if (this.apart >= 1 && ashore(v.sim, who, e)) { bankSeat(v, who, dt, t); v._fov(dt); e.y0 = undefined; e.fade.clear(); continue; }
+      v._chase(who, dt, t); v._fov(dt); this._place(e, [who], dt);
       if (this.apart < 1) this._between(i, ease(this.apart), dt);
     } else for (const e of this.own) e.chasing = false;
     // what is drawn, rearmost first: a sheet of water or a shadow can then serve the next one too
@@ -332,7 +335,9 @@ export class Panes {
   _group(dt, t) {
     const v = this.view, R = v.sim.river, W = v.sim.water, T = v.sim.tubers, E = v.eye = this.group, first = !E.chasing, e = k => first ? 1 : 1 - Math.exp(-dt * k);
     this._undo(E); E.chasing = true; E.mine = -1; E.hold = this.people.some(i => tied(v.sim, T[i]));
-    let men = this.people.map(i => T[i]).filter(q => !q.finished).map(q => { const p = q.rider.translation(), l = q.rider.linvel(); return { id: q.id, p, l, s: -p.z }; });
+    // everybody on this couch is on the bank: then it is whoever they are after, with them ahead of it at the water's edge
+    let left = this.people.map(i => T[i]).filter(q => !q.finished); if (!left.length) left = T.filter(q => !q.finished && this.people.some(i => T[i].bank?.target === q.id)); if (!left.length) left = this.people.map(i => T[i]);
+    let men = left.map(q => { const p = q.rider.translation(), l = q.rider.linvel(); return { id: q.id, p, l, s: -p.z }; });
     // too strung out to hold: keep the stretch of river with most of them in it, and stay with it
     let best = null, top = -1; for (const m of men) { const k = men.filter(o => o.s >= m.s && o.s <= m.s + REACH).length + (E.last === m.id ? .5 : 0) + m.s * 1e-4; if (k > top) { top = k; best = m; } }
     E.last = best.id; men = men.filter(o => o.s >= best.s && o.s <= best.s + REACH);

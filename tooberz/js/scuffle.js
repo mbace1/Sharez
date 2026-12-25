@@ -10,9 +10,9 @@
 //
 // The dice are its own, seeded from the run: neither the sim's nor the river's stream moves.
 
-import { Rim } from './rim.js?v=22';
-import { Plunger } from './plunger.js?v=22';
-import { Toys, TOYS } from './toys.js?v=22';
+import { Rim } from './rim.js?v=23';
+import { Plunger } from './plunger.js?v=23';
+import { Toys, TOYS } from './toys.js?v=23';
 
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

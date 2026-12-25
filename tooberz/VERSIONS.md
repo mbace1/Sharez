@@ -1,5 +1,23 @@
 # TOOBERZ
 
+## v23 — 2026-12-25
+
+Last one afloat.
+
+- **LAST ONE AFLOAT**, a new kind of race on all three rivers. There is an arch
+  for all but one of you. When everybody else is through it, whoever is last is
+  out. The last one left wins, and the race ends there.
+- You are told first: LAST! over your head and on your card, and how far it is
+  to the arch. Overtaken on the line, you still get a second and a half to
+  answer. Too close to call? The arch waits until it is not.
+- **Out is not over.** You bounce along the bank and throw balloons and ducks at
+  the ones still racing. HANDS throws, HOP picks the next one along. A ring on
+  the water shows where it will land.
+- **Three speeds**, for Couch race and Last one afloat: Lazy River, Whitewater
+  (the river as it was) and Flash Flood. V in the lobby, RB on a pad, or press
+  the button. Each keeps its own record.
+- Daily Rush, Float Cup and every river at Whitewater play exactly as before.
+
 ## v22 — 2026-12-24
 
 Hang on to it.
