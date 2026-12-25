@@ -94,6 +94,7 @@ export function createBoards({ G }) {
     },
     mark(p, head) { dot.visible = !!p; if (p) { dot.position.copy(p); dot.quaternion.copy(shell.quaternion); dot.scale.setScalar(0.0030 * Math.max(1, p.distanceTo(head))); } },
     press() { const i = items[at]; if (!i) return false; i.r.go((ox - i.x) / i.w); kit = 0; return true; },
+    get wristMesh() { return wrist.m; },
     dispose() { for (const b of [menu, glass, wrist]) { b.t.dispose(); b.m.geometry.dispose(); b.m.material.dispose(); } },
   };
 }
