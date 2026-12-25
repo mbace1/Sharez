@@ -26,6 +26,9 @@ Two of them cannot share a body.
   dark to leave it to him; the dead stand out from the trees; whatever grows between
   him and the lens thins away. Strokes take the colour of the spirit on the move, and hang in the air for
   as long as the steel is stopped.
+- On a phone each button takes the colour of the spirit on its move. The pause page
+  lists what you carry, on every screen.
+- More of them come, and from the second act on more of them may strike at once.
 - `test/spirits.cjs` holds the masks to all of this.
 
 ## v14 — 2026-12-24

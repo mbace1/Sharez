@@ -1252,6 +1252,8 @@ $('boonList').addEventListener('pointerover', e => { const b = e.target.closest(
 $('boonList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); takeCard(+b.dataset.i); } });
 function renderHeld() {
   const gifts = MOVES.map(v => { const g = spirits.on(v.id); if (!g) return ''; const M = maskOf(g.id); return `<span class="gift" style="--hue:${M.hex}" title="${M.name}: ${v.name.toLowerCase()}">${v.k}${g.lv > 1 ? `<i>${g.lv}</i>` : ''}</span>`; }).join('');
+  // under the thumb too: a button is the colour of what is on its move. The parry is the guard's
+  for (const b of document.querySelectorAll('#btns button')) { const c = spirits.on(b.dataset.a === 'guard' ? 'parry' : b.dataset.a); b.classList.toggle('gift', !!c); b.style.setProperty('--hue', c ? maskOf(c.id).hex : ''); }
   $('held').innerHTML = gifts + BLESSINGS.filter(b => lvl(b.id)).map(b => `<span class="${b.rare ? 'rare' : ''}" title="${b.name}">${b.k}${lvl(b.id) > 1 ? `<i>${lvl(b.id)}</i>` : ''}</span>`).join('');
 }
 function clearHeld() { for (const k in held) delete held[k]; closePanel(); renderHeld(); }
@@ -1612,6 +1614,7 @@ function setPause(on) {
 }
 // what you know of them: a question for each one met, an answer for each one read
 function renderBook() {
+  $('carry').innerHTML = MOVES.map(v => { const g = spirits.on(v.id); if (!g) return ''; const M = maskOf(g.id); return `<li style="--hue:${M.hex}"><b>${v.k}</b>${faceOf(g.id)}<span>${M.does[g.lv - 1].replace(...v.id === 'dodge' ? ['it touches', 'you go through'] : ['', ''])}</span></li>`; }).join('');
   const met = KINDS.filter(k => book.met.has(k)); $('book').hidden = gameMode !== 'horde' || !met.length; if (!met.length) return;
   $('bookN').textContent = `${book.read.size} of ${KINDS.length} read`;
   $('bookList').innerHTML = met.map(k => { const [g, name, ask, is] = READ[k], r = book.read.has(k); return `<li class="${r ? 'read' : ''}"><b>${g}</b><span>${name}</span><small>${r ? is : ask}</small></li>`; }).join('')

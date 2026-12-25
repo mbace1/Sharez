@@ -476,3 +476,13 @@ q{quotes:none}
 @media(max-width:700px){#boonHead:has(q){gap:0 12px;margin-bottom:16px}#boonHead .face{width:70px}#boonHead q{font-size:18px}#boonList .gift .face{width:72px}#over .mask{max-width:86vw}#boonList .road .face{width:58px}}
 @media(max-height:500px){#boonHead:has(q){margin-bottom:14px}#boonHead .face,#boonHead>b{width:52px;font-size:44px}#boonHead q{font-size:17px}#boonList .gift .face{width:56px}#boonList .road b{font-size:34px}#boonList .road .face{width:38px}#over .mask .face{width:44px}#over .mask{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){#boonHead .face,#boonHead>b{animation:none}}
+
+/* what is on which move: on the buttons of a phone, and on the page where the night waits */
+#btns .gift{color:color-mix(in srgb,var(--hue) 70%,#fff);border-color:color-mix(in srgb,var(--hue) 75%,#0000);box-shadow:0 0 14px color-mix(in srgb,var(--hue) 34%,#0000),inset 0 0 14px color-mix(in srgb,var(--hue) 22%,#0000)}
+#carry{list-style:none;width:min(560px,50vw);margin:16px 0 0;padding:0;display:grid;gap:3px;text-align:left}#carry:empty{display:none}
+#carry li{display:grid;grid-template-columns:26px 26px 1fr;gap:9px;align-items:center;min-height:27px}
+#carry b{font-size:23px;line-height:1;font-weight:500;color:color-mix(in srgb,var(--hue) 50%,#2a1711)}#carry .face{width:24px}
+#carry span{font:500 13px/1.3 system-ui,sans-serif;color:var(--ink)}
+#pause:has(#carry li) .ctl{display:none}
+@media(max-aspect-ratio:4/5){#carry{width:100%}#pause:has(#carry li) #bookList{max-height:20vh}#pause:has(#carry li)::before{background:linear-gradient(0deg,rgba(var(--wash),.97),rgba(var(--wash),.93) 66%,rgba(var(--wash),0) 82%)}}
+@media(max-height:560px){#carry{grid-template-columns:1fr 1fr;width:min(620px,60vw);margin-top:8px}#carry li{min-height:22px}#pause:has(#carry li) #bookList{max-height:16vh}}
