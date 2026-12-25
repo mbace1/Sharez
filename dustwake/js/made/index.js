@@ -11,8 +11,9 @@ import { kit, yard, pump, mast, letters } from './yard.js';
 import { truck, sedan, half } from './cars.js';
 import { home } from './home.js';
 import { gags } from './gags.js';
+import { big, dots } from './station.js';
 
-const MADE = { kit, town: { ...wall, ...house, ...signs, ...place }, yard, pump, mast, letters, truck, sedan, home: { ...home, ...half, ...gags } };
+const MADE = { kit, town: { ...wall, ...house, ...signs, ...place }, yard, pump, mast, letters, truck, sedan, home: { ...home, ...half, ...gags }, big, dots };
 const GONE = {
   kit: ['tank_band', 'pole_tape', 'radio_face', 'juke_lit', 'cart_wheels'], town: ['town_word', 'town_strike', 'word_diner', 'word_store', 'word_garage', 'word_motel', 'gaspump_face', 'tower_iron', 'tower_brace', 'sleepers'], yard: ['engine_cover', 'fridge_trim', 'sill_iron'],
   truck: ['glass', 'under', 'tyres', 'hubs'], sedan: ['sedan_glass', 'sedan_chrome', 'sedan_tyres'], mast: ['braces'],

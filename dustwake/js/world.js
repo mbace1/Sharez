@@ -74,7 +74,7 @@ export function createWorld({ G, scene, models, physics, land, flock, env }) {
     tick(fn) { this.ticks.push(fn); },
     in(z, x, zz) { return z.r ? Math.hypot(x - z.x, zz - z.z) < z.r : Math.abs(x - z.x) < z.w / 2 && Math.abs(zz - z.z) < z.d / 2; },
     update(dt) {
-      const P0 = G.player; for (const z of this.zones) if (!z.done && P0.alive && this.in(z, P0.x, P0.z) && (z.minY === undefined || P0.y > z.minY)) { if (!z.again) z.done = true; z.fn(z); }
+      const P0 = G.player; for (const z of this.zones) if (!z.done && P0.alive && this.in(z, P0.x, P0.z) && (z.minY === undefined || P0.y > z.minY) && (z.maxY === undefined || P0.y < z.maxY)) { if (!z.again) z.done = true; z.fn(z); }
       for (const f of this.ticks) f(dt);
       for (const l of this.lamps) { l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * 14); const f = l.flicker && Math.random() < l.flicker ? 0.3 : 1; l.s.material.opacity = 0.75 * l.k * f; if (l.k > 0.05 && l.power) env.lampAt(l.x, l.y, l.z, l.color, l.power * l.k * f * env.look.lamps, G.player.alive ? P.set(P0.x, P0.y + 1, P0.z) : G.camera.position, l.far); }
     },

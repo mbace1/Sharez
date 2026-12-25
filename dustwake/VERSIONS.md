@@ -1,5 +1,19 @@
 # DUSTWAKE — versions
 
+## v11 — 2026-12-25
+
+**2.5.** You meet Dot.
+
+- **A new chapter, The Mast,** between the Boneyard and the Quarry. The moon is coming up, every horn on the hill has
+  a telephone under it, and when you ring she sings out of that one for fifteen seconds. Whatever is under the sand goes to the
+  singing. You go the other way.
+- **Dot is somebody now.** She has a porch, a kettle, forty years of wireless and red glasses. He puts the gun away
+  when he comes to her door.
+- **Nine ladders up, and one way down.** The mast is climbed on your own feet, with holes in it. What happens when her voice
+  stops is the big moment of the chapter, and you run away along it.
+- The Quarry is chapter 6 now and Old Mother is chapter 7.
+- From behind his back the camera looks through gratings and ladders and no longer squeezes up against them.
+
 ## v10 — 2026-12-25
 
 **2.4.** Dot stops talking.

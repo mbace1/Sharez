@@ -27,9 +27,9 @@ export default {
     this.w = G.addWorm({ home: { x: 20, z: 46, bounds: { x0: -40, x1: 40, z0: -16, z1: 74 } }, size: 1.0, hp: 7 }); this.moment = tower(G, W, T, this.w); G.goal('Get up on the garage');
   },
   say(G, k, t, o) { if (this.said[k]) return; this.said[k] = 1; G.say('DOT', t, o); },
-  start(G) { G.say('DOT', 'I can see you! I am up on the hill with the mast. No, do not wave. Get on a roof.'); G.say('DOT', 'The garage has crates on the porch. Climb.'); },
+  start(G) { G.say('DOT', 'I can see you! I am on the FAR hill, the big one with the big mast. No, do not wave. Get on a roof.'); G.say('DOT', 'The garage has crates on the porch. Climb.'); },
   update(G, dt) { const t = this.T.tower, M = this.moment; if (t.fell && !t.landed && !M.on && !M.over && M.near()) M.go(); M.update(dt); if (t.landed && !this.killed && !this.missed) { this.late = (this.late || 0) + dt; if (this.late > 2.5) { this.missed = true; G.weapons.sticks = Math.max(G.weapons.sticks, 3); G.goal('Feed it dynamite'); this.say(G, 'miss', 'You MISSED it! All right. It eats what it hears. Give it something with a fuse on.'); } } },
   onRespawn(G, c) { this.moment.reset(); if (c.id === 'b' && this.T.supply.gone) G.stand({ x: 0, z: -3, yaw: 0 }); },
-  onKill(G, w, why) { this.killed = true; G.goal('Throw the switch at the mast'); G.world.checkpoints[2].off = false; if (this.moment.on) return; this.moment.lights(); setTimeout(() => this.say(G, 'dead', why === 'tower' ? 'You dropped the TOWER on it. Forty years I have been asking them to take that thing down.' : 'It is dead. I do not believe it. Get up here before it changes its mind.'), 900); },
+  onKill(G, w, why) { this.killed = true; G.goal('Throw the switch on the hill'); G.world.checkpoints[2].off = false; if (this.moment.on) return; this.moment.lights(); setTimeout(() => this.say(G, 'dead', why === 'tower' ? 'You dropped the TOWER on it. Forty years I have been asking them to take that thing down.' : 'It is dead. I do not believe it. Come and see me before it changes its mind.'), 900); },
   onHunt(G) { this.say(G, 'ram', 'It cannot climb, but it can knock. When a floor starts to shake, be on another one.'); },
 };
