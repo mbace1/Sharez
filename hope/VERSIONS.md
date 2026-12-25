@@ -1,5 +1,16 @@
 # HOPE — versions
 
+## v0.4 — 2026-12-26
+
+- The Founder's message is the real one now, sent from the terminal in Reception
+  and heard again 220 years later.
+- Things have moved: the kit starts in the Workshop, the closure panel stands in
+  the Demo Archive, and one light just inside the Atrium can be brought back.
+- The storm waits until you are at the glass. The city goes out block by block.
+- A new storm sky, a darker overgrown Atrium, and a few old lights that answer
+  once the Core is running.
+- Quicker feet, shorter holds, and hints in three steps.
+
 ## v0.3 — 2026-12-25
 
 First time on the disk.

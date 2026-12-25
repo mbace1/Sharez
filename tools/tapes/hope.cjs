@@ -12,7 +12,7 @@ const chapter = (p, ch) => p.eval((c) => { __sky.input.bot = { f: 0, r: 0 }; doc
 const shots = {
   storm: {
     frames: 70,
-    async setup(p) { await chapter(p, 'storm'); await p.eval(() => { const K = __sky; K.G.state.relay = K.G.state.message = true; K.story.startStorm(); K.look(25.7, 5.9, 0, 0.1, 0.2); K.setMood('storm'); K.advance(33 * 60); K.setMood('storm'); K.look(25.7, 5.9, 0, 0.1, 0.2); K.draw(); }); },
+    async setup(p) { await chapter(p, 'storm'); await p.eval(() => { const K = __sky; K.G.state.relay = K.G.state.message = true; K.story.startStorm(); K.look(25.7, 5.9, 0, 0.1, 0.2); K.setMood('storm'); K.advance(18 * 60); K.setMood('storm'); K.look(25.7, 5.9, 0, 0.1, 0.2); K.draw(); }); },
     frame: (p, i) => roll(p, { f: 0.3 * (1 - ease((i - 40) / 24)), yaw: 0.26 - 0.22 * ease(i / 70), pitch: 0.25 - 0.13 * ease(i / 70) }),
   },
   then: {
