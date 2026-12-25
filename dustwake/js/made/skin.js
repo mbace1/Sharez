@@ -28,7 +28,7 @@ const SKIN = /* glsl */`{
   float eu = s.x > 0.0 ? min(f.x, s.x - f.x) : 9.0, ev = s.y > 0.0 ? min(f.y, s.y - f.y) : 9.0, e = max(min(eu, ev), 0.0);
   float px = max(length(dFdx(vW)), length(dFdy(vW))), close = 1.0 - smoothstep(0.006, 0.030, px);      // px: how much of it one dot covers
   vec2 g = HAS(1) ? f.yx : f, o = vec2(sd * 7.31, sd * 3.17); bool wood = kind == 1 || kind == 2, stands = abs(vWN.y) < 0.75;
-  vec4 A = texture2D(tDetail, f * 0.93 + o), B = texture2D(tDetail, f * 0.23 + o.yx), F1 = texture2D(tDetail, f * 6.3 + o), S = texture2D(tDetail, (HAS(8) ? f * 6.0 : wood ? vec2(f.x * 0.27, f.y * 2.9) : vec2(g.x * 1.9, g.y * 0.15)) + o);
+  vec4 A = texture2D(tDetail, f * 0.93 + o), B = texture2D(tDetail, f * 0.23 + o.yx), F1 = texture2D(tDetail, f * 6.3 + o), S = texture2D(tDetail, (HAS(8) ? f * 6.0 : wood ? vec2(f.x * (kind == 2 ? 0.105 : 0.27), f.y * (kind == 2 ? 3.7 : 2.9)) : vec2(g.x * 1.9, g.y * 0.15)) + o);
   vec3 c = diffuseColor.rgb; float rough = mMat.z / 255.0, metal = 0.0; mFootH = mMat.w / 127.5;
   if (HAS(16)) { float k = fract(sd * 5.7); c = k < 0.40 ? c : k < 0.62 ? vec3(0.33, 0.19, 0.045) : k < 0.82 ? vec3(0.10, 0.12, 0.07) : vec3(0.30, 0.27, 0.20); }
   float ink = 0.0; if (HAS(32)) { vec4 p = textureGrad(tSign, mUv, dFdx(mUv), dFdy(mUv)); ink = p.a; c = mix(c, p.rgb, p.a); }
@@ -41,8 +41,13 @@ const SKIN = /* glsl */`{
     bare *= mix(0.46, 1.16, line) * (0.72 + 0.56 * B.a); bare = mix(bare, vec3(dot(bare, vec3(0.34))) * vec3(1.16, 1.03, 0.88), 0.55 * smoothstep(0.30, 0.72, B.b)); if (HAS(8)) bare *= 0.72;
     bare = mix(bare, bare * 1.55 + 0.012, rim * 0.65); mSlope += (S.rg - 0.5) * vec2(0.18, 0.75) * close;
     if (kind == 2) {
-      float p = 0.50 * S.b + 0.30 * A.b + 0.34 * B.b + 0.10 * (1.0 - smoothstep(0.0, 0.05, e)) + 0.10 * low + 0.05 * rim, t = mix(0.86, 0.56, wear), gone = smoothstep(t, t + 0.025 + px * 0.6, p);
-      vec3 paint = c * (0.80 + 0.36 * A.a) * (0.93 + 0.10 * line); paint = mix(paint, paint * vec3(0.62, 0.52, 0.42), 0.50 * smoothstep(0.52, 0.80, B.b)); paint *= 1.0 - 0.30 * smoothstep(t - 0.05, t, p); c = mix(paint, bare, gone); mSlope += (S.rg - 0.5) * 0.25 * (1.0 - gone) * close;
+      float p = 0.62 * S.b + 0.16 * A.b + 0.36 * B.b + 0.10 * (1.0 - smoothstep(0.0, 0.05, e)) + 0.10 * low + 0.05 * rim, t = mix(0.86, 0.56, wear), gone = smoothstep(t, t + 0.025 + px * 0.6, p);
+      vec3 paint = c * (0.80 + 0.36 * A.a) * (0.93 + 0.10 * line); paint = mix(paint, paint * vec3(0.62, 0.52, 0.42), 0.50 * smoothstep(0.52, 0.80, B.b)); paint *= 1.0 - 0.30 * smoothstep(t - 0.05, t, p); c = mix(paint, bare, gone);
+      // the paint has a thickness: a pale lip where it has let go, and its shadow on the wood
+      float lip = smoothstep(t - 0.022, t - 0.004, p) * (1.0 - gone); c = mix(c, c * 1.30 + 0.035, lip * close * 0.8); c *= 1.0 - 0.34 * close * gone * (1.0 - smoothstep(t + 0.03, t + 0.09, p));
+      // fine cracks across it, where the sun has cooked it
+      c *= 1.0 - 0.22 * close * (1.0 - gone) * smoothstep(0.30, 0.16, texture2D(tFibre, vec2(f.y * 3.1, f.x * 2.3) + o).b);
+      if (HAS(2) && stands && s.y > 0.12 && s.y < 0.26) c *= 1.0 - 0.52 * smoothstep(s.y - 0.034, s.y - 0.008, f.y);      // the board above it stands out from it: a line of shade mSlope += (S.rg - 0.5) * 0.25 * (1.0 - gone) * close;
       rough = mix(rough, 0.95, gone);
     } else c = mix(bare, c, ink * 0.75 * smoothstep(0.2, 0.5, S.b + A.b * 0.4));
     if (HAS(2) && !HAS(8)) { // two nails to a stud, and what has run down from them

@@ -170,7 +170,7 @@ export function createHands({ G, scene, models }) {
       if (S.wipe >= 0) { const k = S.wipe; R(lerp(-0.16, 0.30, k), -0.06 - 0.10 * Math.abs(k - 0.5), 0.36, -0.9, 0.7, 0.35, true, 22, 0.50, -0.42, 0.26); L(0.27, -0.33, 0.40, -0.1, 0.1, 0.2, true, 8); return; }
       if (S.guard > 0 && !busyL) {
         if (S.trauma > 0.3 || S.shock) { S.shock = true; R(0.29, -0.15, 0.47, -1.15, 0.15, 0.25, true, 16); L(0.29, -0.13, 0.46, -1.15, 0.15, 0.25, true, 16); }     // a blast: both hands up beside his face, and what did it in plain sight between them
-        else { L(0.10, 0.20 + breath, 0.44, 0.0, 1.35, 0.42, true, 13, 0.62, 0.02, 0.36); R(0.25, -0.30 + by, 0.42 + sw * 0.05 * run, -0.15, 0.10, 0.25, true, 10); } return;     // a gust: an arm along the brow, like a brim
+        else { L(0.06, 0.255 + breath, 0.44, 0.0, 1.35, 0.42, true, 13, 0.62, 0.02, 0.36); R(0.25, -0.30 + by, 0.42 + sw * 0.05 * run, -0.15, 0.10, 0.25, true, 10); } return;     // a gust: an arm along the brow, like a brim
       } S.shock = false;
       // a wall in front of him: he puts his hands out before his face finds it
       const s = Math.sin(G.cam.yaw), c = Math.cos(G.cam.yaw), h = P.ground && S.push <= 0 && G.physics && !busyL ? G.physics.cast(P.x, P.y + 1.28, P.z, s, 0, c, 0.82, GROUPS.R_SOLID) : null; S.wall += ((h && Math.abs(h.ny) < 0.5 && !(h.who.thing && !h.who.thing.fixed && h.who.thing.mass < 60) ? 1 : 0) - S.wall) * damp(16, dt);

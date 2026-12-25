@@ -85,9 +85,32 @@ def scrub():
     lf = Part(np.array(P), F, 'sageleaf'); lf.dark = np.array(D); lf.rise = np.array(U); lf.smooth = False
     return o, lf
 
+# ── one of hers that did not live: a ribcage lying in the sand, the size of a cow shed door ──
+def bone(pts, rad, n=9, per=6, flat=1.0, knots=(), seed=0):
+    """a bone along pts. rad: (t, radius) pairs. flat: across against along. knots: (t, how far, how wide) swellings"""
+    p = np.array(smooth([V(*q) for q in pts], per)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = L / L[-1]; R = np.interp(t, *zip(*rad))
+    for a, k, w in knots: R = R * (1 + k * np.exp(-((t - a) / w) ** 2))
+    q = tubes(p, R, lambda j, a: (math.cos(a) ** 2 + (flat * math.sin(a)) ** 2) ** 0.5 * (1 + 0.05 * math.sin(2 * a + j * 0.4 + seed) + 0.035 * math.sin(5 * a + j * 0.7 + seed * 3)), 'oldbone', n)
+    q.dark = np.r_[np.repeat(0.25 + 0.55 * np.exp(-t / 0.10), n), 0.3]; q.rise = np.r_[np.repeat(t, n), 1.0]; return q
+def ribs():
+    o = []; N = 11; spine = lambda t: V(0.10 * math.sin(t * 4.2) + 0.05, 1.52 * math.sin(math.pi * (0.16 + 0.70 * t)) ** 0.75 - 0.02, -2.1 + 4.35 * t)
+    for i in range(N):
+        t0, t1 = (i + 0.05) / N, (i + 0.86) / N; a, b = spine(t0), spine(t1); m = (a + b) / 2; d = (b - a) / np.linalg.norm(b - a); up = V(0, 1, 0) - d * d[1]; up /= np.linalg.norm(up); s = np.cross(up, d); r = 0.108 * (0.55 + 0.6 * math.sin(math.pi * (0.12 + 0.76 * i / N)))
+        o.append(bone([a, a + (b - a) * 0.12, a + (b - a) * 0.5, a + (b - a) * 0.88, b], [(0, r * 0.35), (0.04, r * 0.95), (0.14, r * 1.08), (0.45, r * 0.68), (0.62, r * 0.70), (0.86, r * 1.10), (0.96, r * 0.95), (1, r * 0.35)], 8, 3, 1.0, (), i))
+        h = r * (2.5 + 0.9 * math.sin(i * 1.7))
+        if i not in (4, 8): o.append(bone([m + up * r * 0.3 - d * r * 0.4, m + up * (r * 0.6 + h * 0.5) + d * r * 0.2, m + up * (r * 0.6 + h) + d * r * 0.9], [(0, r * 0.62), (0.4, r * 0.40), (0.85, r * 0.34), (1, r * 0.16)], 6, 2, 0.42, (), i))
+        for k in (-1, 1): o.append(bone([m, m + s * k * r * 1.1 + up * r * 0.35, m + s * k * r * 2.0 + up * r * 0.25 + d * r * 0.3], [(0, r * 0.5), (0.6, r * 0.34), (1, r * 0.24)], 5, 1, 0.6, (), i + k))
+        if i in (0, N - 1): continue
+        for k in (-1, 1):
+            g = m[1] / 1.5; w = 0.92 * (0.62 + 0.38 * g) * (1 + 0.06 * rg.normal()); lean = 0.10 * rg.normal() + 0.10 * (i - 5) / 5; cut = {(3, 1): 0.55, (6, -1): 0.42, (8, 1): 0.7}.get((i, k), 1.0); q = []
+            for j in range(8): u = j / 7 * cut; a = math.pi * (0.5 - 0.70 * u); q.append(V(m[0] * (1 - u) + k * (0.05 + math.cos(a) * w), (m[1] - 0.02) * (0.5 + 0.5 * math.sin(a)) * (1 + 0.10 * math.sin(math.pi * u)) - 0.78 * u ** 3, m[2] + lean * math.sin(u * 2.6) + 0.18 * math.sin(math.pi * u)))
+            e = 0.045 * (0.72 + 0.4 * g); o.append(bone(q, [(0, e * 0.9), (0.3, e * 1.12), (0.7, e * 0.86), (0.97, e * (0.72 if cut == 1 else 0.98)), (1, e * 0.3)], 8, 2, 0.58, ((0.03, 0.75, 0.035), (0.13, 0.35, 0.03)), i * 3 + k))
+    return o
+
 if __name__ == '__main__':
     N = {}
     sg, sp = saguaro(); N['saguaro'] = ((0, 0, 0), finish(sg, tree(sg), 26, 0.16)); N['saguaro_spines'] = ((0, 0, 0), finish([sp], tree(sg), 1, 0.001))
     lo, _ = saguaro(True); N['saguaro_far'] = ((0, 0, 0), finish(lo, tree(lo), 26, 0.16))
     y = yucca(); N['yucca'] = ((0, 0, 0), finish(y, tree(y), 16, 0.20)); d = deadtree(); N['deadtree'] = ((0, 0, 0), finish(d, tree(d), 16, 0.20)); s, l = scrub(); N['scrub'] = ((0, 0, 0), finish(s, tree(s), 8, 0.12)); N['scrub_leaf'] = ((0, 0, 0), finish([l], tree(s + [l]), 12, 0.14))
-    write(sys.argv[1] if len(sys.argv) > 1 else '../plants.glb', N, {'cactus': ((0.060, 0.115, 0.030), 0, 0.62), 'spine': ((0.62, 0.50, 0.33), 0, 0.7), 'yucca': ((0.110, 0.150, 0.045), 0, 0.5), 'bark': ((0.21, 0.16, 0.12), 0, 0.92), 'sageleaf': ((0.16, 0.17, 0.075), 0, 0.8)})
+    rb = ribs(); N['ribs'] = ((0, 0, 0), finish(rb, tree(rb), 20, 0.16))
+    write(sys.argv[1] if len(sys.argv) > 1 else '../plants.glb', N, {'cactus': ((0.060, 0.115, 0.030), 0, 0.62), 'spine': ((0.62, 0.50, 0.33), 0, 0.7), 'yucca': ((0.110, 0.150, 0.045), 0, 0.5), 'bark': ((0.21, 0.16, 0.12), 0, 0.92), 'oldbone': ((0.62, 0.54, 0.41), 0, 0.75), 'sageleaf': ((0.16, 0.17, 0.075), 0, 0.8)})

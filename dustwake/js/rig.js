@@ -216,7 +216,7 @@ export function createRig({ G, scene, models, physics, world }) {
         else if (moving) {
           const d = Math.min((i ? M.dr : M.dl) / Math.max(0.05, go) || 0.4, (P.sneaking ? 0.80 : 0.80) / cyc), rel0 = frac(u - (i ? 0.5 : 0)), rel = back ? frac(d - rel0) : rel0;
           // a boot leaves the ground when the clip says so, or sooner, when his leg will not reach it any more
-          if (rel < F.rel - 0.25) F.till = 0; F.rel = rel; if (F.down && !F.till && (F.out || Math.hypot(F.lock.x - x, F.lock.z - z) > 0.95)) F.till = Math.max(rel, 1e-3); const dd = F.till ? Math.min(d, F.till) : d;
+          if (rel < F.rel - 0.25) F.till = 0; F.rel = rel; if (F.down && !F.till && (F.out || Math.hypot(F.lock.x - x, F.lock.z - z) > 0.95 - 4.8 * Math.max(0, y - F.gy))) F.till = Math.max(rel, 1e-3); const dd = F.till ? Math.min(d, F.till) : d;
           if (rel < dd) { if (!F.down) { F.down = true; F.lock.copy(F.at); F.gy = F.gl = ground(F.lock.x, F.lock.z, y); slope(F, P); F.asked = false; } }
           else if (F.down || F.step >= 0 || F.was) { F.down = false; F.step = -1; F.from.copy(F.at); F.asked = false; F.k0 = clamp((rel - dd) / (1 - dd), 0, 0.9); }
           if (F.down) { F.at.x = F.lock.x; F.at.z = F.lock.z; F.at.y += (F.gy - F.at.y) * k(30); }
