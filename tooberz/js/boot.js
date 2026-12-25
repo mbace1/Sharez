@@ -1,5 +1,7 @@
 // Keep the loading and recovery UI independent of the physics/graphics imports.
+import { logo } from './logo.js?v=25';
 const status = document.getElementById('boot-status');
+document.getElementById('boot-logo').innerHTML = logo();
 const copy = document.getElementById('boot-copy');
 const actions = document.getElementById('boot-actions');
 const url = new URL(location.href);

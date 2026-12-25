@@ -6,7 +6,15 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
+<link rel="preload" href="./font/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
+<!-- the ball is what the title is about: all of it at once, not one file after the other -->
+<link rel="modulepreload" href="./js/globe.js?v=25">
+<link rel="modulepreload" href="./js/globe-scene.js?v=25">
+<link rel="modulepreload" href="./js/globe-kit.js?v=25">
+<link rel="modulepreload" href="./js/globe-ball.js?v=25">
+<link rel="modulepreload" href="./js/globe-stops.js?v=25">
 <link rel="stylesheet" href="./style.css?v=25">
+<link rel="stylesheet" href="./front.css?v=25">
 </head>
 <body>
 <div id="world"></div>
@@ -32,51 +40,23 @@
   <button class="tbtn" id="tpause" aria-label="pause">II</button>
 </div>
 
-<section id="boot-status" class="panel" role="status" aria-live="polite">
-  <h1>TOOB<span>ERZ</span></h1>
-  <h2 id="boot-title">Loading river…</h2>
-  <p id="boot-copy">Getting the water and racers ready.</p>
+<!-- the title before there is one: the same sky and the same logo in the same place (boot.js draws it), so the game comes up behind it -->
+<section id="boot-status" role="status" aria-live="polite">
+  <h1 id="boot-logo" aria-label="Tooberz"></h1>
+  <h2 id="boot-title">Blowing up the tubes…</h2>
+  <p id="boot-copy"></p>
   <div id="boot-actions" class="boot-actions" hidden>
     <a id="boot-retry" href="./">Retry</a>
     <a id="boot-lite" href="?graphics=compatible">Compatible 3D</a>
   </div>
   <noscript>Tooberz needs JavaScript to run.</noscript>
 </section>
-<section id="lobby" class="panel" hidden>
-  <h1>TOOB<span>ERZ</span></h1>
-  <p class="trip-badge">LAST CALL FLOAT CLUB</p>
-  <!-- WORLD TOUR here is the seven-stop cup (points carried from river to river). The globe is the MAP: it opens from the river row, and may show the way to the next stop between two stops of a tour -->
-  <div class="mode-pick" id="race-pick" role="group" aria-label="Race type">
-    <button data-act="classic" aria-pressed="true">Couch race</button>
-    <button data-act="last" aria-pressed="false">Last <span class="wide">one </span>afloat</button>
-    <button data-act="tour" aria-pressed="false">World Tour</button>
-    <button data-act="daily" aria-pressed="false">Daily Rush</button>
-    <button data-act="cup" aria-pressed="false">Float Cup</button>
-  </div>
-  <div class="mode-pick course-pick" id="course-pick" role="group" aria-label="Course">
-    <button id="open-map" data-act="map" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#17b3aa"/><path d="M34 9c9-4 22 3 24 14l-4 10c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-17 7-21z" fill="#ff5fa2"/><path d="M12 33c7-5 17-3 19 3 3 5-3 8-4 14-1 7-6 6-8 1-3-6-9-10-7-18z" fill="#ff8a2e"/><circle cx="32" cy="32" r="28" fill="none" stroke="#38303a" stroke-width="5"/></svg>MAP</button>
-    <button data-act="canyon" aria-pressed="true">Whitewater Canyon</button>
-    <button data-act="river" aria-pressed="false">Original River</button>
-    <button data-act="dam" aria-pressed="false">Dam Break</button>
-  </div>
-  <ol id="cup-route" aria-label="The rivers of this cup" hidden></ol>
-  <p id="brief" class="sub"></p>
-  <p class="keys" id="grip-help"><span class="in-hands">Hold <b>HANDS</b> (<b>SPACE</b> / <b>ENTER</b> / <b>RT</b>) by somebody to grab them. Pull away, let go: a shove. <b>HOP</b> (<b>Q</b> / <b>.</b> / <b>A</b>) slips free. <b>TIPPY!</b> people swim. Overboard? Hold <b>HANDS</b> on a tube to take it.</span><span class="no-hands">Grab close with <b>E</b> / <b>/</b> / <b>LT</b>, or hold <b>SPACE</b> / <b>ENTER</b> / <b>RT</b> without an item. Paddle away and release to toss. <b>HOP</b> (<b>Q</b> / <b>.</b> / <b>A</b>) breaks free.</span></p>
-  <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
-  <div id="seats"></div>
-  <div class="lobby-row"><button id="bots" class="line" data-act="bots"></button><button id="water" class="line" data-act="water"></button><button id="open-options" class="line" data-act="options">Options <small>O / SELECT</small></button></div>
-  <p id="daily-best" class="line" hidden></p>
-  <button id="count" data-act="join"></button>
-  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>←</b> <b>→</b> who you are · <b>R</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course · <span id="map-key" hidden><b>G</b> / <b>LT</b> map · </span> <b>V</b> / <b>RB</b> water</p>
-  <p class="keys" id="lobby-touch">Drag left side to paddle. <span class="in-hands">Hold HANDS to grab, let go at <b>TIPPY!</b> or steal a tube. Tap for items.</span><span class="no-hands">USE is for items, GRAB for people.</span> HOP jumps. Tap either side of your card to be somebody else.</p>
-</section>
-
 <section id="pause" class="panel" hidden>
   <h2>PAUSED</h2>
   <button class="item" data-act="resume">Back to the river <small>ESC / START</small></button>
   <button class="item" data-act="restart">Restart the race <small>R / Y</small></button>
   <button class="item" data-act="options">Options <small>O / SELECT</small></button>
-  <button class="item" data-act="lobby"><span id="leave">Back to the lobby</span></button>
+  <button class="item" data-act="lobby"><span id="leave">Back to the menu</span></button>
   <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to pick</p>
 </section>
 
