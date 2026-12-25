@@ -74,8 +74,9 @@ export class Pool {
       if (!me && t && f > -7 && f < 1 && Math.abs(o) < 4.6 && h < 1.2) { const to = Math.abs(o) < 2.7 ? -Math.sign(o) * Math.min(2.4, Math.abs(o) * 2.4) : Math.sign(o) * 2.6, vo = v.x * -g.fz + v.z * g.fx, j = (to - vo) * 5 * DT * smooth(-7, -3, f); const w = { x: v.x - g.fz * j, y: v.y, z: v.z + g.fx * j }; b.setLinvel(w, true); if (t.seated) t.rider.setLinvel(w, true); }
       if (!me) {
         if (f < -1 || f > 2.2 || Math.abs(o) > GIANT.w - .3 || h > 1.6 || v.x * g.fx + v.z * g.fz < -1) continue;
-        g.on.set(k, me = { v: clamp(v.x * g.fx + v.z * g.fz, 5, GIANT.belt), T: 0 }); if (t) sim.events.push({ t: 'party', what: 'up', who: t.id, x: p.x, y: p.y, z: p.z });
+        g.on.set(k, me = { v: clamp(v.x * g.fx + v.z * g.fz, 5, GIANT.belt), T: 0 });
       }
+      if (t && !me.up) { me.up = 1; sim.events.push({ t: 'party', what: 'up', who: t.id, x: p.x, y: p.y, z: p.z }); }          // also whoever climbs into a tube that is already riding up
       me.T += DT;
       const F = clamp(f, 0, GIANT.L), cur = R.speed(g.s + GIANT.L + 6) * 1.2, OUT = Math.min(GIANT.most, Math.max(GIANT.out, cur + GIANT.over)), want = F < GIANT.top ? GIANT.belt : GIANT.belt + (OUT - GIANT.belt) * smooth(GIANT.top, GIANT.L - 1, F);
       me.v += clamp(want - me.v, -20 * DT, 26 * DT);

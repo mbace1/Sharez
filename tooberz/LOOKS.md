@@ -123,7 +123,8 @@ A person is 700 of them there (1,250 on desktop), so a crowd is what costs: buil
 With **eight** in the race (the tour rivers) the crew and their rings are 53,000 triangles on a phone and 60,000 in every pass on
 desktop, shadows too: that is what a place has to leave room for. `test/budget.cjs` runs all seven rivers with eight on a phone and
 stops inside every party pool. Long stretches are what puts a phone over: one that starts 80 m away is drawn whole, so give a heavy
-bank `{ len: 74 }` or less.
+bank `{ len: 74 }` or less. On desktop a stretch is drawn again for its shadow, unless its box is out of the light's reach or it is behind
+the lens with the light ahead (`_shade` in `view.js`), so short ones help there too: Dinosaur Valley's are 31 m.
 
 **Party pools** (`pool.js` rules, `pool-look.js` drawing). A level says `pool: withPool/partyPool({ name, wear, s, to, pads, giant,
 boats … })` and gets the water, the boards, the boats, the crowd, the flags, the sign, the sound and the giant. `wear` picks a row in

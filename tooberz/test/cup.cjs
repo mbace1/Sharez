@@ -92,7 +92,7 @@ const { chromium } = require('playwright');
     // back in the canyon with friends: close cameras again (Compatible 3D has only the one)
     assert.equal(await p.evaluate(() => document.body.classList.contains('couch')), webgl);
     assert.equal(await p.locator('.cup-score').count(), 0);
-    // THE WORLD TOUR: the same table over all six of its rivers, in order, on the water you picked
+    // THE WORLD TOUR: the same table over all of its rivers, in order, on the water you picked
     await press('Escape'); await mode('pause'); await p.locator('[data-act=lobby]:visible').click(); await mode('lobby');
     await p.locator('[data-act=tour]').tap(); await press('KeyV');
     const stops = await p.locator('#cup-route li').allTextContents(); assert.equal(stops.length, 7);
@@ -105,14 +105,14 @@ const { chromium } = require('playwright');
       await finish(Array.from({ length: n }, (_, k) => k));
       assert.match(await p.locator('#res-title').textContent(), i < TOUR.length - 1 ? new RegExp(`STOP ${i + 1} / ${TOUR.length}`) : /WINS!/);
       assert(await p.evaluate(() => document.getElementById('results').scrollWidth <= document.getElementById('results').clientWidth), 'the table fits at ' + id);
-      if (i < 5) await p.locator('#rematch').tap();
+      if (i < TOUR.length - 1) await p.locator('#rematch').tap();
     }
-    assert.match(await p.locator('#res-team').textContent(), /World Tour champion · 48 points/);
+    assert.match(await p.locator('#res-team').textContent(), new RegExp(`World Tour champion · ${8 * TOUR.length} points`));
     assert.match(await p.locator('#rematch').textContent(), /New tour/);
     await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'kalja-kellunta');
     assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 0);
     assert.deepEqual(errors, []);
-    console.log('World Tour: six stops in order, points carried, the picked water kept, a champion and a new tour passed.');
+    console.log('World Tour: seven stops in order, points carried, the picked water kept, a champion and a new tour passed.');
     console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -384,7 +384,7 @@ export class Panes {
       v._hide(); e.drawn = v.riders.map(o => o.g.visible); v._cull(); this._glass(e, true); v.skyDome.position.copy(e.camera.position);
       // one shadow map covers a stretch of river; only a pane beyond it needs another
       sm.autoUpdate = false;
-      if (!lit || Math.abs(lit - e.focus.z) > 9) { const near = O.filter(o => Math.abs(o.e.focus.z - e.focus.z) <= 18 && o.e.focus.z <= e.focus.z + .01), s = near.reduce((a, o) => a.add(o.e.focus), tmp.set(0, 0, 0)).divideScalar(near.length); v._sun(s); lit = s.z; sm.needsUpdate = !!step.shade; }
+      if (!lit || Math.abs(lit - e.focus.z) > 9) { const near = O.filter(o => Math.abs(o.e.focus.z - e.focus.z) <= 18 && o.e.focus.z <= e.focus.z + .01), s = near.reduce((a, o) => a.add(o.e.focus), tmp.set(0, 0, 0)).divideScalar(near.length); v._sun(s); v._shade(); lit = s.z; sm.needsUpdate = !!step.shade; }
       if (many) { r.setScissorTest(true); r.setViewport(q.x, this.H - q.y - q.h, q.w, q.h); r.setScissor(q.x, this.H - q.y - q.h, q.w, q.h); }
       v._picture(dt, step.post ? many ? this.post : v.post : null, many ? e.vig ?? 1 : 1); this._glass(e, false);
       k++;

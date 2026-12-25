@@ -2078,7 +2078,7 @@ void main(){
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);
     this._sun(this.focus);
-    this._hide(); this._cull();
+    this._hide(); this._cull(); this._shade(true);
     this._updateWater(t, dt);
     this._updateParticles(dt);
     this._updateFx(dt, t);
@@ -2106,10 +2106,24 @@ void main(){
   _cull() {
     for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
       const dz = (s + this.camera.position.z) * (this.eye.turned ? -1 : 1);
-      if (this.panes.thin && m.isInstancedMesh && dz > (m.castShadow ? 100 : 58)) { m.visible = false; continue; }
+      if (this.panes.thin && m.isInstancedMesh && dz > ((m.userData.cast ??= m.castShadow) ? 100 : 58)) { m.visible = false; continue; }
       m.visible = dz > near && dz < far;
     }
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
+  }
+  // a bank is long and wide, and the ball three puts round it reaches the shadow map from fifty metres off. Ask its box instead:
+  // is it in the light's own box, and (one lens) is it outside the picture on a side its shadow falls away from? The sun is low
+  // and ahead on most rivers, so whatever the lens has passed throws nothing anybody sees.
+  _shade(lens) {
+    if (!this.renderer.shadowMap.enabled) return; const S = this._lit ||= { x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), b: new THREE.Box3(), c: new THREE.Vector3(), h: new THREE.Vector3(), f: new THREE.Frustum(), m: new THREE.Matrix4() }, { x, y, z, b, c, h, f, m: M } = S, cam = this.sun.shadow.camera, eye = this.camera, o = this.sun.position;
+    z.copy(o).sub(this.sun.target.position).normalize(); x.set(0, 1, 0).cross(z).normalize(); y.copy(z).cross(x);
+    if (lens) { eye.updateMatrixWorld(); f.setFromProjectionMatrix(M.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); }
+    const size = a => Math.abs(a.x) * h.x + Math.abs(a.y) * h.y + Math.abs(a.z) * h.z, out = (a, lo, hi) => { const d = c.dot(a) - o.dot(a), r = size(a); return d + r < lo || d - r > hi; };
+    for (const { m } of this.banks) {
+      if (!m.isMesh || !m.visible || !(m.userData.cast ??= m.castShadow)) continue; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      m.updateWorldMatrix(false, false); b.copy(g.boundingBox).applyMatrix4(m.matrixWorld).expandByScalar(1.5); b.getCenter(c); b.getSize(h).multiplyScalar(.5);
+      m.castShadow = !(out(x, cam.left, cam.right) || out(y, cam.bottom, cam.top) || out(z, -cam.far, -cam.near) || lens && f.planes.some(p => p.distanceToPoint(c) + size(p.normal) < 0 && p.normal.dot(z) >= 0));
+    }
   }
   _picture(dt, post, vig = 1) {
     const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
