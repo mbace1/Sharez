@@ -1,4 +1,4 @@
-// levels/quarry.js — chapter 5. A hole in the ground with heavy things hung round the
+// levels/quarry.js — chapter 6. A hole in the ground with heavy things hung round the
 // edge of it. Two dredgers live in the bottom. You have a bell, a boulder, a
 // wrecking ball, and gravity.
 import { dunes, wall, disc, smooth, noise2, fbm2 } from './land.js';
@@ -21,7 +21,7 @@ export default {
     { at: [37, 46], r: 7, view: 'first', line: 'Shoot through his eyes' },
     { at: [-3, 106], r: 7, view: 'first', line: 'Shoot through his eyes', when: (G, L) => !L.cutDone },
   ],
-  id: 'quarry', n: '5', kicker: 'CHAPTER 5', name: 'The Quarry', line: 'Two of them, one bell, and a great deal of gravity.', when: 'Morning, and the wind getting up', outro: 'Through the hill and out the other side. It is very quiet on the other side.', key: 43, look: 'morning', size: [128, 224], z0: -32, rifle: true, hook: true, spare: 24, sticks: 3, weather: { gusts: { every: [10, 18], len: [5, 7] }, tumble: 3 },
+  id: 'quarry', n: '6', kicker: 'CHAPTER 6', name: 'The Quarry', line: 'Two of them, one bell, and a great deal of gravity.', when: 'Morning, and the wind getting up', outro: 'Through the hill and out the other side. It is very quiet on the other side.', key: 43, look: 'morning', size: [128, 224], z0: -32, rifle: true, hook: true, spare: 24, sticks: 3, weather: { gusts: { every: [10, 18], len: [5, 7] }, tumble: 3 },
   height(x, z) { const a = pit(x, z), bench = 7.2 * smooth(0.93, 1.06, a), r = ramp(x, z), s = south(x, z), n = north(x, z), d = past(x, z); let y = Math.max(0, bench) + 0.8 * dunes(x, z, { seed: 12 }) * (1 - smooth(0.7, 0.9, a)) + 0.35 * fbm2(x * 0.14, z * 0.14, 3) * smooth(1, 1.1, a) * (1 - 0.8 * plain(z)); y += (r.y + 0.15 - y) * r.k; y += 10 * spoil(x, z) * smooth(0.95, 1.05, a) * (1 - plain(z)); y += (s.y + 0.1 - y) * s.k; y += (n.y + 0.12 - y) * n.k; return y + wall(d, x, z, 17, 13); },
   rock(x, z) { const a = pit(x, z), r = ramp(x, z), s = south(x, z), n = north(x, z); return Math.max(n.k > 0.5 && n.y > 0.35 ? 1 : 0, smooth(0.90, 0.96, a) * (1 - smooth(134, 137.5, z)), r.k > 0.5 && r.t < 0.96 ? 1 : 0, s.k > 0.5 && s.y > 0.3 ? 1 : 0); }, quick: (x, z) => smooth(5.4, 4, Math.hypot(x + 17, (z - 70) * 0.9)),
   intro: (G) => { const y = G.land.height(0, -4); return [{ p: [34, y + 14, 86], l: [0, 2, 56] }, { p: [-6, y + 8, 22], l: [2, 2, 60] }]; }, introLen: 5.5,

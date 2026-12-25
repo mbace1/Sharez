@@ -1,4 +1,4 @@
-// levels/mother.js — chapter 6. The one that made the others. She has heard dynamite
+// levels/mother.js — chapter 7. The one that made the others. She has heard dynamite
 // before and gives it back. She pulls stones down. But she goes to the loudest thing
 // there is, and there is an engine, a set of rails, and a cliff.
 import { dunes, back, wall, disc, smooth, noise2, fbm2 } from './land.js';
@@ -8,7 +8,7 @@ const past = (x, z) => Math.max(Math.abs(x) - 62 + 4 * noise2(z * 0.04, x > 0 ? 
 const TRACK = [[0, 62], [0, 78], [4, 94], [2, 112], [0, 130], [0, 146], [0, 157]], near = (x, z) => { let k = 9; for (let i = 0; i + 1 < TRACK.length; i++) { const [ax, az] = TRACK[i], [bx, bz] = TRACK[i + 1], L = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); k = Math.min(k, Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az))); } return k; };
 const ISLES = [[0, 2, 1.0], [-20, 34, 0.62], [21, 40, 0.62], [0, 58, 0.80], [-26, 72, 0.60], [27, 80, 0.60], [-14, 106, 0.60], [17, 118, 0.62]];
 export default {
-  id: 'mother', n: '6', kicker: 'CHAPTER 6', name: 'Old Mother', line: 'She has heard dynamite before.', when: 'The last of the light', outro: 'It is a long way down. You counted to nine before you heard it.', key: 33, look: 'blood', size: [160, 224], z0: -32, rifle: true, hook: true, spare: 32, sticks: 4, tension: 0.35, weather: { gusts: { every: [11, 18], len: [5, 7] }, thunder: 24, tumble: 2, tell: 'Wind! She cannot hear you in that. GO, GO!' },
+  id: 'mother', n: '7', kicker: 'CHAPTER 7', name: 'Old Mother', line: 'She has heard dynamite before.', when: 'The last of the light', outro: 'It is a long way down. You counted to nine before you heard it.', key: 33, look: 'blood', size: [160, 224], z0: -32, rifle: true, hook: true, spare: 32, sticks: 4, tension: 0.35, weather: { gusts: { every: [11, 18], len: [5, 7] }, thunder: 24, tumble: 2, tell: 'Wind! She cannot hear you in that. GO, GO!' },
   height(x, z) { const d = past(x, z), e = edge(x, z), iso = ISLES.reduce((k, [a, b, s]) => Math.max(k, disc(x, z, a, b, 9 * s, 7)), 0), k = Math.max(iso, 0.9 * smooth(7, 3.4, near(x, z)), 0.9 * smooth(16, 4, -e)); return ((2.9 * dunes(x, z, { a: 54, b: 19, seed: 15 }) + back(x, z, 24, 2.4, 9, 3) + back(x, z, 92, 3.2, 11, 8)) * (1 - k) + 0.5 * k) * (1 - smooth(-3, 1, e)) + wall(d, x, z, 16, 15) * (1 - smooth(-12, 0, e)) - 62 * smooth(-0.8, 5.5, e) - 6 * smooth(5, 26, e) - 10 * smooth(20, 200, e) + 1.6 * fbm2(x * 0.2, z * 0.3, 3) * smooth(0, 4, e) * smooth(60, 20, e); },
   rock: (x, z) => Math.max(smooth(-1.4, 0.8, past(x, z)), smooth(-5.5, -3.5, edge(x, z)) * smooth(40, 14, edge(x, z))), quick: () => 0,
   build(G, W) {

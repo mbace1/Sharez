@@ -1,4 +1,4 @@
-// moments/tape.js — chapter 6. The two hours of Dot run out. The tape clicks off, and for
+// moments/tape.js — chapter 7. The two hours of Dot run out. The tape clicks off, and for
 // once there is nothing on the air at all. Then every small dredger there is comes over the
 // sand toward him as hard as it can go, and past him, because of what is behind them.
 import { smooth } from '../util.js';

@@ -11,7 +11,7 @@ minute later.
 Toko Drop 2.0, copied from `mbace1/Suds-Jack`; `SANGE.EXE`, a co-op samurai
 horde for one to four, a night against the dead in a blossom wood; `TOOBERZ.EXE`, a couch tube race down a
 river of rapids with real water physics; `DUSTWAKE.EXE`, a
-creature feature in six chapters, across a desert where the sand listens;
+creature feature in seven chapters, across a desert where the sand listens;
 `LIPQUIDS.EXE`, a surf down a bar on a bar of soap; and `HOPE.EXE`, a first-person
 story about one building, 220 years apart.
 

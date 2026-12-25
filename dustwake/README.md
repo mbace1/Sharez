@@ -1,6 +1,6 @@
-# DUSTWAKE 2.4
+# DUSTWAKE 2.5
 
-Something under the sand is listening. Six chapters and an endless mode, seen over
+Something under the sand is listening. Seven chapters and an endless mode, seen over
 his shoulder, through his eyes or from above, upright on a phone and wide on a desktop or a TV. Three.js for the
 picture, Rapier for the physics, no build step.
 
@@ -10,8 +10,9 @@ picture, Rapier for the physics, no build step.
 | **2 Main Street** | a town on stilts. Up is safe until it is not. A plank, a rifle, a bell and a water tower |
 | **3 Pump Line** | night. Cold sand carries, so make a louder noise somewhere else. Then the ore cart |
 | **4 The Boneyard** | a scrapyard with three holes in it and no bridges. The skyhook lifts anything loose: span a crack, raft a lake of quicksand on what floats, weigh a plank down with an engine and jump off the end, then cross live sand while the wind covers you |
-| **5 The Quarry** | two of them, one bell, a boulder with a wedge under it, a wrecking ball on a chain |
-| **6 Old Mother** | she has heard dynamite before and gives it back. She pulls the rocks down |
+| **5 The Mast** | moonrise. Dot sings through the horns so that you can walk, for fifteen seconds at a time. Up three shelves of rock, over a gully, to her door. Then the mast, nine ladders of it, and the one plug nobody ever pulled |
+| **6 The Quarry** | two of them, one bell, a boulder with a wedge under it, a wrecking ball on a chain |
+| **7 Old Mother** | she has heard dynamite before and gives it back. She pulls the rocks down |
 | **Holdout** | the town after dark, a rifle, waves |
 
 ## Playing
@@ -60,6 +61,7 @@ js/flex.js        long wood gives under him: worked out from where it rests, dra
 js/weather.js     gusts (which cover footsteps), thunder, dust devils, the storm wall      js/cloth.js, birds.js   flags, washing, crows
 js/worm.js        the dredgers: what they hear, what they decide, and the acts (breach, snap, rear, ram, chase...)
 js/oldmother.js   what makes the last one herself: her crest, her scars, and everything stuck in her
+js/mast.js, dot.js      the big mast, standing, falling and lying down; Dot, her porch and what is on her table
 js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero's bones, his boots on the ground, reach, coat and rag doll
 js/clips.js   recorded motion (baked by models/src/motion/bake.mjs)   js/motion.js   mixes it   js/wardrobe.js   what he wears, as data: a look is a list of parts
 js/moment.js      a story moment: beats, what he looks at, and an outside lens for the other views      js/moments/   one file a chapter (Pump Line's is js/taken.js)

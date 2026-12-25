@@ -16,10 +16,11 @@ import breakdown from './breakdown.js';
 import mainstreet from './mainstreet.js';
 import pumpline from './pumpline.js';
 import boneyard from './boneyard.js';
+import mast from './mast.js';
 import quarry from './quarry.js';
 import mother from './mother.js';
 import holdout from './holdout.js';
 
-export const CHAPTERS = [breakdown, mainstreet, pumpline, boneyard, quarry, mother];
+export const CHAPTERS = [breakdown, mainstreet, pumpline, boneyard, mast, quarry, mother];
 export { title, holdout };
 export const byId = (id) => (id === 'title' ? title : id === 'holdout' ? holdout : CHAPTERS.find((c) => c.id === id));
