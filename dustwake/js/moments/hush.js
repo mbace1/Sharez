@@ -1,4 +1,4 @@
-// moments/hush.js — chapter 5. Out of the far side of the hill, and there is nothing there:
+// moments/hush.js — chapter 6. Out of the far side of the hill, and there is nothing there:
 // no wind, no radio, no birds, not even the noise the game makes when it is quiet. One
 // pebble comes down behind him. Then, a long way off, the whole plain gets up, goes by,
 // and lies down again, and that makes no sound either.

@@ -15,6 +15,12 @@ window.B={G:__dw,log:[],
  st(m){const i=this.G.info();const s=`${m}: ${i.state} cp${i.cp} (${i.x},${i.y},${i.z}) ${i.surf} held=${i.held} tnt=${i.sticks} deaths=${i.deaths} t=${i.t} w=${i.worms.map(w=>w.s+(w.a?'/'+w.a:'')+'@'+w.x+','+w.z).join(' ')}`;this.log.push(s);return s}};
 
 Object.assign(B,{
+ // up the outside of the big mast: along a landing, into the ladder, and round
+ climb(){const G=this.G,P=G.player,M=G.level.mast,X=0,Z=148,out=[];const at=(n,a,b)=>{const t=Math.PI+(n-1)*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return [X+a*c+(1.5+b)*s,Z-a*s+(1.5+b)*c]};this.go(...at(1,-3.4,0.75),{max:14});for(let n=1;n<=9;n++){const y=()=>P.y-15-(n-1)*2.15;const a=at(n,-2.2,0.75),b=at(n,-0.9,0.75);const r1=this.go(a[0],a[1],{tol:0.35,max:4});let t=0;while(t<4&&P.y<15+n*2.15-0.1){G.cam.yaw=Math.atan2(b[0]-P.x,b[1]-P.z);G.auto={mx:0,my:1};G.step(1);t+=1/60;if(!P.alive)break;}for(let i=0;i<90&&P.mantle;i++)G.step(1);out.push(n+':'+P.y.toFixed(1));if(P.y<15+n*2.15-0.3||!P.alive){out.push('stuck '+r1+' '+P.x.toFixed(1)+','+P.z.toFixed(1)+' '+P.cause);break;}
+  // across, over the hole if there is one, and round the corner
+  const hole=n===3||n===7;if(n<9){const c=at(n,2.25,0.75);if(hole){const e=at(n,-0.55,0.75);this.go(e[0],e[1],{tol:0.3,max:2});G.cam.yaw=Math.atan2(c[0]-P.x,c[1]-P.z);let k=0;while(k<2&&Math.hypot(c[0]-P.x,c[1]-P.z)>0.6){const f=G.world.floor(P.x+Math.sin(G.cam.yaw)*0.4,P.y+0.5,P.z+Math.cos(G.cam.yaw)*0.4);G.auto={mx:0,my:1,jump:P.ground&&(!f||f.y<P.y-0.4)};G.step(1);k+=1/60}}else this.go(c[0],c[1],{tol:0.4,max:4});}else{this.go(M.top.x,M.top.z,{tol:0.6,max:3});}}
+  G.auto={mx:0,my:0};return 'climb '+out.join(' ')},
+ along(){const G=this.G,P=G.player;let t=0;while(t<14&&P.alive&&G.level.moment.stage==='run'){G.cam.yaw=Math.atan2(-P.x*0.8,3);const f=G.world.floor(P.x,P.y+0.6,P.z+0.55);G.auto={mx:0,my:1,jump:P.ground&&(!f||f.y<P.y-0.8)&&P.z<198};G.step(1);t+=1/60}G.auto={mx:0,my:0};return 'along '+t.toFixed(1)+' '+[P.x,P.y,P.z].map(v=>v.toFixed(1))+' alive='+P.alive+' '+P.cause},
  shoot(x,y,z){const G=this.G,P=G.player,c=G.camera;G.setFp(true);G.camBack=0;c.position.set(P.x,P.y+1.6,P.z);c.lookAt(x,y,z);c.updateMatrixWorld(true);G.cam.yaw=Math.atan2(x-P.x,z-P.z);G.auto={mx:0,my:0,fire:true};G.step(1);G.auto={mx:0,my:0,fire:false};G.step(40)},
  path(pts,o){let r=[];for(const p of pts){const s=this.go(p[0],p[1],{tol:0.7,max:12,...(o||{}),...(p[2]||{})});r.push(s);if(/dead/.test(s))break}return r.join(' > ')},
  run(id){const G=this.G;if(G.level.id!==id)G.load(id);G.cam.intro=null;G.step(30)},
@@ -81,6 +87,19 @@ boneyard() {
   // from stone to stone while the wind blows
   for(let life=0;life<6&&G.state!=='won';life++){ for(let i=0;i<600&&(dead()||G.state==='wait');i++)G.step(1); for(const [x,z] of [[-9,128],[8,141],[-7,154],[6,166],[0,178]]){ if(P.z>z-6&&z<170)continue; for(let k=0;k<2400&&G.weather.cover<0.85&&!dead();k++)idle(1); B.go(x,z,{tol:1.3,max:9}); if(dead()||G.state==='won')break; if(P.onSand)jump(x,z); } say('flats'); }
   G.step(60); say('end'); return L.join('\n').replace(/end: won/,'end: won');
+},
+mast() {
+const G=__dw,P=G.player,lv=G.level,R=lv.room,H=R.H; G.cam.intro=null; const L=[]; const say=(m)=>L.push(B.st(m)); const w=(a,b)=>{const c=Math.cos(H.rot),s=Math.sin(H.rot);return [H.x+a*c+b*s,H.z-a*s+b*c]}, K=G.hook;
+  const all=(t)=>[...G.things.list].filter(x=>x.type===t&&!x.gone), near=(t,x,z)=>all(t).sort((a,b)=>Math.hypot(a.p.x-x,a.p.z-z)-Math.hypot(b.p.x-x,b.p.z-z))[0], dead=()=>!P.alive;
+  const look=(x,y,z)=>{const ey=P.y+1.62;G.cam.yaw=Math.atan2(x-P.x,z-P.z);G.cam.pitch=-Math.atan2(y-ey,Math.hypot(x-P.x,z-P.z));return Math.hypot(x-P.x,y-ey,z-P.z)}, idle=(n)=>{for(let i=0;i<n;i++){G.auto={mx:0,my:0};G.step(1)}};
+  const lift=(T)=>{for(let k=0;k<8&&!K.T;k++){look(T.p.x,T.p.y,T.p.z);idle(4);look(T.p.x,T.p.y,T.p.z);G.auto={mx:0,my:0,fire:true,fired:true};G.step(1);idle(12)}L.push((K.T===T?'lifted ':'NOT lifted ')+T.type)}, turn=(n)=>{for(let k=0;k<4&&K.turn!==n;k++){G.auto={mx:0,my:0,turn:true};G.step(1);idle(20)}};
+  const hold=(x,y,z,s=2.5)=>{const T=K.T;for(let n=0;T&&n<s*60;n++){const d=look(x,y,z);K.reach=d-(K.shape(T)==='long'&&K.turn===0?0.35*T.def.half:0);idle(1);if(n>40&&Math.hypot(T.p.x-x,T.p.y-y,T.p.z-z)<0.22)break}}, set=(x,y,z,s)=>{const T=K.T;if(!T)return L.push('nothing to set');hold(x,y,z,s);G.auto={mx:0,my:0,use:true};G.step(1);idle(110);L.push(T.type+' at '+[T.p.x,T.p.y,T.p.z].map(v=>v.toFixed(2)))};
+G.step(60); say('start'); L.push(B.go(2.7,5.0,{tol:0.7,max:5})); B.use(); L.push('horn '+lv.horns[0].left.toFixed(1)); B.wait(5.5); say('singing'); L.push(B.path([[-6,14],[-9,23.5]])); say('slab'); B.wait(1); L.push(B.go(5.6,40,{max:9})); say('phone two'); L.push(B.go(6.4,42,{tol:0.6,max:4})); B.use(); L.push('horn '+lv.horns[1].left.toFixed(1)); B.wait(5.5); say('singing two'); L.push(B.path([[13,55],[31,68]],{max:12})); say('shelf');
+L.push(B.go(28.0,70.6,{tol:0.7,max:4})); B.use(); L.push('horn '+lv.horns[2].left.toFixed(1)); B.wait(3.5); L.push(B.path([[16,74.5],[5,76.5],[-6,77],[-13,77.5],[-31,90]],{max:9})); say('second');
+L.push(B.go(-9,97,{max:9})); lift(near('timber',-13,99)); turn(0); hold(-5,12.6,99,1.5); L.push(B.go(-4.6,99.6,{max:4,tol:0.3})); set(1.6,10.5,99.6,4); L.push(B.go(-4.2,99.6,{max:3,tol:0.3})); L.push(B.go(8.5,99.6,{max:6})); say('over the gully');
+L.push(B.path([[13,98],[31,111],[25,116]],{max:9})); say('top'); { const a=w(0,5.4),b=w(-0.1,2.9); L.push(B.path([a,b],{max:14})); } say('dot met='+R.met); B.wait(3); { const u=w(0.53,2.77); G.cam.yaw=Math.atan2(u[0]-P.x,u[1]-P.z); } B.use(); G.step(10); say('tape='+R.tape); { const a=w(0,5.6); L.push(B.go(a[0],a[1],{max:5})); }
+L.push(B.climb()); say('box'); G.cam.yaw=0; B.use(); G.step(5); say('stage='+lv.moment.stage); for(let i=0;i<900&&lv.moment.stage!=='run';i++){G.auto={mx:0,my:0};G.step(1);} say('down stage='+lv.moment.stage); L.push(B.along()); say('far side'); for(let i=0;i<900&&G.state==='play';i++){G.auto={mx:0,my:0};G.step(1);} say('end');
+return L.join('\n');
 },
 quarry() {
 const G=__dw,P=G.player,lv=G.level; G.cam.intro=null; const L=[]; const say=(m)=>L.push(B.st(m)+' ammo='+G.weapons.ammo+' cnt='+lv.count);

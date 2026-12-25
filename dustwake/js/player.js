@@ -86,6 +86,8 @@ export function createPlayer({ G, physics, land, rig }) {
       // walking into something knee-high, he just steps up
       // a dead one across the road is not a wall. It is round, and a man slides off it: once he has, he hops, and is over
       const blocked = this.ground && want > 1.5 && this.speed < want * 0.35; this.flesh = Math.max(0, (this.flesh || 0) - dt); this.wedge = clamp((this.wedge || 0) + (blocked && this.flesh > 0 ? dt : -0.25 * dt), 0, 1); if (blocked && this.wedge > 0.32) { this.wedge = 0; this.jumpT = 0; this.shove = -0.5; }
+      // walking into a ladder is asking to go up it
+      if (blocked && !(this.held && this.held.carry.mode)) { const w = physics.cast(this.x, this.y + 1.15, this.z, dx, 0, dz, R + 0.42, GROUPS.R_SOLID, skip); if (w && w.who.ladder) { const l = this.ledge(dx, dz, 1); if (l) { this.climb(l); return; } } }
       if (blocked) { this.shove = (this.shove || 0) + dt; if (this.shove > 0.14) { this.shove = 0; const l = this.ledge(dx, dz, 1, true, quick > 0.3); if (l && l.up < 1.3 && !(this.held && this.held.carry.mode === 'long')) { this.climb(l); return; } } } else this.shove = 0;
       vel.y -= GRAV * dt; if (this.ground && vel.y < 0) vel.y = Math.max(vel.y, -0.8);      // just enough to lean on the ground: more, and every hill pushes him back down it
       vel.y = Math.max(vel.y, -34); if (this.vaulting) this.vaulting += dt;
