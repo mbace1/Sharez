@@ -13,6 +13,9 @@
   throws you off at the top, tube and all. Three can ride at once.
 - **Saloon doors.** They are as heavy as they look, and they swing back at
   whoever is right behind you.
+- Vang Vieng has a tune of its own: one melody the whole way down, on bamboo pipes
+  at sunrise, danced at the bars, half speed in the rain, whistled down the high
+  street and played on a bad piano in the saloon.
 - **Four new toys, on the tour rivers only.** A **Fizz Rocket**: shake the biggest
   can there is, point it backwards and hold on. A **Big Brolly**: three things
   bounce off it before it turns inside out. A **Sticky Bun**: you and whoever it
