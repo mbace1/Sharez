@@ -122,6 +122,9 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     await p.evaluate(() => { __p[2].x = 1; }); await p.waitForFunction((n) => __sharez.sel !== n, first, { timeout: 8000 }).catch(() => {}); await p.evaluate(() => { __p[2].x = 0; }); await p.waitForTimeout(100);
     ok('anybody can change the channel', await sel(p) === first + 1);
     ok('and the bottom line now speaks pad', await p.evaluate(() => getComputedStyle(document.querySelector('.fkeys .pad')).display !== 'none'));
+    // the light one: whichever program happens to be next on the list may need half a minute to draw
+    // without a graphics card. The big ones hold START in their own tests.
+    await p.evaluate(() => __sharez.select(__sharez.GAMES.findIndex((g) => g.id === 'hello')));
     await p.evaluate(() => { __p[3].down = [9]; }); await lit(p, 3, true); await p.evaluate(() => { __p[3].down = []; });
     await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
     ok('a tap of START runs it', !home(p), p.url());
