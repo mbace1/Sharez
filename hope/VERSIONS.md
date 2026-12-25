@@ -1,5 +1,14 @@
 # HOPE — versions
 
+## v0.6 — 2026-12-26
+
+- 2280 starts in orbit now. You wake in a pod aboard a damaged ship, mend the
+  hatch of the landing capsule, hear the old message at a window over a dark
+  Earth, and load what you need for the ground.
+- Then you ride the capsule down to the coast. Look around on the way, or hold
+  Use to skip it.
+- Chapters has the ship in it. Old saves open where they were.
+
 ## v0.5 — 2026-12-26
 
 - 2280 starts outside now: you land in a clearing below the building and walk up
