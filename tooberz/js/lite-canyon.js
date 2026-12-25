@@ -1,8 +1,9 @@
 // The canyon in Compatible 3D: the one-player camera, rock walls, foam and the light down the run,
 // all as flat polygons on a 2D canvas. view-lite.js owns the canvas and the actors; the two older
 // rivers never come through here.
-import { daylight } from './daylight.js?v=23';
-import { room } from './holding.js?v=23';
+import { daylight } from './daylight.js?v=24';
+import { room } from './holding.js?v=24';
+import { dress, paint } from './level-lite.js?v=24';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), NEAR = 1;
 // metres out from the water's edge where the wall is measured: close together where it is steep
@@ -48,7 +49,7 @@ const steps = (v, fine = 0) => { const out = [], far = v.chasing ? 118 : 123; fo
 
 // sky, far mesas and the river
 export function river(v) {
-  const c = v.ctx, w = v.w, h = v.h, { river: R, water } = v.sim, D = v.day = daylight(-v.focus.z);
+  const c = v.ctx, w = v.w, h = v.h, { river: R, water } = v.sim, D = v.day = daylight(-v.focus.z, R);
   const horizon = h * .485 - v.focal * v.sin / v.cos, sky = c.createLinearGradient(0, Math.min(0, horizon - h * .5), 0, Math.max(8, horizon));
   D.sky.forEach((k, i) => sky.addColorStop([0, .62, 1][i], css(...k)));
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
@@ -104,7 +105,7 @@ export function walls(v) {
         const ux = b.x - a.x, uy = b.y - a.y, wx = c.x - a.x, wy = c.y - a.y, wz = c.z - a.z;
         let nx = uy * wz, ny = -ux * wz, nz = ux * wy - uy * wx; const l = (ny < 0 ? -1 : 1) / (Math.hypot(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l;
         const at = Math.floor(s / 2.8), rnd = hash(at, i + side * 20), flat = ny > .72;
-        const rock = i < 1 ? WET : flat && rnd < .8 ? MOSS : ROCK[(i + (rnd > .7 ? 1 : 0)) % 4], wob = .8 + .4 * rnd, depth = f.reduce((q, p) => q + p.depth, 0) / f.length;
+        const rock = R.level ? paint(R, s, OUT[i + 1], c.y - R.surfY(s), side) : i < 1 ? WET : flat && rnd < .8 ? MOSS : ROCK[(i + (rnd > .7 ? 1 : 0)) % 4], wob = .8 + .4 * rnd, depth = f.reduce((q, p) => q + p.depth, 0) / f.length;
         v.faces.push({ f, d: depth, c: lit([rock[0] * wob, rock[1] * wob, rock[2] * wob], nx, ny, nz, depth) });
       }
       last = now;
@@ -114,7 +115,7 @@ export function walls(v) {
 
 // pines on the ledges and scrub at the foot: the dark shapes that say how high the rock is
 export function trees(v, box, round) {
-  const R = v.sim.river, s0 = -v.camera.z;
+  const R = v.sim.river, s0 = -v.camera.z; if (R.level) return dress(v);
   for (let n = Math.ceil(s0 / 3.4); n * 3.4 < s0 + 88; n++) for (const side of [-1, 1]) {
     const g = hash(n, side), s = n * 3.4, low = g < .3, x = R.cx(s) + side * (R.halfW(s) + (low ? .9 + g : 6 + g * 6)), y = R.ground(x, -s), k = low ? .5 : .8 + 1.1 * hash(n, side + 5);
     if (g > .72) continue;

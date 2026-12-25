@@ -1,7 +1,8 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=23';
+import { Score } from './music.js?v=24';
+import { Place, tuneOf } from './level-sound.js?v=24';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
@@ -42,10 +43,10 @@ export class Audio {
   }
   setMusic(v) { this.musicVol = v; keep('tooberzMusic', v); if (this.mus) this.mus.gain.setTargetAtTime(v * MUSIC, this.ctx.currentTime, 0.05); }
   setSfx(v) { this.sfxVol = v; keep('tooberzSfx', v); if (this.sfx) this.sfx.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  // once a frame: 'lobby' | 'race' | 'done', and how hot the river is (0..1)
-  music(mood, heat) {
+  // once a frame: 'lobby' | 'race' | 'done', how hot the river is (0..1), and on a World Tour level which one and where
+  music(mood, heat, level = null, s = 0) {
     if (!this.ctx || this.muted || !this.musicVol) { if (this.score) this.score.on = false; return; }
-    (this.score ||= new Score(this.ctx, this.mus, this.noise)).update(mood, heat);
+    (this.score ||= new Score(this.ctx, this.mus, this.noise)).update(mood, heat, level ? tuneOf(level) : null, s);
   }
   toggle() {
     this.muted = !this.muted;
@@ -63,6 +64,12 @@ export class Audio {
       this.riverF.frequency.setTargetAtTime(380 + 1320 * r, t, .4);
       this.frothF.frequency.setTargetAtTime(1640 + 1520*r,t,.27);
     }
+  }
+  // the air and the big things of a World Tour river, heard from `at`; no race on one, and it all stops
+  setPlace(sim, at) {
+    if (!this.ctx) return;
+    if (this.place && this.place.sim !== sim) { this.place.stop(); this.place = null; }
+    if (sim) (this.place ||= new Place(this.ctx, this.sfx, this.noise, sim)).update(at);
   }
   // rain on the river, and nothing at all until there is some: the other rivers never build it
   setStorm(k) {
@@ -104,17 +111,18 @@ export class Audio {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g.gain.value = 0; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + dur + 0.02);
   }
   hiss(freq, dur, vol = 0.3, delay = 0) {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.35, t + dur); f.Q.value = 0.8;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g.gain.value = 0; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(f).connect(g).connect(this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
   event(e) {
+    this.place?.event(e);
     switch (e.t) {
       case 'twang': this.tone('triangle', 520 + 500 * e.power, 130, 0.16, 0.22); break;
       case 'plop': this.tone('sine', 620, 160, 0.09, 0.14); break;

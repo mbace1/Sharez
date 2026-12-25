@@ -16,10 +16,11 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=23';
-import { Water } from './water.js?v=23';
-import { Scuffle, HOLD } from './scuffle.js?v=23';
-import { Last } from './last.js?v=23';
+import { CLASSIC } from './river.js?v=24';
+import { Water } from './water.js?v=24';
+import { Scuffle, HOLD } from './scuffle.js?v=24';
+import { Last } from './last.js?v=24';
+import { Pieces } from './pieces.js?v=24';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -158,6 +159,7 @@ export class Sim {
     this.tubers = [];
     const n = Math.min(MAX_TUBERS, players.length);
     for (let i = 0; i < n; i++) this._makeTuber(i, n, players[i]);
+    this.pieces = river.level ? new Pieces(this, RAPIER, G_PROP) : null;      // a World Tour level's set pieces
     this.last = last ? new Last(this) : null;      // LAST ONE AFLOAT: the arches, and the bank
   }
 
@@ -1310,6 +1312,7 @@ export class Sim {
       const ds = k.s - s;
       if (ds > -1 && ds < 10 && Math.abs(k.u - u) < k.r + 1.5) { want = k.u + (u >= k.u ? 1 : -1) * (k.r + 2.4); break; }
     }
+    if (this.pieces) want = this.pieces.steer(t, s, u, want);
     for (const f of this.river.LEDGES) {                          // a ledge has one gap: go for it early
       const ds = f.s - s;
       if (ds > -2 && ds < 26) want = f.gu;
@@ -1433,14 +1436,14 @@ export class Sim {
       const p = t.rider.translation(), up = rot(t.rider.rotation(), { x: 0, y: 0.2, z: 0 }, {});
       this._float(t.rider, p.x + up.x, p.y + up.y, p.z + up.z, 0.34, RIDER_M, 0.5, 2, 4, this.scuffle ? this.scuffle.drift(t) : 1, still);
     }
-    this._props(still);
+    this._props(still); this.pieces?.step(still);
     this._pebbles();
     this._shots();
 
     for (const tube of this.tubes) tube.v0 = tube.body.linvel();
     if (this.last) this.last.carry();
     this.world.step();
-    if (this.river.pace === 'flood') this._govern();
+    if (this.river.pace === 'flood' || this.pieces) this._govern();
     if (run) this._bumps();
 
     // after the solver: who hit something hard, who went over, who made it

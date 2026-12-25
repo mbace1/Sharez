@@ -53,7 +53,7 @@ const { chromium } = require('playwright');
     };
     await mode('lobby');
     assert.equal(!!await p.evaluate(() => __tz.view.compatible), !webgl);
-    await press('Space'); await press('Enter'); await press('KeyR'); await press('KeyR');      // past Last one afloat
+    await press('Space'); await press('Enter'); await press('KeyR'); await press('KeyR'); await press('KeyR');      // past Last one afloat and the World Tour
     assert.equal(await p.locator('[data-act=cup]').getAttribute('aria-pressed'), 'true');
     assert.equal(await p.locator('#cup-route li').count(), 3);
     await p.locator('#count').click();
@@ -92,7 +92,27 @@ const { chromium } = require('playwright');
     // back in the canyon with friends: close cameras again (Compatible 3D has only the one)
     assert.equal(await p.evaluate(() => document.body.classList.contains('couch')), webgl);
     assert.equal(await p.locator('.cup-score').count(), 0);
+    // THE WORLD TOUR: the same table over all six of its rivers, in order, on the water you picked
+    await press('Escape'); await mode('pause'); await p.locator('[data-act=lobby]:visible').click(); await mode('lobby');
+    await p.locator('[data-act=tour]').tap(); await press('KeyV');
+    const stops = await p.locator('#cup-route li').allTextContents(); assert.equal(stops.length, 6);
+    await p.locator('#count').tap();
+    const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'west-coast', 'flooded-town', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
+    for (const [i, id] of TOUR.entries()) {
+      await p.waitForFunction(id => __tz.mode === 'play' && __tz.R.id === id, id, { timeout: 60000 });
+      assert.equal(await p.evaluate(() => __tz.R.pace), 'flood');
+      assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 8 * i);
+      await finish(Array.from({ length: n }, (_, k) => k));
+      assert.match(await p.locator('#res-title').textContent(), i < 5 ? new RegExp(`STOP ${i + 1} / 6`) : /WINS!/);
+      assert(await p.evaluate(() => document.getElementById('results').scrollWidth <= document.getElementById('results').clientWidth), 'the table fits at ' + id);
+      if (i < 5) await p.locator('#rematch').tap();
+    }
+    assert.match(await p.locator('#res-team').textContent(), /World Tour champion · 48 points/);
+    assert.match(await p.locator('#rematch').textContent(), /New tour/);
+    await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'kalja-kellunta');
+    assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 0);
     assert.deepEqual(errors, []);
+    console.log('World Tour: six stops in order, points carried, the picked water kept, a champion and a new tour passed.');
     console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

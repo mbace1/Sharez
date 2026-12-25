@@ -181,6 +181,7 @@ function rapid(s) {
 // slope of the water surface (positive = falling downstream)
 function slopeAt(s) {
   let m = K.fall[0] + K.fall[1] * rapid(s);
+  if (K.pour) m += K.pour(s);                    // a level's own fall: a river that steepens, one long slide
   for (const [d, h] of DROPS) {
     const t = (s - (d - 2)) / 4;
     if (t > 0 && t < 1) m += h / 4 * 6 * t * (1 - t);   // d/ds of a smoothstep
@@ -212,7 +213,7 @@ const { cx, dcx } = K;
 const halfW = s => K.width(s) - K.squeeze * rapid(s);
 // The THALWEG: the fast water does not run down the middle, it swings from
 // bank to bank. Beside it the river is slack, and that is where things collect.
-const thal = s => 0.42 * Math.sin(s * 0.021 + 0.7) * (halfW(s) - 3);
+const thal = K.thal ? s => K.thal(s) * (halfW(s) - 3) : s => 0.42 * Math.sin(s * 0.021 + 0.7) * (halfW(s) - 3);
 
 // speed of the current down the middle
 const speed = s => Math.min(K.current[1], K.current[0] + 60 * slopeAt(s));
@@ -303,6 +304,7 @@ function wave(x, s, t) {
     h += 0.34 * rp * smooth(0.4, 0.9, k) * (1 - smooth(1.0, 1.15, k)) * peaky(Math.cos((s - Math.abs(u) * 1.3) * 1.15 + t * 0.5));
   }
   if (K.bends) h += tilt(s) * u;
+  if (K.swell) h += K.swell(x, s, t);
   return h + features(u, s, t) + (dam ? spill(s, u, t) * (0.27 + .42 * peaky(Math.cos(s * 1.12 - t * 5.5))) : 0);
 }
 
@@ -388,6 +390,7 @@ const BED = K.bed;       // depth of the river bed below the surface
 // in the river)
 function groundAt(s, d, x) {
   const base = surfY(s);
+  if (K.land) return base + K.land(s, d, x > cx(s) ? 1 : -1, BED, bump);      // a level's own banks, above or below the water
   if (d < -2.2) return base - BED;
   if (d < 1.5) return base - BED + (BED + 1.1) * smooth(-2.2, 1.5, d);
   if (K.wall) return base + 1.1 + K.wall(s, d - 1.5, x > cx(s) ? 1 : -1, bump);
@@ -450,9 +453,11 @@ const nearDrop = s => DROPS.some(([d]) => Math.abs(s - d) < 7) ||
 function populate(seed = 1) {
   const rnd = mulberry(seed);
   const rocks = [], mines = [], floats = [], crates = [];
+  // a level's own fixed stones and islands come first, and the loose ones keep out of its places
+  if (K.isles) for (const k of K.isles) { const u = k.u ?? k.uf * halfW(k.s); rocks.push({ spin: k.s % 6, ...k, u, x: cx(k.s) + u, z: -k.s, y: surfY(k.s) + (k.y ?? -.3 * k.r) }); }
   for (let s = 40; s < LENGTH - 15; s += 3.2) {
     const r = rapid(s);
-    if (nearDrop(s)) continue;
+    if (nearDrop(s) || K.bare?.(s)) continue;
     for (let n = 0; n < 2; n++) if (rnd() < K.rocky * (0.10 + 0.4 * r)) {
       const big = rnd() < 0.26;                     // a boulder: a pillow in front, a pool behind
       const rad = big ? 1.7 + rnd() * 1.1 : 0.6 + rnd() * 0.9;
@@ -509,7 +514,7 @@ function populate(seed = 1) {
 }
 
 return Object.freeze({ id, name, pace: K.pace || 'white', NAMES: K.names || [], canyon: !!K.wall, tilt, GATES, gatePeriod, gateState, activeGate, gateLane, spill,
-  LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate });
+  LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate, level: K.level || null });
 }
 
 export const CLASSIC = makeRiver('classic', ORIGINAL);
@@ -524,6 +529,8 @@ export const PACES = {
   flood: { name: 'Flash Flood', rest: 2.3, cap: 1.4 },
 };
 const MADE = new Map(), DATA = new Map([[CLASSIC, ORIGINAL], [DAM_BREAK, DAM], [WHITEWATER, CANYON]]);
+/** A World Tour level's river (tour.js): made, and known to the three speeds. */
+export function addCourse(id, K) { const R = makeRiver(id, K); DATA.set(R, K); return R; }
 export function atPace(river, pace = 'white') {
   const P = PACES[pace], K = DATA.get(river);
   if (!P?.cap || !K) return river;

@@ -2,7 +2,7 @@
 //   node test/last.mjs [arches out told hair danger lift bank splat fair races speeds old]
 import { createHash } from 'node:crypto';
 import { Sim, initPhysics, noInput, DT, WHITEWATER as R, CLASSIC, DAM_BREAK, River, load, suite, bots } from './_game.mjs';
-const { LAST, BANK, arches } = await load('last'), { atPace, PACES } = River;
+const { LAST, BANK, arches } = await load('last'), { TOUR } = await load('tour'), { atPace, PACES } = River;
 await initPhysics();
 const { ok, part, end } = suite('last');
 const RIVERS = [R, CLASSIC, DAM_BREAK], stay = () => noInput();
@@ -20,6 +20,11 @@ await part('arches', () => {
     const a = arches(r, n), bad = a.slice(0, -1).filter(s => r.DROPS.some(([d]) => s > d - LAST.room && s < d + 10));
     ok(a.length === n - 1 && a.at(-1) === r.LENGTH, `${r.name}, ${n} riders: one arch fewer than riders, the last over the finish`);
     ok(a.every((s, i) => !i || s - a[i - 1] > 35) && a[0] > r.LENGTH * .25 && !bad.length, `  room between them, none at once, none on a drop (${a.map(s => s | 0)})`);
+  }
+  // the World Tour: a level keeps its tram line, its hollow tree and its big fall clear (noArch)
+  for (const { name, river: r, noArch = [] } of TOUR) for (let n = 2; n <= 6; n++) {
+    const a = arches(r, n), bad = a.slice(0, -1).filter(s => r.DROPS.some(([d]) => s > d - LAST.room && s < d + 10) || noArch.some(([p, q]) => s > p && s < q));
+    ok(a.length === n - 1 && !bad.length && a.every((s, i) => !i || s - a[i - 1] > 35), `${name}, ${n} riders: ${a.map(s => s | 0)}`);
   }
 });
 

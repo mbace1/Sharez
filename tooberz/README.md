@@ -47,17 +47,25 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has three courses for up to four people. **Whitewater Canyon**
+**Couch Race** has nine rivers for up to four people. **Whitewater Canyon**
 comes first: 560 m of rapids and drops, from dawn into a storm, with a close
 camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
-Choose a course in the lobby with the buttons, C, or the pad's left bumper.
-Use `?course=dam-break` to preselect Dam Break, `?course=canyon` for the canyon.
+The **World Tour** is six more, each a real place with one big thing that moves and
+is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
+Nile**, **West Coast**, **Flooded Town** and **The Big Falls**.
+Choose a river in the lobby with the buttons, C, or the pad's left bumper.
+`?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
+`dinosaur-valley`, `the-nile`, `west-coast`, `flooded-town`, `the-big-falls`.
+How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
+**World Tour**, as a race type, is all six of its rivers in order with the same crew:
+points by place carried from stop to stop, at the speed of water you picked.
+
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
 
-**Last one afloat** (any of the three rivers, 3 to 6 riders with the CPUs): an arch
+**Last one afloat** (any river, 3 to 6 riders with the CPUs): an arch
 hangs over the river for all but one of you, and whoever is last when the others are
 through is out. LAST! says who it would be, at least a second and a half before it
 counts. Whoever is out rides along the bank and throws: HANDS (or USE) throws, HOP
@@ -97,6 +105,7 @@ See [the Steam candidate notes](../desktop/tooberz/STEAM.md) for portable Window
 node test/core.mjs                              # the rules, bare node
 node test/pinned.mjs                            # Original River and Dam Break still replay v18 exactly
 node test/last.mjs                              # Last one afloat and the three speeds, about 90 s
+node test/tour.mjs                              # the World Tour: every level, every speed, raced by bots (one level: add its id)
 node test/canyon.mjs                            # the canyon: course, light, water, whole races
 node test/canyon-ride.mjs                       # nothing traps you, and leaning keeps you in the tube
 node test/fear.mjs                              # faces and voices

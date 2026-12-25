@@ -21,7 +21,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
     const mid = async id => { const q = await p.locator(id).boundingBox(); return { x: q.x + q.width / 2, y: q.y + q.height / 2, id: 3 }; };
     return { p, errs, pump, key: async k => { await p.keyboard.press(k); await pump(2); }, pad: async i => { await btn(i, true); await pump(2); await btn(i, false); await pump(2); }, tap: async id => { await touch('touchStart', [await mid(id)]); await pump(2); await touch('touchEnd', []); await pump(3); }, btn, touch, mid };
   };
-  const picked = p => p.evaluate(() => [...document.querySelectorAll('[data-act=classic],[data-act=last],[data-act=daily],[data-act=cup]')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.act).join());
+  const picked = p => p.evaluate(() => [...document.querySelectorAll('[data-act=classic],[data-act=last],[data-act=tour],[data-act=daily],[data-act=cup]')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.act).join());
   const water = p => p.evaluate(() => { const e = document.getElementById('water'); return e.offsetParent ? e.textContent.replace(/\s+/g, ' ') : ''; });
   // asleep until they are out: whoever does not paddle is last at the first arch
   const out = (p, seats, bots, type = 'last') => p.evaluate(([seats, bots, type]) => {
@@ -33,14 +33,14 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
 
   if (want('lobby')) {
     const { p, errs, key, pad, pump } = await open('?graphics=compatible', { viewport: { width: 1100, height: 700 } });
-    const seen = [await picked(p)]; for (let i = 0; i < 4; i++) { await key('KeyR'); seen.push(await picked(p)); } ok(seen.join(' ') === 'classic last daily cup classic', 'R: ' + seen.join(' '));
+    const seen = [await picked(p)]; for (let i = 0; i < 5; i++) { await key('KeyR'); seen.push(await picked(p)); } ok(seen.join(' ') === 'classic last tour daily cup classic', 'R: ' + seen.join(' '));
     const w = [await water(p)]; for (let i = 0; i < 3; i++) { await key('KeyV'); w.push(await water(p)); } ok(/Whitewater/.test(w[0]) && /Flash Flood/.test(w[1]) && /Lazy River/.test(w[2]) && w[3] === w[0], 'V: ' + w.map(x => x.replace(/Water: | ↻.*/g, '')).join(', '));
     await p.evaluate(() => __plug(0)); await pump(2); await pad(5); ok(/Flash Flood/.test(await water(p)), 'RB on a pad too'); await pad(2); ok(await picked(p) === 'last' && /Flash Flood/.test(await water(p)), 'X: Last one afloat, on the same water');
     const at = () => p.evaluate(() => __tz.R.id + ':' + __tz.R.pace); ok(await at() === 'canyon:flood', 'and it is that water you will race on');
     await key('KeyC'); const other = await at(); ok(/:flood$/.test(other) && !/^canyon/.test(other), `on any of the rivers (${other})`);
     for (const [act, name] of [['daily', 'Daily Rush'], ['cup', 'the Float Cup']]) { await p.locator(`[data-act=${act}]`).click(); await pump(2); await key('KeyV'); ok(await water(p) === '' && /:white$/.test(await at()), `${name} has one speed, and it is Whitewater`); }
     await p.locator('[data-act=last]').click(); await pump(2); ok(/:flood$/.test(await at()), 'yours is still there afterwards');
-    await key('Space'); await key('Enter'); ok(await picked(p) === 'last', 'two on the couch can play it'); const two = []; for (let i = 0; i < 3; i++) { await key('KeyR'); two.push(await picked(p)); } ok(two.join() === 'cup,classic,last', 'two: ' + two);
+    await key('Space'); await key('Enter'); ok(await picked(p) === 'last', 'two on the couch can play it'); const two = []; for (let i = 0; i < 4; i++) { await key('KeyR'); two.push(await picked(p)); } ok(two.join() === 'tour,cup,classic,last', 'two: ' + two);
     for (let i = 0; i < 6; i++) await key('KeyB'); const few = []; for (let i = 0; i < 7; i++) { few.push(await p.evaluate(() => +/\d+/.exec(document.getElementById('bots').textContent)[0])); await key('KeyB'); }
     ok(Math.min(...few) >= 1 && Math.max(...few) === 4, `never fewer than three riders, never more than six (${[...new Set(few)]} CPUs with two people)`);
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();

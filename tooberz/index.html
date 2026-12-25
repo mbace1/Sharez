@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
-<link rel="stylesheet" href="./style.css?v=23">
+<link rel="stylesheet" href="./style.css?v=24">
 </head>
 <body>
 <div id="world"></div>
@@ -45,9 +45,11 @@
 <section id="lobby" class="panel" hidden>
   <h1>TOOB<span>ERZ</span></h1>
   <p class="trip-badge">LAST CALL FLOAT CLUB</p>
+  <!-- WORLD TOUR here is the six-stop cup (points carried from river to river). The globe is the MAP: it opens from the river row, and may show the way to the next stop between two stops of a tour -->
   <div class="mode-pick" id="race-pick" role="group" aria-label="Race type">
     <button data-act="classic" aria-pressed="true">Couch race</button>
     <button data-act="last" aria-pressed="false">Last <span class="wide">one </span>afloat</button>
+    <button data-act="tour" aria-pressed="false">World Tour</button>
     <button data-act="daily" aria-pressed="false">Daily Rush</button>
     <button data-act="cup" aria-pressed="false">Float Cup</button>
   </div>
@@ -56,7 +58,7 @@
     <button data-act="river" aria-pressed="false">Original River</button>
     <button data-act="dam" aria-pressed="false">Dam Break</button>
   </div>
-  <ol id="cup-route" aria-label="Float Cup heats" hidden></ol>
+  <ol id="cup-route" aria-label="The rivers of this cup" hidden></ol>
   <p id="brief" class="sub"></p>
   <p class="keys" id="grip-help"><span class="in-hands">Hold <b>HANDS</b> (<b>SPACE</b> / <b>ENTER</b> / <b>RT</b>) by somebody to grab them. Pull away, let go: a shove. <b>HOP</b> (<b>Q</b> / <b>.</b> / <b>A</b>) slips free. <b>TIPPY!</b> people swim. Overboard? Hold <b>HANDS</b> on a tube to take it.</span><span class="no-hands">Grab close with <b>E</b> / <b>/</b> / <b>LT</b>, or hold <b>SPACE</b> / <b>ENTER</b> / <b>RT</b> without an item. Paddle away and release to toss. <b>HOP</b> (<b>Q</b> / <b>.</b> / <b>A</b>) breaks free.</span></p>
   <p id="graphics-mode" hidden>COMPATIBLE 3D</p>
@@ -103,7 +105,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=23"></script>
+<script type="module" src="./js/boot.js?v=24"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

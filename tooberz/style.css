@@ -223,6 +223,9 @@ body.touch .menu-help, body.touch .item small, body.touch #open-options small { 
 
 #course-pick { margin-top: -3px; }
 #course-pick button { font-size: 13px; }
+/* nine rivers and counting: one row that slides, until the globe takes over */
+#course-pick { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: 0 2px 5px; }
+#course-pick button { flex: 0 0 auto; min-width: 74px; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
 #pace.release { background: #093e35; color: #b6ffe3; }
 #pace.bypass { background: #5c300e; color: #ffeda8; }
 @media (max-height: 600px) {
@@ -252,6 +255,18 @@ body.touch .menu-help, body.touch .item small, body.touch #open-options small { 
 #cup-route { display: flex; padding: 8px 0; border-block: 2px dashed #bb8053; margin: 8px auto;
   list-style: none; align-items: center; justify-content: space-around; font-size: 13px; }
 #cup-route b { display: inline-block; line-height: 22px; width: 22px; border-radius: 50%; color: #fff3d4; background: #853b44; }
+/* five ways to race: three and two, or one tight row where there is no height for it */
+@media (min-height: 621px) { #race-pick { flex-wrap: wrap; } #race-pick button { flex: 1 0 30%; } }
+@media (max-height: 620px) { #race-pick { gap: 5px; } #race-pick button { font-size: clamp(10px, 2.9vw, 13px); padding-inline: 2px; } #race-pick button::before { display: none; } }
+/* the World Tour: six stops, two rows of three; on a narrow screen only the stop you just did has a column */
+#cup-route.long { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 8px; justify-items: start; }
+#cup-route.long li { white-space: nowrap; }
+#cup-route.long b { display: inline-block; margin: 0 3px 0 0; }
+.cup-results.long { width: min(640px, 94vw); }
+.cup-results.long th, .cup-results.long td { font-size: 14px; white-space: nowrap; }
+.cup-results.long th { letter-spacing: 0; }
+@media (max-height: 700px) and (max-width: 480px) { .trip-badge { display: none; } #lobby h1 { font-size: 52px; margin-top: 26px; } #cup-route.long { margin: 5px auto; padding: 5px 0; } #race-pick { margin: 8px auto; } }
+@media (max-width: 620px) { .cup-results.long th:nth-child(n+3):not(.current):not(:last-child), .cup-results.long td:nth-child(n+3):not(.current):not(:last-child) { display: none; } }
 .cup-score { background: var(--ink); color: var(--sun); border-radius: 6px; padding: 1px 5px; letter-spacing: 0; }
 .cup-results { --paper: #fff3d4; --ink: #38303a; --sun: #f4b24e; --pink: #f48e63; }
 .cup-results #res-team { color: #853b44; }

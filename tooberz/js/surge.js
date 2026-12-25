@@ -21,7 +21,9 @@
 // it never disturbs the game's.
 
 export const DX = 0.6;
-const W = 52, S0 = -24, G = 14, H = 1;
+const S0 = -24, G = 14, H = 1;
+// cells across: 52 is the canyon's. A level's river is as wide as it needs to be.
+const across = R => { if (!R.level) return 52; let w = 0; for (let s = -24; s < R.LENGTH + R.RUNOUT; s += 2) w = Math.max(w, R.halfW(s)); return Math.max(52, 2 * Math.ceil((w + 2.6) / DX)); };
 const AHEAD = 58, BEHIND = 14, TAPER = 8;
 const TRAIN = 1, HOLE = 2, LEDGE = 3, POUR = 4;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -42,7 +44,7 @@ export const SURGE = {
 export class Surge {
   // `flow(x, z, out)` is the steady current, already bent round the rocks
   constructor(river, rocks, flow) {
-    this.river = river; this.rocks = rocks; this.flow = flow;
+    this.river = river; this.rocks = rocks; this.flow = flow; const W = this.W = across(river);
     const rows = this.rows = Math.ceil((river.LENGTH + river.RUNOUT + 14 - S0) / DX), n = rows * W;
     const F = () => new Float32Array(n);
     this.eta = F(); this.phi = F(); this.foam = F();
@@ -92,7 +94,7 @@ export class Surge {
       this.walls.push({ s, side, k, t: 4 * r(), run: 0 });
     }
     this.eddies = [];
-    for (const k of this.rocks) if (k.r > 1.5) for (const sd of [-1, 1]) {
+    for (const k of this.rocks) if (k.r > 1.5 && !k.quiet) for (const sd of [-1, 1]) {
       // two wheels turning in the lee of a boulder: out along the eddy line, home up the middle
       const v = Math.min(4, SURGE.eddy * R.speed(k.s));
       this.eddies.push({ s: k.s + 1.7 * k.r, x: k.x + sd * .85 * k.r, r: .75 * k.r, v: sd * v });
@@ -107,7 +109,7 @@ export class Surge {
   }
 
   // The part of the grid that never changes, worked out a row at a time as the race reaches it.
-  _bake(j) {
+  _bake(j) { const W = this.W;
     const R = this.river, s = S0 + j * DX, c0 = R.cx(s), hw = R.halfW(s), rp = R.rapid(s), sp = R.speed(s), row = j * W, sh = j ? this.off[j] - this.off[j - 1] : 0;
     const D = this.deep, near = this.rocks.filter(k => Math.abs(k.s - s) < k.r + 3), fe = this.feats.filter(f => s > f.s - 6 && s < f.s + 13), ed = this.eddies.filter(e => Math.abs(e.s - s) < 3.2 * e.r);
     const f = { x: 0, z: 0 };
@@ -194,7 +196,7 @@ export class Surge {
   _need(j) { while (this.baked <= j && this.baked < this.rows) this._bake(this.baked++); }
 
   // Keep the simulated stretch round the racers. New rows arrive with foam already on them.
-  focus(tail, lead) {
+  focus(tail, lead) { const W = this.W;
     const j0 = clamp(Math.floor((tail - BEHIND - S0) / DX), 2, this.rows - 40);
     const j1 = clamp(Math.floor((Math.min(lead, tail + 64) + AHEAD - S0) / DX), j0 + 20, this.rows - 4);
     if (j0 === this.j0 && j1 === this.j1) return;
@@ -206,7 +208,7 @@ export class Surge {
 
   // ── what disturbs it ─────────────────────────────────────────────────────
   // add amt x a smooth round (or long) hump to a field, in river coordinates
-  _hump(A, s, u, ls, lu, amt) {
+  _hump(A, s, u, ls, lu, amt) { const W = this.W;
     const j0 = Math.max(this.j0, Math.ceil((s - ls - S0) / DX)), j1 = Math.min(this.j1 - 1, Math.floor((s + ls - S0) / DX));
     for (let j = j0; j <= j1; j++) {
       const ss = S0 + j * DX, c0 = this.river.cx(ss) + u, qs = ((ss - s) / ls) ** 2;
@@ -234,7 +236,7 @@ export class Surge {
   }
   // A thing afloat, moving at (vx, vz) THROUGH the water: it dents the surface under
   // it, and as it goes it piles water up ahead and leaves a hollow behind. That is a wake.
-  press(x, z, k, vx = 0, vz = 0) {
+  press(x, z, k, vx = 0, vz = 0) { const W = this.W;
     const s = -z, vs = -vz, r = 1.5, dt = 1 / 60;
     const j0 = Math.max(this.j0, Math.ceil((s - r - S0) / DX)), j1 = Math.min(this.j1 - 1, Math.floor((s + r - S0) / DX));
     const fast = Math.hypot(vx, vs), white = Math.max(0, fast - 2) * .5 * k * dt;
@@ -300,7 +302,7 @@ export class Surge {
     }
   }
 
-  step(dt) {
+  step(dt) { const W = this.W;
     this._cycles(dt); this._hits();
     const { eta, phi, foam, e1, p1, f1, wz, wx, oE, oS, lap, h, back, brk, stand, pull, brk0, id, sv, hv, bv, off, a, b, j0, j1 } = this;
     // carried by the current: along the river, then across it
@@ -360,7 +362,7 @@ export class Surge {
   }
 
   // ── what the outside reads ───────────────────────────────────────────────
-  _at(A, x, z) {
+  _at(A, x, z) { const W = this.W;
     const fj = (-z - S0) / DX, j = Math.floor(fj);
     if (!(j >= 0 && j < this.rows - 1)) return 0;
     const t = fj - j, fx = x / DX, i = Math.floor(fx), q = fx - i;

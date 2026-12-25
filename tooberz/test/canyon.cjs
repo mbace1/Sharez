@@ -57,8 +57,9 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     const { p, errs, key, press, pump, river } = await open('?graphics=compatible');
     ok(await river() === 'canyon canyon:true river:false dam:false', 'you get the canyon without asking: ' + await river());
     const seen = [];
-    for (let i = 0; i < 3; i++) { await key('KeyC'); seen.push(await river()); }
-    ok(seen.join('|') === 'classic canyon:false river:true dam:false|dam-break canyon:false river:false dam:true|canyon canyon:true river:false dam:false', 'C goes canyon, original, dam and round again');
+    for (let i = 0; i < 9; i++) { await key('KeyC'); seen.push(await river()); }
+    ok(seen[0] === 'classic canyon:false river:true dam:false' && seen[1] === 'dam-break canyon:false river:false dam:true' && seen[8] === 'canyon canyon:true river:false dam:false', 'C goes canyon, original, dam ... and round again');
+    const six = seen.slice(2, 8).map(x => x.split(' ')[0]); ok(six.join() === 'kalja-kellunta,dinosaur-valley,the-nile,west-coast,flooded-town,the-big-falls' && seen.slice(2, 8).every(x => !x.includes('true')), 'and past the six stops of the World Tour: ' + six.join(' '));
     await p.evaluate(() => __plug(0)); await pump(2); await press(0, 4);
     ok((await river()).startsWith('classic'), 'LB does the same from a pad');
     await p.locator('[data-act=dam]').click(); await pump(2); ok((await river()).startsWith('dam-break'), 'and so does pressing one');

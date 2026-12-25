@@ -1,5 +1,24 @@
 # TOOBERZ
 
+## v24 — 2026-12-25
+
+World Tour.
+
+- **Six new rivers** to race down, each a real place with its own light, its own
+  water and one big thing that moves: Kalja Kellunta, Dinosaur Valley, The Nile,
+  West Coast, Flooded Town and The Big Falls. All of them race at the three
+  speeds and as Last one afloat.
+- **WORLD TOUR**, a new way to race: all six in a row with the same crew, points
+  by place carried from stop to stop, at whichever speed of water you like. Most
+  points after The Big Falls wins the tour.
+- What you see is what you hit: the legs, the tail, the tram, the rafts and the
+  piers are solid exactly where they are drawn, and anything big shows itself
+  before it can touch you.
+- On a phone with Compatible 3D you stay in the picture when you are out on the
+  bank.
+- Original River, Dam Break, the canyon, Daily Rush and Float Cup play exactly as
+  before.
+
 ## v23 — 2026-12-25
 
 Last one afloat.

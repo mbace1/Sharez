@@ -1,12 +1,12 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=23';
-import { HOLD, alone } from './homecoming.js?v=23';
-import { BANK } from './last.js?v=23';
-import { friend, leant } from './holding.js?v=23';
-import { adrift, climb, gear, line } from './lite-toys.js?v=23';
-import { chase, river, walls, trees, rain } from './lite-canyon.js?v=23';
+import { COLORS, CREW } from './palette.js?v=24';
+import { HOLD, alone } from './homecoming.js?v=24';
+import { BANK } from './last.js?v=24';
+import { friend, leant } from './holding.js?v=24';
+import { adrift, climb, gear, line } from './lite-toys.js?v=24';
+import { chase, river, walls, trees, rain } from './lite-canyon.js?v=24';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -92,7 +92,7 @@ export class ViewCompatible {
     const me = sim.river.canyon && alone(sim), out = sim.last && alone(sim);
     // out, and on the bank: behind whoever you are aiming at, with you ahead of them at the water's edge
     const mark = out?.out && sim.phase==='run' ? sim.tubers[out.bank.target] : null;
-    if (mark && sim.river.canyon) { if (this.aimed!==mark.id) this.chasing=false; this.aimed=mark.id; return chase(this,mark,dt); }
+    if (mark && sim.river.canyon) { if (this.aimed!==mark.id) this.chasing=false; this.aimed=mark.id; chase(this,mark,dt); return this.lookAcross(out,dt); }
     if (!me?.finished || me.out) this.homeT = 0; else if ((this.homeT += dt) < HOLD) return chase(this,me,dt);
     if (this.chasing || this.yaw) { this.chasing=false; this.aim(0,this.tall ? .39 : .30,.92); }
     const pack = players.length ? players : sim.tubers.filter(t=>!t.finished);
@@ -107,6 +107,13 @@ export class ViewCompatible {
     cam.x=f.x*.77+mid*.23;
     cam.y=f.y+(this.tall ? 7.6 : 6.6);
     cam.z=f.z+(this.tall ? 13 : 11.5);
+  }
+  // a narrow picture: turn a little toward the rider on the bank, as far as the one they are after can spare
+  lookAcross(me,dt) {
+    const p=me.rider.translation(), q=this.toScreen(p.x,p.y,p.z), d=q.x-this.w*.5, most=Math.atan((this.w*.5-46)/this.focal);
+    const want=q.depth>1.3 ? Math.sign(d)*Math.min(most,Math.max(0,Math.atan(Math.abs(d)/this.focal)-most)) : 0;
+    this.lean=(this.lean||0)+(want-(this.lean||0))*(1-Math.exp(-dt*4));
+    this.aim(this.yaw+this.lean,Math.asin(this.sin),this.focal/this.h);
   }
   toScreen(x,y,z,out={}) {
     const dy = y-this.camera.y, dx = x-this.camera.x, ez = this.camera.z-z, dz = dx*this.sy+ez*this.cy;
@@ -211,7 +218,7 @@ export class ViewCompatible {
     const visible=s=>s>s0&&s<s1;
     const box=(x,y,z,sx,sy,sz,col)=>this.mesh(BOX,BOX_FACES,x,y,z,sx,sy,sz,col);
     const round=(x,y,z,sx,sy,sz,col)=>this.mesh(OCT,OCT_FACES,x,y,z,sx,sy,sz,col);
-    const canyon=r.canyon, stone=canyon?'#5d5450':'#8e9da9';
+    const canyon=r.canyon, stone=r.level?.stones||(canyon?'#5d5450':'#8e9da9');
     // nobody else sits between you and your own lens
     const inLens=t=>this.chasing&&t?.bot&&this.toScreen(t.rider.translation().x,t.rider.translation().y,t.rider.translation().z).depth<3.2;
     if(canyon){walls(this);trees(this,box,round);}
@@ -263,7 +270,7 @@ export class ViewCompatible {
       } else
       for(let j=-Math.floor(hw);j<hw;j+=2)box(x+j,y+6.94,z+.6,.41,.42,.09,'#fef4ef');
     }
-    for(const a of sim.rocks) if(visible(a.s)) {
+    for(const a of sim.rocks) if(visible(a.s)&&!a.hide) {
       round(a.x,a.y,a.z,a.r,a.r,a.r,stone);
       round(a.x-a.r*.26,a.y-.06,a.z+.17,a.r*.75,a.r*.77,a.r*.77,canyon?'#6a5c50':'#8796a2');
     }
@@ -361,7 +368,8 @@ export class ViewCompatible {
     for(const m of this.faces)this.polygon(m.f,m.c,true);
     const c=this.ctx;
     c.fillStyle='#fff9e7';c.textAlign='center';c.textBaseline='middle';
-    for(const {p,size,text,max=28} of this.labels) {
+    for(const {p,size,text,max=28,ink} of this.labels) {
+      c.fillStyle=ink||'#fff9e7';
       c.font='800 '+Math.min(size,max)+'px system-ui';c.fillText(text,p.x,p.y);
     }
   }
@@ -380,6 +388,7 @@ export class ViewCompatible {
   }
   event(e) {
     if(e.t==='splash' && !(e.slam>.35 || e.big))return;
+    if(e.t==='piece' && e.what==='bucket')e={...e,t:'splash',slam:.7};
     if(!['drop','dunk','boom','bump','rescue','beer','grab','pileup','splash','steal','freshtube','rim','rimoff','thunk','snapitem'].includes(e.t)||!Number.isFinite(e.x+e.y+e.z))return;
     if(this.sprays.length>=18)this.sprays.shift();
     this.sprays.push({x:e.x,y:e.y,z:e.z,t:0,amp:e.t==='boom'?2.1:e.t==='steal'||e.t==='freshtube'?1.4:/^(rim|thunk|snapitem)/.test(e.t)?.6:e.t==='pileup'?1.26+(e.power??0)*.62:e.t==='splash'?1.12+(e.slam??0)*.56:1, beer:e.t==='beer'&&(CREW[(this.sim.tubers[e.id]?.color??0)%CREW.length].cup), impact:e.t==='pileup'||e.t==='splash'});
