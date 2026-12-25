@@ -1,0 +1,17 @@
+{
+  "title": "TOKO FACES",
+  "exe": "TOKOFACE.EXE",
+  "author": "Toko Midori Games",
+  "year": 2026,
+  "genre": "FILM YOU CAN FLIP",
+  "players": "1",
+  "line": "One face, made of ten games. Fly through it and you are in one.",
+  "blurb": "Two short films of Toko's face. In the first the same face is paper, clay, jelly, bone, tram lines, light, spray paint, snow, cardboard and a green screen. In the second you fly through the eyes and the smile into a game, and if you press the button, you really land in Toko Drop 2.0.",
+  "keys": [
+    "left and right flip to another face · SPACE or ENTER flies through",
+    "pad: stick or d-pad flips · A flies through",
+    "touch: swipe or the arrows flip, the button flies through"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}
