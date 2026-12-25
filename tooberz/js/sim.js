@@ -1352,7 +1352,7 @@ export class Sim {
     const chase = mate && mate.s > s + 6;                 // a player is getting away: no crates, no scraps, paddle
     inp.mz = chase ? -1 : -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
-    if (this.pieces && t.stallT > 3.5) { inp.mx = clamp((this.river.thal(s) - u) * .5, -1, 1); inp.mz = -.35; }       // an eddy behind a big rock runs backwards faster than anybody paddles: out sideways, into the stream
+    if (this.pieces && t.stallT > 3.5 && t.stallT % 4 < 2.2) { inp.mx = clamp((this.river.thal(s) - u) * .5, -1, 1); inp.mz = -.35; }       // an eddy behind a big rock runs backwards faster than anybody paddles: out sideways, into the stream; and if that is a rock's pocket and not an eddy, two seconds of the usual hopping
     if (this.river.canyon && t.tip > .4 && !(this.pieces && t.stallT > 1.5) && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five, and on the tour's rivers give it up when it gets them nowhere: all of the Big Falls is a tip
     if (this.river.canyon && t.stallT > 2 && t.tube.wet >= 2) inp.hop = true;       // aground, or a hole has them: jump for it
     if (this.scuffle) { if (this.phase === 'run' && this.scuffle.bot(t, inp)) return inp; }
@@ -1524,7 +1524,7 @@ export class Sim {
         // a canyon eddy lets go a metre at a time: each metre buys two seconds, not a whole new wait
         if (t.s > t.bestS + 1) { t.bestS = t.s; t.stallT = this.river.canyon ? Math.max(0, t.stallT - 2) : 0; } else t.stallT += DT;
         const dry = t.seated && t.bubbleT <= 0 && t.tube.wet === 0 && Math.hypot(t.rider.linvel().x, t.rider.linvel().z) < 0.5;
-        t.dryT = dry ? t.dryT + DT : 0;
+        t.dryT = dry ? t.dryT + DT : 0; if (this.pieces && t.stallT > 6 && t.seated && t.tube.wet === 0) t.dryT = Math.max(t.dryT, 9);       // washed up on a bank and bobbing there: the bubble comes sooner
         // thrown in, or shaken off a rim, and no tube has turned up: three seconds of swimming is enough for anybody
         if (!t.seated && !t.rim && (t.thrown || t.tries) && t.overT > HOLD.out && t.bubbleT <= 0 && !this.tubes.some(k => k.bobT > 0 && k.meant === t.id)) { this._fetch(t, p); continue; }
         const lost = p.y < this.river.surfY(t.s) - 6 || Math.abs(p.x - this.river.cx(t.s)) > this.river.halfW(t.s) + 30;

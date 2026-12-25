@@ -463,7 +463,7 @@ function populate(seed = 1) {
     for (let n = 0; n < 2; n++) if (rnd() < K.rocky * (0.10 + 0.4 * r)) {
       const big = rnd() < 0.26;                     // a boulder: a pillow in front, a pool behind
       const rad = big ? 1.7 + rnd() * 1.1 : 0.6 + rnd() * 0.9;
-      const hw = halfW(s), u = (rnd() * 2 - 1) * (hw - 1.2 - rad * 0.5);
+      const hw = halfW(s), v = (rnd() * 2 - 1) * (hw - 1.2 - rad * 0.5), gap = hw - Math.abs(v) - rad, u = K.level && gap < 2.4 ? Math.sign(v) * (hw + .1 - rad * .3) : v;      // on the tour a stone a tube cannot get behind belongs to the bank: that gap is a trap
       // leave a lane: no two rocks side by side closing the river
       if (rocks.some(k => Math.abs(k.s - s) < 4 + rad + k.r && Math.abs(k.u - u) < 2.4 + rad + k.r)) continue;
       if (LEDGES.some(f => s > f.s - 7 && s < f.s + 9)) continue;
