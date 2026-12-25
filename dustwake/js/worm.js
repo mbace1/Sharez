@@ -104,7 +104,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     index, kind, size, hp, hpMax: hp, home, mesh, head, H, dir, bounds, state: 'patrol', t: 0, x: home.x || 0, z: home.z || 0, yaw: home.yaw ?? Math.random() * 6.28, speed: 0, depth: 3, alert: 0, deaf: 0, gas: 0, open: 0, tone: 0,
     ix: home.x || 0, iz: home.z || 0, iS: 0, iAge: 99, iKind: '', iSrc: null, wx: home.x || 0, wz: home.z || 0, act: null, cool: 2, rearCool: 0, belly: [], amp: 0, furT: 0, wakeT: 0, stun: 0, learned: !!home.learned, above: false, asleep: !!home.asleep, fury: 1, limp: null, rule,
     run: 0, ridge: 0, low: 1, lowT: 0, clock: Math.random() * 9, unseen: 8, passing: 0, passT: 0, cutIn: 0, crossing: null, lump: null, cut: 0, spitting: null, missed: 0,
-    get dead() { return this.state === 'dead'; }, get hunting() { return this.state === 'hunt' || this.state === 'attack'; }, get onYou() { return this.hunting && (this.iKind === 'step' || this.iKind === 'land'); },
+    get dead() { return this.state === 'dead'; }, get hunting() { return this.state === 'hunt' || this.state === 'attack'; }, goTo, get onYou() { return this.hunting && (this.iKind === 'step' || this.iKind === 'land'); },
     mouth(o) { return o.copy(H).addScaledVector(dir, 1.9 * size); }, at,
     /** the same, and which way it points: y is out of the mouth */
     maw(o, q) { this.mouth(o); if (q) q.setFromUnitVectors(UP, dir); return o; }, hush: 0,
@@ -144,9 +144,9 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     begin(o) { this.act = { t: 0, tell: TELL, bit: null, out: false, ...o }; this.state = 'attack'; this.t = 0; this.passing = 0; this.crossing = null; if (!o.quiet) G.sfx.swell(G.earAt(o.x, o.z), size); },
 
     hurt(n, why, x, z) { if (kind === 'mother' && !this.dying) { n = Math.min(n, 7, this.hp - 1); if (n >= 4 && G.level.onSting) G.level.onSting(G); }
-      if (this.dead || this.state === 'limp') return; this.hp -= n; if (this.gas > 0 && n >= 1) { this.gas = 0; G.boom(H.x, Math.max(H.y, land.height(H.x, H.z)), H.z, 1.3, this); if (kind !== 'mother') this.hp = 0; }
+      if (this.dead || this.state === 'limp') return; if (why === 'blast' && this.act && this.act.type === 'ride') n *= 0.35; this.hp -= n; if (this.gas > 0 && n >= 1) { this.gas = 0; G.boom(H.x, Math.max(H.y, land.height(H.x, H.z)), H.z, 1.3, this); if (kind !== 'mother') this.hp = 0; }
       if (this.hp <= 0) { this.kill(why); return; }
-      if (n >= 1) { G.sfx.shriek(G.earAt(this.x, this.z), size); this.stun = Math.max(this.stun, 0.6); if (n >= 2) { this.state = 'flee'; this.act = null; this.t = 0; this.fleeT = 9 + Math.random() * 5; this.lose(); const f = Math.atan2(this.x - (x ?? G.player.x), this.z - (z ?? G.player.z)); this.wx = clamp(this.x + Math.sin(f) * 60, bounds.x0, bounds.x1); this.wz = clamp(this.z + Math.cos(f) * 60, bounds.z0, bounds.z1); if (G.onWormHurt) G.onWormHurt(this); } }
+      if (n >= 1) { G.sfx.shriek(G.earAt(this.x, this.z), size); this.stun = Math.max(this.stun, 0.6); if (this.act && this.act.type === 'ride') { if (G.ride.worm === this) G.ride.grip -= 0.05 * Math.min(4, n); return; } if (n >= 2) { this.state = 'flee'; this.act = null; this.t = 0; this.fleeT = 9 + Math.random() * 5; this.lose(); const f = Math.atan2(this.x - (x ?? G.player.x), this.z - (z ?? G.player.z)); this.wx = clamp(this.x + Math.sin(f) * 60, bounds.x0, bounds.x1); this.wz = clamp(this.z + Math.cos(f) * 60, bounds.z0, bounds.z1); if (G.onWormHurt) G.onWormHurt(this); } }
     },
     /** what happens in its stomach */
     digest(T) { this.lump = { s: 0.4, k: clamp(0.20 + 0.35 * (T.r || 0.3), 0.2, 0.55) }; if (T.lit) { if (this.learned && !T.spat) { this.spit = { T, t: 0.35 }; return; } this.belly.push({ t: Math.max(0.12, Math.min(T.lit.fuse, 1.1)), boom: true }); } else if (T.def && T.def.boom) this.gas++; if (G.onSwallow) G.onSwallow(this, T); },
@@ -297,7 +297,8 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       this.sinkRidge(dt, 6); this.hush = 0;
       if (!A.live) { A.live = true; mesh.visible = head.visible = true; own.uSheet.value = 1; tell(index, 0, 0, 1, 0); A.y0 = H.y; A.p0 = H.clone(); this.above = true; if (A.type === 'peek' || A.type === 'lift') dir.copy(UP); }
       const wasUnder = H.y < gyNow(H.x, H.z); let done = false;
-      if (A.type === 'breach') {
+      if (A.type === 'ride') { done = A.run(dt); if (this.act !== A) return; }      // somebody is on it: ride.js has the head
+      else if (A.type === 'breach') {
         tmp.set(H.x + A.d.x * A.vh * dt, 0, H.z + A.d.z * A.vh * dt); A.vy -= ease(A.vy) * dt; tmp.y = H.y + A.vy * dt; dir.set(A.d.x * A.vh, A.vy, A.d.z * A.vh).normalize(); goTo(tmp); this.open = clamp(A.vy > 0 ? 1.15 : 1.15 + A.vy * 0.16, 0.05, 1.15);
         if (this.dying && A.vy < 1) { this.goLimp(); return; } if (A.vy < 0 && H.y < gyNow(H.x, H.z) - 5 * size) done = true;
       } else if (A.type === 'leap') {
@@ -358,7 +359,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       this.x = H.x; this.z = H.z; const g = gyNow(H.x, H.z), under = H.y < g;
       if (wasUnder && !under && !A.out && (A.type === 'chase' || A.type === 'peek')) { A.out = true; G.fx.burst(H.x, g, H.z, 1.2); G.sfx.breach(G.earAt(H.x, H.z), 0.7); } else if (wasUnder && !under && !A.out && A.type !== 'plunge') { A.out = true; A.outT = A.t; const ox = H.x, oz = H.z, big = (A.type === 'ram' ? 0.5 : 1) * size; G.fx.breach(ox, g, oz, A.d ? A.d.x : 0, A.d ? A.d.z : 0, big); G.fx.later(0.36, () => G.fx.dustOff(ox, g, oz, big, 0.62)); G.sfx.breach(G.earAt(ox, oz), size); land.crater(ox, oz, 2.0 * size, 0.95 * size); G.stakes?.knock?.(ox, oz, 5 * size); G.shake(0.95 * size, H.x, H.z); G.punch(H.x, H.z, size); if (A.type !== 'lift') this.kickUp(H.x, g, H.z, A); if (A.type === 'breach') this.bite(A, 2.0 * rule, true); }
       if (A.type === 'breach' && A.vy > 0 && A.out && !A.bit && H.y < g + 3.6 * size) this.bite(A, 1.7 * rule, true); if (this.act !== A) return;
-      if (!wasUnder && under && A.type !== 'snap' && A.type !== 'pout' && A.type !== 'ram' && A.type !== 'rear' && A.type !== 'chase' && A.type !== 'peek' && A.type !== 'plunge') { const ox = H.x, oz = H.z; G.fx.breach(ox, g, oz, dir.x, dir.z, 0.85 * size); G.fx.later(0.10, () => G.fx.dustOff(ox, g, oz, 1.15 * size, 0.66)); G.sfx.thud(G.earAt(ox, oz), 1.6 * size, 'sand'); land.crater(ox, oz, 2.1 * size, 0.9 * size); G.shake(0.75 * size, ox, oz); G.punch(ox, oz, 0.5); G.stakes?.knock?.(ox, oz, 6 * size); }
+      if (!wasUnder && under && A.type !== 'snap' && A.type !== 'pout' && A.type !== 'ram' && A.type !== 'rear' && A.type !== 'chase' && A.type !== 'peek' && A.type !== 'plunge' && !(A.type === 'ride' && !A.dive)) { const ox = H.x, oz = H.z; G.fx.breach(ox, g, oz, dir.x, dir.z, 0.85 * size); G.fx.later(0.10, () => G.fx.dustOff(ox, g, oz, 1.15 * size, 0.66)); G.sfx.thud(G.earAt(ox, oz), 1.6 * size, 'sand'); land.crater(ox, oz, 2.1 * size, 0.9 * size); G.shake(0.75 * size, ox, oz); G.punch(ox, oz, 0.5); G.stakes?.knock?.(ox, oz, 6 * size); }
       B.w *= 0.86; this.pour(dt, A.out && A.t - (A.outT ?? A.t) > 0.36);
       if (done) this.finish();
     },
