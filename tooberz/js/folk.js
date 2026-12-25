@@ -5,12 +5,12 @@
 import { turn, clamp } from './parts.js?v=24';
 
 export const FOLK = {
-  near: 1.7, stay: .4,          // metres off their side, and seconds of it, before they reach out
+  near: 1.25, stay: .4,         // metres off their side, and seconds of it, before they reach out
   hard: 3.4, again: 6,          // m/s that is a ram; seconds in which a second bump counts as one too
   wind: .8, reach: 6.5,         // how long you see the bucket coming, and how far it carries
   push: 3.2, knock: .55, rest: 6,
 };
-const EVERY = 5, STEP = EVERY / 60, RING = .56;
+const EVERY = 5, STEP = EVERY / 60, RING = 1.02, SWIM = .4;      // how far a tube reaches from its middle (sim.js: TUBE_R + TUBE_TUBE), and a swimmer
 
 export function folk(b, sim, ticks) {
   if ((ticks + b.i) % EVERY || !b.body || sim.phase !== 'run') return;
@@ -19,7 +19,7 @@ export function folk(b, sim, ticks) {
   for (const t of sim.tubers) {
     if (t.finished) continue;
     const body = t.seated ? t.tube.body : t.rider, r = body.translation(); if (Math.abs(r.x - p.x) > 9 || Math.abs(r.z - p.z) > 9) { F.know.delete(t.id); continue; }
-    const v = body.linvel(), l = turn(back, r.x - p.x, 0, r.z - p.z), off = Math.hypot(Math.max(0, Math.abs(l.x) - b.hx), Math.max(0, Math.abs(l.z) - b.hz)) - RING;
+    const v = body.linvel(), l = turn(back, r.x - p.x, 0, r.z - p.z), off = Math.hypot(Math.max(0, Math.abs(l.x) - b.hx), Math.max(0, Math.abs(l.z) - b.hz)) - (t.seated ? RING : SWIM);
     let m = F.know.get(t.id); if (!m) F.know.set(t.id, m = { speed: 0, near: 0, hit: -99 });
     if (off < .16) {
       if (now - m.hit > 1.1) {                              // one bump, not every tick of leaning on them

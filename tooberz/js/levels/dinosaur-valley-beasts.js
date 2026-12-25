@@ -3,7 +3,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { KIND } from '../look-kit.js?v=24';
 import { smooth, clamp, mix } from '../parts.js?v=24';
-import { FLY, T, clock } from './dinosaur-valley.js?v=24';
+import { FLY, T, clock, COATS, JOINT } from './dinosaur-valley.js?v=24';
 const { CLAY, CLOTH, WOOD } = KIND, PI = Math.PI, V = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), Z = new THREE.Vector3();
 export const lin = h => new THREE.Color(h).toArray(), blend = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k);
 
@@ -18,7 +18,7 @@ export function hide(b, spine, paint, o = {}) {
 }
 /** build(b, put) draws it at rest; put(i, j, w) says who moves what was drawn since: bone i, and bone j by w */
 function skinned(kit, bones, draw) {
-  const W = [], geo = kit.build(b => { const put = (i, j = i, w = 0) => { while (W.length < b.n) W.push([i, j, w]); }; draw(b, put); put(0); }, { at: 'float' });
+  const W = [], geo = kit.build(b => { const put = (i, j = i, w = 0) => { while (W.length < b.n) W.push([i, j, w]); }; draw(b, put, (i, w) => W.push([i, 0, w])); put(0); }, { at: 'float' });
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(W.flatMap(w => [w[0], w[1], 0, 0]), 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W.flatMap(w => [1 - w[2], w[2], 0, 0]), 4));
   geo.userData.bones = bones; return geo;
 }
@@ -33,17 +33,18 @@ function eye(b, put, bone, x, y, z, r, side, white = '#fffdf2') { b.gloss = 1; b
 function look(bone, side, lens, shut) { bone.parent.worldToLocal(D.copy(lens)).sub(bone.position).normalize(); if (D.z * side < .45) { D.z = .45 * side; D.normalize(); } bone.quaternion.setFromUnitVectors(Z.set(0, 0, side), D); bone.scale.set(1, shut ? .12 : 1, 1); }
 
 // ── the long-necks ──
-const LEGS = [[2.5, 1.25], [2.5, -1.25], [-2.5, 1.25], [-2.5, -1.25]];
-const NECK_BONES = [[-1, 0, 0, 0], [0, 3.2, 8.6, 0], [1, 5.5, 11.3, 0], [2, 7.3, 14.8, 0], [0, -4.2, 7.5, 0], [4, -8, 7, 0], ...LEGS.map(([x, z]) => [0, x, -2.4, z]), ...LEGS.map(([x, z]) => [0, x, 2.6, z]), [3, 8.55, 16.15, .74], [3, 8.55, 16.15, -.74]];
+const KNEE = 4.7, LEGS = [[2.5, 1.25], [2.5, -1.25], [-2.5, 1.25], [-2.5, -1.25]];
+const NECK_BONES = [[-1, 0, 0, 0], [0, 3.2, 8.6, 0], [1, 5.5, 11.3, 0], [2, 7.3, 14.8, 0], [0, -4.2, 7.5, 0], [4, -8, 7, 0], ...LEGS.map(([x, z]) => [0, x, -2.4, z]), ...LEGS.map(([x, z]) => [0, x, KNEE, z]), [3, 8.55, 16.15, .74], [3, 8.55, 16.15, -.74]];
 function neckGeo(kit, [skin, dark, belly]) {
   const S = lin(skin), K = lin(dark), B = lin(belly), WET = blend(K, [.01, .02, .03], .72), rnd = kit.rnd(9), spots = Array.from({ length: 26 }, () => [-5 + rnd() * 9.5, rnd() * .8 + .15, .3 + rnd() * .45]);
   const paint = (x, y, up) => { let c = blend(S, B, smooth(-.35, -.75, up)); if (up > .25) c = blend(c, K, smooth(.25, .95, up) * .55); if (up > -.2 && Math.sin(x * 2.1 + (y > 9 ? y * 1.9 : 0) + 1.2 * up) > .62) c = blend(c, K, .85); return c; };
-  return skinned(kit, NECK_BONES, (b, put) => {
-    b.gloss = .3;
+  return skinned(kit, NECK_BONES, (b, put, put1) => {
+    b.gloss = .1;
     b.wt = (x, y) => { if (x < -3.4) x < -7 ? put(4, 5, smooth(-7, -9.4, x)) : put(0, 4, smooth(-3.4, -5.6, x)); else if (x > 2.4 && y > 7.9) y > 13.8 ? put(2, 3, smooth(13.8, 15, y)) : y > 10.4 ? put(1, 2, smooth(10.4, 12.2, y)) : put(0, 1, smooth(2.4, 4, x)); else put(0); };
     hide(b, [[-14, 8.9, .08, .08], [-12, 7.9, .26, .24], [-9.8, 7.1, .5, .46], [-7.6, 6.9, .8, .74], [-5.6, 7.1, 1.25, 1.2], [-3.8, 7.6, 1.85, 1.75], [-1.6, 7.9, 2.35, 2.2], [.8, 7.9, 2.35, 2.2], [2.6, 8.2, 1.9, 1.8], [3.9, 9.2, 1.4, 1.35], [4.9, 10.5, 1.08, 1.05], [5.7, 12, .9, .88], [6.4, 13.5, .8, .8], [7, 14.8, .78, .8], [7.4, 15.5, .6, .66]], paint, { n: kit.phone ? 10 : 16, sub: kit.phone ? 2 : 3 });
     // knobs along the back
     for (let i = 0; i < 9; i++) { const x = -4.6 + i * .95, y = 9 + 1.15 * Math.sin(clamp((x + 5) / 8, 0, 1) * PI) + (x > 2.4 ? (x - 2.4) * .8 : 0); b.oval(x, y, 0, .34, .3, .22, dark, CLAY, 7, 5); b.wt(x, x > 2.4 ? 8.4 : 7.5); }
+    b.gloss = .3;
     // the head: a big soft loaf with a grin, two nubs, and lunch hanging out of it
     b.oval(8.1, 15.5, 0, 1.2, .98, 1.02, skin, CLAY, 14, 10); b.chunk(9.55, 15.15, 0, 1.2, .66, .9, skin, CLAY, .72, 14, 9); b.chunk(9.35, 14.62, 0, 1.12, .36, .8, belly, CLAY, .7, 12, 7);
     b.tube([[8.3, 15.05, 1], [9, 14.78, .97], [9.9, 14.76, .84], [10.55, 14.86, .45], [10.72, 14.9, 0], [10.55, 14.86, -.45], [9.9, 14.76, -.84], [9, 14.78, -.97], [8.3, 15.05, -1]], [.08, .07, .07, .07, .07, .07, .07, .07, .08], '#1d2a4a', CLAY, 5);
@@ -51,19 +52,25 @@ function neckGeo(kit, [skin, dark, belly]) {
     for (const [i, z] of [[0, .5], [1, .66], [2, .4]]) b.quad([10.2, 14.8, z], [10.4 + .2 * i, 14.75, z + .3], [10.5 + .3 * i, 13.7 - .3 * i, z + .5], [10.2 + .2 * i, 13.9 - .3 * i, z + .2], i % 2 ? '#8fd040' : '#5aa62e', CLOTH);
     for (const s of [-1, 1]) { b.oval(8.5, 16.3, s * .72, .56, .5, .5, dark, CLAY, 10, 7); } put(3);
     for (const [k, s] of [[14, 1], [15, -1]]) eye(b, put, k, 8.55, 16.15, s * .86, .46, s);
-    // legs: straight as a post from the sole to well over your head, and only then bending into the hip
-    LEGS.forEach(([x, z], j) => { const n = kit.phone ? 8 : 12, Y = [-2.4, -2.2, -1.6, -.4, .35, 1.05, 1.9, 2.8, 3.8, 5, 6.1, 7.1, 7.9, 8.5], R = [.8, .9, .86, .78, .77, .77, .76, .77, .84, 1, 1.22, 1.28, .95, .05], first = b.n;
-      Y.forEach((y, i) => { for (let k = 0; k <= n; k++) { const a = k / n * 2 * PI, edge = 1.5 + .45 * Math.sin(a * 3 + j); let c = y < edge ? WET : y < edge + .5 ? blend(S, K, .5) : S; if (Math.sin(y * 3.2 + a + j) > .75 && y > 1.6) c = blend(c, K, .8); b.col(c); const l = smooth(4, 8.6, y); b.v(x * (1 - .14 * l) + Math.cos(a) * R[i], y, z * (1 - .5 * l) + Math.sin(a) * R[i], CLAY, 0, 0); } y < 2 ? put(6 + j) : y < 4.4 ? put(6 + j, 10 + j, smooth(2, 4.6, y)) : put(10 + j, 0, smooth(4.6, 7.6, y)); });
-      for (let i = 0; i < Y.length - 1; i++) for (let k = 0; k < n; k++) { const a = first + i * (n + 1) + k, c = a + n + 1; b.i.push(a, c, a + 1, a + 1, c, c + 1); }
-      b.cyl(x, -2.4, z, .8, -2.39, .8, n, '#c9b48a', CLAY); b.gloss = .8; for (const q of [-.6, 0, .6]) b.oval(x + Math.cos(q) * .8, -2.12, z + Math.sin(q) * .8, .2, .24, .24, '#fff0cc', CLAY, 7, 5); b.gloss = .3; put(6 + j); });
+    // legs: a post from the sole to well over your head, and it slides up into a big soft thigh with folds at the knee
+    b.gloss = 0; const MARK = blend(S, B, .3), n = kit.phone ? 9 : 14, spot = (y, a, j) => y > 2 && Math.sin(y * 1.55 + j * 2.1) + Math.sin(a * 2 + y * .5 + j * 1.3) > .85;
+    const post = (Y, R, at) => { const first = b.n; Y.forEach((y, i) => { for (let k = 0; k <= n; k++) at(y, R[i], k / n * 2 * PI, i, k); }); for (let i = 0; i < Y.length - 1; i++) for (let k = 0; k < n; k++) { const a = first + i * (n + 1) + k, c = a + n + 1; b.i.push(a, c, a + 1, a + 1, c, c + 1); } };
+    LEGS.forEach(([x, z], j) => {
+      post([-2.4, -2.2, -1.6, -.4, .4, 1, 1.35, 1.7, 2.1, 2.7, 3.3, 3.9, 4.6, 5.9], [.82, .92, .88, .79, .78, .78, .78, .79, .8, .81, .82, .83, .83, .8], (y, r, a) => { const drip = 1.5 + .22 * Math.sin(a * 2 + j) + .14 * Math.sin(a * 5 + j * 2); b.col(y < drip ? WET : y < drip + .3 ? MARK : spot(y, a, j) ? K : S); b.v(x + Math.cos(a) * r, y, z + Math.sin(a) * r, CLAY, 0, 0); }); put(6 + j);
+      const Y = [4.3, 4.34, 4.5, 4.66, 4.74, 4.9, 5.08, 5.16, 5.5, 6.1, 6.9, 7.7, 8.4, 9]; post(Y, [.8, .94, 1.02, .97, .9, 1.06, 1.06, .98, 1.12, 1.36, 1.5, 1.42, 1, .05], (y, r, a, i) => { const l = smooth(5, 8.8, y); b.col(i === 0 || i === 4 || i === 7 ? blend(S, K, .7) : spot(y, a, j) ? K : S); b.v(x * (1 - .1 * l) + Math.cos(a) * r, y, z * (1 - .34 * l) + Math.sin(a) * r, CLAY, 0, 0); });
+      Y.forEach(y => { for (let k = 0; k <= n; k++) put1(10 + j, smooth(5.1, 8, y)); });
+      b.cyl(x, -2.4, z, .8, -2.39, .8, n, '#c9b48a', CLAY); b.gloss = .8; for (const q of [-.6, 0, .6]) b.oval(x + Math.cos(q) * .8, -2.12, z + Math.sin(q) * .8, .2, .24, .24, '#fff0cc', CLAY, 7, 5);
+      if (!kit.phone) for (let q = 0; q < 6; q++) { const a = q * 1.05 + j; b.oval(x + Math.cos(a) * .79, .45 + (q * 7 % 5) * .24, z + Math.sin(a) * .79, .05, .15, .05, '#c8f4ff', CLAY, 5, 4); } b.gloss = 0; put(6 + j); });
   });
 }
-const PAINT = [['#2f8fd8', '#1c4f9c', '#bdeee6'], ['#28a890', '#12645e', '#e4f3b4'], ['#ff9a4a', '#d0502e', '#fff0c4'], ['#7f6ad8', '#46348c', '#e6d8fa'], ['#2f8fd8', '#1c4f9c', '#bdeee6']];
+const PAINT = COATS;
 export function longNeck(kit, h, H) {
   const [, , k] = H, geo = kit.keep('neck' + PAINT[h][0], () => neckGeo(kit, PAINT[h])), m = live(kit, geo), g = new THREE.Group(), B = m.userData.bones; m.scale.setScalar(k); g.add(m); let yaw = 0, close = 0;
   g.userData.tick = (t, dt, piece, body) => {
-    const lens = kit.view.camera.position; Q.copy(body.q).invert();
-    for (let j = 0; j < 4; j++) { const a = piece.bodies[h * 5 + 1 + j].at; V.set(a.x - body.at.x, a.y - body.at.y, a.z - body.at.z).applyQuaternion(Q).divideScalar(k); const up = clamp((V.y + 2.4) / 2.7, 0, 1); B[6 + j].position.copy(V); B[10 + j].position.set(mix(V.x, LEGS[j][0], .5) + 1.05 * up, 2.6 + .5 * (V.y + 2.4), LEGS[j][1]); }
+    const lens = kit.view.camera.position, many = (kit.view.panes?.lenses?.length || 0) > 1; m.material = kit.paint(many ? { soft: 2 } : {}); Q.copy(body.q).invert();
+    for (let j = 0; j < 4; j++) { const a = piece.bodies[h * 5 + 1 + j].at; V.set(a.x - body.at.x, a.y - body.at.y, a.z - body.at.z).applyQuaternion(Q).divideScalar(k); const up = clamp((V.y + 2.4) / 2.7, 0, 1); B[6 + j].position.copy(V); B[10 + j].position.set(V.x + .25 * up, KNEE + .35 * up, LEGS[j][1]);
+      // right in front of the lens a leg goes away altogether, shadow and all; with several lenses it thins out for each by itself
+      const o = piece.bodies[h * 5 + 1 + j].at, s = many ? 1 : Math.max(.0001, smooth(2.6, 3.3, Math.hypot(o.x - lens.x, o.z - lens.z) - .8 * k)); B[6 + j].scale.setScalar(s); B[10 + j].scale.setScalar(s); }
     // it has seen you: the neck comes round and down
     V.set(lens.x - body.at.x, lens.y - body.at.y, lens.z - body.at.z).applyQuaternion(Q); const d = V.length(), e = 1 - Math.exp(-dt * 1.6), want = d < 52 && V.z > -4 ? clamp(Math.atan2(-V.z, V.x - 6 * k), -2.3, 2.3) : 0;
     yaw += (want - yaw) * e; const c = clock(H, piece.tau); close += (smooth(62, 36, d) * (want ? 1 : 0) * smooth(6, 11, c) * smooth(T - 6, T - 9, c) - close) * e; const s = Math.sin(t * .8 + h * 2), w = Math.sin(t * 1.23 + h);
@@ -103,19 +110,50 @@ export function flyer(kit) {
     const u = piece.tau, { DOWN, UP, DROP } = FLY, dive = smooth(1.7, 2.1, u) * (1 - smooth(DOWN - .25, DOWN, u)), work = u > DOWN - .2 && u < 6 ? 1 : .35; beat += dt * (7 + 7 * work);
     const f = Math.sin(beat) * (.22 + .5 * work) * (1 - dive) + .12 + .95 * dive, tip = Math.sin(beat - .9) * (.2 + .45 * work) * (1 - dive) - .15 - .5 * dive;
     B[1].rotation.x = -f; B[2].rotation.x = -tip; B[3].rotation.x = f; B[4].rotation.x = tip; B[5].rotation.set(0, .12 * Math.sin(t * 2), -.35 * smooth(1.2, DOWN, u) * (1 - smooth(UP, UP + .5, u)) + .08 * Math.sin(beat)); const open = u > DOWN - .7 && u < DOWN || u > DROP ? 0 : .5; B[8].rotation.z = B[9].rotation.z = open * .2 - .4 * smooth(DOWN - .7, DOWN - .3, u) * (1 - smooth(DOWN, DOWN + .2, u));
+    // nobody: it looks at its own empty feet
+    if (!body.G?.got) { const o = smooth(UP + .2, UP + .6, u) * (1 - smooth(DROP + .6, DROP + 1.2, u)); B[5].rotation.z -= 1.5 * o; B[5].rotation.y += .5 * o * Math.sin(t * 9); B[8].rotation.z += .6 * o; B[9].rotation.z += .6 * o; }
     g.updateMatrixWorld(true); const shut = (t * .4) % 1 > .95; look(B[6], 1, kit.view.camera.position, shut); look(B[7], -1, kit.view.camera.position, shut);
   };
   return g;
 }
-/** its shadow lies on the river, wave by wave: pale and wide while it looks, dark and sharp once it has chosen */
+/** its shadow lies on the river, wave by wave: a pale line round it from the start, wide and soft while it looks, dark and sharp once it has chosen */
 export function shadow(kit) {
-  const nx = 12, nz = 8, geo = new THREE.PlaneGeometry(10.4, 6.8, nx, nz).rotateX(-PI / 2), dark = { value: 0 }, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { dark },
+  const nx = 14, nz = 9, geo = new THREE.PlaneGeometry(11.6, 8, nx, nz).rotateX(-PI / 2), dark = { value: 0 }, rim = { value: 0 }, beat = { value: 0 }, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { dark, rim, beat },
     vertexShader: 'varying vec2 q; void main(){ q = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec2 q; uniform float dark; void main(){ vec2 p = q * vec2(5.2, 3.4); float soft = mix(1.1, .28, dark), a = abs(p.x), body = length(p * vec2(1.9, .55)) - 1., wing = abs(p.y + .25 * a - .1) - .95 * (1. - pow(a / 4.2, 1.5)), d = min(body, wing), A = smoothstep(soft, -soft * .4, d) * mix(.42, .86, dark), rim = dark * smoothstep(.10, .17, d) * smoothstep(.27, .19, d) * .5; gl_FragColor = vec4(mix(vec3(.0, .02, .045), vec3(.75, .95, .9), rim / max(.001, rim + A * .4)), max(A, rim)); }' });
-  const m = new THREE.Mesh(geo, mat), g = new THREE.Group(), base = geo.attributes.position.array.slice(); m.frustumCulled = false; m.renderOrder = 3; g.add(m);
-  g.userData.tick = (t, dt, piece, body) => { const u = piece.tau, W = kit.sim.water, P = geo.attributes.position, sea = kit.R.surfY(-body.at.z); m.visible = body.at.y - sea < 1; if (!m.visible) return; dark.value = smooth(FLY.LOCK - .5, FLY.LOCK + .25, u); m.scale.setScalar(1); const k = 1.5 - .5 * dark.value;
+    fragmentShader: `varying vec2 q; uniform float dark, rim, beat;
+    float seg(vec2 p, vec2 a, vec2 b, float r0, float r1){ vec2 e = b - a; float h = clamp(dot(p - a, e) / dot(e, e), 0., 1.); return length(p - a - e * h) - mix(r0, r1, h); }
+    void main(){ vec2 p = q * vec2(5.8, 4.); p.y += .5; float w = mix(1.25, .92, beat), a = abs(p.x) * w, f = a / 4.9, front = 1.15 + .5 * sin(min(1., f * 1.8) * 1.57) - 1.9 * f * f + .3 * beat, back = front - 2.5 * (1. - pow(min(1., f), 1.5)) * (.84 + .16 * cos(f * 25.));
+      float d = max(max(p.y - front, back - p.y), a - 4.9);                                                  // wings, scalloped behind
+      d = min(d, seg(p, vec2(0., -1.7), vec2(0., 1.2), .22, .62)); d = min(d, seg(p, vec2(0., 1.2), vec2(.12, 2.5), .40, .52));      // body, neck and head
+      d = min(d, seg(p, vec2(.18, 2.6), vec2(.75, 4.1), .34, .03)); d = min(d, seg(p, vec2(.05, 2.5), vec2(-.95, 1.55), .32, .05));     // beak, and the crest the other way
+      float soft = mix(.8, .16, dark), A = smoothstep(soft, -soft * .5, d) * mix(.40, .84, dark), line = rim * smoothstep(.02, .06, d) * smoothstep(.20, .12, d); gl_FragColor = vec4(mix(vec3(.0, .02, .045), vec3(.86, 1., .93), line / max(.001, line + A * .35)), max(A, line)); }` });
+  const m = new THREE.Mesh(geo, mat), g = new THREE.Group(), base = geo.attributes.position.array.slice(); m.frustumCulled = false; m.renderOrder = 3; g.add(m); let turn = 0;
+  g.userData.tick = (t, dt, piece, body) => { const u = piece.tau, W = kit.sim.water, P = geo.attributes.position, sea = kit.R.surfY(-body.at.z); m.visible = body.at.y - sea < 1; if (!m.visible) return; const { FOLLOW, LOCK, DOWN } = FLY; dark.value = smooth(LOCK - .6, LOCK + .15, u) * (1 - .5 * smooth(DOWN + .3, DOWN + .9, u)); rim.value = smooth(FOLLOW, FOLLOW + .3, u) * (.55 + .45 * dark.value) * (1 - smooth(DOWN + .2, DOWN + .8, u)); turn += dt * 11; beat.value = u > LOCK + .5 && u < DOWN ? 1 : .5 + .5 * Math.sin(turn); const k = 1.4 - .4 * dark.value;
     for (let i = 0; i < P.count; i++) { const x = base[i * 3] * k, z = base[i * 3 + 2] * k; P.setXYZ(i, x, W.height(body.at.x + x, body.at.z + z) + .09 - body.at.y, z); } P.needsUpdate = true; };
   g.userData.free = () => mat.dispose(); return g;
+}
+
+// ── the red one with the big mouth: its joints go where the piece's own do ──
+const { hip, neck, head, jaw } = JOINT, RED_BONES = [[-1, 0, 0, 0], [0, ...hip, 0], [1, ...neck, 0], [2, ...head, 0], [3, ...jaw, 0], [3, 4.9, 12.5, .95], [3, 4.9, 12.5, -.95]];
+export function biter(kit) {
+  const S = lin('#e8543a'), K = lin('#8a2440'), B = lin('#ffe0a0'), geo = kit.keep('biter', () => skinned(kit, RED_BONES, (b, put) => {
+    b.gloss = .3; const paint = (x, y, up) => up < -.45 ? B : Math.sin(x * 1.9 + y * .8) > .45 && up > .1 ? K : S;
+    b.wt = (x, y) => y < 6.2 ? put(1, 2, smooth(4.4, 7.4, y)) : y < 9 ? put(1, 2, smooth(4.4, 7.4, y)) : put(2, 3, smooth(9, 10.5, y));
+    hide(b, [[-7.5, 2.4, .3, .3], [-5, 2.6, 1, .9], [-2.4, 3.6, 2, 1.9], [0, 5, 2.4, 2.2], [1.8, 7, 2, 1.8], [2.7, 9, 1.6, 1.5], [3.3, 10.4, 1.4, 1.4]], paint, { n: kit.phone ? 11 : 16 });
+    for (const q of [-1, 1]) { b.chunk(-.6, 2.4, q * 1.8, 1.4, 2.2, .95, '#e8543a', CLAY, .8, 12, 8); put(0, 1, .4); b.chunk(.2, .3, q * 1.9, 1.5, .45, .8, '#8a2440', CLAY, .7, 10, 6); for (const z of [-.45, 0, .45]) b.oval(1.6, .2, q * 1.9 + z, .24, .22, .18, '#fff0c8', CLAY, 7, 5); put(0);
+      b.tube([[2.6, 6.6, q * 1.7], [3.6, 5.9, q * 2], [4.1, 6.5, q * 1.9]], [.3, .22, .2], '#e8543a', CLAY, 7); for (const a of [-.2, .2]) b.pole([4.1, 6.5, q * 1.9 + a], [4.4, 6.9, q * 1.9 + a * 1.6], .1, .03, '#fff0c8', CLAY, 5); put(1, 2, .8); }
+    b.chunk(4.2, 11.4, 0, 1.7, 1.5, 1.6, '#e8543a', CLAY, .78, 14, 10); b.chunk(6.6, 11, 0, 2, 1, 1.35, '#e8543a', CLAY, .72, 14, 9); b.quad([4.4, 10.05, -1.2], [8.3, 10.05, -1.1], [8.3, 10.05, 1.1], [4.4, 10.05, 1.2], '#7a1f38', CLAY);
+    for (const q of [-1, 1]) { b.oval(8.35, 11.5, q * .5, .2, .16, .16, '#3a1424', CLAY, 7, 5); for (let k = 0; k < 5; k++) b.pole([5 + k * .75, 10.15, q * (1.2 - .04 * k)], [5 + k * .75, 9.45, q * (1.12 - .04 * k)], .2, .03, '#fff8e0', CLAY, 5); b.move(4.9, 13.05, q * .95, 0, q * .2, -.25); b.chunk(0, 0, 0, .75, .2, .65, '#8a2440', CLAY, .7, 9, 5); b.pop(); } put(3);
+    for (const [k, q] of [[5, 1], [6, -1]]) eye(b, put, k, 4.9, 12.5, q * .95, .62, q);
+    for (let k = 0; k < 7; k++) { const [x, y] = [[-4, 3.8], [-2.4, 5.6], [-.6, 7.1], [.7, 8.7], [1.4, 10.2], [2.4, 12], [3.6, 13]][k]; b.pole([x, y - .3, 0], [x - .5, y + .8, 0], .42, .06, '#ffc93a', CLAY, 6); y > 11 ? put(3) : b.wt(x, y); }
+    b.chunk(6.3, 9.5, 0, 2.3, .42, 1.2, '#ffe0a0', CLAY, .7, 12, 7); b.chunk(6.6, 9.88, 0, 1.6, .16, .7, '#ff7a9a', CLAY, .8, 10, 6); for (const q of [-1, 1]) for (let k = 0; k < 4; k++) b.pole([5.4 + k * .8, 9.75, q * 1.05], [5.4 + k * .8, 10.4, q * 1], .17, .03, '#fff8e0', CLAY, 5); put(4);
+  })), m = live(kit, geo), g = new THREE.Group(), J = m.userData.bones; m.material = kit.paint(); g.add(m);
+  g.userData.tick = (t, dt, piece) => {
+    const a = piece.bodies.map(b => b.at.roll), still = 1 - smooth(.02, .12, Math.abs(a[1]) + Math.abs(a[4] - a[3] + .06)), y = smooth(.3, .9, Math.sin(t * .9)) * still;
+    J[1].rotation.z = a[1] + .02 * Math.sin(t * 1.4); J[2].rotation.z = a[2] - a[1] + .03 * Math.sin(t * 1.4 - .6) + .12 * y; J[3].rotation.z = a[3] - a[2]; J[4].rotation.z = a[4] - a[3] - .34 * y;
+    g.updateMatrixWorld(true); const shut = (t * .27) % 1 > .96 || y > .7; look(J[5], 1, kit.view.camera.position, shut); look(J[6], -1, kit.view.camera.position, shut);
+  };
+  return g;
 }
 
 // ── the armoured one ──

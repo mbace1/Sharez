@@ -8,7 +8,7 @@ const TUBE = [], TUBE_F = [];
 for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; TUBE.push([Math.cos(a), -1, Math.sin(a)], [Math.cos(a), 1, Math.sin(a)]); const j = (i + 1) % 6; TUBE_F.push([i * 2, i * 2 + 1, j * 2 + 1, j * 2]); }
 TUBE_F.push([11, 9, 7, 5, 3, 1]);
 const MESH = { box: [BOX, BOX_F], sign: [BOX, BOX_F], ball: [OCT, OCT_F], cone: [PYR, PYR_F], cyl: [TUBE, TUBE_F] };
-const LIN = new Map(), lin = h => { let v = LIN.get(h); if (!v) { const n = parseInt(h.slice(1), 16); LIN.set(h, v = [n >> 16 & 255, n >> 8 & 255, n & 255].map(k => ((k / 255 + .055) / 1.055) ** 2.4)); } return v; };
+const LIN = new Map(), lin = h => { let v = LIN.get(h); if (!v) { const c = h || '#c9c9c9', n = parseInt(c.length === 4 ? c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.slice(1), 16); LIN.set(h, v = [n >> 16 & 255, n >> 8 & 255, n & 255].map(k => ((k / 255 + .055) / 1.055) ** 2.4)); } return v; };
 
 /** the colour of the ground d metres from the water, as light */
 export const paint = (R, s, d, h, side) => lin(R.level.ground(s, d, h, side));

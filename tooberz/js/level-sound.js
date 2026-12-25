@@ -412,6 +412,15 @@ export const BIG = {
     beat(k, o, t) { k.tone(o, 'sawtooth', 74, 116, t, .8, .2, .12, 520, 4); k.tone(o, 'sawtooth', 98, 70, t + .8, .6, .17, .05, 420, 4); for (let i = 0; i < 5; i++) k.tone(o, 'triangle', 520, 300, t + .35 + i * .24, .05, .05, .003); },      // a grumble, and the club ticking on its spikes
     hit(k, o, t) { k.tone(o, 'sine', 210, 52, t, .26, .4, .003); k.puff(o, 'bandpass', 1500, 380, .8, t, .24, .34, .003); k.tone(o, 'triangle', 480, 200, t, .07, .2, .003); },
   },
+  // the big red one by the last bend: a long breath in, a roar on the way over, and the teeth (SNAP in dinosaur-valley.js)
+  bite: {
+    reach: 80, ref: 14,
+    beat(k, o, t) {
+      k.puff(o, 'bandpass', 300, 900, 1.2, t, .8, .16, .5); k.tone(o, 'sawtooth', 92, 205, t + .55, .35, .2, .08, 700, 3); k.tone(o, 'sawtooth', 205, 84, t + .9, .9, .22, .03, 620, 3); k.tone(o, 'sawtooth', 138, 61, t + .9, 1, .16, .05, 480, 4);
+      for (const d of [0, .05]) { k.tone(o, 'triangle', 620 - d * 3000, 170, t + 2.05 + d, .07, .3, .002); k.puff(o, 'bandpass', 2400, 800, 1, t + 2.05 + d, .07, .26, .002); }
+    },
+    hit(k, o, t) { k.tone(o, 'sine', 150, 50, t, .3, .4, .003); k.puff(o, 'lowpass', 1100, 300, .8, t, .2, .28, .003); },
+  },
   // the cry when its shadow has found somebody, then the wind in its wings on the way down
   flyer: {
     reach: 70, ref: 14, voice: 2.6, flap: .62,
@@ -553,7 +562,9 @@ export class Place {
     });
     L.speed = (L.speed || 0) + (speed - (L.speed || 0)) * Math.min(1, dt * 14); L.other = (L.other || 0) + (other - (L.other || 0)) * Math.min(1, dt * 14);
     if (L.v) { L.v.place(h.vol, h.pan); B.tune(L.v, { tau: wait ? -1 : p.tau, warn: p.warn, every: p.every, now: t, speed: L.speed, other: L.other, doppler: 1 + clamp(closing, -20, 20) / 340 * 1.6 }); }
-    if (!wait && B.beat && (p.run !== L.run || !L.begun && p.tau < 1)) this._once(B.beat, x, z, B, p);
+    // a thing that waits for somebody to come (piece.wait) starts its beat when they do, not when it first comes in sight
+    if (p.wait) { if (B.beat && p.wait.n !== L.go && p.wait.n) this._once(B.beat, x, z, B, p); L.go = p.wait.n; }
+    else if (!wait && B.beat && (p.run !== L.run || !L.begun && p.tau < 1)) this._once(B.beat, x, z, B, p);
     if (!wait) L.begun = true;
     if (B.voice && (L.say -= dt) < 0) { L.say = B.voice * rnd(.8, 1.3); if (!(B.deep && b.y - R.surfY(-b.z) > -1)) this._once(B.say, x, z, B); }
     if (B.flap && (L.flap -= dt) < 0) { L.flap = B.flap; this._once((k, o, at) => k.puff(o, 'lowpass', 700, 240, .7, at, .26, .3, .06), x, z, B); }

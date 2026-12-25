@@ -21,6 +21,7 @@
 
 import { placed, quat, qmul, turn, heading, clamp } from './parts.js?v=24';
 import { folk } from './folk.js?v=24';
+import { Swings } from './swings.js?v=24';
 
 const DT = 1 / 60;
 const rest = () => ({ x: 0, y: -50, z: 0, yaw: 0, pitch: 0, roll: 0 });
@@ -45,7 +46,8 @@ export class Pieces {
   constructor(sim, RAPIER, group) {
     this.sim = sim; this.RAPIER = RAPIER; this.group = group;
     const R = sim.river, set = R.level.pieces?.(R) || {};
-    this.list = (set.moving || []).map((p, i) => ({ wake: 50, every: 0, until: 26, warn: 0, ...p, i, on: p.always ? 0 : -1, tau: p.always ? 0 : -1, run: 0, done: false, met: new Map(),
+    this.swings = R.level.ropes ? new Swings(sim, R.level.ropes) : null;
+    this.list = [...(set.moving || []), ...(this.swings?.pieces() || [])].map((p, i) => ({ wake: 50, every: 0, until: 26, warn: 0, ...p, i, on: p.always ? 0 : -1, tau: p.always ? 0 : -1, run: 0, done: false, met: new Map(),
       bodies: p.bodies.map(b => ({ ...b, at: rest(), q: null, body: null, cols: [] })) }));
     for (const p of this.list) for (const b of p.bodies) { b.pose(0, b.at, 0); b.q = facing(b.at); }
     this.rafts = (set.afloat || []).map((b, i) => ({ hx: 1.4, hy: .3, hz: 1.9, m: 30, yaw: 0, hold: .9, drift: 0, ...b, i, home: b.s, body: null, gone: false }));
@@ -98,6 +100,7 @@ export class Pieces {
       if (this.ticks % 3 === 0 && p.woken) this._felt(p);
     }
     for (const b of this.rafts) this._raft(b, still, lead, tail, R);
+    if (!still) this.swings?.step();
   }
 
   // who has been touched, once each time it comes round

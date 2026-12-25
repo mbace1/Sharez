@@ -61,7 +61,7 @@ export function gate(b, R) {
     for (const f of [3, 8.6]) { const x = k * (hw + f); b.pole([x, 6, 3.2], [x, 21, 2.4], .16, .1, '#8a4a2c', WOOD, 7); b.oval(x, 21.1, 2.4, .26, .26, .26, GOLD, SHINY, 8, 6); b.sway({ dir: [0, .15, .7], from: [x, 20, 2.4], to: [x + 3.4, 20, 2.4], hz: .7, run: .8, ph: f * .3 }, () => { for (let i = 0; i < 5; i++) { const w = j => 1.1 * (1 - j / 5.6); b.quad([x + i * .7, 19.6 - w(i), 2.4], [x + (i + 1) * .7, 19.6 - w(i + 1), 2.4], [x + (i + 1) * .7, 19.6 + w(i + 1), 2.4], [x + i * .7, 19.6 + w(i), 2.4], i % 2 ? CREAM : f < 5 ? RED : BLUE, CLOTH_); } }); }
     b.move(k * (hw + 4.6), .3, 5.2, -k * .25, 0, 0, 1.12); rower(b, 'king', k, true); b.pop(); }
   // the lintel, and the winged can
-  tiled(b, 'blocks', [-hw - 1.2, CORRIDOR - .1, 2.3], [hw + 1.2, CORRIDOR - .1, 2.3], [hw + 1.6, 12.4, 2.1], [-hw - 1.6, 12.4, 2.1], 4, 1); b.box(-hw - 1.2, CORRIDOR - .4, -3, hw + 1.2, CORRIDOR - .1, 2.5, GOLD, CLAY); b.box(-hw - 1.7, 12.4, -3, hw + 1.7, 13.2, 2.7, GOLD, CLAY); b.sign('wings', -5.6, 8.6, 5.6, 11.9, 2.42);
+  tiled(b, 'blocks', [-hw - 1.2, CORRIDOR - .1, 2.3], [hw + 1.2, CORRIDOR - .1, 2.3], [hw + 1.6, 12.4, 2.1], [-hw - 1.6, 12.4, 2.1], 4, 1); b.box(-hw - 1.2, CORRIDOR - .4, -3, hw + 1.2, CORRIDOR - .1, 2.5, GOLD, CLAY); { const y = CORRIDOR - .42; tiled(b, 'stars', [-hw - 1, y, 1.9], [hw + 1, y, 1.9], [hw + 1, y, -2.9], [-hw - 1, y, -2.9], 4, 1, '#9fb0d8'); } b.box(-hw - 1.7, 12.4, -3, hw + 1.7, 13.2, 2.7, GOLD, CLAY); b.sign('wings', -5.6, 8.6, 5.6, 11.9, 2.42);
   b.pop();
 }
 const CLOTH_ = KIND.CLOTH;
@@ -74,7 +74,7 @@ export function lamp(R, s, h, a) {
   // and the holes in the roof
   for (const [hs, hr] of HOLES) { const d = (s - hs + h * .12) / (hr + 1.4), q = a / (hr + 1.6), k = Math.exp(-(d * d + q * q)) * .9; r += 1.1 * k; g += .98 * k; b += .74 * k; }
   // and the far end, where it is day
-  const day = clamp((s - 356) / 26, 0, 1) ** 2; r += 1.3 * day; g += 1.1 * day; b += .72 * day; return [mix(1, Math.min(r, 1.75), inside), mix(1, Math.min(g, 1.22), inside), mix(1, Math.min(b, .86), inside)];
+  const day = clamp((s - 344) / 34, 0, 1) ** 1.7; r += 1.7 * day; g += 1.2 * day; b += .62 * day; return [mix(1, Math.min(r, 1.75), inside), mix(1, Math.min(g, 1.22), inside), mix(1, Math.min(b, .86), inside)];
 }
 export const HOLES = [[280, 2.8], [312, 3.6], [362, 1.9]];
 export function lit(geo, R) { const P = geo.attributes.position, C = geo.attributes.color, T = geo.attributes.aT; for (let i = 0; i < P.count; i++) if (T.getY(i) !== NEON) { const s = -P.getZ(i), k = lamp(R, s, P.getY(i) - R.surfY(s), P.getX(i) - R.cx(s)); C.setXYZ(i, C.getX(i) * k[0], C.getY(i) * k[1], C.getZ(i) * k[2]); } return geo; }
@@ -97,7 +97,7 @@ export function tomb(b, R, s0, s1, phone, rnd) {
     for (const k of [-1, 1]) { const x = k * (hw * Math.cos(Math.atan(R.dcx(s))) - .02); pillar(b, x, -1, 0, .62, 6.7); b.foot(x, 0, .62); } b.pop(); }
   // the hall: who sits here, what stands between them
   for (const [i, s] of ROWERS.s.entries()) if (s >= s0 && s < s1) for (const k of [-1, 1]) { b.move(R.cx(s) + k * (R.halfW(s) + 2.35), R.surfY(s) + 1, -s, -Math.atan(R.dcx(s)) - k * .42); rower(b, WHO[i], -k, ROWERS.side[i] === k); b.pop(); }
-  for (const s of [267, 281, 295, 309, 323, 337]) if (s >= s0 && s < s1) for (const k of [-1, 1]) { b.move(R.cx(s) + k * (R.halfW(s) + 2.6), R.surfY(s) + 1, -s); pillar(b, 0, 0, 0, 1, HIGH - 1.4); b.box(-1.5, HIGH - 1.5, -1.5, 1.5, HIGH - .9, 1.5, GOLD, CLAY); b.pop(); b.move(R.cx(s) + k * (R.halfW(s) + .75), R.surfY(s) + 1, -s); b.gloss = .5; b.cyl(0, 0, 0, .42, .2, .36, 10, SHADE, CLAY); b.cyl(0, .2, 0, .13, 1.9, .13, 8, GOLD, SHINY); b.cyl(0, 1.9, 0, .2, 2.4, .62, 12, GOLD, SHINY, false); b.pop(); for (const [d, q, c] of [[1.8, .8, '#c0673c'], [2.4, .6, BLUE], [1.4, .55, GREEN]]) { b.move(R.cx(s) + k * (R.halfW(s) + d), R.surfY(s) + 1, -s - 1.5 - q); jar(b, 0, 0, q, c); b.pop(); } }
+  for (const s of TORCHES.filter(inHall)) if (s >= s0 && s < s1) for (const k of [-1, 1]) { b.move(R.cx(s) + k * (R.halfW(s) + 2.6), R.surfY(s) + 1, -s); pillar(b, 0, 0, 0, 1, HIGH - 1.4); b.box(-1.5, HIGH - 1.5, -1.5, 1.5, HIGH - .9, 1.5, GOLD, CLAY); b.pop(); b.move(R.cx(s) + k * (R.halfW(s) + .75), R.surfY(s) + 1, -s); b.gloss = .5; b.cyl(0, 0, 0, .42, .2, .36, 10, SHADE, CLAY); b.cyl(0, .2, 0, .13, 1.9, .13, 8, GOLD, SHINY); b.cyl(0, 1.9, 0, .2, 2.4, .62, 12, GOLD, SHINY, false); b.pop(); for (const [d, q, c] of [[1.8, .8, '#c0673c'], [2.4, .6, BLUE], [1.4, .55, GREEN]]) { b.move(R.cx(s) + k * (R.halfW(s) + d), R.surfY(s) + 1, -s - 1.5 - q); jar(b, 0, 0, q, c); b.pop(); } }
   for (const z of [HALL[0] + 1, HALL[1] - .4]) for (let x = 0; x < 1; x++) if (z >= s0 && z < s1) { // the step where the roof goes from low to high and back
     const w = R.halfW(z) + LEDGE + .6, S = z > 300 ? 1 : -1; b.move(R.cx(z), R.surfY(z), -z); tiled(b, 'blocks', [-w, CORRIDOR - .6, 0], [w, CORRIDOR - .6, 0], [w, HIGH + .2, 0], [-w, HIGH + .2, 0], 7, 2, '#f0e0c0'); if (S > 0) { b.box(-w, CORRIDOR - 1, -.8, w, CORRIDOR - .5, .5, GOLD, CLAY); b.move(0, 10.7, .3, 0, .12, 0, 1.35); head(b, { lid: .55, smile: .1, brow: -.1 }); b.pop(); for (const k of [-1, 1]) { b.sign('glyphs', k * 7.6 - 3.4, 8.2, k * 7.6 + 3.4, 12.6, .06); b.tube([[k * 3.6, 7.2, .4], [k * 5.2, 7.6, 1], [k * 4.6, 9, 1.4]], [.6, .55, .5], SAND, CLAY, 9); b.cyl(k * 4.6, 9, 1.5, .55, 10.9, .55, 12, k > 0 ? RED : GOLD, CLAY); b.cyl(k * 4.6, 9.6, 1.5, .57, 10.3, .57, 12, CREAM, CLAY); } } b.pop(); }
   // torches on the corridor walls
@@ -107,14 +107,41 @@ function pillar(b, x, y, z, r, h) { const n = 12; b.cyl(x, y, z, r * 1.25, y + .
 
 /** where the fires burn: brass bowls in the hall, brackets in the corridors */
 export const fires = R => TORCHES.flatMap(s => [-1, 1].map(k => inHall(s) ? { at: [R.cx(s) + k * (R.halfW(s) + .75), R.surfY(s) + 3.25, -s], w: .62, h: .95 } : { at: [R.cx(s) + k * (R.halfW(s) - .5), R.surfY(s) + 3.55, -s], w: .34, h: .62 }));
-/** the end of the tunnel: too bright to look at until you are nearly in it */
+const VERT = 'varying vec2 q; varying vec3 W; void main(){ q = position.xy; vec4 w = modelMatrix * vec4(position, 1.); W = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+/** the end of the tunnel: hot in the middle, burnt at the edges, and what is out there coming up through it as you get near */
 export function daylightAt(R) {
-  const s = OUT + 1.5, g = new THREE.PlaneGeometry(30, 14); g.translate(0, 5.2, 0); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 q; varying float D; void main(){ q = position.xy; vec4 w = modelMatrix * vec4(position, 1.); D = cameraPosition.z - w.z; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'varying vec2 q; varying float D; void main(){ float a = .95 * smoothstep(2., 20., D) * step(0., D); gl_FragColor = vec4(mix(vec3(1.25, .98, .60), vec3(1.5, 1.38, 1.05), smoothstep(9., 1., length(q - vec2(0., 3.)))), a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); m.position.set(R.cx(s), R.surfY(s) - 1.5, -s); m.renderOrder = 4; return m;
+  const s = OUT + 1.5, g = new THREE.PlaneGeometry(30, 14); g.translate(0, 5.2, 0); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uX: { value: new THREE.Vector3(R.cx(OUT + 40), R.surfY(OUT + 30), 0) } }, vertexShader: VERT,
+    fragmentShader: `varying vec2 q; varying vec3 W; uniform vec3 uX;
+float palm(vec2 p, float h){ float t = step(abs(p.x - .05 * p.y * p.y / h), .32) * step(0., p.y) * step(p.y, h); p.y -= h; p.x -= .05 * h; float f = 0.; for (int i = 0; i < 4; i++) { float e = 1.5 + float(i) * .75, x = abs(p.x) / (3.9 - float(i) * .75); f = max(f, step(x, 1.) * step(abs(p.y - e * (x - x * x * 1.5) + (float(i) < 1. ? .9 * x : 0.)), .42 * sqrt(max(0., 1. - x)) + .05)); } return max(t, f); }
+void main(){ float D = cameraPosition.z - W.z, h = q.y - 1.5, r = length(vec2(q.x / 7.6, (h - 3.) / 4.6));
+  vec3 c = mix(vec3(3.6, 3.1, 2.1), vec3(1.9, 1.15, .42), smoothstep(.12, .62, r)); c = mix(c, vec3(.92, .27, .06), smoothstep(.5, 1.15, r));
+  c *= 1. + .10 * sin(atan(h - 3., q.x) * 17.) * smoothstep(.2, .8, r);
+  vec2 P = cameraPosition.xy + (W.xy - cameraPosition.xy) * (max(D, 1.) + 42.) / max(D, 1.) - uX.xy;      // 42 m past the door
+  float hill = 3.4 + 2.4 * sin(P.x * .16 + 1.) + 1.2 * sin(P.x * .41), k = step(P.y, hill); k = max(k, palm(P - vec2(-9., 4.), 8.)); k = max(k, palm(P - vec2(12., 3.), 6.5)); k = max(k, step(abs(P.x - 6.), 1.1 - .05 * P.y) * step(P.y, 15.));
+  c = mix(c, c * vec3(.62, .36, .22), k * .85 * smoothstep(60., 26., D)); c = mix(c, vec3(3., 2.3, 1.3), smoothstep(.9, -.4, h) * .7);
+  gl_FragColor = vec4(c, smoothstep(6., 21., D));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` })); m.position.set(R.cx(s), R.surfY(s) - 1.5, -s); m.renderOrder = 4; return m;
 }
-/** and the way in: dark from outside, until your eyes get used to it */
+/** what it does to your eyes: a glare over everything round the door. uK is how much of the door you can see */
+export function glareAt(R) {
+  const s = OUT - 1, m = new THREE.Mesh(new THREE.PlaneGeometry(34, 26), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } }, vertexShader: VERT,
+    fragmentShader: 'varying vec2 q; uniform float uK; void main(){ float r = length(q / vec2(17., 13.)), a = atan(q.y, q.x), e = pow(max(0., 1. - r), 2.6); e *= 1. + .22 * sin(a * 9. + .7) * smoothstep(.1, .5, r) + .14 * sin(a * 23.) * smoothstep(.2, .6, r); gl_FragColor = vec4(vec3(1., .66, .30) * e * uK, 1.); }' })); m.position.set(R.cx(s), R.surfY(s) + 3.4, -s); m.renderOrder = 7; m.frustumCulled = false; return m;
+}
+/** how much of the way out can be seen from the middle of the river at s: 0 to 1, round the bend */
+export function doorSeen(R, s) { let w = 9; const x0 = R.cx(s), x1 = R.cx(OUT); for (let q = s; q < OUT; q += 2) w = Math.min(w, R.halfW(q) - Math.abs(mix(x0, x1, (q - s) / (OUT - s)) - R.cx(q))); return clamp((w + 3) / 5, 0, 1); }
+/** and the way in: from outside nothing but dark, with torches going away into it, until your eyes get used to it */
 export function gloomAt(R) {
-  const s = IN + 2.4, w = 2 * R.halfW(s) + 1.6, g = new THREE.PlaneGeometry(w, CORRIDOR + 1.4); g.translate(0, CORRIDOR / 2 - .7, 0);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying float D, H; void main(){ H = position.y; vec4 w = modelMatrix * vec4(position, 1.); D = cameraPosition.z - w.z; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'varying float D, H; void main(){ gl_FragColor = vec4(.035, .018, .03, .74 * smoothstep(3., 26., D) * mix(.75, 1., smoothstep(0., 5., H)));\n#include <colorspace_fragment>\n}' })); m.position.set(R.cx(s), R.surfY(s), -s); m.renderOrder = 4; return m;
+  const s = IN + 2.4, w = 2 * R.halfW(s) + 1.6, g = new THREE.PlaneGeometry(w, CORRIDOR + 1.4); g.translate(0, CORRIDOR / 2 - .7, 0); const T = fires(R).slice(0, 6).map(f => new THREE.Vector3(...f.at));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: T } }, vertexShader: VERT,
+    fragmentShader: `varying vec2 q; varying vec3 W; uniform vec3 uT[6];
+void main(){ float D = cameraPosition.z - W.z, far = smoothstep(24., 42., D), a = max(.74 * smoothstep(3., 26., D) * mix(.75, 1., smoothstep(0., 5., q.y)), far);
+  a *= mix(smoothstep(0., 1.5, ${(w / 2).toFixed(2)} - abs(q.x)), 1., far);
+  vec3 E = normalize(W - cameraPosition), c = vec3(.035, .018, .03) + vec3(.02, .012, .05) * smoothstep(3., 0., q.y); float hot = 0., wide = 0.;
+  for (int i = 0; i < 6; i++) { vec3 t = uT[i] - cameraPosition, m = t - E * dot(t, E); float d = dot(m, m); hot += exp(-d * 2.2); wide += exp(-d * .22); }
+  c += far * (vec3(1., .34, .06) * wide * .20 + vec3(1., .62, .18) * hot);
+  gl_FragColor = vec4(c, a);
+  #include <colorspace_fragment>
+}` })); m.position.set(R.cx(s), R.surfY(s), -s); m.renderOrder = 4; return m;
 }

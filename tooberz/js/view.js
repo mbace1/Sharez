@@ -1663,7 +1663,7 @@ void main(){
       case 'pickup': this.burst(e.x, e.y, e.z, 14, 3.5, 0.12, '#e2a85e'); this.burst(e.x, e.y + 0.6, e.z, 12, 3, 0.1, '#ffe14d'); if (this.riders[e.id]) this.riders[e.id].squash = 0.7; break;
       case 'boom': {
         const y = W.height(e.x, e.z), tint = e.why === 'balloon' ? '#7fdcff' : '#ffffff';
-        this.burst(e.x, y, e.z, 60, 8, 0.24, tint, 1.5); this.burst(e.x, y, e.z, 26, 4, 0.16, e.why === 'balloon' ? '#35d0ff' : '#ffe14d');
+        this.burst(e.x, y, e.z, 60, 8, 0.24, tint, 1.5); this.burst(e.x, y, e.z, 26, 4, 0.16, e.why === 'balloon' ? '#a9e4f2' : '#ffe14d');
         this.puff(e.x, y, e.z, 12, 2.2, 3, 0.6, 1.5);
         this.ring(e.x, y + 0.07, e.z, e.r * 1.25, 0.7); this.ring(e.x, y + 0.07, e.z, e.r * 0.7, 0.45, tint);
         for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28; this.fleck(e.x + Math.cos(a) * 0.6, e.z + Math.sin(a) * 0.6, 0.3 + Math.random() * 0.5, 1.6, Math.cos(a) * 4, Math.sin(a) * 4); }

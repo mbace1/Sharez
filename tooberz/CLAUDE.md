@@ -41,7 +41,7 @@ BOTH the colliders and the plain drawing (`level-look.js`, `level-lite.js`), and
 sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded only when that river is picked and built from
 `look-kit.js`: read `LOOKS.md` before you touch one. If a look fails, the plain drawing shows and the console says why, so
 **read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of the six (`CUPS` in
-`main.js`). A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
+`main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`). A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`

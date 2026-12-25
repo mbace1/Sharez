@@ -1,5 +1,5 @@
-// TOOBERZ on the TV: Whitewater Canyon through the game's own camera, one shot
-// for each light it passes through on the way down.
+// TOOBERZ on the TV: the World Tour through the game's own camera, one shot for
+// each river, in tour order.
 //
 // These are real races. A seed always runs the same, so a moment is named by its
 // seed and its step (the river runs at 60 steps a second). Player one's seat is
@@ -9,10 +9,10 @@
 // tape's clock, hit-stop and all.
 
 const SHOTS = [
-  { frames: 60, seed: 139, at: 4856 },        // the storm: over the crest together
-  { frames: 58, seed: 121, at: 858 },         // dawn: a paddle to the head
-  { frames: 54, seed: 130, at: 1696 },        // day: under the bridge
-  { frames: 62, seed: 104, at: 3132 },        // gold: payback under the falls
+  { frames: 60, course: 'canyon', seed: 139, at: 4856 },        // the storm: over the crest together
+  { frames: 58, course: 'canyon', seed: 121, at: 858 },         // dawn: a paddle to the head
+  { frames: 54, course: 'canyon', seed: 130, at: 1696 },        // day: under the bridge
+  { frames: 62, course: 'canyon', seed: 104, at: 3132 },        // gold: payback under the falls
 ];
 const LEAD = 40;                              // pictures run unfilmed first, so spray and camera settle
 
@@ -20,10 +20,11 @@ const LEAD = 40;                              // pictures run unfilmed first, so
 const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .panel';
 
 async function load(p, s) {
-  const url = new URL(`?seed=${s.seed}&post=1&course=canyon`, p.page.url()).href;
+  const url = new URL(`?seed=${s.seed}&post=1&course=${s.course}`, p.page.url()).href;
   for (let k = 0; k < 6; k++) {
     await p.page.goto(url, { waitUntil: 'load' });
     await p.page.waitForFunction(() => window.__tz && __tz.mode === 'lobby', null, { timeout: 120000 });
+    await p.page.waitForFunction(() => !__tz.view.lookReady || __tz.view.lookReady(__tz.R), null, { timeout: 60000 }).catch(() => {});      // a river's real drawing comes in its own file
     if (await p.eval(() => !!__tz.view.post)) break;    // a loaded machine can boot without the finishing pass
   }
   await p.hide(HIDE);

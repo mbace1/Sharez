@@ -42,6 +42,12 @@ export function moose(t) {
     walk: ST(2, 2.5, c) * (1 - ST(5.9, 6.4, c)) + ST(9.4, 9.9, c) * (1 - ST(13.3, 13.8, c)) + .6 * (ST(7.8, 8.1, c) * (1 - ST(9.1, 9.4, c)) + ST(15, 15.3, c) * (1 - ST(16.3, 16.6, c))) };
 }
 
+// ── hay, allotments, and everybody on the way to the stage ─────────────────
+export const HAY = [[-5.6, 1.6], [-6.6, 4.2], [5.2, 2.6], [6.8, 4.8], [4.6, 5.4]];                                      // drying poles, round the barn
+export const PLOTS = [[226, 4.6, '#d99a2e'], [235.5, 5.2, '#4f8fb8'], [245, 4.6, '#c9543a'], [254.5, 5.2, '#7fa04a']];      // s, metres from the water, its paint
+export const CARS = [[262, 5.4, '#d9822b'], [268.5, 5.8, '#5f9fb0'], [275, 5.4, '#e6d3a0'], [287, 5.8, '#8fae5a']];
+export const WALKERS = [[256, 2.6], [265, 2.4], [272, 2.7], [280, 2.5], [289, 2.6]];
+
 // ── the special stage ──────────────────────────────────────────────────────
 // t = 0 is the moment the wheels leave the ground. The car goes over at a slant and comes down `on` metres further along
 export const RALLY = { s: 318, on: 17, fly: 1.5, lead: 2.7, every: 9.8 };

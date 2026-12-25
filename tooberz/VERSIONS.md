@@ -14,6 +14,16 @@ World Tour.
 - What you see is what you hit: the legs, the tail, the tram, the rafts and the
   piers are solid exactly where they are drawn, and anything big shows itself
   before it can touch you.
+- **Rope swings**, one or two on every new river. Hold HANDS as you drift under
+  and up you go, tube and all. Let go near the top and you fly past whoever was
+  ahead. Hang on too long and it brings you back.
+- **There are people out there, and they have a temper.** Drift up to a raft or a
+  boat gently with empty hands and they hand you something. Ram them and they
+  shout, wind up, and empty a bucket over you. It misses if you get away in time.
+- Every river on the tour has its own music, made for its own light, and its own
+  birds, bells, crowds and machinery on the banks.
+- The arches of Last one afloat stay off the tram line and out of the big fall.
+- The small clicks in the music and the splashes are gone, on every river.
 - On a phone with Compatible 3D you stay in the picture when you are out on the
   bank.
 - Original River, Dam Break, the canyon, Daily Rush and Float Cup play exactly as
@@ -164,19 +174,25 @@ The picture and the bookends. The race itself is unchanged.
 - **The win.** The winning line punches the frame, and the winner shot gets the
   letterbox. Big hits smear the frame for a beat.
 
-## v14 — Whitewater Wipeout candidate, 2026-12-12
+## v14 — 2026-12-12
+
+Whitewater Wipeout candidate.
 
 - **Pile-ups:** a hard contact can knock momentum on to the next tube. The existing jointed bodies and arms flail in the hit direction, and a bad landing bites the low rim instead of acting like a clean skim.
 - **Throws:** longer bracing adds lift, direction on release sweeps the throw, and the aggressor's own tube recoils. Race and Cup only; Daily Rush keeps its original rules.
 - **Presentation:** richer desktop whitewater and rider materials; improved body-space poses and impact spray in Compatible 3D. A deeper water mix, distinctive pile-up sounds, and controller feedback follow hit intensity.
 
-## v13 — Last Call Brawl candidate, 2026-12-12
+## v13 — 2026-12-12
+
+Last Call Brawl candidate.
 
 - **Grapple while racing:** grab an adjacent rider, paddle away to brace and release to toss them overboard. A quick release lets go. The defender can hop to break the grip. The force pulls both riders rather than snapping either into a pose.
 - Couch Race and Float Cup include grappling and CPU rivals that can grab back. Daily Rush keeps its original rules. One short grip per rider, a cooldown, and a protected remount limit chain grabs.
 - Hard collisions, grips and wipeouts can send beer cans spinning with amber spray and a can-clink, including in Compatible 3D. No drinking bonus or intoxication mechanic. No changes to the mobile water or shadow settings.
 
-## v12 — Steam candidate, 2026-12-12
+## v12 — 2026-12-12
+
+Steam candidate.
 
 - **Float Cup:** three quick heats across Dam Break and Original River, one set of seats and cumulative points. DNFs don't score; tied leaders share the win. Couch Race and Daily Rush are unchanged.
 - **Golden-hour desktop rendering:** sunlit whitewater, richer tube reflections, longer shadows, more readable spillway gates and lit riverbank decorations. Phone WebGL retains its lightweight water and no-shadow path; Compatible 3D stays available.

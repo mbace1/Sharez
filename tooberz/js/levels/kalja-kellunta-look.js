@@ -5,12 +5,12 @@
 // and turns into its cheap self far off, and a whole batch is one draw.
 import * as THREE from '../../vendor/three.module.min.js';
 import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=24';
-import { clamp, mix, PI } from '../look-kit.js?v=24';
+import { KIND, clamp, mix, PI } from '../look-kit.js?v=24';
 import { heading } from '../parts.js?v=24';
 import { daylight } from '../daylight.js?v=24';
-import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM } from './kalja-kellunta-places.js?v=24';
+import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=24';
 import * as A from './kalja-kellunta-afloat.js?v=24';
-import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost } from './kalja-kellunta-ashore.js?v=24';
+import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=24';
 import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=24';
 import { feud } from './kalja-kellunta-siege.js?v=24';
 
@@ -70,12 +70,14 @@ function shape(kit, R, phone) {
   ashore(53, -1, 5.6, 48, 6.5, b => cottage(b, rnd, { w: 8 })); ashore(47, -1, 1.4, 20, 1, b => flagpole(b)); ashore(64, -1, 4.4, 30, 3, b => washing(b, rnd)); ashore(42, 1, 4.6, 46, 5, b => kiosk(b, rnd)); ashore(63, 1, 8, 50, 7.5, b => pavilion(b, rnd)); ashore(78, -1, 8, 55, 6, b => cottage(b, rnd, { w: 7, roof: 'turf' })); ashore(92, -1, 3.0, 40, 4, b => bonfire(b, rnd, 1)); inwater(66, 0, 0, b => birchPost(b, rnd, R.halfW(66)));
   // the quiet reach: steam, reeds, a moose
   ashore(158, 1, 7, 50, 6.5, b => cottage(b, rnd, { w: 8 })); ashore(182, -1, 7.5, 52, 5, b => saunaHut(b, rnd)); ashore(200, -1, 2.6, 40, 4, b => bonfire(b, rnd, 1)); ashore(185, 1, 5, 46, 5, b => kahvio(b, rnd)); inwater(191, -7.0, 52, b => moose(b), -.72);
+  // hay on the left, allotments on the right, and then the whole parish is walking the same way
+  ashore(238, -1, 8, 46, 7.5, b => hayBarn(b, rnd, HAY)); PLOTS.forEach(([s, d, c], i) => ashore(s, 1, d, 46, 4.4, b => plot(b, rnd, c, i))); CARS.forEach(([s, d, c], i) => ashore(s, -1, d, 82, 2.6, b => parked(b, rnd, c, i))); toStage(K, WALKERS);
   // special stage: the gravel road comes to the river, and has not noticed
   rallyRamp(K, RALLY.s);
   // the mill, its dam, and the war beside it
   dam(K, DAM); ashore(419, -1, 2.2, 40, 7, b => mill(b, rnd), -.4); feud(K); ashore(436, -1, 7, 50, 6, b => cottage(b, rnd, { w: 7.6 })); ashore(452, 1, 6, 46, 5, b => kiosk(b, rnd));
   // the old bridge, and the way home
-  inwater(BRIDGE, 0, 0, b => stoneBridge(b, rnd, R.halfW(BRIDGE), K)); { const x = R.cx(BRIDGE); for (const k of [-1, 1]) for (let i = 0; i < 4; i++) keep.push([x + k * (R.halfW(BRIDGE) + 2 + i * 2.4), -BRIDGE, 3]); }
+  inwater(BRIDGE, 0, 0, b => stoneBridge(b, rnd, R.halfW(BRIDGE), K)); { const x = R.cx(BRIDGE); for (const k of [-1, 1]) for (let i = 0; i < 9; i++) keep.push([x + k * (R.halfW(BRIDGE) + 2 + i * 2.4), -BRIDGE, i > 3 ? 4.5 : 3]); }
   ashore(520, 1, 8, 50, 7.5, b => pavilion(b, rnd)); ashore(530, -1, 3, 40, 4, b => bonfire(b, rnd, 1));
   for (const [s, side] of [[556, 1], [554, -1]]) ashore(s, side, 4, 55, 4, b => { for (let i = 0; i < 6; i++) { b.move((i - 2.5) * 1.05, 0, (i % 2) * .7, (rnd() - .5) * .8); A.folk(b, rnd, { stand: 1, hop: .08, hat: ['beanie', 'cap', 'bucket', 'crown'][i % 4], pose: ['cheer', 'wave', 'sip'][i % 3], face: i % 2 ? 'happy' : 'wide', top: ['#e85d8a', '#1766b5', '#ffcf2e', '#3f7f5c'][i % 4] }); b.pop(); } });
 
@@ -113,20 +115,27 @@ function shape(kit, R, phone) {
   for (const [s, uf, y, r, a] of mist) { const L = daylight(s, R), c = L.fog; P.push({ at: [R.cx(s) + uf * R.halfW(s), R.surfY(s) + y, -s], go: [0, 0, 0], r0: r, r1: r, a, seed: rnd() * .3 + .12, col: [.55 + c[0] * .5, .55 + c[1] * .5, .6 + c[2] * .5], life: 0 }); }
   return { shore, movers, boats, feet, plants, rocks: [...rocks].map(([k, b]) => ({ s: (k + .5) * CHUNK, g: b.geo() })), P, F, BM, fires, trails: K.trails, bits: K.bits, ridge: ridges(R) };
 }
-/** two arches of the old post road, moss and all. Its piers are where the level's are */
+/** one arch of the old post road, moss and all. Its piers are where the level's are, and the bank comes up to meet both ends */
 function stoneBridge(b, rnd, hw, K) {
-  const G = ['#b5aa9c', '#a59b90', '#c2b6a6', '#998f86'], CL = 17, half = hw + 2.6, top = 7.1, D = 2, A0 = hw + .1, y0 = 3.35, H = 3.2, faces = K.phone ? [D] : [-D, D], [qa, qh] = K.phone ? [6, 4] : [9, 6];
-  for (const k of [-1, 1]) for (let r = 0; r < 6; r++) for (let i = 0; i < 2; i++) for (const z of [-1.05, 1.05]) b.chunk(k * (hw + 1.5) + (i - .5) * 1.5, -1.6 + r * 1.42, z, .84, .76, 1.02, G[(r * 3 + i + (z > 0) * 2) % 4], CL, .66, qa, qh);
-  for (const k of [-1, 1]) { b.foot(k * (hw + 1.5), 1.9, 1.3); b.foot(k * (hw + 1.5), -1.9, 1.3); }
-  const Y = x => y0 + H * Math.sqrt(Math.max(0, 1 - (x / A0) ** 2)), N = 26, X = i => mix(-A0, A0, i / N);
+  const G = ['#b5aa9c', '#a59b90', '#c2b6a6', '#998f86'], CL = 17, MORTAR = '#6d5a4a', top = 7.1, D = 2, A0 = hw + .1, y0 = 3.35, H = 3.2, END = hw + 9, faces = K.phone ? [D] : [-D, D], [qa, qh] = K.phone ? [6, 4] : [9, 6], { R } = K;
+  const bank = x => R.ground(R.cx(BRIDGE) + x, -BRIDGE) - R.surfY(BRIDGE), Y = x => y0 + H * Math.sqrt(Math.max(0, 1 - (x / A0) ** 2)), N = 26, X = i => mix(-A0, A0, i / N);
+  // the piers, up to where the arch springs
+  for (const k of [-1, 1]) { for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) for (const z of [-1.05, 1.05]) b.chunk(k * (hw + 1.5) + (i - .5) * 1.6, -1.6 + r * 1.42, z, .98, .82, 1.12, G[(r * 3 + i + (z > 0) * 2) % 4], CL, .66, qa, qh); for (const z of [-1.05, 1.05]) b.chunk(k * (hw + 1.75), 3.42, z, 1.95, .36, 1.16, G[2], CL, .5, qa + 2, qh); b.foot(k * (hw + 1.5), 1.9, 1.3); b.foot(k * (hw + 1.5), -1.9, 1.3); }
   for (const z of faces) {
-    for (let i = 0; i < N; i++) { const a = z > 0 ? [X(i), X(i + 1)] : [X(i + 1), X(i)]; b.quad([a[0], Y(a[0]) + .1, z * .93], [a[1], Y(a[1]) + .1, z * .93], [a[1], top + .4, z * .93], [a[0], top + .4, z * .93], '#6f665e', CL); }
-    // cut stones round the arch, each square to it, then the wall in courses over them
-    const n = 21; for (let i = 0; i < n; i++) { const a = PI * (i + .5) / n, x = Math.cos(a) * A0, y = y0 + H * Math.sin(a), nx = Math.cos(a) / A0, ny = Math.sin(a) / H, l = Math.hypot(nx, ny), w = PI / n * Math.hypot(Math.sin(a) * A0, Math.cos(a) * H) / 2; b.move(x, y, z, 0, 0, Math.atan2(-nx / l, ny / l)); b.chunk(0, .44, 0, w * 1.02, i === n >> 1 ? .74 : .56, .30, i === n >> 1 ? '#cdbfa8' : G[(i * 3 + 1) % 4], CL, .7, qa, qh); b.pop(); }
-    for (let r = 0; r < 8; r++) { const y = 7.05 - r * .74; for (let i = 0; i < 24; i++) { const x = (i - 11.5 + (r % 2) * .5) * 1.42; if (Math.abs(x) > hw + 8.6 || (Math.abs(x) < A0 + (r > 4 ? 3.6 : .7) && y < Y(Math.min(A0, Math.abs(x))) + 1.15)) continue; b.chunk(x, y, z * .95, .74 + rnd() * .06, .40, .30, G[(i * 5 + r * 3) % 4], CL, .66, qa, qh); } } }
+    for (let i = 0; i < N; i++) { const a = z > 0 ? [X(i), X(i + 1)] : [X(i + 1), X(i)]; b.quad([a[0], Y(a[0]) + .1, z * .93], [a[1], Y(a[1]) + .1, z * .93], [a[1], top + .4, z * .93], [a[0], top + .4, z * .93], MORTAR, KIND.STONE); }
+    // cut stones round the arch, each square to it, and the wall in courses from there to the corner stones, right down into the grass
+    const n = 21; for (let i = 0; i < n; i++) { const a = PI * (i + .5) / n, x = Math.cos(a) * A0, y = y0 + H * Math.sin(a), nx = Math.cos(a) / A0, ny = Math.sin(a) / H, l = Math.hypot(nx, ny), w = PI / n * Math.hypot(Math.sin(a) * A0, Math.cos(a) * H) / 2; b.move(x, y, z, 0, 0, Math.atan2(-nx / l, ny / l)); b.chunk(0, .44, 0, w * 1.04, i === n >> 1 ? .74 : .56, .30, i === n >> 1 ? '#cdbfa8' : G[(i * 3 + 1) % 4], CL, .7, qa, qh); b.pop(); }
+    for (const k of [-1, 1]) for (let r = 0; r < 11; r++) { const y = 7.05 - r * .74, u = (y - y0) / (H + .95), a = u > 1 ? 0 : u > 0 ? (A0 + .95) * Math.sqrt(1 - u * u) - .12 : y > 2.9 ? A0 + .75 : hw + 3.0, e = END - (r % 2 ? .95 : .55), m = Math.max(1, Math.round((e - a) / 1.36)), w = (e - a) / (m + (r % 2 ? .5 : 0)); let x = a;
+      for (let i = 0; i <= m && x < e - .05; i++) { const g = Math.min(e - x, r % 2 && !i ? w * .5 : w), c = x + g / 2; x += g; if (y + .4 < bank(k * c) - .1) continue; b.chunk(k * c, y, z * .95, g * .53, .41, .30, G[(i * 5 + r * 3 + (k > 0 ? 1 : 0)) % 4], CL, .62, qa, qh); } } }
+  // the corners: long one, short one, all the way down
+  for (const k of [-1, 1]) for (let r = 0; r < 9; r++) { const y = 7.02 - r * .93, l = r % 2 ? .82 : .58; if (y + .5 > bank(k * END) - .2) b.chunk(k * (END + .12 - l), y, 0, l, .52, D + .34, G[(r * 3 + 2) % 4], CL, .5, qa + 2, qh); }
   for (let i = 0; i < N; i++) { const x0 = X(i), x1 = X(i + 1); b.quad([x0, Y(x0) + .1, -D], [x1, Y(x1) + .1, -D], [x1, Y(x1) + .1, D], [x0, Y(x0) + .1, D], '#8f857a', CL, null, .7); }
-  for (const k of [-1, 1]) b.box(k > 0 ? hw + .2 : -hw - 9, 2.2, -D * .93, k > 0 ? hw + 9 : -hw - .2, top + .4, D * .93, '#6f665e', CL); b.box(-half - 7, top + .4, -D - .1, half + 7, top + .62, D + .1, '#a39684', CL);
-  for (const z of [-D, D]) for (let i = 0; i < 24; i++) { const x = mix(-half - 6.4, half + 6.4, i / 23); b.chunk(x, top + .95, z, .66, .42, .28, G[(i * 5) % 4], CL, .66, qa, qh); if (rnd() < .4) b.oval(x, top + 1.34, z, .5, .12, .26, '#86a848', 17, 8, 5); }
+  for (const k of [-1, 1]) b.box(k > 0 ? hw + .2 : .2 - END, -1.5, -D * .93, k > 0 ? END - .2 : -hw - .2, top + .4, D * .93, MORTAR, KIND.STONE); b.box(-END - .3, top + .4, -D - .1, END + .3, top + .62, D + .1, '#a39684', CL);
+  { const n = 30; for (const z of [-D, D]) for (let i = 0; i < n; i++) { const x = mix(.6 - END, END - .6, i / (n - 1)); b.chunk(x, top + .95, z, .68, .42, .30, G[(i * 5) % 4], CL, .66, qa, qh); if (rnd() < .4) b.oval(x, top + 1.34, z, .5, .10, .26, '#6d8a3a', 8, 8, 5); } }
+  // and the road goes down into the meadow behind a shoulder of grass
+  for (const k of [-1, 1]) { const st = [[-1.7, -.6, .2], [-.4, 3.9, 1.1], [1.6, 6.6, 1.9], [4.5, 7.2, 2.3], [9, 5.2, 2.3], [15, 2.4, 2.2]], S = st.map(([d, h, w]) => { const x = k * (END + d), g = bank(x) - .5, t = Math.max(g + .1, h); return [[-w - (t - g) * .95 - .8, g], [-w - (t - g) * .34, mix(g, t, .62)], [-w * .7, t - .08], [0, t], [w * .7, t - .08], [w + (t - g) * .34, mix(g, t, .62)], [w + (t - g) * .95 + .8, g]].map(([z, y]) => [x, y, z]); });
+    for (let i = 0; i + 1 < S.length; i++) for (let j = 0; j < 6; j++) { const q = [S[i][j], S[i][j + 1], S[i + 1][j + 1], S[i + 1][j]]; if (k < 0) q.reverse(); b.quad(...q, ['#7f9a3e', '#789339', '#86a040'][(i + j) % 3], 8); }
+    for (let i = 0; i < 26; i++) { const f = rnd() * 3.6, a = f | 0, j = 3 + rnd() * 3, c = j | 0, P = S[a][c], Q = S[a + 1][Math.min(6, c + 1)], x = mix(P[0], Q[0], f - a), y = mix(P[1], Q[1], f - a), z = mix(P[2], Q[2], f - a), l = .4 + rnd() * .5; b.tri([x - .09, y - .1, z], [x + .09, y - .1, z + .05], [x + (rnd() - .5) * .4, y + l, z + .15], ['#8fae4a', '#6f8c36', '#a3b552'][i % 3], 8); } }
   // somebody is always fishing off it
   for (const [x, a] of [[-3.2, .1], [3.8, -.2]]) { b.move(x, top + .62, D - .7, a); A.folk(b, rnd, { stand: 1, hat: 'bucket', pose: 'hold', face: 'shut', top: x < 0 ? '#3f7f5c' : '#c8452f' }); b.pop(); b.pole([x + .3, top + 1.6, D - .3], [x + .6, top + 2.6, D + 3.2], .035, .015, '#d8b04a', 0, 5); b.pole([x + .6, top + 2.6, D + 3.2], [x + .6, .3, D + 3.4], .012, .012, '#fffaf0', 0, 3); }
 }
@@ -137,7 +146,8 @@ export function build(view, add, R, kit) {
   const extra = (fill, g = new THREE.Group()) => { fill(Object.assign(Object.create(kit), { add: o => (g.add(o), o) })); return g; };
 
   // ── what stands and what moves ──
-  const live = K.movers.map(k => { const q = { ...k, geos: [k.g], M: new THREE.Matrix4().copy(k.m), end: k.cue === 'rally' ? away : phone ? 95 : 150 }; if (k.beams || k.glow) { const g = q.o = add(extra(p => { if (k.beams && !phone) p.beams(k.beams); if (k.glow) p.flames(k.glow.map(f => ({ ...f, k: 0 })), false); })); g.matrixAutoUpdate = false; g.visible = false; } return q; });
+  const live = K.movers.map(k => { const q = { ...k, geos: [k.g], M: new THREE.Matrix4().copy(k.m), end: k.cue === 'rally' ? away : phone ? 95 : 150 }; if (k.beams || k.glow) { const g = q.o = add(extra(p => { if (k.beams && !phone) p.beams(k.beams); if (k.glow) p.flames(k.glow.map(f => ({ ...f, k: 0 })), false); })); g.matrixAutoUpdate = false; g.visible = false;
+    if (k.dim && k.beams && !phone) { const m = g.children[0].material; m.uniforms.uK = q.uK = { value: 1 }; m.fragmentShader = 'uniform float uK; ' + m.fragmentShader.replace('* f.y', '* f.y * uK'); } } return q; });
   const shore = batch(add, kit.paint(), [...K.shore.map(k => ({ geos: [k.g], M: I0, end: away })), ...live], shade);
   const boats = batch(add, kit.paint({ soft: 1 }), K.boats.map(f => ({ geos: [f.g], M: new THREE.Matrix4(), end: away })), shade); boats.items.forEach((q, i) => { q.path = true; q.s = K.boats[i].s; q.r = 6; });
   const leaf = leaves(phone, time), green = batch(add, leaf, K.plants.flatMap(k => k.list.map((t, i) => ({ geos: k.far ? [k.geo, k.far] : [k.geo], at: k.at, end: Math.min(away, k.end || away), col: t[6], thin: i % 2 ? k.thin : 0, M: new THREE.Matrix4().compose(V.set(t[0], t[1], t[2]), Q.setFromEuler(E.set(0, t[5], 0)), S.set(t[3], t[4], t[3])) }))), shade);
@@ -169,7 +179,7 @@ export function build(view, add, R, kit) {
     for (const n in clocks) { const p = pieces[n]; if (!p) continue; if (p.on >= 0 && !p.done) clocks[n].value = n === 'rally' ? p.tau - RALLY.lead : n === 'wall' ? p.tau - WALL.lead : p.tau + p.run * (p.every || 0); else if (p.on >= 0) clocks[n].value += step; }
     const turned = view.eye?.turned || !view.chasing, lo = turned ? -90 : -6; for (const q of [shore, boats, green]) q.look(cs, lo);
     for (const k of live) { if (!k.near) { shore.show(k, false); if (k.o) k.o.visible = false; continue; } const sec = k.cue ? clocks[k.cue].value : t, q = k.path(sec); shore.show(k, !!q); if (k.o) k.o.visible = !!q; if (!q) continue;
-      X0.compose(V.set(q.x || 0, q.y || 0, q.z || 0), Q.setFromEuler(E.set(q.rx || 0, q.ry || 0, q.rz || 0, k.order || 'YXZ')), Array.isArray(q.s) ? S.set(...q.s) : S.setScalar(Math.max(1e-3, q.s ?? 1))); if (k.pre) X0.premultiply(k.pre(sec)); k.M.multiplyMatrices(k.m, X0); shore.mesh.setMatrixAt(k.id, k.M); if (k.o) { k.o.matrix.copy(k.M); k.o.matrixWorldNeedsUpdate = true; } }
+      X0.compose(V.set(q.x || 0, q.y || 0, q.z || 0), Q.setFromEuler(E.set(q.rx || 0, q.ry || 0, q.rz || 0, k.order || 'YXZ')), Array.isArray(q.s) ? S.set(...q.s) : S.setScalar(Math.max(1e-3, q.s ?? 1))); if (k.pre) X0.premultiply(k.pre(sec)); k.M.multiplyMatrices(k.m, X0); shore.mesh.setMatrixAt(k.id, k.M); if (k.o) { k.o.matrix.copy(k.M); k.o.matrixWorldNeedsUpdate = true; if (k.uK) { V.setFromMatrixColumn(k.M, 0).normalize(); S.setFromMatrixPosition(k.M).sub(lens.position).normalize(); k.uK.value = k.dim(sec) * clamp(1.4 + 2 * V.dot(S), 0, 1); k.o.children[0].visible = k.uK.value > .01; } } }
     now.rafts.forEach((g, i) => { const q = boats.items[i], on = g.visible && q.near; boats.show(q, on); if (on) boats.mesh.setMatrixAt(q.id, X1.compose(g.position, g.quaternion, ONE).multiply(DOWN)); });
     for (const f of thrown) f.o.visible = f.s - cs > -14 && f.s - cs < 95;
     const L = daylight(-view.focus.z, R); if (L.disc) { V.set(...L.disc).normalize(); sun.position.copy(lens.position).addScaledVector(V, 400); sun.quaternion.copy(lens.quaternion); sunU.uC.value.set(...L.sun); sunU.uK.value = L.ball; sun.visible = L.ball > .02; }

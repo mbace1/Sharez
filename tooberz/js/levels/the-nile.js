@@ -10,7 +10,7 @@ export const IN = 214, OUT = 382, HALL = [264, 338], LEDGE = 4, CORRIDOR = 7.9, 
 const tomb = s => between(s, IN, OUT, 3), rocks = s => smooth(OUT, OUT + 16, s);
 export const inHall = s => s > HALL[0] && s < HALL[1], roofOver = s => inHall(s) ? HIGH : CORRIDOR;
 /** where the torches are, on both walls: every 12 m along the corridors, between the rowers in the hall */
-export const TORCHES = [220, 232, 244, 256, 267, 281, 295, 309, 323, 340, 352, 364, 376];
+export const TORCHES = [220, 232, 244, 256, 267, 281, 295, 309, 323, 334, 340, 352, 364, 376];
 const TURN = s => .24 * Math.sin(s * .019 + .4) * (1 - smooth(IN - 14, IN + 4, s)) + .5 * near(s, 242, 13) - .06 * between(s, HALL[0], HALL[1], 16) - .5 * near(s, 355, 12) + .36 * Math.sin((s - OUT) * .037) * rocks(s);
 
 const course = {
@@ -43,13 +43,13 @@ const course = {
 const DAY = { sun: '#ffe2a6', si: 4.9, dir: [14, 24, 12], h1: '#bfe0f4', h2: '#d8a460', hi: 1.2, lift: 1, env: .55, fog: '#f6dca4', fn: 60, ff: 420, w1: '#46cfc6', w2: '#126a7e', exp: 1, sky: ['#2b8fce', '#8fd2dc', '#ffe8b4'], cloud: '#fffaf0', puff: .4, rain: 0, shaft: .3 };
 const DARK = { sun: '#ffc07a', si: 2.1, dir: [5, 20, 14], h1: '#7a82d8', h2: '#c8703a', hi: 1.3, lift: 1.1, env: .3, fog: '#2a1a3a', fn: 16, ff: 120, w1: '#2fa8b0', w2: '#0a2a4c', exp: 1.12, sky: ['#120e1c', '#1a1424', '#2a1e30'], cloud: '#1a1424', puff: 0, rain: 0, shaft: 0 };
 // out of the dark: for a second or two there is too much of it
-const BLAZE = { sun: '#fff0c8', si: 6.6, dir: [16, 18, -8], h1: '#fff4dc', h2: '#ffc888', hi: 1.9, lift: 1.2, env: .8, fog: '#ffeec4', fn: 8, ff: 130, w1: '#8ff0e0', w2: '#1f90a0', exp: 1.5, sky: ['#ffe9b8', '#fff3d2', '#fffbe8'], cloud: '#ffffff', puff: .4, rain: 0, shaft: .6 };
+const BLAZE = { sun: '#fff0c8', si: 6.6, dir: [16, 18, -8], h1: '#fff4dc', h2: '#ffc888', hi: 1.35, lift: 1.05, env: .6, fog: '#ffd79a', fn: 36, ff: 260, w1: '#3cc2b6', w2: '#0e5a6a', exp: 1.18, sky: ['#ffe9b8', '#fff3d2', '#fffbe8'], cloud: '#ffffff', puff: .4, rain: 0, shaft: .6 };
 const LOW = { sun: '#ffb45e', si: 5, dir: [18, 15, 6], h1: '#b4c2ea', h2: '#d08850', hi: 1.3, lift: 1.05, env: .5, fog: '#ffc08a', fn: 46, ff: 300, w1: '#48cfc4', w2: '#0f5f7a', exp: 1.02, sky: ['#3f62b4', '#e59a92', '#ffd487'], cloud: '#ffdcb0', puff: .6, rain: 0, shaft: .8 };
-const light = [[20, DAY], [IN - 14, DAY], [IN + 14, DARK], [OUT - 24, DARK], [OUT - 10, BLAZE], [OUT + 6, BLAZE], [OUT + 34, LOW], [680, LOW]];
+const light = [[20, DAY], [IN - 14, DAY], [IN + 14, DARK], [OUT - 20, DARK], [OUT - 7, BLAZE], [OUT - 1, BLAZE], [OUT + 14, LOW], [680, LOW]];
 
 function ground(s, d, h) {
   if (tomb(s) > .5) return d < 0 ? '#4a3c34' : h > 8.6 && !inHall(s) ? '#d8b070' : (Math.floor(s / 3) + Math.floor(h / 2.2)) % 2 ? '#b98c56' : '#a87c4a';
-  if (rocks(s) > .5) return d < -.6 ? '#4a4540' : h < 1.2 ? '#6a5a50' : h > 4 ? '#c08a64' : '#a06a54';
+  if (s > OUT - 4) return d < -.6 ? '#4a4540' : h < 1.2 ? '#6a5a50' : h > 4 ? '#c08a64' : '#a06a54';
   if (d < -.6) return '#8a7a50';
   return d < 1.4 ? '#a58a54' : d < 8 ? '#8fa84a' : '#e6c078';                 // green as far as the water reaches, and then sand
 }
@@ -57,10 +57,17 @@ function ground(s, d, h) {
 const SAND = '#dcb273', DARKSAND = '#c0935a', BLUE = '#2f63b8', GOLD = '#f2c14e';
 // it walks down the bank and looks back at you
 const sphinx = [box(0, 4.6, 0, 2.7, 2.3, 5.6, SAND), ball(0, 4.4, 4.6, 3, 2.9, 2.6, SAND), box(-1.6, 1.3, -4.4, .9, 1.7, .9, DARKSAND), box(-1.6, 1.3, 4.6, 1, 1.7, 1.1, DARKSAND), box(1.6, 1.3, 4.6, 1, 1.7, 1.1, DARKSAND), limb([0, 5, 7], [-1.4, 7.6, 10], .4, DARKSAND, { top: .7 }),
-  ...at([box(0, 0, 0, 1.5, 1.7, 1.3, SAND), box(0, 1.5, -.1, 1.9, .5, 1.5, GOLD), ...[-1, 1].flatMap(k => [0, 1, 2, 3].map(i => box(k * (1.75 + .12 * i), .9 - i * .85, -.1, .5, .4, 1.3 - .1 * i, i % 2 ? GOLD : BLUE))), box(-.62, .35, 1.34, .34, .2, .05, '#fff8e6'), box(.62, .35, 1.34, .34, .2, .05, '#fff8e6'), box(-.55, .33, 1.4, .13, .17, .03, '#1c1c20'), box(.69, .33, 1.4, .13, .17, .03, '#1c1c20'), box(-.62, .72, 1.36, .44, .09, .05, BLUE), box(.62, .72, 1.36, .44, .09, .05, BLUE), box(0, -.75, 1.33, .6, .1, .05, '#8a5a34'), box(0, -.1, 1.35, .2, .35, .12, DARKSAND), box(0, -2, 1, .3, .6, .25, BLUE), box(0, 2.2, 1.2, .16, .6, .16, GOLD)], 0, 8.9, -4.6, .5, 1.15)];
+  ...at([box(0, 0, 0, 1.5, 1.7, 1.3, SAND), box(0, 1.5, -.1, 1.9, .5, 1.5, '#b8482e'), ...[-1, 1].flatMap(k => [0, 1, 2, 3].map(i => box(k * (1.75 + .12 * i), .9 - i * .85, -.1, .5, .4, 1.3 - .1 * i, i % 2 ? GOLD : '#b8482e'))), box(-.62, .35, 1.34, .34, .2, .05, '#fff8e6'), box(.62, .35, 1.34, .34, .2, .05, '#fff8e6'), box(-.55, .33, 1.4, .13, .17, .03, '#1c1c20'), box(.69, .33, 1.4, .13, .17, .03, '#1c1c20'), box(-.62, .72, 1.36, .44, .09, .05, BLUE), box(.62, .72, 1.36, .44, .09, .05, BLUE), box(0, -.75, 1.33, .6, .1, .05, '#8a5a34'), box(0, -.1, 1.35, .2, .35, .12, DARKSAND), box(0, -2, 1, .3, .6, .25, BLUE), box(0, 2.2, 1.2, .16, .6, .16, GOLD)], 0, 8.9, -4.6, .5, 1.15)];
 const arm = [box(6, .1, 0, 6.6, .95, 1.15, SAND, { hard: 1 }), ball(12.7, 0, 0, 1.9, 1.15, 1.9, SAND, { hard: 1 }), ...[-1, 0, 1].map(z => box(14.2, -.15, z * 1.05, .55, .55, .42, DARKSAND)), box(3.2, .16, 0, .5, 1.05, 1.25, GOLD), box(4.6, .16, 0, .4, 1.05, 1.25, BLUE)];
-/** the Sphinx's day: it wakes, then walks STEP metres, lifts a paw, puts it in the water, takes it out, and again */
-export const SPHINX = { STEP: 21, LAP: 11.2, S0: 112, STOPS: 4, WALK: 4.4, UP: 5.4, DOWN: 7, LIFT: 9.2, WAKES: 2.4, reach: c => smooth(4.4 - .8, 5.4, c) - smooth(9.2 + .6, 11.2, c) };
+/** the Sphinx's day: it wakes, walks to the next place in AT, lifts a paw, puts it in the water, takes it out, and again.
+ *  Seconds into a lap: WALK it has got there, UP the paw is over the river, DOWN it lands, LIFT it comes out. It keeps ahead of you */
+export const SPHINX = { AT: [112, 136, 167, 194], LAP: 8.4, STOPS: 3, WALK: 3.8, UP: 4.7, DOWN: 6, LIFT: 7.2, WAKES: 2.4,
+  reach(c) { return smooth(this.WALK - .5, this.UP - .1, c) - smooth(this.LIFT + .35, this.LAP, c); },
+  /** 0 to 1: how far it leans out over the river to do it */
+  lean(c) { return smooth(this.WALK - .9, this.UP, c) * (1 - smooth(this.LIFT + .2, this.LAP, c)); },
+  /** which lap, seconds into it, and where along the river it is */
+  day(tau) { const t = tau - this.WAKES, n = clamp(Math.floor(t / this.LAP), 0, this.STOPS), on = n < this.STOPS, c = on ? Math.max(0, t - n * this.LAP) : 0, go = on ? smooth(0, this.WALK, c) : 0;
+    return { t, n, c, go, s: on ? mix(this.AT[n], this.AT[n + 1], go) : this.AT[n], walks: t > 0 && on && c < this.WALK }; } };
 /** The rowers: five of the ten in the hall are awake. Their eyes light, the oar goes back, down it comes across half the
  *  river, they pull, and up it goes. One side and then the other, all the way down. at(tau, run, i): seconds into its own stroke */
 export const ROWERS = { s: [274, 288, 302, 316, 330], side: [-1, 1, -1, 1, -1], every: 6.4, warn: 1.5, down: 2.4, out: 3.5, up: 4.7, back: 1.3, high: 3.5,
@@ -73,7 +80,7 @@ const coffin = [box(0, .05, 0, .95, .4, 1.9, GOLD), box(0, .46, .3, .8, .06, 1.4
 const boat = [box(0, .1, 0, 1.25, .35, 2.9, '#9a6a3c'), box(0, .3, -3.2, .8, .3, .7, '#9a6a3c', { rx: .4 }), box(0, .3, 3.2, .8, .3, .7, '#9a6a3c', { rx: -.4 }), limb([0, .3, -.6], [0, 6.6, -.6], .11, '#6a4a30'), box(.1, 3.7, -.5, 1.7, 2.3, .05, '#fdf2dc', { ry: .35, rz: .18 }), ...at(people(2, 4, ['#f4f0e6', '#3f7fc1']), 0, .4, 1.5)];
 
 export default {
-  id: 'the-nile', name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
+  id: 'the-nile', ropes: [{ s: 74, u: 1.6, side: 1, tree: 'shaduf', c: '#8a5f38', leaf: '#c9955c' }], name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
   brief: 'Lazy water, one dark tomb, two cataracts. Something on the bank likes moving toys.',
   look: () => import('./the-nile-look.js?v=24'),          // LOOKS.md
   course, light, ground, stones: '#8a6a5a', isle: '#dfbd7c', isleMoss: 0, moss: 1.6,
@@ -111,15 +118,15 @@ export default {
 
   pieces(R) {
     // ── the Sphinx: walks on a way, stops, lifts a paw, and pats the water ──
-    const { STEP, LAP, S0, STOPS, WALK, UP, DOWN, LIFT, WAKES, reach } = SPHINX;
-    const where = t => { t -= WAKES; const n = clamp(Math.floor(t / LAP), 0, STOPS), c = Math.max(0, t - n * LAP), go = n < STOPS ? smooth(0, WALK, c) : 0; return [S0 + STEP * (Math.min(n, STOPS - 1) + go - (n < STOPS ? 0 : 0)), n < STOPS ? c : 0]; };
+    const { LAP, STOPS, WALK, UP, DOWN, LIFT, WAKES } = SPHINX, reach = c => SPHINX.reach(c);
+    const where = t => { const q = SPHINX.day(t); return [q.s, q.c]; };
     const spot = (a, s, d) => { const h = heading(R, s), u = -(R.halfW(s) + d); a.x = R.cx(s) + u * Math.cos(h); a.z = -s - u * Math.sin(h); a.y = R.surfY(s); a.yaw = h; a.pitch = a.roll = 0; };
     const paw = c => 1 - smooth(DOWN - 1.15, DOWN, c) + smooth(LIFT, LIFT + .8, c), raise = c => smooth(WALK, UP, c) * (1 - smooth(DOWN - 1.15, DOWN, c)) + .5 * smooth(LIFT, LIFT + .5, c) * (1 - smooth(LIFT + .5, LAP, c));
-    const body = { parts: sphinx, pose(t, a) { const [s, c] = where(t); spot(a, s, 3.6); a.y += .5 - 2.9 * (1 - smooth(.7, WAKES, t)) + .16 * Math.abs(Math.sin(t * 3)) * (c < WALK && t > WAKES ? 1 : 0); a.roll = -.05 * raise(c) + .02 * Math.sin(t * 3); } };
+    const body = { parts: sphinx, pose(t, a) { const [s, c] = where(t), l = SPHINX.lean(c); spot(a, s, 3.6 - 2.3 * l); a.yaw -= .6 * l; a.y += .5 - 2.9 * (1 - smooth(.7, WAKES, t)) + .16 * Math.abs(Math.sin(t * 3)) * (c < WALK && t > WAKES ? 1 : 0); a.roll = -.05 * raise(c) - .13 * l + .02 * Math.sin(t * 3); } };
     // out over the river first, high enough to float under; then down, not fast; then up and home again
     const limbo = { parts: arm, pose(t, a) { const [s, c] = where(t); spot(a, s - .1, 1.4 + 13 * (1 - reach(c))); a.z -= 4.2; a.y += 3.2 * paw(c) + .15; a.roll = .1 * raise(c); } };
     const keep = { parts: [], r: 7.6, clear: 1, pose(t, a) { const [s, c] = where(t); spot(a, s, -6.4); a.z -= 4.2; a.y += c > UP + .2 && c < LIFT + .4 ? 0 : 6; } };
-    const afloat = [[58, 5, .3, 'melons'], [92, -5.4, -.4, 'carpets'], [150, 6, .2, 'jars']].map(([s, u, yaw, sells]) => ({ s, u, yaw, sells, hx: 1.3, hy: .45, hz: 3.3, m: 70, parts: boat, hold: .5, drift: .7, to: s + 20 }));
+    const afloat = [[58, 5, .3, 'melons'], [92, -5.4, -.4, 'carpets'], [150, 6, .2, 'jars']].map(([s, u, yaw, sells]) => ({ s, u, yaw, sells, folk: 1, hx: 1.3, hy: .45, hz: 3.3, m: 70, parts: boat, hold: .5, drift: .7, to: s + 20 }));
     afloat.push({ s: 250, u: -3.6, yaw: .5, sells: 'coffin', hx: .95, hy: .45, hz: 1.9, m: 45, parts: coffin, hold: .5, drift: .8, to: 262 });
     // ── the rowers ──
     const oars = ROWERS.s.map((s, i) => { const k = ROWERS.side[i], h = heading(R, s); return { parts: oar, i, pose(tau, a, run = 0) { const c = ROWERS.at(tau, run, i), u = k * (R.halfW(s) + ROWERS.back);
@@ -128,7 +135,7 @@ export default {
     const under = ROWERS.s.map((s, i) => ({ parts: [], r: 3.2, clear: 1, pose(tau, a, run = 0) { const c = ROWERS.at(tau, run, i); spot(a, s, 0); const h = heading(R, s), u = ROWERS.side[i] * 2.6; a.x = R.cx(s) + u * Math.cos(h); a.z = -s - u * Math.sin(h); a.y += c > ROWERS.warn - .4 && c < ROWERS.up - .4 ? 0 : 6; } }));
     const rowers = { id: 'colossus', s: 302, wake: 62, every: ROWERS.every, until: 36, warn: ROWERS.warn, bodies: [...oars, ...under],
       act(tau, before, sim, p) { for (let i = 0; i < 5; i++) { const c = ROWERS.at(tau, p.run, i), b = before < 0 ? c : ROWERS.at(before, p.run, i); if (b < c && passed(b, c, ROWERS.down - .1)) { const s = ROWERS.s[i], x = R.cx(s) + ROWERS.side[i] * 1.6; sim.water.splash(x, -s, 1.5); sim.events.push({ t: 'splash', x, y: R.surfY(s), z: -s, big: 1 }); } } } };
-    return { afloat, moving: [{ id: 'sphinx', s: 150, wake: 82, until: 46, warn: UP, bodies: [body, limbo, keep],
+    return { afloat, moving: [{ id: 'sphinx', s: 150, wake: 82, until: 60, warn: UP, bodies: [body, limbo, keep],
       act(tau, before, sim, p) { tau -= WAKES; before -= WAKES; const n = Math.max(0, Math.floor(tau / LAP)); if (n < STOPS && passed(before - n * LAP, tau - n * LAP, DOWN - .1)) { const k = p.bodies[2].at; sim.water.splash(k.x + 6, k.z, 1.9); sim.water.splash(k.x, k.z, 1.4); sim.events.push({ t: 'boom', why: 'balloon', x: k.x + 6, y: k.y, z: k.z, r: 3 }); } } }, rowers] };
   },
 };

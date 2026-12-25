@@ -3,10 +3,12 @@
 import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=24';
 import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=24';
 
-const LIP = 446, FOOT = 566, BOAT = 408, fall = s => between(s, LIP, FOOT, 14), gorge = s => smooth(LIP - 6, LIP + 26, s);
-const pour = s => .092 * smooth(10, LIP - 20, s) * (1 - smooth(FOOT - 8, FOOT + 4, s)) * (1 - .75 * between(s, 372, 392, 12)) + .28 * fall(s) + .14 * between(s, LIP + 34, LIP + 78, 20);
+export const LIP = 446, FOOT = 566, BOAT = 408;
+const fall = s => between(s, LIP, FOOT, 14), gorge = s => smooth(LIP - 6, LIP + 26, s);
+// quicker and quicker, then flat and glassy for the last thirty metres, so the river has an edge; then three plunges
+const pour = s => .092 * smooth(10, LIP - 60, s) * (1 - smooth(FOOT - 8, FOOT + 4, s)) * (1 - .75 * between(s, 372, 392, 12)) * (1 - .9 * between(s, LIP - 26, LIP - 1, 10)) + .3 * fall(s) + .24 * between(s, LIP + 3, LIP + 27, 9) + .2 * between(s, LIP + 44, LIP + 76, 14) + .2 * between(s, LIP + 90, FOOT - 3, 10);
 // how far below the plateau the water has got: what the walls of the gorge are as high as
-const DOWN = (() => { const out = [0]; for (let s = LIP; s < 760; s++) out.push(out[out.length - 1] + pour(s + .5)); return s => { const f = clamp(s - LIP, 0, 312), i = Math.floor(f); return mix(out[i], out[Math.min(313, i + 1)], f - i); }; })();
+export const DOWN = (() => { const out = [0]; for (let s = LIP; s < 760; s++) out.push(out[out.length - 1] + pour(s + .5)); return s => { const f = clamp(s - LIP, 0, 312), i = Math.floor(f); return mix(out[i], out[Math.min(313, i + 1)], f - i); }; })();
 const TURN = s => .3 * Math.sin(s * .021 + .3) * (1 - smooth(LIP - 40, LIP - 6, s));
 
 const course = {
@@ -52,7 +54,7 @@ const plank = [box(0, .05, 0, 1.5, .2, 1.1, '#a9794a'), cyl(-1, .35, 0, .42, .9,
 const arc = (r, c, n = 14) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI; return limb([-Math.cos(a) * r, Math.sin(a) * r, 0], [-Math.cos(b) * r, Math.sin(b) * r, 0], .55, c); });
 
 export default {
-  id: 'the-big-falls', noArch: [[LIP - 10, FOOT + 14]], name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
+  id: 'the-big-falls', ropes: [{ s: 194, u: -1.6, side: -1, c: '#6f5540', leaf: '#4f9a5a' }], noArch: [[LIP - 10, FOOT + 14]], name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
   brief: 'It gets faster. It keeps getting faster. Then there is no river left, only down.',
   course, light, ground, stones: '#5f6a62', isle: '#6a7a4a', isleMoss: .9, moss: 1.1,
 

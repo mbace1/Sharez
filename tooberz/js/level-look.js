@@ -117,7 +117,7 @@ export class LevelLook {
     // the things there is one of. The simple ones along a stretch are one drawing between them
     const LEN = phone ? 126 : 62, heaps = new Map();
     for (const [i, mk] of D.marks.entries()) {
-      const mine = look?.marks && tryLook('mark ' + i, () => thin(look.marks(i, mk, kit))); if (kit) for (const q of mk.parts) if (q.hard && q.k === 'cyl') this._stands(mk, q);
+      const mine = mk.rope ? null : look?.marks && tryLook('mark ' + i, () => thin(look.marks(i, mk, kit))); if (kit) for (const q of mk.parts) if (q.hard && q.k === 'cyl') this._stands(mk, q);
       if (mine === false) continue;
       if (mine) { mine.position.set(mk.x, mk.y, mk.z); mine.rotation.y = mk.yaw; mine.scale.setScalar(mk.k); add(mine); bank(mine, mk.s, mk.reach || 0); continue; }
       const seen = mk.parts.filter(p => !p.hide).map(p => p.k === 'sign' ? { ...p, lamp: p.glow, glow: 0 } : p), at = new THREE.Matrix4().compose(new THREE.Vector3(mk.x, mk.y, mk.z), new THREE.Quaternion().setFromAxisAngle(Y, mk.yaw), new THREE.Vector3().setScalar(mk.k)), k = Math.floor(mk.s / LEN), fine = mk.fine ?? !phone;
@@ -132,7 +132,7 @@ export class LevelLook {
     if (L.ridge) { const m = add(new THREE.Mesh(ridges(R), ridgeMat())); m.renderOrder = 7; }
     // the set pieces
     this.moving = [];
-    for (const p of sim.pieces.list) for (const [i, body] of p.bodies.entries()) { const mine = look?.piece && tryLook('piece ' + p.id, () => thin(look.piece(p.id, i, body, kit), { soft: 1 })); const g = add(mine === false ? new THREE.Group() : mine || this._thing(body.parts, true)); this.moving.push({ g, body, p }); }
+    for (const p of sim.pieces.list) for (const [i, body] of p.bodies.entries()) { const mine = p.id === 'rope' ? null : look?.piece && tryLook('piece ' + p.id, () => thin(look.piece(p.id, i, body, kit), { soft: 1 })); const g = add(mine === false ? new THREE.Group() : mine || this._thing(body.parts, true)); this.moving.push({ g, body, p }); }
     this.rafts = sim.pieces.rafts.map(r => { const mine = look?.raft && tryLook('raft', () => thin(look.raft(r, kit), { soft: 1 })), g = add(mine || this._thing(r.parts, !phone)); if (!g.userData.wet?.length) g.userData.wet = [{ x: 0, y: 0, z: 0, L: r.hz, H: r.hx, dx: 0, dz: 1 }]; return { g, r }; });
     if (kit) { tryLook('water', () => kit._soak(look.wet && (map => look.wet(map, R, kit)))); this.wetOnes = [...this.moving, ...this.rafts].map(o => o.g); }
     this.update(0, time.value);

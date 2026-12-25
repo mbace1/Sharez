@@ -55,8 +55,10 @@ const hollow = [...Array.from({ length: 13 }, (_, i) => { const a = -.32 + i / 1
   ...Array.from({ length: 13 }, (_, i) => { const a = -.32 + i / 12 * (Math.PI + .64); return box(Math.cos(a) * (LOGR + 1.1), .5 + Math.sin(a) * (LOGR + 1.1), 0, 0.5, 1.25, LOGL - .3, i % 2 ? BARK : BARK2, { rz: a }); }), ...glow([[-5.4, 3.4, 4], [5.4, 3, -2], [-4.6, 4.9, -5]].map(([x, y, z]) => ball(x, y, z, .3, .16, .3, '#9dffb0'))),
   ...[[-7.6, 5.6, 5], [6.6, 7, 1], [-3, 8.9, -4]].map(([x, y, z]) => ball(x, y, z, 1.1, .7, 1.5, '#5f8a3a'))];
 const NAVY = '#40566e', PALE = '#c4d2d8';
-const whale = [ball(0, 0, 0, 3.1, 2.1, 8.4, NAVY, { hard: 1 }), box(0, 1.72, 1, 1.9, .2, 3.6, NAVY, { hard: 1, hide: 1 }),         // a flat place to sit, while it lasts
-  ball(0, -.6, 1.6, 2.9, 1.9, 6.6, PALE), ball(-2.9, .15, 5, .28, .28, .28, '#ffffff'), ball(2.9, .15, 5, .28, .28, .28, '#ffffff'), ball(-3.05, .15, 5.12, .14, .16, .16, '#15151c'), ball(3.05, .15, 5.12, .14, .16, .16, '#15151c'), limb([2.4, -.3, 2], [6.4, -.8, .2], .8, NAVY, { top: .4 }), limb([-2.4, -.3, 2], [-6.4, -.8, .2], .8, NAVY, { top: .4 }), cone(0, 2.2, -2.6, .7, .7, 1.1, '#364a60')];
+// what lifts you: an egg with a tail stock behind it and a fin you can hold on to
+export const WHALE = { z: 1.4, w: 3.1, h: 2.1, l: 7, tz: -6, ty: -.35, tw: 1.5, th: 1.3, tl: 4.2, fin: -3.7 };
+const whale = [ball(0, 0, WHALE.z, WHALE.w, WHALE.h, WHALE.l, NAVY, { hard: 1 }), ball(0, WHALE.ty, WHALE.tz, WHALE.tw, WHALE.th, WHALE.tl, NAVY, { hard: 1 }), cone(0, 2.1, WHALE.fin, .5, 1, .95, '#2a4460', { hard: 1 }), box(0, 1.72, 1.6, 1.9, .2, 3.6, NAVY, { hard: 1, hide: 1 }),         // a flat place to sit, while it lasts
+  ball(0, -.6, 2.4, 2.9, 1.9, 5.8, PALE), ball(-2.9, .15, 5, .28, .28, .28, '#ffffff'), ball(2.9, .15, 5, .28, .28, .28, '#ffffff'), ball(-3.05, .15, 5.12, .14, .16, .16, '#15151c'), ball(3.05, .15, 5.12, .14, .16, .16, '#15151c'), limb([2.4, -.3, 2], [6.4, -.8, .2], .8, NAVY, { top: .4 }), limb([-2.4, -.3, 2], [-6.4, -.8, .2], .8, NAVY, { top: .4 })];
 const fluke = [limb([0, -4, 0], [0, 1.4, 0], .95, NAVY, { top: .6 }), box(-1.9, 2, 0, 2, .75, .28, NAVY, { rz: -.35 }), box(1.9, 2, 0, 2, .75, .28, NAVY, { rz: .35 }), box(-1.9, 1.9, .3, 1.5, .5, .05, PALE, { rz: -.35 }), box(1.9, 1.9, .3, 1.5, .5, .05, PALE, { rz: .35 })];
 const spout = [cone(0, 2.4, 0, .55, 2.4, .55, '#eaf6fa', { rx: Math.PI }), ball(0, 5, 0, 1.5, 1, 1.3, '#f4fbfd'), ball(1.4, 4.4, 0, .9, .7, .8, '#f4fbfd'), ball(-1.4, 4.4, .2, .9, .7, .8, '#f4fbfd')];
 export const PAINT = ['#e2a24c', '#6fa8a0', '#d96a5a', '#8fa6d0', '#efe3c4', '#a9bf7a'];
@@ -80,7 +82,7 @@ const ferry = [box(0, .35, 0, 2.7, 1.05, 7.6, '#f4efe0', { hard: 1 }), box(0, .1
   ...glow([...[-3.8, -2, -.2, 1.6, 3.4].flatMap(z => [-1, 1].map(k => box(k * 2.2, 2.6, z, .05, .45, .6, '#ffe2a0'))), box(0, 4.8, 3.7, 1.05, .4, .05, '#ffe2a0'), ball(0, 1.8, 7.5, .3, .3, .3, '#fff2c0')])];
 
 export default {
-  id: 'west-coast', name: 'West Coast', short: 'West Coast', place: 'Northern California', sign: 'WEST COAST', bank: '#d9492c',
+  id: 'west-coast', ropes: [{ s: 32, u: -1.6, side: -1, c: '#7a4436', leaf: '#3f7a4a' }], name: 'West Coast', short: 'West Coast', place: 'Northern California', sign: 'WEST COAST', bank: '#d9492c',
   brief: 'Through the big trees, through one of the trees, and under a red bridge in the fog.',
   look: () => import('./west-coast-look.js?v=24'),
   course, light, ground, stones: '#7a7568', moss: 1.8, isle: '#6a6a66',
@@ -90,7 +92,7 @@ export default {
     // the bridge: two legs in the water, a road far overhead, and the wires that hold it
     const legs = [-1, 1].flatMap(k => [box(k * x, 12, -1.7, 1, 18, .8, INT), box(k * x, 12, 1.7, 1, 18, .8, INT), box(k * x, 8, 0, .8, .7, 1.5, INT), box(k * x, 20, 0, .8, .7, 1.5, INT), box(k * x, 28.6, 0, 1.1, .7, 2.4, INT), ball(k * x, .3, 0, 2.9, 1.3, 3.4, '#b9b2a4'),
       ...[-1.7, 1.7].flatMap(z => [limb([k * x, 28.8, z], [k * (x + 44), 14.4, z], .28, INT), limb([k * x, 28.8, z], [k * x * .45, 18.4, z], .28, INT), limb([k * x * .45, 18.4, z], [0, 16.8, z], .28, INT), ...[6, 14, 22, 30].map(d => limb([k * (x + d), 13.4, z], [k * (x + d), 28.8 - d * .327, z], .08, INT))])]);
-    marks.push({ s: BRIDGE, u: 0, reach: 60, parts: [...legs, box(0, 13.4, 0, 64, .55, 2.5, INT), box(0, 14.2, 2.4, 64, .18, .12, INT), box(0, 14.2, -2.4, 64, .18, .12, INT)] });
+    marks.push({ s: BRIDGE, u: 0, reach: 2, parts: [...legs, ...[-1, 1].flatMap(k => [22, 40].map(d => box(k * (x + d), 5, 0, 1.2, 8.2, 2.4, '#cfc4ae'))), box(0, 13.4, 0, 64, .55, 2.5, INT), box(0, 14.2, 2.4, 64, .18, .12, INT), box(0, 14.2, -2.4, 64, .18, .12, INT)] });
     // the log jam the river falls off, into the sea
     marks.push({ s: MOUTH - 2, side: 1, d: .5, wet: 1, parts: [limb([-1.8, .6, 1], [5, 2, -1.4], .8, BARK), limb([-1, 1.8, -1], [6, 3, 1.6], .7, BARK2), limb([.4, 2.8, 1], [5, 4.4, -.6], .6, BARK)] }, { s: MOUTH - 3, side: -1, d: .5, wet: 1, parts: [limb([1.6, .5, -1], [-6, 2, 1], .9, BARK2), limb([1, 1.9, 1], [-5, 3.2, -1.2], .7, BARK)] });
     for (const [s, side, u] of [[332, 1, .55], [352, 1, .62]]) marks.push({ s, u: u * R.halfW(s), y: 1.3, parts: [limb([-.8, 0, 0], [.2, .8, .2], .45, '#6a5040', { top: .8 }), ball(.35, 1, .25, .3, .3, .36, '#6a5040'), limb([1, -.2, .6], [1.6, .6, .8], .4, '#7a6050', { top: .8 }), ball(1.7, .8, .85, .28, .28, .34, '#7a6050')] });
@@ -111,24 +113,39 @@ export default {
 
   pieces(R) {
     // ── the whale: a shadow and a breath, and then it comes up under whoever is there ──
-    const RISE = 2.4, TOP = 4.6, DIVE = 7.4, GONE = 9.6, LAP = 13;
-    const track = (t, back = 0) => BRIDGE - 44 + 6.3 * t - back, spot = (a, s, u, y) => { const h = heading(R, s); a.x = R.cx(s) + u * Math.cos(h); a.z = -s - u * Math.sin(h); a.y = R.surfY(s) + y; a.yaw = h; a.pitch = a.roll = 0; };
-    const lift = t => smooth(RISE - .8, TOP, t) - smooth(DIVE, GONE, t), side = (run, s) => .8 * course.thal(s) * R.halfW(s) + (run % 2 ? 4 : 0);      // it swims with the pack, on the line the pack takes, and goes under the bridge with whoever is on it
-    const body = { parts: whale, pose(t, a, run) { const y = -5.4 + 6 * lift(t), s = track(t); spot(a, s, side(run, s), y); a.yaw += Math.PI; a.pitch = -.1 * smooth(RISE, TOP, t) + .34 * smooth(DIVE - .3, GONE, t); } };
-    const tail = { parts: fluke, pose(t, a, run) { const up = smooth(DIVE, DIVE + 1, t) - smooth(DIVE + 1.7, DIVE + 2.3, t); const s = track(Math.min(t, DIVE), 8.5) + 3; spot(a, s, side(run, s), -6 + 6.4 * up); a.pitch = -.9 * smooth(DIVE + 1.2, DIVE + 2, t); } };
-    const breath = { parts: spout, pose(t, a, run) { const on = t > TOP - .9 && t < DIVE - .2 || t > .2 && t < 1.4; const s = track(t) + 4; spot(a, s, side(run, s), on ? (t < 1.4 ? -2.2 : 1.7) : -40); } };
-    const afloat = [[498, -5.6, .15], [528, 5.4, -.1], [562, -5.4, .1]].map(([s, u, yaw]) => ({ s, u, yaw, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 }));
+    const RISE = 2, TOP = 3.5, DIVE = 6.3, GONE = 7.8, LAP = 8.5;
+    // It goes looking for people: at the start of each lap it picks the thickest bunch that has not had a ride yet,
+    // swims along under them, breathes out where it is coming up, and lifts.
+    const aim = { s: BRIDGE - 40, u: 1, v: 6.4, deep: 0, lean: 1, who: null }, had = new Set(), LAST = TOWN - 16;
+    const track = (t, back = 0) => aim.s + aim.v * t - back, spot = (a, s, u, y) => { const h = heading(R, s); a.x = R.cx(s) + u * Math.cos(h); a.z = -s - u * Math.sin(h); a.y = R.surfY(s) + y - aim.deep; a.yaw = h; a.pitch = a.roll = 0; };
+    const lift = t => smooth(RISE - .8, TOP, t) - smooth(DIVE, GONE, t);
+    const body = { parts: whale, pose(t, a) { const y = -5.4 + 6 * lift(t); spot(a, track(t), aim.u, y); a.yaw += Math.PI; a.pitch = -.1 * smooth(RISE, TOP, t) + .34 * smooth(DIVE - .3, GONE, t); a.roll = aim.lean * (-.12 * between(t, RISE, RISE + .8, .8) + .26 * smooth(DIVE - .2, DIVE + 1, t)); } };
+    const tail = { parts: fluke, pose(t, a) { const up = smooth(DIVE, DIVE + 1, t) - smooth(DIVE + 1.7, DIVE + 2.3, t); spot(a, track(Math.min(t, DIVE), 8.5) + 3, aim.u, -6 + 6.4 * up); a.pitch = -.9 * smooth(DIVE + 1.2, DIVE + 2, t); } };
+    const breath = { parts: spout, pose(t, a) { const on = t > TOP - .9 && t < DIVE - .2 || t > .2 && t < 1.4; spot(a, track(t) + 4.6, aim.u, on ? (t < 1.4 ? -2.2 : 1.7) : -40); } };
+    // where a rider is and how fast it is going down the river
+    const at = t => { const p = t.rider.translation(), s = -p.z; return { t, s, u: p.x - R.cx(s), h: p.y, v: clamp(-(t.tube?.body || t.rider).linvel().z, 3, 9) }; }, keen = q => had.has(q.t.id) ? .1 : q.t.bot ? 1 : 1.6;
+    const choose = sim => { const all = sim.tubers.filter(t => !t.finished).map(at).filter(q => q.s > MOUTH + 70 && q.s + q.v * DIVE < LAST + 10 && Math.abs(q.u) < 9.5); let best = null, most = 0;
+      for (const q of all) { const near = all.filter(o => Math.abs(o.s - q.s) < 6 && Math.abs(o.u - q.u) < 3.2), k = near.reduce((n, o) => n + keen(o), 0); if (k > most + 1e-9) { most = k; best = near.map(o => o.t); } } return most > .5 ? best : null; };
+    const mean = (l, f) => l.reduce((n, q) => n + f(q), 0) / l.length;
+    const follow = (sim, tau, k) => { const l = aim.who.filter(t => !t.finished).map(at); if (!l.length) return; const v = clamp(mean(l, q => q.v), 4, 8), s = mean(l, q => q.s) - 1.6, u = clamp(mean(l, q => q.u), -7, 7); aim.v += (v - aim.v) * k * .3; aim.s += (s - aim.v * tau - aim.s) * k; aim.u += (u - aim.u) * k; };
+    const afloat = [[498, -5.6, .15], [528, 5.4, -.1], [562, -5.4, .1]].map(([s, u, yaw]) => ({ s, u, yaw, folk: 1, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 }));
     // the bay's own people: they hold the buoys, and they do not like visitors
-    afloat.push(...[[318, 5.6, .3], [331, -3.6, -.4], [344, 6.8, .8], [357, -7.4, .2], [369, 3.8, -.6]].map(([s, u, yaw]) => ({ id: 'sealion', lions: 1, mad: 0, rest: 0, s, u, yaw, hx: 1.45, hy: .36, hz: 1.45, m: 70, parts: lions, hold: 1.1 })), ...[[306, 8.6], [337, 1.6], [446, -7], [462, 6.4]].map(([s, u]) => ({ id: 'buoy', bell: 1, s, u, hx: .7, hy: .4, hz: .7, m: 26, parts: bell, hold: 1.2 })));
+    afloat.push(...[[318, 5.6, .3], [331, -3.6, -.4], [344, 6.8, .8], [357, -7.4, .2], [369, 3.8, -.6]].map(([s, u, yaw]) => ({ id: 'sealion', lions: 1, mad: 0, rest: 0, s, u, yaw, hx: 1.45, hy: .36, hz: 1.45, m: 70, parts: lions, hold: 1.1 })), ...[[306, 8.6], [337, 1.6], [446, -7], [462, 6.4]].map(([s, u]) => ({ id: 'buoy', bell: 1, s, u, hx: .7, hy: .4, hz: .7, m: 26, parts: bell, hold: 1.2 })), ...[[436, 4.6, .5], [471, -4.4, -.4]].map(([s, u, yaw]) => ({ s, u, yaw, folk: 1, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 })));
     // the ferry comes out of the fog on the left, lights first, and ties up; what you feel is its wake
     const GO = 1.3, RUN = 62, SLOW = 12.4, sail = t => { const f = clamp((t - GO) / SLOW, 0, 1); return DOCK + RUN * (1 - (1.35 * f - .35 * f * f * f)); };
     const hull = { parts: ferry, r: 4.6, pose(t, a) { const s = sail(t); spot(a, s, -14.6, t < GO ? -40 : .1 + .07 * Math.sin(t * 1.4)); a.roll = .02 * Math.sin(t * 1.1); } };
     return { afloat, moving: [{ id: 'ferry', s: 322, wake: 42, until: 40, warn: GO, bodies: [hull],
       act(tau, before, sim) { if (tau > GO + .3 && tau < GO + SLOW && sim.pieces.ticks % 34 === 0) { const s = sail(tau) - 7, k = 1 - .7 * clamp((tau - GO) / SLOW, 0, 1); for (const e of [-3.6, 3.6]) sim.water.splash(R.cx(s) - 14.6 + e, -s, .5 * k, 5, 2.6); } } },
     { id: 'lions', s: 344, wake: 66, until: 40, bodies: [], act(tau, before, sim) { grumpy(sim); } },
-    { id: 'whale', s: BRIDGE, wake: 44, every: LAP, until: 26, warn: RISE, bodies: [body, tail, breath],
+    { id: 'whale', s: BRIDGE, wake: 52, every: LAP, until: 62, warn: RISE, bodies: [body, tail, breath],
       act(tau, before, sim, p) {
+        if (before < 0) { aim.who = choose(sim); aim.deep = aim.who ? 0 : 30; aim.lean = p.run % 2 ? -1 : 1; if (aim.who) { aim.v = 6; follow(sim, tau, 1); aim.v = clamp(mean(aim.who.map(at), q => q.v), 4, 8); follow(sim, tau, 1); } }
+        if (!aim.who) return;
+        if (tau < RISE + .5) follow(sim, tau, .06);
         const b = p.bodies[0].at, y = b.y - R.surfY(-b.z);
+        // wet rubber on a wet back holds: whoever is up there comes along, and drifts to the flat part of it
+        if (tau > RISE + .3 && tau < DIVE + .2) { const fx = Math.sin(b.yaw - Math.PI), fz = Math.cos(b.yaw - Math.PI); for (const t of sim.tubers) { const T = t.tube?.body; if (!T || !t.seated) continue; const q = T.translation(), dx = q.x - b.x, dz = q.z - b.z, fwd = -(dx * fx + dz * fz), off = dx * fz - dz * fx; if (Math.abs(off) > 3.1 || Math.abs(fwd - 1.4) > 6 || q.y < b.y + 1.2) continue;
+          const v = T.linvel(), k = (T.mass() + t.rider.mass()) / 60, pull = 3 * clamp(off, -1.6, 1.6); T.applyImpulse({ x: k * (-fx * aim.v - fz * pull - v.x) * 2.6, y: 0, z: k * (-fz * aim.v + fx * pull - v.z) * 2.6 }, true); if (tau > TOP) had.add(t.id); } }
         if (y > -3 && y < 1 && tau < DIVE && sim.pieces.ticks % 8 === 0) sim.water.splash(b.x + 3 * Math.sin(tau * 5), b.z + 5 * Math.cos(tau * 3), .34);      // the water domes and runs off its back
         if (passed(before, tau, DIVE + 2)) { const f = p.bodies[1].at; sim.water.splash(f.x, f.z, 1.9); sim.events.push({ t: 'boom', why: 'balloon', x: f.x, y: R.surfY(-f.z), z: f.z, r: 3 }); }
       } }] };

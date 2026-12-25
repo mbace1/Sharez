@@ -68,6 +68,8 @@ for (const L of TOUR.filter(l => !ids.length || ids.includes(l.id))) {
   // ── the set piece, on paper ──
   const sim = new Sim({ seed: 1, players: [{ bot: true }], countdown: 0, river: L.river, rowdy: true }), R = L.river;
   ok(sim.pieces.list.length || sim.pieces.rafts.length, 'has a set piece');
+  { const all = [...sim.pieces.list.flatMap(p => p.bodies.flatMap(b => b.parts)), ...sim.pieces.rafts.flatMap(b => b.parts || []), ...placed(R).marks.flatMap(m => m.parts || [])], odd = all.filter(k => !/^#([0-9a-f]{3}){1,2}$/i.test(k.c));
+    ok(!odd.length, `all ${all.length} simple parts have a colour to be drawn in${odd.length ? ` (${odd.length} do not: ${odd.slice(0, 3).map(k => k.k + ' ' + k.c)})` : ''}`); }
   for (const p of sim.pieces.list) {
     let first = 1e9, tight = 1e9, when = 0; const T = p.every || 40, runs = p.short ? 3 : 1;
     for (let run = 0; run < runs; run++) for (let tau = 0; tau < T; tau += .1) {

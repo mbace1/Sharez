@@ -7,7 +7,7 @@
 import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, clamp, mix } from '../parts.js?v=24';
 import { spruce, birch, bush, reeds, house, people } from './kit.js?v=24';
 import { passed } from '../pieces.js?v=24';
-import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on } from './kalja-kellunta-places.js?v=24';
+import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=24';
 
 const PI = Math.PI, DEG = PI / 180, hide = list => list.map(p => ({ ...p, hide: 1 }));
 const BEND = s => .34 * Math.tanh(1.8 * Math.sin(s * .0235 + .25)) + .07 * Math.sin(s * .011 + 1);      // bends that are held, with straights between
@@ -67,7 +67,14 @@ const SIMPLE = {
   floatSwan: () => [ball(0, .35, 0, 1.4, .55, 1.2, '#fbf7f0'), limb([1, .5, 0], [1.3, 1.9, 0], .2, '#fbf7f0'), ball(1.4, 2.0, 0, .35, .28, .26, '#fbf7f0'), cone(1.85, 1.95, 0, .12, .22, .12, '#f0902c', { rz: -PI / 2 })],
 };
 
-// ── the car, the giant and his rock, the keg, the logs ─────────────────────
+// ── the two sides at the dam: elves, their stove and its ladle, and long-necked birds ──
+const hutLite = (w, h, d, c, turn) => at([box(0, h, 0, w, h, d, c), box(0, h * .8, d, .4, h * .78, .06, '#7a2f22'), box(0, h * 2 + .14, 0, w + .3, .16, d + .3, '#6f963a')], 0, 0, 0, turn);
+const elfLite = hat => [cyl(0, .45, 0, .46, .45, .42, '#f7f0e2'), cyl(0, .5, 0, .48, .09, .45, '#2f6fb0'), ball(0, 1, .04, .4, .36, .37, '#f3a27e'), cone(0, 1.75, 0, .5, .66, .5, hat), ball(0, 1.02, .42, .17, .15, .17, '#f07a62')];
+const STOVE = [cyl(-.4, .3, .06, .2, .3, .24, '#f7efe0'), cyl(.4, .3, .06, .2, .3, .24, '#f7efe0'), cyl(0, 1.5, 0, .82, .82, .82, '#343a43'), cyl(0, 2.36, 0, .72, .1, .72, '#8f8a92'), ...glow([box(0, 1.2, .76, .5, .26, .1, '#ff8a2e')]), ...[-1, 1].flatMap(k => [ball(k * .33, 1.86, .76, .2, .16, .1, '#fff4dc'), limb([k * .76, 1.94, 0], [k * 1.1, 2.8, .08], .15, '#343a43'), ball(k * 1.04, 2.95, .1, .22, .25, .24, '#c7412f')]), cyl(.9, 3.2, -.76, .15, .95, .15, '#343a43')];
+const LADLE = [...[-1, 1].flatMap(k => [limb([k * .62, 0, .55], [k * .24, 1.06, 0], .1, '#b07a46'), limb([k * .62, 0, -.65], [k * .24, 1.06, 0], .1, '#b07a46')]), limb([0, .7, .8], [0, 1.6, -1.1], .09, '#d9a060'), cyl(0, 1.75, -1.3, .42, .2, .42, '#b87c40')];
+const birdLite = (body, neck, head, bill, leg, L, n) => [...[-.15, .15].map(x => limb([x, 0, 0], [x, L + .2, 0], .05, leg)), ball(0, L + .4, 0, .42, .4, .66, body), limb([0, L + .5, .42], [0, L + .55 + n, .58], .11, neck), ball(0, L + .62 + n, .62, .22, .2, .26, head), cone(0, L + .56 + n, 1.04, .09, .3, .09, bill, { rx: PI / 2 })];
+
+// ── the car, the big stone, the bucket, the logs ───────────────────────────
 const car = at([box(0, .72, 0, .86, .3, 2.06, '#f4f2ec'), box(0, 1.24, .15, .7, .34, 1.0, '#24314f'), box(0, 1.58, .15, .66, .05, .92, '#1f8f8c'), box(0, .78, 0, .88, .1, 2.08, '#ef6a2a'), box(0, 1.32, -1.95, .8, .05, .2, '#ef6a2a'),
   ...[[-1, 1.24], [1, 1.24], [-1, -1.28], [1, -1.28]].map(([x, z]) => cyl(x * .85, .16, z, .37, .14, .37, '#1d1d20', { rz: PI / 2 })), ...glow([box(-.54, .78, 2.08, .16, .12, .03, '#fff6c8'), box(.54, .78, 2.08, .16, .12, .03, '#fff6c8')])], 0, 0, 0, 0, 1.6);
 const carBody = [...car, ...hide(hard([box(0, 1.35, 0, 1.4, .95, 3.2, '#fff')]))];
@@ -77,7 +84,7 @@ const elk = [box(0, 1.98, 0, .5, .55, 1.15, '#6a4a36'), box(0, 2.45, .75, .36, .
 const splashDisc = c => [cyl(0, .02, 0, 1, .02, 1, c)];
 
 export default {
-  id: 'kalja-kellunta', name: 'Kalja Kellunta', short: 'Kellunta', place: 'Vantaanjoki, Finland', sign: 'TERVETULOA', bank: '#ffd23c',
+  id: 'kalja-kellunta', ropes: [{ s: 88, u: -2.6, side: -1, c: '#e9e4d6', leaf: '#8fb53c' }, { s: 234, u: 2.8, side: 1, c: '#e9e4d6', leaf: '#8fb53c' }], name: 'Kalja Kellunta', short: 'Kellunta', place: 'Vantaanjoki, Finland', sign: 'TERVETULOA', bank: '#ffd23c',
   brief: 'A midsummer float on the Vantaa. Wide and warm, and a rally goes over your head.',
   course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=24'),
 
@@ -95,6 +102,11 @@ export default {
     bank(185, 1, 5, 46, [...house(2, 1.3, 1.7, '#efe3c4', '#a23b2c'), sign(0, 3.2, 1.95, 1.2, .3, 'KAHVIO', '#4a3428', '#ffe9b8')]);
     bank(452, 1, 6, 46, [...house(1.8, 1.2, 1.5, '#f2c14e', '#d94f3a'), sign(0, 3, 1.75, 1.3, .3, 'MAKKARAA', '#d94f3a', '#ffffff')]);
     { const hw = R.halfW(66); marks.push({ s: 66, u: 0, parts: [...hard([-1, 1].map(k => cyl(k * (hw + .4), 3, 0, .22, 4, .22, '#efeae0'))), sign(0, 6.1, 0, 2.6, .55, 'TERVETULOA', '#fff6e4', '#8a1f16'), box(0, 6.75, 0, hw, .03, .03, '#8a1f16')] }); }
+    // hay on one side and allotments on the other, and then everybody is going to the stage
+    bank(238, -1, 8, 46, [box(0, 1.5, 0, 3.4, 1.5, 2.2, '#8f8068'), box(0, 1.1, 2.2, 1.1, 1.1, .1, '#2f261e'), box(0, 3.6, 0, 3.9, .7, 1.5, '#6a5a48'), ball(.3, .7, 2.6, 1.2, .8, .8, '#e0b84a'), ...HAY.flatMap(([x, z]) => [cyl(x, 1, z, .75, 1, .75, '#d9b04a'), cone(x, 2.6, z, .7, .6, .7, '#e6c464')])]);
+    PLOTS.forEach(([s, d, c]) => bank(s, 1, d, 46, [box(0, 1.1, 0, 1.6, 1.1, 1.2, c), box(0, .95, 1.22, .36, .9, .05, '#fff6e4'), box(0, 2.45, 0, 1.9, .25, 1.5, '#4a4f54'), ...[-1.4, -.7, .7, 1.4].map(x => cyl(x * 1.6, .4, 2.6, .06, .5, .06, '#fff6e4')), ...at(people(1, s | 0), 1.9, 0, 1.9)]));
+    CARS.forEach(([s, d, c]) => bank(s, -1, d, 82, [box(0, .62, 0, 1.75, .34, .78, c), box(-.15, 1.15, 0, 1.0, .3, .68, '#24313f'), box(-.15, 1.46, 0, .95, .06, .68, c), ...[-1.1, 1.1].flatMap(x => [-.72, .72].map(z => cyl(x, .34, z, .34, .12, .34, '#1d1d20', { rx: PI / 2 })))]));
+    for (const [s, d] of WALKERS) bank(s, -1, d, 20, people(2, s));
     // the special stage: a bank of gravel each side, tape and a crowd
     { const Ln = rallyLine(R); for (const side of [-1, 1]) { const x = side < 0 ? -2.5 : Ln.D + 2.5, [X, Z] = Ln.at(x), s = -Z; marks.push({ s, u: X - R.cx(s), y: Ln.land(x) + Ln.base - R.surfY(s), yaw: Math.atan(R.dcx(s)) + Ln.yaw + side * -PI / 2, parts: [box(0, .6, -1, 2.6, side < 0 ? 1.2 : .5, 4, '#a08a6a', { rx: side < 0 ? -.3 : 0 })] }); } }
     bank(RALLY.s - 13, 1, 3.4, 30, [limb([-2.3, 0, 0], [-2.3, 4.2, 0], .08, '#eee'), limb([2.3, 0, 0], [2.3, 4.2, 0], .08, '#eee'), sign(0, 3.55, .05, 2.6, .5, 'ERIKOISKOE', '#2f6fc0', '#ffffff')]);
@@ -105,13 +117,17 @@ export default {
     bank(DAM - 22, -1, 1, 34, [limb([-1.05, 0, 0], [-1.05, 2.7, 0], .08, '#eee'), limb([1.05, 0, 0], [1.05, 2.7, 0], .08, '#eee'), sign(0, 2.1, .05, 1.3, .5, 'PUTOUS', '#8a1f16', '#fff4dc')]);
     bank(419, -1, 2.2, 40, [...house(3, 2.6, 3.4, RED, '#3a3a40'), cyl(-3.2, 1.6, .4, 2, .4, 2, '#5b4435', { rz: PI / 2 }), sign(0, 5.8, 3.6, 1.4, .34, 'MYLLY', '#f4efe2', '#7a2a1e')]);
     // the village on its rock, and the birds' platform on its legs
-    { const B = battle(R), s = SIEGE.s, log = (x, z) => cyl(x, .8, z, .34, .95, .34, '#c8803a');
-      fixed(B.fort, s, [...hard([box(0, -3.4, -.5, 7.5, 3.4, 4.5, '#8d8799')]), box(0, -.05, -.5, 7.6, .12, 4.6, '#6cc238'),
-        box(3.1, 1.6, -1.9, 2, 1.6, 1.5, '#b9b4c4', { ry: -.42 }), cone(3.1, 4.4, -1.9, 2.1, 1.3, 2.1, '#e0702c', { ry: -.42, four: 1 }), box(-4.7, 2, -1.5, .8, 2, .8, '#c8803a'), cone(-4.7, 5.6, -1.5, 1.4, .9, 1.4, '#7a55c8'), ...[-7, -6.4, -5.8, -5.2, -4.6, -2.6, -2, 1.7, 2.3, 4.7, 5.3, 5.9, 6.5].map(x => log(x, -.1)),
-        ball(-.1, 1.3, 1, 1, 1.3, .8, '#ff9466'), ball(-.1, 2.9, 1.1, .6, .6, .6, '#ff9466'), box(-.1, 3.3, .9, .62, .25, .6, '#fff3dc'), cyl(4.55, 1.1, 2.9, .5, .9, .5, '#3a4250', { rx: .9 }), ...glow([cyl(6.25, 1.1, 1.6, .9, 1.0, .9, '#ffc52e')]), ...at(people(3, 5), -2.5, 0, 2.6)], { r: 0 });
+    { const B = battle(R), s = SIEGE.s;
+      fixed(B.fort, s, [...hard([box(0, -3.4, -.5, 7.5, 3.4, 4.5, '#8f8780')]), box(0, -.05, -.5, 7.6, .12, 4.6, '#7a9f43'), ...at([...hutLite(1.85, .98, 1.45, '#c98a4c', 0), ...at(hutLite(1.35, .78, 1.1, '#b9743c', .34), -.15, 2.5, 0), ...at(hutLite(.92, .6, .8, '#d29a5a', -.26), .05, 4.6, 0)], 3.2, 0, -2, -.42),
+        ...at(STOVE, -.1, 0, 1, -.06, 1.42), ...[[-5.7, .85, 1.4], [-2.3, .65, .55], [2, .45, .6], [6.05, .65, 1.05]].flatMap(([x, h, w]) => [box(x, h * .5, -.1, w, h * .5, .42, '#c98f52'), box(x, h * 1.5, -.1, w * .94, h * .5, .4, '#e9d3a6')]),
+        cyl(-4.7, .62, -2.2, 1.45, .62, 1.45, '#c98a4c'), cyl(-4.7, 1.2, -2.2, 1.28, .06, 1.28, '#8fdcea'), ...at(LADLE, 4.55, 0, 2.55, -.62, 1.1),
+        ...[[-3.1, 2.7, 1.35, '#8c9a5a'], [2.75, 2.75, 1.2, '#c98b3c'], [-6.35, 3, 1.15, '#6f8f9c'], [1.55, 3.3, 1.05, '#b9b2a2'], [6.9, .9, 1.1, '#b5553a']].flatMap(([x, z, k, hat]) => at(elfLite(hat), x, 0, z, -x * .05, k))], { r: 0 });
       marks.push({ s: 409.2, u: 7.7, y: -6, parts: hide([box(0, 0, 0, .1, .1, .1, '#fff', { hard: 1 })]), r: 1.6 });
-      const legs = [-3.9, -1.3, 1.2, 2.9].flatMap(x => [-1.4, 1.45].map(z => cyl(x, -3.6, z, .2, 3.6, .2, '#7a6248'))), bird = (x, c, k, b) => [ball(x, .75 * k, .75, .62 * k, .7 * k, .6 * k, c), cone(x + .1, .75 * k, .75 + .8 * k, .14, .26, .14, b, { rx: PI / 2 })];
-      fixed(B.nest, 399.5, [...hard(legs), ...hard([box(-.5, -.07, 0, 3.7, .07, 1.72, '#c4ad8a')]), limb([2.05, 0, -.35], [1.4, 3.3, -.35], .18, '#f1e6cf'), limb([2.05, 0, -.35], [2.9, 3.3, -.35], .18, '#f1e6cf'), box(2.1, 3.1, -.35, .75, .06, .06, '#e0402c'), ...bird(-3.6, '#86bf1c', .8, '#e8a02c'), ...bird(-1, '#17767c', 1.35, '#8a5a2c'), ...bird(.55, '#4a3cc0', .95, '#26262e'), ...bird(-2.45, '#f4f6fa', 1.05, '#f0902c')], { r: 0 });
+      const legs = [-3.9, -1.3, 1.2, 2.9].flatMap(x => [-1.4, 1.45].map(z => cyl(x, -3.6, z, .2, 3.6, .2, '#7a6248')));
+      fixed(B.nest, 399.5, [...hard(legs), ...hard([box(-.5, -.07, 0, 3.7, .07, 1.72, '#c4ad8a')]),
+        ...at([...birdLite('#a9b2ba', '#3a3f46', '#f4f2ec', '#d8c08a', '#4a4c50', 1.45, 1.85), ball(0, 3.98, .60, .15, .1, .16, '#d2362c'), ball(0, 3.62, 1.12, .19, .17, .2, '#ffd21e'), cyl(0, 1.85, .1, .43, .13, .5, '#23252c'), limb([.35, 2, 0], [1.0, 3.3, .2], .1, '#8f9aa4'), limb([1.0, 3.2, .2], [1.0, 4.9, .2], .04, '#f4e8cc'), box(1.55, 4.5, .2, .55, .38, .04, '#ff7a1a')], -3.75, 0, -.85, .5, 1.3),
+        ...at([cyl(0, -.36, 0, .33, .75, .33, '#efe8da', { rz: PI / 2 }), box(0, .08, 0, .3, .06, 2.6, '#e0a860', { rx: -.25 }), ...at([...birdLite('#8a745c', '#33302f', '#33302f', '#3f3a3a', '#4a4440', .34, 1.05), cyl(0, .66, 0, .64, .13, .82, '#fff6e6'), ...[[-.6, 0], [.6, 0], [0, .76], [0, -.76]].map(([x, z]) => box(x, .66, z, .16, .15, .16, '#e0503a'))], 0, -.45, 2.35, 0, 1.15)], 1.5, .7, -.15, PI / 2 + .33),
+        ...at([...birdLite('#fffdf8', '#fffdf8', '#fffdf8', '#f5c02c', '#3a3a44', .36, 1.75), ball(0, 2.86, .60, .24, .2, .26, '#2f6fb0')], -2, 0, -.95, .9, .85)], { r: 0 });
       { const p = on(B.nest, 2.9, 0, 0); marks.push({ s: -p.z, u: p.x - R.cx(-p.z), y: -6, parts: hide([box(0, 0, 0, .1, .1, .1, '#fff', { hard: 1 })]), r: 1 }); } }
     // the old bridge, which is why there is a rapid
     const hw = R.halfW(BRIDGE), span = hw + 2.6;
@@ -142,7 +158,7 @@ export default {
         bodies: [{ parts: carBody, clear: 2.2, pose(tau, a) { const q = path(tau - RALLY.lead); if (!q) { const [x, z] = Ln.at(-13.4 - 25); a.x = x; a.z = z; a.yaw = 0; away(a); return; } const [x, z] = Ln.at(q.x, q.z || 0); a.x = x; a.y = Ln.base + q.y; a.z = z; a.yaw = Ln.yaw + (q.ry || 0) + PI / 2; a.pitch = -(q.rz || 0); a.roll = q.rx || 0; } }] },
       { id: 'siege', s: SIEGE.stone.s, wake: 150, every: SIEGE.every, until: 26, warn: 2.3,
         bodies: [
-          { parts: hard([ball(0, 0, 0, 1.36, 1.36, 1.36, '#8f93a2')]), r: 2.4, clear: 2.4, pose(tau, a) { stoneAt(R, B, tau, a); } },
+          { parts: hard([ball(0, 0, 0, 1.36, 1.36, 1.36, '#6b5d55')]), r: 2.4, clear: 2.4, pose(tau, a) { stoneAt(R, B, tau, a); } },
           { parts: hard([cyl(0, 0, 0, .46, .6, .46, '#c8803a')]), r: 1.4, clear: 2, pose(tau, a) { pailAt(R, B, tau, a); } },
           // where the rock is going to come down, while it is on its way
           { parts: splashDisc('#17343c'), pose(tau, a) { const { t, fly, s, u } = SIEGE.stone, up = tau > t - .4 && tau < t + fly; a.x = R.cx(s) + u; a.z = -s; a.y = R.surfY(s) + (up ? .12 : -6); a.yaw = a.pitch = a.roll = 0; } }],

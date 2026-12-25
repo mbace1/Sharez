@@ -10,7 +10,7 @@ export const palm = (h = 5, c = '#5f9a3c') => [limb([0, 0, 0], [.5, h, 0], .2, '
 export const house = (w, h, d, c, roof, trim = '#f4efe2') => [box(0, h, 0, w, h, d, c), box(0, 2 * h + .55 * w * .55, 0, w * .72, w * .06, d + .25, roof, { rz: 0 }),
   box(-w * .5, 2 * h + w * .28, 0, w * .62, .1, d + .3, roof, { rz: .55 }), box(w * .5, 2 * h + w * .28, 0, w * .62, .1, d + .3, roof, { rz: -.55 }), box(0, 2 * h + w * .18, 0, w * .5, w * .2, d * .98, c),
   box(0, h * .7, d + .03, .42, h * .7, .04, trim), box(-w * .58, h * 1.1, d + .03, .32, .4, .04, trim), box(w * .58, h * 1.1, d + .03, .32, .4, .04, trim)];
-export const people = (n, seed = 1, colours = ['#e2574c', '#f2c14e', '#3f7fc1', '#f4f0e6', '#4c9c6b']) => Array.from({ length: n }, (_, i) => { const x = (i - (n - 1) / 2) * .62, z = Math.sin(i * 7.3 + seed) * .35, c = colours[(i * 3 + seed) % colours.length]; return [box(x, .62, z, .17, .32, .12, c), ball(x, 1.12, z, .15, .16, .15, '#e8b893'), box(x, .16, z, .14, .18, .1, '#39405a')]; }).flat();
+export const people = (n, seed = 1, colours = ['#e2574c', '#f2c14e', '#3f7fc1', '#f4f0e6', '#4c9c6b']) => Array.from({ length: n }, (_, i) => { const x = (i - (n - 1) / 2) * .62, z = Math.sin(i * 7.3 + seed) * .35, c = colours[Math.floor(i * 3 + seed) % colours.length]; return [box(x, .62, z, .17, .32, .12, c), ball(x, 1.12, z, .15, .16, .15, '#e8b893'), box(x, .16, z, .14, .18, .1, '#39405a')]; }).flat();
 export const pier = (r, h, c) => [cyl(0, h / 2 - 2, 0, r, h / 2 + 2, r, c, { hard: 1 })];
 /** the usual shore: the bed comes up to `low` metres above the water at the edge */
 export const shore = (d, bed, low = .6) => -bed + (bed + low) * smooth(-2.8, 1.5, d);

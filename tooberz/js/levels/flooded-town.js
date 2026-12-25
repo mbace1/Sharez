@@ -6,7 +6,10 @@ import { passed } from '../pieces.js?v=24';
 
 const STREET = [[42, 66, .42], [100, 128, -.84], [148, 174, .68], [228, 252, -.6], [300, 326, .8], [364, 390, -.92], [438, 464, .86], [520, 548, -.4]];
 const TURN = s => STREET.reduce((n, [a, b, k]) => n + k * smooth(a, b, s), 0), wide = s => Math.sqrt(1 + TURN(s) ** 2);
-const JUNCTION = 281, side = s => between(s, JUNCTION - 7, JUNCTION + 7, 2.4), CARS = [[78, .55], [140, -.5], [190, .5], [336, -.55], [400, .5], [478, -.5], [512, .55]];
+// the crossing is flat from wall to wall; the steps down to it hide behind the corner houses
+export const JUNCTION = 281, SHED = 15.5, roadAt = d => -1.2 + 1.45 * smooth(-.3, 2.2, d) + .03 * Math.max(0, d);
+const side = s => smooth(JUNCTION - 9, JUNCTION - 7.2, s) * (1 - smooth(JUNCTION + 7.2, JUNCTION + 9, s));
+export const CARS = [[78, .55], [140, -.5], [190, .5], [336, -.55], [400, .5], [478, -.5], [512, .55]];
 
 const course = {
   LENGTH: 600, ...walk(TURN, 600),
@@ -21,10 +24,10 @@ const course = {
   BOILS: [{ s: 170, uf: -.3, r: 2.6 }, { s: 322, uf: .3, r: 2.6 }],
   isles: CARS.map(([s, uf]) => ({ s, uf, r: 1.7, y: -.5, hide: 1 })),
   bare: () => true,
-  side: [-3, -2.2, -1.4, -.3, .15, .5, 1.2, 2.1, 3.4, 5, 7.6, 12, 18, 28, 44],
+  side: [-3, -2.2, -1.4, -.3, .05, .5, 1.2, 2.1, 3.4, 5, 7.6, 12, 18, 28, 44],
   land(s, d, sd, bed, bump) {
-    const wall = d < -1.4 ? -bed : d < -.3 ? -bed + (bed - 1.2) * smooth(-1.4, -.3, d) : d < .5 ? -1.2 + 6.4 * (d + .3) / .8 : 5.2;
-    const road = d < -.3 ? wall : -1.2 + 1.45 * smooth(-.3, 2.2, d) + .03 * Math.max(0, d);
+    const wall = d < -1.4 ? -bed : d < -.3 ? -bed + (bed - 1.2) * smooth(-1.4, -.3, d) : d < .05 ? -1.2 + 6.4 * (d + .3) / .35 : 5.2;
+    const road = d < -.3 ? wall : roadAt(d);
     return mix(wall, road, side(s));
   },
 };
@@ -52,11 +55,12 @@ const lamp = night => [limb([0, -2, 0], [0, 5, 0], .1, '#3a4048'), limb([0, 5, 0
 // the tram, travelling toward local +x
 const tram = [box(0, 1.1, 0, 3.4, .95, 1.25, '#d9372c', { hard: 1 }), box(0, 2.65, 0, 3.3, .65, 1.2, '#fbf1dc'), box(0, 3.42, 0, 3.5, .14, 1.35, '#8a2a24'), box(0, 1.5, 0, 3.45, .1, 1.3, '#f2c14e'), ...[-2.2, -.75, .75, 2.2].flatMap(x => [box(x, 2.65, 1.22, .55, .48, .04, PANE), box(x, 2.65, -1.22, .55, .48, .04, PANE)]), box(3.32, 2.65, 0, .05, .5, .95, PANE), box(-3.32, 2.65, 0, .05, .5, .95, PANE),
   ...glow([ball(3.42, 1.05, .7, .14, .24, .24, '#fff6c0'), ball(3.42, 1.05, -.7, .14, .24, .24, '#fff6c0')]), limb([-.6, 3.5, 0], [.5, 5.4, 0], .05, '#3a4048'), sign(0, 1.02, 1.28, 1.6, .28, 'NOT IN SERVICE', '#fbf1dc', '#8a2a24'), box(3.3, .2, 0, .3, .3, 1.1, '#3a4048')];
-const bench = [box(0, .1, 0, 1.6, .22, 1, '#8a6a4c'), box(-1, .5, 0, .35, .3, .4, '#d9492c'), box(.6, .5, .2, .4, .3, .4, '#3f8fc1')];
+// a market stall afloat, the plain one
+const stall = (look, hx, hz) => { const c = { fruit: '#d9492c', fish: '#3f8fc1', bath: '#f4f4ee', flowers: '#7fb8ac', brolly: '#f2c14e', piano: '#4a3a48', soup: '#d9492c', towels: '#a56bff' }[look]; return look === 'bath' ? [box(0, .3, 0, hx, .5, hz, c), ball(0, 1.05, -.3, .34, .36, .34, '#f0b890')] : [box(0, .1, 0, hx, .22, hz, '#8a6a4c'), box(0, .65, .5, hx * .85, .32, .3, c), box(0, 2.7, 0, hx, .1, hz * 1.1, c), limb([-hx * .9, 0, 0], [-hx * .9, 2.7, 0], .05, '#fbf1dc'), limb([hx * .9, 0, 0], [hx * .9, 2.7, 0], .05, '#fbf1dc'), ball(0, 1.45, -.3, .3, .34, .3, '#f0b890'), box(0, .85, -.3, .32, .4, .24, '#fbf1dc')]; };
 const names = [['BREAD', 'FISH', 'SHOES', 'BOOKS', 'TEA', 'HATS', 'BANK', 'POST'], ['NOODLES', 'JAZZ', 'BINGO', 'HOTEL', 'DISCO', '24 H', 'PIZZA', 'KARAOKE']];
 
 export default {
-  id: 'flooded-town', noArch: [[JUNCTION - 14, JUNCTION + 16]], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
+  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=24'), ropes: [{ s: 74, u: 1.8, side: 1, c: '#4a4f5c', leaf: 'none' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], [468, 486]], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
   brief: 'Tight corners, three flights of steps, a storm half way, and a tram that is still running.',
   course, light, ground, stones: '#7a7f88', moss: 9, flat: 1,
 
@@ -65,7 +69,7 @@ export default {
     // both sides of the street, a house at a time
     for (const sd of [-1, 1]) for (let s = 6, i = sd > 0 ? 3 : 0; s < 640; i++) {
       const w = 3.3 + 1.1 * ((i * 5) % 7) / 6, mid = s + w / wide(s), n = 2 + (i * 3) % 3;
-      if (side(mid) < .05) marks.push({ s: mid, side: sd, d: 2.4 * wide(mid) + .15, wet: 1, yaw: -sd * Math.PI / 2, reach: 6, parts: front(WALLS[(i * 3 + (sd > 0 ? 2 : 0)) % 7], w, n, i, night(mid), i % 2 ? names[night(mid) ? 1 : 0][(i * 3) % 8] : '') });
+      if (side(mid) < .05) marks.push({ s: mid, side: sd, d: 2.4 * wide(mid) - .3, wet: 1, yaw: -sd * Math.PI / 2, reach: 6, parts: front(WALLS[(i * 3 + (sd > 0 ? 2 : 0)) % 7], w, n, i, night(mid), i % 2 ? names[night(mid) ? 1 : 0][(i * 3) % 8] : '') });
       s += 2 * w / wide(s) + .15;
     }
     CARS.forEach(([s, uf], i) => marks.push({ s, u: uf * R.halfW(s), y: .55, yaw: .5 - i * .4, parts: at(car(['#f2c14e', '#d9492c', '#6fa8d0', '#f2efe6'][i % 4]), 0, 0, 0, 0, 1.15).map(p => ({ ...p })) }));
@@ -82,10 +86,12 @@ export default {
   },
 
   pieces(R) {
-    const WARN = 2.4, OFF = 5.4, h = heading(R, JUNCTION), hw = R.halfW(JUNCTION);
-    const pose = (t, a, run) => { const dir = run % 2 ? -1 : 1, u = dir * (-hw - 15 + 6.2 * clamp(t, 0, 9)); a.x = R.cx(JUNCTION) + u; a.z = -JUNCTION; const over = Math.max(0, Math.abs(u) - hw); a.y = R.surfY(JUNCTION) - .35 + .7 * smooth(0, 4, over) + .07 * Math.sin(t * 3.1); a.yaw = (dir < 0 ? Math.PI : 0) + .12 * Math.sin(t * 1.4) * (over ? 0 : 1); a.pitch = 0; a.roll = .03 * Math.sin(t * 2.3); if (t <= 0 || t >= 9) a.y -= 40; };
-    const afloat = [[168, -3, .4], [262, 4, -.5], [450, 3.4, .3]].map(([s, u, yaw]) => ({ s, u, yaw, hx: 1.6, hy: .3, hz: 1, m: 40, parts: bench, hold: .3, drift: .6, to: s + 24 }));
-    return { afloat, moving: [{ id: 'tram', s: JUNCTION, wake: 56, every: 9.4, until: 24, warn: WARN, bodies: [{ parts: tram, r: 3.6, pose }],
-      act(tau, before, sim, p) { const b = p.bodies[0].at; if (tau > WARN - .4 && tau < 6.6 && sim.pieces.ticks % 9 === 0) sim.water.splash(b.x + (p.run % 2 ? -1 : 1) * 3.8, b.z, .55); } }] };
+    const WARN = 2.4, hw = R.halfW(JUNCTION), RUN = 2 * (hw + SHED + 3.7) / 6.2;
+    const pose = (t, a, run) => { const dir = run % 2 ? -1 : 1, u = dir * (-hw - SHED - 3.7 + 6.2 * clamp(t, 0, RUN)); a.x = R.cx(JUNCTION) + u; a.z = -JUNCTION; const over = Math.max(0, Math.abs(u) - hw); a.y = R.surfY(JUNCTION) - .35 + .7 * smooth(0, 4, over) + .07 * Math.sin(t * 3.1); a.yaw = (dir < 0 ? Math.PI : 0) + .12 * Math.sin(t * 1.4) * (over ? 0 : 1); a.pitch = 0; a.roll = .03 * Math.sin(t * 2.3); if (t <= 0 || t >= RUN) a.y -= 40; };
+    // the market, still open: [s, u, yaw, what, half wide, half long, further down it lets go]
+    const afloat = [[108, -3.4, .35, 'fruit', 1.6, 1, 20], [134, 3.2, -.4, 'fish', 1.6, 1, 22], [174, -3.2, .3, 'bath', .85, 1.5, 22], [234, 3.2, -.3, 'flowers', 1.6, 1, 20], [312, -3, .4, 'brolly', 1.6, 1, 24], [370, 3, .2, 'piano', 1.6, 1, 24], [450, 3.4, .3, 'soup', 1.6, 1, 24], [532, -3.2, -.3, 'towels', 1.6, 1, 22]]
+      .map(([s, u, yaw, look, hx, hz, far]) => ({ s, u, yaw, look, hx, hy: .3, hz, m: 40, parts: stall(look, hx, hz), hold: .3, drift: .6, to: s + far }));
+    return { afloat, moving: [{ id: 'tram', s: JUNCTION, wake: 56, every: RUN + .9, until: 24, warn: WARN, bodies: [{ parts: tram, r: 3.6, pose }],
+      act(tau, before, sim, p) { const b = p.bodies[0].at; if (tau > WARN - .4 && Math.abs(b.x - R.cx(JUNCTION)) < hw + 1 && sim.pieces.ticks % 9 === 0) sim.water.splash(b.x + (p.run % 2 ? -1 : 1) * 3.8, b.z, .55); } }] };
   },
 };

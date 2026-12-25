@@ -77,5 +77,14 @@ export function placed(R) {
     kinds.push({ parts: c.parts, list, low: c.low, sway: c.sway || 0 });
   }
   for (const m of D.marks || []) marks.push({ ...m, ...put(m.s, m.side || 1, m.d ?? 3, m.side ? undefined : m.u ?? 0, m), parts: m.parts });
+  // the tree a rope swing hangs from: it leans out from its bank (swings.js)
+  for (const r of R.level.ropes || []) {
+    const side = r.side || Math.sign(r.u) || 1, H = r.H ?? 7.1, bx = side * (R.halfW(r.s) + 2.6) - r.u, foot = R.ground(R.cx(r.s) + side * (R.halfW(r.s) + 2.6), -r.s) - R.surfY(r.s), c = r.c || '#8a6a4a', leaf = r.leaf || '#6f9a3c';
+    const e = [bx * .42, H * .82, 0];
+    // on the Nile it is a shaduf, the crane they lift water with: two mud posts, a long beam, a stone on the end of it
+    if (r.tree === 'shaduf') { const top = foot + 5.2, x = bx * .9, tip = [-side * .3, H + .12, 0], l = (top - tip[1]) / (x - tip[0]), back = [x + side * 2.6, top + l * side * 2.6, 0]; marks.push({ s: r.s, u: r.u, rope: 1, ...put(r.s, 1, 0, r.u, { wet: 1 }), parts: [limb([x, foot - 1, -.95], [x, top + .5, -.8], .34, leaf, { top: .24 }), limb([x, foot - 1, .95], [x, top + .5, .8], .34, leaf, { top: .24 }), limb([x, top, -1.15], [x, top, 1.15], .13, c), limb(back, tip, .2, c, { top: .1 }), ball(back[0], back[1] - .75, 0, .8, .7, .8, '#a89878'), limb([back[0], back[1] + .1, 0], [back[0], back[1] - .5, 0], .09, '#e6cb95'), ball(x, top + .05, 0, .34, .3, .34, '#e6cb95')] }); continue; }
+    marks.push({ s: r.s, u: r.u, rope: 1, ...put(r.s, 1, 0, r.u, { wet: 1 }), parts: [limb([bx, foot - 1, 0], e, .42, c, { top: .72 }), limb(e, [-side * .7, H + .12, 0], .3, c, { top: .5 }), limb(e, [bx * .7, H * 1.5, .5], .2, c, { top: .4 }),
+      ...(leaf === 'none' ? [] : [ball(bx * .72, H * 1.55, .4, 2.1, 1.3, 1.8, leaf), ball(bx * .32, H * 1.22, -.5, 1.5, .9, 1.4, leaf), ball(-side * .9, H + .5, .1, .9, .55, .8, leaf)])] });
+  }
   const out = { kinds, marks }; KEPT.set(R, out); return out;
 }

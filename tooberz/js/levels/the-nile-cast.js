@@ -21,13 +21,16 @@ export function head(b, o = {}) {
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) b.box(s * 1.72 - .42, -.7 - i * .3, .3, s * 1.72 + .42, -.4 - i * .3, .78 + .02 * (i % 2), i % 2 ? c : a, CLAY);
   for (const s of [-1, 1]) { b.chunk(s * 1.42, -.05, .5, .22, .42, .3, skin, CLAY, .8, 8, 6); eye(b, s * .62, .22, 1.6, 1, lid, { skin, look: o.look });
     b.push(b.m.clone().identity().makeRotationZ(-s * brow).setPosition(s * .64, .88, 1.72)); b.chunk(0, 0, 0, .56, .12, .16, INK, CLAY, .5, 8, 5); b.pop(); }
-  b.chunk(0, -.38, 1.82, .27, .4, .3, skin, CLAY, .75, 9, 7);
+  if (o.chipped) { b.chunk(0, -.2, 1.76, .24, .3, .2, skin, CLAY, .7, 9, 7); b.chunk(.02, -.5, 1.72, .3, .17, .17, SHADE, CLAY, .4, 7, 5); } else b.chunk(0, -.38, 1.82, .27, .4, .3, skin, CLAY, .75, 9, 7);
   if (o.plaster) for (const r of [.5, -.5]) { b.push(b.m.clone().identity().makeRotationZ(r).setPosition(0, -.34, 2.1)); b.box(-.42, -.1, -.03, .42, .1, .05, '#ffd9b0', TRIM); b.box(-.12, -.1, .05, .12, .1, .065, '#fff2dc', TRIM); b.pop(); }
   const m = o.smile ?? -.09; b.tube([[-.5, -1.02 + m, 1.62], [-.2, -1.02, 1.74], [.2, -1.02, 1.74], [.5, -1.02 + m, 1.62]], [.05, .075, .075, .05], '#7c3f26', CLAY, 6);
   for (let i = 0; i < 5; i++) b.chunk(0, -1.72 - i * .27, 1.28 + i * .05, .3 - i * .015, .16, .27, i % 2 ? c : a, CLAY, .6, 8, 5);
   // where others keep a cobra, he keeps a duck
   b.gloss = .8; b.chunk(0, 1.55, 1.62, .26, .2, .34, c, SHINY, .8, 9, 6); b.oval(0, 1.86, 1.78, .18, .18, .18, c, SHINY, 9, 6); b.chunk(0, 1.84, 1.98, .1, .045, .12, '#ef7d2a', CLAY, .7, 6, 4); b.gloss = .1;
 }
+
+/** the big one's: the same workshop, another customer. Red and gold cloth, a collar, and a nose it does not discuss */
+export function sphinxHead(b, o = {}) { head(b, { a: '#b93a26', c: GOLD, n: 16, chipped: 1, lid: .82, brow: -.12, smile: -.05, ...o }); b.gloss = .7; b.loft([ring(1.5, 1.2, -2, -.35, 14, .9), ring(1.72, 1.42, -2.5, -.35, 14, .9)], GOLD, SHINY, false, false); b.gloss = .1; }
 
 /** the Sphinx without its head, legs and river-side arm: chest at z -4.4, its feet at y = 0 */
 export function sphinxBody(b) {
@@ -42,10 +45,10 @@ export function sphinxBody(b) {
   for (const [x, y, z, l] of [[2.3, 5.6, .2, 1.3], [-2.3, 5.2, -1, 1.5], [2.2, 4.6, -1.6, .8]]) b.beam([x, y, z], [x * 1.01, y - l * .7, z + l * .5], .07, '#8a5f30');
 }
 /** a leg from the hip down: 4.4 long, the paw looks where it is going (-z) */
-export function sphinxLeg(b) { b.gloss = .1; b.loft([[0, .85, 1.05, 0], [-1.6, .72, .85, .1], [-3, .62, .66, .05], [-4, .66, .72, -.05]].map(([y, w, d, z]) => ring(w, d, y, z, 12, .9)), SAND, CLAY); b.loft([ring(.7, .74, -2.7, .05, 12, .9), ring(.71, .75, -3.05, .05, 12, .9)], GOLD, SHINY, false, false); paw(b, 0, -4.05, -.35, .78); }
+export function sphinxLeg(b) { b.gloss = .1; b.loft([[.3, .8, 1.1, .1], [-.9, .84, 1.02, -.12], [-1.75, .7, .76, -.36], [-2.15, .66, .66, -.3], [-3.1, .56, .54, .2], [-3.7, .6, .6, .16], [-4.1, .68, .76, -.05]].map(([y, w, d, z]) => ring(w, d, y, z, 12, .9)), SAND, CLAY); b.loft([ring(.69, .67, -2.95, .13, 12, .9), ring(.68, .68, -3.35, .19, 12, .9)], GOLD, SHINY, false, false); b.chunk(0, -1.85, -.86, .5, .42, .34, '#eec27c', CLAY, .8, 9, 6); paw(b, 0, -4.05, -.4, .86); }
 function paw(b, x, y, z, k) { b.chunk(x, y, z, 1.02 * k, .62 * k, 1.25 * k, SAND, CLAY, .8, 12, 8); for (const t of [-1, 0, 1]) { b.chunk(x + t * .62 * k, y - .16 * k, z - 1.05 * k, .36 * k, .42 * k, .5 * k, '#eec27c', CLAY, .85, 9, 6); b.chunk(x + t * .62 * k, y - .2 * k, z - 1.5 * k, .1 * k, .14 * k, .16 * k, INK, CLAY, .8, 6, 4); } }
 /** its arm over the river, along +x from 0 to 1 (it is stretched), as thick as what you bump into */
-export function sphinxArm(b) { b.gloss = .1; const oval = (x, h, y) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI; return [x, y + Math.sin(a) * h, Math.cos(a) * 1.16]; }); b.loft([oval(0, 1.25, .75), oval(.1, 1.12, .4), oval(.22, 1, .16), oval(.6, .92, .1), oval(1, .95, .1)], SAND, CLAY); b.loft([oval(.76, .98, .1), oval(.86, .99, .1)], GOLD, SHINY, true); b.loft([oval(.7, .975, .1), oval(.75, .98, .1)], BLUE, CLAY, true); }
+export function sphinxArm(b) { b.gloss = .1; const oval = (x, h, y) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI; return [x, y + Math.sin(a) * h, Math.cos(a) * 1.16]; }); b.loft([oval(0, 1.12, .5), oval(.05, 1.3, .42), oval(.13, 1.2, .24), oval(.24, 1.02, .12), oval(.6, .93, .1), oval(.9, .92, .1), oval(1, 1.05, .1)], SAND, CLAY); b.loft([oval(.76, .98, .1), oval(.86, .99, .1)], GOLD, SHINY, true); b.loft([oval(.7, .975, .1), oval(.75, .98, .1)], BLUE, CLAY, true); }
 /** and the paw at the end of it: the ball is what hits, 1.9 round and 1.15 high */
 export function sphinxPaw(b) { b.gloss = .1; b.chunk(12.7, 0, 0, 1.92, 1.15, 1.9, SAND, CLAY, .9, 16, 10); for (const z of [-1.1, 0, 1.1]) { b.chunk(14, -.2, z, .62, .66, .56, '#eec27c', CLAY, .85, 10, 7); b.chunk(14.55, -.25, z, .22, .24, .17, INK, CLAY, .8, 7, 5); } for (const z of [-.55, .55]) b.beam([13.6, .55, z], [14.4, .1, z * 1.05], .09, '#9a6a34'); }
 

@@ -66,6 +66,8 @@ A raft with `folk: 1` in the level's `afloat` list has a crew with a temper (`js
 with empty hands and they hand you something, ram them and they shout, then throw a bucket of water. So give `folk: 1`
 only to rafts with somebody drawn on them, and draw somebody on every raft that has it. While they are about to throw,
 `r.mind?.cross` is set (`at` is the sim time of the throw): a good moment for arms in the air.
+`ropes: [{ s, u, side, c, leaf }]` hangs a rope swing (`js/swings.js`): the tree that leans out with it and the rope
+itself are drawn for you, in the colours you give (`leaf: 'none'` for a post, `tree: 'shaduf'` for the Nile's water crane). Keep the lane under it clear.
 `noArch: [[from, to]]` in the level keeps the arches of Last one afloat off a stretch (a tram line, a tunnel, a fall).
 
 ## The kit (`js/look-kit.js`)

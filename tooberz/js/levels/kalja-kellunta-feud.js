@@ -80,10 +80,10 @@ export function stoveBody(b) {
   // arms of pipe, and good thick gloves
   both(s => { noodle(b, [[s * .76, y(1.94), 0], [s * 1.22, y(2.12), .05], [s * 1.12, y(2.78), .08]], [.15, .14, .125], dark, { n: 11, m: 10 }); b.tor(s * 1.10, y(2.74), .08, .14, .05, '#fff4dc', CLOTH, PI / 2, 6, 12); b.chunk(s * 1.00, y(2.98), .08, .19, .25, .23, '#c7412f', CLOTH, .8, 11, 8); b.chunk(s * .92, y(2.92), .28, .09, .12, .10, '#c7412f', CLOTH, .85, 8, 6); });
 }
-/** the big stone, round 0. Its skin is 1.48 from the middle */
+/** the big stone, round 0. Its skin is 1.48 from the middle. It has sat on a stove since breakfast: dark, chipped, and still glowing in the cracks */
 export function stone(b) {
-  b.chunk(0, 0, 0, 1.46, 1.42, 1.46, '#9c9aa6', CLAY, .80, 16, 11); for (const [x, y, z, r] of [[.75, -.3, .95, .55], [-.9, .1, .75, .6], [.2, .6, -1.0, .6], [-.3, -.8, .7, .6]]) b.chunk(x, y, z, r, r * .9, r, '#8b8996', CLAY, .72, 9, 7);
-  b.oval(0, -.70, 0, 1.18, .82, 1.18, '#ff8a3c', CLAY, 16, 8); b.oval(0, .66, 0, 1.24, .90, 1.24, '#6f9440', CLAY, 18, 9); for (let i = 0; i < 7; i++) { const a = i * .9; b.oval(Math.cos(a) * 1.10, .55 - (i % 3) * .12, Math.sin(a) * 1.10, .34, .30, .34, ['#7fa848', '#6f9440'][i % 2], CLAY, 8, 6); }
+  const G = ['#6b5d55', '#786860', '#5f524b', '#83736a']; b.chunk(0, 0, 0, 1.30, 1.28, 1.30, '#b8480f', NEON, .80, 12, 8);
+  for (let i = 0; i < 15; i++) { const y = 1 - (i + .5) / 7.5, r = Math.sqrt(1 - y * y), a = i * 2.4, k = .90; b.move(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k, a * 1.7, y, i); b.chunk(0, 0, 0, .74, .54, .72, G[i % 4], CLAY, .42, 8, 6); b.pop(); }
 }
 
 // ── the ladle: a tree of a thing on a post, wound back and let go ──────────
@@ -116,9 +116,9 @@ export function bird(b, id, fly = 0, o = {}) {
     b.move(0, by, 0, 0, fly ? 0 : -.10); b.oval(0, 0, 0, W, H, D, K.body, CLAY, 18, 12); b.oval(0, -H * .22, D * .10, W * .97, H * .84, D * .92, K.belly, CLAY, 16, 10); b.oval(0, H * .06, -D * .62, W * .66, H * .60, D * .52, K.body, CLAY, 12, 8);
     if (K.skirt) for (let i = 0; i < 7; i++) { const a = (i - 3) * .24; noodle(b, [[a * .5, .10, -D * .70], [a * 1.0, .20, -D * 1.15], [a * 1.3, -.22, -D * 1.46]], [.11, .13, .02], i % 2 ? K.tip : K.wing, { m: 7 }); }
     else for (const a of [-.34, 0, .34]) noodle(b, [[a * .3, H * .10, -D * .80], [a * .7, H * .42, -D * 1.18], [a, H * .78, -D * 1.46]], [.15 * f, .13 * f, .03], a ? K.wing : K.body, { m: 7 });
-    both(s => { if (!fly) { for (let i = 0; i < 3; i++) noodle(b, [[s * W * .74, H * (.44 - i * .22), D * .46 - i * .05], [s * W * (1.02 - i * .02), H * (.20 - i * .24), -D * .10 - i * .02], [s * W * .78, H * (.42 - i * .26), -D * (1.12 - i * .18)]], [.10 * f, .19 * f, .03], i === 2 ? K.tip : K.wing, { flat: .55, up: [s, 0, 0], m: 8, n: 10 }); return; }
+    both(s => { if (!fly) { for (let i = 0; i < 3; i++) noodle(b, [[s * W * .74, H * (.44 - i * .22), D * .46 - i * .05], [s * W * (1.02 - i * .02), H * (.20 - i * .24), -D * .10 - i * .02], [s * W * .78, H * (.42 - i * .26), -D * (1.12 - i * .18)]], [.10 * f, .19 * f, .03], K.stripes ? ['#fbf6ea', '#23252c', '#fbf6ea'][i] : i === 2 ? K.tip : K.wing, { flat: .55, up: [s, 0, 0], m: 8, n: 10 }); return; }
       b.sway({ dir: [0, .42, 0], from: [s * W * .7, 0, 0], to: [s * 1.5, 0, 0], hz: 2.6, ph: .25 }, () => { for (let i = 0; i < 5; i++) noodle(b, [[s * W * .70, H * .25, D * .30 - i * .14], [s * (W + .55), H * .62, D * .24 - i * .20], [s * (W + 1.15 - i * .12), H * .40, -.04 - i * .26]], [.13, .15, .03], i > 2 ? K.tip : K.wing, { flat: .5, up: [0, 1, 0], m: 7 }); }); });
-    if (K.stripes) { turnedZ(b, W, H, D); noodle(b, [[-.10, .16, D * .86], [0, -.14, D * 1.16], [.10, .16, D * .86]], [.018, .018, .018], '#d2362c', { end: 0, n: 6 }); b.oval(0, -.20, D * 1.18, .075, .065, .09, '#ffc23a', CLAY, 9, 6); b.box(-.03, -.20, D * 1.22, .03, -.15, D * 1.40, '#ffc23a', CLAY); }
+    if (K.stripes) { turnedZ(b, W, H, D); }
     if (K.ring) for (let i = 0; i < 12; i++) b.geom(ringPart(i, W, f), i % 3 ? '#fff6e6' : '#e0503a', CLAY);
     b.pop();
     // neck and head. In the air it is all out in front, with the head still level
@@ -131,13 +131,21 @@ export function bird(b, id, fly = 0, o = {}) {
     const B = K.billL, bw = K.wedge ? .105 : .075; glossy(b, .7, () => { const tip = K.up > 1 || K.crest ? .012 : .046; noodle(b, [[0, K.wedge ? .05 : -.01, .15], [0, -.04, .20 + B * .45], [0, -.09, .20 + B]], [K.wedge ? .15 : .10, bw * 1.05, tip], K.tipB ? [...Array(4).fill(K.bill), ...Array(3).fill(K.tipB)].map(c => new THREE.Color(c).toArray()) : K.bill, { n: 12, m: 6, flat: K.wedge ? .95 : .82 }); noodle(b, [[0, -.10, .13], [0, -.13, .18 + B * .4], [0, -.135, .18 + B * .78]], [.066, .055, .02], K.tipB || K.bill, { n: 9, m: 5, flat: .6 }); });
     if (K.crest) { both(s => { noodle(b, [[s * .08, .10, -.02], [s * .17, .32, -.12], [s * .22, .52, -.32]], [.09, .085, .012], '#2f2624', { m: 6 }); for (let i = 0; i < 3; i++) noodle(b, [[s * .12, -.02 - i * .02, -.02 - i * .05], [s * .29, -.10 - i * .05, -.06 - i * .06], [s * .30, -.30 - i * .02, -.10 - i * .05]], [.08, .09, .015], i === 1 ? '#8a3a24' : '#c9643a', { m: 6 }); }); b.oval(0, .12, -.05, .15, .09, .18, '#2f2624', CLAY, 10, 6); }
     if (K.wool) { b.oval(0, .14, -.06, .235, .24, .25, '#2f6fb0', CLOTH, 14, 8); b.tor(0, .13, -.055, .225, .062, '#fff6e6', CLOTH, PI / 2 - .10, 7, 18); b.oval(0, .40, -.09, .095, .095, .095, '#fff6e6', CLOTH, 9, 7); }
-    if (K.flag && !fly) { b.pole([.08, -.10, .30], [.62, -.04, .36], .025, .025, '#f4e8cc', WOOD, 6); b.sway({ dir: [0, .06, .12], from: [.3, 0, .34], to: [.64, 0, .34], hz: 1.6, run: .4 }, () => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) b.quad([.36 + i * .13, -.12 - j * .13, .335], [.49 + i * .13, -.12 - j * .13, .335], [.49 + i * .13, .01 - j * .13, .335], [.36 + i * .13, .01 - j * .13, .335], '#ff8a2a', CLOTH); }); }
+    if (K.flag && !fly) {      // the whistle: yellow, as big as its head, and never out of its beak
+      glossy(b, 1, () => { b.move(0, -.14, B + .30, 0, 0, PI / 2); b.cyl(0, -.12, 0, .19, .12, .19, 14, '#ffd21e', CLAY); b.pop(); b.box(-.10, -.10, B + .02, .10, .03, B + .32, '#ffd21e', CLAY); b.tor(0, -.36, B + .32, .05, .02, '#ffd21e', CLAY, 0, 5, 9); }); b.oval(0, -.13, B + .42, .125, .06, .09, INK, CLAY, 8, 5);
+      noodle(b, [[0, -.40, B + .30], [.10, -1.0, B * .7], [.06, -1.10, .10], [0, -.86, -.12]], [.032, .032, .032, .032], '#d2362c', { end: 0, n: 6, m: 10 }); }
     b.pop();
   };
   if (fly) sit(); else b.sway({ dir: [.015, .02, 0], from: [0, L, 0], to: [0, L + 1.4, 0], hz: .55, ph: (id.length * .37 + id.charCodeAt(1) * .13) % 1 }, sit);
   b.pop();
 }
-// a referee's shirt: five hoops of it, round the body
-function turnedZ(b, W, H, D) { const n = 18; for (let i = 0; i < 7; i++) { const z = k => (-.42 + k * .19) * D, r = k => Math.sqrt(Math.max(0, 1 - (z(k) / D) ** 2)) * 1.035, ring = k => Array.from({ length: n }, (_, j) => { const a = j / n * 2 * PI; return [Math.sin(a) * W * r(k), Math.cos(a) * H * r(k), z(k)]; }); b.loft([ring(i), ring(i + 1)], i % 2 ? '#fbf6ea' : '#23252c', CLAY, false, false); } }
+/** the crane's flag arm, round the shoulder: a wing straight up, and a flag you can see from the bridge */
+export function flagArm(b) {
+  for (let i = 0; i < 3; i++) noodle(b, [[0, 0, i * -.10], [.04, .62, .06 - i * .13], [0, 1.18 - i * .20, .02 - i * .24]], [.13, .17, .05], ['#fbf6ea', '#23252c', '#fbf6ea'][i], { flat: .5, m: 7 });
+  b.pole([0, .80, .02], [0, 2.75, .02], .045, .04, '#f4e8cc', WOOD, 7); b.oval(0, 2.78, .02, .07, .07, .07, '#d2362c', CLAY, 8, 6); const n = 4, W = 1.35, H = .95;
+  b.sway({ dir: [0, .05, .22], from: [0, 2.2, .02], to: [W, 2.2, .02], hz: 1.5, run: .6 }, () => { for (let i = 0; i < n; i++) { const x = f => f / n * W, z = f => .02 + .10 * Math.sin(f * 1.5); for (let j = 0; j < 2; j++) b.quad([x(i), 2.66 - (j + 1) * H / 2, z(i)], [x(i + 1), 2.66 - (j + 1) * H / 2, z(i + 1)], [x(i + 1), 2.66 - j * H / 2, z(i + 1)], [x(i), 2.66 - j * H / 2, z(i)], (j + (i > 1)) % 2 ? '#ffd21e' : '#ff5a14', CLAY); } });
+}
+// a referee's shirt: hoops of it, round the body
+function turnedZ(b, W, H, D) { const n = 18; for (let i = 0; i < 7; i++) { const z = k => (-.98 + k * .29) * D, r = k => Math.sqrt(Math.max(0, 1 - Math.abs(z(k) / D / 1.10) ** 2.4)) * 1.13, ring = k => Array.from({ length: n }, (_, j) => { const a = j / n * 2 * PI; return [Math.sin(a) * W * r(k), Math.cos(a) * H * r(k), z(k)]; }); b.loft([ring(i), ring(i + 1)], i % 2 ? '#fbf6ea' : '#23252c', CLAY, false, false); } }
 const RINGS = {}; function ringPart(i, W, f) { const k = i + '|' + W; return RINGS[k] ||= (() => { const g = new THREE.TorusGeometry(W * 1.10, .135 * f, 10, 4, PI / 6); g.rotateX(PI / 2); g.rotateY(i * PI / 6); g.scale(1, 1, 1.22); g.translate(0, -.10, .02); return g; })(); }
 export const PLUME = { uikku: ['#8a5236', '#fbf3e4', '#c9643a'], lokki: ['#ffffff', '#93a7bb', '#5a3528'], haahka: ['#f3efe6', '#33303c', '#93c48c'], joutsen: ['#ffffff', '#eaf0f6'], hanhi: ['#8a745c', '#d9c8a8'] };
