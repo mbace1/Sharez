@@ -1,5 +1,6 @@
-// SANGE on the TV: the dead walk out of the mist and are cut down; the troll
-// swings and misses; the kiai, all the way round; and the dragon, at night, in the rain.
+// SANGE on the TV: the dead walk out of the mist, the fox is on the cut and the crane on the
+// sweep, and the two meet in one of them; the troll swings and misses; the kiai with the tiger
+// on it, all the way round; and the dragon, at night, in the rain.
 // Every blow is a real key press. The fights are set up through handles appended to
 // main.js as it is served (nothing on disk changes) and filmed through the game's
 // own camera seam, window.__camO.
@@ -9,7 +10,7 @@ const only = process.env.SHOT ? process.env.SHOT.split(',').map(Number) : null;
 
 // the player at (x, z) facing yaw; at(f, r) is f metres away from the camera and r to its right
 const stage = (p, o) => p.eval((o) => {
-  __reseed(o.seed); T.field(); const q = T.players[0], s = Math.sin(o.yaw), c = Math.cos(o.yaw);
+  __reseed(o.seed); T.field(); T.give(o.gifts || []); const q = T.players[0], s = Math.sin(o.yaw), c = Math.cos(o.yaw);
   window.at = (f, r) => [o.x + s * f - c * r, o.z + c * f + s * r]; window.aim = (a, b) => Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z);
   [q.pos.x, q.pos.z] = at(0, 0); q.ki = o.ki || 0;
   window.foes = o.foes.map(([kind, f, r, more]) => { const e = T.spawn[kind](...at(f, r)); if (e.state !== 'fight') { e.state = 'fight'; e.riseT = 0; } e.yaw = aim(e, q); e.cd = 9; return Object.assign(e, more || {}); });
@@ -26,8 +27,7 @@ const lens = (p, u, a, b = a) => p.eval(([u, a, b]) => {
 const shots = [
   { // out of the mist, and through them
     frames: 74,
-    // (a night opens with the camera coming down into the clearing: let it land first)
-    async setup(p) { await p.eval(() => T.field()); await quiet(p, 2600); await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 11, foes: [['ronin', 1.7, .5], ['bandit', 2, -.9], ['zombie', 2.7, 1.5], ['zombie', 4.2, .3], ['spear', 5, 1.8], ['zombie', 5.6, -1.3], ['bandit', 6.4, .9]] }); await quiet(p, 500); },
+    async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 11, gifts: [['fox', 'cut'], ['crane', 'sweep']], foes: [['ronin', 1.7, .5], ['bandit', 2, -.9], ['zombie', 2.7, 1.5], ['zombie', 4.2, .3], ['spear', 5, 1.8], ['zombie', 5.6, -1.3], ['bandit', 6.4, .9]] }); await quiet(p, 500); },
     async frame(p, i) { await lens(p, i / 74, [-3.5, -.9, 1.35, .8, .25, 1.15], [-2.9, -.2, 1.0, 1, .35, 1.1]); await play(p, i, [[8, 'KeyJ'], [22, 'KeyK'], [42, 'KeyJ'], [56, 'KeyL']]); },
   },
   { // the troll brings his log down where you were
@@ -43,7 +43,7 @@ const shots = [
   },
   { // surrounded, and the kiai
     frames: 50,
-    async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 5, ki: 100, foes: [['ronin', 1.5, .9], ['zombie', .5, 1.8], ['bandit', 1.6, -.9], ['zombie', .3, -1.7], ['gaki', 2.3, 0], ['spear', 2.9, 1.7], ['zombie', 3, -1.7]] }); await quiet(p, 300); },
+    async setup(p) { await stage(p, { x: 0, z: 1, yaw: Math.PI, seed: 5, ki: 100, gifts: [['tiger', 'kiai']], foes: [['ronin', 1.5, .9], ['zombie', .5, 1.8], ['bandit', 1.6, -.9], ['zombie', .3, -1.7], ['gaki', 2.3, 0], ['spear', 2.9, 1.7], ['zombie', 3, -1.7]] }); await quiet(p, 300); await p.eval(() => { T.carry(0, 'fox'); T.carry(5, 'deer'); }); await quiet(p, 60); },
     async frame(p, i) { await lens(p, i / 50, [-3.4, .1, 1.7, .4, .2, .95], [-3.9, .5, 2.0, .4, .2, .9]); await play(p, i, [[4, 'KeyG']]); },
   },
   { // the dragon breathes, and you are not there. Seen the way the player sees it
@@ -60,9 +60,9 @@ module.exports = {
   url: '?graphics=full',          // sharp, however slow the machine that films it
   async ready(p) {
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
-      const __place = await import('./place.js?v=14'); pacer.due = () => true;                    // the tape has its own clock
+      const __place = await import('./place.js?v=15'); pacer.due = () => true;                    // the tape has its own clock
       { const R = __place.renderer, real = R.render.bind(R); let blind = false; R.render = (s, c) => { if (!blind) real(s, c); };
-        window.T = { get players() { return players; }, get dragon() { return dragon; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
+        window.T = { get players() { return players; }, get dragon() { return dragon; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, give(l) { for (const k of Object.keys(held)) delete held[k]; for (const [m, v] of l) held[m + ':' + v] = 1; }, carry(i, id) { spirits.enter(window.foes[i], id, players[0], 1, 0); }, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
           field() { if (mode !== 'play') start({ kind: 'kb' }, 'horde'); for (const e of enemies) e.remove(); enemies.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; players[0].mercy = 1e9; players[0].atk = null; window.__camO = null; } }; }` }));
     await p.page.addInitScript(() => {
       let a = 1; window.__reseed = (n) => { a = n * 7919 | 0; };
@@ -72,6 +72,8 @@ module.exports = {
     await p.page.waitForFunction(() => window.T && window.__sange && document.querySelector('.sange-boot')?.hidden !== false, null, { polling: 100, timeout: 60000 });
     await p.hide('.arcade-home, .sange-boot, .sange-quality, #title, #hud, #card, #msg, #boons, #touch, #tune, #tuneBtn, #over, #pause, #edges, #floaters');
   },
+  // a night opens with the camera coming down into the clearing: let it land first
+  async start(p) { await p.eval(() => T.field()); await quiet(p, 2600); },
   shots: only ? only.map((i) => shots[i]) : shots,
-  still: 150,
+  still: 36,
 };

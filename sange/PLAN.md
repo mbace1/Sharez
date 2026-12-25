@@ -29,6 +29,8 @@ What they have said since, 22 December, in order:
 - 22 December, late: *"focus on refining Sange. Look, feel, design. What's the
   Tuesday Morning game. Use as reference"*, and then *"Keep working on look,
   animations, atmosphere."*
+- 25 December, on v14: *"Looks great but can look better. Gameplay is good but can be
+  better with innovation. Hades as a reference on many sides come to mind."*
 
 **In one line: faceless swordsmen, side by side, against the dead, in falling
 blossom and mist.**
@@ -71,6 +73,19 @@ goes wrong: when it is not clear why something worked or failed. So:
 SANGE from standing beside other games. The moves were not the trouble so much as
 what happened between them: nine joints each took their own short way, and what they
 held went a long way round. Now the steel leads and the arms go with it.
+
+**v15 looked at Hades**, because the owner named it. Nothing in it is copied: no
+gods, no names, no story. What was taken is why people play one more night:
+
+- **A gift changes a move, not a number.** You feel it on the next cut.
+- **Two gifts are more than two gifts.** There it is a rare card. Here it is a rule
+  of the wood that anybody can see happen: two spirits cannot share a body. Nobody
+  has to be told which two go together, because all of them do, each its own way.
+- **You choose who you meet.** The road says who hangs at the end of it.
+- **Losing is part of the story.** You are there the next night, as you were.
+- **They know you.** The masks say something about the last night, in one line.
+
+`node sange/test/spirits.cjs` sets each of these up by hand and fails if one bends.
 
 ## What v8 taught
 
