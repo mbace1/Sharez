@@ -15,12 +15,6 @@ const bog = (x, z) => shore(x, z) * (1 - isle(x, z)) * smooth(2.4, 1.2, past(x, 
 const STONES = [[-9, 128, 1.0], [8, 141, 1.0], [-7, 154, 1.0], [6, 166, 0.9]];
 
 export default {
-  // where another view is worth having: offers.js
-  offers: [
-    { at: [0, 41], r: 7, view: 'high', line: 'See the soup from above', see: [1, 63, 60] },
-    { at: [0, 116], r: 7, view: 'high', line: 'See the high ground from above', see: [0, 144, 58] },
-    { at: [8, 141], r: 5, view: 'third', line: 'Run it from behind him' },
-  ],
   id: 'boneyard', n: '4', kicker: 'CHAPTER 4', name: 'The Boneyard', line: 'There is no bridge. There is a great deal of junk.', when: 'Noon, and a storm coming', outro: 'You kept the skyhook. Hollis would have wanted somebody to.', key: 38, look: 'storm', size: [96, 224], z0: -32, wind: [0.48, -0.88], sticks: 0, creep: 0.12,
   weather: { gusts: { every: [9, 15], len: [5, 7.5] }, tumble: 3, thunder: 17, wall: true, devils: { every: [24, 40], x0: -26, x1: 26, z0: 122, z1: 166 }, tell: 'There. When it blows like that they cannot hear a boot. RUN, and stop when it stops.' },
   height(x, z) {

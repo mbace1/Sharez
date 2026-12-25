@@ -15,12 +15,6 @@ const calm = (x, z) => SHELF.reduce((k, [a, b, r]) => Math.max(k, disc(x, z, a, 
 const TALK = (G, who, t, o) => G.say(who, t, o);
 
 export default {
-  // where another view is worth having: offers.js
-  offers: [
-    { at: [0, 99], r: 8, view: 'high', line: 'See the crossing from above', see: [0, 124, 56] },
-    { at: [0, 151], r: 8, view: 'high', line: 'See the wet sand from above', see: [0, 174, 54] },
-    { at: [0, 196], r: 8, view: 'high', line: 'Watch the drum from above', see: [0, 206, 34], when: (G, L) => !L.open },
-  ],
   id: 'breakdown', n: '1', kicker: 'CHAPTER 1', name: 'Breakdown', line: 'The truck is dead. So is whoever stopped to help.', when: 'Late afternoon', outro: 'Population 41. It said so on the sign, before somebody crossed it out.', key: 40,
   look: 'golden', size: [128, 304], z0: -32, sticks: 0, weather: { tumble: 2, devils: { every: [32, 55], x0: -32, x1: 32, z0: 50, z1: 150 } },
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return ((2.7 * dunes(x, z, { a: 54, b: 19 }) + back(x, z, 30, 2.6, 9, 1) + back(x, z, 77, 3.8, 11, 4) + back(x, z, 126, 4.6, 12, 7)) * (1 - k) + 0.55 * k) * s + wall(d, x, z, 21, 1); },

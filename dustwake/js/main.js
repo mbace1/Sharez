@@ -1,4 +1,4 @@
-// DUSTWAKE 2.3 — this file boots the page, puts a chapter up and takes it down, and
+// DUSTWAKE 2.4 — this file boots the page, puts a chapter up and takes it down, and
 // runs the clock. Everything talks through one object, G. Where to look:
 //
 //   the ground    terrain.js (heights, digging, dunes), sandlook.js (how it looks),

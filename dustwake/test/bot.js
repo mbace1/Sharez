@@ -4,7 +4,7 @@
 // the cart. Nothing is switched off for it: it can be eaten, and it comes back.
 // the bot: walks to places, jumps, throws
 window.B={G:__dw,log:[],
- go(x,z,{tol=0.6,max=20,sneak=false,run=1,until=null,jumpAt=null}={}){const G=this.G,P=G.player;let t=0;while(t<max){if(!P.alive||G.state!=='play')return 'dead:'+P.cause;if(until&&until())break;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d<tol)break;G.cam.yaw=Math.atan2(dx,dz);const o={mx:0,my:run,sneak,jump:false};if(jumpAt&&jumpAt(P)){o.jump=true;jumpAt=null}G.auto=o;G.step(1);t+=1/60}G.auto={mx:0,my:0,sneak};return t>=max?'timeout '+P.x.toFixed(1)+','+P.z.toFixed(1):'ok '+t.toFixed(1)},
+ go(x,z,{tol=0.6,max=20,sneak=false,run=1,until=null,jumpAt=null}={}){const G=this.G,P=G.player;let t=0,ox=P.x,oz=P.z,ot=0,side=0,aside=0,tries=0;while(t<max){if(!P.alive||G.state!=='play')return 'dead:'+P.cause;if(until&&until())break;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d<tol)break;/* something big is lying in the way: round it, one side and then the other, a little further each time */ if(t-ot>1){if(Math.hypot(P.x-ox,P.z-oz)<0.5&&d>3&&run&&aside<=0){tries++;side=tries%2?1:-1;aside=0.7+0.5*tries}ox=P.x;oz=P.z;ot=t}aside-=1/60;G.cam.yaw=Math.atan2(dx,dz)+(aside>0?side*1.35:0);const o={mx:0,my:run,sneak,jump:false};if(jumpAt&&jumpAt(P)){o.jump=true;jumpAt=null}G.auto=o;G.step(1);t+=1/60}G.auto={mx:0,my:0,sneak};return t>=max?'timeout '+P.x.toFixed(1)+','+P.z.toFixed(1):'ok '+t.toFixed(1)},
  wait(s,f){const G=this.G;G.auto={mx:0,my:0};let t=0;while(t<s){if(f&&f())return true;G.step(1);t+=1/60}return !f},
  // run toward x,z and jump when the ground ahead drops away
  hop(x,z,opt={}){const G=this.G,P=G.player;let was=true;return this.go(x,z,{tol:1.0,...opt,until:()=>false,jumpAt:null,...{}} )},

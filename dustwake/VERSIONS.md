@@ -1,5 +1,24 @@
 # DUSTWAKE — versions
 
+## v10 — 2026-12-25
+
+**2.4.** Dot stops talking.
+
+- **Every chapter has something to stand and look at.** Your own truck goes down in one bite, a water tower comes down
+  on a dredger and puts the street lights back on, she takes the lit truck off the road in front of you, there is a shape in the
+  storm that is not weather, a wall bursts and every sound with it, and Dot's tape runs out. Behind his own eyes you keep
+  your legs while it happens.
+- **Made to be looked at through his eyes.** Hands with stitched gloves and grit on them, a
+  rifle that is loaded round by round, a skyhook with a gauge that means something, dynamite with a fuse. You start
+  over his shoulder, every chapter can be played there, and where there is shooting to do the game offers you his eyes, and your own view back after.
+- **The ground is worth looking at too.** Rock that is cracked and broken where it comes through the sand, ripples that run with
+  the wind, higher dunes with ridges to climb, sand banked against what stands in it, cactus with ribs and thorns, bones
+  that were somebody.
+- **VR.** With a headset, PLAY IN VR is on the first page. Two hands: the rifle fires where it points and steadies when the other
+  hand takes the fore end, dynamite is swung and let go, the skyhook takes what you point it at, and what is left is written on your
+  wrist. Turning goes in steps, nothing shakes your head, nobody turns it for you.
+- He runs up a dune at the pace he runs on the flat.
+
 ## v9 — 2026-12-24
 
 **2.3.** Look at her.
