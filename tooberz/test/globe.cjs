@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const ORDER = ['classic', 'canyon', 'dam-break', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'west-coast', 'flooded-town', 'the-big-falls'];
+const ORDER = ['classic', 'canyon', 'dam-break', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'the-big-falls'];
 const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(3)} s  ${s}`);
 
 (async () => {
@@ -40,7 +40,7 @@ const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => cons
       await w.locator('[data-act=tour]').tap(); await w.press('Space'); await w.locator('#count').tap(); await w.is(() => __tz.mode === 'play' && __tz.R.id === 'kalja-kellunta');
       const finish = () => w.evaluate(() => { const { sim, R, debug } = __tz; debug.advance(200); for (const t of sim.tubers) { sim.teleport(t, R.cx(R.LENGTH) + 1, -R.LENGTH - 2); debug.advance(1); } });
       await finish(); await w.mode('results'); await w.locator('#rematch').tap(); await w.ready(); note('on the way to stop two');
-      assert.equal(await w.locator('#globe-hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 6 DINOSAUR VALLEY');
+      assert.equal(await w.locator('#globe-hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 7 DINOSAUR VALLEY');
       assert.equal(await w.evaluate(() => [...document.querySelectorAll('#labels, #couch')].some(e => e.checkVisibility())), false, 'the river\'s name tags stay behind');
       await w.is(() => __tz.map?.g.state.moving); await w.is(() => __tz.mode === 'play' && __tz.R.id === 'dinosaur-valley'); note('and it gets there by itself');
       await finish(); await w.mode('results'); await w.locator('#rematch').tap(); await w.mode('map'); await w.press('KeyX'); await w.is(() => __tz.mode === 'play' && __tz.R.id === 'the-nile'); assert.deepEqual(w.errors, []); await w.close(); note('any key skips it');
@@ -69,14 +69,14 @@ const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => cons
     assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=25')));
     assert.equal(await p.at(), 'canyon'); assert(await p.evaluate(() => __tz.map.g.state.wideTo === 1), 'it opens on the whole ball');
     const clock = await p.evaluate(() => __tz.sim.time), seen = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < ORDER.length; i++) {
       await p.press('ArrowRight'); const id = await p.at(); seen.push(id);
       const said = await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=25'), c = COURSES.find(c => c.id === __tz.map.id), q = s => document.querySelector(s).textContent; return [q('#globe-name') === c.name, q('#globe-brief') === c.brief]; });
       assert.deepEqual(said, [true, true], id);
     }
-    assert.deepEqual([...seen].sort(), [...ORDER].sort()); assert.equal(seen.at(-1), 'canyon', 'nine to the right is once round');
+    assert.deepEqual([...seen].sort(), [...ORDER].sort()); assert.equal(seen.at(-1), 'canyon', 'all of them to the right is once round');
     // held down it goes on by itself, let go it stops
-    const from = () => p.evaluate(() => __tz.map.i); const i0 = await from(); await p.keyboard.down('ArrowRight'); await p.is(i => (__tz.map.i - i + 9) % 9 >= 3, i0); await p.keyboard.up('ArrowRight'); await p.turn(); const i1 = await from(); await p.waitForTimeout(900); assert.equal(await from(), i1, 'and it stops'); while (await p.at() !== 'canyon') await p.press('ArrowLeft'); note('a held key goes on by itself');
+    const from = () => p.evaluate(() => __tz.map.i); const i0 = await from(); await p.keyboard.down('ArrowRight'); await p.is(i => { const n = __tz.map.list.length; return (__tz.map.i - i + n) % n >= 3; }, i0); await p.keyboard.up('ArrowRight'); await p.turn(); const i1 = await from(); await p.waitForTimeout(900); assert.equal(await from(), i1, 'and it stops'); while (await p.at() !== 'canyon') await p.press('ArrowLeft'); note('a held key goes on by itself');
     // the whole ball in any window: no name on it stands in the writing underneath
     for (const [width, height] of [[1280, 800], [1100, 730], [960, 600], [915, 412], [700, 440]]) {
       await p.setViewportSize({ width, height }); await p.turn(); await p.evaluate(() => { const { map } = __tz; map.g.go(map._ball(map.i), { snap: true, wide: 1 }); for (let i = 0; i < 20; i++) map.g.tick(.05); }); await p.turn(); await p.turn();
@@ -87,8 +87,8 @@ const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => cons
     const times = () => p.locator('#globe-times b').allTextContents();
     assert.deepEqual(await times(), ['–', '1:18.4', '–']); await p.press('ArrowLeft'); assert.equal(await p.at(), 'classic'); assert.deepEqual(await times(), ['–', '1:39.0', '–']);
     assert.equal(await p.evaluate(() => __tz.sim.time), clock, 'nothing races behind the map');
-    const cost = await p.evaluate(() => { const { map } = __tz, most = { calls: 0, triangles: 0 }; for (let i = 0; i < 9; i++) for (const wide of i ? [0] : [1, 0]) { map.g.go(i, { snap: true, wide }); map.g.tick(.03); const c = map.g.info(); for (const k in most) most[k] = Math.max(most[k], c[k]); } return most; });
-    assert(cost.calls <= 130 && cost.triangles <= 400000, JSON.stringify(cost)); note('nine rivers, and the dearest costs ' + JSON.stringify(cost));
+    const cost = await p.evaluate(() => { const { map } = __tz, most = { calls: 0, triangles: 0 }; for (let i = 0; i < map.list.length; i++) for (const wide of i ? [0] : [1, 0]) { map.g.go(i, { snap: true, wide }); map.g.tick(.03); const c = map.g.info(); for (const k in most) most[k] = Math.max(most[k], c[k]); } return most; });
+    assert(cost.calls <= 130 && cost.triangles <= 400000, JSON.stringify(cost)); note(ORDER.length + ' rivers, and the dearest costs ' + JSON.stringify(cost));
     const shut = () => p.evaluate(() => { const { map } = __tz, close = map.close.bind(map); map.close = () => { const open = __mem(); close(); window.__shut = [__was, open, __mem()]; }; });
     await shut(); await pad(); await pad([1]); await p.mode('lobby'); await p.turn();
     assert.equal(await p.evaluate(() => __tz.R.id), 'canyon', 'back changes nothing'); assert.equal(await p.evaluate(() => !!(__tz.map || document.getElementById('globe'))), false);
@@ -113,7 +113,7 @@ const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => cons
     const two = async (a, b) => { const at = d => [{ x: 206 - d, y: 300, id: 1 }, { x: 206 + d, y: 320, id: 2 }]; await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(a).slice(0, 1) }); await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(a) }); for (let i = 1; i < 6; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(a + (b - a) * i / 5) }); await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: at(b).slice(0, 1) }); await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await q.turn(); return q.evaluate(() => [__tz.map.id, __tz.map.g.state.wideTo]); };
     assert.deepEqual(await two(120, 40), ['canyon', 1], 'two fingers together: the whole ball'); assert.deepEqual(await two(40, 130), ['canyon', 0], 'and apart: back in, at the same river');
     await q.locator('#globe .arrow').last().tap(); await q.turn(); await q.locator('#globe .arrow').last().tap(); await q.turn(); assert.equal(await q.at(), 'kalja-kellunta');
-    const light = await q.evaluate(() => { const { g } = __tz.map, most = { calls: 0, triangles: 0 }; for (let i = 0; i < 9; i++) for (const wide of i ? [0] : [1, 0]) { g.go(i, { snap: true, wide }); g.tick(.03); const c = g.info(); for (const k in most) most[k] = Math.max(most[k], c[k]); } return most; });
+    const light = await q.evaluate(() => { const { g } = __tz.map, most = { calls: 0, triangles: 0 }; for (let i = 0; i < __tz.map.list.length; i++) for (const wide of i ? [0] : [1, 0]) { g.go(i, { snap: true, wide }); g.tick(.03); const c = g.info(); for (const k in most) most[k] = Math.max(most[k], c[k]); } return most; });
     assert(light.calls <= 65 && light.triangles <= 200000, JSON.stringify(light));
     await q.locator('#globe-go').tap(); await q.mode('lobby'); await q.is(() => __tz.R.id === 'kalja-kellunta'); assert.deepEqual(await q.evaluate(() => __tz.seats), [], 'the tap that picks does not also join'); note('swipe, arrows and a pick; the dearest costs ' + JSON.stringify(light));
 
@@ -129,6 +129,6 @@ const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => cons
     assert(!await c.locator('#open-map').isVisible()); await c.press('KeyG'); assert.equal(await c.evaluate(() => __tz.mode), 'lobby'); await c.locator('[data-act=the-nile]').tap(); await c.is(() => __tz.R.id === 'the-nile');
     assert(!c.asked.some(u => /globe/.test(u))); assert.deepEqual(c.errors, []); await c.close(); note('Compatible keeps its row');
 
-    console.log('The map: nine rivers by keys, pad and thumb; pick, back, best times, memory, budgets, less motion and Compatible passed.');
+    console.log('The map: ten rivers by keys, pad and thumb; pick, back, best times, memory, budgets, less motion and Compatible passed.');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

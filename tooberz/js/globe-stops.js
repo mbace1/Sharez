@@ -1,4 +1,4 @@
-// THE STOPS — nine small places, each in its own swim ring. y is up, +z is the side that faces you,
+// THE STOPS — ten small places, each in its own swim ring. y is up, +z is the side that faces you,
 // a big place is 2.5 across the radius. Everything still in a place is one mesh; what moves is `move`.
 //
 // tick(h, on): h is that stop's own clock in seconds, on how much it is the chosen one (0..1).
@@ -10,13 +10,13 @@ const INK = '#2a2029', CREAM = '#fff8dc', R0 = 2.5, WET = .06;
 const cos = Math.cos, sin = Math.sin, hyp = Math.hypot;
 
 // the ring, the ground inside it with its river cut in, and the river
-function plot(k, accent, { cx, w, bank = .24, hill = () => 0, grass, sand, water, bed = '#3a5a58', level = null, second = CREAM }) {
+function plot(k, accent, { cx, w, run = (x, z) => [z, (x - cx(z)) / w(z)], bank = .24, hill = () => 0, grass, sand, water, bed = '#3a5a58', level = null, second = CREAM }) {
   k.ring(R0 + .06, .37, Array.from({ length: 12 }, (_, i) => i % 2 ? second : accent), 4, 10); k.ring(R0 + .06 + .37, .042, [INK], 60, 5);
   k.lathe([[.001, -2.22], [.70, -2.10], [1.42, -1.68], [2.04, -1.02], [2.40, -.52], [2.62, -.20]], 24, [accent, accent, accent, second, accent, accent], SOFT, { sh: [.42, .48, .58, .72, .66, .8] });
   const c1 = new THREE.Color(), c2 = new THREE.Color(), out = [0, 0, 0], y0 = level || (() => WET);
-  k.ground(R0, (x, z) => { const d = Math.abs(x - cx(z)) / w(z), r = hyp(x, z) / R0, L = y0(z); return mix(L - .22, L + bank - WET + hill(x, z) * ease(1.1, 1.7, d), ease(.86, 1.2, d)) - .16 * ease(.88, 1, r); },
-    (x, z, y) => { const d = Math.abs(x - cx(z)) / w(z); if (d < 1) { c1.set(bed); return out.splice(0, 3, c1.r, c1.g, c1.b) && out; } c1.set(k.pick(grass)); c2.set(sand); c1.lerp(c2, 1 - ease(1.12, 1.5, d + k.rnd() * .16)); return out.splice(0, 3, c1.r, c1.g, c1.b) && out; });
-  if (!level) k.water(R0 - .02, WET, cx, w, water); else { const at = k.n; k.water(R0 - .02, 0, cx, w, water, 18, 40); for (let i = at; i < k.n; i++) { const x = k.p[i * 3], z = k.p[i * 3 + 2]; k.p[i * 3 + 1] = Math.abs(x - cx(z)) < w(z) * 1.2 ? level(z) : -.3; } }
+  k.ground(R0, (x, z) => { const d = Math.abs(run(x, z)[1]), r = hyp(x, z) / R0, L = y0(z); return mix(L - .22, L + bank - WET + hill(x, z) * ease(1.1, 1.7, d), ease(.86, 1.2, d)) - .16 * ease(.88, 1, r); },
+    (x, z, y) => { const d = Math.abs(run(x, z)[1]); if (d < 1) { c1.set(bed); return out.splice(0, 3, c1.r, c1.g, c1.b) && out; } c1.set(k.pick(grass)); c2.set(sand); c1.lerp(c2, 1 - ease(1.12, 1.5, d + k.rnd() * .16)); return out.splice(0, 3, c1.r, c1.g, c1.b) && out; });
+  if (!cx) k.water(R0 - .02, WET, run, water, 13, 44); else if (!level) k.water(R0 - .02, WET, run, water); else { const at = k.n; k.water(R0 - .02, 0, run, water, 18, 40); for (let i = at; i < k.n; i++) { const x = k.p[i * 3], z = k.p[i * 3 + 2]; k.p[i * 3 + 1] = Math.abs(x - cx(z)) < w(z) * 1.2 ? level(z) : -.3; } }
 }
 // a roof with an edge to it: ridge along x
 function gable(k, w, d, y0, y1, rise, over, wall, kind, roof, rk, trim) {
@@ -58,8 +58,8 @@ function raft(k, x, y, z, s, ry) {
     k.box(-.26, .06, -.10, .26, .38, .24, '#e0402a', GLOSS); k.box(-.29, .37, -.13, .29, .47, .27, '#ffffff', GLOSS); k.box(-.08, .47, .02, .08, .50, .12, '#c9d2d6'); for (const [i, c] of [[-.16, '#ffd23f'], [.17, '#5fe08a']]) tin(k, i, .47, .05, 1.1, c);
     floater(k, -.52, .10, .10, .62, '#35b6ff', '#de8f7a', '#ffd23f', .5, 1, '#5fe08a'); floater(k, .54, .10, .02, .62, '#ff8ec4', '#8a5136', '#fff2d6', -.4, 1, '#ff8a1f'); }, s);
 }
-// a word in slabs of paint: enough of an alphabet for one sign
-const ABC = { S: [[1, 1.4, 0, 1.4], [0, 1.4, 0, .7], [0, .7, 1, .7], [1, .7, 1, 0], [1, 0, 0, 0]], A: [[0, 0, .5, 1.4], [.5, 1.4, 1, 0], [.22, .48, .78, .48]], U: [[0, 1.4, 0, 0], [0, 0, 1, 0], [1, 0, 1, 1.4]], N: [[0, 0, 0, 1.4], [0, 1.4, 1, 0], [1, 0, 1, 1.4]] };
+// a word in slabs of paint: enough of an alphabet for two signs
+const ABC = { S: [[1, 1.4, 0, 1.4], [0, 1.4, 0, .7], [0, .7, 1, .7], [1, .7, 1, 0], [1, 0, 0, 0]], A: [[0, 0, .5, 1.4], [.5, 1.4, 1, 0], [.22, .48, .78, .48]], U: [[0, 1.4, 0, 0], [0, 0, 1, 0], [1, 0, 1, 1.4]], N: [[0, 0, 0, 1.4], [0, 1.4, 1, 0], [1, 0, 1, 1.4]], L: [[0, 1.4, 0, 0], [0, 0, 1, 0]], O: [[0, 0, 0, 1.4], [0, 1.4, 1, 1.4], [1, 1.4, 1, 0], [1, 0, 0, 0]] };
 function word(k, s, x, y, z, h, c) { const u = h / 1.4, w = .19 * u * 1.4, step = 1.62 * u; [...s].forEach((l, i) => { const X = x + (i - (s.length - 1) / 2) * step - u / 2; for (const [a, b, d, e] of ABC[l]) { const L = Math.hypot(d - a, e - b), p = (d - a) / L * w * .5, q = (e - b) / L * w * .5, A = [X + a * u - p, y + b * u - q], B = [X + d * u + p, y + e * u + q]; k.quad([A[0] + q, A[1] - p, z], [B[0] + q, B[1] - p, z], [B[0] - q, B[1] + p, z], [A[0] - q, A[1] + p, z], c, WHITE); } }); }
 // one of the birds: a ball in a woolly hat that has had enough
 function bird(k, x, y, z, s, ry, C, D, hat, band, fly = 0) {
@@ -201,7 +201,117 @@ function nile(add) {
   } };
 }
 
-// ── 4. WEST COAST ──────────────────────────────────────────────────────────
+// ── 4. VANG VIENG ──────────────────────────────────────────────────────────
+// a river that goes round corners. P: [x, z, half its width] down its length; gives how far along any spot is, and how far across (-1..1)
+function winding(P) {
+  const Q = [], h = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t); let l = 0;
+  for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < 8 || i === P.length - 2 && j === 8; j++) { const p = [0, 1, 2].map(q => h(P[Math.max(0, i - 1)][q], P[i][q], P[i + 1][q], P[Math.min(P.length - 1, i + 2)][q], j / 8)), o = Q.at(-1); if (o) l += hyp(p[0] - o[0], p[1] - o[1]); Q.push([...p, l]); }
+  const run = (x, z) => { let best = 1e9, out = [0, 9]; for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], b = Q[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), X = x - a[0] - dx * t, Z = z - a[1] - dz * t, d = hyp(X, Z); if (d < best) { best = d; out = [mix(a[3], b[3], t), d / mix(a[2], b[2], t) * (X * dz - Z * dx < 0 ? -1 : 1)]; } } return out; };
+  run.at = f => { const s = clamp(f, 0, 1) * l; let i = 0; while (i < Q.length - 2 && Q[i + 1][3] < s) i++; const a = Q[i], b = Q[i + 1], t = (s - a[3]) / (b[3] - a[3]); return [mix(a[0], b[0], t), mix(a[1], b[1], t), Math.atan2(b[0] - a[0], b[1] - a[1])]; }; run.long = l; return run;
+}
+// a tower of limestone: straight up, streaked by the rain, with a wood on its head and gardens hanging off its shoulders
+function karst(k, x, z, h, r, lean = 0) {
+  k.in(x, .05, z, x * 3, k => { const n = 14, m = 8, at = k.n, C = ['#dcdccc', '#c4c8be', '#eae4cc', '#b2b8b2', '#d6cdb2'], fl = Array.from({ length: n }, (_, i) => (i % 2 ? 1.10 : .86) + (k.rnd() - .5) * .18), rad = f => r * (1.16 - .34 * f - .22 * ease(.86, 1, f) + .09 * sin(f * 9 + x * 5));
+    for (let j = 0; j <= m; j++) { const f = j / m; for (let i = 0; i <= n; i++) { const a = i / n * TAU, q = rad(f) * mix(fl[i % n], 1, f * .4) * (1 + (hash_(i % n, j, x) - .5) * .12); k.col(C[(i * 3 + (j >> 1)) % 5]); k.v(sin(a) * q + lean * f * f, h * f, cos(a) * q, 0, 1, 0, FLAT, 0, 0, (i % 2 ? 1.08 : .74) * mix(.82, 1.05, f)); } }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = at + j * (n + 1) + i, b = a + n + 1; k.i.push(a, a + 1, b + 1, a, b + 1, b); }
+    const G = ['#3f9a3c', '#62b440', '#2f8238', '#7cc24a']; for (let i = 0; i < 6; i++) { const a = i * 1.257, q = i ? r * .46 : 0; k.rock(lean + sin(a) * q, h + (i ? 0 : r * .22), cos(a) * q, r * .44, r * .36, r * .44, G[i % 4], LEAF, cos(a) < -.2 ? 0 : 1, .2); }
+    for (let i = 0; i < 9; i++) { const f = .16 + ((i * 5) % 9) * .085, a = i * 2.4 + x, q = rad(f); if (cos(a) > -.3) k.rock(sin(a) * q + lean * f * f, h * f, cos(a) * q, r * .30, r * .17, r * .30, G[(i + 1) % 4], LEAF, 0, .25); } });
+}
+// straw, in two coats, combed down and never cut straight
+function thatch(k, w, d, y, h) {
+  const C = ['#b0742e', '#c98a3a', '#bd7e34'], loop = (W, D, Y, jag) => { const P = [], A = 9, B = 5, add = (x, z) => P.push([x, Y - (P.length % 2 ? jag : 0), z]); for (let i = 0; i < A; i++) add(mix(-W, W, i / A), D); for (let i = 0; i < B; i++) add(W, mix(D, -D, i / B)); for (let i = 0; i < A; i++) add(mix(W, -W, i / A), -D); for (let i = 0; i < B; i++) add(-W, mix(-D, D, i / B)); return P; };
+  for (const [a, b, c, e, y0, y1, q] of [[w, d, w * .66, d * .50, y, y + h * .56, 0], [w * .80, d * .66, w * .44, .02, y + h * .40, y + h, 1]]) { const lo = loop(a, b, y0, .075), hi = loop(c, e, y1, 0); lo.forEach((p, i) => { const j = (i + 1) % lo.length; k.quad(p, lo[j], hi[j], hi[i], C[(i + q) % 3], BARK, [i * .13, 0, i * .13 + .13, h], [.74, .74, 1.12, 1.12]); }); }
+  k.pole([-w * .46, y + h, 0], [w * .46, y + h, 0], .045, .045, '#8e5a28', BARK, 6);
+}
+// one of everybody: small, warm, and holding something cold
+function guest(k, x, y, z, s, ry, shirt, skin, hat, arms = 1, can = null) {
+  k.in(x, y, z, ry, k => { k.lathe([[.17, 0], [.24, .10], [.23, .34], [.12, .52]], 8, shirt, SOFT); k.egg(0, .74, 0, .235, .245, .225, skin, SOFT, 9, 6); if (hat) k.lathe([[.40, 0], [.17, .16], [.001, .24]], 9, hat, SOFT, { y: .84 }); else k.egg(0, .82, -.04, .25, .22, .23, '#2c1f22', SOFT, 8, 5);
+    for (const q of [-1, 1]) { k.egg(q * .085, .76, .195, .062, .075, .035, '#ffffff', WHITE, 6, 4); k.egg(q * .08, .755, .225, .030, .040, .02, INK, SOFT, 5, 4); const up = arms > 1 || arms && q > 0; k.sweep(up ? [[q * .18, .42, 0], [q * .36, .58, .04], [q * .38, .90, .04]] : [[q * .18, .42, 0], [q * .30, .26, .08], [q * .22, .12, .16]], [.07, .06, .065], 5, skin); } if (can) tin(k, .40, .94, .05, 1.5, can); }, s);
+}
+// a bar: bamboo legs in the water, a deck, a counter, a straw roof, and it is always open
+function bar(k, x, z, ry, s, c) {
+  k.in(x, 0, z, ry, k => { const B = '#a8702c', y = .44; for (const X of [-.66, 0, .66]) for (const Z of [-.40, .46]) k.pole([X, -.2, Z], [X, y, Z], .040, .036, B, SOFT, 5, false); k.box(-.76, y, -.50, .76, y + .06, .56, '#d9a24a', PLANK); k.pole([-.76, y + .02, .57], [.76, y + .02, .57], .035, .035, '#f0c45c', SOFT, 5);
+    for (const X of [-.62, .62]) for (const Z of [-.44, .02]) k.pole([X, y, Z], [X, 1.24, Z], .032, .028, B, SOFT, 5, false); k.box(-.56, y + .05, -.20, .56, y + .30, -.06, c, WALL, .8); k.box(-.60, y + .30, -.24, .60, y + .35, -.02, '#fff2d4'); k.in(0, 0, -.22, 0, k => thatch(k, .84, .42, 1.24, .46)); }, s);
+}
+// a length of string and somebody's birthday
+const FLAG = ['#ff4f9a', '#ffc832', '#25b8a8', '#ff6a3a', '#7b4fe0', '#fff2d4'];
+function flags(k, a, b, n, sag, s = 1) {
+  const P = f => [mix(a[0], b[0], f), mix(a[1], b[1], f) - sag * 4 * f * (1 - f), mix(a[2], b[2], f)], L = hyp(b[0] - a[0], b[2] - a[2]) || 1, dx = (b[0] - a[0]) / L, dz = (b[2] - a[2]) / L; k.sweep([0, .25, .5, .75, 1].map(P), .012, 4, '#fff2d4');
+  for (let i = 0; i < n; i++) { const p = P((i + .5) / n), w = .068 * s; k.tri([p[0] - dx * w, p[1], p[2] - dz * w], [p[0] + dx * w, p[1], p[2] + dz * w], [p[0], p[1] - .19 * s, p[2] + .02], FLAG[i % 6], WHITE); }
+}
+// a buffalo in the mud up to the elbows, who has never once been in a hurry
+const HIDE = '#7c7890', HIDE2 = '#9892a6', HORN = '#fff0cc';
+function buffalo(k) {
+  k.egg(0, .0, -.10, .92, .13, 1.02, '#8a4f24', GLOSS, 16, 6); k.egg(0, .30, -.22, .44, .40, .68, HIDE, SOFT, 14, 10); k.egg(0, .52, .16, .34, .27, .32, HIDE, SOFT, 11, 8); k.egg(0, .22, -.60, .38, .34, .34, HIDE, SOFT, 11, 8); k.egg(0, .12, -.2, .47, .16, .72, '#8a4f24', SOFT, 14, 6);
+  for (const s of [-1, 1]) { k.sweep([[s * .30, .30, .26], [s * .38, .10, .52], [s * .30, .07, .74]], [.15, .12, .10], 7, HIDE2); k.egg(s * .30, .07, .80, .10, .08, .09, '#3a3440', SOFT, 7, 5); } k.sweep([[0, .46, -.86], [.12, .30, -1.0], [.30, .16, -1.02]], [.05, .035, .05], 5, HIDE);
+  // and the bird that lives there
+  k.in(.06, .70, -.26, -.7, k => { k.egg(0, .15, 0, .10, .10, .16, '#ffffff', WHITE, 9, 7); k.sweep([[0, .19, .10], [0, .32, .13], [0, .37, .15]], [.045, .034, .05], 6, '#ffffff', WHITE); k.sweep([[0, .375, .18], [0, .355, .30]], [.026, .004], 5, '#ffb01f'); for (const s of [-1, 1]) { k.pole([s * .04, -.02, 0], [s * .04, .08, 0], .012, .012, '#ffb01f', SOFT, 4, false); k.egg(s * .042, .385, .165, .012, .014, .01, INK, SOFT, 5, 4); } });
+}
+function buffaloHead(k) {
+  k.in(0, .46, .50, 0, k => { k.sweep([[0, .0, -.12], [0, .02, .10]], [.24, .21], 9, HIDE); k.egg(0, .06, .14, .235, .22, .22, HIDE, SOFT, 11, 8); k.egg(0, -.08, .32, .17, .15, .17, HIDE2, SOFT, 10, 7); k.egg(0, -.115, .41, .155, .105, .11, '#a08c94', SOFT, 9, 6); for (const s of [-1, 1]) { k.egg(s * .06, -.09, .51, .028, .024, .02, INK, SOFT, 5, 4); eye(k, s * .13, .10, .31, .078, s * .25, [0, -.1]);
+    k.sweep([[s * .12, .22, .10], [s * .36, .24, .04], [s * .56, .36, .02], [s * .62, .56, .04], [s * .50, .74, .08]], [.10, .10, .080, .052, .008], 7, HORN, SOFT); k.sweep([[s * .20, .10, .06], [s * .38, .06, .06], [s * .48, .0, .10]], [.05, .075, .02], 6, HIDE2, SOFT, true, [1, .5]); }
+    k.egg(0, .25, .12, .14, .08, .12, '#3a3440', SOFT, 7, 5); k.sweep([[-.02, -.16, .49], [.10, -.17, .52], [.22, -.10, .56]], [.014, .012, .010], 4, '#8fd04a'); });
+}
+function balloon(k) {
+  const P = [[.10, .36], [.18, .42], [.38, .66], [.50, .92], [.52, 1.12], [.44, 1.34], [.26, 1.50], [.001, 1.56]], C = ['#ff5a3c', '#ffc832', '#ff5a3c', '#fff2d4'], n = 12;
+  for (let i = 0; i < n; i++) { const at = k.n; k.col(C[i % 4]); P.forEach(([r, y], j) => { const a = P[Math.max(0, j - 1)], b = P[Math.min(P.length - 1, j + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = hyp(dr, dy); for (const [t, e] of [[0, 1], [.5, 1.05], [1, 1]]) { const w = (i + t) / n * TAU; k.v(sin(w) * r * e, y, cos(w) * r * e, sin(w) * dy / l, -dr / l, cos(w) * dy / l, VINYL); } }); for (let j = 0; j < P.length - 1; j++) for (const t of [0, 1]) { const a = at + j * 3 + t; k.i.push(a, a + 1, a + 4, a, a + 4, a + 3); } }
+  for (const [x, z] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) k.pole([x, .20, z], [x * .9, .38, z * .9], .009, .009, '#5a3a20', SOFT, 4, false); k.box(-.13, .0, -.12, .13, .20, .12, '#c08a44', PLANK); k.box(-.15, .18, -.14, .15, .225, .14, '#7a4a26'); guest(k, 0, .13, .0, .26, 0, '#25b8a8', '#d89a70', null, 2);
+}
+function saloon(k) {
+  const W = .84, D = .92, H = 1.02, w = .36, R = '#b8402a', T = '#fff2d4';
+  // four walls and a hole the river goes in by
+  k.box(-W, -.15, -D, W, H, -D + .06, R, WALL); for (const s of [-1, 1]) { k.box(Math.min(s * W, s * (W - .06)), -.15, -D, Math.max(s * W, s * (W - .06)), H, 0, R, WALL); k.box(Math.min(s * W, s * w), -.15, -.05, Math.max(s * W, s * w), H, .02, R, WALL, .7); k.box(s * w - .045, -.15, -.07, s * w + .045, .92, .06, T); pane(k, s * .60 - .11, .40, s * .60 + .11, .74, .03, 1.2, T, .035); k.box(s * W - .05, -.15, -.03, s * W + .05, H + .02, .06, T); }
+  k.box(-w - .06, .90, -.07, w + .06, .99, .07, T); k.quad([-w, -.1, -.34], [w, -.1, -.34], [w, .92, -.34], [-w, .92, -.34], '#ff9a3a', GLOW, null, [.10, .10, .55, .55]); k.box(-W + .02, H - .06, -D + .02, W - .02, H, -.02, '#6a3a26', PLANK);
+  // the front, a good deal taller than the building
+  k.in(0, .98, .02, 0, k => { k.slab([[-W - .06, 0], [W + .06, 0], [W + .06, .52], [.52, .52], [.46, .74], [-.46, .74], [-.52, .52], [-W - .06, .52]], -.07, .03, R, WALL); for (const [a, b, y] of [[-W - .11, -.47, .52], [.47, W + .11, .52], [-.52, .52, .74]]) k.box(a, y, -.10, b, y + .055, .08, T); k.box(-.80, .06, .03, .80, .46, .06, '#2a1410'); k.in(0, .125, 0, 0, k => word(k, 'SALOON', 0, 0, .066, .20, '#ffd23f'), [1, 1.36, 1]);
+    for (let i = 0; i < 9; i++) k.egg(-.76 + i * .19, .495, .075, .026, .026, .026, i % 2 ? '#ff7a3a' : '#ffd860', GLOW, 5, 4); for (const s of [-1, 1]) k.sweep([[s * .05, .61, .06], [s * .22, .60, .07], [s * .30, .69, .07]], [.045, .036, .008], 6, T); k.egg(0, .62, .06, .075, .085, .04, T, SOFT, 7, 5); }, 1, -.10);
+}
+function laos(add, puff) {
+  const k = new Kit(47), run = winding([[-.62, -2.62, .40], [-1.08, -1.75, .40], [-1.42, -.85, .44], [-1.28, .05, .52], [-.70, .78, .62], [.10, 1.18, .64], [.86, 1.12, .58], [1.26, .72, .46], [1.44, .20, .40], [1.62, -.20, .34]]), end = run.long;
+  plot(k, '#7b4fe0', { run, bank: .22, hill: (x, z) => .10 * sin(x * 2.4 + z) + .12 * ease(.4, -1.8, z), grass: ['#6fb23a', '#82c044', '#5fa236'], sand: '#dcc07c', water: '#1cc4a4', bed: '#3f8a74', second: '#ffc832' });
+  // from the bars on it is less and less water and more and more street
+  const mud = new THREE.Color('#a8662c'), bank = new THREE.Color('#a9713c'); for (let i = 0; i < k.n; i++) { const T = k.t[i * 4]; if (T !== FLAT && T !== WATER) continue; const [s, d] = run(k.p[i * 3], k.p[i * 3 + 2]), f = T === WATER ? ease(end * .56, end * .76, s) : ease(end * .60, end * .78, s) * ease(3.0, 1.5, Math.abs(d)), c = T === WATER ? mud : bank; k.c[i * 3] = mix(k.c[i * 3], c.r, f); k.c[i * 3 + 1] = mix(k.c[i * 3 + 1], c.g, f); k.c[i * 3 + 2] = mix(k.c[i * 3 + 2], c.b, f); }
+  for (const [x, z, h, r, l] of [[-.02, -1.85, 3.25, .54, .10], [-2.02, -.72, 2.55, .40, -.06], [.92, -1.72, 2.55, .44, .08], [-1.72, -1.62, 1.75, .30, 0], [1.72, -1.30, 1.75, .34, 0]]) karst(k, x, z, h, r, l);
+  bar(k, -.22, -.16, -.04, 1, '#ff4f9a'); bar(k, -.62, -.98, .16, .84, '#25b8a8');
+  for (const [x, z, h, l, r] of [[-2.12, .55, 1.25, .2, 2.7], [.66, -1.02, 1.55, .20, 1.2], [2.12, -.62, 1.35, .2, .6]]) palm(k, x, z, h, l, .2, r); for (const [x, z, s] of [[-2.0, 1.12, .5], [-.8, 1.98, .42], [.2, 2.12, .4], [1.95, 1.22, .42], [-2.25, .05, .4], [1.3, -.95, .5]]) fern(k, x, z, s, .2);
+  // everybody
+  k.in(-.22, .50, -.16, -.04, k => { guest(k, -.42, 0, .34, .40, .1, '#ffc832', '#c98660', '#fff2d6', 1, '#5fe08a'); guest(k, .02, 0, .38, .40, -.2, '#35b6ff', '#8a5136', null, 2); guest(k, .46, 0, .32, .40, .3, '#ff6a3a', '#e5ac7e', '#25b8a8', 1, '#ffd23f'); });
+  // the swing stands over the river and square to it: four legs, a beam, and flags on whatever holds still
+  const [gx, gz, gh] = run.at(.505), gy = gh - PI / 2, TOP = 2.02, G = (x, y, z) => [gx + x * cos(gy) + z * sin(gy), y, gz - x * sin(gy) + z * cos(gy)], cane = '#ffcf4a', cloth = '#ff4f9a';
+  k.in(gx, 0, gz, gy, k => { for (const z of [-.50, .50]) { for (const s of [-1, 1]) { k.pole([s * .50, -.2, z * 1.12], [s * .05, TOP + .10, z], .066, .054, cane, SOFT, 7); k.sweep([[s * .40, .30, z * 1.10], [s * .37, .42, z * 1.09]], .084, 7, cloth); } k.pole([-.33, .86, z * 1.06], [.33, .86, z * 1.06], .042, .042, '#f0b43c', SOFT, 6); k.sweep([[0, TOP, z * .92], [0, TOP, z * 1.10]], .10, 7, cloth); } k.pole([0, TOP, -.74], [0, TOP, .74], .070, .070, cane, SOFT, 7); });
+  flags(k, G(0, TOP + .04, -.70), [1.10, 1.74, -.18], 9, .10, 1.7);
+  // where it all ends: a street front with a river going in under the doors, and somebody who lives in the mud
+  const SA = [1.46, .06, -.40], at = (x, y, z) => [SA[0] + x * cos(SA[2]) + z * sin(SA[2]), y, SA[1] - x * sin(SA[2]) + z * cos(SA[2])]; k.in(SA[0], 0, SA[1], SA[2], saloon);
+  const BU = [.68, .10, .28, -.34, .62]; k.in(BU[0], BU[1], BU[2], BU[3], buffalo, BU[4]); const bu = (x, y, z) => [BU[0] + BU[4] * (x * cos(BU[3]) + z * sin(BU[3])), BU[1] + BU[4] * y, BU[2] + BU[4] * (-x * sin(BU[3]) + z * cos(BU[3]))];
+  const still = add(k);
+  // everything that moves is one skin: the deck, two tubers, two doors, a head, a balloon and a splash
+  const c = new Kit(12), D = [at(-.35, .5, .06), at(.35, .5, .06)], N = bu(0, .46, .50), bones = [[-1, gx, TOP, gz], [-1, 0, 0, 0], [-1, 0, 0, 0], [-1, ...D[0]], [-1, ...D[1]], [-1, ...N], [-1, 0, 0, 0], [-1, 0, 0, 0]];
+  c.bone = 0; c.in(gx, 0, gz, gy, k => { for (const z of [-.31, .31]) for (const x of [-.27, .27]) k.pole([0, TOP, z], [x, .36, z], .022, .022, '#fff2d4', SOFT, 4, false); for (let i = 0; i < 6; i++) k.sweep([[-.30 + i * .12, .33, -.38], [-.30 + i * .12, .33, .38]], .052, 6, i % 2 ? cane : '#e0a438'); for (const z of [-.30, .30]) k.sweep([[-.38, .27, z], [.38, .27, z]], .036, 6, cloth); });
+  c.bone = 1; floater(c, 0, 0, 0, .36, '#ff5fa2', '#da8d68', '#ffd23f', 0, 2); c.bone = 2; floater(c, 0, 0, 0, .36, '#35b6ff', '#8a5136', '#fff2d6', 0, 2);
+  for (const s of [-1, 1]) { c.bone = s < 0 ? 3 : 4; c.in(SA[0], 0, SA[1], SA[2], k => { const a = s < 0 ? -.34 : .012, b = s < 0 ? -.012 : .34, T = '#1fa89a', y0 = .20, y1 = .74; for (const x of [a, b - .05]) k.box(x, y0, .045, x + .05, y1 + (x === (s < 0 ? a : b - .05) ? .08 : 0), .085, T); for (const y of [y0, .45, y1 - .05]) k.box(a, y, .047, b, y + .055, .083, T); for (let i = 0; i < 7; i++) { const y = y0 + .075 + i * .062 + (i > 2 ? .03 : 0); k.quad([a + .04, y, .078], [b - .04, y, .078], [b - .04, y + .045, .052], [a + .04, y + .045, .052], '#6fe0cc'); } }); }
+  c.bone = 5; c.in(BU[0], BU[1], BU[2], BU[3], buffaloHead, BU[4]);
+  c.bone = 6; balloon(c); c.bone = 7; crown(c);
+  const m = add(c, 1, bones), B = m.B, axis = new THREE.Vector3(sin(gy), 0, cos(gy)), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), T = 5.4, A = .78, OUT = .92, land = run.at(.835), O = new THREE.Vector3(), Q = new THREE.Vector3();
+  const hang = (th, up) => { const l = TOP - .36 - up; return Q.set(...G(sin(th) * l, TOP - cos(th) * l, 0)); }, off = 5.85, wet = 7.15, home = 8.1;
+  puff(land[0], .12, land[1], { n: 9, v: [.15, .75, .25], life: .8, r: [.07, .28], a: .95, c: '#fff4e0', e: .4, spread: [.16, .04, .16], T, t0: wet - T, dur: .16 });
+  return { still, move: [m], tick(h) {
+    // the deck: still while he climbs on, back, through, and then it has to calm down
+    const s = ((h - 4.4) % T + T) % T, back = off - 5.05, up = off - 4.4, z = s - up, sw = x => .5 - .5 * cos(x * PI * .74), th = s < back ? -A * ease(0, back, s) : s < up ? -A + (OUT + A) * sw((s - back) / .65) / sw(1) : OUT * Math.exp(-z * .95) * (cos(z * 3.3) + .5 * sin(z * 3.3)) * ease(T - up, T - up - .9, z);
+    B[0].quaternion.setFromAxisAngle(axis, th);
+    for (const i of [0, 1]) { const b = B[1 + i], u = ((h + i * T) % (2 * T) + 2 * T) % (2 * T); let roll = 0, ry = .15; b.scale.setScalar(1);
+      if (u < 4) { const f = mix(.02, .505, u / 4), p = run.at(f); O.set(p[0], WET - .02 + .015 * sin(h * 5 + i), p[1]); ry = .35 * sin(u * 1.3 + i); b.scale.setScalar(Math.max(.001, ease(0, .5, u))); }
+      else if (u < off) { hang(th, -.02); const j = clamp((u - 4) / .4, 0, 1); O.copy(Q); O.y += .22 * sin(j * PI) + (j < 1 ? mix(WET - .38, 0, j) : 0); roll = th; ry = .35 * sin(5.2 + i) * (1 - j) + .3 * j; }
+      else if (u < wet) { hang(OUT, -.02); const f = (u - off) / (wet - off); O.set(mix(Q.x, land[0], f), mix(Q.y, WET, f) + 6.2 * f * (1 - f), mix(Q.z, land[1], f)); roll = mix(OUT, TAU, ease(.24, .62, f)); ry = .3; }
+      else if (u < home + .5) { const f = (u - wet) / (home - wet), p = run.at(mix(.835, 1.06, f)); O.set(p[0], WET - .02 + .10 * Math.abs(sin(f * 7)) * (1 - f), p[1]); ry = .3 + f * .5; if (f > 1.15) b.scale.setScalar(.001); }
+      else b.scale.setScalar(.001);
+      b.position.copy(O); b.quaternion.setFromAxisAngle(axis, roll).multiply(q.setFromAxisAngle(UP, ry)); }
+    const w = ((h - wet) % T + T) % T, W = w < .55 ? .1 + sin(w / .55 * PI) : 0; B[7].position.set(land[0], .02, land[1]); B[7].scale.set(W ? .30 + w * .34 : .001, W * .5 || .001, W ? .30 + w * .34 : .001);
+    // the doors: a shove inwards, and then they argue about it
+    const d = ((h - home + .42) % T + T) % T, o = d < .16 ? 1.75 * ease(0, .16, d) : 1.75 * Math.exp(-(d - .16) * .85) * cos((d - .16) * 4.4); B[3].quaternion.setFromAxisAngle(UP, o); B[4].quaternion.setFromAxisAngle(UP, -o);
+    B[5].rotation.set(.10 * sin(h * 1.1) + .05, .22 * sin(h * .47), .05 * sin(h * .8)); B[6].position.set(1.62 + .10 * sin(h * .31), 2.72 + .10 * sin(h * .7), -.55); B[6].rotation.set(0, h * .12, .05 * sin(h * .6)); } };
+}
+
+// ── 5. WEST COAST ──────────────────────────────────────────────────────────
 function redwood(k, x, z, h, r, y, hole = 0) {
   k.in(x, y, z, k.rnd() * 6, k => { const n = 11, B = ['#8a3a22', '#9c452a', '#a04c2e'], fl = (f, j) => 1 + (j % 2 ? .10 : -.07) * (1 - f * .5), top = h * .97, rad = f => r * (1.0 - .72 * f + .75 * Math.exp(-f * 16)); const at = k.n, m = 7; for (let i = 0; i <= m; i++) { const f = (i / m) ** 1.5; k.col(B[i % 3]); for (let j = 0; j <= n * 2; j++) { const a = j / (n * 2) * TAU, q = rad(f) * fl(f, j); k.v(sin(a) * q, -.25 + (top + .25) * f, cos(a) * q, sin(a), 0, cos(a), BARK, a * .32, f * h, j % 2 ? 1.1 : .70); } } for (let i = 0; i < m; i++) for (let j = 0; j < n * 2; j++) { const a = at + i * (n * 2 + 1) + j, b = a + n * 2 + 1; k.i.push(a, a + 1, b + 1, a, b + 1, b); }
     for (let i = 0; i < 9; i++) { const f = .46 + i * .063, R = h * .175 * (1.12 - f * .82); for (let j = 0; j < 3; j++) { const a = i * 1.3 + j * 2.09; k.rock(cos(a) * R * .62, h * f, sin(a) * R * .62, R * .78, h * .036, R * .78, ['#2c6a3e', '#38804a', '#235636'][(i + j) % 3], LEAF, 0, .22); } } k.cone(0, h * .92, 0, h * .055, h * .15, 6, '#38804a'); });
@@ -234,7 +344,7 @@ function west(add, puff) {
 // what comes up when something big goes in
 function crown(k) { for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, h = .55 + .4 * ((i * 5) % 7) / 7; k.sweep([[sin(a) * .42, -.05, cos(a) * .42], [sin(a) * .60, h * .55, cos(a) * .60], [sin(a) * .80, h, cos(a) * .80]], [.15, .09, .02], 6, '#f4ffff', WHITE); k.egg(sin(a + .2) * .92, h * 1.16, cos(a + .2) * .92, .06, .07, .06, '#ffffff', WHITE, 6, 4); } k.ring(.5, .13, ['#f4ffff'], 26, 6); }
 
-// ── 5. FLOODED TOWN ────────────────────────────────────────────────────────
+// ── 6. FLOODED TOWN ────────────────────────────────────────────────────────
 function terrace(k, x, z, ry, w, h, d, c, trim, o = {}) {
   k.in(x, 0, z, ry, k => { const W = w / 2, D = d / 2; k.box(-W, -.1, -D, W, h, D, c, FLAT, .7, 't'); k.box(-W - .02, h * .985, -D - .02, W + .02, h + .03, D + .04, trim); const fl = Math.max(2, Math.round((h - .55) / .46));
     for (let j = 0; j < fl; j++) for (const s of [-1, 1]) { const X = s * w * .24, y = .72 + j * (h - .72) / fl; pane(k, X - .075, y, X + .075, y + .25, D, .0, trim, .022); if (!o.neon) for (const q of [-1, 1]) k.box(X + q * .135 - .045, y - .02, D, X + q * .135 + .045, y + .27, D + .025, o.sh || '#2a7fb0', PLANK); if (j === 0 && !o.neon) { k.box(X - .13, y - .09, D, X + .13, y - .04, D + .09, '#8a5236'); for (let g = 0; g < 4; g++) k.egg(X - .09 + g * .06, y - .01, D + .06, .045, .05, .045, ['#ff5a7a', '#ffd23f', '#ff8ec4'][g % 3], SOFT, 5, 4); } } for (const y of [.80 + (h - .8) * .5]) k.in(W, 0, -.02, PI / 2, k => pane(k, -.08, y, .08, y + .25, 0, 0, trim, .022));
@@ -271,7 +381,7 @@ function town(add, puff) {
   } };
 }
 
-// ── 6. THE BIG FALLS ───────────────────────────────────────────────────────
+// ── 7. THE BIG FALLS ───────────────────────────────────────────────────────
 function falls(add, puff, extra) {
   const k = new Kit(61), cx = z => 0, w = z => .98 + .12 * z; plot(k, '#5fe08a', { cx, w, bank: .28, hill: (x, z) => .2 * ease(.3, -1, z), grass: ['#4f9a3c', '#5cab44', '#448c38'], sand: '#7a7468', water: '#1aa6a0', bed: '#2a6a6c', second: CREAM });
   const Cz = -.30, top = 3.05, A0 = 1.36, S = (a, r, y) => [sin(a) * r * 1.10, y, Cz + cos(a) * r];
@@ -364,11 +474,12 @@ export const STOPS = [
   { id: 'canyon', fit: .92, lat: 26, lon: -108, k: 1, build: canyon, light: L({ sun: '#ffb874', si: 4.2, h1: '#a9b4e0', h2: '#a86a50', haze: '#e8a184', w1: '#36c2b4', w2: '#125a78', sky: ['#2f3c70', '#9a7098', '#ffac74'], cloud: '#8a7a98', puff: 1.25 }) },
   { id: 'dam-break', lat: 60, lon: -90, k: .64, build: dam, light: L({ sun: '#ffe2ae', si: 3.7, h1: '#b4cfe8', h2: '#8a8c84', haze: '#d8d8c8', w1: '#38bcb4', w2: '#0f5c74', sky: ['#4a7ab0', '#a4c0cc', '#ffe0a4'], cloud: '#f0e8dc', puff: 1.1 }) },
   { id: 'kalja-kellunta', no: 1, lat: 52, lon: 22, k: 1, build: kalja, light: L({ sun: '#ffc076', si: 4.3, h1: '#bcc4f4', h2: '#a88a6c', haze: '#ffd2a0', w1: '#35c6b0', w2: '#17607c', sky: ['#6a74cc', '#eda2b0', '#ffd58a'], cloud: '#ffe0c0', disc: 1, dir: [-.80, .46, .42] }) },
-  { id: 'dinosaur-valley', no: 2, out: .9, fit: .85, lat: 28, lon: 102, k: 1, build: dinos, light: L({ sun: '#ffa35a', si: 4.4, h1: '#c0a4e4', h2: '#8a6a4c', haze: '#ff9a6a', w1: '#2fb89c', w2: '#2a4a74', sky: ['#3c2a72', '#d8587a', '#ffb052'], cloud: '#ffb48a', puff: 1.05, dir: [-.66, .58, .55] }) },
+  { id: 'dinosaur-valley', no: 2, out: .9, fit: .85, lat: 40, lon: 138, k: 1, build: dinos, light: L({ sun: '#ffa35a', si: 4.4, h1: '#c0a4e4', h2: '#8a6a4c', haze: '#ff9a6a', w1: '#2fb89c', w2: '#2a4a74', sky: ['#3c2a72', '#d8587a', '#ffb052'], cloud: '#ffb48a', puff: 1.05, dir: [-.66, .58, .55] }) },
   { id: 'the-nile', no: 3, lat: 10, lon: 36, k: 1, build: nile, light: L({ sun: '#ffe6a6', si: 4.4, h1: '#a8dcf4', h2: '#d8a468', haze: '#ffeab4', w1: '#2fd8c4', w2: '#0b7a94', sky: ['#1687c8', '#8fd6de', '#ffeeb8'], cloud: '#fffbe8', puff: .45 }) },
-  { id: 'west-coast', no: 4, fit: .85, lat: 46, lon: -163, k: 1, build: west, light: L({ sun: '#ffe0c8', si: 3.4, h1: '#c4d8ec', h2: '#8a948c', haze: '#dfe4ea', w1: '#46b8b8', w2: '#1f5f7c', sky: ['#6a96c4', '#b8cfdc', '#ffe6d4'], cloud: '#ffffff', puff: 1.35 }) },
-  { id: 'flooded-town', no: 5, fit: .96, lat: 28, lon: -20, k: 1, build: town, light: L({ sun: '#ffd6a0', si: 3.8, h1: '#b0a8f4', h2: '#a47aa4', haze: '#e898c8', w1: '#30ccc8', w2: '#3a3a9c', sky: ['#34308c', '#9a62c8', '#ffa6b4'], cloud: '#ffd0ec', puff: 1, dir: [.32, .62, .70] }) },
-  { id: 'the-big-falls', no: 6, fit: .84, lat: 0, lon: -64, k: 1, build: falls, light: L({ sun: '#fff4d2', si: 3.9, h1: '#b4ecff', h2: '#7cae8c', haze: '#d0fae8', w1: '#32e0c0', w2: '#0a7f94', sky: ['#1880d8', '#74d0f0', '#e6faff'], cloud: '#ffffff', puff: .85 }) },
+  { id: 'vang-vieng', no: 4, fit: .86, lat: 22, lon: 96, k: 1, build: laos, light: L({ sun: '#ffe2b0', si: 4.2, h1: '#c0e4ec', h2: '#b4a878', haze: '#ffe2cc', w1: '#3cdcb0', w2: '#0c7a72', sky: ['#1597b8', '#86dcd0', '#ffcdb4'], cloud: '#fff0e4', puff: .9, dir: [-.58, .42, .70] }) },
+  { id: 'west-coast', no: 5, fit: .85, lat: 46, lon: -163, k: 1, build: west, light: L({ sun: '#ffe0c8', si: 3.4, h1: '#c4d8ec', h2: '#8a948c', haze: '#dfe4ea', w1: '#46b8b8', w2: '#1f5f7c', sky: ['#6a96c4', '#b8cfdc', '#ffe6d4'], cloud: '#ffffff', puff: 1.35 }) },
+  { id: 'flooded-town', no: 6, fit: .96, lat: 28, lon: -20, k: 1, build: town, light: L({ sun: '#ffd6a0', si: 3.8, h1: '#b0a8f4', h2: '#a47aa4', haze: '#e898c8', w1: '#30ccc8', w2: '#3a3a9c', sky: ['#34308c', '#9a62c8', '#ffa6b4'], cloud: '#ffd0ec', puff: 1, dir: [.32, .62, .70] }) },
+  { id: 'the-big-falls', no: 7, fit: .84, lat: 0, lon: -64, k: 1, build: falls, light: L({ sun: '#fff4d2', si: 3.9, h1: '#b4ecff', h2: '#7cae8c', haze: '#d0fae8', w1: '#32e0c0', w2: '#0a7f94', sky: ['#1880d8', '#74d0f0', '#e6faff'], cloud: '#ffffff', puff: .85 }) },
 ];
 // how the painted river gets from each to the next, round everything else
-export const WAY = [[66, -34], [52, -56], [38, -82], [26, -108], [44, -112], [60, -90], [75, -84], [83, -20], [72, 14], [52, 22], [52, 58], [28, 102], [12, 78], [14, 54], [10, 36], [-10, 58], [-16, 100], [-6, 142], [12, 170], [30, 176], [46, -163], [28, -148], [4, -126], [-16, -104], [-26, -76], [-20, -46], [2, -32], [28, -20], [31, -44], [20, -62], [0, -64]];
+export const WAY = [[66, -34], [52, -56], [38, -82], [26, -108], [44, -112], [60, -90], [75, -84], [83, -20], [72, 14], [52, 22], [63, 66], [58, 112], [40, 138], [45, 110], [40, 84], [30, 62], [18, 46], [10, 36], [-6, 50], [-6, 74], [8, 92], [22, 96], [16, 116], [11, 138], [18, 160], [34, 180], [46, -163], [28, -148], [4, -126], [-16, -104], [-26, -76], [-20, -46], [2, -32], [28, -20], [31, -44], [20, -62], [0, -64]];

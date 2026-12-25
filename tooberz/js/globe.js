@@ -62,7 +62,7 @@ export class Chart {
       const more = this._held(input, dt, act || swipe ? 0 : d);
       if (d) this._step(d);
       else if (more) this._go(this.i + more, { dir: more, run: true });
-      else if (/^g:\d$/.test(act)) this._go(+act.slice(2), { wide: 0 });
+      else if (/^g:\d+$/.test(act)) this._go(+act.slice(2), { wide: 0 });
       else if (act === 'g:world' || pad(3)) this.g.world(!wide);
       else if (zoom === 'out' || key('ArrowUp', 'KeyW') || pad(12)) this.g.world(true);
       else if (zoom === 'in' || key('ArrowDown', 'KeyS') || pad(13)) this.g.world(false);
