@@ -58,6 +58,7 @@ let bad = 0; const ok = (yes, what) => { console.log(`${yes ? 'ok  ' : 'FAIL'}  
   }
   if (!process.argv[2] || process.argv[2] === 'heads' || process.argv[2] === 'all') for (const id of ['breakdown', 'mother']) for (const [how, size] of Object.entries(shapes)) {
     const c = await browser.newContext({ viewport: size }), p = await c.newPage(); await p.goto(`http://127.0.0.1:${server.address().port}/dustwake/?debug&hold&quality=low&chapter=${id}`); await p.waitForFunction(() => window.__dw && window.__dw.ready, null, { timeout: 400000 });
+    await p.evaluate(() => { if (__dw.level.moment) __dw.level.moment.over = true; });      // the chapter's own scene is not what is measured
     for (const view of ['first', 'high']) {
       const R = await p.evaluate(`(${heads})('${view}')`), seen = R.filter((r) => r.share * r.n >= 18).length, mean = R.reduce((s, r) => s + r.share, 0) / R.length, worst = R.reduce((a, r) => (r.share < a.share ? r : a)), small = Math.min(...R.map((r) => r.small)), want = view === 'first' ? [14, 0.72] : [16, how === 'wide' ? 0.93 : 0.84], name = `${id}, ${view}, ${how}: a near miss is seen`;
       ok(R.every((r) => r.n === 48) && seen >= want[0] && mean >= want[1], `${name}: her head in the picture in ${seen} of ${R.length} (${want[0]} wanted), ${(mean * 100).toFixed(0)} % of the time (${want[1] * 100} wanted); worst from ${worst.from} degrees${worst.run ? ', running' : ''}: ${(worst.share * 100).toFixed(0)} %`);

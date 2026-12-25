@@ -109,6 +109,16 @@ export function createTerrain({ physics, renderer, scene, level, quality }) {
     at(a, x, z) { const i = clamp(Math.round((x - x0) / CELL), 0, nx - 1), j = clamp(Math.round((z - z0) / CELL), 0, nz - 1); return a[j * nx + i]; },
     rockAt(x, z) { return this.at(rock, x, z); }, quickAt(x, z) { return this.at(quick, x, z); }, dugAt(x, z) { return this.at(delta, x, z); },
     normal(x, z, out) { const e = 0.5, l = this.height(x - e, z), r = this.height(x + e, z), u = this.height(x, z - e), d = this.height(x, z + e); return out.set(l - r, 2 * e, u - d).normalize(); },
+    /** the wind has been at this a long time: sand banked up against something r across, a long tail of it in the lee and a scoop in front. For good; call it while the chapter is being built */
+    drift(x, z, r, h) {
+      const wx = U.uWindDir.value.x, wz = U.uWindDir.value.y, tail = r * 2.4 + h * 5, far = r + tail, i0 = Math.max(1, Math.floor((x - far - x0) / CELL)), i1 = Math.min(nx - 2, Math.ceil((x + far - x0) / CELL)), j0 = Math.max(1, Math.floor((z - far - z0) / CELL)), j1 = Math.min(nz - 2, Math.ceil((z + far - z0) / CELL)); if (i0 > i1 || j0 > j1) return;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = j * nx + i, soft = (1 - smooth(0.1, 0.5, rock[k])) * (quick[k] > 0.02 ? 0 : 1); if (!soft) continue; const dx = x0 + i * CELL - x, dz = z0 + j * CELL - z, a = dx * wx + dz * wz, b = dz * wx - dx * wz, d = Math.hypot(dx, dz);
+        const lee = a > 0 ? clamp(1 - a / far, 0, 1) : 0, wide = r * (0.35 + 0.65 * lee) + 0.3, up = lee * lee * (3 - 2 * lee) * Math.exp(-((b / wide) ** 2) * 1.5), skirt = 0.42 * Math.exp(-((Math.max(0, d - r) / (0.45 + 0.35 * r)) ** 2)), scoop = -0.40 * Math.exp(-(((d - r * 1.35 - 0.3) / (0.35 * r + 0.3)) ** 2)) * smooth(-0.35, -0.9, a / Math.max(d, 0.01));
+        const add = h * (Math.max(up, skirt) + scoop) * soft; if (add > 0) base[k] = Math.max(base[k], base[k] * 0.35 + (base[k] + add) * 0.65); else base[k] += add;
+      }
+      const R = put(i0, j0, i1, j1); grow(R); mark(R);
+    },
     /** a blast hole with a lip thrown up round it */
     crater(x, z, r = 2.6, depth = 1.1) { dig(x, z, r * 1.9, (d) => { const q = d / r; return -depth * Math.exp(-q * q * 1.6) + depth * 0.34 * Math.exp(-((q - 1.25) ** 2) * 7); }); },
     /** a sink: the sand goes down and nothing comes up round it */

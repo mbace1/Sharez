@@ -13,6 +13,8 @@ import * as THREE from 'three';
 export const K = { PLAIN: 0, WOOD: 1, PAINTWOOD: 2, METAL: 3, PAINT: 4, RUBBER: 5, GLASS: 6, LIT: 7, CHROME: 8, CLOTH: 9, ENAMEL: 10, STONE: 11 };
 export const F = { UP: 1, NAIL: 2, RIVET: 4, END: 8, VARY: 16, PRINT: 32, WEEP: 64 };
 const ROUGH = [0.8, 0.92, 0.8, 0.62, 0.5, 0.92, 0.08, 0.4, 0.2, 0.96, 0.28, 0.95], col = new THREE.Color();
+// anything round enough to be meant as round gets as many sides as it takes to look it from an arm's length away
+const fine = (n, r) => (n < 8 ? n : Math.max(n, r > 0.16 ? 28 : r > 0.05 ? 18 : 12));
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), A = v3(), B = v3(), N = v3(), P = v3();
 
 export class Maker {
@@ -54,7 +56,7 @@ export class Maker {
   }
   /** a round thing standing on (x, y, z), or lying along x or z */
   cyl(x, y, z, r0, r1, len, segs = 12, { axis = 'y', caps = 3, print = null, from = 0, to = 1 } = {}) {
-    if (axis !== 'y') return this.at(x, y, z, axis === 'x' ? [0, 0, -Math.PI / 2] : [Math.PI / 2, 0, 0], () => this.cyl(0, 0, 0, r0, r1, len, segs, { caps, print, from, to }));
+    segs = Math.ceil(fine(segs, Math.max(r0, r1)) * Math.max(0.3, Math.abs(to - from))); if (axis !== 'y') return this.at(x, y, z, axis === 'x' ? [0, 0, -Math.PI / 2] : [Math.PI / 2, 0, 0], () => this.cyl(0, 0, 0, r0, r1, len, segs, { caps, print, from, to }));
     const wood = this.p.kind === K.WOOD || this.p.kind === K.PAINTWOOD, sd = this.p.seed ?? this.rnd(), sl = (r0 - r1) / len, R = Math.max(r0, r1), pt = (i, top) => { const a = (from + (to - from) * i / segs) * Math.PI * 2; return v3(x + Math.sin(a) * (top ? r1 : r0), y + (top ? len : 0), z + Math.cos(a) * (top ? r1 : r0)); }, nm = (i) => { const a = (from + (to - from) * i / segs) * Math.PI * 2; return v3(Math.sin(a), sl, Math.cos(a)).normalize(); };
     const step = (to - from) * Math.PI * 2 * R / segs;
     for (let i = 0; i < segs; i++) {
@@ -66,14 +68,14 @@ export class Maker {
   }
   /** a flat round face; u counts in from the rim so that the edge is where the edge is */
   disc(x, y, z, r, segs = 12, s = 1, sd = this.rnd()) {
-    if (r < 1e-4) return this; const n = v3(0, s, 0), fl = this.p.fl | (this.p.kind === K.WOOD || this.p.kind === K.PAINTWOOD ? F.END : 0), c = this.vert(v3(x, y, z), n, r, 0, 99, 0, fl, sd);
+    if (r < 1e-4) return this; segs = fine(segs, r); const n = v3(0, s, 0), fl = this.p.fl | (this.p.kind === K.WOOD || this.p.kind === K.PAINTWOOD ? F.END : 0), c = this.vert(v3(x, y, z), n, r, 0, 99, 0, fl, sd);
     for (let i = 0; i <= segs; i++) { const a = i / segs * Math.PI * 2; this.vert(v3(x + Math.sin(a) * r, y, z + Math.cos(a) * r), n, 0, a * r * 0.5, 99, 0, fl, sd); if (i) this.idx.push(...(s > 0 ? [c, c + i, c + i + 1] : [c, c + i + 1, c + i])); } return this;
   }
   /** a round picture facing +z */
   dial(x, y, z, r, segs, print) { const n = v3(0, 0, 1), cx = (print[0] + print[2]) / 2, cy = (print[1] + print[3]) / 2, rx = (print[2] - print[0]) / 2, ry = (print[3] - print[1]) / 2, sd = this.rnd(), c = this.vert(v3(x, y, z), n, r, 0, 99, 0, this.p.fl | F.PRINT, sd, [cx, cy]); for (let i = 0; i <= segs; i++) { const a = i / segs * Math.PI * 2, s = Math.sin(a), k = Math.cos(a); this.vert(v3(x + k * r, y + s * r, z), n, 0, a * r, 99, 0, this.p.fl | F.PRINT, sd, [cx + k * rx, cy + s * ry]); if (i) this.idx.push(c, c + i, c + i + 1); } return this; }
   /** turned on a lathe: [[radius, height], …] from the bottom up. crease: keep the corners hard */
   lathe(x, y, z, prof, segs = 14, { crease = false, axis = 'y' } = {}) {
-    if (axis !== 'y') return this.at(x, y, z, axis === 'x' ? [0, 0, -Math.PI / 2] : [Math.PI / 2, 0, 0], () => this.lathe(0, 0, 0, prof, segs, { crease }));
+    segs = fine(segs, Math.max(...prof.map((p) => p[0]))); if (axis !== 'y') return this.at(x, y, z, axis === 'x' ? [0, 0, -Math.PI / 2] : [Math.PI / 2, 0, 0], () => this.lathe(0, 0, 0, prof, segs, { crease }));
     const sd = this.p.seed ?? this.rnd(), R = Math.max(...prof.map((p) => p[0])), nn = []; for (let j = 0; j + 1 < prof.length; j++) { const dr = prof[j + 1][0] - prof[j][0], dy = prof[j + 1][1] - prof[j][1], l = Math.hypot(dr, dy) || 1; nn.push([dy / l, -dr / l]); } let v = 0;
     const at = (i, p) => { const a = i / segs * Math.PI * 2; return v3(x + Math.sin(a) * p[0], y + p[1], z + Math.cos(a) * p[0]); }, no = (i, m) => { const a = i / segs * Math.PI * 2; return v3(Math.sin(a) * m[0], m[1], Math.cos(a) * m[0]).normalize(); }, mid = (a, b) => (a && b ? [a[0] + b[0], a[1] + b[1]] : a || b);
     for (let j = 0; j + 1 < prof.length; j++) { const l = Math.hypot(prof[j + 1][0] - prof[j][0], prof[j + 1][1] - prof[j][1]), lo = crease ? nn[j] : mid(nn[j - 1], nn[j]), hi = crease ? nn[j] : mid(nn[j], nn[j + 1]), st = R * Math.PI * 2 / segs;
@@ -111,7 +113,17 @@ export class Maker {
     for (let t = 0; t < I.length; t += 3) { if (I[t] < from) continue; p(I[t], A); p(I[t + 1], B).sub(A); p(I[t + 2], C).sub(A); const n = v3().crossVectors(B, C); if (n.lengthSq() < 1e-14) continue; for (const i of [I[t], I[t + 1], I[t + 2]]) { const q = key(i); if (!at.has(q)) at.set(q, []); at.get(q).push(n); (fn[i] || (fn[i] = v3())).add(n); } }
     for (let i = from; i < this.n; i++) { if (!fn[i]) continue; const me = fn[i].clone().normalize(), s = v3(); for (const n of at.get(key(i))) if (C.copy(n).normalize().dot(me) > k) s.add(n); s.normalize(); this.nor[i * 3] = s.x; this.nor[i * 3 + 1] = s.y; this.nor[i * 3 + 2] = s.z; } return this;
   }
+  /** how much of the sky each corner sees: what is tucked in under something else keeps its dirt (skin.js). A coarse grid of what is full, and a few short walks out from every corner */
+  hollow() {
+    const C = 0.045, full = new Set(), key = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512, p = this.pos, I = this.idx, at = (k) => [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]];
+    for (let t = 0; t < I.length; t += 3) { const a = at(I[t]), b = at(I[t + 1]), c = at(I[t + 2]), e = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2])), n = Math.min(60, Math.ceil(e / C)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const u = i / n, v = j / n, w = 1 - u - v; full.add(key(Math.floor((a[0] * w + b[0] * u + c[0] * v) / C), Math.floor((a[1] * w + b[1] * u + c[1] * v) / C), Math.floor((a[2] * w + b[2] * u + c[2] * v) / C))); } }
+    const D = []; for (let i = 0; i < 14; i++) { const y = 1 - 2 * (i + 0.5) / 14, r = Math.sqrt(1 - y * y), a = i * 2.39996; D.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+    const N = this.nor; for (let k = 0; k < this.n; k++) { const n = [N[k * 3], N[k * 3 + 1], N[k * 3 + 2]], q = at(k); let hit = 0, all = 0;
+      for (const d of D) { const c = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (c < 0.12) continue; all += c; for (let s = 0; s < 4; s++) { const l = C * (1.7 + s * 1.15); if (full.has(key(Math.floor((q[0] + n[0] * C * 0.9 + d[0] * l) / C), Math.floor((q[1] + n[1] * C * 0.9 + d[1] * l) / C), Math.floor((q[2] + n[2] * C * 0.9 + d[2] * l) / C)))) { hit += c * (1 - s * 0.2); break; } } }
+      this.mat2[k * 4 + 3] = Math.round(255 * hit / Math.max(all, 0.01)); }
+  }
   build() {
+    this.hollow();
     const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)), b = (n, a) => g.setAttribute(n, new THREE.BufferAttribute(new Uint8Array(a), 4)); f('position', this.pos, 3); f('normal', this.nor, 3); f('color', this.col, 3); f('aFace', this.face, 4); b('aMat', this.mat); b('aMat2', this.mat2); f('aUv', this.uv, 2);
     g.setIndex(this.idx); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }

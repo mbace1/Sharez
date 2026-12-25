@@ -10,3 +10,6 @@ for f in src/*.sculta; do
   npx -y sculta-3d eval --strict --scene --out "$n.glb" "$f" > /dev/null || { echo "FAILED: $f"; exit 1; }
   echo "built $n.glb"
 done
+# What he holds, and his hands (tools.glb, gloves.glb), are built with Blender's own
+# Python module instead, for the bevels and the wear. They are committed too:
+#   pip install bpy scikit-image && python src/tools.py && python src/gloves.py

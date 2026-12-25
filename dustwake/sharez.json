@@ -6,12 +6,13 @@
   "genre": "DESERT CREATURE FEATURE",
   "line": "They hear, they do not see. Stay on the rock, and make the noise somewhere else.",
   "players": "1",
-  "blurb": "2.3. The truck is dead and something under the sand is listening. You can see it coming, it gets bigger, and the last one has a face. Six chapters: vault the gaps, throw a radio the wrong way, build bridges with the skyhook, outrun three in an ore cart, lead Old Mother off a cliff. Over the shoulder, through his eyes or from above. Plus Holdout: the town after dark, waves, a rifle.",
+  "blurb": "2.4. The truck is dead and something under the sand is listening. Six chapters, each with something to stand and look at. Vault the gaps, throw a radio the wrong way, build bridges with the skyhook, outrun three in an ore cart, lead Old Mother off a cliff. Over the shoulder, through his eyes, from above, or in VR. Plus Holdout: the town after dark, waves, a rifle.",
   "keys": [
     "title: left and right pick a chapter, or tap its card; ENTER, A or PLAY starts",
     "touch: left thumb moves, drag to look, buttons do the rest; the eye changes the view",
     "WASD move, mouse looks, SPACE jump, E grab, LEFT MOUSE throw, fire or lift, G dynamite, SHIFT sneak, V view",
     "pad: sticks move and look, A jump, X grab, RT throw, fire or lift, Y dynamite, B sneak, SELECT view, START pause",
+    "VR: PLAY IN VR on the first page; left stick walks, right stick turns, triggers fire and throw, grips take hold, what is left is on your wrist",
     "skyhook: lift, then E or X sets it down, R or RB turns it, wheel or d-pad pushes and pulls, Q or LB swaps to the rifle"
   ],
   "log": "VERSIONS.md",

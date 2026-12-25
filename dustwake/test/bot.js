@@ -4,7 +4,7 @@
 // the cart. Nothing is switched off for it: it can be eaten, and it comes back.
 // the bot: walks to places, jumps, throws
 window.B={G:__dw,log:[],
- go(x,z,{tol=0.6,max=20,sneak=false,run=1,until=null,jumpAt=null}={}){const G=this.G,P=G.player;let t=0;while(t<max){if(!P.alive||G.state!=='play')return 'dead:'+P.cause;if(until&&until())break;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d<tol)break;G.cam.yaw=Math.atan2(dx,dz);const o={mx:0,my:run,sneak,jump:false};if(jumpAt&&jumpAt(P)){o.jump=true;jumpAt=null}G.auto=o;G.step(1);t+=1/60}G.auto={mx:0,my:0,sneak};return t>=max?'timeout '+P.x.toFixed(1)+','+P.z.toFixed(1):'ok '+t.toFixed(1)},
+ go(x,z,{tol=0.6,max=20,sneak=false,run=1,until=null,jumpAt=null}={}){const G=this.G,P=G.player;let t=0,ox=P.x,oz=P.z,ot=0,side=0,aside=0,tries=0;while(t<max){if(!P.alive||G.state!=='play')return 'dead:'+P.cause;if(until&&until())break;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d<tol)break;/* something big is lying in the way: round it, one side and then the other, a little further each time */ if(t-ot>1){if(Math.hypot(P.x-ox,P.z-oz)<0.5&&d>3&&run&&aside<=0){tries++;side=tries%2?1:-1;aside=0.7+0.5*tries}ox=P.x;oz=P.z;ot=t}aside-=1/60;G.cam.yaw=Math.atan2(dx,dz)+(aside>0?side*1.35:0);const o={mx:0,my:run,sneak,jump:false};if(jumpAt&&jumpAt(P)){o.jump=true;jumpAt=null}G.auto=o;G.step(1);t+=1/60}G.auto={mx:0,my:0,sneak};return t>=max?'timeout '+P.x.toFixed(1)+','+P.z.toFixed(1):'ok '+t.toFixed(1)},
  wait(s,f){const G=this.G;G.auto={mx:0,my:0};let t=0;while(t<s){if(f&&f())return true;G.step(1);t+=1/60}return !f},
  // run toward x,z and jump when the ground ahead drops away
  hop(x,z,opt={}){const G=this.G,P=G.player;let was=true;return this.go(x,z,{tol:1.0,...opt,until:()=>false,jumpAt:null,...{}} )},
@@ -56,7 +56,7 @@ L.push('sw '+lv.p1.sw.x.toFixed(1)+','+lv.p1.sw.z.toFixed(1)); L.push(B.go(lv.p1
 L.push(B.wait(3)); L.push(B.path([[-8,48],[4,60],[12,69]])); say('two'); L.push(B.grab('can')); L.push(B.go(lv.p2.sw.x,lv.p2.sw.z,{tol:0.9,max:8})); B.use(); G.step(5); say('p2 on='+lv.p2.on);
 L.push(B.path([[4,102],[0,124]])); say('rail'); const K=lv.cart; L.push(B.go(K.p1.x,K.p1.z,{tol:1.6,max:8})); B.use(); G.step(20); say('in='+!!K.rider); B.use(); G.step(20); say('go v='+K.v.toFixed(1));
 let shots=0; for(let i=0;i<60*40&&P.ride;i++){ const w=G.worms.find(w=>w.act&&w.act.type==='chase'&&w.open>0.4); if(w&&i%40===0){const m=w.mouth({x:0,y:0,z:0,copy(a){this.x=a.x;this.y=a.y;this.z=a.z;return this},addScaledVector(a,k){this.x+=a.x*k;this.y+=a.y*k;this.z+=a.z*k;return this}});B.shoot(m.x,m.y,m.z);shots++} G.auto={mx:0,my:0};G.step(1); if(i%240===0)L.push('s='+K.s.toFixed(0)+' v='+K.v.toFixed(1)+' hp='+P.hp+' '+G.worms.map(w=>w.state+(w.act?'/'+w.act.type+':'+(w.act.gap||0).toFixed(1):'')+' hp'+w.hp).join(' ')); if(!P.alive)break; }
-say('ride over shots='+shots); B.wait(3); say('after'); L.push(B.go(0,285,{max:12,tol:1.5})); say('truck'); B.use(); G.step(10); say('end');
+say('ride over shots='+shots); B.wait(3); say('after'); for(let i=0;i<60*40&&G.state==='play';i++){G.cam.yaw=Math.atan2(-P.x,341-P.z);G.auto={mx:0,my:1};G.step(1);} say('end');
 return L.join('\n');
 },
 boneyard() {
@@ -92,7 +92,7 @@ L.push(B.path([[38,54],[22,54],[9,56],[12,70],[14,80],[14,102],[-3,106]],{max:14
 const b=lv.ball,h=lv.hold; L.push('ball '+[b.p.x,b.p.y,b.p.z].map(v=>v.toFixed(1))+' keys '+Object.keys(h).join());
 if(h.mid){} const A=h.b||h.p1||null; const pz=99.4; 
 B.go(-6,104,{max:4}); G.tethers.draw(); const M=new G.THREE.Matrix4(),vv=new G.THREE.Vector3(); h.m.getMatrixAt(20,M);vv.setFromMatrixPosition(M);const cy=vv.y,cz=vv.z;B.shoot(vv.x,vv.y,vv.z);L.push('cut='+!!lv.cutDone+' aim '+cy.toFixed(1)+','+cz.toFixed(1)); for(let i=0;i<8&&!lv.down;i++){G.step(15);L.push(' ball '+[b.p.x,b.p.y,b.p.z].map(v=>v.toFixed(1))+' v='+[b.v.x,b.v.y,b.v.z].map(v=>v.toFixed(1)))} L.push('down='+lv.down); B.wait(4); const loose=lv.wall.filter(p=>p.loose||p.gone).length; L.push('wall loose '+loose+'/'+lv.wall.length);
-L.push(B.go(1,106,{max:6})); L.push(B.go(0,126,{max:9})); say('end');
+L.push(B.go(1,106,{max:6})); L.push(B.go(1,124,{max:9})); L.push(B.go(0,140,{max:9})); B.wait(10,()=>G.state!=='play'); say('end');
 return L.join('\n');
 },
 mother() {
