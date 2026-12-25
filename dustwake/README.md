@@ -60,7 +60,7 @@ js/clips.js   recorded motion (baked by models/src/motion/bake.mjs)   js/motion.
 js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/camera.js   three views (third, first, high), the sweep between them, cut scenes      js/cutaway.js  windows in roofs from above      js/sight.js   the rifle aimed from above
 js/env.js, looks.js   sky, sun, times of day       js/materials.js   sand, wood, hide and rust      js/post.js   the finishing pass
 js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
-models/*.glb      what the game loads      models/src/*.sculta   what they are built from: sh models/build.sh
+models/*.glb      what the game loads      models/src   what they are built from (Sculta sources and, for what he holds, Blender in Python): see models/build.sh
 js/made/           what people made, drawn in code at start-up: houses, signs, cars, tools, town jokes
 vendor/           three.js and Rapier, with their licences      fonts/   lettering, with its licences
 test/run.cjs, bot.js   the test, and the bot that finishes every chapter for it      test/pad.cjs   a pretend gamepad, from the title to LEAVE
