@@ -27,7 +27,10 @@ function eye(b, x, y, z, r, skin, iris = null, lid = .3) {
   if (lid) b.oval(x, y + r * lid, z - r * .1, r * 1.1, r * .88, r * 1.1, skin, RUBBER, n, n * .6 | 0);
 }
 /** a tube with no kinks in it */
-const bend = (b, P, r, c, kind, n, m) => { const C = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p))), at = t => { const q = t * (r.length - 1), i = Math.min(r.length - 2, q | 0); return r[i] + (r[i + 1] - r[i]) * (q - i); }, Q = Array.from({ length: m + 1 }, (_, i) => i / m); b.tube(Q.map(t => C.getPoint(t).toArray()), Q.map(at), c, kind, n); };
+const bend = (b, P, r, c, kind, n, m) => {
+  const C = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p))), at = t => { const q = t * (r.length - 1), i = Math.min(r.length - 2, q | 0); return r[i] + (r[i + 1] - r[i]) * (q - i); }, { normals: N, binormals: B } = C.computeFrenetFrames(m, false);
+  b.loft(Array.from({ length: m + 1 }, (_, i) => { const o = C.getPointAt(i / m), k = at(C.getUtoTmapping(i / m)); return Array.from({ length: n }, (_, j) => { const a = -j / n * 2 * PI, x = cos(a) * k, y = sin(a) * k; return [o.x + N[i].x * x + B[i].x * y, o.y + N[i].y * x + B[i].y * y, o.z + N[i].z * x + B[i].z * y]; }); }), c, kind);
+};
 /** a fin standing along the river at x: points are [metres downstream, metres up] */
 const fin = (b, x, f, y, pts, c, lean = 0, w = .09, kind = RUBBER) => { b.move(x, y, -f, PI / 2, lean, 0); b.slab(pts, w, .16, c, kind); b.pop(); };
 const spike = (b, x, y, z, r, h, c, n = 4, lx = 0, lz = 0) => { b.move(x, y, z, 0, lx, lz); b.cyl(0, 0, 0, r, h, .02, n, c, RUBBER, false); b.pop(); };
@@ -58,7 +61,7 @@ const DRESS = {
       for (let i = 0; i < 4; i++) spike(b, k * 3.24, 1.0, -11.7 - i * .62, .16, .46, WHITE, 4, 0, -k * .3);
       for (let i = 0; i < 5; i++) b.oval(k * 3.12, .9 + .3 * (i % 2), -2 - i * 1.7, .12, .3, .3, W.skin, RUBBER, 8, 5);
     }
-    bend(b, [[2.5, .5, .4], [3.4, .75, 2], [4.0, 1.7, 3.1], [3.7, 2.9, 3.6], [3.0, 3.6, 3.3]], [.62, .54, .4, .26, .03], W.skin, RUBBER, phone ? 7 : 11, phone ? 7 : 13); for (const [x, y, z] of [[3.7, 1.35, 2.3], [4.25, 2.3, 3.2], [3.8, 3.35, 3.6]]) spike(b, x, y, z, .24, .5, '#ffc832', 4, 0, -.7);
+    bend(b, [[2.5, .5, .4], [3.4, .75, 2], [4.0, 1.7, 3.1], [3.7, 2.9, 3.6], [3.0, 3.6, 3.3]], [.62, .54, .4, .26, .03], W.skin, RUBBER, phone ? 9 : 14, phone ? 10 : 22); for (const [x, y, z] of [[3.7, 1.35, 2.3], [4.25, 2.3, 3.2], [3.8, 3.35, 3.6]]) spike(b, x, y, z, .24, .5, '#ffc832', 4, 0, -.7);
   },
   pike(b, W, phone) {
     for (const k of [-1, 1]) {
@@ -75,9 +78,9 @@ const DRESS = {
       for (let i = 0; i < 7; i++) { const f = .9 + i * 1.5; b.oval(k * 2.5, topY(f) + .1, -f, .2, .26, .34, '#ff8ab0', RUBBER, 8, 5); }
       for (const f of [2.6, 9.6]) b.chunk(k * 3.35, .15, -f, .75, .62, .9, W.skin, RUBBER, .75, 12, 7);
     }
-    bend(b, [[2.5, .5, .4], [3.5, .7, 2], [4.2, 1.5, 3.3], [4.1, 2.7, 4.1], [3.3, 3.5, 4.0]], [.64, .54, .38, .24, .03], W.skin, RUBBER, phone ? 7 : 11, phone ? 7 : 13);
+    bend(b, [[2.5, .5, .4], [3.5, .7, 2], [4.2, 1.5, 3.3], [4.1, 2.7, 4.1], [3.3, 3.5, 4.0]], [.64, .54, .38, .24, .03], W.skin, RUBBER, phone ? 9 : 14, phone ? 10 : 22);
     // the neck goes up and over, and the head is asleep on the water, looking back at you
-    bend(b, [[-2.5, .8, -11.2], [-3.3, 3.0, -12.8], [-4.8, 4.5, -14.0], [-6.5, 4.5, -14.4], [-7.6, 3.1, -13.9], [-7.8, 1.4, -12.8]], [.95, .8, .66, .6, .58, .64], W.skin, RUBBER, phone ? 9 : 14, phone ? 9 : 18); for (const [x, y, z] of [[-3.2, 3.8, -12.7], [-4.6, 5.25, -14], [-6.5, 5.2, -14.4], [-8.1, 3.6, -14.1]]) b.oval(x, y, z, .24, .22, .24, '#ff8ab0', RUBBER, 8, 5);
+    bend(b, [[-2.5, .8, -11.2], [-3.3, 3.0, -12.8], [-4.8, 4.5, -14.0], [-6.5, 4.5, -14.4], [-7.6, 3.1, -13.9], [-7.8, 1.4, -12.8]], [.95, .8, .66, .6, .58, .64], W.skin, RUBBER, phone ? 12 : 18, phone ? 14 : 30); for (const [x, y, z] of [[-3.2, 3.8, -12.7], [-4.6, 5.25, -14], [-6.5, 5.2, -14.4], [-8.1, 3.6, -14.1]]) b.oval(x, y, z, .24, .22, .24, '#ff8ab0', RUBBER, 8, 5);
     b.chunk(-7.8, .95, -12.2, .95, .8, 1.15, W.skin, RUBBER, .75, 14, 9); b.chunk(-7.8, .58, -10.9, .86, .56, .95, W.skin2, RUBBER, .7, 14, 8); for (const s of [-1, 1]) { b.oval(-7.8 + s * .34, .98, -10.1, .1, .09, .08, '#3450b0', RUBBER, 6, 4); b.oval(-7.8 + s * .62, 1.42, -11.75, .42, .4, .42, W.skin2, RUBBER, 11, 7); b.tube([[-7.8 + s * .32, 1.36, -11.34], [-7.8 + s * .64, 1.24, -11.28], [-7.8 + s * .96, 1.36, -11.4]], [.045, .05, .045], INK, RUBBER, 5); }
     b.tube([[-8.4, .5, -10.2], [-7.8, .36, -9.98], [-7.2, .5, -10.2]], [.04, .05, .04], INK, RUBBER, 5);
   },
