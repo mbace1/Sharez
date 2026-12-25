@@ -1,5 +1,38 @@
 # SANGE — versions
 
+## v15 — 2026-12-25
+
+Two of them cannot share a body.
+
+- **Six masks hang on the roads**: Fox, Tiger, Crane, Hare, Crow, Deer. Each gives
+  one thing, and gives it to one of your moves: the cut, the sweep, the thrust, the
+  parry, the dodge or the kiai. Whoever that move touches carries the spirit off on
+  him. He burns, or freezes, or the cut comes again by itself.
+- **It does not stay in a dead body.** It goes into the nearest one standing.
+- **When a second one gets in, they both come out**, and everybody near him has it
+  from both. Any two will do it, and each of the fifteen meetings has a name of its
+  own. The pause screen keeps the ones you have seen.
+- **Each mask has a move it is at home on**, and does something there that it does
+  nowhere else.
+- A move holds one spirit. Taking another lets the first one go. The road says who
+  hangs at the end of it, so you can go and look for the one you want.
+- **The smith** sees to the sword and to whoever is behind it: reach, speed, breath.
+- **You are standing where you fell.** The next night you meet yourself there, in
+  grey, with what you had. Beat him and one thing of his is yours again. See dawn,
+  and the last swordsman of the night after is you.
+- The mask you wore most waits for you at the first road's end, and has something to
+  say about how it went. A seed somebody typed in is still the same night for all.
+- **He can be seen.** His scarf and his sash are red, and the red flowers have gone
+  dark to leave it to him; the dead stand out from the trees; whatever grows between
+  him and the lens thins away. Strokes take the colour of the spirit on the move, and hang in the air for
+  as long as the steel is stopped.
+- On a phone each button takes the colour of the spirit on its move. The pause page
+  lists what you carry, on every screen.
+- More of them come. From the second act on more of them may strike at once, and it
+  takes one more cut to put them down.
+- Asked for less motion, the burst is fainter and has no flash in it.
+- `test/spirits.cjs` holds the masks to all of this.
+
 ## v14 — 2026-12-24
 
 The sword is held.

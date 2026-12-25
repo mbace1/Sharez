@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
 <link rel="preload" href="font/yuji.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=14">
-<link rel="stylesheet" href="boot.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="boot.css?v=15">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -70,6 +70,7 @@
     <b>Shift · Space</b><span>dodge · guard and parry</span>
     <b>G</b><span>kiai, when the bar is full</span>
   </div>
+  <ul id="carry"></ul>
   <div id="book" hidden><h2>What you know of them <i id="bookN"></i></h2><ul id="bookList"></ul></div>
   <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button><button id="soundBtn">Sound on</button></div>
   <div class="go">Esc or START resumes · hold START to leave for SHAREZ</div>
@@ -81,6 +82,7 @@
   <h1 id="overMark">散<span>華</span></h1>
   <div class="stat" id="overStat"></div>
   <div class="stat2" id="overStat2"></div>
+  <div class="mask" id="overMask"></div>
   <div class="ask" id="overAsk"></div>
   <div class="tally" id="overTally"></div>
   <div id="watchSplits" hidden aria-label="Times by watch"></div>
@@ -109,7 +111,7 @@
   <button data-a="pause" id="pauseBtn" aria-label="Pause">間</button>
 </div>
 
-<script type="module" src="boot.js?v=14"></script>
+<script type="module" src="boot.js?v=15"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
 </body>

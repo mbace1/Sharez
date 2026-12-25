@@ -1,14 +1,14 @@
 // node sange/test/run.mjs — the run's rules, in bare node.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LENGTH, STEPS, HOSTS, ROADS, BLESSINGS, rngFrom, newSeed, cleanSeed, roadsFor, muster, offerFor, isBoss, actOf, strikers, alive } from '../run.js';
+import { LENGTH, STEPS, HOSTS, ROADS, BLESSINGS, MASKS, MOVES, HOME, PAIRS, DEEP, maskOf, pairOf, giftOf, giftsFrom, rngFrom, newSeed, cleanSeed, roadsFor, muster, offerFor, isBoss, actOf, strikers, alive } from '../run.js';
 
 assert(!/Math\.random\(\)/.test(readFileSync(new URL('../run.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')), 'the run is drawn from the seed alone');
 const seeds = Array.from({ length: 400 }, (_, i) => newSeed(rngFrom(i)));
 assert(new Set(seeds).size > 398 && seeds.every((s) => cleanSeed(s) === s), 'seeds are distinct and survive being typed');
 assert.equal(cleanSeed(' ash-7 !'), 'ASH7');
 
-const met = { roads: new Set(), hosts: new Set(), offered: new Set() };
+const met = { roads: new Set(), hosts: new Set(), offered: new Set(), masks: new Set(), gifts: new Set() };
 for (const seed of seeds) {
   for (let stage = 0; stage < LENGTH; stage++) {
     const roads = roadsFor(seed, stage);
@@ -18,10 +18,12 @@ for (const seed of seeds) {
       assert.equal(roads.length, 2);
       assert(roads[0].type !== roads[1].type || roads[0].host !== roads[1].host, `${seed} stage ${stage}: a choice between two of the same is no choice`);
       assert(roads.some((r) => r.type !== 'shrine'), 'there is always a road to fight on');
+      const [a, b] = roads.map((r) => r.mask); assert(!a || a !== b, 'the two roads do not lead to the same one');
     }
     for (const r of roads) {
       assert(ROADS[r.type], r.type); met.roads.add(r.type);
-      if (r.type === 'shrine') continue;
+      if (r.type === 'shrine') { assert(!r.mask, 'nobody hangs at a shrine'); continue; }
+      assert(r.mask === 'smith' || maskOf(r.mask), r.mask); met.masks.add(r.mask);
       const host = HOSTS.find((h) => h.id === r.host); assert(host.act <= Math.floor(stage / STEPS), 'nobody turns up before their act'); met.hosts.add(host.id);
       const one = muster(seed, stage, r, 1), four = muster(seed, stage, r, 4);
       assert(one.length >= 10 && four.length > one.length * 1.8, 'a band meets more of them');
@@ -31,18 +33,35 @@ for (const seed of seeds) {
   }
   const held = {};
   for (let stage = 0; stage < 40; stage++) {
-    const rare = stage % 4 === 3, o = offerFor(seed, stage, held, { rare });
-    assert.deepEqual(o.map((b) => b.id), offerFor(seed, stage, held, { rare }).map((b) => b.id));
+    const o = offerFor(seed, stage, held);
+    assert.deepEqual(o.map((b) => b.id), offerFor(seed, stage, held).map((b) => b.id));
     assert.equal(new Set(o).size, o.length, 'never the same blessing twice in one offer');
     assert(o.every((b) => (held[b.id] || 0) < b.max && !b.coop), 'nothing already full, and nothing for a band of one');
-    if (stage < LENGTH) { assert.equal(o.length, 3); if (rare) assert(o.every((b) => b.rare)); }
+    if (stage < 6) assert.equal(o.length, 3);
     for (const b of o) met.offered.add(b.id);
     if (o.length) held[o[stage % o.length].id] = (held[o[stage % o.length].id] || 0) + 1;
   }
 }
+// ---- what the masks give: three of six moves, never one that is already as deep as it goes
+for (const seed of seeds.slice(0, 120)) {
+  const held = {}, rng = rngFrom(seed + '/bot');
+  for (let stage = 0; stage < 60; stage++) {
+    const M = MASKS[Math.floor(rng() * 6)], g = giftsFrom(seed, stage, M.id, held, { rare: stage % 4 === 3 });
+    assert.deepEqual(g, giftsFrom(seed, stage, M.id, held, { rare: stage % 4 === 3 }), 'the same seed and the same hands are given the same');
+    assert.equal(new Set(g.map((x) => x.move)).size, g.length); const left = MOVES.filter((v) => (held[`${M.id}:${v.id}`] || 0) < DEEP).length; assert.equal(g.length, Math.min(3, left), 'three, while there are three left to give');
+    if (!stage) assert(['cut', 'sweep', 'thrust'].includes(g[0].move), 'the first one goes on a strike');
+    for (const x of g) { assert(x.to > x.was && x.to <= DEEP && x.desc, x.id); met.gifts.add(x.id); }
+    if (!g.length) continue; const x = g[Math.floor(rng() * g.length)]; for (const m of MASKS) if (m.id !== x.mask) delete held[`${m.id}:${x.move}`]; held[x.id] = x.to;
+    assert(MOVES.every((v) => MASKS.filter((m) => held[`${m.id}:${v.id}`]).length <= 1), 'one spirit to a move');
+  }
+}
+assert.equal(met.masks.size, 7, 'every mask and the smith turn up'); assert.equal(met.gifts.size, 36, 'every mask gives on every move');
+for (const m of MASKS) { assert(m.does.length === DEEP && MOVES.some((v) => v.id === HOME[m.id][0]), m.id); assert.equal(giftOf(m.id, HOME[m.id][0]).own, HOME[m.id][1]); }
+assert.equal(new Set(MASKS.map((m) => HOME[m.id][0])).size, 6, 'each of the six is at home on a move of its own');
+const twos = MASKS.flatMap((a, i) => MASKS.slice(i + 1).map((b) => pairOf(a.id, b.id))); assert(twos.length === 15 && twos.every((k) => PAIRS[k]) && new Set(twos.map((k) => PAIRS[k][0])).size === 15, 'any two of them have something to say to each other, and no two pairs the same');
 assert.equal(met.roads.size, 4, 'every road turns up'); assert.equal(met.hosts.size, HOSTS.length, 'every host turns up');
 assert.equal(met.offered.size, BLESSINGS.filter((b) => !b.coop).length, 'every blessing is offered to somebody');
 for (let s = 1; s < LENGTH; s++) assert(strikers(s) >= strikers(s - 1) && alive(s) >= alive(s - 1), 'it never gets easier by itself');
 const distinct = new Set(seeds.map((s) => JSON.stringify(Array.from({ length: LENGTH }, (_, i) => roadsFor(s, i)))));
 assert(distinct.size > 395, 'two seeds are two different nights');
-console.log(`run: ${seeds.length} seeds × ${LENGTH} stages · ${met.hosts.size} hosts · ${met.offered.size} blessings offered · ${distinct.size} distinct nights`);
+console.log(`run: ${seeds.length} seeds × ${LENGTH} stages · ${met.hosts.size} hosts · ${met.offered.size} from the smith, ${met.gifts.size} from the masks · ${distinct.size} distinct nights`);
