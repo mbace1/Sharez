@@ -6,7 +6,7 @@ const past = (x, z) => Math.max(Math.abs(x) - 50 + 3 * noise2(z * 0.05, 4), -z -
 const HILL = [0, 98], hill = (x, z) => { const d = Math.hypot((x - HILL[0]) * 0.86, z - HILL[1]) + 1.6 * noise2(x * 0.12, z * 0.12); return 5.2 * smooth(21, 9, d) + 0.5 * fbm2(x * 0.2, z * 0.2, 2) * smooth(21, 16, d); };
 export const LAND = {
   size: [128, 176], z0: -40,
-  height: (x, z) => { const d = Math.max(Math.abs(x) - 50 + 3 * noise2(z * 0.05, 4), -z - 24 + 2 * noise2(x * 0.06, 8)), flat = Math.max(disc(x, z, 0, 0, 9, 8), 0.72 * smooth(30, 12, Math.abs(x)) * smooth(74, 60, z)); return 1.5 * dunes(x, z, { seed: 6 }) * (1 - flat) * (1 - smooth(-6, 2, d)) + 0.45 * flat + wall(d, x, z, 13, 5) + hill(x, z); },
+  height: (x, z) => { const d = Math.max(Math.abs(x) - 50 + 3 * noise2(z * 0.05, 4), -z - 24 + 2 * noise2(x * 0.06, 8)), flat = Math.max(disc(x, z, 0, 0, 9, 8), 0.72 * smooth(30, 12, Math.abs(x)) * smooth(74, 60, z)); return 2.2 * dunes(x, z, { seed: 6 }) * (1 - flat) * (1 - smooth(-6, 2, d)) + 0.45 * flat + wall(d, x, z, 13, 5) + hill(x, z); },
   rock: (x, z) => Math.max(smooth(-1.4, 0.8, Math.max(Math.abs(x) - 50 + 3 * noise2(z * 0.05, 4), -z - 24 + 2 * noise2(x * 0.06, 8))), smooth(20.5, 19, Math.hypot((x - HILL[0]) * 0.86, z - HILL[1]) + 1.6 * noise2(x * 0.12, z * 0.12)), smooth(9.4, 8.6, Math.hypot(x, z) + 0.8 * noise2(x * 0.3, z * 0.3))),
   quick: () => 0,
 };

@@ -124,6 +124,8 @@ def finish(parts, sky, rays=36, far=0.05, split=38):
         bmesh.ops.triangulate(b, faces=b.faces); b.verts.index_update(); b.normal_update(); P, N, X, I, seen = [], [], [], [], {}
         ed = {}; dk = getattr(p, 'dark', None)
         if dk is not None: from scipy.spatial import cKDTree; dk = np.asarray(dk)[cKDTree(p.P).query(np.array([v.co[:] for v in b.verts]))[1]]
+        up = getattr(p, 'rise', None)
+        if up is not None: from scipy.spatial import cKDTree; up = np.asarray(up)[cKDTree(p.P).query(np.array([v.co[:] for v in b.verts]))[1]]
         for v in b.verts:
             k = 0.0
             for e in v.link_edges:
@@ -141,7 +143,7 @@ def finish(parts, sky, rays=36, far=0.05, split=38):
                         q = Vector(d); c = q.dot(n)
                         if c < 0: q = -q; c = -c
                         r = sky.ray_cast(o, q, far); w += c; hit += c * (1 - r[3] / far) if r[0] is not None else 0
-                    X.append((1 - hit / max(w, 1e-6), 0.0 if getattr(p, 'smooth', False) else ed[L.vert.index], *(p.aux if dk is None else (dk[L.vert.index], p.aux[1]))))
+                    X.append((1 - hit / max(w, 1e-6), up[L.vert.index] if up is not None else 0.0 if getattr(p, 'smooth', False) else ed[L.vert.index], *(p.aux if dk is None else (dk[L.vert.index], p.aux[1]))))
                 I.append(seen[key])
         g = out.setdefault(p.mat, [[], [], [], []]); base = sum(len(q) for q in g[0]); g[0].append(np.array(P, np.float32)); g[1].append(np.array(N, np.float32)); g[2].append(np.clip(np.array(X, np.float32), 0, 1)); g[3].append(np.array(I, np.uint32) + base); b.free()
     return {m: [np.vstack(q) if i < 3 else np.concatenate(q) for i, q in enumerate(g)] for m, g in out.items()}

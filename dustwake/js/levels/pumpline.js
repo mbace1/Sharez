@@ -1,7 +1,7 @@
 // levels/pumpline.js — chapter 3. Night, and cold sand carries: even creeping, they
 // hear you. So make a louder noise somewhere else. Two old pumps want fuel, and at
 // the end of the line there is an ore cart with a motor in it.
-import { dunes, wall, disc, smooth, noise2 } from './land.js';
+import { dunes, back, wall, disc, smooth, noise2 } from './land.js';
 import { taken } from '../taken.js';
 
 const past = (x, z) => Math.abs(x) - 44 + 4 * noise2(z * 0.04, x > 0 ? 12 : 19), PADS = [[0, 0, 11], [13, 70, 5], [0, 131, 9], [0, 278, 10], [0, 340, 13], [-15, 24, 6], [21, 74, 6]];
@@ -9,7 +9,7 @@ const TRACK = [[0, 133], [2, 146], [12, 164], [6, 184], [-12, 200], [-10, 220], 
 const calm = (x, z) => { let k = 0; for (const [a, b, r] of PADS) k = Math.max(k, disc(x, z, a, b, r, 8)); for (let i = 0; i + 1 < TRACK.length; i++) { const [ax, az] = TRACK[i], [bx, bz] = TRACK[i + 1], L = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); k = Math.max(k, 0.86 * smooth(9, 4, Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)))); } return k; };
 export default {
   id: 'pumpline', n: '3', kicker: 'CHAPTER 3', name: 'Pump Line', line: 'Cold sand carries. Make a louder noise somewhere else.', when: 'After midnight', outro: 'The truck left early. It did not take the road.', key: 36, look: 'night', size: [128, 384], z0: -32, torch: true, creep: 0.34, rifle: true, spare: 24, sticks: 2,
-  height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return 1.7 * dunes(x, z, { seed: 9 }) * (1 - k) * s + 0.5 * k * s + wall(d, x, z, 19, 9); }, rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: () => 0,
+  height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return ((2.5 * dunes(x, z, { a: 54, b: 19, seed: 9 }) + back(x, z, 48, 3.4, 11, 2) + back(x, z, 102, 4.2, 12, 6)) * (1 - k) + 0.5 * k) * s + wall(d, x, z, 19, 9); }, rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: () => 0,
   intro: (G) => { const y = G.land.height(0, 0); return [{ p: [22, y + 16, 34], l: [0, y + 2, 60] }, { p: [9, y + 6, 12], l: [0, y + 1, 10] }]; }, introLen: 5,
   build(G, W) {
     W.limit = { x0: -42, x1: 42, z0: -20, z1: 348 }; this.said = {}; this.gone = false; this.dim = 1; W.rock('mesa', 0, 0, { s: [0.95, 0.35, 1.0], rot: 0.3 }); W.checkpoint({ id: 'a', x: 0, z: -1, yaw: -0.2, name: 'THE PUMP LINE', spare: 16 });

@@ -10,7 +10,7 @@ import { fbm3, noise3, smooth, clamp } from './util.js';
 import { makeThings } from './made/index.js';
 
 // what grows, lives or lies about. What people made is drawn in js/made
-const FILES = ['hero', 'tools', 'gloves', 'dredger', 'stone', 'growth', 'props'];
+const FILES = ['hero', 'tools', 'gloves', 'dredger', 'stone', 'growth', 'plants', 'props'];
 const woodY = [5, 0.55, 5], woodZ = [5, 5, 0.45], woodX = [0.45, 5, 5];
 // material name -> how to dress it
 export const LOOK = {
@@ -23,7 +23,7 @@ export const LOOK = {
   clap: { kind: 'wood', grain: [4.2, 0.45, 4.2], foot: 0.55, dust: 0.4 }, tin: { kind: 'metal', wear: 0.75, grain: [0.7, 0.7, 0.35], foot: 0.2, dust: 0.45 }, deckwood: { kind: 'wood', grain: [4.2, 4.2, 0.45], foot: 0.1, dust: 0.5 }, signboard: { kind: 'wood', grain: woodX, foot: 0 }, signpaint: { foot: 0, dust: 0 }, neon: { foot: 0, dust: 0 }, redpaint: { foot: 0, dust: 0 },
   gateiron: { kind: 'metal', wear: 0.8, foot: 0.4 }, concrete: { kind: 'cloth', foot: 0.8 }, sillstone: { kind: 'cloth', foot: 0.16, dust: 0.5 }, staves: { kind: 'wood', grain: woodY, foot: 0 }, pumpred: { kind: 'metal', wear: 0.35, foot: 0.3 }, lampglass: { foot: 0, dust: 0 }, taillamp: { foot: 0, dust: 0 }, galv: { kind: 'metal', wear: 0.55, foot: 0.4 }, railiron: { kind: 'metal', wear: 0.8, foot: 0.05 },
   carpaint: { kind: 'metal', wear: 0.42, grain: [0.5, 0.5, 0.5], foot: 0.4, dust: 0.65 }, glass: { foot: 0, dust: 0.5 }, chrome: { kind: 'metal', wear: 0.3, foot: 0, dust: 0.3 },
-  yucca: { kind: 'leaf', foot: 0.12 }, cactus: { kind: 'leaf', foot: 0.5 }, deadwood: { kind: 'wood', grain: woodY, foot: 0.35 }, sage: { kind: 'leaf', foot: 0.1 }, straw: { kind: 'leaf', foot: 0 }, glassgreen: { foot: 0, dust: 0 },
+  yucca: { kind: 'heldblade', foot: 0.12, dust: 0.1 }, cactus: { kind: 'heldcactus', foot: 0.35, dust: 0.05 }, bark: { kind: 'heldbark', foot: 0.3, dust: 0.25 }, spine: { foot: 0, dust: 0 }, sageleaf: { kind: 'heldblade', foot: 0, dust: 0.1 }, deadwood: { kind: 'wood', grain: woodY, foot: 0.35 }, sage: { kind: 'leaf', foot: 0.1 }, straw: { kind: 'leaf', foot: 0 }, glassgreen: { foot: 0, dust: 0 },
   rock: { kind: 'rock', foot: 0.75, dust: 0.8 },
   paint: { kind: 'metal', wear: 0.45, foot: 0.4, dust: 0.6 }, paint2: { kind: 'metal', wear: 0.45, foot: 0 }, chassis: { kind: 'metal', wear: 0.6, foot: 0.3 }, jerry: { kind: 'metal', wear: 0.3, foot: 0 },
   oilgreen: { kind: 'metal', wear: 0.5, foot: 0.5 }, rust: { kind: 'metal', wear: 0.9, foot: 0 }, panel: { kind: 'metal', wear: 0.3, foot: 0 }, red: { foot: 0, dust: 0 }, steel: { kind: 'metal', wear: 0.5, foot: 0.5 }, cable: { foot: 0, dust: 0 }, olive: { kind: 'metal', wear: 0.4, foot: 0.3 }, dial: { foot: 0, dust: 0 }, beacon: { foot: 0, dust: 0 }, letter: { kind: 'metal', wear: 0.6, grain: [0.4, 0.4, 0.4], foot: 0.5, dust: 0.5 },
@@ -66,6 +66,7 @@ export async function loadModels(onProgress = () => {}) {
   for (const f of FILES) out[f].traverse((o) => {
     if (!o.isMesh) return; const m = o.material, key = `${m.name}|${!!o.geometry.attributes.color}|${f === 'dredger'}|${m.color.getHexString()}`;
     if (!mats.has(key)) { const bends = m.name === 'plank' || m.name === 'timber'; if (bends) { m.userData.extra = BOW; m.userData.depth = bowDepth(); } dress(m, { ...(LOOK[m.name] || {}), key: m.name, ...(bends ? { pars: BOW_PARS, vertex: BOW_VERTEX } : {}) }); m.envMapIntensity = 1; if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0) m.userData.glow = m.emissiveIntensity; mats.set(key, m); }
+    if (f === 'plants' && /yucca|spine|sageleaf/.test(m.name)) mats.get(key).side = THREE.DoubleSide;
     o.material = mats.get(key); o.castShadow = true; o.receiveShadow = true;
   });
   Object.assign(out, await makeThings());

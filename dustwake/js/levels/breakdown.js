@@ -3,7 +3,7 @@
 // noise gets a car taken; stones are quiet; a pole is worth eight metres; a drum
 // thrown left means you can run right; and the thing that wants to eat you is also
 // the strongest pair of hands in the valley.
-import { dunes, wall, disc, ell, smooth, noise2 } from './land.js';
+import { dunes, back, wall, disc, ell, smooth, noise2 } from './land.js';
 import { STANDS } from '../made/gags.js';
 
 const half = (z) => 41 - 27 * smooth(172, 206, z) - 8.6 * smooth(204, 216, z) + 40 * smooth(228, 252, z);       // how wide the canyon is, from the middle
@@ -16,7 +16,7 @@ const TALK = (G, who, t, o) => G.say(who, t, o);
 export default {
   id: 'breakdown', n: '1', kicker: 'CHAPTER 1', name: 'Breakdown', line: 'The truck is dead. So is whoever stopped to help.', when: 'Late afternoon', outro: 'Population 41. It said so on the sign, before somebody crossed it out.', key: 40,
   look: 'golden', size: [128, 304], z0: -32, sticks: 0, weather: { tumble: 2, devils: { every: [32, 55], x0: -32, x1: 32, z0: 50, z1: 150 } },
-  height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return 2.0 * dunes(x, z) * (1 - k) * s + 0.55 * k * s + wall(d, x, z, 21, 1); },
+  height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return ((2.7 * dunes(x, z, { a: 54, b: 19 }) + back(x, z, 30, 2.6, 9, 1) + back(x, z, 77, 3.8, 11, 4) + back(x, z, 126, 4.6, 12, 7)) * (1 - k) + 0.55 * k) * s + wall(d, x, z, 21, 1); },
   rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: (x, z) => QUICK.reduce((m, q) => Math.max(m, ell(x, z, ...q)), 0),
   // The first picture: low on the open sand, the truck small on its rock, and a line of old fence that goes down post by post toward the lens
   intro: (G) => { const y = G.land.height(0, 0), h = G.land.height(-13.5, 35); return [{ p: [-14.4, h + 0.8, 36.5], l: [-11.5, y + 1.9, 4] }, { p: [-14.2, h + 0.8, 35.5], l: [-11.8, y + 1.9, 4] }, { p: [-14, h + 1.1, 34.5], l: [-12.5, y + 1.6, 6] }, { p: [-13, y + 7, 17], l: [-2, y + 1, 1] }]; }, introLen: 6,
