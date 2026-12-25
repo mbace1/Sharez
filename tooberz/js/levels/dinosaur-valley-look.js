@@ -1,9 +1,9 @@
 // What Dinosaur Valley looks like up close. The animals are in dinosaur-valley-beasts.js, the river in dinosaur-valley.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, U, UNI, clamp, mix } from '../look-kit.js?v=24';
-import { placed, smooth } from '../parts.js?v=24';
-import { T, HERDS, FEET, STRIDE, SPEED, foot, TAIL, STAND, HERD } from './dinosaur-valley.js?v=24';
-import { longNeck, flyer, shadow, tail, armoured, free, hide, lin, blend, biter } from './dinosaur-valley-beasts.js?v=24';
+import { KIND, U, UNI, clamp, mix } from '../look-kit.js?v=25';
+import { placed, smooth } from '../parts.js?v=25';
+import { T, HERDS, FEET, STRIDE, SPEED, foot, TAIL, STAND, HERD } from './dinosaur-valley.js?v=25';
+import { longNeck, flyer, shadow, tail, armoured, free, hide, lin, blend, biter } from './dinosaur-valley-beasts.js?v=25';
 const { CLAY, CLOTH, WOOD, LOG, STONE, NEON, PAINT, PLANK, TRIM } = KIND, PI = Math.PI;
 const near = (s, a, b, w) => smooth(a - w / 2, a + w / 2, s) * (1 - smooth(b - w / 2, b + w / 2, s)), LAVA = s => Math.max(near(s, 306, 436, 20), near(s, 612, 900, 14)), POOLS = s => near(s, 178, 300, 16), HOT = s => near(s, 178, 311, 16);
 

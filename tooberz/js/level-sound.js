@@ -7,7 +7,7 @@
 //            so a level can change its clock and the sound follows. An id nobody has met gets a fair one.
 //
 // Every note goes to the music gain, everything else to the effects gain. Synthesised, nothing sampled.
-import { LOOP, STEP } from './music.js?v=24';
+import { LOOP, STEP } from './music.js?v=25';
 
 // ── THE TUNES ──────────────────────────────────────────────────────────────
 // form    [metres, part]: the part from there on. It changes on a bar line; `now` cuts in at once,

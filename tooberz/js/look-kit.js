@@ -5,8 +5,8 @@
 // Beside it: signs, puffs, fire, light beams, plants in chunks, and foam where things meet the water.
 // It knows no place by name. It only reads the river; nothing here may touch the sim.
 import * as THREE from '../vendor/three.module.min.js';
-import { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, leafMat, rockMat, toned, U, UNI } from './gorge.js?v=24';
-import { heading } from './parts.js?v=24';
+import { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, leafMat, rockMat, toned, U, UNI } from './gorge.js?v=25';
+import { heading } from './parts.js?v=25';
 export { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, U, UNI };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 /** what a thing is made of */
@@ -101,6 +101,9 @@ function painted(time, sign, soft) {
 
 // ── geometry kit ───────────────────────────────────────────────────────────
 const _v = new THREE.Vector3(), _c = new THREE.Color(), _m = new THREE.Matrix4(), BALL = {}, ball = (a, b) => BALL[a + ',' + b] ||= new THREE.SphereGeometry(1, a, b);
+// On a phone small round things get two thirds of the corners: nobody can count them there, and they are most of what a village costs.
+let LEAN = false;
+const few = (n, size, least = 6) => LEAN && size < .9 && n > least ? Math.max(least, Math.round(n * .64)) : n;
 const PILL = {}, pillow = (a, h, e) => PILL[[a, h, e]] ||= (() => { const g = ball(a, h).clone(), P = g.attributes.position, w = v => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = Math.hypot(x, z), cy = w(y), cq = w(q); P.setXYZ(i, q ? cq * w(x / q) : 0, cy, q ? cq * w(z / q) : 0); } return g; })();
 export class Kit {
   constructor(R, AT = {}, flood = null) { this.R = R; this.AT = AT; this.p = []; this.c = []; this.t = []; this.i = []; this.n = 0; this.m = new THREE.Matrix4(); this.st = []; this.flood = flood; this.feet = []; this.w = []; this.sw = null; this.gloss = 0; this.nn = []; this.nr = []; }
@@ -130,10 +133,12 @@ export class Kit {
   beam(a, b, w, color, kind = TRIM, h = w) { const [m, l] = this.basis(a, b); this.push(m); this.box(-w / 2, -h / 2, 0, w / 2, h / 2, l, color, kind); this.pop(); }
   // a round pole from a to b, capped
   pole(a, b, r0, r1, color, kind = TRIM, n = 7, end = null) {
+    n = few(n, Math.max(r0, r1) * 3, 5);
     const [m, l] = this.basis(a, b); this.push(m); this.col(color); const o = this.n; for (let k = 0; k <= n; k++) { const t = k / n * 2 * PI; this.v(Math.cos(t) * r0, Math.sin(t) * r0, 0, kind, t * r0, 0); this.v(Math.cos(t) * r1, Math.sin(t) * r1, l, kind, t * r1, l); } for (let k = 0; k < n; k++) { const q = o + k * 2; this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); }
     if (end) this.col(end); for (const [z, r, s] of [[0, r0, -1], [l, r1, 1]]) if (r > .015) { const c = this.v(0, 0, z, TRIM, 0, 0), f = this.n; for (let k = 0; k <= n; k++) { const t = k / n * 2 * PI; this.v(Math.cos(t) * r, Math.sin(t) * r, z, TRIM, 0, 0); } for (let k = 0; k < n; k++) s > 0 ? this.i.push(c, f + k, f + k + 1) : this.i.push(c, f + k + 1, f + k); } this.pop();
   }
   cyl(x, y0, z, r0, y1, r1, n, color, kind = TRIM, cap = true, wrap = null) {
+    n = few(n, Math.max(r0, r1) * 2);
     this.col(color); const base = this.n; for (let k = 0; k <= n; k++) { const a = k / n * 2 * PI, u = wrap ? mix(wrap[0], wrap[2], k / n) : a * r0; this.v(x + Math.sin(a) * r0, y0, z + Math.cos(a) * r0, kind, u, wrap ? wrap[1] : y0); this.v(x + Math.sin(a) * r1, y1, z + Math.cos(a) * r1, kind, u, wrap ? wrap[3] : y1); }
     for (let k = 0; k < n; k++) { const a = base + k * 2; this.i.push(a, a + 2, a + 3, a, a + 3, a + 1); }
     if (cap) for (const [y, r, s] of [[y0, r0, -1], [y1, r1, 1]]) if (r > .02) { const kk = kind === SIGN ? TRIM : kind, c = this.v(x, y, z, kk, 0, 0), f = this.n; for (let k = 0; k <= n; k++) { const a = k / n * 2 * PI; this.v(x + Math.sin(a) * r, y, z + Math.cos(a) * r, kk, Math.sin(a) * r, Math.cos(a) * r); } for (let k = 0; k < n; k++) s > 0 ? this.i.push(c, f + k, f + k + 1) : this.i.push(c, f + k + 1, f + k); }
@@ -141,12 +146,12 @@ export class Kit {
   geom(g, color, kind = TRIM, m = null) { if (m) this.push(m); this.col(color); const P = g.attributes.position, T = g.attributes.uv, base = this.n; for (let i = 0; i < P.count; i++) this.v(P.getX(i), P.getY(i), P.getZ(i), kind, T ? T.getX(i) : 0, T ? T.getY(i) : 0); if (g.index) for (const i of g.index.array) this.i.push(base + i); else for (let i = 0; i < P.count; i++) this.i.push(base + i); if (m) this.pop(); }
   // a figure modelled somewhere else that brings its own paint: [{ g, kind }], g with position, normal, color, uv and an index
   stamp(parts, m = null, tint = null) { this.own = true; if (m) this.push(m); const t = tint ? new THREE.Color(tint) : null, nm = new THREE.Matrix3().getNormalMatrix(this.m); for (const { g, kind } of parts) { const P = g.attributes.position, K = g.attributes.color, T = g.attributes.uv, N = g.attributes.normal, base = this.n; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.nn.push(_v.x, _v.y, _v.z); } this.nr.push([base, P.count]); for (let i = 0; i < P.count; i++) { _c.setRGB(K.getX(i), K.getY(i), K.getZ(i)); if (t) _c.multiply(t); this.v(P.getX(i), P.getY(i), P.getZ(i), kind, T.getX(i), T.getY(i)); } for (const i of g.index.array) this.i.push(base + i); } if (m) this.pop(); this.own = false; }
-  oval(x, y, z, sx, sy, sz, color, kind = SKIN, a = 12, h = 8) { this.geom(ball(a, h), color, kind, _m.clone().makeScale(sx, sy, sz).setPosition(x, y, z)); }
+  oval(x, y, z, sx, sy, sz, color, kind = SKIN, a = 12, h = 8) { const big = Math.max(sx, sy, sz); this.geom(ball(few(a, big), few(h, big, 4)), color, kind, _m.clone().makeScale(sx, sy, sz).setPosition(x, y, z)); }
   // a ball with corners: e 1 is a ball, .5 is a pillow, .2 is nearly a box
-  chunk(x, y, z, sx, sy, sz, color, kind = KIND.TOY, e = .62, a = 14, h = 9) { this.geom(pillow(a, h, e), color, kind, _m.clone().makeScale(sx, sy, sz).setPosition(x, y, z)); }
+  chunk(x, y, z, sx, sy, sz, color, kind = KIND.TOY, e = .62, a = 14, h = 9) { const big = Math.max(sx, sy, sz); this.geom(pillow(few(a, big), few(h, big, 4), e), color, kind, _m.clone().makeScale(sx, sy, sz).setPosition(x, y, z)); }
   // a rope of a thing: through these points, this thick at each
   tube(P, r, color, kind = KIND.TOY, n = 7) { for (let i = 0; i < P.length - 1; i++) this.pole(P[i], P[i + 1], r[i], r[i + 1], color, kind, n); for (let i = 1; i < P.length - 1; i++) this.oval(...P[i], r[i], r[i], r[i], color, kind, n, 5); }
-  tor(x, y, z, r, t, color, kind = KIND.RUBBER, rx = PI / 2, a = 9, n = 26, arc = 2 * PI) { this.geom(new THREE.TorusGeometry(r, t, a, n, arc), color, kind, new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z)); }
+  tor(x, y, z, r, t, color, kind = KIND.RUBBER, rx = PI / 2, a = 9, n = 26, arc = 2 * PI) { this.geom(new THREE.TorusGeometry(r, t, few(a, t, 5), few(n, r, 10), arc), color, kind, new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z)); }
   // a flat outline pulled out to z = +-w, its rim rounded off
   slab(pts, w, bev, color, kind = PAINT, nar = () => 1) {
     const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { shape } = sh.extractPoints(1), cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
@@ -323,7 +328,7 @@ const V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4
 let kept = { id: '', made: new Map() };                    // one river's worth, so racing it again costs nothing
 export class LookKit {
   constructor(view, add, R) {
-    this.view = view; this.R = R; this.phone = view.phone; this.time = view.fallTime; this.sim = view.sim; this.add = add; this.near = view.phone ? -70 : -46; this.far = view.phone ? 150 : 180;
+    LEAN = view.phone; this.view = view; this.R = R; this.phone = view.phone; this.time = view.fallTime; this.sim = view.sim; this.add = add; this.near = view.phone ? -70 : -46; this.far = view.phone ? 150 : 180;
     this.AT = {}; this.mats = new Map(); this.loose = []; this.feet = []; this.fires = []; this.sway = new Map(); this.wet = null;
     const id = R.id + (view.phone ? 'p' : 'd'); if (kept.id !== id) kept = { id, made: new Map() };
   }

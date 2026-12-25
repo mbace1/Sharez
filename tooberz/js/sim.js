@@ -16,11 +16,11 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=24';
-import { Water } from './water.js?v=24';
-import { Scuffle, HOLD } from './scuffle.js?v=24';
-import { Last } from './last.js?v=24';
-import { Pieces } from './pieces.js?v=24';
+import { CLASSIC } from './river.js?v=25';
+import { Water } from './water.js?v=25';
+import { Scuffle, HOLD } from './scuffle.js?v=25';
+import { Last } from './last.js?v=25';
+import { Pieces } from './pieces.js?v=25';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy

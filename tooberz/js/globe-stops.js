@@ -3,7 +3,7 @@
 //
 // tick(h, on): h is that stop's own clock in seconds, on how much it is the chosen one (0..1).
 import * as THREE from '../vendor/three.module.min.js';
-import { Kit, K, PI, TAU, clamp, mix, ease, spruce, birch, palm, fern, reeds, floater, eye, U } from './globe-kit.js?v=24';
+import { Kit, K, PI, TAU, clamp, mix, ease, spruce, birch, palm, fern, reeds, floater, eye, U } from './globe-kit.js?v=25';
 
 const { FLAT, SOFT, PLANK, LOG, GLASS, GLOW, WATER, GLOSS, BLOCKS, STRATA, BARK, BIRCH, LEAF, VINYL, RAIN, FALLS, LAVA, TILE, WALL, SCALES, WHITE } = K;
 const INK = '#2a2029', CREAM = '#fff8dc', R0 = 2.5, WET = .06;

@@ -2,7 +2,7 @@
 // crew with a temper. Go alongside gently with empty hands and they hand you something. Ram them, or
 // bump them twice, and after a good look at you they empty a bucket over your head. They give once a
 // race and forgive in a few seconds. Rules only, on the sim's clock: bots get the same treatment.
-import { turn, clamp } from './parts.js?v=24';
+import { turn, clamp } from './parts.js?v=25';
 
 export const FOLK = {
   near: 1.25, stay: .4,         // metres off their side, and seconds of it, before they reach out

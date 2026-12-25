@@ -1,7 +1,7 @@
 // THE BIG FALLS — a river that only ever gets faster, a sign every so often saying so, and then a
 // hundred and twenty metres of falling that is long enough to have a fight on.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=24';
-import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=25';
+import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=25';
 
 export const LIP = 446, FOOT = 566, BOAT = 408;
 const fall = s => between(s, LIP, FOOT, 14), gorge = s => smooth(LIP - 6, LIP + 26, s);
@@ -56,7 +56,7 @@ const arc = (r, c, n = 14) => Array.from({ length: n }, (_, i) => { const a = i 
 
 export default {
   id: 'the-big-falls', lip: LIP, ropes: [{ s: 194, u: -1.6, side: -1, c: '#d8c09a', leaf: 'none' }], noArch: [[306, 330], [LIP - 10, FOOT + 14]],
-  look: () => import('./the-big-falls-look.js?v=24'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
+  look: () => import('./the-big-falls-look.js?v=25'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
   brief: 'It gets faster. It keeps getting faster. Then there is no river left, only down.',
   course, light, ground, stones: '#5f6a62', isle: '#6a7a4a', isleMoss: .9, moss: 1.1,
 

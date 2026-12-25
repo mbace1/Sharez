@@ -1,8 +1,8 @@
 // THE NILE — wide and lazy between sandbanks, with something very old keeping up along the bank;
 // then the river goes underground through a tomb, and comes out at the top of the cataracts.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=24';
-import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=24';
-import { passed } from '../pieces.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=25';
+import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=25';
+import { passed } from '../pieces.js?v=25';
 
 // The tomb: a painted corridor with a bend in it, the Hall of the Rowers (wide, high, a ledge down each side
 // where they sit), and one more bend with daylight at the end of it. The look reads all of this.
@@ -82,7 +82,7 @@ const boat = [box(0, .1, 0, 1.25, .35, 2.9, '#9a6a3c'), box(0, .3, -3.2, .8, .3,
 export default {
   id: 'the-nile', ropes: [{ s: 74, u: 1.6, side: 1, tree: 'shaduf', c: '#8a5f38', leaf: '#c9955c' }], name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
   brief: 'Lazy water, one dark tomb, two cataracts. Something on the bank likes moving toys.',
-  look: () => import('./the-nile-look.js?v=24'),          // LOOKS.md
+  look: () => import('./the-nile-look.js?v=25'),          // LOOKS.md
   course, light, ground, stones: '#8a6a5a', isle: '#dfbd7c', isleMoss: 0, moss: 1.6,
 
   dress(R) {

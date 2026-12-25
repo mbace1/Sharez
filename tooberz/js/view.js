@@ -11,21 +11,22 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=24';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=24';
-import { createPost } from './post.js?v=24';
-import { Face, faceSeen, REST } from './face.js?v=24';
-import { gorgeGround, buildGorge } from './gorge.js?v=24';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=24';
-import { Weather } from './weather.js?v=24';
-import { Whitewater } from './whitewater.js?v=24';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=24';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=24';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=24';
-import { Toybox } from './toybox.js?v=24';
-import { Eye, EYE, Panes } from './panes.js?v=24';
+import { CLASSIC } from './river.js?v=25';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=25';
+import { createPost } from './post.js?v=25';
+import { Face, faceSeen, REST } from './face.js?v=25';
+import { gorgeGround, buildGorge } from './gorge.js?v=25';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=25';
+import { Weather } from './weather.js?v=25';
+import { Whitewater } from './whitewater.js?v=25';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=25';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=25';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=25';
+import { Toybox } from './toybox.js?v=25';
+import { OneDraw } from './one-draw.js?v=25';
+import { Eye, EYE, Panes } from './panes.js?v=25';
 
-import { COLORS, CREW } from './palette.js?v=24';
+import { COLORS, CREW } from './palette.js?v=25';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1335,6 +1336,9 @@ void main(){
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
+    // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
+    add(new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.solid)).mesh());
+    add(new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
     if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
     this.spread = undefined;
@@ -1397,7 +1401,7 @@ void main(){
     })));
     wake.frustumCulled = false;
     wake.renderOrder = rip.renderOrder = 1;
-    return { g, rip, wake };
+    return { g, ring, rip, wake };
   }
 
   _wake(wake, w, t) {
@@ -1601,7 +1605,8 @@ void main(){
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children])];
+    return { solid, limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────

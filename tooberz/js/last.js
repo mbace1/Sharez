@@ -13,7 +13,7 @@
 //             among them take turns, throw at whoever is in FRONT, and leave the one in danger alone.
 //
 // It hangs off the sim like scuffle.js does and only exists in this mode, so no other race can change.
-import { DT, G } from './sim.js?v=24';
+import { DT, G } from './sim.js?v=25';
 
 export const LAST = { gap: 1.5, hair: .5, wait: 6, warn: 55, told: 1.6, first: .3, room: 6, lift: 6 };
 export const BANK = {

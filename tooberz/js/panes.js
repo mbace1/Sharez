@@ -9,10 +9,10 @@
 // Eye, and the view reads whichever Eye it has been handed.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=24';
-import { COLORS } from './palette.js?v=24';
-import { tied } from './holding.js?v=24';
-import { ashore, bankSeat } from './last-view.js?v=24';
+import { createPost } from './post.js?v=25';
+import { COLORS } from './palette.js?v=25';
+import { tied } from './holding.js?v=25';
+import { ashore, bankSeat } from './last-view.js?v=25';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold

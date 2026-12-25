@@ -1,5 +1,10 @@
 # TOOBERZ
 
+## v25 — 2026-12-25
+
+- The whole crew is drawn in one go now instead of piece by piece, so phones have
+  much less to do when everybody is in the picture.
+
 ## v24 — 2026-12-25
 
 World Tour.

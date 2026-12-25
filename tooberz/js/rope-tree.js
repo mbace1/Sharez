@@ -2,7 +2,7 @@
 // somewhere, and leaves in clumps on the ends of them. parts.js decides where it stands and how far it leans;
 // Compatible draws the plain sticks it lists.
 import * as THREE from '../vendor/three.module.min.js';
-import { KIND } from './look-kit.js?v=24';
+import { KIND } from './look-kit.js?v=25';
 
 const ICO = [new THREE.IcosahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 1)], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), A = new THREE.Color(), B = new THREE.Color();
 

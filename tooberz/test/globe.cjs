@@ -66,12 +66,12 @@ const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => cons
     // what the river holds at the moment the map opens: from here on nothing but the map draws, until it closes
     await p.evaluate(() => { window.__mem = () => { const { memory: m, programs } = __tz.view.renderer.info; return { geometries: m.geometries, textures: m.textures, programs: programs.length }; }; new MutationObserver(l => { if (l.some(r => [...r.addedNodes].some(n => n.id === 'globe'))) window.__was = __mem(); }).observe(document.body, { childList: true }); });
     await p.press('KeyG'); await p.ready(); note('open on G');
-    assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=24')));
+    assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=25')));
     assert.equal(await p.at(), 'canyon'); assert(await p.evaluate(() => __tz.map.g.state.wideTo === 1), 'it opens on the whole ball');
     const clock = await p.evaluate(() => __tz.sim.time), seen = [];
     for (let i = 0; i < 9; i++) {
       await p.press('ArrowRight'); const id = await p.at(); seen.push(id);
-      const said = await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=24'), c = COURSES.find(c => c.id === __tz.map.id), q = s => document.querySelector(s).textContent; return [q('#globe-name') === c.name, q('#globe-brief') === c.brief]; });
+      const said = await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=25'), c = COURSES.find(c => c.id === __tz.map.id), q = s => document.querySelector(s).textContent; return [q('#globe-name') === c.name, q('#globe-brief') === c.brief]; });
       assert.deepEqual(said, [true, true], id);
     }
     assert.deepEqual([...seen].sort(), [...ORDER].sort()); assert.equal(seen.at(-1), 'canyon', 'nine to the right is once round');

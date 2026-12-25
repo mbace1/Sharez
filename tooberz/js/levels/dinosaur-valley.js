@@ -1,7 +1,7 @@
 // DINOSAUR VALLEY — a swamp that keeps dividing, steaming pools with a herd wading through them,
 // a chute down the side of a volcano. The one about choosing a side.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=24';
-import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=25';
+import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=25';
 
 export const HERD = 223, TAIL = 498, BITE = 566;
 const lava = s => between(s, 306, 436, 20), pools = s => between(s, 178, 300, 16);
@@ -162,7 +162,7 @@ function comesDown(R, id, s) {
 export const STAND = [[42, -5.2], [52, 4.6], [128, 1.2], [178, -5.4]];
 
 export default {
-  look: () => import('./dinosaur-valley-look.js?v=24'),
+  look: () => import('./dinosaur-valley-look.js?v=25'),
   id: 'dinosaur-valley', ropes: [{ s: 160, u: 1.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }], name: 'Dinosaur Valley', short: 'Dinosaurs', place: 'Somewhere older', sign: 'DINO VALLEY', bank: '#7ac74f',
   brief: 'Channels that split and join, a herd in the hot pools, and a chute beside the lava.',
   course, light, ground, stones: '#6d6a5e', isle: '#6f7a3e', isleMoss: 1.2, moss: .9,

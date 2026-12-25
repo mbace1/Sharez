@@ -1,5 +1,5 @@
 // Things more than one level uses, in simple shapes. Grey box: right size, right place, right colour.
-import { box, ball, cyl, cone, limb, smooth } from '../parts.js?v=24';
+import { box, ball, cyl, cone, limb, smooth } from '../parts.js?v=25';
 
 export const spruce = (c = '#2f5f45', c2 = '#3c7450') => [cyl(0, .7, 0, .16, .8, .16, '#5b4435'), cone(0, 2.2, 0, 1.5, 1.3, 1.5, c), cone(0, 3.6, 0, 1.15, 1.2, 1.15, c2), cone(0, 5, 0, .75, 1.1, .75, c)];
 export const birch = (c = '#9dbb45') => [limb([0, 0, 0], [.2, 4, 0], .13, '#e9e6dc', { top: .5 }), ball(.2, 4.3, 0, 1.15, 1.5, 1.15, c), ball(-.4, 3.3, .4, .8, .9, .8, c), box(.05, 1.3, .1, .14, .07, .05, '#3a3733'), box(.1, 2.3, .1, .12, .06, .05, '#3a3733')];

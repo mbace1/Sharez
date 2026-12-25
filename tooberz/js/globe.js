@@ -1,8 +1,8 @@
 // THE MAP: every river there is, on one beach ball. Opened from the lobby to choose one, and for three
 // seconds between two stops of a World Tour to show the way there. main.js fetches this file once the lobby
 // has settled, calls frame() instead of the river's own drawing, and close() gives everything back.
-import { makeGlobe, ORDER } from './globe-scene.js?v=24';
-import { makePage } from './globe-page.js?v=24';
+import { makeGlobe, ORDER } from './globe-scene.js?v=25';
+import { makePage } from './globe-page.js?v=25';
 
 const HOP = 3.3;                                      // seconds, from one stop of the tour to the next
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that

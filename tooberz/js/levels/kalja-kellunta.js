@@ -4,10 +4,10 @@
 //
 // Where everything stands is in kalja-kellunta-places.js, which the drawing (kalja-kellunta-look.js) reads too.
 // The part lists here are what is SOLID, and what a phone without the big drawing shows.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, clamp, mix } from '../parts.js?v=24';
-import { spruce, birch, bush, reeds, house, people } from './kit.js?v=24';
-import { passed } from '../pieces.js?v=24';
-import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, clamp, mix } from '../parts.js?v=25';
+import { spruce, birch, bush, reeds, house, people } from './kit.js?v=25';
+import { passed } from '../pieces.js?v=25';
+import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=25';
 
 const PI = Math.PI, DEG = PI / 180, hide = list => list.map(p => ({ ...p, hide: 1 }));
 const BEND = s => .34 * Math.tanh(1.8 * Math.sin(s * .0235 + .25)) + .07 * Math.sin(s * .011 + 1);      // bends that are held, with straights between
@@ -86,7 +86,7 @@ const splashDisc = c => [cyl(0, .02, 0, 1, .02, 1, c)];
 export default {
   id: 'kalja-kellunta', ropes: [{ s: 88, u: -2.6, side: -1, c: '#e9e4d6', leaf: '#8fb53c' }, { s: 234, u: 2.8, side: 1, c: '#e9e4d6', leaf: '#8fb53c' }], name: 'Kalja Kellunta', short: 'Kellunta', place: 'Vantaanjoki, Finland', sign: 'TERVETULOA', bank: '#ffd23c',
   brief: 'A midsummer float on the Vantaa. Wide and warm, and a rally goes over your head.',
-  course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=24'),
+  course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=25'),
 
   dress(R) {
     const marks = [], bank = (s, side, d, turn, parts, o) => marks.push({ s, side, d, yaw: -side * turn * DEG, parts, ...o });

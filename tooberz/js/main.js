@@ -1,20 +1,20 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=24';
-import { ViewCompatible } from './view-lite.js?v=24';
-import { COLORS, CREW } from './palette.js?v=24';
-import { Input } from './input.js?v=24';
-import { Audio, LEVELS } from './audio.js?v=24';
-import { Fear } from './fear.js?v=24';
-import { Voices } from './voice.js?v=24';
-import { CouchHud, SHORT } from './couch-hud.js?v=24';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=24';
-import { homeLeft } from './homecoming.js?v=24';
-import { CLASSIC, DAM_BREAK, PACES, WHITEWATER, atPace } from './river.js?v=24';
-import { COURSES as LIST, TOUR } from './tour.js?v=24';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=25';
+import { ViewCompatible } from './view-lite.js?v=25';
+import { COLORS, CREW } from './palette.js?v=25';
+import { Input } from './input.js?v=25';
+import { Audio, LEVELS } from './audio.js?v=25';
+import { Fear } from './fear.js?v=25';
+import { Voices } from './voice.js?v=25';
+import { CouchHud, SHORT } from './couch-hud.js?v=25';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=25';
+import { homeLeft } from './homecoming.js?v=25';
+import { CLASSIC, DAM_BREAK, PACES, WHITEWATER, atPace } from './river.js?v=25';
+import { COURSES as LIST, TOUR } from './tour.js?v=25';
 
-export const VERSION = 24;
+export const VERSION = 25;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -382,7 +382,7 @@ function showCup(rows) {
   const { round, heats } = cup, CUP = heatsOf(), { name } = CUPS[raceType];
   const last = round === CUP.length - 1;
   if (!last) view.fetchLook?.(CUP[round + 1].river);
-  if (hopping()) import('./globe.js?v=24').catch(() => {});
+  if (hopping()) import('./globe.js?v=25').catch(() => {});
   heats[round] = sim.tubers.map(t => t.finished ? POINTS[t.place - 1] : 0);
   const board = sim.tubers.map(t => ({ t, total: cupTotal(t.id) })).sort((a, b) => b.total - a.total);
   const top = board[0].total;
@@ -473,7 +473,7 @@ async function openMap(hop = null) {
   if (mapping || chart) return;
   const from = mode, me = mapping = {}; $('open-map').setAttribute('aria-busy', true);
   try {
-    const { Chart } = await Promise.race([import('./globe.js?v=24'), new Promise((_, no) => setTimeout(no, hop ? 4000 : 20000, Error('it never arrived')))]);
+    const { Chart } = await Promise.race([import('./globe.js?v=25'), new Promise((_, no) => setTimeout(no, hop ? 4000 : 20000, Error('it never arrived')))]);
     if (mapping !== me || mode !== from || !mapHere() || !hop && !open()) return;      // called off, or gone somewhere else meanwhile
     const worn = dress();
     chart = new Chart({
@@ -708,7 +708,7 @@ function turn(now) {
     // back, while the map is still on its way, calls the map off and nobody loses a seat
     const off = mapping && (['Escape', 'Backspace', 'Delete'].some(k => input.hit.has(k)) || input.padHit.some(h => h[1])); if (off) { noMap(); audio.event({ t: 'plop' }); }
     if (open() && mapHere() && (act === 'map' || input.hit.has('KeyG') || input.padHit.some(h => h[6]))) openMap();
-    if (!fetched && sim.time > 3 && open() && mapHere()) { fetched = true; import('./globe.js?v=24').catch(() => {}); }
+    if (!fetched && sim.time > 3 && open() && mapHere()) { fetched = true; import('./globe.js?v=25').catch(() => {}); }
     const choices = seats.length < 2 ? ['classic', 'last', 'tour', 'daily', 'cup'] : ['classic', 'last', 'tour', 'cup'];
     if (choices.includes(act) || input.hit.has('KeyR') || (input.hit.has('KeyD') && !seats.includes('kb1')) || input.padHit.some(h => h[2])) {
       raceType = choices.includes(act) ? act : choices[(choices.indexOf(raceType) + 1) % choices.length];
@@ -815,7 +815,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=24'),
+      import('./view.js?v=25'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

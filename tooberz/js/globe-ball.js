@@ -1,7 +1,7 @@
 // THE BALL — a beach ball with the world on it. Land is drawn once as outlines (longitude,
 // latitude), blurred into a height, and the shader blows it up into vinyl patches.
 import * as THREE from '../vendor/three.module.min.js';
-import { U, NOISE, Kit, K, PI, TAU, clamp, mix, ease } from './globe-kit.js?v=24';
+import { U, NOISE, Kit, K, PI, TAU, clamp, mix, ease } from './globe-kit.js?v=25';
 
 export const R = 10;                                   // the ball
 export const dir = (lat, lon, out = new THREE.Vector3()) => { const a = lat * PI / 180, o = lon * PI / 180; return out.set(Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)); };

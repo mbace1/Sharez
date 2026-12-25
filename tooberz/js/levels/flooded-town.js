@@ -1,8 +1,8 @@
 // FLOODED TOWN — the river has taken the high street. Eight tight corners, three flights of steps,
 // a storm half way and every neon sign still on at the end.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=24';
-import { between, people } from './kit.js?v=24';
-import { passed } from '../pieces.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=25';
+import { between, people } from './kit.js?v=25';
+import { passed } from '../pieces.js?v=25';
 
 const STREET = [[42, 66, .42], [100, 128, -.84], [148, 174, .68], [228, 252, -.6], [300, 326, .8], [364, 390, -.92], [438, 464, .86], [520, 548, -.4]];
 const TURN = s => STREET.reduce((n, [a, b, k]) => n + k * smooth(a, b, s), 0), wide = s => Math.sqrt(1 + TURN(s) ** 2);
@@ -63,7 +63,7 @@ const stall = (look, hx, hz) => { const c = { fruit: '#d9492c', fish: '#3f8fc1',
 const names = [['BREAD', 'FISH', 'SHOES', 'BOOKS', 'TEA', 'HATS', 'BANK', 'POST'], ['NOODLES', 'JAZZ', 'BINGO', 'HOTEL', 'DISCO', '24 H', 'PIZZA', 'KARAOKE']];
 
 export default {
-  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=24'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], [468, 486]], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
+  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=25'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], [468, 486]], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
   brief: 'Tight corners, three flights of steps, a storm half way, and a tram that is still running.',
   course, light, ground, fronts: s => side(s) < .5, stones: '#7a7f88', moss: 9, flat: 1,
 

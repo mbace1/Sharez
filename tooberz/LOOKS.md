@@ -8,7 +8,7 @@ load both draw the simple parts, so keep those good enough to race in.
 
 One line in `js/levels/<id>.js`, and a file `js/levels/<id>-look.js`:
 
-    look: () => import('./<id>-look.js?v=24'),
+    look: () => import('./<id>-look.js?v=25'),
 
 It is fetched before the river is shown (menu too). If it 404s, throws or takes over 8 s, that river, or
 just that one thing, is drawn the simple way and the console says why. So: **read the console**.
@@ -31,7 +31,7 @@ own clock). `t` is the picture's clock; anything that must match the race reads 
 
 ## Thirty lines that work
 
-    import { KIND, reeds, palm, wall, gable } from '../look-kit.js?v=24';
+    import { KIND, reeds, palm, wall, gable } from '../look-kit.js?v=25';
     const { BOARD, PLANK, LOG, CLOTH, WOOD } = KIND;
     export const ground = { colour: (s, d) => d < 0 ? '#6a6040' : d < 1.2 ? '#b89a60' : '#8fae4c',
       glsl: 'if (h > .1) col *= .82 + .3 * gn(vG.xz * 9.);' };
@@ -138,4 +138,4 @@ Then `node test/tour.mjs <id> --quick` and `node test/pinned.mjs`: both must pas
 - Big plain boxes show every fault: give them a kind, a trim, a dark foot. Fine stripes shimmer far away: go chunky.
 - Textures, materials or geometry you make yourself and do not hang on a mesh: free them in `free()`.
 - `scatter` and `marks` go by place in the level's list. Insert in the middle and yours shifts: add at the end.
-- A new module you import needs `?v=24` like its neighbours, or the browser loads it twice.
+- A new module you import needs `?v=25` like its neighbours, or the browser loads it twice.

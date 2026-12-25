@@ -1,6 +1,6 @@
 // KALJA KELLUNTA, what grows, and two ways of drawing a great deal at once.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Buf, limb, leafMat, U, UNI } from '../gorge.js?v=24';
+import { Buf, limb, leafMat, U, UNI } from '../gorge.js?v=25';
 const C = new THREE.Color(), V = new THREE.Vector3();
 
 // ── trees of this country ──────────────────────────────────────────────────
