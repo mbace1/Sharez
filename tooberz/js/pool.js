@@ -66,11 +66,12 @@ export class Pool {
     const w = GIANT.wall + 2.2; return Math.abs(want - g.u) < w || Math.abs(u - g.u) < w ? g.u + (u >= g.u ? 1 : -1) * w : want;
   }
   _giant() {
-    const { sim } = this, g = this.giant, R = sim.river;
+    const { sim } = this, g = this.giant, R = sim.river, now = this.n = (this.n || 0) + 1;
     const all = sim.tubes.map(k => ({ k, t: k.rider, b: k.body })).concat(sim.tubers.filter(t => !t.seated).map(t => ({ k: t, t, b: t.rider })));
     for (const { k, t, b } of all) {
       if (k.perch || t && (t.finished || t.rope || t.bubbleT > 0)) { g.on.delete(k); continue; }
       const p = b.translation(), v = b.linvel(), dx = p.x - g.x, dz = p.z - g.z, f = dx * g.fx + dz * g.fz, o = dx * -g.fz + dz * g.fx, h = p.y - g.y; let me = g.on.get(k);
+      if (me && (me.n < now - 1 || f < -4 || f > GIANT.L + 3)) { g.on.delete(k); me = null; }          // they got off some other way: back in a tube, or fished out
       if (t && f > -2.5 && f < GIANT.L + 2 && Math.abs(o) < GIANT.wall + 1.6) t.softT = sim.clock + .15;          // it is full of air: it can bounce you, never break you
       // two rows of buoys lean in on its tail: inside them the water sets you straight, outside them it takes you round. A swimmer it lets in from wider: it is a lift
       if (!me && t && f > -7 && f < 1 && Math.abs(o) < 4.6 && h < 1.2) { const to = Math.abs(o) < (t.seated ? 2.7 : 4.4) ? -Math.sign(o) * Math.min(2.4, Math.abs(o) * 2.4) : Math.sign(o) * 2.6, vo = v.x * -g.fz + v.z * g.fx, j = (to - vo) * 5 * DT * smooth(-7, -3, f); const w = { x: v.x - g.fz * j, y: v.y, z: v.z + g.fx * j }; b.setLinvel(w, true); if (t.seated) t.rider.setLinvel(w, true); }
@@ -79,7 +80,7 @@ export class Pool {
         g.on.set(k, me = { v: clamp(v.x * g.fx + v.z * g.fz, 5, GIANT.belt), T: 0 });
       }
       if (t && !me.up) { me.up = 1; sim.events.push({ t: 'party', what: 'up', who: t.id, x: p.x, y: p.y, z: p.z }); }          // also whoever climbs into a tube that is already riding up
-      me.T += DT;
+      me.T += DT; me.n = now;
       const F = clamp(f, 0, GIANT.L), cur = R.speed(g.s + GIANT.L + 6) * 1.2, OUT = Math.min(GIANT.most, Math.max(GIANT.out, cur + GIANT.over)), want = F < GIANT.top ? GIANT.belt : GIANT.belt + (OUT - GIANT.belt) * smooth(GIANT.top, GIANT.L - 1, F);
       me.v += clamp(want - me.v, -20 * DT, 26 * DT);
       if (f > GIANT.L - .3 || me.T > 4) {
