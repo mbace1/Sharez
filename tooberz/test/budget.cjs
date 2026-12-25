@@ -7,7 +7,7 @@ const CALLS = 107, TRIANGLES = 280000, AT = [48, 170, 330, 450, 540];
 const serve = () => new Promise(done => { const s = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f.endsWith(path.sep) ? f + 'index.html' : f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || (f.endsWith(path.sep) ? 'text/html' : 'application/octet-stream') }); r.end(d); }); }); s.listen(0, () => done(s)); });
 (async () => {
   const s = await serve(), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
-  const rivers = process.argv.slice(2).length ? process.argv.slice(2) : ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'west-coast', 'flooded-town', 'the-big-falls'];
+  const rivers = process.argv.slice(2).length ? process.argv.slice(2) : ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'the-big-falls'];
   const one = async id => {
     const p = await b.newPage({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.addInitScript(() => { window.__cbs = []; window.__now = 0; window.requestAnimationFrame = cb => { __cbs.push(cb); return 1; }; window.__tick = n => { for (let i = 0; i < n; i++) { __now += 1000 / 30; const c = __cbs; __cbs = []; c.forEach(f => f(__now)); } }; });

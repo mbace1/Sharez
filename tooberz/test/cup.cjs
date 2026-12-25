@@ -95,9 +95,9 @@ const { chromium } = require('playwright');
     // THE WORLD TOUR: the same table over all six of its rivers, in order, on the water you picked
     await press('Escape'); await mode('pause'); await p.locator('[data-act=lobby]:visible').click(); await mode('lobby');
     await p.locator('[data-act=tour]').tap(); await press('KeyV');
-    const stops = await p.locator('#cup-route li').allTextContents(); assert.equal(stops.length, 6);
+    const stops = await p.locator('#cup-route li').allTextContents(); assert.equal(stops.length, 7);
     await p.locator('#count').tap();
-    const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'west-coast', 'flooded-town', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
+    const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
     for (const [i, id] of TOUR.entries()) {
       await p.waitForFunction(id => __tz.mode === 'play' && __tz.R.id === id, id, { timeout: 60000 });
       assert.equal(await p.evaluate(() => __tz.R.pace), 'flood');

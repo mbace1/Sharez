@@ -102,14 +102,14 @@ export function bar(b, rnd, i, up, side) {
   b.beam([gap - .4, -1, 2.62], [gap - .4, F + .1, 2.3], .07, OLD); b.beam([gap + .4, -1, 2.62], [gap + .4, F + .1, 2.3], .07, OLD); for (let k = 0; k < 4; k++) b.beam([gap - .45, -.3 + k * .4, 2.56 - k * .07], [gap + .45, -.3 + k * .4, 2.56 - k * .07], .06, CANE);
   // the counter, what is behind it and who
   b.box(-2.1, F, -.72, 2.1, F + 1, -.34, c, BOARD); for (let k = 0; k < (PHONE ? 5 : 11); k++) { const x = -2 + 4 * k / (PHONE ? 4 : 10); b.gloss = .3; b.pole([x, F, -.32], [x, F + .96, -.32], .075, .075, k % 2 ? CANE : CANE2, CLAY, 5); } b.gloss = .5; b.chunk(0, F + 1.05, -.5, 2.3, .07, .42, '#f0cf8a', CLAY, .3, 12, 4);
-  b.box(-2.3, F, -2.3, 2.3, up ? top : 3.4, -2.2, '#a5743e', PLANK); for (const y of [F + 1.25, F + 1.78]) { b.box(-2, y, -2.2, 2, y + .06, -1.9, OLD, PLANK); for (let k = 0; k < (PHONE ? 6 : 12); k++) { const x = -1.8 + 3.6 * k / (PHONE ? 5 : 11), q = [RED, '#3cb06a', SUNNY, PLUM, '#ff7a3a', TEAL][(k * 5 + i + (y > 2.6 ? 2 : 0)) % 6]; b.gloss = .7; b.cyl(x, y + .06, -2.04, .08, y + .34 + .08 * (k % 3 === 1), .07, 6, q, CLAY); } }
+  b.box(-2.3, F, -2.3, 2.3, up ? top : 3.4, -2.2, '#a5743e', PLANK); for (const y of [F + 1.25, F + 1.78]) { b.box(-2, y, -2.2, 2, y + .06, -1.9, OLD, PLANK); for (let k = 0; k < (PHONE ? 5 : 12); k++) { const x = -1.8 + 3.6 * k / (PHONE ? 4 : 11), q = [RED, '#3cb06a', SUNNY, PLUM, '#ff7a3a', TEAL][(k * 5 + i + (y > 2.6 ? 2 : 0)) % 6]; b.gloss = .7; b.cyl(x, y + .06, -2.04, .08, y + .34 + .08 * (k % 3 === 1), .07, 6, q, CLAY); } }
   b.gloss = .2; for (const [x, q] of [[-1.5, 0], [-.4, 1], [1.2, 2]]) bucket(b, x, F + 1.28, -.48, COLOURS[(i + q * 2 + 1) % 6], 1.1);
   b.move(side * .5, F, -1.35); guest(b, rnd, { do: 'serve', skin: ['#b97a4e', '#a86a42', '#c98a5c'][i % 3], hair: '#1f1a22', top: c2, apron: CREAM, hat: ['', 'cap', 'band', 'cone'][i % 4], specs: false }); b.pop();
   // the roof
   if (up) {
     b.box(-3.3, top - .16, -2.4, 3.3, top, 1.75, CANE2, PLANK); for (const z of [1.78, -2.4]) cane(b, [-3.5, top - .1, z], [3.5, top - .1, z], .11, CANE); for (const x of [-3.2, 3.2]) cane(b, [x, top + .85, -2.3], [x, top + .85, 1.7], .055, CANE, 0); cane(b, [-3.2, top + .85, 1.66], [side < 0 ? 3.2 : .9, top + .85, 1.66], .055, CANE); if (side > 0) cane(b, [2.6, top + .85, 1.66], [3.2, top + .85, 1.66], .055, CANE, 0);
     kind === 1 ? hat(b, rnd, 4, 6.1, 2.1) : thatch(b, rnd, 3.9, 6.2, 1.8, 2.7);
-    for (const [x, z, y] of [[-2.1, 1.1, .3], [-.9, .7, -.2], [2.2, .4, .1]]) { b.move(x, top, z, y); guest(b, rnd, { do: ['up', 'wave', 'rail', 'bucket'][(i + (x * 3 | 0) + 6) % 4] }); b.pop(); }
+    for (const [x, z, y] of [[-2.1, 1.1, .3], [2.2, .4, .1], ...(PHONE ? [] : [[-.9, .7, -.2]])]) { b.move(x, top, z, y); guest(b, rnd, { do: ['up', 'wave', 'rail', 'bucket'][(i + (x * 3 | 0) + 6) % 4] }); b.pop(); }
     // a plank, and somebody who is going to. Any minute now
     if (i % 2) { b.box(1.35, top - .02, 1.4, 2.15, top + .06, 3.7, '#e6c27a', PLANK); b.box(1.35, top + .06, 3.3, 2.15, top + .08, 3.7, PINK, PLANK); b.move(1.75, top + .08, 3.3, 0, .16); guest(b, rnd, { do: 'fly', top: 0, face: 1 }); b.pop(); }
     board(b, 'bar' + i, 0, top + .42, 1.86, 2.5, .52, (rnd() - .5) * .07);

@@ -153,8 +153,8 @@ export function build(view, add, R, kit) {
 
   const LEN = 62, by = new Map(); for (const p of bits) { const k = Math.floor(p.s / LEN); by.has(k) ? by.get(k).push(p) : by.set(k, [p]); }
   // twice: as it is, and the half of it that can be told from fifty metres off
-  const heap = (b, some) => { for (const p of some) { b.move(p.x, p.y, -p.s, p.yaw, p.pitch, p.roll, p.k); p.draw(b); b.pop(); } }, CLOSE = LEN / 2 + (phone ? 24 : 52);
-  for (const [k, some] of by) { const mid = (k + .5) * LEN; only(kit.mesh(kit.keep('bank ' + k, () => kit.build(b => heap(b, some)))), mid, kit.near - LEN / 2, CLOSE);
+  const heap = (b, some) => { for (const p of some) { b.move(p.x, p.y, -p.s, p.yaw, p.pitch, p.roll, p.k); p.draw(b); b.pop(); } }, CLOSE = LEN / 2 + (phone ? 15 : 52);
+  for (const [k, some] of by) { const mid = (k + .5) * LEN; only(kit.mesh(kit.keep('bank ' + k, () => kit.build(b => phone ? b.coarse(.6, () => heap(b, some)) : heap(b, some)))), mid, kit.near - LEN / 2, CLOSE);
     small(phone, true); const m = kit.mesh(kit.keep('far ' + k, () => { const g = kit.build(b => b.coarse(.5, () => heap(b, some))); g.userData.wet = []; return g; }), { cast: false }); small(phone); only(m, mid, CLOSE, kit.far + LEN / 2); }
 
   // the green bit gets a roof: old trees leaning out over the water from both sides, and big wet leaves under them

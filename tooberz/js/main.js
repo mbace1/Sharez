@@ -59,7 +59,7 @@ const SPEEDS = Object.keys(PACES);
 let pace = SPEEDS.includes(qs.get('water')) ? qs.get('water') : 'white';
 let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
 // A cup keeps the same seats (including CPU ids) across its heats: three for the Float Cup, and the
-// WORLD TOUR is one too, down all six of its rivers in order.
+// WORLD TOUR is one too, down all of its rivers in order.
 // Store each heat once, by racer id. Reopening the table never adds points.
 const CUPS = {
   cup: { name: 'Float Cup', heats: [
@@ -330,7 +330,7 @@ function drawLobby() {
   for (const [act, river] of Object.entries(PICKS)) document.querySelector(`[data-act=${act}]`).setAttribute('aria-pressed', couchCourse === river);
   const on = $('course-pick').querySelector('[aria-pressed=true]'); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
   $('grip-help').hidden = raceType === 'daily';
-  $('brief').textContent = raceType === 'last' ? 'LAST ONE AFLOAT · An arch for all but one of you. Last to each is out, and throws things from the bank.' : raceType === 'tour' ? `Six rivers, one after the other · ${POINTS.join('/')} points by place · most points wins the tour` : raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
+  $('brief').textContent = raceType === 'last' ? 'LAST ONE AFLOAT · An arch for all but one of you. Last to each is out, and throws things from the bank.' : raceType === 'tour' ? `${TOUR.length} rivers, one after the other · ${POINTS.join('/')} points by place · most points wins the tour` : raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
     daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
     couchCourse.level ? couchCourse.level.brief :
     couchCourse === WHITEWATER ? 'Whitewater between rock walls. When a wave tips you, lean at the HIGH side.' :

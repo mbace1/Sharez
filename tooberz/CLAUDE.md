@@ -14,7 +14,7 @@ better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
 race the 560 m Whitewater Canyon (the default), the 620 m Original River, the 370 m Dam Break course or one of the
-six WORLD TOUR rivers. Daily Rush is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
+seven WORLD TOUR rivers. Daily Rush is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
 `cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
 at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
@@ -40,8 +40,8 @@ A level is `js/levels/<id>.js`: a course for `river.js`, a light table for `dayl
 BOTH the colliders and the plain drawing (`level-look.js`, `level-lite.js`), and set pieces (`pieces.js`: moving bodies on the
 sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded only when that river is picked and built from
 `look-kit.js`: read `LOOKS.md` before you touch one. If a look fails, the plain drawing shows and the console says why, so
-**read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of the six (`CUPS` in
-`main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`). A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
+**read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of them all (`CUPS` in
+`main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`); `pads`, `decks` and `doors` are the PARTY KIT (`party.js`: springboards, swinging platforms, saloon doors), which any river may use. A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
 **The crew is one draw** (`one-draw.js`). Every stiff piece of every rider is a bone of one mesh; the pieces stay in the scene and are moved and hidden as before, but draw nothing
 themselves. A new stiff piece on a rider goes into the `solid` list at the end of `_rider` in `view.js`. On a phone, small round shapes in a look get two thirds of the corners (`few` in `look-kit.js`).
 **The map** (`globe.js` and `globe-*.js`, `test/globe.cjs`) is the lobby's second way to pick a river and the hop between tour stops. It is fetched when

@@ -47,21 +47,21 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has nine rivers for up to four people. **Whitewater Canyon**
+**Couch Race** has ten rivers for up to four people. **Whitewater Canyon**
 comes first: 560 m of rapids and drops, from dawn into a storm, with a close
 camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
-The **World Tour** is six more, each a real place with one big thing that moves and
+The **World Tour** is seven more, each a real place with one big thing that moves and
 is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
-Nile**, **West Coast**, **Flooded Town** and **The Big Falls**.
+Nile**, **Vang Vieng** (Laos), **West Coast**, **Flooded Town** and **The Big Falls**.
 Choose a river in the lobby with the buttons, C, or the pad's left bumper, or open
 **the map** (MAP, G, or LT): the world as a beach ball with every river floating on it.
 `?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
-`dinosaur-valley`, `the-nile`, `west-coast`, `flooded-town`, `the-big-falls`.
+`dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `the-big-falls`.
 How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
-**World Tour**, as a race type, is all six of its rivers in order with the same crew:
+**World Tour**, as a race type, is all seven of its rivers in order with the same crew:
 points by place carried from stop to stop, at the speed of water you picked.
 
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.

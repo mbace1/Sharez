@@ -114,8 +114,12 @@ Measured with `renderer.info` over every pass, five on the river, the canyon at 
 | desktop 1280 x 960 | 189 | 0.70 M | 190 calls, 0.90 M |
 | phone 412 x 915 | 107 | 0.20 M | 107 calls, 0.25 M |
 
-Riders, water, sky and ground alone are 130 calls and 0.17 M on desktop, 90 and 0.08 M on the phone, so the place itself has
-about **60 calls on desktop and 17 on the phone** at any one spot. Triangles are plentiful, calls are not: merge.
+Since v25 the whole crew is one call. Riders, water, sky and ground alone are about 56 calls on the phone now (they were 90), so a
+place has about **50 there and well over 60 on desktop** at any one spot; Vang Vieng at its busiest is 148 calls on desktop and 75 on
+the phone, everything counted. On a phone it is the triangles that run out first now: walk the whole river, not five spots.
+A person is 700 of them there (1,250 on desktop), so a crowd is what costs: build each stretch twice, once as it is and once inside
+`b.coarse(.5, () => …)` (half the corners on everything round, no ends on sticks), and show the second from fifty metres off.
+`vang-vieng-look.js` does it under "twice".
 What is still drawn the simple way: marks along 62 m (126 on the phone) are one call together, each raft and each piece is its own.
 A mark you draw yourself is a call of its own too: return `false` for it and build it into a stretch if there are many.
 Each near variant in `scatter` is a call per stretch; a phone draws only the first variant.

@@ -2,6 +2,17 @@
 
 ## v25 — 2026-12-25
 
+- **A new river: Vang Vieng, Laos**, the fourth stop of the tour, which has seven now.
+  Tubing the way it is done there: a slow misty start between limestone towers,
+  a stretch where the river is one long street of bamboo bars, then jungle, a
+  cloudburst, a bank that has given up, and out into the high street, which is
+  under water. Two buffalo are using it too. The finish is inside the saloon.
+- **Bamboo springboards.** Ride over one and it throws you: on to the next, or up
+  on a platform. Hop as you touch it to go higher.
+- **Swinging platforms.** Land on one and it swings out over everybody's heads and
+  throws you off at the top, tube and all. Three can ride at once.
+- **Saloon doors.** They are as heavy as they look, and they swing back at
+  whoever is right behind you.
 - The whole crew is drawn in one go now instead of piece by piece, so phones have
   much less to do when everybody is in the picture.
 
