@@ -13,8 +13,8 @@ ducks are rare mines, fast bumps wobble and can flip, and catch-up is mostly
 better crates for whoever is behind. *"More graphics. Water physics."*
 
 Up to four people (two halves of one keyboard, four gamepads, one touch screen) plus CPU tubers
-race the 560 m Whitewater Canyon (the default), the 620 m Original River or the 370 m Dam Break course. Daily Rush
-is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
+race the 560 m Whitewater Canyon (the default), the 620 m Original River, the 370 m Dam Break course or one of the
+six WORLD TOUR rivers. Daily Rush is still timed on Original River. The game is the `tooberz/` folder on the SHAREZ disk (`sharez.json`,
 `cover.js`, and `../hub/shell.js` for the way home); the disk's own `CLAUDE.md`
 at the repo root has the disk's rules. Paths below are relative to `tooberz/`.
 `VERSIONS.md` is the log; add a top entry for every game change and keep
@@ -34,6 +34,16 @@ That is a FEEL to reach (floppy bodies, grabs, slapstick), not a game to copy.
 The drink is *"just a theme"* (2026-12-23): soda cans called **Fizzy Grande** (`printLabel` in
 `view.js`, flavours in `palette.js`). It never changes play. The sim still calls the can `beer`.
 The rivers are *"longer winding environments"*, built in portions.
+
+**The World Tour (v24).** `js/tour.js` is the one list of rivers; the lobby, the speeds, the cup and the map read it.
+A level is `js/levels/<id>.js`: a course for `river.js`, a light table for `daylight.js`, simple parts (`parts.js`) that are
+BOTH the colliders and the plain drawing (`level-look.js`, `level-lite.js`), and set pieces (`pieces.js`: moving bodies on the
+sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded only when that river is picked and built from
+`look-kit.js`: read `LOOKS.md` before you touch one. If a look fails, the plain drawing shows and the console says why, so
+**read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of the six (`CUPS` in
+`main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`). A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
+**The map** (`globe.js` and `globe-*.js`, `test/globe.cjs`) is the lobby's second way to pick a river and the hop between tour stops. It is fetched when
+opened, borrows the river's own renderer, and frees everything on closing. A new level needs its pool in `globe-stops.js`.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`

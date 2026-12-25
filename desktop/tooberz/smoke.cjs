@@ -21,7 +21,12 @@ const {_electron} = require('playwright');
     p.on('console', m => { if (['error','warning'].includes(m.type())) console.log(m.text()); });
     await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, {timeout: 20000});
     assert.equal(new URL(p.url()).protocol, 'tooberz:');
-    assert(await p.locator('.trip-badge').isVisible());
+    // the lobby is up and whole: its name and the button that says how to join are inside the window with no scrolling
+    // (the FLOAT CLUB badge gives way to them on a window this low, so it is not what says the lobby is here)
+    for (const id of ['#lobby h1', '#count']) {
+      const at = await p.locator(id).boundingBox(), high = await p.evaluate(() => innerHeight);
+      assert(at && at.y >= 0 && at.y + at.height <= high, id + ' ' + JSON.stringify({at, high}));
+    }
     if (forceCompatible) assert(await p.evaluate(() => __tz.view.compatible));
     assert.equal(await p.evaluate(() => typeof require), 'undefined');
     assert.equal(await p.evaluate(async () => (await fetch('/does-not-exist.js')).status), 404);

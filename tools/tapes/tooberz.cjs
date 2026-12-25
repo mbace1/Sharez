@@ -1,5 +1,5 @@
-// TOOBERZ on the TV: Whitewater Canyon through the game's own camera, one shot
-// for each light it passes through on the way down.
+// TOOBERZ on the TV: the World Tour through the game's own camera, one shot for
+// each river, in tour order.
 //
 // These are real races. A seed always runs the same, so a moment is named by its
 // seed and its step (the river runs at 60 steps a second). Player one's seat is
@@ -9,21 +9,24 @@
 // tape's clock, hit-stop and all.
 
 const SHOTS = [
-  { frames: 60, seed: 139, at: 4856 },        // the storm: over the crest together
-  { frames: 58, seed: 121, at: 858 },         // dawn: a paddle to the head
-  { frames: 54, seed: 130, at: 1696 },        // day: under the bridge
-  { frames: 62, seed: 104, at: 3132 },        // gold: payback under the falls
+  { frames: 38, course: 'kalja-kellunta', seed: 205, at: 4050 },   // Finland: the birds take the castle on
+  { frames: 38, course: 'dinosaur-valley', seed: 205, at: 2110 },  // the flyer comes down over the herd
+  { frames: 38, course: 'the-nile', seed: 202, at: 1990 },         // the Sphinx puts a paw in
+  { frames: 38, course: 'west-coast', seed: 206, at: 4134 },       // a ride on the whale
+  { frames: 38, course: 'flooded-town', seed: 202, at: 5160 },     // the town has gone neon
+  { frames: 38, course: 'the-big-falls', seed: 205, at: 4470 },    // over the big one
 ];
 const LEAD = 40;                              // pictures run unfilmed first, so spray and camera settle
 
 // everything but the river, and the words the game shouts over a hit
-const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .panel';
+const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .wob, .panel';
 
 async function load(p, s) {
-  const url = new URL(`?seed=${s.seed}&post=1&course=canyon`, p.page.url()).href;
+  const url = new URL(`?seed=${s.seed}&post=1&course=${s.course}`, p.page.url()).href;
   for (let k = 0; k < 6; k++) {
     await p.page.goto(url, { waitUntil: 'load' });
     await p.page.waitForFunction(() => window.__tz && __tz.mode === 'lobby', null, { timeout: 120000 });
+    await p.page.waitForFunction(() => !__tz.view.lookReady || __tz.view.lookReady(__tz.R), null, { timeout: 60000 }).catch(() => {});      // a river's real drawing comes in its own file
     if (await p.eval(() => !!__tz.view.post)) break;    // a loaded machine can boot without the finishing pass
   }
   await p.hide(HIDE);

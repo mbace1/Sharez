@@ -3,7 +3,7 @@
 // player, the next drop in the last 25 metres, and an arrow for anybody the one lens left out.
 // Goes with panes.js. A colour here always belongs to the person, never to the tube they sit in.
 
-import { urgent, idle, bankWord, inDanger, toArch } from './words.js?v=23';
+import { urgent, idle, bankWord, inDanger, toArch } from './words.js?v=24';
 
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
@@ -25,7 +25,7 @@ export class CouchHud {
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
   /** the one thing a player has to know right now */
-  word(t) { return t.out ? bankWord(this.sim, t) : t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(this.sim, t, true) || (t.grip ? (this.sim.scuffle?.card(t) ?? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!')) : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : '') || idle(this.sim, t); }
+  word(t) { return t.out ? bankWord(this.sim, t) : t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(this.sim, t, true) || (this.sim.pieces?.swings?.word(t) ? t.rope ? t.rope.th > .5 ? 'LET GO!' : 'HOLD ON!' : 'ROPE!' : '') || (t.grip ? (this.sim.scuffle?.card(t) ?? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!')) : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : '') || idle(this.sim, t); }
   update(view, sim, cards, strip) {
     const P = view.panes, on = !!P?.on && !!P.shown, n = P?.people.length ?? 0; this.root.hidden = !on; if (n < 2) return;
     if (!this.panes) {

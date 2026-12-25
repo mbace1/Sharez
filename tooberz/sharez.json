@@ -6,12 +6,12 @@
   "genre": "COUCH TUBE RACE",
   "players": "1-4",
   "line": "A fizzy float trip for up to four. Throw your friends out of their tubes and win.",
-  "blurb": "A sloppy, fizzy float trip for up to four people. Ride Whitewater Canyon from dawn into a storm, grab your rivals, wait until they wobble and let go. Thrown in? Climb up and steal somebody's tube. Last one afloat drops whoever is last at every arch, and lets them throw things from the bank. Three rivers, three speeds of water, a Float Cup over three heats and a solo Daily Rush with a personal best.",
+  "blurb": "A fizzy float trip for up to four. Ride Whitewater Canyon from dawn into a storm, grab your rivals, wait until they wobble and let go. Thrown in? Climb up and steal somebody's tube. Last one afloat drops whoever is last at every arch, and lets them throw things from the bank. Nine rivers from Finland to the Nile, three speeds of water, a World Tour down six of them for points, and a solo Daily Rush.",
   "keys": [
     "Left keys: WASD paddle, Space uses a weapon (hold to pull back), E grabs, Q or Left Shift hops",
     "Right keys: arrows paddle, Enter uses, / grabs, . or Right Shift hops",
     "Pads (up to four): A joins and hops, left stick paddles, right stick aims, LT grabs, RT / RB / X uses",
-    "Touch: drag on the left to paddle, USE, GRAB and HOP buttons (in the canyon HANDS and HOP). B / Y adds CPU tubers, V / RB changes the water, Esc or START pauses"
+    "Touch: drag on the left to paddle, USE, GRAB and HOP buttons (in the canyon HANDS and HOP). B / Y adds CPU tubers, V / RB changes the water, G / LT opens the map, Esc or START pauses"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"

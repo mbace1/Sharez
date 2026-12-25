@@ -2,6 +2,8 @@
 
 A plan, not a promise. Nothing here is built unless it says so.
 
+**Built in v24:** all six places as rivers you can race (2 to 7 below), each with its own drawing, tune and one big moving thing, and the WORLD TOUR race type: the six in order, points carried. Still to come: the living river kit (people on the water who wave, tow you or get annoyed; party pools; rope swings), the toys, more than six racers.
+
 Owner, 2026-12-24: *"More items and weapons? More environments or cooler things in the background? Maybe a dinosaur level where dinos walk though water and sweep down from the sky ... Maybe other rafters that are friendly or get annoyed. Maybe more racers. Maybe wider areas with parties and rope swings. Maybe a huge waterfall, or even famous water falls. Maybe a Nile level with Egyptian themes, pyramids and walking Sphinx. Maybe a world tour map of levels. Maybe 50cc. 100cc, 150cc type modes. Maybe last one standing where last one drops."*
 
 Earlier, and still true: close and fast is the base feel. Fights first, then rivers. A feel, never a copy of another game's level, names or items.
@@ -20,7 +22,7 @@ Owner, 2026-12-24: *"Yes, Finland first, and call it Kalja Kellunta, then dinos,
    - On the water: sauna boats. Drive through the steam and you cannot see; bump one and somebody throws a bucket. Paddling pools, sofas on pallets, a raft with a grill.
    - The big moving thing: a rally car that jumps the river over your heads. You hear it first, then see the lights in the trees.
    - On the banks: birch and spruce, red cottages, a dance pavilion, a midsummer bonfire, a sausage kiosk, a moose in the shallows, somebody running from the sauna to the river.
-   - The sideline battle: grumpy round birds against tiny helmeted villagers with a wooden fort. A joke about Finnish phone games in OUR OWN drawing: no bird, character, name or logo that belongs to anybody. Now and then a shot misses and lands in the river.
+   - The sideline battle: a joke about two famous Finnish phone games, in OUR OWN drawing: a sauna village (elves with felt hats over their eyes, a stove that walks, a ladle catapult) against deadpan long-necked water birds, with a crane as referee. No bird, character, name or logo that belongs to anybody. The first drawings, round birds and helmeted villagers with a fort, read too much like the two games and were thrown out. Now and then a shot misses and lands in the river.
    - Toys: a birch whisk (vihta) that slaps, a bucket of cold water, a grilled sausage. The cans stay Fizzy Grande.
    - THE LIVING RIVER, a kit every place uses, built here first: other people on the water (happy ones wave and tow you, bumped ones get annoyed and hit back), wide party pools with rope swings, one big moving thing in the background of each place.
 3. DINOSAUR VALLEY. Long-necks wade across, and you steer between the legs. Flying ones swoop, grab a rider and drop them further on. A tail that sweeps the river, always with a warning first.

@@ -2,8 +2,8 @@
 // plunger's cord and its cup; whatever is adrift on the water; and the bits that fly when one goes.
 // It reads the sim (toys.js, plunger.js) and never writes to it. Only there when sim.scuffle is.
 import * as THREE from '../vendor/three.module.min.js';
-import { COLORS } from './palette.js?v=23';
-import { cord, belly } from './holding.js?v=23';
+import { COLORS } from './palette.js?v=24';
+import { cord, belly } from './holding.js?v=24';
 
 const INK = '#2b2229', WOOD = '#c98a45', RED = '#ee2f2f', PINK = '#ff7ad1', WATER = '#2a9dff';
 const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Quaternion(), OUT = new THREE.Vector3(0, -1, 0);

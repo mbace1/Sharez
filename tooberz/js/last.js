@@ -13,7 +13,7 @@
 //             among them take turns, throw at whoever is in FRONT, and leave the one in danger alone.
 //
 // It hangs off the sim like scuffle.js does and only exists in this mode, so no other race can change.
-import { DT, G } from './sim.js?v=23';
+import { DT, G } from './sim.js?v=24';
 
 export const LAST = { gap: 1.5, hair: .5, wait: 6, warn: 55, told: 1.6, first: .3, room: 6, lift: 6 };
 export const BANK = {
@@ -30,10 +30,10 @@ const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 /** where the arches hang: one fewer than riders, the last of them over the finish, none on a drop */
 export function arches(river, n) {
   const L = river.LENGTH, m = Math.max(1, n - 1), a = L * (LAST.first + .06 * (6 - n)), out = [];
-  const bad = s => river.DROPS.some(([d]) => s > d - LAST.room && s < d + 10) || river.LEDGES.some(f => Math.abs(s - f.s) < 5) || river.GATES.some(g => s > g.s - 12 && s < g.s + 20);
+  const bad = s => river.DROPS.some(([d]) => s > d - LAST.room && s < d + 10) || river.LEDGES.some(f => Math.abs(s - f.s) < 5) || river.GATES.some(g => s > g.s - 12 && s < g.s + 20) || !!river.level?.noArch?.some(([p, q]) => s > p && s < q);
   for (let i = 0; i < m; i++) {
     let s = i === m - 1 ? L : a + (L - a) * i / (m - 1);
-    if (i < m - 1) for (let k = 0; bad(s) && k < 60; k++) s += (k % 2 ? 1 : -1) * (k + 1);       // the nearest place that will do: a step back, two on, ...
+    if (i < m - 1) for (let k = 0; bad(s) && k < (river.level ? 240 : 60); k++) s += (k % 2 ? 1 : -1) * (k + 1);       // the nearest place that will do: a step back, two on, ...
     out.push(s);
   }
   return out;

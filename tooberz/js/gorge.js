@@ -11,7 +11,7 @@
 // staircase, an open pool under a big fall, a dark forest bend, and a last gorge of basalt.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight } from './daylight.js?v=23';
+import { daylight } from './daylight.js?v=24';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), E = new THREE.Euler();
@@ -535,3 +535,6 @@ void main(){ float r = 1. - dot(q, q); if (r <= 0.) discard; float a = r * r * (
   #include <colorspace_fragment>
 }` }))); m.frustumCulled = false; m.renderOrder = 5;
 }
+
+// for the World Tour's levels (level-look.js), which are drawn in the same materials and the same light
+export { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI, block, limb, spruce, scotsPine, broadleaf, snag, fern, scrub, skin };

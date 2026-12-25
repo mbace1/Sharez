@@ -16,10 +16,11 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=23';
-import { Water } from './water.js?v=23';
-import { Scuffle, HOLD } from './scuffle.js?v=23';
-import { Last } from './last.js?v=23';
+import { CLASSIC } from './river.js?v=24';
+import { Water } from './water.js?v=24';
+import { Scuffle, HOLD } from './scuffle.js?v=24';
+import { Last } from './last.js?v=24';
+import { Pieces } from './pieces.js?v=24';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -158,6 +159,7 @@ export class Sim {
     this.tubers = [];
     const n = Math.min(MAX_TUBERS, players.length);
     for (let i = 0; i < n; i++) this._makeTuber(i, n, players[i]);
+    this.pieces = river.level ? new Pieces(this, RAPIER, G_PROP) : null;      // a World Tour level's set pieces
     this.last = last ? new Last(this) : null;      // LAST ONE AFLOAT: the arches, and the bank
   }
 
@@ -663,6 +665,7 @@ export class Sim {
     } else if (t.seated) this._orient(t.rider, qd, 0.4, wrestle ? this.scuffle ? 110 : 64 : 140 - 40 * t.wob, wrestle ? this.scuffle ? 11 : 8 : 13 - 4 * t.wob);       // soft enough to flop, stiff enough to sit up
     else if (t.overT > 0.8 || t.rim) this._orient(t.rider, qd, 0.35, 14, 3);
 
+    if (t.rope) return;                      // both hands are on it (swings.js)
     // arms: aim the slingshot, or paddle, or wave for help
     const sx = t.aim.z, sz = -t.aim.x;       // the rider's left, in world
     if (t.charging) {
@@ -1301,6 +1304,7 @@ export class Sim {
       for (const c of this.crates) { const ds = c.s - s; if (c.respawn <= 0 && ds > 1.5 && ds < bd) { bd = ds; want = c.u; } }
       const o = !t.item && this.scuffle?.toys.spot(t, s); if (o && -o.z - s < bd) want = o.x - this.river.cx(-o.z);      // or what somebody dropped
     }
+    if (this.pieces?.swings) want = this.pieces.swings.steer(t, s, want);           // before the ducks and the rocks: those still win
     for (const m of this.mines) {
       if (!m.body) continue;
       const q = m.body.translation(), ds = -q.z - s, mu = q.x - this.river.cx(-q.z);
@@ -1310,6 +1314,7 @@ export class Sim {
       const ds = k.s - s;
       if (ds > -1 && ds < 10 && Math.abs(k.u - u) < k.r + 1.5) { want = k.u + (u >= k.u ? 1 : -1) * (k.r + 2.4); break; }
     }
+    if (this.pieces) want = this.pieces.steer(t, s, u, want);
     for (const f of this.river.LEDGES) {                          // a ledge has one gap: go for it early
       const ds = f.s - s;
       if (ds > -2 && ds < 26) want = f.gu;
@@ -1337,7 +1342,7 @@ export class Sim {
     const chase = mate && mate.s > s + 6;                 // a player is getting away: no crates, no scraps, paddle
     inp.mz = chase ? -1 : -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
-    if (this.river.canyon && t.tip > .4 && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five
+    if (this.river.canyon && t.tip > .4 && !(this.pieces && t.stallT > 1.5) && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five, and on the tour's rivers give it up when it gets them nowhere: all of the Big Falls is a tip
     if (this.river.canyon && t.stallT > 2 && t.tube.wet >= 2) inp.hop = true;       // aground, or a hole has them: jump for it
     if (this.scuffle) { if (this.phase === 'run' && this.scuffle.bot(t, inp)) return inp; }
     else if (this.rowdy && this.phase === 'run') {
@@ -1433,14 +1438,14 @@ export class Sim {
       const p = t.rider.translation(), up = rot(t.rider.rotation(), { x: 0, y: 0.2, z: 0 }, {});
       this._float(t.rider, p.x + up.x, p.y + up.y, p.z + up.z, 0.34, RIDER_M, 0.5, 2, 4, this.scuffle ? this.scuffle.drift(t) : 1, still);
     }
-    this._props(still);
+    this._props(still); this.pieces?.step(still);
     this._pebbles();
     this._shots();
 
     for (const tube of this.tubes) tube.v0 = tube.body.linvel();
     if (this.last) this.last.carry();
     this.world.step();
-    if (this.river.pace === 'flood') this._govern();
+    if (this.river.pace === 'flood' || this.pieces) this._govern();
     if (run) this._bumps();
 
     // after the solver: who hit something hard, who went over, who made it

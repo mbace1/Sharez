@@ -11,20 +11,21 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=23';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=23';
-import { createPost } from './post.js?v=23';
-import { Face, faceSeen, REST } from './face.js?v=23';
-import { gorgeGround, buildGorge } from './gorge.js?v=23';
-import { Weather } from './weather.js?v=23';
-import { Whitewater } from './whitewater.js?v=23';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=23';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=23';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=23';
-import { Toybox } from './toybox.js?v=23';
-import { Eye, EYE, Panes } from './panes.js?v=23';
+import { CLASSIC } from './river.js?v=24';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=24';
+import { createPost } from './post.js?v=24';
+import { Face, faceSeen, REST } from './face.js?v=24';
+import { gorgeGround, buildGorge } from './gorge.js?v=24';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=24';
+import { Weather } from './weather.js?v=24';
+import { Whitewater } from './whitewater.js?v=24';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=24';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=24';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=24';
+import { Toybox } from './toybox.js?v=24';
+import { Eye, EYE, Panes } from './panes.js?v=24';
 
-import { COLORS, CREW } from './palette.js?v=23';
+import { COLORS, CREW } from './palette.js?v=24';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -57,7 +58,7 @@ const _fl = { x: 0, z: 0 };
 // FIZZY GRANDE: the label that wraps the can everybody holds. Printed twice, so one side always faces you
 const fizzLabels = {};
 const fizzLabel = (color, flavour) => fizzLabels[flavour] ||= printLabel(color, flavour);
-const printLabel = (color, flavour) => {
+export const printLabel = (color, flavour) => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
   const g = c.getContext('2d'), type = (s, px, y, fill, sq = 1) => { g.save(); g.translate(0, y); g.scale(sq, 1); g.font = `900 ${px}px ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif`; g.lineWidth = px * .2; g.strokeStyle = '#23314f'; g.strokeText(s, 0, 0); g.fillStyle = fill; g.fillText(s, 0, 0); g.restore(); };
   g.fillStyle = color; g.fillRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -692,8 +693,12 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
   }
 
   // ── the course: terrain, rocks, trees, arches, mines, crates, tubers ─────
+  // a level can bring a drawing of its own (LOOKS.md): it is fetched before its river is shown
+  lookReady(R) { return lookReady(R); }
+  fetchLook(R) { return fetchLook(R); }
   setSim(sim) {
     const R = sim.river;
+    this.levelLook?.free(); this.levelLook = null;
     this.sim = sim;
     this.panes?.begin(sim); this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
     const dam = R.GATES.length > 0;
@@ -733,11 +738,12 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const expired = new Set();
     this.course.traverse(o => {
       if (o.geometry) expired.add(o.geometry);
-      if (o.material) expired.add(o.material);
-      if (o.material?.map) expired.add(o.material.map);
-      if (o.isInstancedMesh) expired.add(o);
+      for (const m of o.material ? [o.material].flat() : []) { expired.add(m); if (m.map) expired.add(m.map); }
+      if (o.isInstancedMesh || o.isBatchedMesh) expired.add(o);
+      if (o.isSkinnedMesh) expired.add(o.skeleton);
     });
-    for (const asset of expired) asset.dispose();
+    // a level's look may have freed its own already, and a BatchedMesh throws the second time
+    for (const asset of expired) try { asset.dispose(); } catch { /* gone */ }
     for (const pool of [this.pData, this.fData, this.mData]) for (const p of pool) p.life = 0;
     for (const r of this.rings) r.userData.life = 0;
     for (const m of this.crowns) m.visible = false;
@@ -768,7 +774,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
-    if (canyon) gorgeGround(landMat, geo, G, R, col, this.phone);
+    if (canyon) (R.level ? levelGround : gorgeGround)(landMat, geo, G, R, col, this.phone);
     const land = add(new THREE.Mesh(geo, landMat));
     land.receiveShadow = true;
 
@@ -913,7 +919,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
       return merge(parts);
     });
     this.aerostats = [];
-    for (const [i, s] of [68, 148, 256, 350, 448, 538, 638].entries()) {
+    for (const [i, s] of (R.level ? [] : [68, 148, 256, 350, 448, 538, 638]).entries()) {
       const m = add(new THREE.Mesh(balloons[i % 3], festival));
       // A low basket directly over the surge sign can hide the chosen lane.
       const clearGate = !this.phone && R.GATES.some(g => Math.abs(g.s - s) < 14);
@@ -1160,8 +1166,9 @@ void main(){
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx })), back = new THREE.Mesh(ban.geometry, ban.material);
       ban.position.y = back.position.y = hw + 1.6; back.rotation.y = Math.PI; grp.add(ban, back);      // it reads the right way round from below as well
     };
-    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : canyon ? 'GOOD LUCK' : 'LAST CALL FLOAT');
-    if (canyon) buildGorge(this, add, R);
+    arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : R.level ? R.level.sign : canyon ? 'GOOD LUCK' : 'LAST CALL FLOAT');
+    this.levelLook = R.level ? new LevelLook(this, add) : null;
+    if (canyon && !R.level) buildGorge(this, add, R);
     if (sim.last) sim.last.arches.forEach((r, i, a) => arch(r.s, i === a.length - 1 ? '#ff5fa2' : i % 2 ? '#8f5cf0' : '#ff8a2b', sign(a.length - i)));
     else arch(R.LENGTH, '#ff5fa2', 'FINISH');
     this.lastView?.free(); this.lastView = sim.last ? new LastView(this) : null;
@@ -1298,11 +1305,12 @@ void main(){
       rope.frustumCulled = false;
       return { post, buoys, rope };
     });
-    this.floats = sim.floats.map(f => {
-      const m = add(new THREE.Mesh(f.kind === 'log' ? log : f.kind === 'ball' ? ball : barrel, fMat));
-      m.castShadow = true;
-      return m;
-    });
+    // everything of a kind goes to the card in one go: a flock of beach balls used to be sixteen draws
+    this.floats = {}; for (const [k, g] of [['log', log], ['ball', ball], ['barrel', barrel]]) {
+      const n = sim.floats.filter(f => (f.kind === 'log' || f.kind === 'ball' ? f.kind : 'barrel') === k).length; if (!n) continue;
+      const m = this.floats[k] = add(new THREE.InstancedMesh(g, fMat, n)); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    }
+    this._fl = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler(), one: new THREE.Vector3(1, 1, 1) };
 
     // pebbles
     const pg = new THREE.IcosahedronGeometry(0.13, 1), pm = new THREE.MeshStandardMaterial({ color: '#4a4f66', flatShading: true });
@@ -1610,6 +1618,10 @@ void main(){
       case 'splash':
         this._crown(e.x, e.z, e.slam || (e.big && !e.skim ? .76 : 0));
         this.burst(e.x, e.y, e.z, e.big ? 34 : 16, e.big ? 6 : 4, 0.2); this.puff(e.x, e.y, e.z, e.big ? 6 : 3, 1.2, 1.5, 0.4); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, e.big ? 3 : 2); if (e.big) this.shake = Math.max(this.shake, 0.35); break;
+      case 'piece': if (e.what === 'bucket') {           // a bucketful in one long arc, from their hands to your hat
+          for (let i = 0; i <= 7; i++) { const f = i / 7, lift = 4 * f * (1 - f) * .9; this.burst(e.fx + (e.x - e.fx) * f, e.fy + (e.y + .5 - e.fy) * f + lift, e.fz + (e.z - e.fz) * f, 4 + i, 1 + 2.6 * f, .13); }
+          this._crown(e.x, e.z, .5); this.puff(e.x, e.y + .3, e.z, 4, 1.1, 1.3, .4); if (e.who >= 0) jolt(e.who, 1);
+        } break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
       case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
@@ -1652,7 +1664,7 @@ void main(){
       case 'pickup': this.burst(e.x, e.y, e.z, 14, 3.5, 0.12, '#e2a85e'); this.burst(e.x, e.y + 0.6, e.z, 12, 3, 0.1, '#ffe14d'); if (this.riders[e.id]) this.riders[e.id].squash = 0.7; break;
       case 'boom': {
         const y = W.height(e.x, e.z), tint = e.why === 'balloon' ? '#7fdcff' : '#ffffff';
-        this.burst(e.x, y, e.z, 60, 8, 0.24, tint, 1.5); this.burst(e.x, y, e.z, 26, 4, 0.16, e.why === 'balloon' ? '#35d0ff' : '#ffe14d');
+        this.burst(e.x, y, e.z, 60, 8, 0.24, tint, 1.5); this.burst(e.x, y, e.z, 26, 4, 0.16, e.why === 'balloon' ? '#a9e4f2' : '#ffe14d');
         this.puff(e.x, y, e.z, 12, 2.2, 3, 0.6, 1.5);
         this.ring(e.x, y + 0.07, e.z, e.r * 1.25, 0.7); this.ring(e.x, y + 0.07, e.z, e.r * 0.7, 0.45, tint);
         for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28; this.fleck(e.x + Math.cos(a) * 0.6, e.z + Math.sin(a) * 0.6, 0.3 + Math.random() * 0.5, 1.6, Math.cos(a) * 4, Math.sin(a) * 4); }
@@ -1921,16 +1933,18 @@ void main(){
       });
       rp.needsUpdate = true;
     });
-    sim.floats.forEach((f, i) => {
-      const m = this.floats[i];
-      m.visible = f.alive && (!!f.body || Math.abs(f.z - this.camera.position.z) < 140);
-      if (!m.visible) return;
-      if (f.body) { const p = f.body.translation(), q = f.body.rotation(); m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w); }
+    for (const k in this.floats) this.floats[k].count = 0;
+    const F = this._fl, camZ = this.camera.position.z;
+    for (const f of sim.floats) {
+      if (!f.alive || !f.body && Math.abs(f.z - camZ) >= 140) continue;
+      if (f.body) { const p = f.body.translation(), q = f.body.rotation(); F.p.set(p.x, p.y, p.z); F.q.set(q.x, q.y, q.z, q.w); }
       else {
-        m.position.set(f.x, sim.water.height(f.x, f.z) + 0.1, f.z);
-        if (f.kind === 'log') m.quaternion.setFromEuler(new THREE.Euler(0, f.yaw, Math.PI / 2, 'YXZ')); else m.quaternion.identity();
+        F.p.set(f.x, sim.water.height(f.x, f.z) + 0.1, f.z);
+        if (f.kind === 'log') F.q.setFromEuler(F.e.set(0, f.yaw, Math.PI / 2, 'YXZ')); else F.q.identity();
       }
-    });
+      const m = this.floats[f.kind === 'log' || f.kind === 'ball' ? f.kind : 'barrel']; m.setMatrixAt(m.count++, F.m.compose(F.p, F.q, F.one));
+    }
+    for (const k in this.floats) this.floats[k].instanceMatrix.needsUpdate = true;
     this.pebbles.forEach((m, i) => {
       const pb = sim.pebbles[i];
       m.visible = !!pb;
@@ -2026,7 +2040,7 @@ void main(){
     }
     if (!couch) { if (this.cut) { this.fovAt = undefined; this.kick = 0; } this._fov(dt); }
     this.cut = false;
-    this.fallTime.value = t;
+    this.fallTime.value = t; this.levelLook?.update(dt, t);
     this.sun.target.position.copy(this.focus);
     this.weather.update(dt, t);
     // the frame: hits punch, the fly-in and the winner shot get letterbox bars

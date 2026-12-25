@@ -140,6 +140,8 @@ async function desk(browser, base) {
   await page.keyboard.press('KeyR');                       // D is a seated player's right hand now
   await page.waitForFunction(() => document.querySelector('[data-act=last]').getAttribute('aria-pressed') === 'true');
   await page.keyboard.press('KeyR');
+  await page.waitForFunction(() => document.querySelector('[data-act=tour]').getAttribute('aria-pressed') === 'true');
+  await page.keyboard.press('KeyR');
   await page.waitForFunction(() => document.querySelector('[data-act=daily]').getAttribute('aria-pressed') === 'true');
   await page.locator('#count').click();
   await page.waitForFunction(() => __tz.mode === 'play');

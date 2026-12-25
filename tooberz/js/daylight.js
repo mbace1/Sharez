@@ -32,18 +32,20 @@ const STORM = {
 const HOURS = [[20, DAWN], [130, MORNING], [235, GOLD], [345, GOLD], [415, DUSKY], [485, STORM], [600, STORM]];
 
 const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => ((v / 255 + .055) / 1.055) ** 2.4); };   // mix as light, not as paint
-const parsed = HOURS.map(([s, m]) => [s, Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : k === 'sky' ? v.map(hex) : v]))]);
+const parse = hours => hours.map(([s, m]) => [s, Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : k === 'sky' ? v.map(hex) : v]))]);
+const canyon = parse(HOURS), LIT = new Map();        // a World Tour level brings a table of its own
 const ease = (a, b, s) => { const t = Math.max(0, Math.min(1, (s - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a, b, k) => Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k)) : a + (b - a) * k;
 
 /** The light s metres down the canyon. Colours are linear [r, g, b]. */
-export function daylight(s) {
-  let i = 0;
+export function daylight(s, river = null) {
+  const own = river?.level?.light; if (own && !LIT.has(own)) LIT.set(own, parse(own));
+  const parsed = own ? LIT.get(own) : canyon; let i = 0;
   while (i < parsed.length - 2 && s > parsed[i + 1][0]) i++;
   const [s0, a] = parsed[i], [s1, b] = parsed[i + 1], t = Math.max(0, Math.min(1, (s - s0) / (s1 - s0))), k = t * t * (3 - 2 * t);
   const out = {};
   for (const key in a) out[key] = mix(a[key], b[key], k);
   // the sun has left the river and still has the tops of the walls
-  out.rim = ease(352, 395, s) * (1 - ease(446, 478, s));
+  out.rim = own ? 0 : ease(352, 395, s) * (1 - ease(446, 478, s));
   return out;
 }

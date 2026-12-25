@@ -10,9 +10,9 @@
 //
 // The dice are its own, seeded from the run: neither the sim's nor the river's stream moves.
 
-import { Rim } from './rim.js?v=23';
-import { Plunger } from './plunger.js?v=23';
-import { Toys, TOYS } from './toys.js?v=23';
+import { Rim } from './rim.js?v=24';
+import { Plunger } from './plunger.js?v=24';
+import { Toys, TOYS } from './toys.js?v=24';
 
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -150,7 +150,8 @@ export class Scuffle {
       this._share(t, o, nx, nz, g, g.brace / .6); this._share(o, t, -nx, -nz, g, 0);
     }
     for (const t of sim.tubers) {
-      if (!t.grabHeld || t.breakGrab || t.tired || t.line) continue;
+      if (!t.grabHeld || t.breakGrab || t.tired || t.line || t.rope) continue;
+      if (!t.bot && sim.pieces?.swings?.near(t)) continue;                      // it says GRAB THE ROPE, so the hands are for the rope
       const o = t.bot ? this._ripe(t) : sim._grabTarget(t);
       if (!o || o.breakGrab) continue;
       t.grip = { other: o, age: 0, brace: 0, pull: 0 }; o.grippedBy = t; t.reach = null;
@@ -219,7 +220,7 @@ export class Scuffle {
     if (!down && !inp.grab) t.tired = false;
     if (t.line) t.press = down ? 'line' : '';                                   // the button is the cord's until it is let go
     const near = () => t.seated ? this.sim._grabTarget(t) : this.rim.near(t);
-    if (down && !t.press) { t.pressT = 0; t.press = !t.item ? 'grab' : near() ? 'wait' : 'item'; }
+    if (down && !t.press) { t.pressT = 0; t.press = !t.item || t.seated && this.sim.pieces?.swings?.near(t) ? 'grab' : near() ? 'wait' : 'item'; }
     if (t.press === 'wait') {
       if (!down) { out.fire = true; t.charge = t.pressT / .85; }
       else if ((t.pressT += DT) >= HOLD.tap) t.press = near() ? 'grab' : 'item';

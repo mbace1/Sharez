@@ -1,25 +1,26 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=23';
-import { ViewCompatible } from './view-lite.js?v=23';
-import { COLORS, CREW } from './palette.js?v=23';
-import { Input } from './input.js?v=23';
-import { Audio, LEVELS } from './audio.js?v=23';
-import { Fear } from './fear.js?v=23';
-import { Voices } from './voice.js?v=23';
-import { CouchHud, SHORT } from './couch-hud.js?v=23';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=23';
-import { homeLeft } from './homecoming.js?v=23';
-import { CLASSIC, DAM_BREAK, PACES, WHITEWATER, atPace } from './river.js?v=23';
+import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=24';
+import { ViewCompatible } from './view-lite.js?v=24';
+import { COLORS, CREW } from './palette.js?v=24';
+import { Input } from './input.js?v=24';
+import { Audio, LEVELS } from './audio.js?v=24';
+import { Fear } from './fear.js?v=24';
+import { Voices } from './voice.js?v=24';
+import { CouchHud, SHORT } from './couch-hud.js?v=24';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=24';
+import { homeLeft } from './homecoming.js?v=24';
+import { CLASSIC, DAM_BREAK, PACES, WHITEWATER, atPace } from './river.js?v=24';
+import { COURSES as LIST, TOUR } from './tour.js?v=24';
 
-export const VERSION = 23;
+export const VERSION = 24;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
 const input = new Input(), audio = new Audio(), voices = new Voices(audio);
 const couchHud = new CouchHud($('world'));   // panes, cards, tags and drop warnings for two or more in the canyon
-let view, sim = null, mode = 'boot';     // lobby | play | pause | results
+let view, sim = null, mode = 'boot';     // lobby | play | pause | options | results | map
 let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
 let who = {};                            // device id → which of the crew it plays (their colour, face, temper and voice)
@@ -47,27 +48,35 @@ const scr = { x: 0, y: 0, on: false };
 const today = () => new Date().toISOString().slice(0, 10);
 // Daily Rush stays on the original course and preserves v7 records.
 const dailyKey = 'tooberzDaily:7';
-const COURSES = [WHITEWATER, CLASSIC, DAM_BREAK];
-const PICKS = { canyon: WHITEWATER, river: CLASSIC, dam: DAM_BREAK };
+// every river there is comes from one list (tour.js); a level of the World Tour is a button of its own
+const COURSES = LIST.map(c => c.river);
+const PICKS = { canyon: WHITEWATER, river: CLASSIC, dam: DAM_BREAK, ...Object.fromEntries(TOUR.map(l => [l.id, l.river])) };
+$('course-pick').insertAdjacentHTML('beforeend', TOUR.map(l => `<button class="tour" data-act="${l.id}" aria-pressed="false" title="${l.place}">${l.short}</button>`).join(''));
 let couchCourse = COURSES.find(c => c.id === qs.get('course')) || WHITEWATER;
 let R = couchCourse;
 // how fast the water runs, in a race and in LAST ONE AFLOAT. The clock and the points keep to Whitewater
 const SPEEDS = Object.keys(PACES);
 let pace = SPEEDS.includes(qs.get('water')) ? qs.get('water') : 'white';
 let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
-// A cup keeps the same seats (including CPU ids) across three heats.
+// A cup keeps the same seats (including CPU ids) across its heats: three for the Float Cup, and the
+// WORLD TOUR is one too, down all six of its rivers in order.
 // Store each heat once, by racer id. Reopening the table never adds points.
-const CUP = [
-  { river: DAM_BREAK, label: 'Dam I' },
-  { river: CLASSIC, label: 'River' },
-  { river: DAM_BREAK, label: 'Dam II' },
-];
+const CUPS = {
+  cup: { name: 'Float Cup', heats: [
+    { river: DAM_BREAK, label: 'Dam I' },
+    { river: CLASSIC, label: 'River' },
+    { river: DAM_BREAK, label: 'Dam II' },
+  ] },
+  tour: { name: 'World Tour', heats: TOUR.map(l => ({ river: l.river, label: l.short === 'Dinosaurs' ? 'Dinos' : l.short.split(' ').pop(), short: l.short })) },
+};
+const heatsOf = () => CUPS[raceType]?.heats;                                // nothing unless a cup is on
 const POINTS = [8, 5, 4, 3, 2, 1];
-let cup = null;
+let cup = null, going = false;           // going: on to the next river, as soon as it is drawn
 const cupTotal = id => cup.heats.reduce((sum, heat) => sum + heat[id], 0);
-const selectedRiver = () => raceType === 'cup' ? CUP[cup?.round ?? 0].river : raceType === 'daily' ? CLASSIC : atPace(couchCourse, pace);
-const open = () => raceType === 'classic' || raceType === 'last';            // the two that go down any river, at any speed
-const minBots = () => raceType === 'last' ? Math.max(0, 3 - Math.max(1, seats.length)) : raceType === 'cup' && seats.length < 2 ? 1 : 0;
+const selectedRiver = () => raceType === 'cup' ? CUPS.cup.heats[cup?.round ?? 0].river : raceType === 'tour' ? atPace(CUPS.tour.heats[cup?.round ?? 0].river, pace) : raceType === 'daily' ? CLASSIC : atPace(couchCourse, pace);
+const open = () => raceType === 'classic' || raceType === 'last';            // the two that go down any river
+const paced = () => open() || raceType === 'tour';                           // and the ones that go at any speed
+const minBots = () => raceType === 'last' ? Math.max(0, 3 - Math.max(1, seats.length)) : heatsOf() && seats.length < 2 ? 1 : 0;
 const maxBots = () => MAX_TUBERS - Math.max(1, seats.length);
 const cpuCount = () => Math.min(maxBots(), Math.max(raceType === 'last' ? crowd : bots, minBots()));
 const nextSeed = n => (n * 31 + 7) % 9973 + 1;
@@ -127,6 +136,8 @@ const courseLandmarks = river => [
   ...river.WHIRLPOOLS.map(({ s }) => [s, 'WHIRLPOOL']),
   [river.LENGTH, 'FINISH']
 ].sort((a, b) => a[0] - b[0]);
+// what the map says is on a river: its own names, or for the two rivers without any, what there is to count
+const highlights = r => r.NAMES.length ? r.NAMES.map(n => n[1]) : [['RAPID', r.RAPIDS], ['DROP', r.DROPS], ['SPILLWAY', r.GATES], ['WHIRLPOOL', r.WHIRLPOOLS]].filter(([, l]) => l.length).map(([w, l]) => l.length + ' ' + w + (l.length > 1 ? 'S' : ''));
 let landmarks = courseLandmarks(R);
 function courseHud() {
   const p = sim.tubers[0], s = seats.length === 1 ? p.s : sim.leadS;
@@ -146,7 +157,7 @@ function courseHud() {
   else {
     const gate = R.activeGate(s), pace = $('pace');
     const status = gate && R.gateState(gate, sim.water.t);
-    const heat = cup ? `CUP ${cup.round + 1}/${CUP.length}` : '';
+    const heat = cup ? `${raceType === 'tour' ? 'TOUR' : 'CUP'} ${cup.round + 1}/${heatsOf().length}` : '';
     pace.textContent = !status || end ? heat : status.open ? 'SURGE RIGHT' : 'BYPASS LEFT';
     if (status && !end) pace.textContent += ' · ' + Math.ceil(status.seconds) + 's';
     pace.classList.toggle('release', !!status?.open);
@@ -166,7 +177,7 @@ function lastHud(p, s) {
 
 // ── screens ────────────────────────────────────────────────────────────────
 function show(m) {
-  mode = m; input.play(m === 'play');
+  noMap(); mode = m; input.play(m === 'play');
   $('lobby').hidden = m !== 'lobby';
   $('pause').hidden = m !== 'pause';
   $('results').hidden = m !== 'results';
@@ -175,6 +186,7 @@ function show(m) {
   if (document.activeElement?.classList.contains('item')) document.activeElement.blur();
   if (m === 'pause' || m === 'options') { sel[m] = 0; drawMenu(m); }
   $('hud').hidden = $('cards').hidden = !(m === 'play' || m === 'pause');
+  $('labels').hidden = m === 'map'; if (m === 'map') couchHud.root.hidden = true;      // the river's name tags are not the ball's (the couch's own come back by themselves)
   if (m !== 'play') {
     $('big').textContent = '';
     $('split').hidden = true;
@@ -269,10 +281,11 @@ function newSim(players, countdown, seed = seedN) {
 }
 let tags = [];
 
+const drawn = () => !view.lookReady || view.lookReady(selectedRiver());
 function toLobby() {
   devOf = [];
   trial = null;
-  cup = null;
+  cup = null; going = false;
   if (sim && !qs.has('seed')) seedN = nextSeed(seedN);
   newSim([0, 1, 2, 3].map(i => ({ color: i, bot: true, name: 'CPU' })), 0);   // the attract river
   lobbyT = 5;                              // seats are kept between rivers; give the couch a breath
@@ -280,7 +293,6 @@ function toLobby() {
   drawLobby();
 }
 
-$('cup-route').innerHTML = CUP.map(({ river }, i) => `<li><b>${i + 1}</b> ${river.name}</li>`).join('');
 
 // Everybody seated is somebody, and nobody is two people: whoever sat down first keeps theirs.
 // `who.last` is the one player 1 picked last, so changing from keys to a pad does not change you.
@@ -311,13 +323,16 @@ function drawLobby() {
     button.setAttribute('aria-pressed', button.dataset.act === raceType);
   }
   document.querySelector('[data-act=daily]').disabled = seats.length > 1;
-  $('course-pick').hidden = $('water').hidden = !open();
+  $('course-pick').hidden = !open(); $('water').hidden = !paced(); $('open-map').hidden = !mapHere(); $('map-key').hidden = !(open() && mapHere());
   $('water').innerHTML = `<span class="wide">Water: </span><b>${PACES[pace].name}</b> ↻ <small>V / RB</small>`;
-  $('cup-route').hidden = raceType !== 'cup';
+  const heats = heatsOf(); $('cup-route').hidden = !heats; $('cup-route').classList.toggle('long', heats?.length > 3);
+  if (heats) $('cup-route').innerHTML = heats.map(({ river, short }, i) => `<li><b>${i + 1}</b> ${short || river.name}</li>`).join('');
   for (const [act, river] of Object.entries(PICKS)) document.querySelector(`[data-act=${act}]`).setAttribute('aria-pressed', couchCourse === river);
+  const on = $('course-pick').querySelector('[aria-pressed=true]'); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
   $('grip-help').hidden = raceType === 'daily';
-  $('brief').textContent = raceType === 'last' ? 'LAST ONE AFLOAT · An arch for all but one of you. Last to each is out, and throws things from the bank.' : raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
+  $('brief').textContent = raceType === 'last' ? 'LAST ONE AFLOAT · An arch for all but one of you. Last to each is out, and throws things from the bank.' : raceType === 'tour' ? `Six rivers, one after the other · ${POINTS.join('/')} points by place · most points wins the tour` : raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
     daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
+    couchCourse.level ? couchCourse.level.brief :
     couchCourse === WHITEWATER ? 'Whitewater between rock walls. When a wave tips you, lean at the HIGH side.' :
     couchCourse === DAM_BREAK ? 'Two spillways. Ride green on the right, or take the left bypass.' :
     '1–4 players · Fizzy Grandes, warm water, questionable steering.';
@@ -329,14 +344,14 @@ function drawLobby() {
     $('daily-best').textContent = day + ' UTC · ' + (best ? 'Best ' + hundredths(best.time) : 'Set your first time');
     if (best) $('brief').textContent = 'Chase the gold diamond to beat your best.';
   }
-  $('count').textContent = seats.length ? 'Start now' : raceType === 'cup' ? 'Join cup' : 'Join race';
+  $('count').textContent = seats.length ? 'Start now' : raceType === 'tour' ? 'Join the tour' : raceType === 'cup' ? 'Join cup' : 'Join race';
 }
 
 function startRun() {
   const worn = dress(), rest = [...CREW.keys()].filter(c => !worn.includes(c));
   const players = seats.map((d, i) => ({ color: worn[i], name: 'P' + (i + 1), bot: false }));
   devOf = seats.slice(); input.fresh();
-  if (raceType === 'cup' && !cup) cup = { round: 0, heats: [] };
+  if (heatsOf() && !cup) cup = { round: 0, heats: [] };
   trial = raceType === 'daily' ? makeTrial() : null;
   splitUntil = resultsAt = 0;
   $('big').textContent = $('big').style.color = '';
@@ -346,7 +361,7 @@ function startRun() {
   const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
   newSim(players, 3, seed); bigUntil = 0;
   $('gates').innerHTML = (sim.last ? sim.last.arches.slice(0, -1).map(r => [r.s, 'arch']) : R.DROPS.map(([s]) => [s, ''])).map(([s, c]) => `<i class="${c}" style="left:${progress(s)}"></i>`).join('');
-  $('leave').textContent = cup ? 'Leave cup and clear points' : 'Back to the lobby';
+  $('leave').textContent = cup ? `Leave ${raceType === 'tour' ? 'the tour' : 'cup'} and clear points` : 'Back to the lobby';
   lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
   document.body.classList.toggle('solo', sim.tubers.filter(t => !t.bot).length === 1 && !cup);
   $('cards').innerHTML = sim.tubers.map((t, i) =>
@@ -356,7 +371,7 @@ function startRun() {
 }
 
 function nextCupHeat() {
-  if (++cup.round === CUP.length) {
+  if (++cup.round === heatsOf().length) {
     cup = null;
     if (!qs.has('seed')) seedN = nextSeed(seedN);
   }
@@ -364,8 +379,10 @@ function nextCupHeat() {
 }
 
 function showCup(rows) {
-  const { round, heats } = cup;
+  const { round, heats } = cup, CUP = heatsOf(), { name } = CUPS[raceType];
   const last = round === CUP.length - 1;
+  if (!last) view.fetchLook?.(CUP[round + 1].river);
+  if (hopping()) import('./globe.js?v=24').catch(() => {});
   heats[round] = sim.tubers.map(t => t.finished ? POINTS[t.place - 1] : 0);
   const board = sim.tubers.map(t => ({ t, total: cupTotal(t.id) })).sort((a, b) => b.total - a.total);
   const top = board[0].total;
@@ -374,24 +391,24 @@ function showCup(rows) {
   const heatResult = rows[0].finished ? nameOf(rows[0]) + ' wins' : 'No finishers';
   $('res-title').style.color = '';
   if (!last) {
-    $('res-title').textContent = `HEAT ${round + 1} / ${CUP.length}`;
+    $('res-title').textContent = `${raceType === 'tour' ? 'STOP' : 'HEAT'} ${round + 1} / ${CUP.length}`;
     $('res-team').textContent = heatResult + ' · Next: ' + CUP[round + 1].river.name;
   } else if (!top) {
     $('res-title').textContent = 'NO FINISHERS';
-    $('res-team').textContent = 'Finish a heat to claim the cup';
+    $('res-team').textContent = `Finish a heat to claim the ${raceType === 'tour' ? 'tour' : 'cup'}`;
   } else if (leaders.length > 1) {
-    $('res-title').textContent = 'CUP TIE!';
-    $('res-team').textContent = 'Shared Float Cup · ' + top + ' points each';
+    $('res-title').textContent = raceType === 'tour' ? 'TOUR TIE!' : 'CUP TIE!';
+    $('res-team').textContent = `Shared ${name} · ` + top + ' points each';
   } else {
     $('res-title').textContent = nameOf(champ) + ' WINS!';
     $('res-title').style.color = COLORS[champ.color % COLORS.length];
-    $('res-team').textContent = 'Float Cup champion · ' + top + ' points';
+    $('res-team').textContent = `${name} champion · ` + top + ' points';
   }
   const touch = seats.includes('touch');
-  $('rematch').textContent = (last ? 'New cup' : 'Next heat') + (touch ? '' : ' · SPACE / A');
+  $('rematch').textContent = (raceType === 'tour' ? last ? 'New tour' : 'Next stop' : last ? 'New cup' : 'Next heat') + (touch ? '' : ' · SPACE / A');
   $('results-lobby').textContent = touch ? 'Lobby' : 'Lobby · ESC / B';
   const columns = CUP.map((heat, i) => `<th class="${i === round ? 'current' : ''}">${heat.label}</th>`).join('');
-  $('res-table').innerHTML = '<tr><th>Cup</th><th>Rider</th>' + columns + '<th>Total</th></tr>' +
+  $('res-table').innerHTML = `<tr><th>${raceType === 'tour' ? 'Tour' : 'Cup'}</th><th>Rider</th>` + columns + '<th>Total</th></tr>' +
     board.map(({ t, total }) => {
       const place = total ? ORD[board.findIndex(r => r.total === total)] : '–';
       const scores = CUP.map((_, i) => {
@@ -405,7 +422,7 @@ function showCup(rows) {
 function showResults() {
   const rows = sim.standings(), win = rows[0];
   $('recap').hidden = !trial;
-  $('results').classList.toggle('cup-results', !!cup);
+  $('results').classList.toggle('cup-results', !!cup); $('results').classList.toggle('long', heatsOf()?.length > 3);
   if (cup) { showCup(rows); show('results'); return; }
   $('results-lobby').textContent = 'Lobby · SPACE / A';
   $('rematch').textContent = (trial ? 'Retry' : 'Rematch') + ' · R / Y';
@@ -421,7 +438,7 @@ function showResults() {
   } else {
     let best = 0;
     // one for each river at each speed; Whitewater keeps the names it had before there were others
-    const record = (R.id === CLASSIC.id ? 'tooberzBestTime' : 'tooberzBestTime:' + R.id) + (R.pace === 'white' ? '' : ':' + R.pace);
+    const record = recordOf(R, R.pace);
     try { best = +localStorage.getItem(record) || 0; } catch { /* storage disabled */ }
     const fresh = !sim.last && win.finishT > 0 && (!best || win.finishT < best);
     if (fresh) {
@@ -440,9 +457,47 @@ function showResults() {
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', bucket: 'DRENCHED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
+
+// ── the map (globe.js): fetched quietly once the lobby has settled, or when it is first wanted. While it is open nothing
+// else steps or draws, and it lets go of everything it made when it closes. No WebGL, no map: the row of rivers in the lobby is enough
+let chart = null, mapping = null, mapless = false, fetched = false;      // mapping: the opening we are waiting for, while the lobby's count stands still
+const recordOf = (river, water) => (river.id === CLASSIC.id ? 'tooberzBestTime' : 'tooberzBestTime:' + river.id) + (water === 'white' ? '' : ':' + water);
+const mapHere = () => !view.compatible && !mapless;
+const hopping = () => raceType === 'tour' && mapHere() && cup.round + 1 < heatsOf().length && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+// whoever goes to another screen has stopped waiting for it
+function noMap() { mapping = null; $('open-map').removeAttribute('aria-busy'); }
+async function openMap(hop = null) {
+  if (mapping || chart) return;
+  const from = mode, me = mapping = {}; $('open-map').setAttribute('aria-busy', true);
+  try {
+    const { Chart } = await Promise.race([import('./globe.js?v=24'), new Promise((_, no) => setTimeout(no, hop ? 4000 : 20000, Error('it never arrived')))]);
+    if (mapping !== me || mode !== from || !mapHere() || !hop && !open()) return;      // called off, or gone somewhere else meanwhile
+    const worn = dress();
+    chart = new Chart({
+      view, hop: hop?.id, label: hop && `STOP ${cup.round + 2} OF ${heatsOf().length}`, at: hop ? heatsOf()[cup.round].river.id : couchCourse.id,
+      rivers: LIST.map(c => ({ id: c.id, name: c.name, brief: c.brief, marks: highlights(c.river) })),
+      waters: SPEEDS.map(id => ({ id, name: PACES[id].name })), water: pace, crew: [worn[0] ?? 0, worn[1] ?? [2, 0].find(c => c !== worn[0])],
+      best(id, water) { try { const t = +localStorage.getItem(recordOf(LIST.find(c => c.id === id).river, water)); return t > 0 ? fmt2(t) : ''; } catch { return ''; } },
+      say: () => audio.event({ t: 'plop' }),
+    });
+    show('map');
+  } catch (error) { if (mapping !== me) return; console.warn('Tooberz has no map today:', error); mapless = true; if (hop) nextCupHeat(); else drawLobby(); }
+  finally { if (mapping === me) noMap(); }
+}
+function mapTurn(dt, act) {
+  const did = view.compatible ? 'failed' : chart.frame(dt, act, input), { id, water, hop, failed } = chart;
+  audio.music('lobby', 0, TOUR.some(l => l.id === id) ? id : null);
+  if (!did) return;
+  chart.close(); chart = null; view.resize();
+  if (did === 'failed') { mapless = true; console.warn('Tooberz has no map today:', failed); }
+  if (hop !== null) return nextCupHeat();
+  if (did === 'pick') { couchCourse = LIST.find(c => c.id === id).river; pace = water; }
+  audio.event({ t: did === 'pick' ? 'join' : 'plop' });
+  show('lobby'); lobbyT = 4; drawLobby();
+}
 
 // ── things that float up off the river ─────────────────────────────────────
 function pop(text, e, cls = '') {
@@ -453,6 +508,7 @@ function pop(text, e, cls = '') {
     el.className = 'pop ' + cls; el.textContent = text;
     el.style.left = x + 'px'; el.style.top = y + 'px';
     host.appendChild(el);
+    const half = el.offsetWidth / 2 + 8, wide = host.clientWidth || innerWidth; el.style.left = Math.max(half, Math.min(wide - half, x)) + 'px';      // never cut off at the side of a phone
     setTimeout(() => el.remove(), 950);
   }
 }
@@ -512,6 +568,10 @@ function drain() {
     else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
     else if (e.t === 'bubbled') pop('BUBBLED!', e);
+    else if (e.t === 'rope') { const mine = devOf[e.who]; if (e.what === 'near') { if (mine) pop('GRAB THE ROPE!', e, 'gold'); } else if (e.what === 'off' && e.good) pop('WHEEEE!', e, mine ? 'gold' : 'dim'); if (mine && e.what !== 'near') input.rumble(mine, 90, e.what === 'on' ? .5 : .35); }
+    else if (e.t === 'piece' && e.what === 'gift') pop('CHEERS!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? 'gold' : 'dim');
+    else if (e.t === 'piece' && e.what === 'cross') pop('OI!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? '' : 'dim');
+    else if (e.t === 'piece' && e.what === 'bucket') { pop(e.who < 0 ? 'MISSED!' : 'SOAKED!', e, devOf[e.who] ? '' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 140, .6); }
     else if (e.t === 'rescue') pop('AIRLIFT', e);
     else if (e.t === 'out') pop('OUT!', e, 'gold');
     else if (e.t === 'photo') pop('TOO CLOSE!', e);
@@ -551,7 +611,7 @@ function hud() {
     if (it) { if (held.said !== name + says || !held.firstElementChild) { held.said = name + says; held.innerHTML = `<span>${name}</span> <span class="am">${says}</span>`; } }
     else held.textContent = t.finished ? '' : sim.rowdy ? (couch ? grabbed || touch ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
     held.classList.toggle('none', !it);
-    $('st' + i).textContent = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
+    $('st' + i).textContent = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || sim.pieces?.swings?.word(t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
     if (t.out && devOf[i] && devOf[i] !== 'touch' && (t.stats.lobs || 0) < 2 && $('st' + i).textContent === 'THROW!') $('st' + i).textContent = input.name(devOf[i]) + ' THROWS';      // until they know
     if (couch) $('st' + i).classList.toggle('long', $('st' + i).textContent.length > 12);
     $('pl' + i).style.width = (effort(t) * 100 | 0) + '%';
@@ -623,25 +683,33 @@ function advance(steps) {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000 || 0);
+  try { turn(now); } finally { input.endFrame(); }     // whatever goes wrong in a picture, a pressed key is only pressed once
+}
+function turn(now) {
+  const real = (now - last) / 1000 || 0, dt = Math.min(0.1, real);
   last = now;
   input.poll();
-  if (view.lost) { input.endFrame(); pendingAct = ''; return; }
+  if (view.lost) { pendingAct = ''; return; }
   let vdt = dt;
   if (input.hit.size || input.padHit.some(h => Object.values(h).some(Boolean))) audio.wake();
   if (input.hit.has('KeyM')) { audio.toggle(); drawMenu(); }
 
   const act = pendingAct; pendingAct = '';
+  if (mode === 'map') return mapTurn(real, act);
   if ((mode === 'lobby' || mode === 'pause') && wantsOptions(act)) openOptions();
   else if (mode === 'lobby') {
     let changed = false;
     const before = R;
-    if (open() && (act === 'water' || input.hit.has('KeyV') || input.padHit.some(h => h[5]))) { pace = SPEEDS[(SPEEDS.indexOf(pace) + 1) % SPEEDS.length]; changed = true; audio.event({ t: 'plop' }); }
+    if (paced() && (act === 'water' || input.hit.has('KeyV') || input.padHit.some(h => h[5]))) { pace = SPEEDS[(SPEEDS.indexOf(pace) + 1) % SPEEDS.length]; changed = true; audio.event({ t: 'plop' }); }
     if (open() && (PICKS[act] || input.hit.has('KeyC') || input.padHit.some(h => h[4]))) {
       couchCourse = PICKS[act] || COURSES[(COURSES.indexOf(couchCourse) + 1) % COURSES.length];
       changed = true;
     }
-    const choices = seats.length < 2 ? ['classic', 'last', 'daily', 'cup'] : ['classic', 'last', 'cup'];
+    // back, while the map is still on its way, calls the map off and nobody loses a seat
+    const off = mapping && (['Escape', 'Backspace', 'Delete'].some(k => input.hit.has(k)) || input.padHit.some(h => h[1])); if (off) { noMap(); audio.event({ t: 'plop' }); }
+    if (open() && mapHere() && (act === 'map' || input.hit.has('KeyG') || input.padHit.some(h => h[6]))) openMap();
+    if (!fetched && sim.time > 3 && open() && mapHere()) { fetched = true; import('./globe.js?v=24').catch(() => {}); }
+    const choices = seats.length < 2 ? ['classic', 'last', 'tour', 'daily', 'cup'] : ['classic', 'last', 'tour', 'cup'];
     if (choices.includes(act) || input.hit.has('KeyR') || (input.hit.has('KeyD') && !seats.includes('kb1')) || input.padHit.some(h => h[2])) {
       raceType = choices.includes(act) ? act : choices[(choices.indexOf(raceType) + 1) % choices.length];
       changed = true;
@@ -656,19 +724,21 @@ function frame(now) {
     for (const d of input.devices()) {
       if ((d === clickJoin || input.pressed(d, 'join')) && !seats.includes(d) && seats.length < (daily ? 1 : 4)) {
         seats.push(d); changed = true; audio.event({ t: 'join' });
-      } else if (input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
+      } else if (!off && input.pressed(d, 'back') && seats.includes(d)) { seats = seats.filter(x => x !== d); changed = true; }
     }
     // left and right change who you are. Alone on a keyboard, either half will do
     seats.forEach((d, i) => {
       const step = act === `who${i}-` ? -1 : act === `who${i}+` ? 1 : sat.includes(d) ? input.sideStep(d) || (seats.length === 1 && d === 'kb1' ? input.sideStep('kb2') : 0) : 0;
       if (step) { changeCrew(i, step); changed = true; audio.event({ t: 'join' }); }
     });
-    if (selectedRiver() !== before) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
+    // the next river waits for its own drawing, and nobody starts before it
+    if (selectedRiver() !== before && drawn()) newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0);
     if (changed) { lobbyT = 4; drawLobby(); }
     if (seats.length) {
-      lobbyT -= dt;
-      $('count').textContent = `Start now · ${Math.max(1, Math.ceil(lobbyT))}`;
-      if (lobbyT <= 0 || (act === 'join' && !clickJoin)) startRun();
+      if (!mapping) lobbyT -= dt;
+      $('count').textContent = 'Start now' + (mapping ? '' : ` · ${Math.max(1, Math.ceil(lobbyT))}`);
+      if (act === 'join' && !clickJoin) lobbyT = 0;
+      if (lobbyT <= 0 && drawn()) startRun();
     }
     if (sim.phase === 'done') toLobby();
   } else if (mode === 'play') {
@@ -688,7 +758,10 @@ function frame(now) {
     const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]);
     if (cup) {
       if (act === 'lobby' || input.hit.has('Escape') || input.padHit.some(h => h[1])) toLobby();
-      else if (proceed || input.devices().some(d => d !== 'touch' && input.pressed(d, 'join'))) nextCupHeat();
+      else if (going ||= proceed || input.devices().some(d => d !== 'touch' && input.pressed(d, 'join'))) {
+        const next = heatsOf()[(cup.round + 1) % heatsOf().length].river;
+        if (!view.lookReady || view.lookReady(next)) { going = false; if (hopping()) openMap(next); else nextCupHeat(); } else $('rematch').textContent = 'On the way ...';
+      }
     } else if (proceed) startRun();
     else if (act === 'lobby' || input.anyPressed('join')) toLobby();
   }
@@ -708,11 +781,12 @@ function frame(now) {
   // the canyon's weather; view.storm stays 0 everywhere else
   if (sim.scuffle || audio.creak) audio.setCreak(sim.scuffle && mode === 'play' ? Math.max(0, ...sim.tubers.map(t => t.grip && (devOf[t.id] || devOf[t.grip.other.id]) ? .15 + t.grip.brace / .6 * .85 : t.line?.phase === 'stuck' && t.line.taut > .1 && (devOf[t.id] || devOf[t.line.to?.id]) ? .1 + t.line.taut * .6 : 0)) : 0);
   audio.setStorm(mode === 'play' ? view.storm || 0 : 0);
+  audio.setPlace(mode === 'play' && R.level ? sim : null, view.focus);
   if (view.thunder && view.thunder.n !== heard) { if (mode === 'play' && view.thunder.n > heard) audio.thunder(view.thunder.near); heard = view.thunder.n; }
   // the score runs hotter in rough water and over the last 150 m
   const racing = !$('hud').hidden && sim.phase !== 'done' || mode === 'options' && optFrom === 'pause';
   const heat = racing ? Math.min(1, R.rapid(-view.focus.z) * 0.8 + Math.max(0, 1 - (R.LENGTH - sim.leadS) / 150) * 0.7) : 0;
-  audio.music(racing ? 'race' : sim.phase === 'done' ? 'done' : 'lobby', heat);
+  audio.music(racing ? 'race' : sim.phase === 'done' ? 'done' : 'lobby', heat, R.level?.id, -view.focus.z);
   placeTags();
   voices.update(fear, sim, view, i => !!devOf[i], mode === 'play');
   try { view.update(mode === 'pause' ? 0 : vdt); }
@@ -721,7 +795,6 @@ function frame(now) {
     console.warn('Tooberz switched to compatible 3D:', error);
     compatibleGraphics();
   }
-  input.endFrame();
 }
 
 // ── boot ───────────────────────────────────────────────────────────────────
@@ -742,7 +815,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=23'),
+      import('./view.js?v=24'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -769,6 +842,7 @@ async function setup3D() {
 }
 await initPhysics();
 await setup3D();
+await view.fetchLook?.(selectedRiver());
 addEventListener('resize', () => view.resize());
 input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), grab: $('tgrab'), pause: $('tpause') });
 // The touch help is longer than the keyboard's, so showing it moves the buttons. On the first touch
@@ -801,7 +875,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // tested at four frames a second.
 window.__tz = {
   VERSION, get R() { return R; }, COLORS, input, audio,
-  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get seats() { return seats; }, get crew() { return dress(); },
+  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get map() { return chart; }, get seats() { return seats; }, get crew() { return dress(); },
   debug: {
     start(humans = ['kb1'], nBots = 2, type = raceType, water = pace) { raceType = type; pace = water; seats = humans.slice(); bots = crowd = nBots; startRun(); },
     advance(n) { advance(n); },
