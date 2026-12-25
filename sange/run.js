@@ -64,8 +64,8 @@ export const HOSTS = [
   { id: 'hell', name: 'what follows the oni', act: 2, w: { zombie: 5, gaki: 3, shinobi: 1, ghost: 1 }, lead: ['oni', 'troll'], crowd: 1.1 },
 ];
 // The same people, harder to put down, as the night goes on: extra life by act.
-// This is what the blessings that do 1 more are for.
-export const TOUGH = { bandit: [0, 0, 1], ronin: [0, 1, 2], spear: [0, 1, 2], shinobi: [0, 1, 1], archer: [0, 0, 1], zombie: [0, 0, 1], oni: [0, 4, 8], troll: [0, 5, 10], headless: [0, 0, 2], glaive: [0, 1, 2], monk: [0, 1, 2], ghost: [0, 0, 1] };
+// This is what the masks are for: whoever has none by the second act will feel it.
+export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], shinobi: [0, 1, 2], archer: [0, 0, 1], zombie: [0, 1, 2], gaki: [0, 0, 1], oni: [0, 6, 12], troll: [0, 7, 14], headless: [0, 1, 3], glaive: [0, 1, 3], monk: [0, 1, 3], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
 // How many may be striking at once. This, more than the head count, is the difficulty.
 // It climbs faster from the second act on, when somebody has four gifts and two of them have met

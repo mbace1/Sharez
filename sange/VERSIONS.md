@@ -28,7 +28,9 @@ Two of them cannot share a body.
   as long as the steel is stopped.
 - On a phone each button takes the colour of the spirit on its move. The pause page
   lists what you carry, on every screen.
-- More of them come, and from the second act on more of them may strike at once.
+- More of them come. From the second act on more of them may strike at once, and it
+  takes one more cut to put them down.
+- Asked for less motion, the burst is fainter and has no flash in it.
 - `test/spirits.cjs` holds the masks to all of this.
 
 ## v14 — 2026-12-24
