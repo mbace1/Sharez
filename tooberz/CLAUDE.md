@@ -35,7 +35,7 @@ The drink is *"just a theme"* (2026-12-23): soda cans called **Fizzy Grande** (`
 `view.js`, flavours in `palette.js`). It never changes play. The sim still calls the can `beer`.
 The rivers are *"longer winding environments"*, built in portions.
 
-**The World Tour (v24).** `js/tour.js` is the one list of rivers; the lobby, the speeds, the cup and the map read it.
+**The World Tour (v24).** `js/tour.js` is the one list of rivers; the menus, the speeds, the cup and the ball read it.
 A level is `js/levels/<id>.js`: a course for `river.js`, a light table for `daylight.js`, simple parts (`parts.js`) that are
 BOTH the colliders and the plain drawing (`level-look.js`, `level-lite.js`), and set pieces (`pieces.js`: moving bodies on the
 sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded only when that river is picked and built from
@@ -48,8 +48,17 @@ sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded
 IDLE, TWIST, AIM and EDGE (`face.js`). The dressing room is `_rider` in `view.js` and its plain twin in `view-lite.js`.
 **The crew is one draw** (`one-draw.js`). Every stiff piece of every rider is a bone of one mesh; the pieces stay in the scene and are moved and hidden as before, but draw nothing
 themselves. A new stiff piece on a rider goes into the `solid` list at the end of `_rider` in `view.js`. On a phone, small round shapes in a look get two thirds of the corners (`few` in `look-kit.js`).
-**The map** (`globe.js` and `globe-*.js`, `test/globe.cjs`) is the lobby's second way to pick a river and the hop between tour stops. It is fetched when
-opened, borrows the river's own renderer, and frees everything on closing. A new level needs its pool in `globe-stops.js`.
+**The menus** (owner, 2026-12-25: *"Make the globe a central UI, after similar to Mario Kart Choices, but can keep globe visual on screen until
+start of round"*). `front.js` is what a press means at each step (title → game → who → where → go), `front-page.js` and `front.css` what is written
+over the picture, and `couch` in `main.js` everything they may ask about seats, rivers and records. One thing to choose at a time, the big button always
+goes on, back is one step. Without a ball (Compatible, or it failed) the same steps stand `flat` over a river with CPUs on it. `sim` is NULL
+while the ball is there: anything a menu can reach has to live with that.
+**The ball** (`globe.js`: `Ball` behind the menus, `Hop` between tour stops; `globe-scene.js` has the seats `SEATS` it takes for each step; `test/globe.cjs`)
+borrows the river's own renderer and frees everything when a race starts. A new level needs its pool in `globe-stops.js`. Names on the whole ball must
+keep clear of the writing at every window size, and the test looks.
+**The ring** (`wipe.js`, `pass()` in `main.js`): it closes, the heavy work is done behind it, it opens when there are two pictures of what is next.
+`__tz.busy` is true until it is gone, and nobody presses anything through it. The logo is drawn (`logo.js`), the faces on the cards too (`portrait.js`).
+Tests walk the menus with `test/_menu.cjs`.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
@@ -78,7 +87,7 @@ browser instantiates the module twice and its state splits.
   rebuilt each frame from the same `sim.water` the buoyancy uses.
 - `js/homecoming.js` — canyon, one player: about 3 s of lens and face for whoever crosses the line,
   in any place, before the view watches the others. `HOLD` also delays the results.
-- `js/main.js` is the only file that touches the DOM: lobby, HUD, the loop.
+- `js/main.js` has the couch, the HUD and the loop. Only it, `front-page.js`, `wipe.js`, `globe.js` and `couch-hud.js` touch the DOM.
   A player IS a `CREW` index: `color` picks tube, body, temper and voice. `dress()` deals them out,
   never two humans the same; `localStorage tooberz:who` remembers one per device.
   `js/input.js` reads every device; `js/audio.js` is synthesised, one master gain.
@@ -126,9 +135,7 @@ for 0.25 s (tests use `debug.give`, which clears that). A tube is the same both 
 floats inverted quite happily, and a swimmer who climbed into it was flipped
 out on the next step — 146 dunks in one bot run; `_seat` turns an inverted
 tube over. Beans the colour of their tubes, facing downstream, are invisible
-to a camera that looks downstream: hence the white swim caps. And returning to
-the lobby with seats still taken must restart the lobby countdown, or the next
-run starts on the same frame.
+to a camera that looks downstream: hence the white swim caps.
 
 **HOLD ON** (`js/scuffle.js`, `sim.scuffle`: canyon with friends only, null on the old rivers and
 the Daily). Steady people wobble, wobbly people swim: every knock goes through `scuffle.knock`,
@@ -162,7 +169,7 @@ beats the Options line; Original River and Dam Break keep the high camera.
 
 **Testing.** `window.__tz` is the seam; `__tz.debug.advance(n)` steps the SIM,
 not the clock — a software-rendered frame can take most of a second, so
-nothing long is timed off the wall. `test/smoke.cjs` serves the whole disk so the shell resolves. Real key events cover the lobby, paddling,
+nothing long is timed off the wall. `test/smoke.cjs` serves the whole disk so the shell resolves. Real key events cover the menus, paddling,
 the sling and pause. Run both gates before a commit that touches `js/`:
 
 ```
@@ -170,7 +177,8 @@ node test/core.mjs
 node test/eight.mjs                              # eight on the tour, six on the finished rivers exactly as they were
 node test/pool.mjs [level] [--seeds 6]           # the party pools
 NODE_PATH=$(npm root -g) node test/smoke.cjs
-NODE_PATH=$(npm root -g) node test/menu.cjs     # options, keyboard and pad
+NODE_PATH=$(npm root -g) node test/menu.cjs     # the menus and the options, keyboard and pad
+NODE_PATH=$(npm root -g) node test/globe.cjs    # the ball behind them, what it costs, and the tour's hops
 NODE_PATH=$(npm root -g) node test/budget.cjs   # what a phone has to draw on every tour river (name one to do only that)
 ```
 
@@ -179,7 +187,7 @@ A gate certifies *works*, not *looks*: a look change ends in a screenshot.
 **Deployed** as a cabinet in the Suds-Jack arcade (like Kindling): live at
 `https://mbace1.github.io/Suds-Jack/tooberz/`, listed on
 `https://mbace1.github.io/Suds-Jack/#tooberz`. A deploy is a copy of
-`index.html style.css VERSIONS.md README.md js/ vendor/` (no `test/`) into
+`index.html style.css front.css font/ VERSIONS.md README.md js/ vendor/` (no `test/`) into
 Suds-Jack's `gh-pages` at `tooberz/`. Its index.html already loads `../hub/shell.js` (the SHAREZ way home); on Suds-Jack
 add `?v=N` to it, N being the shell token the other cabinets use — plus that cabinet's row in
 `hub/versions.json` and, when the tagline or note changes, its entry in

@@ -2,6 +2,20 @@
 
 ## v25 — 2026-12-25
 
+- **The world is the menu.** The beach ball with every river on it is there from the
+  title until the race starts, and you choose in front of it, one thing at a time:
+  what to play, who you are, where you go. The eight of them sit in the water in a
+  row and cheer when you are ready. Pressing the big button over and over gets you
+  into a race, and Back is always one step back.
+- Where you go, the ball turns to each place, close up, with your best times on the
+  three speeds of water. `G`, `Y` or two fingers together shows the whole ball. Swipe
+  it, or tap a place.
+- **A swim ring closes round the place you picked** and opens again on the river, with
+  one thing worth knowing while you wait.
+- **A new logo**: TOOBERZ going over the falls, with swim rings for the two Os.
+- Sitting down is per person: everybody says who they are and that they are ready.
+  A second player no longer has to give up their seat for the Daily Rush: they are
+  back for the next race.
 - **A new river: Vang Vieng, Laos**, the fourth stop of the tour, which has seven now.
   Tubing the way it is done there: a slow misty start between limestone towers,
   a stretch where the river is one long street of bamboo bars, then jungle, a
