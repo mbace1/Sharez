@@ -21,8 +21,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
     const mid = async id => { const q = await p.locator(id).boundingBox(); return { x: q.x + q.width / 2, y: q.y + q.height / 2, id: 3 }; };
     return { p, errs, pump, key: async k => { await p.keyboard.press(k); await pump(2); }, pad: async i => { await btn(i, true); await pump(2); await btn(i, false); await pump(2); }, tap: async id => { await touch('touchStart', [await mid(id)]); await pump(2); await touch('touchEnd', []); await pump(3); }, btn, touch, mid };
   };
-  const picked = p => p.evaluate(() => [...document.querySelectorAll('[data-act=classic],[data-act=last],[data-act=tour],[data-act=daily],[data-act=cup]')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.act).join());
-  const water = p => p.evaluate(() => { const e = document.getElementById('water'); return e.offsetParent ? e.textContent.replace(/\s+/g, ' ') : ''; });
+  const water = p => p.evaluate(() => { const e = document.querySelector('#f-water [aria-pressed=true]'); return e?.checkVisibility() ? e.textContent.trim() : ''; });
   // asleep until they are out: whoever does not paddle is last at the first arch
   const out = (p, seats, bots, type = 'last') => p.evaluate(([seats, bots, type]) => {
     __tz.debug.start(seats, bots, type); __pump(2); const s = __tz.sim, me = s.tubers.filter(t => !t.bot); let k = 0; while (!me[0].out && k++ < 9000) { __tz.debug.advance(1); if (k % 60 === 0) __pump(1); }
@@ -32,28 +31,31 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   const lobs = p => p.evaluate(() => __tz.sim.tubers[0].stats.lobs || 0);
 
   if (want('lobby')) {
-    const { p, errs, key, pad, pump } = await open('?graphics=compatible', { viewport: { width: 1100, height: 700 } });
-    const seen = [await picked(p)]; for (let i = 0; i < 5; i++) { await key('KeyR'); seen.push(await picked(p)); } ok(seen.join(' ') === 'classic last tour daily cup classic', 'R: ' + seen.join(' '));
-    const w = [await water(p)]; for (let i = 0; i < 3; i++) { await key('KeyV'); w.push(await water(p)); } ok(/Whitewater/.test(w[0]) && /Flash Flood/.test(w[1]) && /Lazy River/.test(w[2]) && w[3] === w[0], 'V: ' + w.map(x => x.replace(/Water: | ↻.*/g, '')).join(', '));
-    await p.evaluate(() => __plug(0)); await pump(2); await pad(5); ok(/Flash Flood/.test(await water(p)), 'RB on a pad too'); await pad(2); ok(await picked(p) === 'last' && /Flash Flood/.test(await water(p)), 'X: Last one afloat, on the same water');
-    const at = () => p.evaluate(() => __tz.R.id + ':' + __tz.R.pace); ok(await at() === 'canyon:flood', 'and it is that water you will race on');
-    await key('KeyC'); const other = await at(); ok(/:flood$/.test(other) && !/^canyon/.test(other), `on any of the rivers (${other})`);
-    for (const [act, name] of [['daily', 'Daily Rush'], ['cup', 'the Float Cup']]) { await p.locator(`[data-act=${act}]`).click(); await pump(2); await key('KeyV'); ok(await water(p) === '' && /:white$/.test(await at()), `${name} has one speed, and it is Whitewater`); }
-    await p.locator('[data-act=last]').click(); await pump(2); ok(/:flood$/.test(await at()), 'yours is still there afterwards');
-    await key('Space'); await key('Enter'); ok(await picked(p) === 'last', 'two on the couch can play it'); const two = []; for (let i = 0; i < 4; i++) { await key('KeyR'); two.push(await picked(p)); } ok(two.join() === 'tour,cup,classic,last', 'two: ' + two);
-    for (let i = 0; i < 6; i++) await key('KeyB'); const few = []; for (let i = 0; i < 7; i++) { few.push(await p.evaluate(() => +/\d+/.exec(document.getElementById('bots').textContent)[0])); await key('KeyB'); }
+    const { p, errs, key, pad, pump } = await open('?graphics=compatible', { viewport: { width: 1100, height: 700 } }), menu = require('./_menu.cjs')(p, { pump }), at = () => p.evaluate(() => __tz.R.id + ':' + __tz.R.pace);
+    await key('Space'); await menu.at('game'); const seen = [], sel = () => p.evaluate(() => document.querySelector('#f-games .sel').dataset.act.slice(4)); for (let i = 0; i < 6; i++) { seen.push(await sel()); await key('ArrowDown'); } ok(seen.join(' ') === 'classic tour last daily options classic', 'down: ' + seen.join(' '));
+    await key('ArrowDown'); await key('ArrowDown'); await key('ArrowRight'); ok(await sel() === 'cup', 'and to the side: ' + await sel()); await key('ArrowUp'); await key('Space'); await menu.at('who'); await menu.ready();
+    const w = [await water(p)]; for (let i = 0; i < 3; i++) { await key('KeyV'); w.push(await water(p)); } ok(/Whitewater/.test(w[0]) && /Flash Flood/.test(w[1]) && /Lazy River/.test(w[2]) && w[3] === w[0], 'V: ' + w.join(', '));
+    await key('ArrowUp'); await key('ArrowUp'); ok(/Lazy River/.test(await water(p)), 'up is calmer, and stops at the top'); await key('ArrowDown'); await p.evaluate(() => __plug(0)); await pump(2); await pad(5); ok(/Flash Flood/.test(await water(p)), 'RB on a pad too');
+    ok(await p.evaluate(() => __tz.front.host.type) === 'last' && await at() === 'canyon:flood', 'Last one afloat, and it is that water you will race on');
+    await key('ArrowRight'); const other = await at(); ok(/:flood$/.test(other) && !/^canyon/.test(other), `on any of the rivers (${other})`);
+    for (const [id, name] of [['daily', 'Daily Rush'], ['cup', 'the Float Cup']]) { await menu.game(id); await menu.ready(); await key('KeyV'); ok(await water(p) === '' && /:white$/.test(await at()), `${name} has one speed, and it is Whitewater`); }
+    await menu.game('last'); await menu.ready(); ok(/:flood$/.test(await at()), 'yours is still there afterwards');
+    const two = []; for (const id of ['classic', 'tour', 'last', 'cup']) { await menu.game(id); await menu.ready(['Enter']); two.push(await p.evaluate(() => __tz.front.host.type + __tz.seats.length)); await menu.hit('f:back'); await menu.at('who'); } ok(two.join() === 'classic2,tour2,last2,cup2', 'two on the couch can play ' + two);
+    await menu.game('daily'); await key('Enter'); ok(await p.evaluate(() => __tz.seats.join()) === 'kb1' && !await p.locator('#f-cpu').isVisible(), 'the Daily Rush is for one'); await menu.game('last'); ok(await p.evaluate(() => __tz.seats.join()) === 'kb1,kb2', 'and the other one is back afterwards');
+    const few = []; for (let i = 0; i < 7; i++) { await key('KeyB'); few.push(+await p.locator('#f-cpu b').textContent()); } for (const [act, by] of [['f:less', -1], ['f:more', 1]]) { for (let i = 0; i < 6; i++) await menu.hit(act); const n = +await p.locator('#f-cpu b').textContent(); few.push(n); ok(n === (by < 0 ? 1 : 4), `${act.slice(2)}: it stops at ${n}`); }
     ok(Math.min(...few) >= 1 && Math.max(...few) === 4, `never fewer than three riders, never more than six (${[...new Set(few)]} CPUs with two people)`);
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
 
-  // a phone nobody has touched yet: the first finger lands on what it was put on, and nothing moves away from under it
+  // a phone nobody has touched yet: the first finger lands on what it was put on, and nothing moves away from under the next
   if (want('first')) for (const [w, h] of [[360, 640], [412, 915], [667, 375]]) {
-    const { p, errs, tap, pump } = await open('?graphics=compatible', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
-    const look = () => p.evaluate(() => { const L = document.getElementById('lobby').getBoundingClientRect(), B = [...document.querySelectorAll('#lobby button')].filter(e => e.offsetParent), c = document.getElementById('count').getBoundingClientRect(); return { small: B.filter(e => e.offsetHeight < 44 || e.offsetWidth < 44 || e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), go: c.top >= 0 && c.bottom <= Math.min(innerHeight, L.bottom), wide: document.documentElement.scrollWidth <= innerWidth, top: document.querySelector('[data-act=last]').getBoundingClientRect().top }; });
-    const a = await look(); await tap('[data-act=last]'); await p.waitForTimeout(500); await pump(3); const z = await look();
-    ok(await picked(p) === 'last', `${w} x ${h}: the first touch there has ever been picks Last one afloat`); ok(Math.abs(a.top - z.top) < 20, `  and the row stays where it was (${(z.top - a.top).toFixed(0)} px)`);
-    for (const [k, o] of [['before', a], ['after', z]]) ok(!o.small.length && o.go && o.wide, `  ${k} it: Join in reach, nothing under 44 px, nothing cut off, no sideways scroll ${o.small}`);
-    await tap('#water'); ok(/Flash Flood/.test(await water(p)), '  the water by thumb'); await tap('#count'); const q = await look(); ok(await p.evaluate(() => __tz.seats.join()) === 'touch' && q.go && !q.small.length, '  Join by thumb, and Start is in the same place');
+    const { p, errs, tap, pump } = await open('?graphics=compatible', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), menu = require('./_menu.cjs')(p, { pump, tap: true });
+    const look = () => p.evaluate(() => { const R = e => e.getBoundingClientRect(), B = [...document.querySelectorAll('#front button')].filter(e => e.checkVisibility()); return { small: B.filter(e => e.offsetHeight < 44 || e.offsetWidth < 44 || e.scrollWidth > e.clientWidth + 1).map(e => e.dataset.act), off: B.filter(e => R(e).left < -1 || R(e).top < 0 || R(e).right > innerWidth + 1 || R(e).bottom > innerHeight + 1).map(e => e.dataset.act), wide: document.documentElement.scrollWidth <= innerWidth, tops: Object.fromEntries(B.map(e => [e.dataset.act, R(e).top])) }; });
+    const fine = async what => { const o = await look(); ok(!o.small.length && !o.off.length && o.wide, `  ${what}: all of it on the glass, nothing under 44 px, nothing cut off, no sideways scroll ${o.small} ${o.off}`); return o.tops; };
+    await tap('#f-any'); await menu.at('game'); ok(true, `${w} x ${h}: the first touch there has ever been starts it`); const a = await fine('the games'); await tap('[data-act="f:g-last"]'); await menu.at('who');
+    ok(await p.evaluate(() => __tz.front.host.type + __tz.seats.join()) === 'lasttouch', '  one tap is Last one afloat, and a seat'); await p.waitForTimeout(500); await pump(3); const c = await fine('who'); await tap('[data-act="f:c-5"]'); const d = await fine('who, changed'); ok(await p.evaluate(() => __tz.crew.join()) === '5' && Math.abs(c['f:go'] - d['f:go']) < 2, '  a tap on somebody makes you them, and Ready stays where it was');
+    await tap('#f-go'); await menu.at('where'); await fine('where'); await tap('[data-act="f:w-flood"]'); ok(/Flash Flood/.test(await water(p)), '  the water by thumb'); const z = await fine('where, changed'); ok(Math.abs(z['f:go'] - d['f:go']) < 24, `  and GO is where Ready was (${(z['f:go'] - d['f:go']).toFixed(0)} px)`);
+    await tap('#f-go'); let shut = 3; while (shut < 600 && await p.evaluate(() => __tz.busy || __tz.mode !== 'play')) { await pump(3); shut += 3; } ok(shut > 90 && shut < 200, `  the ring closes, says where, and opens again in ${(shut / 60).toFixed(1)} s`); ok(await p.evaluate(() => __tz.sim.last && __tz.R.pace) === 'flood', '  off you go');
     ok(!errs.length, '  no page errors ' + errs.join(' | ')); await p.close();
   }
 

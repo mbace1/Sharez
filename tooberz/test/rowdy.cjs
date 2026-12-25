@@ -18,20 +18,20 @@ const { chromium } = require('playwright');
       });
       // Keep time deterministic but go through the actual frame input/HUD path.
       await p.addInitScript(()=>{ window.requestAnimationFrame=f=>{window.frame=f;return 1}; });
-      const pump=(n=1)=>p.evaluate(n=>{
+      const pump=(n=1,ms=17)=>p.evaluate(([n,ms])=>{
         window.tick ??= 10;
-        for(let i=0;i<n;i++)window.frame(window.tick+=17);
-      },n);
+        for(let i=0;i<n;i++)window.frame(window.tick+=ms);
+      },[n,ms]);
       await p.goto('http://localhost/Sharez/tooberz/index.html?seed=3'+(touch?'&graphics=compatible':''));
       await p.waitForFunction(()=>window.__tz?.mode==='lobby',null,{polling:100});
       assert.equal(await p.evaluate(()=>!!__tz.view.compatible),touch);
+      // the way through the menus is not what is looked at here: bigger steps, and one picture in ten
+      await p.evaluate(()=>{const v=__tz.view.renderer; if(!v)return; const r=v.render.bind(v); let k=0; v.render=(a,c)=>{if(!window.quick||++k%10===0)r(a,c)}});
+      const menu=require('./_menu.cjs')(p,{pump:async n=>{await p.evaluate(()=>{window.quick=true}); await pump(n,50); await p.evaluate(()=>{window.quick=false})},tap:touch});
       if (touch) {
-        await p.locator('#count').tap(); await pump();
-        if (await p.locator('#count').isVisible()){await p.locator('#count').tap(); await pump();}
+        await menu.race();
       } else {
-        await p.keyboard.press('Space'); await pump();
-        await p.keyboard.press('Enter'); await pump();
-        await p.locator('#count').click(); await pump();
+        await menu.race('classic', ['Enter']);
       }
       assert.equal(await p.evaluate(()=>__tz.mode),'play');
       const stage=()=>p.evaluate(()=>{
@@ -73,11 +73,8 @@ const { chromium } = require('playwright');
       await p.keyboard.press('Escape'); await pump(2);
       await p.keyboard.press('q'); await pump(2);
       assert.equal(await p.evaluate(()=>__tz.mode),'pause');      // Q is HOP: it never leaves anything
-      await p.locator('#pause [data-act=lobby]').click(); await pump(2);
-      if (!touch) { await p.keyboard.press('Delete'); await pump(2); }
-      await p.locator('[data-act=daily]').click(); await pump(2);
-      assert(!(await p.locator('#grip-help').isVisible()));
-      await p.locator('#count').click(); await pump(2);
+      await p.locator('#pause [data-act=lobby]').click(); await menu.at('where');
+      await menu.race('daily');
       assert.equal(await p.evaluate(()=>__tz.mode),'play');
       assert.equal(await p.evaluate(()=>__tz.sim.rowdy),false);
       assert.deepEqual(errs,[]);

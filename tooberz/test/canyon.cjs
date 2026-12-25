@@ -40,7 +40,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     return { p, errs, pump,
       key: async k => { await p.keyboard.down(k); await pump(2); await p.keyboard.up(k); await pump(2); },
       press: async (i, btn) => { await p.evaluate(([i, x]) => { __pads[i].buttons[x].pressed = true; }, [i, btn]); await pump(2); await p.evaluate(([i, x]) => { __pads[i].buttons[x].pressed = false; }, [i, btn]); await pump(2); },
-      river: () => p.evaluate(() => [__tz.R.id, ...document.querySelectorAll('[data-act=canyon],[data-act=river],[data-act=dam]')].map(e => e.dataset ? e.dataset.act + ':' + e.getAttribute('aria-pressed') : e).join(' ')),
+      river: () => p.evaluate(() => __tz.R.id),
       race: (who, cpus) => p.evaluate(([w, c]) => { __tz.debug.start(w, c); __tz.debug.advance(200); }, [who, cpus]) };
   };
   // how many different colours are on the screen, and how light the middle of it is
@@ -54,17 +54,14 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
   });
 
   if (want('picker')) {
-    const { p, errs, key, press, pump, river } = await open('?graphics=compatible');
-    ok(await river() === 'canyon canyon:true river:false dam:false', 'you get the canyon without asking: ' + await river());
-    const seen = [];
-    for (let i = 0; i < 10; i++) { await key('KeyC'); seen.push(await river()); }
-    ok(seen[0] === 'classic canyon:false river:true dam:false' && seen[1] === 'dam-break canyon:false river:false dam:true' && seen[9] === 'canyon canyon:true river:false dam:false', 'C goes canyon, original, dam ... and round again');
-    const stops = seen.slice(2, 9).map(x => x.split(' ')[0]); ok(stops.join() === 'kalja-kellunta,dinosaur-valley,the-nile,vang-vieng,west-coast,flooded-town,the-big-falls' && seen.slice(2, 9).every(x => !x.includes('true')), 'and past the seven stops of the World Tour: ' + stops.join(' '));
-    await p.evaluate(() => __plug(0)); await pump(2); await press(0, 4);
-    ok((await river()).startsWith('classic'), 'LB does the same from a pad');
-    await p.locator('[data-act=dam]').click(); await pump(2); ok((await river()).startsWith('dam-break'), 'and so does pressing one');
-    await p.locator('[data-act=canyon]').click(); await pump(2); ok((await river()).startsWith('canyon'), 'either way');
-    ok(await p.evaluate(() => __tz.sim.river === __tz.R && __tz.view.sim === __tz.sim), 'the river behind the lobby is the one you picked');
+    const { p, errs, key, press, pump, river } = await open('?graphics=compatible'), menu = require('./_menu.cjs')(p, { pump }); await menu.game(); await menu.ready();
+    ok(await river() === 'canyon', 'you get the canyon without asking: ' + await river());
+    const seen = []; for (let i = 0; i < 10; i++) { await key('ArrowRight'); seen.push(await river()); }
+    ok(seen[0] === 'classic' && seen[1] === 'dam-break' && seen[9] === 'canyon', 'to the right it goes canyon, original, dam ... and round again');
+    ok(seen.slice(2, 9).join() === 'kalja-kellunta,dinosaur-valley,the-nile,vang-vieng,west-coast,flooded-town,the-big-falls', 'and past the seven stops of the World Tour: ' + seen.slice(2, 9).join(' '));
+    await p.evaluate(() => __plug(0)); await pump(2); await press(0, 15); ok(await river() === 'classic', 'the cross does the same from a pad'); await press(0, 14); ok(await river() === 'canyon', 'and back');
+    await menu.hit('f:r-2'); ok(await river() === 'dam-break' && await p.locator('[data-act="f:r-2"][aria-current=true]').count() > 0, 'and so does pressing one'); await menu.hit('f:r-0'); ok(await river() === 'canyon', 'either way');
+    await pump(3); ok(await p.evaluate(() => __tz.sim.river === __tz.R && __tz.view.sim === __tz.sim), 'the river behind the menu is the one you picked');
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
 
@@ -98,11 +95,10 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
   };
 
   if (want('crew')) {
-    const { p, errs, key, press, pump } = await open('?graphics=compatible');
-    const crew = () => p.evaluate(() => __tz.crew.join(' ')), names = () => p.evaluate(() => [...document.querySelectorAll('.seat.in .who')].map(e => e.textContent.replace(/[‹›]/g, '')).join(', '));
-    await key('Space'); ok(await crew() === '0' && await names() === 'Deckhand', 'P1 sits down as the Deckhand');
-    await key('KeyD'); ok(await crew() === '1' && await names() === 'Mustache', 'D makes them the next one, and does not change the race');
-    ok(await p.evaluate(() => document.querySelector('[data-act=classic]').getAttribute('aria-pressed') === 'true'), 'still a quick race');
+    const { p, errs, key, press, pump } = await open('?graphics=compatible'), menu = require('./_menu.cjs')(p, { pump });
+    const crew = () => p.evaluate(() => __tz.crew.join(' ')), names = () => p.evaluate(() => [...document.querySelectorAll('.seat.in strong')].map(e => e.textContent).join(', '));
+    await menu.game(); ok(await crew() === '0' && await names() === 'Deckhand', 'P1 sits down as the Deckhand');
+    await key('KeyD'); ok(await crew() === '1' && await names() === 'Mustache', 'D makes them the next one');
     await key('ArrowLeft'); await key('ArrowLeft'); ok(await crew() === '7', 'alone, the arrows do it too, and it goes round the end: ' + await names());
     await key('ArrowRight'); await key('ArrowRight'); await key('Enter');
     ok(await crew() === '1 0', 'P2 gets somebody else: ' + await names());
@@ -111,30 +107,31 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     await press(0, 15); ok(await crew() === '1 2 3', 'its d-pad steps over two');
     await p.evaluate(() => { __pads[0].axes[0] = -1; }); await pump(6); await p.evaluate(() => { __pads[0].axes[0] = 0; }); await pump(2);
     ok(await crew() === '1 2 0', 'one push of the stick is one step');
-    await p.locator('.seat.in').nth(1).click(); await pump(2); ok(await crew() === '1 3 0', 'pressing a card changes that seat');
-    await p.locator('.seat.in .half').nth(2).click(); await pump(2); ok(await crew() === '1 2 0', 'its left arrow goes back');
-    await p.locator('.seat.in .half').nth(3).click(); await pump(2); ok(await crew() === '1 3 0', 'and its right arrow on');
+    await menu.hit('f:c-6'); ok(await crew() === '6 2 0' && await menu.step() === 'who', 'the mouse belongs to the keyboard: pressing somebody makes P1 them');
+    await menu.hit('f:c-2'); ok(await crew() === '6 2 0', 'but not somebody who is taken');
     for (let i = 0; i < 9; i++) { await key('KeyD'); await key('ArrowRight'); }
     ok(await p.evaluate(() => new Set(__tz.crew).size === 3), 'however long you press, never the same one twice');
-    await p.locator('#count').click(); await pump(3);
+    await key('Space'); const sure = await crew(); await key('KeyD'); ok(await crew() === sure && await p.locator('.seat.ready').count() === 1, 'whoever is ready stays who they are'); await key('Backspace'); ok(await p.locator('.seat.ready').count() === 0 && await p.evaluate(() => __tz.seats.length) === 3, 'until they take it back, which costs nobody a seat');
+    await key('Enter'); await press(0, 0); await pump(60); ok(await menu.step() === 'who', 'two of three ready is not enough'); await key('Space'); await menu.at('where'); ok(true, 'with the third one it goes on by itself'); await menu.go();
     ok(await p.evaluate(() => { const c = __tz.sim.tubers.map(t => t.color); return new Set(c).size === c.length && __tz.crew.every((k, i) => c[i] === k); }), 'the race has those people in it, and the CPUs are the others');
     const was = (await crew()).split(' ');
-    await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
-    await key('Space'); ok(await crew() === was[0], 'and it is remembered next time');
-    await key('Backspace'); await p.evaluate(() => { localStorage.setItem('tooberz:who', '{"kb1":99,"last":"x"}'); }); await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
-    await key('Space'); ok(await crew() === '0', 'nonsense in storage is the Deckhand');
+    const again = async () => { await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 }); await menu.game(); };
+    await again(); ok(await crew() === was[0], 'and it is remembered next time');
+    await p.evaluate(() => { localStorage.setItem('tooberz:who', '{"kb1":99,"last":"x"}'); }); await again(); ok(await crew() === '0', 'nonsense in storage is the Deckhand');
     for (const junk of ['5', '[]', '"x"', 'null']) {
-      await p.evaluate(j => localStorage.setItem('tooberz:who', j), junk); await p.reload(); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
-      await key('Space'); await key('KeyD'); ok(await crew() === '1' && await p.evaluate(() => localStorage.getItem('tooberz:who')[0] === '{'), `and so is ${junk}, which can still be changed`);
+      await p.evaluate(j => localStorage.setItem('tooberz:who', j), junk); await again();
+      await key('KeyD'); ok(await crew() === '1' && await p.evaluate(() => localStorage.getItem('tooberz:who')[0] === '{'), `and so is ${junk}, which can still be changed`);
     }
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close();
   }
 
-  if (want('lobby')) for (const [w, h] of [[667, 375], [844, 390], [360, 640], [390, 780]]) {
-    const { p, key, press, pump } = await open('?graphics=compatible', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
-    await key('Space'); await key('Enter'); await p.evaluate(() => { __plug(0); __plug(1); }); await pump(2); await press(0, 0); await press(1, 0);
-    const o = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), c = R(document.getElementById('count')), l = R(document.getElementById('lobby')); return { n: __tz.seats.length, start: c.top >= 0 && c.bottom <= Math.min(innerHeight, l.bottom), half: Math.min(...[...document.querySelectorAll('.seat .half')].map(e => Math.min(R(e).width, R(e).height))) }; });
-    ok(o.n === 4 && o.start && o.half >= 44, `${w} x ${h}, four seats: all of Start shows, and half a card is ${o.half.toFixed(0)} px`); await p.close();
+  // four people round one phone: with the ball and without it, everything is on the glass, big enough, and on top of nothing
+  if (want('lobby')) for (const [w, h, q] of [[667, 375, ''], [844, 390, ''], [360, 640, ''], [390, 780, ''], [360, 640, '?graphics=compatible'], [667, 375, '?graphics=compatible']]) {
+    const { p, key, press, pump } = await open(q, { viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), menu = require('./_menu.cjs')(p, { pump, tap: true });
+    if (!q) await menu.is(() => { if (__tz.front.ball?.failed) throw __tz.front.ball.failed; return __tz.front.ball?.shown > 3; }); await menu.game(); await key('Space'); await p.evaluate(() => { __plug(0); __plug(1); }); await pump(2); await press(0, 0); await press(1, 0); await pump(60);
+    const o = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), vis = e => e.checkVisibility(), all = s => [...document.querySelectorAll(s)].filter(vis), B = all('#f-go, #f-cpu button, #f-back, .head.here'), low = all('.seat, #f-cpu, #f-go'), over = (a, b) => { a = R(a); b = R(b); return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
+      return { n: __tz.seats.length, off: [...B, ...low].filter(e => { const r = R(e); return !e.classList.contains('head') && (r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5); }).map(e => e.id || e.className), small: B.filter(e => Math.min(R(e).width, R(e).height) < 43.9).map(e => e.id || e.className), hit: low.flatMap((a, i) => low.slice(i + 1).filter(b => over(a, b)).map(b => (a.id || a.className) + ' on ' + (b.id || b.className))), heads: all('.head.here').length || all('.flat .head').length }; });
+    ok(o.n === 4 && o.heads === 8 && !o.off.length && !o.small.length && !o.hit.length, `${w} x ${h}${q ? ', no ball' : ''}, four seats: eight to choose from, and Ready in reach ${[...o.off, ...o.small, ...o.hit]}`); await p.close();
   }
 
   // a real race down to the line with a bot's hands on the paddle, watched frame by frame

@@ -71,9 +71,10 @@ export class Front {
   /** the hands that pressed the big button in this picture; a click is the hand it came from */
   _press(act) {
     const { input } = this, list = input.devices().filter(d => d !== 'touch' && (input.pressed(d, 'join') || d.startsWith('pad') && input.pressed(d, 'pause')));
-    if (act) list.push(this._hand()); return list;
+    if (act) { const d = this._hand(), { seats } = this.host; list.push(seats.includes(d) || !seats.length ? d : seats.find(s => !this.ready.has(s)) || seats[0]); } return list;
   }
-  _hand() { const { input, host } = this, seats = host.seats, d = input.clicked === 'touch' ? 'touch' : 'kb1'; return seats.includes(d) || !seats.length ? d : d === 'touch' ? d : seats.find(s => s.startsWith('kb')) || d; }
+  // a finger is somebody of its own; a mouse belongs to whoever is at the keyboard, or to the first one there is
+  _hand() { const { seats } = this.host, d = this.input.clicked === 'touch' ? 'touch' : 'kb1'; return d === 'touch' || seats.includes(d) || !seats.length ? d : seats.find(s => s.startsWith('kb')) || seats[0]; }
   // which way a key, a cross or a stick is held, for as long as it was first pushed
   _held(dt, d) {
     const { input } = this, on = (keys, b, s) => keys.some(k => input.down.has(k)) || input.pads.some((p, i) => p && (input.padPrev[i][b] || input.stickX[i] === s)), to = on(['ArrowRight', 'KeyD'], 15, 1) - on(['ArrowLeft', 'KeyA'], 14, -1);
@@ -90,7 +91,7 @@ export class Front {
       const back = act === 'f:back' || key('Escape'), press = this._press(act === 'f:go' || act === 'f:on');
       if (step === 'title') {
         const any = act || pad(9) || [0, 1, 2, 3, 12, 13].some(pad) || [...input.hit].some(k => !/^(Shift|Control|Alt|Meta|Escape|F\d|Tab|KeyM)/.test(k)); if (any) { this.lead = press[0] || (key('Enter', 'ArrowUp', 'ArrowDown') ? 'kb2' : null); this._to('game'); }
-      } else if (step === 'help') { if (act || back || press.length || key('Backspace') || pad(1)) this._to('game', 'plop'); }
+      } else if (step === 'help') { if (act || back || press.length || key('Backspace') || pad(1)) { this._race(); this._to('game', 'plop'); } }
       else if (step === 'game') this._game(act, press, back || key('Backspace') || pad(1));
       else if (step === 'who') this._who(dt, act, press, back);
       else if (step === 'where') did = this._where(dt, act, press, back || key('Backspace') || pad(1), { swipe, tapped, zoom }) || did;
@@ -99,6 +100,8 @@ export class Front {
     const { g } = this; if (g) { this.ball.frame(dt); if (this.ball.shown === 2) page.flat(false); if (this.ball) page.place(g, this.order, g.state.wide > .5); }
     return did;
   }
+  // the help and the options are read once: the big button is on a race again afterwards
+  _race() { this.sel = Math.max(0, GAMES.findIndex(g => g.id === this.host.type)); this.dirty = true; }
   _game(act, press, back) {
     const { input } = this; if (back) return this._to('title', 'plop');
     let sel = this.sel; const row = ROWS.findIndex(r => r.includes(sel)), col = ROWS[row].indexOf(sel), up = input.navStep(), side = input.devices().reduce((s, d) => s || (d === 'touch' ? 0 : input.sideStep(d)), 0);
@@ -108,7 +111,7 @@ export class Front {
     const hit = act.startsWith('f:g-') ? GAMES.findIndex(g => g.id === act.slice(4)) : -1; if (hit >= 0) sel = hit;
     if (sel !== this.sel) { this.sel = sel; this.dirty = true; if (hit < 0) this.host.say('plop'); if (this.host.plays(this.game)) this._aim(); }
     if (hit < 0 && !press.length) return;
-    if (this.game === 'options') return this.host.options();
+    if (this.game === 'options') { this._race(); return this.host.options(); }
     if (this.game === 'help') return this._to('help', 'plop');
     this.host.type = this.game; if (!this.host.seats.length) this.host.sit(hit >= 0 ? this._hand() : press[0]); this._to('who');
   }
@@ -148,7 +151,8 @@ export class Front {
       if (d) step(d); else if (more) step(more, { run: true }); else if (act.startsWith('f:r-')) to(+act.slice(4), { wide: 0 });
       else if (tapped && g) {                              // on a place: go there; on the one you are at: that one
         const s = g.state; if (!wide && s.t > .8 && Math.hypot(tapped.x - s.cx, tapped.y - s.cy) < s.cr) return this._leave();
-        let hit = -1, near = 60; this.order.forEach((k, i) => { const p = g.spots[k], l = Math.hypot(p.x - tapped.x, p.y - 34 - tapped.y); if (p.on && l < near) { near = l; hit = i; } }); if (hit >= 0) to(hit, { wide: 0 });
+        // on the picture of it, or on its name
+        let hit = -1, near = 60; this.order.forEach((k, i) => { const p = g.spots[k], l = Math.min(Math.hypot(p.x - tapped.x, p.y - 34 - tapped.y), Math.hypot(p.x - tapped.x, p.y + 6 - tapped.y)); if (p.on && l < near) { near = l; hit = i; } }); if (hit >= 0) to(hit, { wide: 0 });
       }
     }
     if (press.length) return this._leave();
@@ -168,7 +172,7 @@ export class Front {
     el.addEventListener('pointercancel', e => { down.delete(e.pointerId); from = null; });
     el.addEventListener('pointerup', e => { down.delete(e.pointerId); if (apart) swiped = e.timeStamp; if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; from = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) && this.step === 'where') { this.swipe = dx < 0 ? 1 : -1; swiped = e.timeStamp; } });
     // a tap is the click: acting on the finger going up would leave the click to land on whatever comes next
-    el.addEventListener('click', e => { if (e.detail && e.timeStamp - swiped < 80) e.stopPropagation(); else if (!e.target.closest('button')) this.tapped = { x: e.clientX, y: e.clientY }; }, true);      // a drag that began on a button is a drag
+    el.addEventListener('click', e => { if (e.detail && e.timeStamp - swiped < 80) e.stopPropagation(); else { const b = e.target.closest('button'), name = e.detail && b?.classList.contains('gflag'); if (!b || name) this.tapped = { x: e.clientX, y: e.clientY }; if (name) e.stopPropagation(); } }, true);      // a drag that began on a button is a drag, and a name that lies over the picture of another place is not that place
   }
   close() { this.ball?.close(); this.ball = null; this.page.close(); }
 }

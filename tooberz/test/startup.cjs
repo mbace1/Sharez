@@ -37,17 +37,14 @@ const server=http.createServer((req,res)=>{
     await p.route('**/vendor/rapier.mjs', async route => { await hold; await route.continue(); });
     await p.goto(base + '?course=dam-break', {waitUntil:'domcontentloaded'});
     assert(await p.locator('#boot-status').isVisible());
-    assert(!(await p.locator('#lobby').isVisible()), 'never show a dead lobby while imports are delayed');
+    assert(await p.locator('#front').count() === 0 && await p.locator('#boot-logo svg').isVisible(), 'never show a dead menu while imports are delayed');
     await p.waitForFunction(() => !document.querySelector('#boot-actions').hidden, null, {timeout:14000});
     assert.match(await p.locator('#boot-lite').getAttribute('href'), /course=dam-break&graphics=compatible$/);
     unblock();
     await p.waitForFunction(() => window.__tz?.mode==='lobby' && __tz.view.compatible);
     assert(await p.locator('#graphics-mode').isVisible());
     assert(!(await p.locator('#boot-status').isVisible()));
-    await p.locator('#count').tap();
-    await p.waitForFunction(() => __tz.seats.includes('touch'));
-    if (await p.locator('#count').isVisible()) await p.locator('#count').tap();
-    await p.waitForFunction(() => __tz.mode==='play');
+    await require('./_menu.cjs')(p, { tap: true }).race(); assert.deepEqual(await p.evaluate(() => __tz.seats), ['touch']);
     const before = await p.evaluate(() => {
       __tz.debug.advance(200);
       return __tz.sim.tubers[0].s;
@@ -81,7 +78,7 @@ const server=http.createServer((req,res)=>{
     await gone.route('**/vendor/rapier.mjs', route => route.abort());
     await gone.goto(base, {waitUntil:'domcontentloaded'});
     await gone.waitForFunction(() => document.querySelector('#boot-title').textContent === 'Could not load the river');
-    assert(await gone.locator('#boot-retry').isVisible() && !(await gone.locator('#lobby').isVisible()));
+    assert(await gone.locator('#boot-retry').isVisible() && await gone.locator('#front').count() === 0);
     await gone.close();
     console.log('Blocked physics module shows a retry instead of empty controls.');
 

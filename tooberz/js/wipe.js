@@ -21,7 +21,7 @@ export class Wipe {
   shut({ x = innerWidth / 2, y = innerHeight / 2, title = '', tip = '' } = {}) { this.x = x; this.y = y; this.to = 1; this.card.children[1].textContent = title; this.card.children[2].textContent = tip; if (this.still) this.k = 1; this._draw(); }
   open() { this.to = 0; this.x = innerWidth / 2; this.y = innerHeight / 2; this._draw(); }
   clear() { this.k = this.to = 0; this._draw(); }
-  tick(dt) { if (this.k === this.to) return; const d = Math.min(.05, dt); this.k = this.to ? Math.min(1, this.k + d / IN) : Math.max(0, this.k - (this.still ? d / .2 : d / OUT)); this._draw(); }
+  tick(dt) { if (this.k === this.to) return; const d = Math.min(.1, dt); this.k = this.to ? Math.min(1, this.k + d / IN) : Math.max(0, this.k - (this.still ? d / .2 : d / OUT)); this._draw(); }
   _draw() {
     const { el, k, to, x, y, still } = this; el.hidden = !this.busy; if (el.hidden) return;
     const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), e = to ? 1 - (1 - k) ** 2 : k * k * (3 - 2 * k), r = still ? 0 : far * 1.02 * (1 - e), size = 2 * r / HOLE;

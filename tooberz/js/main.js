@@ -249,7 +249,7 @@ function option(act) {
   else if (act === 'o-couch') {
     pref.couch = COUCH[(COUCH.indexOf(pref.couch) + 1) % COUCH.length];
     try { localStorage.setItem('tooberz:couch', pref.couch); } catch { /* session only */ }
-    applyPrefs(); view.panes.begin(sim); couchHud.begin(view, sim, COLORS);        // it changes behind the menu, mid-race too
+    applyPrefs(); if (sim) { view.panes.begin(sim); couchHud.begin(view, sim, COLORS); }        // it changes behind the menu, mid-race too; in front of the ball there is nobody to split yet
   }
   drawMenu('options');
 }
@@ -290,7 +290,7 @@ const drawn = (river = selectedRiver()) => !view.lookReady || view.lookReady(riv
 // ── the menus (front.js) and the ball behind them (globe.js) ───────────────
 // While the ball is there nothing else steps or draws, and it lets go of everything it made when a race starts.
 // No WebGL, or no ball for whatever reason: the menus stand in front of a river with four CPU tubers on it.
-let front = null, ballless = false, attract = false;
+let bench = [], front = null, ballless = false, attract = false;
 const flat = () => view.compatible || ballless;
 function noFront() { if (!front) return; const had = front.ball; front.close(); front = null; if (had) view.resize(); }
 function river() { attract = true; devOf = []; newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0); }
@@ -321,7 +321,8 @@ const TRIPS = {
 };
 const couch = {
   rivers: LIST.map(c => ({ id: c.id, no: TOUR.findIndex(l => l.id === c.id) + 1, name: c.name, brief: c.brief, marks: highlights(c.river) })), waters: SPEEDS.map(id => ({ id, name: PACES[id].name })),
-  get type() { return raceType; }, set type(t) { raceType = t; seats = seats.slice(0, this.room); }, open,
+  // a game for one sends the others to the bench, and the next game for more has them back
+  get type() { return raceType; }, set type(t) { raceType = t; const all = seats.concat(bench.filter(d => !seats.includes(d) && (!d.startsWith('pad') || input.pads[+d.slice(3)]))); seats = all.slice(0, this.room); bench = all.slice(this.room); }, open,
   plays: t => t === 'classic' || t === 'last' || t === 'daily' || !!CUPS[t],
   get seats() { return seats; }, get room() { return raceType === 'daily' ? 1 : 4; },
   sit(d) { if (seats.includes(d) || seats.length >= this.room) return false; seats.push(d); return true; },
@@ -346,14 +347,14 @@ const couch = {
 // ── from one picture to another: the ring closes, the work is done behind it, and it opens again ──
 let passage = null, opening = null, tipN = 0;         // passage: what waits for the ring to close · opening: what has to be there before it opens
 const TIPS = ['Hold HANDS by somebody to grab them. Let go when it says TIPPY!', 'HOP slips you out of a grip.', 'Lost your tube? Swim to somebody else’s and hold HANDS.', 'When a wave tips you, lean at the HIGH side.', 'Tap HANDS to use what you picked up.', 'A rope over the water is there to be grabbed.', 'Behind? Fast water runs down the middle of the tongues.'];
-function pass(then, { ready = () => true, up = () => true, ...o } = {}) { if (passage) return; passage = { then, ready, up }; wipe.shut(o); }
+function pass(then, { ready = () => true, up = () => true, ...o } = {}) { if (passage) return; passage = { then, ready, up, read: o.title ? .9 : 0 }; wipe.shut(o); }
 const toMenus = step => pass(() => toLobby(step), { up: () => flat() || front?.ball?.shown > 1 });
 const toRace = (then = startRun, o = {}) => pass(then, { title: sim && !front && !hop ? '' : selectedRiver().name, tip: TIPS[tipN++ % TIPS.length], ready: () => drawn(), ...o });
 function passing(dt) {
   wipe.tick(dt);
-  if (passage && wipe.shutNow && passage.ready()) { const { then, up } = passage; passage = null; opening = { up, t: 0 }; then(); }
-  else if (opening && ((opening.t += dt) > 8 || opening.up() && opening.t > 0 && opening.seen++ > 0)) { opening = null; wipe.open(); }
-  else if (opening) opening.seen ??= 0;
+  if (passage && wipe.shutNow && passage.ready()) { const { then, up, read } = passage; passage = null; opening = { up, read, t: 0, seen: 0 }; then(); }
+  // two pictures of what is behind it, so that the slow first one is over, and the name of the place has been there long enough to read
+  else if (opening && ((opening.t += dt) > 8 || opening.up() && ++opening.seen > 1 && opening.t > opening.read)) { opening = null; wipe.open(); }
 }
 
 // Everybody seated is somebody, and nobody is two people: whoever sat down first keeps theirs.
@@ -755,7 +756,7 @@ function turn(now) {
     else if (act === 'lobby' || input.anyPressed('join')) toMenus();
   }
 
-  if (mode === 'options' && optFrom === 'lobby' && !flat()) return;
+  if ((mode === 'lobby' || mode === 'options' && optFrom === 'lobby') && !flat()) return;      // only the ball behind: nothing to step, on the way into the options or out of them
   if (mode === 'lobby' || mode === 'play' && !wipe.shutNow || mode === 'results') {
     freezeCool -= dt; slow -= dt;
     if (freeze > 0 && mode === 'play') { freeze -= dt; vdt = 0; }

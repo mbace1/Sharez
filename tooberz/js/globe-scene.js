@@ -187,7 +187,7 @@ function go(i, o = {}) {
 }
 // ── which menu it is behind ────────────────────────────────────────────────
 // where the middle of the ball is on the glass (-1 to 1, right and up), for a wide one and for one held upright
-const SEATS = { title: [[0, -.25], [0, -.16]], game: [[.34, 0], [0, .30]], who: [[0, 0], [0, 0]], where: [[0, 0], [0, 0]] };
+const SEATS = { title: [[0, -.25], [0, -.16]], game: [[.34, 0], [0, .30]], who: [[0, 0], [0, .07]], where: [[-.08, .035], [0, 0]] };
 const upright = () => camera.aspect < 1.05;
 /** name: title | game | who | where. The riders in `cast` (their numbers in CREW, player one first) are the ones who are in */
 function seat(name, o = {}) { state.seat = name; if (o.cast) cast = o.cast.slice(); if (o.sure) sure = o.sure.slice(); if (o.snap || still) settle(); }
