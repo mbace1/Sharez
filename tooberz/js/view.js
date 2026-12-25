@@ -24,6 +24,7 @@ import { LastView, ashore, bankSeat, sign } from './last-view.js?v=25';
 import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=25';
 import { Toybox } from './toybox.js?v=25';
 import { OneDraw } from './one-draw.js?v=25';
+import { TourBox } from './tour-box.js?v=25';
 import { Eye, EYE, Panes } from './panes.js?v=25';
 
 import { COLORS, CREW } from './palette.js?v=25';
@@ -1333,6 +1334,7 @@ void main(){
     }
 
     // tubes and the beans in them
+    this.tourBox = sim.scuffle?.extra ? new TourBox(this, add, merge, at) : null;
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
@@ -1599,14 +1601,14 @@ void main(){
       return a;
     });
     arms[1].add(armHeld);
-    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld);
+    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld), tour = this.tourBox?.hand(armHeld);
     // aim arrow on the water, in the player's colour
     const sh = new THREE.Shape();
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children])];
-    return { solid, limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children]), ...(tour?.all || [])];
+    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1828,6 +1830,7 @@ void main(){
       const kind = tu.item ? tu.item.kind : '';
       for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !v.toys?.[k] && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
       if (v.toys) this.box.hold(v, tu, dt, t);
+      if (v.tour) this.tourBox.hold(v, tu, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
       v.stream.visible = tu.squirting;
@@ -1869,7 +1872,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t); this.lastView?.update();
+    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update();
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -2085,7 +2088,7 @@ void main(){
   }
   // nobody else sits between you and your own lens
   _hide() {
-    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
+    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine; this.tourBox?.lens(mine);
     sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }

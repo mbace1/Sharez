@@ -457,7 +457,7 @@ function showResults() {
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', bucket: 'DRENCHED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
+const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', bucket: 'DRENCHED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', brolly: 'BOUNCED!', bun: 'UNSTUCK!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -546,6 +546,9 @@ function drain() {
     else if (e.t === 'rim') { if (devOf[e.id]) input.rumble(devOf[e.id], 120, .5); if (devOf[e.by]) input.rumble(devOf[e.by], 60, .3); }
     else if (e.t === 'thunk' || e.t === 'yank') { if (devOf[e.id]) input.rumble(devOf[e.id], 110, .6); if (devOf[e.by]) input.rumble(devOf[e.by], 60, .35); }
     else if (e.t === 'snapitem' && devOf[e.id]) input.rumble(devOf[e.id], 90, .5);
+    else if (e.t === 'stick') { for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 120, .5); }
+    else if (e.t === 'block' && devOf[e.id]) input.rumble(devOf[e.id], 80, .4);
+    else if (e.t === 'fizz' && devOf[e.id]) input.rumble(devOf[e.id], e.what === 'go' ? 1400 : 90, .25);
     else if (e.t === 'boom') { hitStop(0.08); flash(); }
     else if (e.t === 'pileup' && devOf[e.id]) {
       if (e.hard) hitStop(.04+.035*(e.power??0));
@@ -561,7 +564,12 @@ function drain() {
     else if (e.t === 'thunk' && e.id >= 0) pop('PLUNGED!', { ...e, y: e.y + .9 }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
     else if (e.t === 'rimoff' && (e.why === 'hop' || e.why === 'hit')) pop('SHAKEN OFF!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
     else if (e.t === 'yank' && !e.in) pop('YANKED!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'snapitem') pop('SNAP!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'snapitem') pop(e.kind === 'brolly' ? 'INSIDE OUT!' : 'SNAP!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'stick') pop('STUCK!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'unstick') { const p = e.first >= 0 ? sim.tubers[e.first].rider.translation() : e; if (e.why !== 'lost') pop(e.why === 'hop' ? 'SEE YA!' : e.why === 'time' ? 'BEST FRIENDS!' : 'RIP!', { x: p.x, y: p.y, z: p.z }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim'); }
+    else if (e.t === 'fizz') { if (e.what !== 'shake') pop(e.what === 'go' ? 'PSSSHHH!' : 'FIZZLED OUT!', e, devOf[e.id] ? 'gold' : 'dim'); }
+    else if (e.t === 'block') pop('BOING!', e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'whisk') pop('AAAH!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'mend' && devOf[e.id]) pop('MENDED!', e, 'gold');
     else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
     else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e);

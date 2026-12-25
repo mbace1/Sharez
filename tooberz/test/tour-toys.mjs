@@ -1,0 +1,62 @@
+// THE TOUR'S OWN TOYS: the rocket, the brolly, the bun and the whisk. Bare node, about a minute.
+//   node test/tour-toys.mjs [where fizz brolly bun whisk same]
+import { Sim, initPhysics, noInput, WHITEWATER, CLASSIC, load, suite, bots } from './_game.mjs';
+const { FIZZ, BROLLY, BUN, WHISK } = await load('tour-toys'), { TOUR } = await load('tour');
+await initPhysics();
+const { ok, part, end } = suite('tour toys'), river = id => TOUR.find(l => l.id === id).river, KK = river('kalja-kellunta'), NILE = river('the-nile');
+
+// two people on easy water side by side or one behind the other, a third far ahead, and nothing else about
+function pair({ R = KK, dx = 1.8, dz = 0, at = 60, kind = '' } = {}) {
+  const s = new Sim({ seed: 3, players: [{}, {}, {}], river: R, countdown: 0, rowdy: true }), [a, b, c] = s.tubers, x = R.cx(at); s.crates.length = s.mines.length = s.floats.length = s.rocks.length = 0; if (s.pieces) s.pieces.rafts.length = 0;
+  const calm = () => { for (const t of [a, b]) { t.safeT = 0; t.grabCool = t.bot ? 9 : t.grabCool; } };
+  const put = () => { s.teleport(a, x - dx / 2, -at, { x: 0, y: 0, z: -5 }); s.teleport(b, x + dx / 2, -at + dz, { x: 0, y: 0, z: -5 }); for (const t of [a, b]) { t.reelT = t.knockT = t.safeT = 0; } };
+  s.teleport(c, x, -at - 45, { x: 0, y: 0, z: -5 }); put(); s.step([]); if (kind) { s._give(a, kind); a.cool = 0; } s.events.length = 0;
+  return { s, a, b, c, put, log: [], go(n, ia = {}, ib = {}) { for (let i = 0; i < n; i++) { calm(); s.step([{ ...noInput(), ...ia }, { ...noInput(), ...ib }, noInput()]); this.log.push(...s.events); s.events.length = 0; } return this; }, saw(t, f = () => 1) { return this.log.filter(e => e.t === t && f(e)); }, use(ax = 1, az = 0) { a.aim = { x: ax, z: az }; a.cool = 0; s._use(a, .2); this.log.push(...s.events); s.events.length = 0; return this; } };
+}
+const gap = (a, b) => { const p = a.rider.translation(), q = b.rider.translation(); return Math.hypot(p.x - q.x, p.z - q.z); }, fast = t => { const v = (t.tube?.body || t.rider).linvel(); return Math.hypot(v.x, v.y, v.z); };
+
+await part('where', () => {
+  for (const R of [CLASSIC, WHITEWATER]) { const s = new Sim({ seed: 1, players: bots(3), river: R, rowdy: true, countdown: 0 }), got = new Set(); for (let i = 0; i < 2000; i++) { s.tubers[0].rank = 1 + i % 3; got.add(s._roll(s.tubers[0])); } ok(!s.scuffle?.extra && !['fizz', 'brolly', 'bun', 'whisk'].some(k => got.has(k)), `none of them on ${R.id}`); s.free(); }
+  for (const [R, n] of [[KK, 13], [NILE, 12]]) { const s = new Sim({ seed: 1, players: bots(3), river: R, rowdy: true, countdown: 0 }), got = new Set(); for (let i = 0; i < 2000; i++) { s.tubers[0].rank = 1 + i % 3; got.add(s._roll(s.tubers[0])); } ok(got.size === n && got.has('whisk') === (n === 13), `${n} kinds on ${R.id} (${got.size})`); s.free(); }
+});
+
+await part('fizz', () => {
+  const run = on => { const p = pair({ kind: 'fizz' }); let top = 0; if (on) p.use(0, -1); for (let k = 0; k < 360; k++) { p.go(1); top = Math.max(top, fast(p.a)); } const z = -p.a.rider.translation().z; p.s.free(); return [z, top]; }, [far, top] = run(true), [plain] = run(false);
+  ok(far - plain > 2, `one go is worth ${(far - plain).toFixed(1)} m after 6 s`); ok(top < 15, `and is never faster than a drop (${top.toFixed(1)} m/s)`);
+  { const p = pair({ kind: 'fizz' }); p.use(0, -1); p.go(10); ok(p.a.fizz?.phase === 'shake', 'it is shaken first'); p.a.reelT = 2; p.go(2); ok(!p.a.fizz && p.saw('fizz', e => e.what === 'burst').length === 1, 'and a knock in the shaking bursts it'); p.s.free(); }
+  { const push = (dx, dz) => { const v = on => { const p = pair({ dx, dz, kind: 'fizz' }); if (on) p.use(0, -1); p.go(FIZZ.shake * 60 + 20 | 0); const z = p.b.tube.body.linvel().z; p.s.free(); return z; }; return v(true) - v(false); }, back = push(0, 2.4), side = push(3, 0); ok(back > .3 && back > side * 3, `it kicks whoever is behind (${back.toFixed(2)} m/s) and not whoever is beside (${side.toFixed(2)})`); }
+});
+
+await part('brolly', () => {
+  // whoever knocks, from the front and from behind
+  for (const why of ['paddle', 'noodle', 'balloon', 'bun', 'hands']) for (const front of [true, false]) {
+    const p = pair({ kind: 'brolly' }), { a, b, s } = p, X = s.scuffle.extra; a.brolly = { T: 2, x: front ? 1 : -1, z: 0 };
+    const got = X.guard(a, -1, 0, b, why); ok(got === front, `${why} from ${front ? 'the front bounces' : 'behind does not'}`); s.free();
+  }
+  { const p = pair({ kind: 'brolly' }); p.use(1, 0); ok(!!p.a.brolly && p.a.brolly.x > .9, 'it opens towards whoever is near'); let n = 0; while (p.a.item && n < 9) { p.a.brolly = { T: 2, x: 1, z: 0 }; p.s.scuffle.extra.guard(p.a, -1, 0, p.b, 'paddle'); n++; } ok(n === 3 && p.s.events.concat(p.log).some(e => e.t === 'snapitem' && e.kind === 'brolly'), `three things bounce off it and then it is inside out (${n})`); p.s.free(); }
+  { const p = pair({ kind: 'brolly' }); p.use(1, 0); const was = p.b.reelT; p.s.scuffle.extra.guard(p.a, -1, 0, p.b, 'paddle'); ok(p.b.reelT > was, 'and whoever hit it wobbles'); p.go(BROLLY.open * 60 + 5 | 0); ok(!p.a.brolly && p.a.item?.kind === 'brolly', 'it shuts by itself, and is still yours'); p.s.free(); }
+  { const p = pair({ kind: 'brolly' }); p.a.brolly = { T: 2, x: 1, z: 0 }; ok(p.s.scuffle.extra.snag(p.b, p.a, { vx: -9, vz: 0 }) && !p.a.item && p.s.toys.some(t => t.kind === 'brolly'), 'a plunger has it out of your hands, into the water'); p.s.free(); }
+});
+
+await part('bun', () => {
+  const stuck = (o = {}) => { const p = pair({ kind: 'bun', dx: 2.6, ...o }); p.use(1, 0); for (let k = 0; k < 40 && !p.a.bun; k++) p.go(1); return p; };
+  { const p = pair({ kind: 'bun', dx: 6 }); p.use(1, 0); p.go(50); ok(p.a.bun && p.a.bun === p.b.bun && p.saw('stick').length === 1, 'it finds somebody 6 m off'); p.s.free(); }
+  { const p = pair({ kind: 'bun', dx: 6 }); p.use(-1, 0); p.go(75); ok(!p.a.bun && p.saw('plop').length === 1, 'thrown at nobody it is a plop'); p.s.free(); }
+  { const p = stuck(); let near = 9, top = 0; for (let k = 0; k < 80 && p.a.bun; k++) { p.go(1, { hop: k === 40 }); near = Math.min(near, gap(p.a, p.b)); top = Math.max(top, fast(p.a)); } ok(!!p.a.bun, 'nobody gets loose in the first second and a half'); ok(near > 1.2 && top < 25, `they touch and do not overlap (${near.toFixed(2)} m, ${top.toFixed(1)} m/s)`);
+    p.go(20); p.a.hopCool = 0; const v = p.a.surgeT; p.go(1, { hop: true }); p.go(1); const u = p.saw('unstick')[0]; ok(!p.a.bun && u?.why === 'hop' && u.first === 0, 'after that the first to hop is free'); ok(p.a.surgeT > v && p.b.reelT > 0, 'with a kick, and the other wobbles'); p.s.free(); }
+  { const p = stuck(); for (let k = 0; k < 420 && p.a.bun; k++) p.go(1, { mz: -1 }, { mz: -1 }); const u = p.saw('unstick')[0]; ok(u?.why === 'time' && p.a.surgeT > 0 && p.b.surgeT > 0, `nobody hops for ${BUN.last} s: friends, and both ride (${u?.why})`); p.s.free(); }
+  { const p = stuck(); p.go(30, { mz: -1 }, { mz: -1 }); ok(p.a.lift === BUN.ride && p.b.lift === BUN.ride, 'the same way is faster'); p.go(5, { mz: -1 }, { mx: 1 }); ok(p.a.lift === 0, 'two ways is not'); p.s.free(); }
+  for (const [why, f] of [['a bubble', p => p.s._bubble(p.b, p.c)], ['an airlift', p => p.s._rescue(p.b, 90, 'dry')], ['the finish', p => { p.b.finished = true; }]]) { const p = stuck(); f(p); p.go(2); ok(!p.a.bun && !p.b.bun && p.a.lift === 0, `${why} lets the other one go`); p.s.free(); }
+  { const p = stuck(); ok(p.s.scuffle.paused(p.a, p.b), 'and a pair does not grab itself'); p.s.free(); }
+});
+
+await part('whisk', () => {
+  const p = pair({ kind: 'whisk', dx: 2 }), { a, b } = p; a.reelT = b.reelT = 2; a.dizzyT = b.dizzyT = 1; p.use(1, 0); ok(!a.reelT && !b.reelT && !a.dizzyT && !b.dizzyT, 'it steadies you and whoever is near'); ok(Math.abs(b.surgeT - WHISK.lift) < 1e-9, 'and both go'); p.s.free();
+  const q = pair({ kind: 'whisk', dx: 3.4 }); q.b.reelT = 2; q.use(1, 0); ok(q.b.reelT === 2 && Math.abs(q.a.surgeT - WHISK.alone) < 1e-9, 'not somebody three metres off, and alone it is half as good'); q.s.free();
+});
+
+await part('same', () => {
+  const race = () => { const s = new Sim({ seed: 21, players: bots(6), river: KK, countdown: 0, rowdy: true }), used = {}; let h = 0, top = 0; for (let k = 0; k < 2400; k++) { if (k % 240 === 0) for (const [i, w] of ['fizz', 'brolly', 'bun', 'whisk'].entries()) { const t = s.tubers[(k / 240 + i) % 6]; if (t.seated && !t.finished && !t.item) s._give(t, w); } s.step(); for (const e of s.events) if (['fizz', 'block', 'stick', 'unstick', 'whisk', 'brolly'].includes(e.t)) used[e.t] = (used[e.t] || 0) + 1; s.events.length = 0; for (const t of s.tubers) { const p = t.rider.translation(); h = (h * 31 + Math.round((p.x + p.y + p.z) * 1e6)) % 2147483647; top = Math.max(top, fast(t)); if (!Number.isFinite(p.x)) h = -1; } } s.free(); return [h, JSON.stringify(used), top]; }, A = race(), B = race();
+  ok(A[0] === B[0] && A[1] === B[1] && A[0] !== -1, 'the same seed is the same race with all of them in it'); ok(['fizz', 'brolly', 'stick', 'whisk'].every(k => A[1].includes(k)), `and the CPUs use them all ${A[1]}`); ok(A[2] < 25, `nobody over 25 m/s (${A[2].toFixed(1)})`);
+});
+end();

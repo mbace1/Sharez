@@ -5,7 +5,7 @@ import { belly, climber, cord, grasp, leant } from './holding.js?v=25';
 
 const INK = '#2b2229', WOOD = '#c98a45', RED = '#ee2f2f', PINK = '#ff7ad1', TAU = Math.PI * 2, still = v => v; still.q = q => q;
 const T = { x: 0, y: 1, z: 0 }, D = { x: 0, y: 0, z: 0 }, A = {}, pts = [];
-const spin = (q, x, y, z) => { const a = 2 * (q.y * z - q.z * y), b = 2 * (q.z * x - q.x * z), c = 2 * (q.x * y - q.y * x); return { x: x + q.w * a + q.y * c - q.z * b, y: y + q.w * b + q.z * a - q.x * c, z: z + q.w * c + q.x * b - q.y * a }; };
+export const spin = (q, x, y, z) => { const a = 2 * (q.y * z - q.z * y), b = 2 * (q.z * x - q.x * z), c = 2 * (q.x * y - q.y * x); return { x: x + q.w * a + q.y * c - q.z * b, y: y + q.w * b + q.z * a - q.x * c, z: z + q.w * c + q.x * b - q.y * a }; };
 
 /** the body of somebody on a rim, tipped up at it */
 export function climb(t, clock) {
@@ -13,7 +13,7 @@ export function climb(t, clock) {
   return { p: c, q: { x: cy * sx, y: sy * cx, z: -sy * sx, w: cy * cx }, turn: still };
 }
 // a flat strip that always faces you, from a to b, `r` metres either side
-function strip(v, a, b, r, col, near = 0) {
+export function strip(v, a, b, r, col, near = 0) {
   const p = v.toScreen(a.x, a.y, a.z), q = v.toScreen(b.x, b.y, b.z), dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l * r * v.focal, ny = dx / l * r * v.focal, P = Math.max(1.25, p.depth), Q = Math.max(1.25, q.depth);
   v.faces.push({ d: (p.depth + q.depth) / 2 - near, c: col, f: [{ x: p.x + nx / P, y: p.y + ny / P, depth: p.depth }, { x: q.x + nx / Q, y: q.y + ny / Q, depth: q.depth }, { x: q.x - nx / Q, y: q.y - ny / Q, depth: q.depth }, { x: p.x - nx / P, y: p.y - ny / P, depth: p.depth }] });
 }
@@ -27,6 +27,7 @@ function toy(v, kind, o, d, k, wear, tank, cup, side) {
   } else if (kind === 'noodle') {
     let p = at(0), a = 0; const n = 7, by = .3 + 2 * wear;
     for (let i = 0; i < n; i++) { a += by / n; const l = 2.2 / n * k, c = Math.cos(a), s = Math.sin(a), q = { x: p.x + d.x * c * l, y: p.y + (d.y * c - s) * l, z: p.z + d.z * c * l }; strip(v, p, q, .085 * k, i === 1 || i === n - 1 ? '#ffffff' : PINK, .02); p = q; }
+  } else if (kind === 'brolly') { strip(v, at(-.1), at(1.3), .035 * k, WOOD); strip(v, at(.5), at(1.25), .11 * k, '#ff5d8f', .02); strip(v, at(.7), at(.9), .11 * k, '#ffffff', .03);
   } else if (kind === 'plunger') { strip(v, at(-.05), at(.72), .04 * k, WOOD); if (cup) bell(v, at(.74), d, k, wear); }
   else { strip(v, at(-.05), at(.4), .1 * k, '#5fe08a'); strip(v, at(.36), at(.58), .05 * k, '#ff9a4d'); strip(v, at(0, 0, .16), at(.34, 0, .16), .13 * k, '#ff9a4d', .02); strip(v, at(.03, 0, .16), at(.31, 0, .16), .105 * k, '#f2fcff', .03); if (tank > .03) strip(v, at(.03, 0, .16), at(.03 + .28 * tank, 0, .16), .105 * k, '#2a9dff', .04); }
 }
@@ -55,7 +56,7 @@ export function adrift(v, visible) {
   const t = v.sim.water.t, W = v.sim.water;
   for (const o of v.sim.toys) {
     if (!visible(-o.z) || o.age > 8 && Math.sin(t * (o.age > 9 ? 26 : 16)) < -.1) continue;
-    const k = o.kind === 'noodle' ? 1.15 : o.kind === 'squirt' ? 2 : 1.5, c = Math.cos(o.ang), s = Math.sin(o.ang), up = o.kind === 'noodle' ? 0 : .62, f = Math.sqrt(1 - up * up), d = { x: s * f, y: up, z: c * f }, h = { paddle: .75, plunger: .45, squirt: .3, noodle: 1 }[o.kind] * k;
+    const k = o.kind === 'noodle' ? 1.15 : o.kind === 'squirt' ? 2 : 1.5, c = Math.cos(o.ang), s = Math.sin(o.ang), up = o.kind === 'noodle' ? 0 : .62, f = Math.sqrt(1 - up * up), d = { x: s * f, y: up, z: c * f }, h = { paddle: .75, plunger: .45, squirt: .3, noodle: 1, brolly: .6 }[o.kind] * k;
     toy(v, o.kind, { x: o.x - d.x * h, y: o.y + .12 - d.y * h * .7, z: o.z - d.z * h }, d, k, o.wear, 1, true, { x: c, y: 0, z: -s });
     if (o.up) continue; const n = 18, at = i => { const w = i / n * TAU, x = o.x + Math.cos(w) * 1.1, z = o.z + Math.sin(w) * 1.1; return v.toScreen(x, W.height(x, z) + .06, z); };
     const g = v.ctx; g.beginPath(); for (let i = 0; i <= n; i++) { const p = at(i); if (p.depth < 1.3) break; i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.lineWidth = Math.max(2, .16 * v.focal / Math.max(2, v.toScreen(o.x, o.y, o.z).depth)); g.strokeStyle = 'rgba(255,224,90,.75)'; g.stroke();

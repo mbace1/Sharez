@@ -49,8 +49,7 @@ Owner, 2026-12-24: *"Yes, Finland first, and call it Kalja Kellunta, then dinos,
 ## Toys to try, each with one job
 
 - LASSO DUCK RING: throw it over a leader and get towed.
-- BEACH UMBRELLA: a shield in front, and a sail down wind.
-- FIZZ BOOST: shake your can and ride the spray, backwards kick for whoever is behind.
+- BUILT in v25: the umbrella (a shield, no sail), the fizz rocket, the sticky bun and the birch whisk. See FIGHTS.md, "The tour's own toys".
 - BANANA RAFT: a decoy tube that tips whoever climbs aboard.
 - BEES: a jar that follows the most crowded spot on the river.
 

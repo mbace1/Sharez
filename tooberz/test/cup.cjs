@@ -103,7 +103,7 @@ const { chromium } = require('playwright');
       assert.equal(await p.evaluate(() => __tz.R.pace), 'flood');
       assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 8 * i);
       await finish(Array.from({ length: n }, (_, k) => k));
-      assert.match(await p.locator('#res-title').textContent(), i < 5 ? new RegExp(`STOP ${i + 1} / 6`) : /WINS!/);
+      assert.match(await p.locator('#res-title').textContent(), i < TOUR.length - 1 ? new RegExp(`STOP ${i + 1} / ${TOUR.length}`) : /WINS!/);
       assert(await p.evaluate(() => document.getElementById('results').scrollWidth <= document.getElementById('results').clientWidth), 'the table fits at ' + id);
       if (i < 5) await p.locator('#rematch').tap();
     }

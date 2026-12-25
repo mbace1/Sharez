@@ -114,6 +114,8 @@ export class Fear {
       if (by) { by.glee = 1.8; by.gladOf = e.id; by.smugT = 0; }
     } else if (e.t === 'rim') { if (r) r.fear = Math.max(r.fear, .7); if (by) { by.strain = .8; this.say('grunt', e.by); }
     } else if (e.t === 'thunk') { if (r) { r.fear = Math.max(r.fear, .6); this.say('yelp', e.id); }
+    } else if (e.t === 'stick') { if (r) { r.fear = Math.max(r.fear, .5); this.say('yelp', e.id); } if (by) this._smug(by, e.id, 1.6);
+    } else if (e.t === 'whisk') { for (const id of e.who || []) { const q = this.riders[id]; if (q) { q.fear = 0; if (!BODY.includes(q.mood)) this._put(q, 'smug'); } }      // that did them good
     } else if (e.t === 'highside' && r) { r.afterT = .8; r.big = 1; }
     else if (e.t === 'boom') for (const q of this.riders) {
       const p = this.sim.tubers[q.id].rider.translation();

@@ -87,6 +87,19 @@ MEASURED, FIRST TIPPY BUILD (six bots. First plan step: 200 runs, and 68 more fo
 
 The two costs come from running a race twice, the same to the last bit until one throw, and comparing: 75 pairs, 42 with the victim behind. The spread between single races is still bigger than the averages. "Seen" is worked out from the sim's own state. It says the pose was there, not that a person looked at it or that nothing stood in front. Bots cannot say whether any of it is funny.
 
+## The tour's own toys (v25)
+
+Four toys on the World Tour rivers and nowhere else (`js/tour-toys.js`; `sim.scuffle.extra` is the object on a tour river and null on the others, so the old rivers do not move). Drawn in `tour-box.js` and `lite-tour-toys.js`, checks in `test/tour-toys.mjs`. One job each:
+
+| toy | what it is for | uses | who finds it |
+|---|---|---|---|
+| Fizz Rocket | going faster: 0.7 s of shaking (a knock bursts it), then 1.5 s of jet that you can lean, and a kick for whoever is right behind | 2 | the back |
+| Big Brolly | a wall in front for 2.6 s. Paddle, noodle, balloon, bubble, bun, hands and the squirt gun bounce off, and whoever hit it wobbles. Nothing from behind | 3 bounces, stays with you when you fall | the front |
+| Sticky Bun | the two of you are stuck for up to 6 s. The same way is faster. After 1.5 s the first to hop gets a kick and the other wobbles; nobody hops and you are both thrown forward, friends | 1 | the back |
+| Birch Whisk | steadies you and everybody within 2.6 m and gives you all a push. Alone it is half as good. Kalja Kellunta only | 4 | anybody |
+
+A pair may not grab each other, ram each other or take each other's tube. A bubble, an airlift, a rope, the finish or a swim lets the other one go. A plunger pulls a brolly out of your hands. Rockets never go faster than a drop does.
+
 ## Keeping what you hold (v22)
 
 Owner, 2026-12-24, asked if a weapon should stay in your hand when you fall in: *"most yes"*. So a keeper is only dropped when a person's hands put you in (`TOYS.taken`: toss, yank, steal). Every other way in, you come up holding it. 18 runs of six bots each, the same seeds:

@@ -13,6 +13,12 @@
   throws you off at the top, tube and all. Three can ride at once.
 - **Saloon doors.** They are as heavy as they look, and they swing back at
   whoever is right behind you.
+- **Four new toys, on the tour rivers only.** A **Fizz Rocket**: shake the biggest
+  can there is, point it backwards and hold on. A **Big Brolly**: three things
+  bounce off it before it turns inside out. A **Sticky Bun**: you and whoever it
+  hits are stuck together, faster if you paddle the same way, and the first to
+  hop gets the kick. And in Finland a **Birch Whisk**, which does everybody near
+  it good.
 - The whole crew is drawn in one go now instead of piece by piece, so phones have
   much less to do when everybody is in the picture.
 

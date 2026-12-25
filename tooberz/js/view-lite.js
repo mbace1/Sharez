@@ -6,6 +6,7 @@ import { HOLD, alone } from './homecoming.js?v=25';
 import { BANK } from './last.js?v=25';
 import { friend, leant } from './holding.js?v=25';
 import { adrift, climb, gear, line } from './lite-toys.js?v=25';
+import { tourAir, tourGear } from './lite-tour-toys.js?v=25';
 import { chase, river, water, walls, trees, rain } from './lite-canyon.js?v=25';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -352,6 +353,7 @@ export class ViewCompatible {
         if(t.beerBack<=0&&!t.rim){box(x,y+.1,z,.12,.28,.12,person.cup);box(x,y+.1,z,.125,.08,.125,'#ffffff');box(x,y+.395,z,.1,.02,.1,'#e4e6dc');}
       }
       if(sim.scuffle)gear(this,t,turn,close,person);
+      if(sim.scuffle?.extra)tourGear(this,t,turn);
       if(t.rim)continue;                                    // gear() has drawn both arms, on the rim
       const o=sim.scuffle&&friend(t);                       // the arm that has hold of somebody stretches
       if(o){
@@ -364,6 +366,7 @@ export class ViewCompatible {
       }
     }
     if(sim.scuffle){for(const t of sim.tubers)line(this,t);adrift(this,visible);}
+    if(sim.scuffle?.extra)tourAir(this);
     this.faces.sort((a,b)=>b.d-a.d);
     // a river that goes over an edge: what stands below it first, then the water on this side of it once more
     const lip=sim.river.level?.lip, over=lip+camera.z>1&&lip+camera.z<115?this.toScreen(sim.river.cx(lip),sim.river.surfY(lip),-lip).depth:0;let under=0;

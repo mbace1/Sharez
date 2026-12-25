@@ -13,6 +13,7 @@
 import { Rim } from './rim.js?v=25';
 import { Plunger } from './plunger.js?v=25';
 import { Toys, TOYS } from './toys.js?v=25';
+import { TourToys } from './tour-toys.js?v=25';
 
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -58,21 +59,21 @@ export class Scuffle {
   constructor(sim) {
     this.sim = sim; this.dice = sim.river.mulberry(sim.seed * 6007 + 1291);
     this.pair = new Float64Array(36); this.onBots = this.onPeople = 0;
-    this.rim = new Rim(this); this.plunger = new Plunger(this); this.toys = new Toys(this);
+    this.rim = new Rim(this); this.plunger = new Plunger(this); this.toys = new Toys(this); this.extra = sim.river.level ? new TourToys(this) : null;
   }
   // everything a rider carries for this, in one place
-  arm(t) { Object.assign(t, { reelT: 0, reelAt: 0, reelX: 0, reelZ: -1, knockT: 0, tippy: 0, tippyAt: 0, overX: 0, overZ: 0, hang: 0, risky: false, landT: 0, airWas: 0, climbT: 0, soreT: 0, surgeT: 0, thrown: false, tired: false, press: '', pressT: 0, reach: null, scrap: null, itch: 2 + this.dice() * 7, grudge: -1, seatAt: -9, gripAt: -99 }); this.rim.arm(t); this.plunger.arm(t); }
+  arm(t) { Object.assign(t, { reelT: 0, reelAt: 0, reelX: 0, reelZ: -1, knockT: 0, tippy: 0, tippyAt: 0, overX: 0, overZ: 0, hang: 0, risky: false, landT: 0, airWas: 0, climbT: 0, soreT: 0, surgeT: 0, thrown: false, tired: false, press: '', pressT: 0, reach: null, scrap: null, itch: 2 + this.dice() * 7, grudge: -1, seatAt: -9, gripAt: -99 }); this.rim.arm(t); this.plunger.arm(t); this.extra?.arm(t); }
   _span(r) { return r[0] + (r[1] - r[0]) * this.dice(); }
   manner(t) { return MANNERS[t.color % MANNERS.length]; }
   seated(t) { this.gone(t); t.robbed = null; t.tube.meant = -1; t.reelT = t.knockT = 0; t.climbT = t.thrown ? HOLD.climb : 0; t.soreT = t.thrown ? HOLD.climb + HOLD.sore : 0; t.tube.wallow = t.thrown; t.ring = t.tube; this._settle(t); t.thrown = false; t.scrap = null; t.seatAt = this.sim.clock; }
   over(t, by, why) { this.gone(t); if (by && by !== t && TOYS.taken.includes(why)) this.toys.drop(t); else this.toys.keep(t); t.keen = undefined; t.tries = 0; t.reelT = 0; if (t.climbT > 0) { t.climbT = 0; t.ring.wallow = false; } this._settle(t); t.scrap = null; t.reach = null; if (by && by !== t) t.grudge = by.id; }
   /** whatever they were hanging from or tied to, and whoever was hanging from them: they are not there any more */
-  gone(t) { this.rim.clear(t); this.plunger.clear(t); }
+  gone(t) { this.rim.clear(t); this.plunger.clear(t); this.extra?.gone(t); }
   /** just climbed in: dripping, no paddle in hand, and the tube wallows */
   wet(t) { t.climbT = HOLD.climb; t.tube.wallow = true; }
   _key(a, b) { return Math.min(a.id, b.id) * 6 + Math.max(a.id, b.id); }
   parted(a, b) { this.pair[this._key(a, b)] = this.sim.clock + HOLD.pause; }
-  paused(a, b) { return this.pair[this._key(a, b)] > this.sim.clock; }
+  paused(a, b) { return !!a.bun && a.bun === b.bun || this.pair[this._key(a, b)] > this.sim.clock; }
 
   // ── the one rule ─────────────────────────────────────────────────────────
   /** in, and somebody's doing */
@@ -109,6 +110,7 @@ export class Scuffle {
   knock(t, k, x, z, push, by, why, light = false) {
     if (!t || !t.seated || t.finished || t.safeT > 0 || t.bubbleT > 0 || t.knockT > 0) return false;
     if (light && !this.shaky(t)) return false;
+    if (this.extra) { if (t.brolly && this.extra.guard(t, x, z, by, why)) { t.knockT = Math.max(t.knockT, .2); return false; } if (t.bun) this.extra.shared(t, x, z); }
     if (light ? t.reelT > 0 : this.shaky(t)) { const tube = t.tube; this.sim._unseat(t, push, by, why); if (by && by !== t) this.threw(t, tube); this.sim._flop(t, x, z); return true; }
     this.sim._flop(t, x * (.4 + .6 * k), z * (.4 + .6 * k)); this.reel(t, x, z);
     return false;
@@ -154,13 +156,14 @@ export class Scuffle {
       if (!t.bot && sim.pieces?.swings?.near(t)) continue;                      // it says GRAB THE ROPE, so the hands are for the rope
       const o = t.bot ? this._ripe(t) : sim._grabTarget(t);
       if (!o || o.breakGrab) continue;
+      if (o.brolly) { const p = t.rider.translation(), q = o.rider.translation(); if (this.extra.guard(o, q.x - p.x, q.z - p.z, t, 'hands')) { t.tired = true; t.grabCool = .8; t.scrap = null; continue; } }
       t.grip = { other: o, age: 0, brace: 0, pull: 0 }; o.grippedBy = t; t.reach = null;
       if (t.bot) { t.itch = this._span(this.manner(t).itch); this.counted(o); }
       t.scrap = null; if (o.scrap) o.scrap = null;
       const p = o.rider.translation();
       sim.events.push({ t: 'grab', id: o.id, by: t.id, x: p.x, y: p.y, z: p.z });
     }
-    this.rim.step(); this.plunger.step(); this.toys.step();
+    this.rim.step(); this.plunger.step(); this.toys.step(); this.extra?.step();
   }
   _part(kind, t, o, q) { this.sim.events.push({ t: kind, id: o.id, by: t.id, x: q.x, y: q.y, z: q.z }); }
   // What your body does to the tube on the other end of your arm: it is drawn toward you, and it
@@ -355,7 +358,7 @@ export class Scuffle {
   _ripe(t) { const c = t.scrap; return c && c.tell >= HOLD.tell && this._free(c.foe) && this._fair(t, c.foe) && !this.paused(t, c.foe) && this._gap(t, c.foe) < REACH ? c.foe : null; }
   // what a bot does with its hands this step. True when that is all it is doing.
   bot(t, inp) {
-    const sim = this.sim; t.reach = null; t.tired = false;
+    const sim = this.sim; t.reach = null; t.tired = false; this.extra?.leave(t, inp);
     const from = (o, k = 1) => { const p = t.rider.translation(), q = o.rider.translation(), d = Math.hypot(p.x - q.x, p.z - q.z) || 1; inp.mx = (p.x - q.x) / d * k; inp.mz = (p.z - q.z) / d * k; };
     const by = t.grippedBy;
     if (by) {

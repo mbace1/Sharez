@@ -9,7 +9,7 @@ const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
 
 // what fits on a card half a phone wide
-export const SHORT = { plunger: 'Plunger', sling: 'Sling', balloon: 'Balloon', squirt: 'Squirt', mine: 'Mine', noodle: 'Noodle', horn: 'Horn', bubble: 'Bubble', homing: 'Duck' };
+export const SHORT = { plunger: 'Plunger', sling: 'Sling', balloon: 'Balloon', squirt: 'Squirt', mine: 'Mine', noodle: 'Noodle', horn: 'Horn', bubble: 'Bubble', homing: 'Duck', fizz: 'Rocket', brolly: 'Brolly', bun: 'Bun', whisk: 'Whisk' };
 const WARN = 25, NEAR = 6;
 const up = { x: 0, y: 0, z: 0 };
 const crown = (t, S) => { const o = S?.pose(t); if (o?.k > .01) { up.x = o.hx + 1.2 * o.ux; up.y = o.hy + 1.2 * o.uy + .2; up.z = o.hz + 1.2 * o.uz; return up; } const q = t.rider.rotation(), p = t.rider.translation(); up.x = p.x + 2 * (q.x * q.y - q.w * q.z); up.y = p.y + 1 - 2 * (q.x * q.x + q.z * q.z); up.z = p.z + 2 * (q.y * q.z + q.w * q.x); return up; };

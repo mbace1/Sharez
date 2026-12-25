@@ -42,6 +42,7 @@ sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded
 `look-kit.js`: read `LOOKS.md` before you touch one. If a look fails, the plain drawing shows and the console says why, so
 **read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of them all (`CUPS` in
 `main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`); `pads`, `decks` and `doors` are the PARTY KIT (`party.js`: springboards, swinging platforms, saloon doors), which any river may use. A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
+**The tour's own toys** (`tour-toys.js`, `tour-box.js`, `lite-tour-toys.js`, `test/tour-toys.mjs`): rocket, brolly, bun, whisk. `sim.scuffle.extra` is the flag, null off the tour. A toy is a row in `MORE`.
 **The crew is one draw** (`one-draw.js`). Every stiff piece of every rider is a bone of one mesh; the pieces stay in the scene and are moved and hidden as before, but draw nothing
 themselves. A new stiff piece on a rider goes into the `solid` list at the end of `_rider` in `view.js`. On a phone, small round shapes in a look get two thirds of the corners (`few` in `look-kit.js`).
 **The map** (`globe.js` and `globe-*.js`, `test/globe.cjs`) is the lobby's second way to pick a river and the hop between tour stops. It is fetched when
