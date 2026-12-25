@@ -17,6 +17,9 @@ class Spring {
 }
 const bump = (a, b, c, d, t) => smooth(a, b, t) * (1 - smooth(c, d, t));      // up between a and b, down between c and d
 
+// a controller held in the fist: its own axes run along the grip and out of the back of the hand. These turn them into his
+const basis = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)));
+const GRIPR = basis([0, 0, -1], [1, 0, 0], [0, -1, 0]), GRIPL = basis([0, 0, 1], [-1, 0, 0], [0, -1, 0]), PALM = new THREE.Vector3(0, -0.028, 0.088), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), MZ = new THREE.Vector3(0, 0, -1), inR = new THREE.Matrix4(), q4 = new THREE.Quaternion();
 const FLIP = new THREE.Matrix4().makeRotationY(Math.PI), rootM = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), q3 = new THREE.Quaternion(), el2 = new THREE.Vector3();
 
 export function createHands({ G, scene, models }) {
@@ -34,10 +37,10 @@ export function createHands({ G, scene, models }) {
   for (let i = -4; i <= 4; i++) { const a = i * 0.5, m = new THREE.Mesh(new THREE.BoxGeometry(br * (i % 2 ? 0.04 : 0.08), br * (i % 2 ? 0.14 : 0.24), 0.0008), ink); m.position.set(Math.sin(a) * br * 0.76, Math.cos(a) * br * 0.76, 0); m.rotation.z = -a; face.add(m); }
   { const n = new THREE.Mesh(new THREE.BoxGeometry(br * 0.075, br * 0.92, 0.001), ink); n.position.y = br * 0.30; const c = new THREE.Mesh(new THREE.CylinderGeometry(br * 0.13, br * 0.13, 0.0014, 12).rotateX(Math.PI / 2), ink); needle.add(n, c); needle.position.z = -0.0008; face.add(needle); } own(face); hook.add(face);
   // an arm is a sleeve and a hand that turns at the wrist. The hands are made one for each thing they hold, already closed on it
-  const HELD = { true: ['open', 'fist', 'rifleL', 'hookL'], false: ['open', 'fist', 'stick', 'rifleR', 'hookR'] };
+  const HELD = { true: ['open', 'fist', 'stick', 'rifleL', 'hookL'], false: ['open', 'fist', 'stick', 'rifleR', 'hookR'] };
   const arm = (left) => { const g = new THREE.Group(), slv = part('gloves', 'sleeve'), hand = new THREE.Group(), as = {}; for (const n of HELD[left]) { const h = (as[n] = part('gloves', 'hand_' + n)); h.userData.at = h.position.clone(); h.userData.turn = h.quaternion.clone(); h.position.set(0, 0, 0); h.quaternion.identity(); h.visible = false; hand.add(h); } g.add(slv, hand); if (left) { slv.scale.x = hand.scale.x = -1; } flip.add(g); return { g, slv, hand, as, now: null, side: left ? -1 : 1, w: new THREE.Vector3(left ? -0.3 : 0.3, -0.6, 0.3), q: new THREE.Quaternion() }; };
   const aR = arm(false), aL = arm(true), show = (A, n) => { if (A.now === n) return; if (A.now) A.as[A.now].visible = false; A.as[n].visible = true; A.now = n; };
-  const stick = new THREE.Group(); stick.add(part('tools', 'tnt_stick'), part('tools', 'tnt_fuse')); stick.rotation.y = Math.PI / 2; stick.position.set(0.012, -0.037, 0.078); aR.hand.add(stick);
+  const stick = new THREE.Group(); stick.add(part('tools', 'tnt_stick'), part('tools', 'tnt_fuse')); stick.rotation.y = Math.PI / 2; stick.position.set(0.012, -0.037, 0.078); aR.hand.add(stick); const stickL = new THREE.Group(); stickL.add(part('tools', 'tnt_stick'), part('tools', 'tnt_fuse')); stickL.rotation.copy(stick.rotation); stickL.position.copy(stick.position); stickL.visible = false; aL.hand.add(stickL);
   // the rest of him, for when he looks down: the same clothes on the same bones, without the arms, the head and what is on his back
   let body = null, bodyOf = null; const slide = new THREE.Vector3();
   function dressBody(rig) {
@@ -53,6 +56,14 @@ export function createHands({ G, scene, models }) {
   const sp = { rx: new Spring(130, 14), ry: new Spring(130, 14), rz: new Spring(110, 13), y: new Spring(170, 17), x: new Spring(150, 17), back: new Spring(210, 19), up: new Spring(170, 15), roll: new Spring(150, 12), tooth: new Spring(70, 3.2), side: new Spring(70, 3.2) };
   const S = { gunK: 0, shot: 9, wasKick: 0, wasGround: true, fallV: 0, step: 0, lit: 1, cast: 0, toss: 9, thrown: 0, out: true,  hookK: 0, sway: 0, tntK: 0, x: 0, y: 0, bob: 0, kick: 0, load: 0, dust: 0.12, wipe: -1, guard: 0, push: 0, had: null, trauma: 0, air: 0, wall: 0, clock: 0, wiped: 0 }, t = new THREE.Vector3(), fw = new THREE.Vector3(), el = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ'), inv = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), wallP = new THREE.Vector3(), wallN = new THREE.Vector3(), Y1 = new THREE.Vector3(0, 1, 0), X1 = new THREE.Vector3(1, 0, 0), mm = new THREE.Matrix4(), va = new THREE.Vector3(), vb = new THREE.Vector3();
   const place = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(-x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); };
+  /** what moves on the rifle: the lever, the bolt, the hammer, the tooth on its cord, the rounds on the stock, and the empty one on its way out */
+  function works(dt, W, cyc, ru, tooth, side) {
+        lever.rotation.x = -1.02 * cyc; bolt.position.z = boltZ - 0.046 * smooth(0.18, 0.95, cyc); hammer.rotation.x = -0.62 * (S.shot < 0.62 ? smooth(0.16, 0.27, S.shot) : 1) * (W.ammo > 0 || S.shot < 0.62 ? 1 : 0.0);
+        charm.rotation.set(sp.tooth.to(tooth, dt), 0, sp.side.to(side, dt), 'YXZ');
+        const spare = W.reload > 0 ? W.spare - Math.floor(Math.min(3, Math.min(W.maxAmmo - W.ammo, W.spare)) * smooth(0.15, 0.80, ru)) : W.spare; for (let i = 0; i < 8; i++) shells[i].visible = i < spare; gun.updateMatrix();
+        if (!S.out && S.shot > 0.215) { S.out = true; const c = cases[nextCase++ % 3]; c.t = 0; c.g.position.set(0.004, 0.078, 0.060).applyMatrix4(gun.matrix); c.v.set(-0.95 - Math.random() * 0.4, 1.75 + Math.random() * 0.4, -0.50); c.w.set(9 + Math.random() * 8, 3, 14 + Math.random() * 9); c.g.rotation.set(Math.PI / 2, 0, 0); }
+  }
+  function empties(dt) { for (const c of cases) { c.t += dt; c.g.visible = c.t < 0.9; if (c.g.visible) { c.v.y -= 9.8 * dt; c.g.position.addScaledVector(c.v, dt); c.g.rotation.x += c.w.x * dt; c.g.rotation.z += c.w.z * dt; } } }
   /** a wrist at a place (right, up, ahead, in metres from the eye) with the hand turned so, the elbow wherever elbows go. r: how fast it gets there */
   function put(A, x, y, z, rx, ry, rz, open, r, dt, ex = 0.30, ey = -0.52, ez = 0.02) {
     t.set(-x, y, z); q.setFromEuler(eu.set(rx, ry * A.side, rz * A.side, 'YXZ')); bend(A, q, open, r, dt, ex, ey, ez);
@@ -67,9 +78,9 @@ export function createHands({ G, scene, models }) {
   return {
     root, state: S,
     /** where the barrel ends, in the world */
-    muzzle(o) { return o.set(0, 0.055, 0.87).applyMatrix4(iron.matrixWorld); }, tip(o) { return o.set(-0.004, 0.030, 0.180).applyMatrix4(stick.matrixWorld); }, hookTip(o) { return o.set(0, 0.038, 0.64).applyMatrix4(hBody.matrixWorld); },
+    muzzle(o) { return o.set(0, 0.055, 0.87).applyMatrix4(iron.matrixWorld); }, tip(o) { return o.set(-0.004, 0.030, 0.180).applyMatrix4((G.xr ? stickL : stick).matrixWorld); }, hookTip(o) { return o.set(0, 0.038, 0.64).applyMatrix4(hBody.matrixWorld); },
     draw(cam, dt, P, W, { on, tnt, look, ads }) {
-      root.visible = on; if (!on && body) body.visible = false; if (!on) { S.gunK = S.tntK = S.hookK = 0; return; }
+      U.uPress.value = 1; stickL.visible = false; root.visible = on; if (!on && body) body.visible = false; if (!on) { S.gunK = S.tntK = S.hookK = 0; return; }
       const free = !P.held && !tnt && !P.mantle && P.alive, hookOn = W.hookOut && free, gunOn = W.rifle && !W.hookOut && free; S.hookK += ((hookOn && S.gunK < 0.3 ? 1 : 0) - S.hookK) * damp(hookOn ? 9 : 14, dt); S.gunK += ((gunOn && S.hookK < 0.3 ? 1 : 0) - S.gunK) * damp(gunOn ? 8 : 14, dt); S.tntK += ((tnt ? 1 : 0) - S.tntK) * damp(12, dt); S.kick = W.kick; S.ads = (S.ads || 0) + ((ads ? 1 : 0) - (S.ads || 0)) * damp(12, dt);
       // where the weight is going: the lens turning, his feet, the ground coming up
       const m = Math.min(1, P.speed / 6), b = P.phase * Math.PI, quiet = 1 - 0.82 * S.ads, sn = Math.sin(P.yaw), cn = Math.cos(P.yaw), across = clamp((P.vel.x * -cn + P.vel.z * sn) / 6, -1, 1), sw = Math.sin(b), bobK = G.save.bob ?? 1;
@@ -86,11 +97,8 @@ export function createHands({ G, scene, models }) {
       const side = lerp(lerp(0.158, 0.105, port), 0, S.ads), dn = lerp(-0.168, -0.0795, S.ads), ahead = lerp(0.415, 0.185, S.ads), carry = (1 - S.ads) * m * (P.ground ? 1 : 0.4);
       gun.visible = S.gunK > 0.02; if (gun.visible) {
         place(gun, side + bx + S.x - r * 0.055 - cyc * 0.010, dn + by + S.y - k * 0.42 + air * 0.0016 * idle - r * 0.030 - cyc * 0.012 - carry * 0.012 + up * 0.10, ahead - back - r * 0.02, -up * 0.55 - tx + k * 0.75 - r * 0.42 + cyc * 0.060 + carry * 0.035 + 0.004 * air * idle - 0.0092 * S.ads, ty - 0.016 * (1 - S.ads) + r * 0.20 + carry * 0.05, tz - 0.035 * (1 - S.ads) - r * 0.62 + rock * 0.5 + cyc * 0.085 - k * 0.35);
-        lever.rotation.x = -1.02 * cyc; bolt.position.z = boltZ - 0.046 * smooth(0.18, 0.95, cyc); hammer.rotation.x = -0.62 * (S.shot < 0.62 ? smooth(0.16, 0.27, S.shot) : 1) * (W.ammo > 0 || S.shot < 0.62 ? 1 : 0.0);
-        charm.rotation.set(sp.tooth.to(-(tx * 3 + S.y * 4 - r * 0.42) + sw * 0.16 * m, dt), 0, sp.side.to(-gun.rotation.z + sw * 0.22 * m + ty * 2, dt), 'YXZ');
-        const spare = W.reload > 0 ? W.spare - Math.floor(Math.min(3, Math.min(W.maxAmmo - W.ammo, W.spare)) * smooth(0.15, 0.80, ru)) : W.spare; for (let i = 0; i < 8; i++) shells[i].visible = i < spare; gun.updateMatrix();
-        if (!S.out && S.shot > 0.215) { S.out = true; const c = cases[nextCase++ % 3]; c.t = 0; c.g.position.set(0.004, 0.078, 0.060).applyMatrix4(gun.matrix); c.v.set(-0.95 - Math.random() * 0.4, 1.75 + Math.random() * 0.4, -0.50); c.w.set(9 + Math.random() * 8, 3, 14 + Math.random() * 9); c.g.rotation.set(Math.PI / 2, 0, 0); }
-      } for (const c of cases) { c.t += dt; c.g.visible = c.t < 0.9; if (c.g.visible) { c.v.y -= 9.8 * dt; c.g.position.addScaledVector(c.v, dt); c.g.rotation.x += c.w.x * dt; c.g.rotation.z += c.w.z * dt; } }
+        works(dt, W, cyc, ru, -(tx * 3 + S.y * 4 - r * 0.42) + sw * 0.16 * m, -gun.rotation.z + sw * 0.22 * m + ty * 2);
+      } empties(dt);
 
       // ── the skyhook ──
       const load = W.load01 || 0, hk0 = 1 - S.hookK, zap = W.hookKick || 0; S.sway += ((W.holding ? 1 : 0) - S.sway) * damp(8, dt); hook.visible = S.hookK > 0.02; if (hook.visible) {
@@ -118,6 +126,32 @@ export function createHands({ G, scene, models }) {
       else if (stick.visible) { const u = S.tntK; put(aR, lerp(0.30, 0.215, port ? 1 : 0.55) * (port ? 0.62 : 1) + bx + S.x * 0.6, -0.42 + 0.265 * u + by + S.y * 0.7 + air * 0.002, 0.37 + 0.02 * u + 0.07 * port, -0.30 - 0.30 * u + tx * 0.6, 0.34 + ty, 1.32 + tz, 'stick', 99, dt, 0.36, -0.46, 0.04); busyR = true; }
       inv.copy(flip.matrixWorld.copy(mm.multiplyMatrices(rootM.compose(cam.position, cam.quaternion, ONE), FLIP))).invert(); this.empty(cam, dt, P, W, busyR, busyL, bx, by, m, b, port); this.glass(cam, dt, P); this.legs(cam, P);
       flip.updateMatrixWorld(true); root.updateMatrixWorld(true); },
+
+    /** in the goggles his hands are where yours are, and what is in them points where you point it. Take the fore end with
+     *  the other hand and the barrel runs from one to the other. X is xr.js */
+    held(X, dt, P, W, { on, tnt }) {
+      root.visible = on; lens.visible = false; U.uPress.value = 0; if (body) body.visible = false; if (!on) return; S.clock += dt;
+      root.position.copy(X.head); root.quaternion.setFromAxisAngle(Y1, X.bodyYaw + Math.PI); root.updateMatrixWorld(true); inR.copy(flip.matrixWorld).invert();
+      if (G.physics && (S.cast -= dt) < 0) { S.cast = 0.09; const d = U.uSunDir.value; S.lit = d.y > 0.02 && G.physics.cast(X.head.x, X.head.y, X.head.z, d.x, d.y, d.z, 70, GROUPS.R_SOLID, P.held) ? 0.06 : 1; } U.uHeld.value += (S.lit - U.uHeld.value) * damp(9, dt);
+      const free = !P.held && P.alive && !P.mantle, hookOn = W.hookOut && free, gunOn = W.rifle && !W.hookOut && free, hr = X.right, hl = X.left; for (const h of [hl, hr]) { h.m.multiplyMatrices(inR, h.grip.matrixWorld).decompose(h.at, h.q, h.s); h.rq.setFromRotationMatrix(mm.multiplyMatrices(inR, h.ray.matrixWorld)); }
+      if (W.kick > S.wasKick + 0.3) { S.shot = 0; S.out = false; sp.back.v += 1.9; sp.up.v += 2.4; sp.roll.v += (Math.random() - 0.65) * 1.4; sp.tooth.v += 9; sp.side.v += 5; X.pulse(hr, 1, 90); if (S.two > 0.5) X.pulse(hl, 0.7, 70); } S.wasKick = W.kick; S.shot += dt;
+      const back = sp.back.to(0, dt), up = sp.up.to(0, dt), rock = sp.roll.to(0, dt), cyc = bump(0.13, 0.27, 0.33, 0.50, S.shot), ru = W.reload > 0 ? clamp(1 - W.reload / 1.15, 0, 1) : 0; gun.visible = !!gunOn && !!hr.src; hook.visible = !!hookOn && !!hr.src; stick.visible = round.visible = false;
+      const tool = gun.visible ? gun : hook.visible ? hook : null, nR = gun.visible ? 'rifleR' : 'hookR', nL = gun.visible ? 'rifleL' : 'hookL';
+      if (tool) {
+        const palm = (A, n, o) => { const u = A.as[n].userData; return o.copy(PALM).applyQuaternion(u.turn).add(u.at); }, pR = palm(aR, nR, va), pL = palm(aL, nL, vb); q.copy(hr.rq).multiply(BACK); t.copy(pL).sub(pR).applyQuaternion(q); const span = t.length(); el.copy(hl.at).sub(hr.at); fw.copy(t).add(hr.at);
+        const near = hl.src && !tnt && fw.distanceTo(hl.at) < (S.hold ? 0.34 : 0.17); if (near && !S.hold) X.pulse(hl, 0.35, 25); S.hold = near; S.two = (S.two || 0) + ((near ? 1 : 0) - (S.two || 0)) * damp(14, dt); if (S.two > 0.01 && el.length() > 0.08) { q3.setFromUnitVectors(t.divideScalar(span), el.normalize()); q4.identity().slerp(q3, S.two); q.premultiply(q4); }
+        tool.quaternion.copy(q); tool.position.copy(hr.at).sub(t.copy(pR).applyQuaternion(q)); tool.updateMatrix();      // where it points before it kicks is where the shot goes
+        mm.multiplyMatrices(flip.matrixWorld, tool.matrix); X.aim.position.set(0, gun.visible ? 0.055 : 0.038, 0.12).applyMatrix4(mm); X.dir.set(0, 0, 1).transformDirection(mm); X.aim.quaternion.setFromUnitVectors(MZ, X.dir);
+        if (gun.visible) { gun.quaternion.multiply(q3.setFromEuler(eu.set(-up * 0.45, 0, rock * 0.3))); gun.position.addScaledVector(t.copy(X.dir).transformDirection(inR), -back * 0.8); gun.updateMatrix(); works(dt, W, Math.max(cyc, W.reload > 0 ? bump(0, 0.17, 0.84, 1, ru) * 0.9 : 0), ru, 0, -gun.rotation.z); }
+        else { const load = W.load01 || 0, zap = W.hookKick || 0; if (W.holding) { hook.position.x += (Math.random() - 0.5) * 0.002 * load; S.hum = (S.hum || 0) - dt; if (S.hum <= 0) { S.hum = 0.1; X.pulse(hr, 0.10 + 0.25 * load, 60); } } hook.updateMatrix(); const g = (W.holding ? 1.5 + Math.random() * 0.4 : W.ready ? 0.85 : 0.40) + zap * 2; glowM.forEach((x, i) => { x.emissiveIntensity = /dial/.test(x.name) ? 0.24 + 0.16 * g : g * 1.5; x.color.copy(base[i]).multiplyScalar(0.6 + 0.3 * g); }); S.needle = (S.needle ?? -2) + ((W.holding ? -1.6 + 3.5 * Math.min(1, load) : -2) - (S.needle ?? -2)) * damp(7, dt); needle.rotation.z = S.needle; }
+      } else { S.two = 0; S.hold = false; X.aim.position.setFromMatrixPosition(hr.ray.matrixWorld); X.dir.set(0, 0, -1).transformDirection(hr.ray.matrixWorld); X.aim.quaternion.setFromUnitVectors(MZ, X.dir); } empties(dt);
+      for (const [A, h, n] of [[aR, hr, nR], [aL, hl, nL]]) {
+        const take = tool && (A === aR || S.two > 0.5); if (!h.src) { A.g.visible = false; continue; }
+        if (take) { const u = A.as[n].userData; t.copy(u.at).applyMatrix4(tool.matrix); q.copy(u.turn).premultiply(q3.setFromRotationMatrix(tool.matrix)); bend(A, q, n, 99, dt, 0.27, -0.50, -0.06); }
+        else { q.copy(h.q).multiply(A === aR ? GRIPR : GRIPL); t.copy(PALM).applyQuaternion(q).negate().add(h.at); const st = A === aL && tnt; bend(A, q, st ? 'stick' : h.b.squeeze || h.b.trigger ? 'fist' : 'open', 99, dt, 0.27, -0.50, -0.06); }
+      }
+      X.two = S.two || 0; stickL.visible = !!tnt && !!hl.src; this.legs(G.camera, P); flip.updateMatrixWorld(true); root.updateMatrixWorld(true);
+    },
 
     /** nothing in his hands, or something big: they swing, brace, hold on, push off, and keep the sand out of his eyes */
     empty(cam, dt, P, W, busyR, busyL, bx, by, m, b, port) {

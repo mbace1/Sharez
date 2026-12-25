@@ -42,10 +42,10 @@ def spines(S, size=0.040):
             a = i / 5 * TAU + rg.random(); d = o * (0.55 + 0.5 * rg.random()) + (s * math.cos(a) + t * math.sin(a)) * 0.9; d /= np.linalg.norm(d); w = np.cross(d, o + 0.01); w /= np.linalg.norm(w); l = size * (0.6 + 0.7 * rg.random()); k = len(P); P += [c - w * 0.0011, c + w * 0.0011, c + d * l]; F.append([k, k + 1, k + 2])
     return Part(np.array(P), F, 'spine')
 def curve(pts, n): return np.array(smooth([V(*p) for p in pts], n))
-def saguaro():
-    body = curve([(0, -0.35, 0), (0.01, 0.6, 0.0), (-0.03, 1.8, 0.02), (0.0, 3.0, 0.03), (0.02, 3.95, 0.0)], 7); one, S = stem(body, 0.235, 15, 1.0); out = [one]
+def saguaro(far=False):      # far: the same one with a fifth of the faces, for a long way off and for its shadow
+    body = curve([(0, -0.35, 0), (0.01, 0.6, 0.0), (-0.03, 1.8, 0.02), (0.0, 3.0, 0.03), (0.02, 3.95, 0.0)], 2 if far else 7); one, S = stem(body, 0.235, 15, 1.0, 2 if far else 4); out = [one]
     for pts, r, k in (([(0.13, 1.42, 0.02), (0.46, 1.40, 0.05), (0.72, 1.58, 0.07), (0.79, 2.05, 0.07), (0.77, 2.85, 0.04)], 0.150, 11), ([(-0.12, 1.95, -0.03), (-0.40, 1.93, -0.08), (-0.60, 2.10, -0.10), (-0.64, 2.55, -0.10), (-0.61, 3.02, -0.08)], 0.128, 10), ([(0.02, 2.35, 0.13), (0.05, 2.36, 0.33), (0.07, 2.52, 0.44), (0.06, 2.86, 0.45)], 0.098, 9)):
-        a, s = stem(curve(pts, 5), r, k); out.append(a); S += s
+        a, s = stem(curve(pts, 2 if far else 5), r, k, 0.0, 2 if far else 4); out.append(a); S += s
     return out, spines(S)
 
 # ── yucca: blades with a keel ──
@@ -88,5 +88,6 @@ def scrub():
 if __name__ == '__main__':
     N = {}
     sg, sp = saguaro(); N['saguaro'] = ((0, 0, 0), finish(sg, tree(sg), 26, 0.16)); N['saguaro_spines'] = ((0, 0, 0), finish([sp], tree(sg), 1, 0.001))
+    lo, _ = saguaro(True); N['saguaro_far'] = ((0, 0, 0), finish(lo, tree(lo), 26, 0.16))
     y = yucca(); N['yucca'] = ((0, 0, 0), finish(y, tree(y), 16, 0.20)); d = deadtree(); N['deadtree'] = ((0, 0, 0), finish(d, tree(d), 16, 0.20)); s, l = scrub(); N['scrub'] = ((0, 0, 0), finish(s, tree(s), 8, 0.12)); N['scrub_leaf'] = ((0, 0, 0), finish([l], tree(s + [l]), 12, 0.14))
     write(sys.argv[1] if len(sys.argv) > 1 else '../plants.glb', N, {'cactus': ((0.060, 0.115, 0.030), 0, 0.62), 'spine': ((0.62, 0.50, 0.33), 0, 0.7), 'yucca': ((0.110, 0.150, 0.045), 0, 0.5), 'bark': ((0.21, 0.16, 0.12), 0, 0.92), 'sageleaf': ((0.16, 0.17, 0.075), 0, 0.8)})

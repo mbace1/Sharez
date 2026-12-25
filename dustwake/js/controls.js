@@ -43,9 +43,9 @@ export function createControls(stage, opts) {
   const out = {}; let rs = { x: 0, y: 0 }, hush = false;
   return {
     input, lock, unlock() { if (locked) document.exitPointerLock(); }, get locked() { return locked; },
-    get device() { return dev; }, get thumb() { return dev === 'touch'; },
-    label(k) { if (dev === 'touch') return { use: 'GRAB', jump: 'JUMP', fire: 'THROW', tnt: 'TNT', sneak: 'SNEAK', view: 'VIEW', turn: 'TURN', swap: 'SWAP', lift: 'LIFT' }[k]; if (dev === 'pad') return { use: input.glyph('x'), jump: input.glyph('a'), fire: input.glyph('rt'), tnt: input.glyph('y'), sneak: input.glyph('b'), view: input.glyph('select'), turn: input.glyph('rb'), swap: input.glyph('lb'), lift: input.glyph('rt') }[k]; return { use: 'E', jump: 'SPACE', fire: 'LEFT MOUSE', tnt: 'G or RIGHT MOUSE', sneak: 'SHIFT', view: 'V', turn: 'R', swap: 'Q', lift: 'LEFT MOUSE' }[k]; },
-    show(on) { touch.classList.toggle('hide', !on || dev !== 'touch'); }, button(n) { return B[n]; },
+    forced: '', get device() { return this.forced || dev; }, get thumb() { return this.device === 'touch'; },
+    label(k) { if (this.forced === 'xr') return { use: 'GRIP', jump: 'A', fire: 'TRIGGER', tnt: 'LEFT TRIGGER', sneak: 'LEFT STICK', view: '', turn: 'X', swap: 'B', lift: 'TRIGGER' }[k]; if (dev === 'touch') return { use: 'GRAB', jump: 'JUMP', fire: 'THROW', tnt: 'TNT', sneak: 'SNEAK', view: 'VIEW', turn: 'TURN', swap: 'SWAP', lift: 'LIFT' }[k]; if (dev === 'pad') return { use: input.glyph('x'), jump: input.glyph('a'), fire: input.glyph('rt'), tnt: input.glyph('y'), sneak: input.glyph('b'), view: input.glyph('select'), turn: input.glyph('rb'), swap: input.glyph('lb'), lift: input.glyph('rt') }[k]; return { use: 'E', jump: 'SPACE', fire: 'LEFT MOUSE', tnt: 'G or RIGHT MOUSE', sneak: 'SHIFT', view: 'V', turn: 'R', swap: 'Q', lift: 'LEFT MOUSE' }[k]; },
+    show(on) { touch.classList.toggle('hide', !on || this.device !== 'touch'); }, button(n) { return B[n]; },
     quiet() { hush = true; sneakOn = false; if (B.sneak) B.sneak.classList.remove('lit'); for (const k in went) went[k] = false; mL = mR = false; },
     read(dt) {
       input.update(); if (input.device === 'pad' && (input.stick().x || input.stick().y || input.stick('right').x || input.stick('right').y || ['a', 'b', 'x', 'y', 'rt', 'lt', 'start', 'rb', 'lb'].some((b) => input.down(b)))) dev = 'pad';

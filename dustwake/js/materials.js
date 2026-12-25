@@ -22,7 +22,7 @@ export const U = {
   uSandA: v3(0.62, 0.40, 0.20), uSandB: v3(0.40, 0.20, 0.09), uRockA: v3(0.50, 0.27, 0.15), uRockB: v3(0.28, 0.12, 0.07), uGlint: { value: 1 }, uWindDir: v2(0.94, 0.34),
   uBulge: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },
   uPoolP: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uPoolC: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
-  uFlashPos: v3(), uFlashDir: v3(0, 0, 1), uFlashOn: { value: 0 }, uHeld: { value: 1 },
+  uFlashPos: v3(), uFlashDir: v3(0, 0, 1), uFlashOn: { value: 0 }, uHeld: { value: 1 }, uPress: { value: 1 },
 };
 
 export const GLSL = /* glsl */`
@@ -179,7 +179,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
     Object.assign(sh.uniforms, U, own, mat.userData.extra || {});
     const held = kind.startsWith('held');
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed;${held ? 'attribute vec4 _tool; varying vec4 vT;' : ''}\n${pars}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed;${held ? 'attribute vec4 _tool; varying vec4 vT;' : ''}${hands ? ' uniform float uPress;' : ''}\n${pars}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${vertex && vertex.normal ? vertex.normal : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vO = position; vON = normal;${held ? ' vT = _tool;' : ''}\n${vertex && vertex.position ? vertex.position : ''}`)
       .replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
@@ -190,7 +190,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
         #else
           vSeed = fract(modelMatrix[0].xy * 0.31);
         #endif
-        ${hands ? 'gl_Position.z = (gl_Position.w - 0.02) * 0.08 - gl_Position.w;      /* nothing he holds is too near to be seen */' : ''}`)
+        ${hands ? 'gl_Position.z = mix(gl_Position.z, (gl_Position.w - 0.02) * 0.08 - gl_Position.w, uPress);      /* nothing he holds is too near to be seen. With two eyes a hand has to be as far off as it looks */' : ''}`)
       .replace('#include <fog_vertex>', '');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed; uniform vec3 uGrain; uniform float uWear, uDust, uFoot, uRockScale;${hands ? ' uniform float uHeld;' : ''}\n${GLSL}\n${held ? 'varying vec4 vT; vec2 tX, tY; vec4 tx(sampler2D t, vec2 u, vec2 k, vec2 o) { return textureGrad(t, u * k + o, tX * k, tY * k); }\n float scratch(vec2 u) { mat2 m = mat2(9.0, -0.3, 2.6, 1.1); return smoothstep(0.24, 0.08, textureGrad(tFibre, m * u, m * tX, m * tY).b) * smoothstep(0.42, 0.60, tx(tDetail, u, vec2(2.9), vec2(0.0)).b); }' : ''}\n${kind === 'rock' ? ROCK : ''}\n float dwHt = 0.0, dwRockSand = 0.0; vec3 dwWorldN = vec3(0.0); float dwHasN = 0.0, dwRough = 0.0, dwMetal = 1.0, dwCav = 1.0, dwSand = 0.0, dwFoot = 0.0; vec3 dwGN = vec3(0.0, 1.0, 0.0);`)
@@ -216,7 +216,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
         { vec3 nx = dFdx(normal), ny = dFdy(normal); material.roughness = min(1.0, material.roughness + min(0.55, 0.9 * sqrt(max(dot(nx, nx), dot(ny, ny))))); }      // a bump smaller than a pixel is not a mirror: no white sparks along the edges`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= dwCav; reflectedLight.indirectSpecular *= dwCav;' + (hands ? `\n { vec3 l = reflectedLight.directSpecular; reflectedLight.directSpecular *= 0.35 / (0.35 + max(l.r, max(l.g, l.b))); l = reflectedLight.directDiffuse; reflectedLight.directDiffuse *= 1.0 / (1.0 + max(l.r, max(l.g, l.b))); reflectedLight.indirectDiffuse *= 1.7; }      // held this close, a low sun along the stock must not blow it out` : ''))
-      .replace('#include <fog_fragment>', HAZE_FRAG);
+      .replace('#include <tonemapping_fragment>', `${HAZE_FRAG}\n#include <tonemapping_fragment>`).replace('#include <fog_fragment>', '');      // the haze is light too: it comes before any grading
   };
   mat.customProgramCacheKey = () => `dw|${kind}|${dust > 0}|${foot > 0}|${hands}|${key}`;
   return mat;
@@ -318,4 +318,4 @@ export function bake(renderer, { size = 1024 } = {}) {
 }
 
 /** a wire on poles: thinner the farther off it is, and gone into the haze with everything else */
-export function wireMaterial() { return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec3 vW;\n${GLSL}\n void main() { float L = length(vW - cameraPosition); vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.008), h.rgb, h.a), 0.9 / (1.0 + L / 55.0)); }` }); }
+export function wireMaterial() { return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec3 vW;\n${GLSL}\n void main() { float L = length(vW - cameraPosition); vec4 h = dwHaze(vW); gl_FragColor = vec4(mix(vec3(0.012, 0.009, 0.008), h.rgb, h.a), 0.9 / (1.0 + L / 55.0));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }); }

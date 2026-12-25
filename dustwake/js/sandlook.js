@@ -80,7 +80,7 @@ export function sandMaterial({ tiles }) {
           reflectedLight.directSpecular += uSunCol * spark * uGlint * 2.6 * lit;
           float graze = pow(1.0 - max(dot(sN, V), 0.0), 5.0) * pow(max(dot(-V, uSunDir), 0.0), 2.0); reflectedLight.directSpecular += uSunCol * uSandA * graze * 0.30 * lit * (1.0 - sRockK);
         }`)
-      .replace('#include <fog_fragment>', HAZE_FRAG);
+      .replace('#include <tonemapping_fragment>', `${HAZE_FRAG}\n#include <tonemapping_fragment>`).replace('#include <fog_fragment>', '');
   };
   mat.customProgramCacheKey = () => 'dwsand' + tiles;
   return mat;

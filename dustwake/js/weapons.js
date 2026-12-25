@@ -19,7 +19,8 @@ export function createWeapons({ G, scene, models, physics, land }) {
   const W = {
     live, range: 14, sticks: 0, maxSticks: 6, ammo: 0, maxAmmo: 8, spare: 0, rifle: false, cool: 0, kick: 0, reload: 0,
     /** where a throw leaves from and how fast, for this much range */
-    launch(out, vel, yaw, pitch, fp) {
+    launch(out, vel, yaw, pitch, fp, thrown) {
+      if (G.xr) return G.xr.launch(out, vel, thrown);
       const P = G.player; this.range = clamp(this.range, MIN, MAX);
       if (fp) { const c = G.camera; out.copy(c.position).addScaledVector(t.set(0, 0, -1).applyQuaternion(c.quaternion), 0.35); out.y -= 0.12; const e = Math.sin(pitch) * -1, h = Math.cos(pitch), s = 15.5; vel.set(Math.sin(yaw) * h * s, e * s + 3.6, Math.cos(yaw) * h * s); return vel; }
       out.set(P.x - Math.cos(yaw) * 0.32 + Math.sin(yaw) * 0.2, P.y + 1.75, P.z + Math.sin(yaw) * 0.32 + Math.cos(yaw) * 0.2); const s = Math.sqrt(this.range * GRAVITY / Math.sin(2 * ANGLE)); return vel.set(Math.sin(yaw) * s * Math.cos(ANGLE), s * Math.sin(ANGLE), Math.cos(yaw) * s * Math.cos(ANGLE));
@@ -32,7 +33,7 @@ export function createWeapons({ G, scene, models, physics, land }) {
       for (let i = 0; i < 60; i++) { const nx = x + v0.x * dt, nz = z + v0.z * dt, ny = y + vy * dt - 0.5 * GRAVITY * dt * dt; hit = physics.cast(x, y, z, nx - x, ny - y, nz - z, Math.hypot(nx - x, ny - y, nz - z), GROUPS.R_SOLID, G.player.held); if (hit) break; vy -= GRAVITY * dt; x = nx; y = ny; z = nz; if (n < NP && L * dt * i > 0.9) { const s = 1 + 0.02 * L * dt * i; bead.setMatrixAt(n++, M.makeScale(s, s, s).setPosition(x, y, z)); } if (y < -40) break; }
       bead.count = n; bead.instanceMatrix.needsUpdate = true; ring.visible = !!hit; wide.visible = wide.visible && !!hit; if (hit) { ring.position.set(hit.x, hit.y + 0.05, hit.z); wide.position.set(hit.x, hit.y + 0.07, hit.z); this.mark = hit; }
     },
-    throwStick(yaw, pitch, fp) { this.launch(p0, v0, yaw, pitch, fp); const T = this.stick(p0, v0, FUSE); G.sfx.toss(); G.player.vel && (T.thrower = 'you'); return T; },
+    throwStick(yaw, pitch, fp) { this.launch(p0, v0, yaw, pitch, fp, true); const T = this.stick(p0, v0, FUSE); G.sfx.toss(); G.player.vel && (T.thrower = 'you'); return T; },
     stick(p, v, fuse) {
       const g = models.whole('tools', 'tnt_stick', 'tnt_fuse'); g.scale.setScalar(1.7); g.traverse((o) => { o.castShadow = true; }); scene.add(g);
       const T = physics.thing({ shapes: [RAPIER.ColliderDesc.capsule(0.10, 0.05).setRotation({ x: 0.7071, y: 0, z: 0, w: 0.7071 })], obj: g, x: p.x, y: p.y, z: p.z, mass: 0.7, friction: 1.1, bounce: 0.22, angDamp: 1.6, linDamp: 0.02, ccd: true, kind: 'thing', surface: 'wood', noise: 0.9, data: { type: 'stick', def: { loud: 0.9 }, r: 0.1, h: 0.05, lit: { fuse } } });
