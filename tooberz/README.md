@@ -56,7 +56,8 @@ releasing a faster but rougher pulse. Amber means slack water on the right.
 The **World Tour** is six more, each a real place with one big thing that moves and
 is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
 Nile**, **West Coast**, **Flooded Town** and **The Big Falls**.
-Choose a river in the lobby with the buttons, C, or the pad's left bumper.
+Choose a river in the lobby with the buttons, C, or the pad's left bumper, or open
+**the map** (MAP, G, or LT): the world as a beach ball with every river floating on it.
 `?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
 `dinosaur-valley`, `the-nile`, `west-coast`, `flooded-town`, `the-big-falls`.
 How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.

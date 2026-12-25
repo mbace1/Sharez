@@ -54,6 +54,7 @@
     <button data-act="cup" aria-pressed="false">Float Cup</button>
   </div>
   <div class="mode-pick course-pick" id="course-pick" role="group" aria-label="Course">
+    <button id="open-map" data-act="map" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#17b3aa"/><path d="M34 9c9-4 22 3 24 14l-4 10c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-17 7-21z" fill="#ff5fa2"/><path d="M12 33c7-5 17-3 19 3 3 5-3 8-4 14-1 7-6 6-8 1-3-6-9-10-7-18z" fill="#ff8a2e"/><circle cx="32" cy="32" r="28" fill="none" stroke="#38303a" stroke-width="5"/></svg>MAP</button>
     <button data-act="canyon" aria-pressed="true">Whitewater Canyon</button>
     <button data-act="river" aria-pressed="false">Original River</button>
     <button data-act="dam" aria-pressed="false">Dam Break</button>
@@ -66,7 +67,7 @@
   <div class="lobby-row"><button id="bots" class="line" data-act="bots"></button><button id="water" class="line" data-act="water"></button><button id="open-options" class="line" data-act="options">Options <small>O / SELECT</small></button></div>
   <p id="daily-best" class="line" hidden></p>
   <button id="count" data-act="join"></button>
-  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>←</b> <b>→</b> who you are · <b>R</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course · <b>V</b> / <b>RB</b> water</p>
+  <p class="keys" id="lobby-keys"><b>WASD</b> + <b>SPACE</b> · <b>ARROWS</b> + <b>ENTER</b> · pad <b>A</b> joins · <b>←</b> <b>→</b> who you are · <b>R</b> / <b>X</b> mode · <b>C</b> / <b>LB</b> course · <span id="map-key" hidden><b>G</b> / <b>LT</b> map · </span> <b>V</b> / <b>RB</b> water</p>
   <p class="keys" id="lobby-touch">Drag left side to paddle. <span class="in-hands">Hold HANDS to grab, let go at <b>TIPPY!</b> or steal a tube. Tap for items.</span><span class="no-hands">USE is for items, GRAB for people.</span> HOP jumps. Tap either side of your card to be somebody else.</p>
 </section>
 

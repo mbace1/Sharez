@@ -11,6 +11,10 @@ World Tour.
 - **WORLD TOUR**, a new way to race: all six in a row with the same crew, points
   by place carried from stop to stop, at whichever speed of water you like. Most
   points after The Big Falls wins the tour.
+- **THE MAP.** The world is a beach ball and every river an inflatable pool on it,
+  with its own weather and its own small show going on. Paddle round it to pick a
+  river, see your best times and choose your water. On a tour it rolls you to the
+  next stop. MAP in the lobby, G, or LT on a pad.
 - What you see is what you hit: the legs, the tail, the tram, the rafts and the
   piers are solid exactly where they are drawn, and anything big shows itself
   before it can touch you.

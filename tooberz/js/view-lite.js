@@ -6,7 +6,7 @@ import { HOLD, alone } from './homecoming.js?v=24';
 import { BANK } from './last.js?v=24';
 import { friend, leant } from './holding.js?v=24';
 import { adrift, climb, gear, line } from './lite-toys.js?v=24';
-import { chase, river, walls, trees, rain } from './lite-canyon.js?v=24';
+import { chase, river, water, walls, trees, rain } from './lite-canyon.js?v=24';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -365,7 +365,10 @@ export class ViewCompatible {
     }
     if(sim.scuffle){for(const t of sim.tubers)line(this,t);adrift(this,visible);}
     this.faces.sort((a,b)=>b.d-a.d);
-    for(const m of this.faces)this.polygon(m.f,m.c,true);
+    // a river that goes over an edge: what stands below it first, then the water on this side of it once more
+    const lip=sim.river.level?.lip, over=lip+camera.z>1&&lip+camera.z<115?this.toScreen(sim.river.cx(lip),sim.river.surfY(lip),-lip).depth:0;let under=0;
+    if(over){while(this.faces[under]?.d>over+.5)under++;for(let i=0;i<under;i++)this.polygon(this.faces[i].f,this.faces[i].c,true);water(this,lip+2);}
+    for(let i=under;i<this.faces.length;i++)this.polygon(this.faces[i].f,this.faces[i].c,true);
     const c=this.ctx;
     c.fillStyle='#fff9e7';c.textAlign='center';c.textBaseline='middle';
     for(const {p,size,text,max=28,ink} of this.labels) {

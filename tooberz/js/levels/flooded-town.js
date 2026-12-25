@@ -32,13 +32,16 @@ const course = {
   },
 };
 
-const SUNNY = { sun: '#fff0c4', si: 5, dir: [16, 24, -8], h1: '#bfe0fa', h2: '#c98a5a', hi: 1.25, lift: 1, env: .6, fog: '#cfe4ea', fn: 40, ff: 190, w1: '#5fd4c8', w2: '#15627a', exp: 1, sky: ['#3f9ae0', '#9fd2f0', '#e8f2e4'], cloud: '#ffffff', puff: .7, rain: 0, shaft: .3 };
+const SUNNY = { sun: '#fff0c4', si: 5, dir: [10, 26, -12], h1: '#bfe0fa', h2: '#c98a5a', hi: 1.25, lift: 1, env: .6, fog: '#cfe4ea', fn: 40, ff: 190, w1: '#5fd4c8', w2: '#15627a', exp: 1, sky: ['#3f9ae0', '#9fd2f0', '#e8f2e4'], cloud: '#ffffff', puff: .7, rain: 0, shaft: .3 };
 const STORM = { sun: '#c4d2e8', si: 1.7, dir: [-12, 22, -8], h1: '#8fa2be', h2: '#5a5a6a', hi: 1.45, lift: 1.1, env: .5, fog: '#5f6c7e', fn: 16, ff: 105, w1: '#6aa0a8', w2: '#17394c', exp: 1.02, sky: ['#2c3646', '#4a586a', '#76858f'], cloud: '#4a5564', puff: 1.8, rain: 1, shaft: 0 };
 const NEON = { sun: '#ff8ad0', si: 1.9, dir: [14, 14, -14], h1: '#5a6ae0', h2: '#c03a9a', hi: 1.5, lift: 1.15, env: .5, fog: '#3a2268', fn: 22, ff: 130, w1: '#3fd0e0', w2: '#1a1f5a', exp: 1.05, sky: ['#120f36', '#3a2072', '#d0489a'], cloud: '#5a3a90', puff: .9, rain: 0, shaft: 0 };
 const light = [[24, SUNNY], [226, SUNNY], [330, STORM], [420, STORM], [478, NEON], [680, NEON]];
 
 const WALLS = ['#e2875a', '#f0c060', '#e6a6a0', '#f2e2bc', '#7fb8ac', '#c96a5a', '#a9b8d8'];
-const ground = (s, d, h, sd) => d < -1 ? '#4a5058' : side(s) > .5 ? (Math.floor(s) % 2 ? '#7a7a80' : '#6e6e76') : h > 5 ? '#b5603e' : h < .35 ? '#7a6a58' : WALLS[Math.floor(s / 9 + sd * 3 + 20) % 7];
+// where each plain house stands, so the wall of the river behind it can wear the same paint
+const ROW = [-1, 1].map(sd => { const list = []; for (let s = 6, i = sd > 0 ? 3 : 0; s < 640; i++) { const w = 3.3 + 1.1 * ((i * 5) % 7) / 6, mid = s + w / wide(s); list.push({ s, i, w, mid, c: WALLS[(i * 3 + (sd > 0 ? 2 : 0)) % 7] }); s += 2 * w / wide(s) + .15; } return list; });
+const paintAt = (s, sd) => (ROW[sd > 0 ? 1 : 0].findLast(q => q.s <= s) || ROW[0][0]).c;
+const ground = (s, d, h, sd) => d < -1 ? '#4a5058' : side(s) > .5 && h < 3 ? (Math.floor(s) % 2 ? '#7a7a80' : '#6e6e76') : h > 5 && d > 1.4 ? '#b5603e' : h < .35 ? '#7a6a58' : paintAt(s, sd);
 
 const PANE = '#3a5068', LIT = '#ffe08a', PINK = '#ff4fb0', CYAN = '#4ff0ff', LIME = '#b8ff5a', AMBER = '#ffb03a';
 // one house front, its feet under water: w half wide, n floors
@@ -60,17 +63,15 @@ const stall = (look, hx, hz) => { const c = { fruit: '#d9492c', fish: '#3f8fc1',
 const names = [['BREAD', 'FISH', 'SHOES', 'BOOKS', 'TEA', 'HATS', 'BANK', 'POST'], ['NOODLES', 'JAZZ', 'BINGO', 'HOTEL', 'DISCO', '24 H', 'PIZZA', 'KARAOKE']];
 
 export default {
-  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=24'), ropes: [{ s: 74, u: 1.8, side: 1, c: '#4a4f5c', leaf: 'none' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], [468, 486]], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
+  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=24'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], [468, 486]], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
   brief: 'Tight corners, three flights of steps, a storm half way, and a tram that is still running.',
-  course, light, ground, stones: '#7a7f88', moss: 9, flat: 1,
+  course, light, ground, fronts: s => side(s) < .5, stones: '#7a7f88', moss: 9, flat: 1,
 
   dress(R) {
     const marks = [], night = s => s > 440;
     // both sides of the street, a house at a time
-    for (const sd of [-1, 1]) for (let s = 6, i = sd > 0 ? 3 : 0; s < 640; i++) {
-      const w = 3.3 + 1.1 * ((i * 5) % 7) / 6, mid = s + w / wide(s), n = 2 + (i * 3) % 3;
-      if (side(mid) < .05) marks.push({ s: mid, side: sd, d: 2.4 * wide(mid) - .3, wet: 1, yaw: -sd * Math.PI / 2, reach: 6, parts: front(WALLS[(i * 3 + (sd > 0 ? 2 : 0)) % 7], w, n, i, night(mid), i % 2 ? names[night(mid) ? 1 : 0][(i * 3) % 8] : '') });
-      s += 2 * w / wide(s) + .15;
+    for (const sd of [-1, 1]) for (const { i, w, mid, c } of ROW[sd > 0 ? 1 : 0]) {
+      const n = 2 + (i * 3) % 3; if (side(mid) < .05) marks.push({ s: mid, side: sd, d: 2.4 * wide(mid) - .3, wet: 1, yaw: -sd * Math.PI / 2, reach: 6, parts: front(c, w, n, i, night(mid), i % 2 ? names[night(mid) ? 1 : 0][(i * 3) % 8] : '') });
     }
     CARS.forEach(([s, uf], i) => marks.push({ s, u: uf * R.halfW(s), y: .55, yaw: .5 - i * .4, parts: at(car(['#f2c14e', '#d9492c', '#6fa8d0', '#f2efe6'][i % 4]), 0, 0, 0, 0, 1.15).map(p => ({ ...p })) }));
     // washing across the street by day, lamps by night
@@ -81,6 +82,7 @@ export default {
     for (const sd of [-1, 1]) { marks.push({ s: JUNCTION - 8.5, side: sd, d: -.2, wet: 1, parts: [limb([0, -1, 0], [0, 4.6, 0], .11, '#3a4048'), box(0, 5.2, 0, .32, .85, .26, '#23262c'), ...glow([ball(0, 5.7, .26, .19, .19, .1, '#ff3a2a')]), ball(0, 5.2, .26, .19, .19, .06, '#4a3a20'), ball(0, 4.7, .26, .19, .19, .06, '#1f3a26')] });
       for (const far of [16, 24, 32]) for (const e of [-1, 1]) marks.push({ s: JUNCTION + e * 9.6, side: sd, d: far - 7, wet: 1, yaw: e > 0 ? 0 : Math.PI, parts: front(WALLS[(far + e + sd + 9) % 7], 3.8, 2 + far % 3, far + e, 0, '') }); }
     marks.push({ s: JUNCTION, u: 0, reach: 30, parts: [limb([-36, 5.6, 0], [36, 5.6, 0], .04, '#23262c')] });
+    marks.push({ s: JUNCTION - 3, u: 0, reach: 30, parts: [limb([-16, 7, 0], [16, 7, 0], .04, '#23262c'), box(0, 5.4, 0, 2.1, .6, .12, '#ffd23f'), sign(0, 5.4, .14, 1.9, .48, 'TRAM!', '#17181e', '#ffd23f'), ...glow([ball(-2.6, 5.4, .1, .44, .44, .2, '#ff3a2a'), ball(2.6, 5.4, .1, .44, .44, .2, '#ff3a2a')])] });      // the one signal a tall narrow picture can see
     marks.push({ s: 500, u: 0, parts: [...glow([box(0, 8.2, 0, 5.6, .09, .1, PINK), box(0, 10.4, 0, 5.6, .09, .1, CYAN), box(-5.6, 9.3, 0, .09, 1.15, .1, PINK), box(5.6, 9.3, 0, .09, 1.15, .1, CYAN)]), sign(0, 9.3, .05, 5.2, .85, 'NEON MILE', '#1c1430', '#ff8ad8'), limb([-5.6, 9.3, 0], [-9, 9.3, 0], .08, '#3a4048'), limb([5.6, 9.3, 0], [9, 9.3, 0], .08, '#3a4048')] });
     return { marks, scatter: [] };
   },
@@ -90,7 +92,7 @@ export default {
     const pose = (t, a, run) => { const dir = run % 2 ? -1 : 1, u = dir * (-hw - SHED - 3.7 + 6.2 * clamp(t, 0, RUN)); a.x = R.cx(JUNCTION) + u; a.z = -JUNCTION; const over = Math.max(0, Math.abs(u) - hw); a.y = R.surfY(JUNCTION) - .35 + .7 * smooth(0, 4, over) + .07 * Math.sin(t * 3.1); a.yaw = (dir < 0 ? Math.PI : 0) + .12 * Math.sin(t * 1.4) * (over ? 0 : 1); a.pitch = 0; a.roll = .03 * Math.sin(t * 2.3); if (t <= 0 || t >= RUN) a.y -= 40; };
     // the market, still open: [s, u, yaw, what, half wide, half long, further down it lets go]
     const afloat = [[108, -3.4, .35, 'fruit', 1.6, 1, 20], [134, 3.2, -.4, 'fish', 1.6, 1, 22], [174, -3.2, .3, 'bath', .85, 1.5, 22], [234, 3.2, -.3, 'flowers', 1.6, 1, 20], [312, -3, .4, 'brolly', 1.6, 1, 24], [370, 3, .2, 'piano', 1.6, 1, 24], [450, 3.4, .3, 'soup', 1.6, 1, 24], [532, -3.2, -.3, 'towels', 1.6, 1, 22]]
-      .map(([s, u, yaw, look, hx, hz, far]) => ({ s, u, yaw, look, hx, hy: .3, hz, m: 40, parts: stall(look, hx, hz), hold: .3, drift: .6, to: s + far }));
+      .map(([s, u, yaw, look, hx, hz, far]) => ({ s, u, yaw, look, hx, hy: .3, hz, m: 40, parts: stall(look, hx, hz), hold: .3, drift: .6, to: s + far, folk: 1 }));
     return { afloat, moving: [{ id: 'tram', s: JUNCTION, wake: 56, every: RUN + .9, until: 24, warn: WARN, bodies: [{ parts: tram, r: 3.6, pose }],
       act(tau, before, sim, p) { const b = p.bodies[0].at; if (tau > WARN - .4 && Math.abs(b.x - R.cx(JUNCTION)) < hw + 1 && sim.pieces.ticks % 9 === 0) sim.water.splash(b.x + (p.run % 2 ? -1 : 1) * 3.8, b.z, .55); } }] };
   },

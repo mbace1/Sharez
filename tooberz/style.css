@@ -226,6 +226,13 @@ body.touch .menu-help, body.touch .item small, body.touch #open-options small { 
 /* nine rivers and counting: one row that slides, until the globe takes over */
 #course-pick { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: 0 2px 5px; }
 #course-pick button { flex: 0 0 auto; min-width: 74px; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
+/* the way to the globe: it stays put while the rivers slide by */
+#course-pick #open-map { position: sticky; left: -2px; z-index: 1; min-width: 92px; background: var(--sun); display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: 10px; box-shadow: 0 3px 0 var(--ink), 9px 0 9px var(--paper); font-weight: 900; }
+#open-map svg { width: 22px; height: 22px; }
+/* its ball rolls while the map is on its way */
+#open-map[aria-busy] svg { animation: roll .9s linear infinite; }
+@keyframes roll { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { #open-map[aria-busy] { opacity: .6; } #open-map[aria-busy] svg { animation: none; } }
 #pace.release { background: #093e35; color: #b6ffe3; }
 #pace.bypass { background: #5c300e; color: #ffeda8; }
 @media (max-height: 600px) {

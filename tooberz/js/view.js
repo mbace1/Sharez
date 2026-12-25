@@ -58,7 +58,7 @@ const _fl = { x: 0, z: 0 };
 // FIZZY GRANDE: the label that wraps the can everybody holds. Printed twice, so one side always faces you
 const fizzLabels = {};
 const fizzLabel = (color, flavour) => fizzLabels[flavour] ||= printLabel(color, flavour);
-const printLabel = (color, flavour) => {
+export const printLabel = (color, flavour) => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
   const g = c.getContext('2d'), type = (s, px, y, fill, sq = 1) => { g.save(); g.translate(0, y); g.scale(sq, 1); g.font = `900 ${px}px ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif`; g.lineWidth = px * .2; g.strokeStyle = '#23314f'; g.strokeText(s, 0, 0); g.fillStyle = fill; g.fillText(s, 0, 0); g.restore(); };
   g.fillStyle = color; g.fillRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -1305,11 +1305,12 @@ void main(){
       rope.frustumCulled = false;
       return { post, buoys, rope };
     });
-    this.floats = sim.floats.map(f => {
-      const m = add(new THREE.Mesh(f.kind === 'log' ? log : f.kind === 'ball' ? ball : barrel, fMat));
-      m.castShadow = true;
-      return m;
-    });
+    // everything of a kind goes to the card in one go: a flock of beach balls used to be sixteen draws
+    this.floats = {}; for (const [k, g] of [['log', log], ['ball', ball], ['barrel', barrel]]) {
+      const n = sim.floats.filter(f => (f.kind === 'log' || f.kind === 'ball' ? f.kind : 'barrel') === k).length; if (!n) continue;
+      const m = this.floats[k] = add(new THREE.InstancedMesh(g, fMat, n)); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    }
+    this._fl = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler(), one: new THREE.Vector3(1, 1, 1) };
 
     // pebbles
     const pg = new THREE.IcosahedronGeometry(0.13, 1), pm = new THREE.MeshStandardMaterial({ color: '#4a4f66', flatShading: true });
@@ -1932,16 +1933,18 @@ void main(){
       });
       rp.needsUpdate = true;
     });
-    sim.floats.forEach((f, i) => {
-      const m = this.floats[i];
-      m.visible = f.alive && (!!f.body || Math.abs(f.z - this.camera.position.z) < 140);
-      if (!m.visible) return;
-      if (f.body) { const p = f.body.translation(), q = f.body.rotation(); m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w); }
+    for (const k in this.floats) this.floats[k].count = 0;
+    const F = this._fl, camZ = this.camera.position.z;
+    for (const f of sim.floats) {
+      if (!f.alive || !f.body && Math.abs(f.z - camZ) >= 140) continue;
+      if (f.body) { const p = f.body.translation(), q = f.body.rotation(); F.p.set(p.x, p.y, p.z); F.q.set(q.x, q.y, q.z, q.w); }
       else {
-        m.position.set(f.x, sim.water.height(f.x, f.z) + 0.1, f.z);
-        if (f.kind === 'log') m.quaternion.setFromEuler(new THREE.Euler(0, f.yaw, Math.PI / 2, 'YXZ')); else m.quaternion.identity();
+        F.p.set(f.x, sim.water.height(f.x, f.z) + 0.1, f.z);
+        if (f.kind === 'log') F.q.setFromEuler(F.e.set(0, f.yaw, Math.PI / 2, 'YXZ')); else F.q.identity();
       }
-    });
+      const m = this.floats[f.kind === 'log' || f.kind === 'ball' ? f.kind : 'barrel']; m.setMatrixAt(m.count++, F.m.compose(F.p, F.q, F.one));
+    }
+    for (const k in this.floats) this.floats[k].instanceMatrix.needsUpdate = true;
     this.pebbles.forEach((m, i) => {
       const pb = sim.pebbles[i];
       m.visible = !!pb;

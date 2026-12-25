@@ -49,7 +49,7 @@ const steps = (v, fine = 0) => { const out = [], far = v.chasing ? 118 : 123; fo
 
 // sky, far mesas and the river
 export function river(v) {
-  const c = v.ctx, w = v.w, h = v.h, { river: R, water } = v.sim, D = v.day = daylight(-v.focus.z, R);
+  const c = v.ctx, w = v.w, h = v.h, { river: R } = v.sim, D = v.day = daylight(-v.focus.z, R);
   const horizon = h * .485 - v.focal * v.sin / v.cos, sky = c.createLinearGradient(0, Math.min(0, horizon - h * .5), 0, Math.max(8, horizon));
   D.sky.forEach((k, i) => sky.addColorStop([0, .62, 1][i], css(...k)));
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
@@ -62,7 +62,13 @@ export function river(v) {
     for (let x = 0; x < w + 24; x += 24) { const t = x / v.focal * 5 + v.yaw * 5 + layer * 4; c.lineTo(x, horizon + 6 - h * (.05 + .05 * Math.round(1.5 + 1.5 * Math.sin(t) * Math.sin(t * .37 + 2)) * (1 - layer * .4))); }
     c.lineTo(w, h); c.fill();
   }
-  const cols = v.chasing ? 22 : 14, rows = steps(v, v.chasing ? .75 : 0).map(s => Array.from({ length: cols + 1 }, (_, i) => { const u = i / cols * 2 - 1, x = R.cx(s) + u * (R.halfW(s) + .7); return { x, y: water.height(x, -s), z: -s, s, u }; }));
+  water(v);
+}
+
+// the river's surface; `to`: only this far down it, laid again over what an edge hides (a level's `lip`)
+export function water(v, to = Infinity) {
+  const { river: R, water } = v.sim, D = v.day;
+  const cols = v.chasing ? 22 : 14, rows = steps(v, v.chasing ? .75 : 0).filter(s => s < to).map(s => Array.from({ length: cols + 1 }, (_, i) => { const u = i / cols * 2 - 1, x = R.cx(s) + u * (R.halfW(s) + .7); return { x, y: water.height(x, -s), z: -s, s, u }; }));
   for (let i = rows.length - 2, w = 2; i >= 0; i--, w = rows[i]?.[0].s + v.camera.z > 24 ? 2 : 1) for (let j = 0; j < cols; j += w) {      // far off, half as many across
     const a = rows[i][j], b = rows[i][j + w], n = rows[i + 1][j + w], m = rows[i + 1][j], f = face(v, [a, b, n, m]);
     if (!f) continue;
@@ -78,7 +84,7 @@ export function river(v) {
   }
   // streaks lying on the current, so the speed shows where the water is smooth
   const f = { x: 0, z: 0 }, start = -v.camera.z + 2, white = css(...mix(WHITE, D.h1, .25)), dim = css(...mix(D.w1, WHITE, .35));
-  for (let s = Math.ceil(start / 2.6) * 2.6, n = 0; s < start + 60; s += 2.6, n++) for (let j = 0; j < 5; j++) {
+  for (let s = Math.ceil(start / 2.6) * 2.6, n = 0; s < Math.min(to, start + 60); s += 2.6, n++) for (let j = 0; j < 5; j++) {
     const u = (j / 2 - 1) * .84 + Math.sin(s * 7 + j * 67) * .1, x0 = R.cx(s) + u * R.halfW(s);
     water.flow(x0, -s, f);
     const sp = clamp(-f.z, 0, 12); if (sp < 2.5) continue;
@@ -98,8 +104,8 @@ export function walls(v) {
   for (const side of [-1, 1]) {
     let last = null;
     for (const s of rows) {
-      const c0 = R.cx(s), hw = R.halfW(s), now = OUT.map(o => { const x = c0 + side * (hw + o); return { x, y: o < 0 ? R.surfY(s) - .8 : R.ground(x, -s), z: -s }; });
-      if (last) for (let i = 0; i < OUT.length - 1; i++) {
+      const c0 = R.cx(s), hw = R.halfW(s), town = R.level?.fronts?.(s), now = OUT.map(o => { const x = c0 + side * (hw + o); return { x, y: o < 0 || town && o < 3 ? R.surfY(s) - .8 : R.ground(x, -s), z: -s }; });      // houses that stand in the water have no bank before them
+      if (last) for (let i = town ? 3 : 0; i < OUT.length - 1; i++) {
         const a = last[i], b = last[i + 1], c = now[i + 1], d = now[i], f = face(v, side < 0 ? [b, a, d, c] : [a, b, c, d]);
         if (!f || f.every(p => p.x < -5) || f.every(p => p.x > v.w + 5) || f.every(p => p.y < -5)) continue;
         const ux = b.x - a.x, uy = b.y - a.y, wx = c.x - a.x, wy = c.y - a.y, wz = c.z - a.z;

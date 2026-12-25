@@ -123,11 +123,11 @@ export default {
     const tail = { parts: fluke, pose(t, a) { const up = smooth(DIVE, DIVE + 1, t) - smooth(DIVE + 1.7, DIVE + 2.3, t); spot(a, track(Math.min(t, DIVE), 8.5) + 3, aim.u, -6 + 6.4 * up); a.pitch = -.9 * smooth(DIVE + 1.2, DIVE + 2, t); } };
     const breath = { parts: spout, pose(t, a) { const on = t > TOP - .9 && t < DIVE - .2 || t > .2 && t < 1.4; spot(a, track(t) + 4.6, aim.u, on ? (t < 1.4 ? -2.2 : 1.7) : -40); } };
     // where a rider is and how fast it is going down the river
-    const at = t => { const p = t.rider.translation(), s = -p.z; return { t, s, u: p.x - R.cx(s), h: p.y, v: clamp(-(t.tube?.body || t.rider).linvel().z, 3, 9) }; }, keen = q => had.has(q.t.id) ? .1 : q.t.bot ? 1 : 1.6;
+    const at = t => { const p = t.rider.translation(), s = -p.z; return { t, s, u: p.x - R.cx(s), h: p.y, v: clamp(-(t.tube?.body || t.rider).linvel().z, 3, 12) }; }, keen = q => had.has(q.t.id) ? .1 : q.t.bot ? 1 : 1.6;
     const choose = sim => { const all = sim.tubers.filter(t => !t.finished).map(at).filter(q => q.s > MOUTH + 70 && q.s + q.v * DIVE < LAST + 10 && Math.abs(q.u) < 9.5); let best = null, most = 0;
       for (const q of all) { const near = all.filter(o => Math.abs(o.s - q.s) < 6 && Math.abs(o.u - q.u) < 3.2), k = near.reduce((n, o) => n + keen(o), 0); if (k > most + 1e-9) { most = k; best = near.map(o => o.t); } } return most > .5 ? best : null; };
     const mean = (l, f) => l.reduce((n, q) => n + f(q), 0) / l.length;
-    const follow = (sim, tau, k) => { const l = aim.who.filter(t => !t.finished).map(at); if (!l.length) return; const v = clamp(mean(l, q => q.v), 4, 8), s = mean(l, q => q.s) - 1.6, u = clamp(mean(l, q => q.u), -7, 7); aim.v += (v - aim.v) * k * .3; aim.s += (s - aim.v * tau - aim.s) * k; aim.u += (u - aim.u) * k; };
+    const follow = (sim, tau, k) => { const l = aim.who.filter(t => !t.finished).map(at); if (!l.length) return; const v = clamp(mean(l, q => q.v), 4, 11), s = mean(l, q => q.s) - 1.6, u = clamp(mean(l, q => q.u), -7, 7); aim.v += (v - aim.v) * k * .3; aim.s += (s - aim.v * tau - aim.s) * k; aim.u += (u - aim.u) * k; };
     const afloat = [[498, -5.6, .15], [528, 5.4, -.1], [562, -5.4, .1]].map(([s, u, yaw]) => ({ s, u, yaw, folk: 1, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 }));
     // the bay's own people: they hold the buoys, and they do not like visitors
     afloat.push(...[[318, 5.6, .3], [331, -3.6, -.4], [344, 6.8, .8], [357, -7.4, .2], [369, 3.8, -.6]].map(([s, u, yaw]) => ({ id: 'sealion', lions: 1, mad: 0, rest: 0, s, u, yaw, hx: 1.45, hy: .36, hz: 1.45, m: 70, parts: lions, hold: 1.1 })), ...[[306, 8.6], [337, 1.6], [446, -7], [462, 6.4]].map(([s, u]) => ({ id: 'buoy', bell: 1, s, u, hx: .7, hy: .4, hz: .7, m: 26, parts: bell, hold: 1.2 })), ...[[436, 4.6, .5], [471, -4.4, -.4]].map(([s, u, yaw]) => ({ s, u, yaw, folk: 1, hx: 1.45, hy: .55, hz: 3.4, m: 80, parts: smack, hold: .8 })));
@@ -137,9 +137,9 @@ export default {
     return { afloat, moving: [{ id: 'ferry', s: 322, wake: 42, until: 40, warn: GO, bodies: [hull],
       act(tau, before, sim) { if (tau > GO + .3 && tau < GO + SLOW && sim.pieces.ticks % 34 === 0) { const s = sail(tau) - 7, k = 1 - .7 * clamp((tau - GO) / SLOW, 0, 1); for (const e of [-3.6, 3.6]) sim.water.splash(R.cx(s) - 14.6 + e, -s, .5 * k, 5, 2.6); } } },
     { id: 'lions', s: 344, wake: 66, until: 40, bodies: [], act(tau, before, sim) { grumpy(sim); } },
-    { id: 'whale', s: BRIDGE, wake: 52, every: LAP, until: 62, warn: RISE, bodies: [body, tail, breath],
+    { id: 'whale', s: BRIDGE, wake: R.pace === 'flood' ? 60 : 52, every: LAP, until: 62, warn: RISE, bodies: [body, tail, breath],
       act(tau, before, sim, p) {
-        if (before < 0) { aim.who = choose(sim); aim.deep = aim.who ? 0 : 30; aim.lean = p.run % 2 ? -1 : 1; if (aim.who) { aim.v = 6; follow(sim, tau, 1); aim.v = clamp(mean(aim.who.map(at), q => q.v), 4, 8); follow(sim, tau, 1); } }
+        if (before < 0) { aim.who = choose(sim); aim.deep = aim.who ? 0 : 30; aim.lean = p.run % 2 ? -1 : 1; if (aim.who) { aim.v = 6; follow(sim, tau, 1); aim.v = clamp(mean(aim.who.map(at), q => q.v), 4, 11); follow(sim, tau, 1); } }
         if (!aim.who) return;
         if (tau < RISE + .5) follow(sim, tau, .06);
         const b = p.bodies[0].at, y = b.y - R.surfY(-b.z);

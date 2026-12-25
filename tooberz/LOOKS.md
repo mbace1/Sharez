@@ -67,7 +67,10 @@ with empty hands and they hand you something, ram them and they shout, then thro
 only to rafts with somebody drawn on them, and draw somebody on every raft that has it. While they are about to throw,
 `r.mind?.cross` is set (`at` is the sim time of the throw): a good moment for arms in the air.
 `ropes: [{ s, u, side, c, leaf }]` hangs a rope swing (`js/swings.js`): the tree that leans out with it and the rope
-itself are drawn for you, in the colours you give (`leaf: 'none'` for a post, `tree: 'shaduf'` for the Nile's water crane). Keep the lane under it clear.
+itself are drawn for you, in the colours you give (`leaf: 'none'` for a post, `tree: 'shaduf'` for the Nile's water crane, `tree: 'hoist'` for a beam out of a house front). Keep the lane under it clear.
+The tree itself is `js/rope-tree.js`.
+`fronts: s => true` says houses stand in the water there, so Compatible draws no bank before them; `lip: s` is the edge of a fall
+you cannot see past, so Compatible lays the river over what is below it.
 `noArch: [[from, to]]` in the level keeps the arches of Last one afloat off a stretch (a tram line, a tunnel, a fall).
 
 ## The kit (`js/look-kit.js`)

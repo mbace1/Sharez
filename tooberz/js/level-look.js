@@ -11,6 +11,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { placed, quat } from './parts.js?v=24';
 import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=24';
 import { LookKit } from './look-kit.js?v=24';
+import { ropeTree } from './rope-tree.js?v=24';
 
 // ── fetching a level's own drawing ─────────────────────────────────────────
 const LOOKS = new Map(), COMING = new Map(), PATIENCE = 8000;
@@ -117,7 +118,7 @@ export class LevelLook {
     // the things there is one of. The simple ones along a stretch are one drawing between them
     const LEN = phone ? 126 : 62, heaps = new Map();
     for (const [i, mk] of D.marks.entries()) {
-      const mine = mk.rope ? null : look?.marks && tryLook('mark ' + i, () => thin(look.marks(i, mk, kit))); if (kit) for (const q of mk.parts) if (q.hard && q.k === 'cyl') this._stands(mk, q);
+      const mine = mk.rope ? kit && mk.tree && tryLook('rope tree', () => thin(ropeTree(kit, mk.tree), { soft: 1 })) : look?.marks && tryLook('mark ' + i, () => thin(look.marks(i, mk, kit))); if (kit) for (const q of mk.parts) if (q.hard && q.k === 'cyl') this._stands(mk, q);
       if (mine === false) continue;
       if (mine) { mine.position.set(mk.x, mk.y, mk.z); mine.rotation.y = mk.yaw; mine.scale.setScalar(mk.k); add(mine); bank(mine, mk.s, mk.reach || 0); continue; }
       const seen = mk.parts.filter(p => !p.hide).map(p => p.k === 'sign' ? { ...p, lamp: p.glow, glow: 0 } : p), at = new THREE.Matrix4().compose(new THREE.Vector3(mk.x, mk.y, mk.z), new THREE.Quaternion().setFromAxisAngle(Y, mk.yaw), new THREE.Vector3().setScalar(mk.k)), k = Math.floor(mk.s / LEN), fine = mk.fine ?? !phone;

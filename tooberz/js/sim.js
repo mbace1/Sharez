@@ -1342,7 +1342,7 @@ export class Sim {
     const chase = mate && mate.s > s + 6;                 // a player is getting away: no crates, no scraps, paddle
     inp.mz = chase ? -1 : -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
-    if (this.river.canyon && t.tip > .4 && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five
+    if (this.river.canyon && t.tip > .4 && !(this.pieces && t.stallT > 1.5) && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five, and on the tour's rivers give it up when it gets them nowhere: all of the Big Falls is a tip
     if (this.river.canyon && t.stallT > 2 && t.tube.wet >= 2) inp.hop = true;       // aground, or a hole has them: jump for it
     if (this.scuffle) { if (this.phase === 'run' && this.scuffle.bot(t, inp)) return inp; }
     else if (this.rowdy && this.phase === 'run') {

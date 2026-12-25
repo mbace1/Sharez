@@ -9,15 +9,17 @@
 // tape's clock, hit-stop and all.
 
 const SHOTS = [
-  { frames: 60, course: 'canyon', seed: 139, at: 4856 },        // the storm: over the crest together
-  { frames: 58, course: 'canyon', seed: 121, at: 858 },         // dawn: a paddle to the head
-  { frames: 54, course: 'canyon', seed: 130, at: 1696 },        // day: under the bridge
-  { frames: 62, course: 'canyon', seed: 104, at: 3132 },        // gold: payback under the falls
+  { frames: 38, course: 'kalja-kellunta', seed: 205, at: 4050 },   // Finland: the birds take the castle on
+  { frames: 38, course: 'dinosaur-valley', seed: 205, at: 2110 },  // the flyer comes down over the herd
+  { frames: 38, course: 'the-nile', seed: 202, at: 1990 },         // the Sphinx puts a paw in
+  { frames: 38, course: 'west-coast', seed: 206, at: 4134 },       // a ride on the whale
+  { frames: 38, course: 'flooded-town', seed: 202, at: 5160 },     // the town has gone neon
+  { frames: 38, course: 'the-big-falls', seed: 205, at: 4470 },    // over the big one
 ];
 const LEAD = 40;                              // pictures run unfilmed first, so spray and camera settle
 
 // everything but the river, and the words the game shouts over a hit
-const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .panel';
+const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .wob, .panel';
 
 async function load(p, s) {
   const url = new URL(`?seed=${s.seed}&post=1&course=${s.course}`, p.page.url()).href;

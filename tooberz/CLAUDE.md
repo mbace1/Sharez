@@ -42,6 +42,8 @@ sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded
 `look-kit.js`: read `LOOKS.md` before you touch one. If a look fails, the plain drawing shows and the console says why, so
 **read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of the six (`CUPS` in
 `main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`). A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
+**The map** (`globe.js` and `globe-*.js`, `test/globe.cjs`) is the lobby's second way to pick a river and the hop between tour stops. It is fetched when
+opened, borrows the river's own renderer, and frees everything on closing. A new level needs its pool in `globe-stops.js`.
 
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
