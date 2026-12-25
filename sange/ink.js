@@ -60,6 +60,7 @@ export class Stroke {
       fragmentShader: `uniform vec3 ink, edge; uniform float body, seed; varying vec3 v; varying float off; ${BRUSH}
         void main(){ float u = v.x, w = v.y; float hair = bN(vec2(w * 30. + seed, u * 2.2)) * .65 + bN(vec2(w * 70., u * 5. + seed)) * .35;
           float dry = .36 + .72 * u - .42 * w * w, wet = smoothstep(dry - .07, dry + .13, hair) * smoothstep(1., .55, u), far = pow(w, 1.25) * smoothstep(1., .965, w);      // never a solid sheet: hairs, and fewer of them towards the hand
+          wet = max(wet, smoothstep(.60, .80, w + .16 * (hair - .5)) * smoothstep(.66 + .3 * (hair - .5), .20, u) * .92);      // but the brush was full where the point went, and just now
           float rim = smoothstep(.90, .955, w) * smoothstep(1., .975, w) * smoothstep(.75, .1, u) * smoothstep(.34, .56, bN(vec2(w * 90. + seed, u * 7.))); vec3 c = mix(ink, edge, rim);
           gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
     this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;

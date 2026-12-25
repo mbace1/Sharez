@@ -68,7 +68,8 @@ export const HOSTS = [
 export const TOUGH = { bandit: [0, 0, 1], ronin: [0, 1, 2], spear: [0, 1, 2], shinobi: [0, 1, 1], archer: [0, 0, 1], zombie: [0, 0, 1], oni: [0, 4, 8], troll: [0, 5, 10], headless: [0, 0, 2], glaive: [0, 1, 2], monk: [0, 1, 2], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
 // How many may be striking at once. This, more than the head count, is the difficulty.
-export const strikers = (stage, players = 1) => Math.min(8, 2 + Math.floor((stage + 1) / 2) + Math.floor((players - 1) * 1.2));
+// It climbs faster from the second act on, when somebody has four gifts and two of them have met
+export const strikers = (stage, players = 1) => Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0) + Math.floor((players - 1) * 1.2));
 export const alive = (stage, players = 1, light = false) => Math.min(light ? 11 : 15, 8 + Math.floor(stage * 0.6) + (players - 1) * 2);
 
 function draw(rng, w) {
