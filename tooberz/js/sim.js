@@ -24,7 +24,9 @@ import { Pieces } from './pieces.js?v=25';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
-export const MAX_TUBERS = 6;
+export const MAX_TUBERS = 8;                  // as many as there is room for in the arrays; a river says how many it takes (seatsOn)
+/** a World Tour river takes eight, the finished ones six */
+export const seatsOn = river => river.level ? 8 : 6;
 
 let ready = null;
 export const initPhysics = () => (ready ??= RAPIER.init());
@@ -168,7 +170,8 @@ export class Sim {
   // ── construction ─────────────────────────────────────────────────────────
   _makeTuber(i, n, p) {
     const row = i >> 1, side = (i & 1) ? 1 : -1;
-    const s = this.river.START_S + row * 2.8, u = side * (n === 1 ? 0 : 1.7) + (row & 1 ? 0.6 : 0);
+    const out = i > 5;             // seven and eight stand outside the back row: nobody starts further ahead of anybody than before
+    const s = this.river.START_S + (out ? 0 : row * 2.8), u = out ? side * 4.3 : side * (n === 1 ? 0 : 1.7) + (row & 1 ? 0.6 : 0);
     const x = this.river.cx(s) + u, z = -s, y = this.river.surfY(s) + 0.25;
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(x, y, z).setAngularDamping(1.6).setCanSleep(false));

@@ -69,6 +69,8 @@ export const TEMPER = [
   { bad: ['squint', 'sneer', 'taste', 'twitch'], like: ['squint', 'taste', 'slide', 'sneer'], after: ['taste', 'squint', 'drip'], back: ['squint', 'browcreep', 'sneer', 'toowide'], nerve: .5, slow: .3 },               // Sunburn: does not trust the water
   { bad: ['tongue', 'cheek', 'lipbite', 'jelly'], like: ['tongue', 'cheek', 'lipbite', 'swallow'], after: ['relief', 'vacant', 'drip'], back: ['vacant', 'tongue', 'toowide', 'swallow', 'flash'], nerve: .7, slow: .25 },        // Dad Bod: working very hard
   { bad: ['stare', 'browcreep', 'vacant', 'apart'], like: ['browcreep', 'stare', 'vacant', 'twitch'], after: ['stare', 'slowblink', 'apart'], back: ['stare', 'browcreep', 'slowblink', 'flash'], nerve: .3, slow: .5 }, // After Hours: looks at you
+  { bad: ['sneer', 'whistle', 'flat', 'cheek'], like: ['sneer', 'whistle', 'browcreep', 'flat'], after: ['flat', 'whistle', 'smug'], back: ['sneer', 'flat', 'whistle', 'browcreep'], nerve: .15, slow: .1 },       // Aqua Fit: has seen better rivers
+  { bad: ['jelly', 'drip', 'holdin', 'toowide'], like: ['drip', 'toowide', 'jelly', 'lipbite'], after: ['jelly', 'relief', 'flash'], back: ['jelly', 'drip', 'flash', 'toowide'], nerve: .85, slow: .15 },          // Birthday: this was going to be such a nice day
 ];
 
 const SEE = 2.1;                 // seconds ahead a rider worries about

@@ -42,7 +42,7 @@ const { chromium } = require('playwright');
         // Seat the jointed bodies just across the line, one per tick. The sim
         // still assigns every finish and place. Any omitted rider times out.
         for (const id of order) {
-          sim.teleport(sim.tubers[id], R.cx(R.LENGTH) + (id - 1.5) * 2.2, -R.LENGTH - 2);
+          sim.teleport(sim.tubers[id], R.cx(R.LENGTH) + (id - (sim.tubers.length - 1) / 2) * 1.6, -R.LENGTH - 2);
           debug.advance(1);
         }
         if (order.length < sim.tubers.length) { sim.time = 301; debug.advance(1); }

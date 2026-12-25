@@ -1339,8 +1339,8 @@ void main(){
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
-    add(new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.solid)).mesh());
-    add(new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(this.tubes.map(v => v.ring)).mesh());
+    add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.solid)).mesh());
+    add(this.ringDraw = new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(...this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
     if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
     this.spread = undefined;
@@ -1352,14 +1352,14 @@ void main(){
     const g = add(new THREE.Group());
     // Vinyl sidewall, contrasting safety panels, dark piping and twin
     // grab handles share a draw. Keep the outside diameter of the collider.
-    const ink = '#343136', parts = [
+    const many = this.phone && this.sim.tubers.length > 6, ink = '#343136', parts = [
       [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
-      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, 5, 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
+      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, many ? 4 : 5, many ? 28 : 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
     ];
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + .47;
       for (const [offset, arc, paint] of [[0, .39, '#fff8dc'], [.46, .095, ink]]) {
-        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, 12, 4, arc);
+        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, many ? 3 : 4, arc);
         parts.push([panel.rotateZ(a + offset).rotateX(Math.PI / 2), paint]);
       }
     }
@@ -1436,12 +1436,13 @@ void main(){
     const skin = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: .63 });
     const ink='#332832', cotton='#fff2d6', {hair, shorts}=profile;
     // Spend the triangles on heads and shoulders, not on eye glints.
-    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, this.phone ? 10 : r>.34 ? 20 : r<.16 ? 8 : 13,
-      this.phone ? 9 : r>.34 ? 12 : r<.16 ? 5 : 8),col,at(x,y,z,sx,sy,sz)];
+    const small = r => this.phone ? r < .2 && this.sim.tubers.length > 6 : r < .16;      // seven and eight on a phone: ears, noses and shins as coarse as a desktop's ears
+    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, small(r) ? 8 : this.phone ? 10 : r>.34 ? 20 : 13,
+      small(r) ? 5 : this.phone ? 9 : r>.34 ? 12 : 8),col,at(x,y,z,sx,sy,sz)];
     const flat=(x,y,z,w,h,d,col)=>[new THREE.BoxGeometry(w,h,d),col,at(x,y,z)];
     const disk=(r1,r2,h,x,y,z,col,rz=0)=>[new THREE.CylinderGeometry(r1,r2,h,12),col,at(x,y,z,1,1,1,0,rz)];
     const actor = [
-      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.skin),
+      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.suit || profile.skin),
       oval(.37,0,-.36,0,profile.build*.97,.58,.84,shorts),
       oval(.389,0,.33,0,1.01,1.05,.94,profile.skin),
       oval(.157,0,.14,.275,1,.75,.70,profile.skin),
@@ -1463,6 +1464,15 @@ void main(){
       hatParts.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
     } else if(profile.hat==='bandana') {
       hatParts.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
+    } else if(profile.hat==='perm') {
+      // a cloud, and wider than her shoulders. It lifts off like any hat: it is a wig, and nobody says so
+      hatParts.push(oval(.37,0,.74,-.03,1.12,.9,1.02,hair));
+      for (let k = 0; k < (this.phone ? 6 : 9); k++) { const a = k / (this.phone ? 6 : 9) * 6.283; hatParts.push(oval(.19, Math.sin(a) * .36, .62 + .1 * (k & 1), -.05 + Math.cos(a) * (Math.cos(a) > .2 ? .22 : .33), 1, .95, 1, hair)); }
+      if (!this.phone) hatParts.push(oval(.21,-.15,.98,-.03,1,.8,1,hair),oval(.21,.16,.95,.03,1,.8,1,hair));
+    } else if(profile.hat==='cone') {
+      // a paper hat on elastic: the tallest thing on the water
+      hatParts.push(disk(.035,.27,.68,0,.9,-.02,cotton), oval(.105,0,1.27,-.02,1,1,1,'#ff5f9e'));
+      for (const [y, r] of [[.64,.262],[.83,.184],[1.02,.108]]) hatParts.push(disk(r-.028,r+.012,.075,0,y,-.02,color));
     } else if(profile.hat==='braid') {
       hatParts.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
     } else {
@@ -1979,7 +1989,7 @@ void main(){
         }
         if (k === 0 && (this.podConf = (this.podConf || 0) - dt) < 0) {
           this.podConf = .22;
-          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * 6 | 0], .4);
+          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * COLORS.length | 0], .4);
         }
       });
     }
@@ -2000,7 +2010,7 @@ void main(){
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
-        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * 6 | 0], 0.4);
+        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * COLORS.length | 0], 0.4);
         this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
       }
     } else if (couch) this.panes.follow(dt, t);
@@ -2102,6 +2112,8 @@ void main(){
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
   }
   _picture(dt, post, vig = 1) {
+    const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
+    this.crewDraw.only(i => seen(this.riders[i].g)); this.ringDraw.only(i => seen(this.tubes[i].g));
     if (post && this.post && this.post.on) {
       const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);

@@ -22,7 +22,7 @@ await part('arches', () => {
     ok(a.every((s, i) => !i || s - a[i - 1] > 35) && a[0] > r.LENGTH * .25 && !bad.length, `  room between them, none at once, none on a drop (${a.map(s => s | 0)})`);
   }
   // the World Tour: a level keeps its tram line, its hollow tree and its big fall clear (noArch)
-  for (const { name, river: r, noArch = [] } of TOUR) for (let n = 2; n <= 6; n++) {
+  for (const { name, river: r, noArch = [] } of TOUR) for (let n = 2; n <= 8; n++) {
     const a = arches(r, n), bad = a.slice(0, -1).filter(s => r.DROPS.some(([d]) => s > d - LAST.room && s < d + 10) || noArch.some(([p, q]) => s > p && s < q));
     ok(a.length === n - 1 && !bad.length && a.every((s, i) => !i || s - a[i - 1] > 35), `${name}, ${n} riders: ${a.map(s => s | 0)}`);
   }
@@ -124,7 +124,7 @@ await part('races', () => {
       s.events.length = 0;
       if (k % 10 === 0) for (const t of s.tubers) { const v = t.rider.linvel(), w = t.tube?.body.linvel() || v, p = t.rider.translation(); S.fast = Math.max(S.fast, Math.hypot(v.x, v.y, v.z), Math.hypot(w.x, w.y, w.z)); h.update(`${p.x},${p.z};`); }
     }
-    if (s.phase !== 'done') bad = 'never ended'; if (outs !== n - 1 || s.tubers.map(t => t.place).sort().join('') !== '123456'.slice(0, n)) bad ||= 'places'; if (s.tubers.some(t => t.out && t.s > s.river.LENGTH + s.river.RUNOUT)) bad ||= 'off the end';
+    if (s.phase !== 'done') bad = 'never ended'; if (outs !== n - 1 || s.tubers.map(t => t.place).sort().join('') !== '12345678'.slice(0, n)) bad ||= 'places'; if (s.tubers.some(t => t.out && t.s > s.river.LENGTH + s.river.RUNOUT)) bad ||= 'off the end';
     S.len.push(s.time); const hash = h.digest('hex'); s.free(); return { bad, hash, time: s.time };
   };
   for (const [river, seed, n, ppl] of [[R, 1, 6], [R, 2, 6, 2], [CLASSIC, 3, 5], [DAM_BREAK, 4, 6], [DAM_BREAK, 5, 3, 1], [atPace(R, 'flood'), 6, 6], [atPace(DAM_BREAK, 'lazy'), 7, 4]]) { const r = race(river, seed, n, ppl); ok(!r.bad, `${river.name} ${river.pace || ''} seed ${seed}, ${n} riders: ${r.bad}`); }

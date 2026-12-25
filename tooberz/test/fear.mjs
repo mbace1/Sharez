@@ -3,7 +3,7 @@
 //   node test/fear.mjs [moods races]
 import { readFileSync } from 'node:fs';
 import { Sim, initPhysics, WHITEWATER, CLASSIC, DAM_BREAK, load, suite } from './_game.mjs';
-const { Fear, MOODS, TEMPER, tier } = await load('fear');
+const { Fear, MOODS, TEMPER, tier } = await load('fear'), { CREW } = await load('palette');
 
 const { ok, part, end } = suite('fear');
 
@@ -20,10 +20,10 @@ const deny = MOODS.filter(m => m === 'terror' || m === 'uhoh'), brave = f => { f
 const log = (f, s, each) => { const out = []; for (let i = 0; i < s * 60; i++) { each?.(i); f.step(1 / 60); const m = f.riders[0].mood; if (m !== out[out.length - 1]?.[0]) out.push([m, i / 60]); } return out; };
 ok(['calm','uhoh','terror','gargle','gasp','dazed','relief','smug'].every(m => MOODS.includes(m)) && MOODS.length >= 24, 'the old names are all still there, among ' + MOODS.length);
 ok([1, 2, 3].every(T => MOODS.filter(m => tier(m) === T).length >= 6), 'three strengths, six or more of each');
-ok(TEMPER.length === 6 && TEMPER.every((q, i) => ['bad', 'like', 'after', 'back'].every(k => q[k].every(m => MOODS.includes(m))) && TEMPER.every((o, j) => i === j || o.bad[0] !== q.bad[0])), 'six temperaments, six different first reactions');
+ok(TEMPER.length === CREW.length && TEMPER.every((q, i) => ['bad', 'like', 'after', 'back'].every(k => q[k].every(m => MOODS.includes(m))) && TEMPER.every((o, j) => i === j || o.bad[0] !== q.bad[0])), 'eight temperaments, eight different first reactions');
 { const { f } = mk(), m = log(f, 60); ok(!m.some(x => deny.includes(x[0])) && new Set(m.map(x => x[0])).size >= 6, 'a minute of flat water frightens nobody and still has six faces in it: ' + [...new Set(m.map(x => x[0]))]);
   ok(f.riders[0].fear < .05, 'and fear itself is nothing'); }
-for (const c of [0, 1, 2, 3, 4, 5]) { const { tu, f } = mk({ color: c }), r = f.riders[0]; go(f, 1); r.hold = 9; r.mood = 'calm'; r.age = 1; tu.rider.p.z = -86; const m = log(f, 1.6, () => { r.spent = [0, 4, 0, 0]; }); void tu;
+for (const c of [0, 1, 2, 3, 4, 5, 6, 7]) { const { tu, f } = mk({ color: c }), r = f.riders[0]; go(f, 1); r.hold = 9; r.mood = 'calm'; r.age = 1; tu.rider.p.z = -86; const m = log(f, 1.6, () => { r.spent = [0, 4, 0, 0]; }); void tu;
   ok(m.some(x => TEMPER[c].bad.includes(x[0]) || TEMPER[c].back.includes(x[0]) || x[0] === 'uhoh') || m.length === 1, `rider ${c} sees a 5 m drop coming: ${m.map(x => x[0] + '@' + x[1].toFixed(1)).join(' ')}`); }
 const fall = (prep, h = 5) => { const { tu, sim, f } = mk({ color: 0 }), r = f.riders[0]; if (h !== 5) sim.river = { ...flat, DROPS: [[100, h], [900, 6]] }; const g = h !== 5 ? new Fear(sim) : f; prep(g); go(g, 1); g.cues.length = 0; tu.rider.p.z = -101; tu.rider.v.y = -6; tu.tube.airT = .3; go(g, .8); const q = g.riders[0], out = { mood: q.mood, n: g.cues.filter(c => c.k === 'scream').length, hush: g.cues.some(c => c.k === 'hush') }; tu.rider.v.y = 0; tu.tube.airT = 0; tu.rider.p.z = -110; g.cues.length = 0; go(g, .6); out.after = g.riders[0].mood; out.stop = g.cues.some(c => c.k === 'hush'); void r; return out; };
 { const o = fall(chicken); ok(o.mood === 'terror' && o.n === 1, 'somebody without the nerve screams once down a 5 m drop'); ok(o.stop && o.after !== 'terror', 'and stops at the bottom (' + o.after + ')'); }
@@ -37,7 +37,7 @@ const fall = (prep, h = 5) => { const { tu, sim, f } = mk({ color: 0 }), r = f.r
 
 { // the looks back, as the camera gets them
   let all = [], twice = 0, puffy = 0; const P = m => m === 'holdin' || m === 'puffer';
-  for (const color of [0, 1, 2, 3, 4, 5]) for (let k = 0; k < 4; k++) { const { f, sim } = mk({ color }); void sim; for (let j = 0; j < k * 97; j++) f.rnd(); const r = f.riders[0], seen = []; let on = false;
+  for (const color of [0, 1, 2, 3, 4, 5, 6, 7]) for (let k = 0; k < 4; k++) { const { f, sim } = mk({ color }); void sim; for (let j = 0; j < k * 97; j++) f.rnd(); const r = f.riders[0], seen = []; let on = false;
     for (let i = 0; i < 90 * 60; i++) { f.step(1 / 60); const now = r.glT > 0; if (now && !on) seen.push(r.mood); on = now; } seen.forEach((m, i) => { if (i && m === seen[i - 1]) twice++; if (P(m)) puffy++; }); all.push(...seen); }
   ok(all.length > 60 && !twice, `the player never looks back twice with the same face (${all.length} looks, ${new Set(all).size} faces)`);
   ok(puffy / all.length < .2, `blown cheeks are ${(100 * puffy / all.length).toFixed(0)}% of looks back`); }

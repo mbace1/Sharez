@@ -53,12 +53,14 @@ export const MANNERS = [
   { ...EASY, name: 'grudge', wind: 1, hold: [1.1, 1.8], far: 14, itch: [2.5, 5.5] },        // Sunburn: whoever put him in last
   EASY,
   { ...EASY, name: 'guest', lip: true },                                             // After Hours: swimming, she would rather have your tube than her own
+  { ...EASY, name: 'coach', wind: .5, hold: [.7, 1.1], itch: [1.5, 4] },               // Aqua Fit: short and firm, and on to the next one
+  { ...EASY, name: 'clingy', wind: .3, hold: [1.9, 2.6], itch: [2, 5], lip: true },     // Birthday: it is her day and you are staying for it
 ];
 
 export class Scuffle {
   constructor(sim) {
     this.sim = sim; this.dice = sim.river.mulberry(sim.seed * 6007 + 1291);
-    this.pair = new Float64Array(36); this.onBots = this.onPeople = 0;
+    this.pair = new Float64Array(64); this.onBots = this.onPeople = 0;
     this.rim = new Rim(this); this.plunger = new Plunger(this); this.toys = new Toys(this); this.extra = sim.river.level ? new TourToys(this) : null;
   }
   // everything a rider carries for this, in one place
@@ -71,7 +73,7 @@ export class Scuffle {
   gone(t) { this.rim.clear(t); this.plunger.clear(t); this.extra?.gone(t); }
   /** just climbed in: dripping, no paddle in hand, and the tube wallows */
   wet(t) { t.climbT = HOLD.climb; t.tube.wallow = true; }
-  _key(a, b) { return Math.min(a.id, b.id) * 6 + Math.max(a.id, b.id); }
+  _key(a, b) { return Math.min(a.id, b.id) * 8 + Math.max(a.id, b.id); }
   parted(a, b) { this.pair[this._key(a, b)] = this.sim.clock + HOLD.pause; }
   paused(a, b) { return !!a.bun && a.bun === b.bun || this.pair[this._key(a, b)] > this.sim.clock; }
 

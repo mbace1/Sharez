@@ -103,7 +103,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     await key('Space'); ok(await crew() === '0' && await names() === 'Deckhand', 'P1 sits down as the Deckhand');
     await key('KeyD'); ok(await crew() === '1' && await names() === 'Mustache', 'D makes them the next one, and does not change the race');
     ok(await p.evaluate(() => document.querySelector('[data-act=classic]').getAttribute('aria-pressed') === 'true'), 'still a quick race');
-    await key('ArrowLeft'); await key('ArrowLeft'); ok(await crew() === '5', 'alone, the arrows do it too, and it goes round the end: ' + await names());
+    await key('ArrowLeft'); await key('ArrowLeft'); ok(await crew() === '7', 'alone, the arrows do it too, and it goes round the end: ' + await names());
     await key('ArrowRight'); await key('ArrowRight'); await key('Enter');
     ok(await crew() === '1 0', 'P2 gets somebody else: ' + await names());
     await key('ArrowRight'); ok(await crew() === '1 2', 'and steps over the one that is taken');

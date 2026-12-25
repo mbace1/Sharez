@@ -108,6 +108,8 @@ const IDLE = {
   visor:   { lid: .3, lidr: -.12, und: .75, brow: .0, tilt: -.25, curve: -.02, mx: -.015, skew: -.012, w: .07 },
   bandana: { eye: .094, lid: .6, lidl: -.4, tilt: -.1, brow: .04, browl: -.2, gy: -.2, w: .055, top: .006, bot: .012, mx: .025, curve: .01, tout: .85, tx: .025 },
   braid:   { eye: .112, pup: .023, lid: 1.1, brow: .02, tilt: 0, w: .042, top: .003, bot: .003, curve: 0 },
+  perm:    { eye: .1, lid: .2, brow: .1, tilt: -.2, browr: .12, w: .1, top: .004, bot: .006, curve: -.025, n: 3 },     // seen better
+  cone:    { eye: .125, pup: .04, lid: 1, brow: .09, tilt: .45, w: .11, top: .006, bot: .03, curve: .05, up: .03 },     // waiting for somebody to say it
 };
 // The same face is not the same on everybody: what each of them does to all of them.
 const PLAIN = new Set(['calm', 'terror', 'uhoh', 'gasp', 'gargle', 'dazed', 'serene', 'slowblink', 'yawn', 'stare']);
@@ -119,14 +121,16 @@ const TWIST = {
   visor(P) { P.lidl = Math.min(P.lidl, .12 - P.lid); P.undl -= .45; P.browl -= .14; },                // one eye stays on the water
   bandana(P, mood) { P.browl -= .18; if (LICKS.has(mood)) { P.tout = Math.max(P.tout, .85); P.tx = .02; } },
   braid(P) { P.pup *= .66; },
+  perm(P) { P.browr += .16; P.nod -= .06; P.curve -= .01; },                                          // one eyebrow has an opinion
+  cone(P) { P.tilt += .2; P.wave += .012; P.eye += .008; },                                           // about to cry or about to cheer
 };
 // winding up a shot
-const AIM = { bucket: 'lipbite', trucker: 'flat', glasses: 'grit', visor: 'squint', bandana: 'tongue', braid: 'grit' };
+const AIM = { bucket: 'lipbite', trucker: 'flat', glasses: 'grit', visor: 'squint', bandana: 'tongue', braid: 'grit', perm: 'sneer', cone: 'holdin' };
 const LOST = new Set(['terror', 'gasp', 'gargle', 'dazed', 'puffer']);     // faces that outrank a wobble
 // Sunglasses: 1 up on the forehead, -1 down the nose so there are eyes to see, 0 where they belong
 const SPECS = { terror: 1, uhoh: 1, gargle: 1, gasp: 1, dazed: 1, puffer: 1, jelly: 1, drip: 1, apart: 1, flash: 1, toowide: 1, slowblink: -1, browcreep: -1, slide: -1, twitch: -1, swallow: -1, flat: -1, tongue: -1, sneer: -1, vacant: -1, holdin: -1, taste: -1, squint: -1, peer: -1, stare: -1, lipbite: -1, cheek: -1 };
 // where headwear starts on the forehead, and how much eye may go up behind it
-const EDGE = { bucket: [.478, .03], trucker: [.497, .02], visor: [.497, .02], bandana: [.435, .012] };
+const EDGE = { bucket: [.478, .03], trucker: [.497, .02], visor: [.497, .02], bandana: [.435, .012], perm: [.5, .02], cone: [.53, .02] };
 // who throws their arms up in a fall: the frightened, and the ones having a lovely time
 const ARMS = { terror: 1, uhoh: .8, toowide: 1, flash: 1, relief: 1, jelly: .6, gasp: .8, dazed: .7, apart: .5 };
 

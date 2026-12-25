@@ -1,7 +1,7 @@
 // MAIN — the couch: who is sitting where, the lobby, the HUD, the loop.
 // The only file that touches the DOM. The sim owns the rules, the view the look.
 
-import { Sim, initPhysics, DT, noInput, MAX_TUBERS, WEAPONS } from './sim.js?v=25';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=25';
 import { ViewCompatible } from './view-lite.js?v=25';
 import { COLORS, CREW } from './palette.js?v=25';
 import { Input } from './input.js?v=25';
@@ -25,7 +25,7 @@ let fear = null;                         // how scared everybody is (fear.js); t
 let seats = [];                          // device ids, in the order they sat down
 let who = {};                            // device id → which of the crew it plays (their colour, face, temper and voice)
 try { const w = JSON.parse(localStorage.getItem('tooberz:who')); if (w && typeof w === 'object' && !Array.isArray(w)) who = w; } catch { /* the first in line */ }
-let bots = 2, crowd = 5;                 // CPU tubers filling the river, and LAST ONE AFLOAT, where more is better
+let bots = null, crowd = null;                 // CPU tubers filling the river, and LAST ONE AFLOAT, where more is better
 let lobbyT = 0, seedN = +(qs.get('seed') || 0) || (Date.now() % 9973) + 1;
 let devOf = [];                          // tuber id → device (or null for a bot)
 let acc = 0, last = 0, lastCount = 9;
@@ -70,15 +70,19 @@ const CUPS = {
   tour: { name: 'World Tour', heats: TOUR.map(l => ({ river: l.river, label: l.short === 'Dinosaurs' ? 'Dinos' : l.short.split(' ').pop(), short: l.short })) },
 };
 const heatsOf = () => CUPS[raceType]?.heats;                                // nothing unless a cup is on
-const POINTS = [8, 5, 4, 3, 2, 1];
+// one for whoever is last, one more for each place, and two more for winning. Six or fewer always count from six: 8 5 4 3 2 1
+const pointsFor = (place, n = sim.tubers.length) => Math.max(6, n) - place + 1 + (place === 1 ? 2 : 0);
+const scale = n => Array.from({ length: Math.max(6, n) }, (_, i) => pointsFor(i + 1, n)).join('/');
 let cup = null, going = false;           // going: on to the next river, as soon as it is drawn
 const cupTotal = id => cup.heats.reduce((sum, heat) => sum + heat[id], 0);
 const selectedRiver = () => raceType === 'cup' ? CUPS.cup.heats[cup?.round ?? 0].river : raceType === 'tour' ? atPace(CUPS.tour.heats[cup?.round ?? 0].river, pace) : raceType === 'daily' ? CLASSIC : atPace(couchCourse, pace);
 const open = () => raceType === 'classic' || raceType === 'last';            // the two that go down any river
 const paced = () => open() || raceType === 'tour';                           // and the ones that go at any speed
 const minBots = () => raceType === 'last' ? Math.max(0, 3 - Math.max(1, seats.length)) : heatsOf() && seats.length < 2 ? 1 : 0;
-const maxBots = () => MAX_TUBERS - Math.max(1, seats.length);
-const cpuCount = () => Math.min(maxBots(), Math.max(raceType === 'last' ? crowd : bots, minBots()));
+const maxBots = () => seatsOn(selectedRiver()) - Math.max(1, seats.length);
+// nobody has pressed CPU yet: a tour river is full (six on a phone and in the flat drawing), the canyon and the old rivers are as they were
+const usual = () => selectedRiver().level ? (view.compatible || view.phone ? 6 : 8) - Math.max(1, seats.length) : raceType === 'last' ? 5 : 2;
+const cpuCount = () => Math.min(maxBots(), Math.max((raceType === 'last' ? crowd : bots) ?? usual(), minBots()));
 const nextSeed = n => (n * 31 + 7) % 9973 + 1;
 const progress = s => Math.max(0, Math.min(100, (s - R.START_S) / (R.LENGTH - R.START_S) * 100)) + '%';
 const delta = d => Math.abs(d) < 0.005 ? 'EVEN' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + 's';
@@ -330,7 +334,7 @@ function drawLobby() {
   for (const [act, river] of Object.entries(PICKS)) document.querySelector(`[data-act=${act}]`).setAttribute('aria-pressed', couchCourse === river);
   const on = $('course-pick').querySelector('[aria-pressed=true]'); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
   $('grip-help').hidden = raceType === 'daily';
-  $('brief').textContent = raceType === 'last' ? 'LAST ONE AFLOAT · An arch for all but one of you. Last to each is out, and throws things from the bank.' : raceType === 'tour' ? `${TOUR.length} rivers, one after the other · ${POINTS.join('/')} points by place · most points wins the tour` : raceType === 'cup' ? `3 heats · ${POINTS.join('/')} points by place · DNF 0` :
+  $('brief').textContent = raceType === 'last' ? 'LAST ONE AFLOAT · An arch for all but one of you. Last to each is out, and throws things from the bank.' : raceType === 'tour' ? `${TOUR.length} rivers, one after the other · ${scale(cpuCount() + Math.max(1, seats.length))} points by place · most points wins the tour` : raceType === 'cup' ? `3 heats · ${scale(6)} points by place · DNF 0` :
     daily ? 'Solo vs 2 CPU · Beat your time across three drops.' :
     couchCourse.level ? couchCourse.level.brief :
     couchCourse === WHITEWATER ? 'Whitewater between rock walls. When a wave tips you, lean at the HIGH side.' :
@@ -363,7 +367,7 @@ function startRun() {
   $('gates').innerHTML = (sim.last ? sim.last.arches.slice(0, -1).map(r => [r.s, 'arch']) : R.DROPS.map(([s]) => [s, ''])).map(([s, c]) => `<i class="${c}" style="left:${progress(s)}"></i>`).join('');
   $('leave').textContent = cup ? `Leave ${raceType === 'tour' ? 'the tour' : 'cup'} and clear points` : 'Back to the lobby';
   lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
-  document.body.classList.toggle('solo', sim.tubers.filter(t => !t.bot).length === 1 && !cup);
+  document.body.classList.toggle('solo', sim.tubers.filter(t => !t.bot).length === 1 && !cup); document.body.classList.toggle('crowd', sim.tubers.length > 6);
   $('cards').innerHTML = sim.tubers.map((t, i) =>
     `<div class="card${t.bot ? ' cpu' : ''}" id="cd${i}" style="border-top-color:${COLORS[t.color % COLORS.length]}"><small>${nameOf(t)}${cup ? ` <span class="cup-score">${cupTotal(i)} pt</span>` : ''}</small><b id="sc${i}">–</b><small class="it" id="it${i}"></small><small class="st" id="st${i}"></small><div class="pull"><i id="pl${i}"></i></div></div>`).join('');
   $('dots').innerHTML = sim.tubers.map((t, i) => `<i class="dot${t.bot ? '' : ' human'}" id="dt${i}" style="background:${COLORS[t.color % COLORS.length]}"></i>`).join('');
@@ -383,7 +387,7 @@ function showCup(rows) {
   const last = round === CUP.length - 1;
   if (!last) view.fetchLook?.(CUP[round + 1].river);
   if (hopping()) import('./globe.js?v=25').catch(() => {});
-  heats[round] = sim.tubers.map(t => t.finished ? POINTS[t.place - 1] : 0);
+  heats[round] = sim.tubers.map(t => t.finished ? pointsFor(t.place) : 0);
   const board = sim.tubers.map(t => ({ t, total: cupTotal(t.id) })).sort((a, b) => b.total - a.total);
   const top = board[0].total;
   const leaders = board.filter(r => r.total === top);
@@ -456,7 +460,7 @@ function showResults() {
   show('results');
 }
 
-const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', bucket: 'DRENCHED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', brolly: 'BOUNCED!', bun: 'UNSTUCK!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
@@ -585,7 +589,7 @@ function drain() {
     else if (e.t === 'out') pop('OUT!', e, 'gold');
     else if (e.t === 'photo') pop('TOO CLOSE!', e);
     else if (e.t === 'through' && devOf[e.id]) pop('THROUGH!', e, 'gold');
-    else if (e.t === 'finish') pop([sim.last ? 'LAST ONE AFLOAT!' : '1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH'][e.place - 1], e, 'gold');
+    else if (e.t === 'finish') pop([sim.last ? 'LAST ONE AFLOAT!' : '1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH', '7TH', '8TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
     else if (e.t === 'done') resultsAt = performance.now() + (cup ? 2600 : 4200) + homeLeft(sim) * 1000;    // long enough to see the podium
   }
@@ -725,7 +729,7 @@ function turn(now) {
     }
     const daily = raceType === 'daily';
     if (!daily && (act === 'bots' || input.anyPressed('bot'))) {
-      const n = cpuCount() === maxBots() ? minBots() : cpuCount() + 1; if (raceType === 'last') crowd = n; else bots = n;
+      const c = cpuCount(), n = usual() >= maxBots() ? c === minBots() ? maxBots() : c - 1 : c === maxBots() ? minBots() : c + 1; if (raceType === 'last') crowd = n; else bots = n;
       changed = true;
     }
     const sat = seats.slice();
@@ -876,7 +880,7 @@ applyPrefs();
 if (view.post) view.post.on = pref.post;
 drawMenu();
 toLobby();
-if (qs.has('auto')) { bots = Math.max(1, Math.min(6, +qs.get('auto') || 4)); seats = []; devOf = []; }
+if (qs.has('auto')) { bots = Math.max(1, Math.min(8, +qs.get('auto') || 4)); seats = []; devOf = []; }
 requestAnimationFrame(t => { last = t; frame(t); });
 
 // The seam the gates drive. `advance` steps the SIM, not the clock: a

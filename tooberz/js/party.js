@@ -108,7 +108,7 @@ export class Party {
   }
   /** on the way to a deck: a hand under you, no stronger than a good shove from somebody can undo */
   _home(t) {
-    const { sim } = this, a = t.loft, left = a.at - sim.clock; const p = t.tube.body.translation(); if (left < .06 || t.deck || !t.seated || t.finished || t.bubbleT > 0 || t.grippedBy || Math.hypot(a.x - p.x, a.z - p.z) > 22) { t.loft = null; return; }
+    const { sim } = this, a = t.loft, left = a.at - sim.clock; if (!t.tube) { t.loft = null; return; } const p = t.tube.body.translation(); if (left < .06 || t.deck || !t.seated || t.finished || t.bubbleT > 0 || t.grippedBy || Math.hypot(a.x - p.x, a.z - p.z) > 22) { t.loft = null; return; }
     const v = t.tube.body.linvel(), M = DECK.help * DT, n = { x: (a.x - p.x) / left - v.x, y: (a.y - p.y) / left + G / 2 * left - v.y, z: (a.z - p.z) / left - v.z }, k = Math.min(1, M / (Math.hypot(n.x, n.y, n.z) || 1));
     for (const b of [t.tube.body, t.rider]) { const w = b.linvel(); b.setLinvel({ x: w.x + n.x * k, y: w.y + n.y * k, z: w.z + n.z * k }, true); }
   }

@@ -9,16 +9,17 @@
 //
 // Only for stiff meshes with one plain material: colours come from the vertices, or from the material if it has none.
 export class OneDraw {
-  constructor(THREE, mat, { receive = false } = {}) { this.T = THREE; this.mat = mat; this.receive = receive; this.parts = []; }
+  constructor(THREE, mat, { receive = false } = {}) { this.T = THREE; this.mat = mat; this.receive = receive; this.parts = []; this.who = []; }
 
   /** This mesh, or every mesh in a list, is drawn with the others from now on. Hide or move it, or what it hangs on, as usual. */
-  take(...list) { for (const m of list.flat()) if (m?.isMesh && !this.parts.includes(m)) this.parts.push(m); return this; }
+  take(...list) { list.forEach((l, k) => { for (const m of [l].flat()) if (m?.isMesh && !this.parts.includes(m)) { this.parts.push(m); this.who.push(k); } }); return this; }
 
   mesh() {
     const { T, parts } = this, each = parts.map(m => m.geometry.index ? m.geometry.toNonIndexed() : m.geometry), n = each.reduce((a, g) => a + g.attributes.position.count, 0);
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), part = new Uint16Array(n * 4), own = new Float32Array(n * 4);
-    let at = 0;
+    let at = 0; const from = [];
     each.forEach((g, i) => {
+      from[this.who[i]] ??= at;
       const { position: p, normal, color } = g.attributes, c = parts[i].material.color;
       pos.set(p.array, at * 3); nor.set(normal.array, at * 3);
       for (let k = 0; k < p.count; k++) {
@@ -41,7 +42,10 @@ export class OneDraw {
       }
       if (rig.boneTexture) rig.boneTexture.needsUpdate = true;
     };
-    m.bind(rig, new T.Matrix4()); m.boundingSphere = new T.Sphere(new T.Vector3(), 1e6); m.boundingBox = new T.Box3();
+    // one stretch of the list for each rider: whoever this lens cannot see is left out, and neighbours are drawn together
+    m.material = [mat]; from.push(n);
+    m.only = seen => { g.clearGroups(); for (let k = 0, a = -1; k < from.length; k++) { const on = k < from.length - 1 && seen(k); if (on && a < 0) a = from[k]; if (!on && a >= 0) { g.addGroup(a, from[k] - a, 0); a = -1; } } };
+    m.only(() => true); m.bind(rig, new T.Matrix4()); m.boundingSphere = new T.Sphere(new T.Vector3(), 1e6); m.boundingBox = new T.Box3();
     m.frustumCulled = false; m.castShadow = true; m.receiveShadow = this.receive; m.name = 'one-draw';
     return m;
   }

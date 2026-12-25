@@ -314,7 +314,7 @@ export class ViewCompatible {
         this.mesh(points,faces,p.x+a+q.w*u+q.y*w-q.z*v,p.y+b+q.w*v+q.z*u-q.x*w,
           p.z+c+q.w*w+q.x*v-q.y*u,sx,sy,sz,col,q);
       };
-      piece(OCT,OCT_FACES,0,.02,0,.48*person.build,.51,.34,person.skin);
+      piece(OCT,OCT_FACES,0,.02,0,.48*person.build,.51,.34,person.suit||person.skin);
       piece(OCT,OCT_FACES,0,-.10,0,.51,.38,.38,color);
       piece(OCT,OCT_FACES,0,.46,0,.35,.38,.34,person.skin);
       piece(OCT,OCT_FACES,0,.63,0,.35,.19,.33,person.hair);
@@ -322,6 +322,8 @@ export class ViewCompatible {
         piece(BOX,BOX_FACES,0,.63,.03,.43,.045,.41,person.hat==='bucket'?'#cb9e60':color);
         if(person.hat!=='visor')piece(OCT,OCT_FACES,0,.72,0,.34,.18,.33,person.hat==='bucket'?'#e1bd79':'#758797');
       }
+      if(person.hat==='perm')piece(OCT,OCT_FACES,0,.76,-.03,.56,.42,.5,person.hair);
+      if(person.hat==='cone'){piece(OCT,OCT_FACES,0,.62,-.02,.29,.78,.29,'#fff2d6');piece(OCT,OCT_FACES,0,1.38,-.02,.13,.13,.13,'#ff5f9e');}
       if(p.z > camera.z-24) {
         const glasses=person.hat==='glasses', brow=glasses?'#252c3e':'#f9e9cc';
         piece(BOX,FRONT,-.12,.49,.25,.081,.052,.006,brow);

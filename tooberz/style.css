@@ -416,3 +416,9 @@ body.quarters #couch .drop.last { font-size: calc(var(--u) * 1.4); }
 #lobby .lobby-row { flex-wrap: nowrap; } #lobby .lobby-row button { white-space: nowrap; padding-inline: 6px; } #lobby .lobby-row small { margin-left: 4px; }
 body.ashore #tuse { font-size: 19px; } body.ashore #thop { font-size: 16px; }
 @media (max-width: 520px) { #lobby .wide { display: none; } #lobby .lobby-row { flex-wrap: nowrap; gap: 2px; } #lobby .lobby-row button { white-space: nowrap; font-size: 13px; padding-inline: 6px; } }
+
+/* seven and eight: the rivals' cards are chips. Who, how many points, which place, and nothing else */
+body.crowd .card.cpu { min-width: 0; padding: 1px 7px 3px; border-width: 3px; border-top-width: 8px; border-radius: 12px; transform: none; opacity: .9; }
+body.crowd .card.cpu .it, body.crowd .card.cpu .st, body.crowd .card.cpu .pull { display: none; }
+body.crowd .card.cpu b { font-size: 17px; line-height: 1.1; }
+body.crowd #cards { align-items: flex-end; gap: 7px; }
