@@ -1,4 +1,4 @@
-# DUSTWAKE 2.3
+# DUSTWAKE 2.4
 
 Something under the sand is listening. Six chapters and an endless mode, seen over
 his shoulder, through his eyes or from above, upright on a phone and wide on a desktop or a TV. Three.js for the
@@ -34,6 +34,11 @@ picture, Rapier for the physics, no build step.
 | reload, torch | by itself | R, F | RB, up |
 | pause | II | ESC or P | START |
 
+In a headset (PLAY IN VR, on the first page and on the pause page): left stick walks and its click sneaks, so does
+crouching; right stick turns in steps; A jumps, B swaps rifle and skyhook, X reloads or turns what hangs, Y pauses; right
+trigger fires, left trigger is dynamite, swung and let go; the grips take hold, and the left hand on the fore end steadies the
+rifle. What is left is on the left wrist. Tried on an emulated headset only so far.
+
 What there is to know: they hear, they do not see. Rock carries nothing. Anything
 loud that is not you is a friend. Plates stop bullets, the mouth does not. Anything
 one of them swallows is still going to go off. When the wind gets up they cannot hear a
@@ -59,7 +64,7 @@ js/player.js      walking, climbing, vaulting, falling      js/rig.js   the hero
 js/clips.js   recorded motion (baked by models/src/motion/bake.mjs)   js/motion.js   mixes it   js/wardrobe.js   what he wears, as data: a look is a list of parts
 js/moment.js      a story moment: beats, what he looks at, and an outside lens for the other views      js/moments/   one file a chapter (Pump Line's is js/taken.js)
 js/offers.js      "V  See it from above": another view offered where it helps. The places are in js/levels/
-js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/camera.js   three views (third, first, high), the sweep between them, cut scenes      js/cutaway.js  windows in roofs from above      js/sight.js   the rifle aimed from above
+js/weapons.js     dynamite and the rifle   js/hands.js   first person arms   js/worn.js   the same tools seen from behind      js/offers.js   "V  Shoot through his eyes"      js/moment.js, js/moments/   the one big moment of each chapter      js/xr.js, js/xrboards.js   the headset      js/camera.js   three views (third, first, high), the sweep between them, cut scenes      js/cutaway.js  windows in roofs from above      js/sight.js   the rifle aimed from above
 js/env.js, looks.js   sky, sun, times of day       js/materials.js   sand, wood, hide and rust      js/post.js   the finishing pass
 js/hud.js, menu.js, controls.js, save.js, audio.js, quality.js, fx.js, prints.js
 models/*.glb      what the game loads      models/src   what they are built from (Sculta sources and, for what he holds, Blender in Python): see models/build.sh
