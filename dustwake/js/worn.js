@@ -1,10 +1,11 @@
 // worn.js — what he has in his hands when you can see him: the rifle or the skyhook,
 // lying between the two hands the rig has already put in the right places.
 import * as THREE from 'three';
+import { RIFLE, HOOK } from './models.js';
 
 export function createWorn({ scene, models }) {
-  const mk = (...n) => { const g = models.group('arms', ...n); g.traverse((o) => { o.castShadow = true; o.frustumCulled = false; }); g.visible = false; scene.add(g); return g; };
-  const rifle = mk('rifle_iron', 'rifle_wood', 'rifle_lever'), hook = mk('hook_iron', 'hook_wood', 'hook_brass', 'hook_coil', 'hook_dial'); rifle.children[2].position.copy(models.get('arms', 'rifle_lever').position); for (const g of [rifle, hook]) g.scale.setScalar(1.12);
+  const mk = (...n) => { const g = models.whole('tools', ...n); g.traverse((o) => { o.castShadow = true; o.frustumCulled = false; }); g.visible = false; scene.add(g); return g; };
+  const rifle = mk(...RIFLE), hook = mk(...HOOK); for (const g of [rifle, hook]) g.scale.setScalar(1.12);
   const d = new THREE.Vector3(), f = new THREE.Vector3(), m = new THREE.Matrix4(), u = new THREE.Vector3(0, 1, 0), z = new THREE.Vector3(), w = new THREE.Vector3(), tip = new THREE.Vector3(0, 0.04, 0.66);
   return {
     /** where the skyhook's fingers are, in the world */

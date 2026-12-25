@@ -22,7 +22,7 @@ export const U = {
   uSandA: v3(0.62, 0.40, 0.20), uSandB: v3(0.40, 0.20, 0.09), uRockA: v3(0.50, 0.27, 0.15), uRockB: v3(0.28, 0.12, 0.07), uGlint: { value: 1 }, uWindDir: v2(0.94, 0.34),
   uBulge: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },
   uPoolP: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uPoolC: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
-  uFlashPos: v3(), uFlashDir: v3(0, 0, 1), uFlashOn: { value: 0 },
+  uFlashPos: v3(), uFlashDir: v3(0, 0, 1), uFlashOn: { value: 0 }, uHeld: { value: 1 },
 };
 
 export const GLSL = /* glsl */`
@@ -88,8 +88,31 @@ const HAZE_FRAG = /* glsl */`{ vec4 hz = dwHaze(vW); gl_FragColor.rgb = mix(gl_F
 
 // what each kind of surface does to its colour. `d` is the weathering texture, `an` the object-space normal
 const FACE = 'vec3 an = abs(vON); vec3 q = vO * uGrain; vec2 u, gk; if (an.x > max(an.y, an.z)) { u = q.zy; gk = uGrain.zy; } else if (an.y > an.z) { u = q.xz; gk = uGrain.xz; } else { u = q.xy; gk = uGrain.xy; }';
+const HELD = (body) => /* glsl */`{ float ao = vT.x, edge = vT.y; vec3 an = abs(vON); vec3 px = dFdx(vO), py = dFdy(vO); vec2 u; if (an.x > max(an.y, an.z)) { u = vO.zy; tX = px.zy; tY = py.zy; } else if (an.y > an.z) { u = vO.xz; tX = px.xz; tY = py.xz; } else { u = vO.yx; tX = px.yx; tY = py.yx; } u += vSeed.x * 0.7;
+    vec4 d = tx(tDetail, u, vec2(6.3), vec2(0.0)), e = tx(tDetail, u, vec2(1.7), vec2(0.31)), f = tx(tDetail, u, vec2(23.0), vec2(0.1)); ${body} { float hi = max(an.x, max(an.y, an.z)), lo = min(an.x, min(an.y, an.z)), mid = an.x + an.y + an.z - hi - lo; dwHt *= smoothstep(0.03, 0.16, hi - mid); }      /* where the picture changes sides there is no bump to stumble on */
+    dwCav = mix(0.20, 1.0, ao); diffuseColor.rgb *= mix(0.45, 1.0, ao); }`;
 const KINDS = {
   plain: '',
+  // ── what he holds (models/src/toolkit.py). vT.x: how open to the sky, .y: how proud an edge, .z: the darker patch. Texture sizes are in metres and small: it is 30 cm from the eye
+  heldmetal: HELD(`float w = smoothstep(0.34, 0.80, edge + 0.55 * (d.b - 0.5) + 0.35 * (f.b - 0.5)), grime = smoothstep(0.86, 0.34, ao + 0.40 * (e.b - 0.5)), tarn = smoothstep(0.36, 0.66, e.b * 0.65 + d.b * 0.35); vec3 b = diffuseColor.rgb;
+    diffuseColor.rgb = mix(b * 1.12, b * vec3(0.52, 0.45, 0.38), tarn * 0.80); diffuseColor.rgb = mix(diffuseColor.rgb, b * vec3(0.10, 0.07, 0.05), grime * 0.90); diffuseColor.rgb = mix(diffuseColor.rgb, min(b * 1.25 + 0.16, vec3(1.0)), w * 0.75); float sc = scratch(u); dwRough = 0.30 * (tarn - 0.35) + 0.42 * grime - 0.10 * w + 0.16 * sc; dwMetal = 1.0 - 0.75 * grime; dwHt = -0.00005 * sc + 0.00006 * f.b;`),
+  heldblue: HELD(`float w = smoothstep(0.42, 0.86, edge + 0.60 * (d.b - 0.5) + 0.40 * (f.b - 0.5)), thin_ = smoothstep(0.50, 0.68, e.b * 0.6 + d.b * 0.4), grime = smoothstep(0.80, 0.30, ao + 0.35 * (e.b - 0.5)), sc = scratch(u), spot = smoothstep(0.60, 0.70, d.b * 0.5 + f.b * 0.5) * smoothstep(0.98, 0.70, ao);
+    diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.85, 0.95, 1.25), vec3(0.155, 0.135, 0.120), 0.55 * thin_ + 0.25 * sc); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.52, 0.47), w * 0.90); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.020, 0.014, 0.010), grime * 0.80); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.170, 0.062, 0.026), spot * 0.75);
+    dwRough = 0.16 * thin_ - 0.06 * w + 0.35 * grime + 0.35 * spot + 0.10 * sc; dwMetal = (1.0 - 0.7 * grime) * (1.0 - spot); dwHt = -0.00005 * sc + 0.00005 * f.b;`),
+  heldpaint: HELD(`float chip = smoothstep(0.58, 0.66, edge * 0.62 + 0.55 * d.b + 0.30 * (f.b - 0.5) + 0.20 * (e.b - 0.5)), grime = smoothstep(0.85, 0.30, ao + 0.35 * (e.b - 0.5)), sc = scratch(u); diffuseColor.rgb *= 0.66 + 0.60 * e.b; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.5 + vec3(0.10, 0.075, 0.055), 0.45 * smoothstep(0.45, 0.70, e.a) + 0.3 * sc);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.120, 0.050, 0.026), vec3(0.42, 0.39, 0.36), smoothstep(0.3, 0.9, edge)), chip); diffuseColor.rgb *= mix(1.0, 0.22, grime); dwRough = 0.22 * (e.b - 0.4) + 0.30 * grime + 0.12 * chip; dwMetal = mix(1.0, 3.6, chip * smoothstep(0.3, 0.9, edge)); dwHt = -0.00018 * chip;`),
+  // the wood is cut out of a log: rings round a heart that lies outside the piece, so the figure runs over every curve without a join
+  heldwood: HELD(`vec3 o = vO; float wob = texture2D(tDetail, vec2(o.z * 0.9, o.x * 1.1 + 0.2)).a - 0.5, r = length(vec2(o.x - 0.021, o.y + 0.118 + 0.10 * o.z) * vec2(1.0, 0.55)) + 0.016 * wob + 0.0030 * (texture2D(tDetail, vec2(o.z * 3.1, o.y * 2.0)).b - 0.5);
+    float line = texture2D(tFibre, vec2(r * 7.5, o.z * 0.35)).b, fine = texture2D(tFibre, vec2(r * 27.0 + 0.3, o.z * 1.4)).b, pore = mix(texture2D(tFibre, vec2(o.x * 21.0, o.z * 1.9)).b, texture2D(tFibre, vec2(o.y * 21.0, o.z * 1.9)).b, smoothstep(0.4, 0.6, an.x / (an.x + an.y + 0.001))), w = smoothstep(0.42, 0.95, edge + 0.4 * (d.b - 0.5)), grime = smoothstep(0.92, 0.35, ao + 0.35 * (e.b - 0.5)), hand = smoothstep(0.42, 0.66, e.b * 0.7 + e.a * 0.3);
+    vec3 dark = vec3(0.030, 0.0085, 0.0040), mid = vec3(0.150, 0.046, 0.0155), lite = vec3(0.330, 0.135, 0.050); float k = 0.68 * line + 0.32 * fine; vec3 c = mix(dark, mid, smoothstep(0.10, 0.46, k)); c = mix(c, lite, 0.75 * smoothstep(0.46, 0.82, k)); c *= mix(0.50, 1.08, smoothstep(0.06, 0.36, pore)); c *= 0.72 + 0.56 * e.a; c = mix(c, lite * 1.05, w * 0.55); c = mix(c, dark * 0.7, grime * 0.80);
+    float dent = smoothstep(0.30, 0.20, tx(tDetail, u, vec2(3.7), vec2(0.4)).b); c *= mix(1.0, 0.62, dent); diffuseColor.rgb = c; dwRough = -0.06 + 0.26 * hand + 0.25 * grime + 0.12 * (0.5 - pore); dwHt = 0.00022 * pore - 0.0005 * dent;`),
+  heldskin: HELD(`float pebble = tx(tDetail, u, vec2(34.0), vec2(0.0)).b, crease = tx(tFibre, u, vec2(5.5), 0.08 * d.rg).r, worn = smoothstep(0.42, 0.74, e.b * 0.45 + d.b * 0.30 + 0.35 * edge + 0.25 * (ao - 0.5)), grime = smoothstep(0.90, 0.36, ao + 0.35 * (d.b - 0.5)); vec3 b = diffuseColor.rgb;
+    b = mix(b, b * vec3(0.30, 0.24, 0.21), smoothstep(0.35, 0.65, vT.z)); diffuseColor.rgb = b * (0.60 + 0.55 * pebble) * mix(0.62, 1.05, smoothstep(0.05, 0.45, crease)); diffuseColor.rgb = mix(diffuseColor.rgb, b * 1.35 + vec3(0.060, 0.042, 0.026), worn * 0.60); diffuseColor.rgb = mix(diffuseColor.rgb, b * vec3(0.16, 0.11, 0.08), grime * 0.80); diffuseColor.rgb = mix(diffuseColor.rgb, uSandA * 0.72, 0.34 * smoothstep(0.52, 0.74, e.b * 0.5 + 0.5 * tx(tDetail, u, vec2(1.3), vec2(0.7)).b));
+    dwRough = 0.16 * (0.5 - worn) - 0.10 * smoothstep(0.35, 0.65, vT.z) + 0.15 * grime; dwHt = 0.00022 * pebble;`),
+  heldcloth: HELD(`float weave = mix(tx(tFibre, u, vec2(34.0), vec2(0.0)).g, 0.55, 0.45), slub = tx(tFibre, u, vec2(1.6, 14.0), vec2(0.0)).b, worn = smoothstep(0.42, 0.70, e.b * 0.5 + d.b * 0.3 + 0.35 * (ao - 0.45) + 0.4 * edge), grime = smoothstep(0.88, 0.40, ao + 0.30 * (d.b - 0.5)); vec3 b = diffuseColor.rgb;
+    diffuseColor.rgb = b * mix(0.62, 1.16, weave) * mix(0.80, 1.08, slub) * (0.72 + 0.50 * d.b); diffuseColor.rgb = mix(diffuseColor.rgb, b * 1.30 + 0.035, worn * 0.55 * weave); diffuseColor.rgb = mix(diffuseColor.rgb, b * vec3(0.24, 0.19, 0.16), grime * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, uSandA * 0.70, 0.40 * smoothstep(0.50, 0.72, e.b)); dwHt = 0.00045 * weave + 0.0012 * d.b;`),
+  heldplain: HELD(`float grime = smoothstep(0.88, 0.36, ao + 0.35 * (d.b - 0.5)); diffuseColor.rgb *= (0.70 + 0.55 * d.b) * (0.85 + 0.30 * f.b); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + 0.03, 0.6 * smoothstep(0.4, 0.9, edge)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.24, 0.18, 0.14), grime * 0.85); dwRough = 0.2 * (d.b - 0.5) + 0.2 * grime; dwHt = 0.00025 * d.b + 0.00010 * f.b;`),
+
   // the grain runs the way the board is long: that is the axis with the small number
   wood: /* glsl */`{
     ${FACE} if (gk.x < gk.y) u = u.yx; u = u * vec2(0.42, 0.62) + vSeed;
@@ -144,10 +167,11 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
   const k = KINDS[kind] ?? '';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, own, mat.userData.extra || {});
+    const held = kind.startsWith('held');
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed;\n${pars}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed;${held ? 'attribute vec4 _tool; varying vec4 vT;' : ''}\n${pars}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${vertex && vertex.normal ? vertex.normal : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vO = position; vON = normal;\n${vertex && vertex.position ? vertex.position : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vO = position; vON = normal;${held ? ' vT = _tool;' : ''}\n${vertex && vertex.position ? vertex.position : ''}`)
       .replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
         vW = mvPosition.xyz * mat3(viewMatrix) + cameraPosition;
         vWN = normalize(transformedNormal * mat3(viewMatrix));
@@ -156,13 +180,14 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
         #else
           vSeed = fract(modelMatrix[0].xy * 0.31);
         #endif
-        ${hands ? 'gl_Position.z = (gl_Position.z + gl_Position.w) * 0.04 - gl_Position.w;' : ''}`)
+        ${hands ? 'gl_Position.z = (gl_Position.w - 0.02) * 0.08 - gl_Position.w;      /* nothing he holds is too near to be seen */' : ''}`)
       .replace('#include <fog_vertex>', '');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed; uniform vec3 uGrain; uniform float uWear, uDust, uFoot, uRockScale;\n${GLSL}\n${kind === 'rock' ? ROCK : ''}\n float dwHt = 0.0, dwRockSand = 0.0; vec3 dwWorldN = vec3(0.0); float dwHasN = 0.0, dwRough = 0.0, dwMetal = 1.0, dwCav = 1.0, dwSand = 0.0, dwFoot = 0.0; vec3 dwGN = vec3(0.0, 1.0, 0.0);`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN, vO, vON; varying vec2 vSeed; uniform vec3 uGrain; uniform float uWear, uDust, uFoot, uRockScale;${hands ? ' uniform float uHeld;' : ''}\n${GLSL}\n${held ? 'varying vec4 vT; vec2 tX, tY; vec4 tx(sampler2D t, vec2 u, vec2 k, vec2 o) { return textureGrad(t, u * k + o, tX * k, tY * k); }\n float scratch(vec2 u) { mat2 m = mat2(9.0, -0.3, 2.6, 1.1); return smoothstep(0.24, 0.08, textureGrad(tFibre, m * u, m * tX, m * tY).b) * smoothstep(0.42, 0.60, tx(tDetail, u, vec2(2.9), vec2(0.0)).b); }' : ''}\n${kind === 'rock' ? ROCK : ''}\n float dwHt = 0.0, dwRockSand = 0.0; vec3 dwWorldN = vec3(0.0); float dwHasN = 0.0, dwRough = 0.0, dwMetal = 1.0, dwCav = 1.0, dwSand = 0.0, dwFoot = 0.0; vec3 dwGN = vec3(0.0, 1.0, 0.0);`)
       .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${mat.isMeshBasicMaterial ? '' : DW_SUN.replace('DW_FOOT_SHADE', 's *= mix(1.0, smoothstep(-0.05, 0.22, dot(normalize(vWN), uSunDir)), dwFoot);')}`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+        ${hands ? 'dwFace = uHeld;' : ''}
         ${k}
         ${dust > 0 && kind !== 'rock' ? /* glsl */`{ float n = texture2D(tDetail, vW.xz * 0.23).b * 0.6 + texture2D(tDetail, vW.xz * 0.06 + 0.2).b * 0.5, t = smoothstep(0.62, 0.93, vWN.y + 0.25 * (n - 0.5)) * min(1.0, uDust * 1.15) * smoothstep(0.38, 0.56, n + 0.14 * uDust);
           dwSand = t; }` : ''}
@@ -175,7 +200,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= dwMetal * (1.0 - dwSand);')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
         if (dwHasN > 0.5) normal = normalize(mat3(viewMatrix) * dwWorldN);
-        ${/cloth|wood|metal|hide|chitin|maw/.test(kind) ? /* glsl */`{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), fade = 1.0 - smoothstep(${kind === 'hide' || kind === 'chitin' || kind[0] === 'm' && kind[1] === 'a' ? '30.0, 120.0' : '7.0, 32.0'}, length(vViewPosition)); vec3 g = sign(det) * (dFdx(dwHt) * r1 + dFdy(dwHt) * r2) * fade * smoothstep(0.04, 0.30, abs(dot(normal, normalize(vViewPosition)))); float m = abs(det); normal = normalize(m * normal - g * min(1.0, m * 1.2 / (length(g) + 1e-12))); }` : ''}
+        ${/cloth|wood|metal|hide|chitin|maw|held/.test(kind) ? /* glsl */`{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), fade = 1.0 - smoothstep(${kind === 'hide' || kind === 'chitin' || kind[0] === 'm' && kind[1] === 'a' ? '30.0, 120.0' : '7.0, 32.0'}, length(vViewPosition)); vec3 g = sign(det) * (dFdx(dwHt) * r1 + dFdy(dwHt) * r2) * fade * smoothstep(0.04, 0.30, abs(dot(normal, normalize(vViewPosition)))); float m = abs(det); normal = normalize(m * normal - g * min(1.0, m * 1.2 / (length(g) + 1e-12))); }` : ''}
         if (dwSand > 0.01) normal = normalize(mix(normal, normalize(mat3(viewMatrix) * mix(vWN, dwGN, dwFoot)), max(dwSand * 0.7, dwFoot)));`)
       .replace('#include <lights_physical_fragment>', /* glsl */`#include <lights_physical_fragment>
         { vec3 nx = dFdx(normal), ny = dFdy(normal); material.roughness = min(1.0, material.roughness + min(0.55, 0.9 * sqrt(max(dot(nx, nx), dot(ny, ny))))); }      // a bump smaller than a pixel is not a mirror: no white sparks along the edges`)

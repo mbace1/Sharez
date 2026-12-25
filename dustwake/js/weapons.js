@@ -34,7 +34,7 @@ export function createWeapons({ G, scene, models, physics, land }) {
     },
     throwStick(yaw, pitch, fp) { this.launch(p0, v0, yaw, pitch, fp); const T = this.stick(p0, v0, FUSE); G.sfx.toss(); G.player.vel && (T.thrower = 'you'); return T; },
     stick(p, v, fuse) {
-      const g = models.group('props', 'stick', 'fuse'); g.scale.setScalar(1.5); g.traverse((o) => { o.castShadow = true; }); scene.add(g);
+      const g = models.whole('tools', 'tnt_stick', 'tnt_fuse'); g.scale.setScalar(1.7); g.traverse((o) => { o.castShadow = true; }); scene.add(g);
       const T = physics.thing({ shapes: [RAPIER.ColliderDesc.capsule(0.10, 0.05).setRotation({ x: 0.7071, y: 0, z: 0, w: 0.7071 })], obj: g, x: p.x, y: p.y, z: p.z, mass: 0.7, friction: 1.1, bounce: 0.22, angDamp: 1.6, linDamp: 0.02, ccd: true, kind: 'thing', surface: 'wood', noise: 0.9, data: { type: 'stick', def: { loud: 0.9 }, r: 0.1, h: 0.05, lit: { fuse } } });
       T.body.setLinvel({ x: v.x, y: v.y, z: v.z }, true); T.v = { x: v.x, y: v.y, z: v.z }; T.body.setAngvel({ x: rnd(9), y: rnd(4), z: rnd(9) }, true); live.add(T); T.onGone = () => live.delete(T); return T;
     },
