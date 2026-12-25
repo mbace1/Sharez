@@ -1,7 +1,7 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=22';
+import { Score } from './music.js?v=23';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
@@ -176,6 +176,11 @@ export class Audio {
       case 'hop': this.tone('sine', 260, 520, 0.12, 0.15); break;
       case 'rescue': this.tone('triangle', 440, 880, 0.18, 0.18); this.tone('triangle', 660, 1320, 0.18, 0.14, 0.12); break;
       case 'go': this.tone('square', 880, 880, 0.35, 0.2); break;
+      // LAST ONE AFLOAT: an arch is near, you are the one it would take, and somebody has gone
+      case 'arch': this.tone('triangle', 392, 392, .1, .16); this.tone('triangle', 523, 523, .16, .16, .12); break;
+      case 'danger': for (const d of [0, .16]) { this.tone('square', 330, 300, .1, .12, d); this.tone('sine', 165, 150, .12, .2, d); } break;
+      case 'through': this.tone('triangle', 660, 990, .1, .12); break;
+      case 'out': [392, 349, 311, 262].forEach((f, i) => this.tone('sawtooth', f, f * (i > 2 ? .82 : .98), i > 2 ? .5 : .16, .13, i * .17)); this.hiss(900, .5, .3, .5); break;
       case 'split': this.tone('triangle', 660, 660, 0.13, 0.15); this.tone('triangle', 880, e.ahead ? 1320 : 880, 0.22, 0.16, 0.09); break;
       case 'tick': this.tone('square', 440, 440, 0.12, 0.16); break;
       case 'join': this.tone('triangle', 500, 1000, 0.12, 0.2); break;

@@ -123,6 +123,17 @@ button (`hands()` tells tap from hold); bots start fights only through its refer
 stretched arm and the solo lens in a grip are `js/holding.js`: it slides and backs off, never turns.
 `FIGHTS.md` has the plan, what changed from it and the measurements; `test/hold.mjs` holds the rules.
 
+**LAST ONE AFLOAT** (`js/last.js`, `sim.last`: null in every other race; the pictures are
+`js/last-view.js`). One arch fewer than riders. `danger` is who would go out now, and nobody goes
+who has not been it for `LAST.told` seconds or by less than `LAST.hair` metres. An out rider is
+`finished` AND `out`, sits in a tube with `tube.perch`, and is moved by `carry()` with speeds, never by
+the river: a loop over tubers that touches bodies must skip them. An airlift stops short of whoever is
+next, so any new rescue goes through `last.lift` (a target moved after it once meant a rescue every
+frame). CPUs on the bank aim at the front and spare the one in danger. A lens on the bank looks
+UPRIVER, so its water sheet is laid from `eye.sheet`, not from the camera.
+**Speeds** are `PACES` in `js/river.js`: `atPace(river, 'white')` is the same object, not a copy. Change
+the current there, never fight timings. Flash Flood alone has a 24 m/s governor.
+
 **Couch cameras** (`js/panes.js`, `js/couch-hud.js`, canyon only). Two players
 share one close lens until 13 m apart, then get a pane each; three and four have
 fixed corners, and with three the spare corner films whatever is going on. A lens
