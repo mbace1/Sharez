@@ -43,7 +43,7 @@ export function createCamera({ G, camera, physics }) {
   function told(o, at, yaw, pitch, fov) { t.subVectors(at, hd); o.d = t.length(); o.az = wrapAngle(Math.atan2(t.x, t.z) - C.yaw); o.el = o.d > 0.01 ? Math.asin(clamp(t.y / o.d, -1, 1)) : 0; o.yaw = wrapAngle(yaw - C.yaw); o.pitch = pitch; o.fov = fov; return o; }
 
   const C = {
-    view: 'third', yaw: 0, pitch: 0.10, dist: 5.2, boom: 5.2, trauma: 0, soft: 0, idle: 0, fpK: 0, intro: null, recoil: 0, y: null, side: 1, fov: 52, zoom: 0, rays: 0, k: 1, hide: false, still: 0,
+    view: 'third', yaw: 0, pitch: 0.10, dist: 5.2, boom: 5.2, trauma: 0, soft: 0, idle: 0, fpK: 0, intro: null, heed: null, narrow: 0, recoil: 0, y: null, side: 1, fov: 52, zoom: 0, rays: 0, k: 1, hide: false, still: 0,
     /** where the ears are: with the lens, but never far from him */
     calm: CALM, ears: V(), focus: V(), lift: 0, tilt: 0, hunt: 0, frame: 0, turnK: 0, over: 0, swing: 0, tip: 0, busy: false, push: 0, fl: { on: null, k: 0, big: 0, t: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, done: null }, low: V(), flat: 0, sideK: 1, sideT: 0, far: 0, probe: 1, seen: [1, 1, 1, 1], back: 0, room: 27, reach: 0, both: 0, over: 0, swing: 0, low_: 0,
     /** the pitch his hands use. From above, looking further up means further away, and never at his own boots */
@@ -91,7 +91,7 @@ export function createCamera({ G, camera, physics }) {
       if (P.down && G.rig.headAt) { G.rig.headAt(t); t.y += 0.10; t.sub(p); } else t.set(0, 0, 0); this.low.lerp(t, damp(P.down ? 20 : 6, dt)); this.flat += ((P.down ? 1 : 0) - this.flat) * damp(P.down ? 9 : 4, dt); p.add(this.low);
       p.y = Math.max(p.y, under(p.x, p.z) + lerp(0.17, 0.34, this.flat)); this.roll = (Math.sin(ph) * 0.0045 * run + clamp((P.vel.x * rt.x + P.vel.z * rt.z) / 6, -1, 1) * 0.012) * b;
       const fov = this.fov * (wide ? 1.16 : 1.06) * (1 + 0.04 * clamp((P.speed - 5) / 4, 0, 1)) * (P.vaulting ? 1.05 : 1), d = p.distanceTo(hd), E = this.flinch(dt, P, fov); this.roll += (0.16 * this.flat * (this.fl.x < 0 ? 1 : -1) - clamp(E.vx * 0.012, -0.09, 0.09)) * (CALM ? 0 : 1);
-      told(N, p, this.yaw + E.x, clamp(this.pitch - P.spring * 0.35 * b + E.y, -1.4, 1.4), fov * (1 + (0.08 + 0.09 * clamp(E.big, 0, 2.4)) * E.k)); N.d = d; return N;
+      told(N, p, this.yaw + E.x, clamp(this.pitch - P.spring * 0.35 * b + E.y, -1.4, 1.4), fov * (1 + (0.08 + 0.09 * clamp(E.big, 0, 2.4)) * E.k) * (1 - this.narrow)); N.d = d; return N;
     },
 
     /** one comes up beside him and it is not under him: he has to look. The turn is laid over his own yaw and never touches
@@ -100,7 +100,9 @@ export function createCamera({ G, camera, physics }) {
     flinch(dt, P, fov) {
       const E = this.fl; let w = E.on; const may = (G.save.flinch ?? !CALM) && !this.busy && this.zoom < 0.1 && P.aim < 0.1 && !P.mantle && !P.vaulting && !P.ride && P.alive && !P.takenBy, his = this.push > 0.035;
       if (w && (his || !may)) { if (P.speed < 0.6 && !P.mantle && !P.ride && P.alive) { this.yaw = wrapAngle(this.yaw + E.x); this.pitch = clamp(this.pitch + E.y, -1.35, 1.35); E.x = E.y = E.vx = E.vy = 0; } E.on = w = null; E.quick = true; }
-      if (!w && may && !his) for (const o of G.worms) { const A = o.act; if (!A || A === E.done || o.kind === 'pup' || !/breach|snap|rear|ram/.test(A.type) || A.t < A.tell - 0.16 || A.t > A.tell + 0.6) continue; if (Math.hypot(P.x - A.x, P.z - A.z) > 3.4 + 2.6 * o.size || this.brink(P)) continue; E.on = w = o; E.done = A; E.big = o.size - 1; E.t = 0; E.quick = false; break; }
+      // something the chapter wants him to see (moment.js) is the same turn of the head, only slower; his own hand on it ends that too
+      let h = this.heed; if (h && his && G.real - h.at > 0.25) { this.fold(P); this.heed = h = null; } if (h && CALM) { if (!h.cut) { h.cut = true; this.yaw = Math.atan2(h.x - p.x, h.z - p.z); this.pitch = clamp(-Math.atan2(h.y - p.y, Math.hypot(h.x - p.x, h.z - p.z)) * 0.6, -0.6, 0.6); } h = null; }
+      if (h) w = E.on = null; else if (!w && may && !his) for (const o of G.worms) { const A = o.act; if (!A || A === E.done || o.kind === 'pup' || !/breach|snap|rear|ram/.test(A.type) || A.t < A.tell - 0.16 || A.t > A.tell + 0.6) continue; if (Math.hypot(P.x - A.x, P.z - A.z) > 3.4 + 2.6 * o.size || this.brink(P)) continue; E.on = w = o; E.done = A; E.big = o.size - 1; E.t = 0; E.quick = false; break; }
       if (w) {
         E.t += dt; const A = w.act, far = Math.hypot(w.H.x - p.x, w.H.z - p.z), up = w.H.y - under(w.H.x, w.H.z); if (E.t > 2.1 || A !== E.done || (A.live && A.out && E.t > 0.6 && up < -0.6 * w.size) || far > 16 + 7 * w.size) E.on = null;
         else { const hv = fov * Math.PI / 360, hh = Math.atan(Math.tan(hv) * camera.aspect), out = A.live && A.out, hx = out ? w.H.x : A.x, hz = out ? w.H.z : A.z, hy = out ? w.H.y : A.gy + 1.2, dx = hx - p.x, dz = hz - p.z, D = Math.hypot(dx, dz);
@@ -108,9 +110,12 @@ export function createCamera({ G, camera, physics }) {
           if (D > 1.1) { let r = wrapAngle(Math.atan2(dx, dz) - this.yaw); if (Math.abs(r) > 2.3 && E.x * r < 0) r += r < 0 ? 6.2832 : -6.2832; const ok = hh * 0.42; E.tx = clamp(Math.abs(r) < ok ? 0 : r - Math.sign(r) * ok, -3.2, 3.2); }
           const el = Math.atan2(hy - p.y, Math.max(0.6, D)), top = -this.pitch + hv * 0.55; E.ty = -clamp(el - top, 0, Math.max(0, 1.3 + this.pitch)); if (out) G.fx.part(p, w.H.x, w.H.y, w.H.z, 1.4 * w.size); }
       }
-      if (!E.on) E.tx = E.ty = 0; const o = E.on ? 17 : E.quick ? 20 : 5.2, z = E.on ? 0.82 : 1; for (let i = 0, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; i < n; i++) { E.vx += ((E.tx - E.x) * o * o - 2 * z * o * E.vx) * h; E.x += E.vx * h; E.vy += ((E.ty - E.y) * o * o - 2 * z * o * E.vy) * h; E.y += E.vy * h; }
+      if (!E.on) E.tx = E.ty = 0; if (h) { const hv = fov * Math.PI / 360, hh = Math.atan(Math.tan(hv) * camera.aspect), dx = h.x - p.x, dz = h.z - p.z, r = E.x + wrapAngle(Math.atan2(dx, dz) - this.yaw - E.x), n = h.fit ?? 0.30, ok = hh * n, el = Math.atan2(h.y - p.y, Math.max(0.6, Math.hypot(dx, dz))) + this.pitch; E.tx = Math.abs(r) < ok ? 0 : r - Math.sign(r) * ok; E.ty = -(Math.max(0, el - hv * n) + Math.min(0, el + hv * n)); E.quick = false; E.big = 0; }
+      this.narrow += ((h && h.narrow || 0) - this.narrow) * damp(2.6, dt); const o = E.on ? 17 : h ? 6.5 : E.quick ? 20 : 5.2, z = E.on ? 0.82 : 1; for (let i = 0, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; i < n; i++) { E.vx += ((E.tx - E.x) * o * o - 2 * z * o * E.vx) * h; E.x += E.vx * h; E.vy += ((E.ty - E.y) * o * o - 2 * z * o * E.vy) * h; E.y += E.vy * h; }
       E.k = clamp((Math.abs(E.x) + Math.abs(E.y)) * 1.5, 0, 1); return E;
     },
+    /** what he has been turned to look at becomes where he looks: nobody's head is snapped back */
+    fold(P) { const E = this.fl; if (this.view !== 'first' || P.speed > 0.6) return; this.yaw = wrapAngle(this.yaw + E.x); this.pitch = clamp(this.pitch + E.y, -1.35, 1.35); E.x = E.y = E.vx = E.vy = 0; },
     still_() { const E = this.fl; E.on = null; E.x = E.y = E.vx = E.vy = E.tx = E.ty = E.k = 0; },
     /** at the edge of something, or about to run off it: no time to be looking elsewhere */
     brink(P) { if (P.down) return false; const g = P.y; if (!P.onSand && P.ground) return true; for (const e of [1.2, 2.6]) { const x = P.x + P.vel.x * 0.16 * e, z = P.z + P.vel.z * 0.16 * e; if (land().height(x, z) < g - 1.3 * e || (land().quickAt && land().quickAt(x, z) > 0.3)) return true; } return false; },

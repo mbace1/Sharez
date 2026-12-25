@@ -25,7 +25,7 @@ export function tower(G, W, T, w) {
   const row = [...T.lamps.map((l) => ({ z: l.z, l })), ...ss.map((s) => ({ z: s.z, s }))].sort((a, b) => b.z - a.z), was = T.lamps.map((l) => l.on), run = { t: -1 };
   const lights = () => { if (run.t >= 0) return; run.t = 0; T.lamps.forEach((l, i) => { was[i] = l.on; l.on = false; }); G.sfx.knock('metal', G.earAt(0, 30), 0.6); };
   const light = (r, k) => { if (r.s) r.s.lit(k); else if (k > 0 && !r.l.on && was[T.lamps.indexOf(r.l)] && !r.done) { r.done = true; r.l.on = true; r.l.power *= 1.35; r.l.flicker = 0; } };
-  W.tick((dt) => { if (run.t < 0 || run.t > 9) return; const b = run.t; run.t += dt; row.forEach((r, i) => { const at = 1.8 + i * 0.2; if (run.t > at) { if (b <= at) { G.sfx.click(); G.sfx.knock('metal', G.earAt(0, r.z), 0.35); } light(r, clamp((run.t - at) / (r.s ? 0.55 : 0.01), 0, 1)); } }); });
+  W.tick((dt) => { if (run.t < 0 || run.t > 16) return; /* only so many lamps can light the sand at once: for now, the ones he is looking at */ if (M.eyes) for (const l of T.lamps) l.far = l.x > 0 ? lerp(0.4, 1, smooth(8, 15, run.t)) : 1; const b = run.t; run.t += dt; row.forEach((r, i) => { const at = 1.8 + i * 0.2; if (run.t > at) { if (b <= at) { G.sfx.click(); G.sfx.knock('metal', G.earAt(0, r.z), 0.35); } light(r, clamp((run.t - at) / (r.s ? 0.55 : 0.01), 0, 1)); } }); });
 
   const M = moment(G, {
     secs: 8, rate: 4, aim(o, n) {
@@ -33,6 +33,8 @@ export function tower(G, W, T, w) {
       const wide = G.camera.aspect > 1, k = S.phase === 'down' ? smooth(1.0, 3.6, S.t) : 0, e = wide ? 18.4 : 21, x = S.x + Math.sin(S.a) * e, z = S.z + Math.cos(S.a) * e, g = Math.max(G.land.height(x, z), W.top(x, z, 30)), y = G.land.height(S.x, S.z), up = smooth(0.1, 0.9, n);
       o[0] = lerp(x, wide ? 1.5 : 7, k); o[1] = lerp(g + 0.9, y + (wide ? 7.2 : 8.4), k) + 1.8 * Math.sin(Math.PI * k); o[2] = lerp(z, S.z - (wide ? 2 : 8), k); const q = wide ? 1.4 : 0.7; o[3] = lerp(S.x + Math.cos(S.a) * q, wide ? 0 : -7.5, k); o[4] = lerp(y + lerp(3.2, wide ? 5.9 : 5.6, up), y + (wide ? 3.2 : 3.6), k); o[5] = lerp(S.z, 16, smooth(0, 0.8, k));
     },
+    // the head of it and what is falling on it; then the wreck; then the length of the street
+    gaze(o) { const y = G.land.height(S.x, S.z); if (S.phase === 'down' && S.t > 1.7) { const far = Math.hypot(P.x, P.z - 22) < 16; o.narrow = 0; o.fit = 0.3; o.x = far ? 8 : 0; o.z = far ? 21 : 22; o.y = G.land.height(0, 20) + 3.2; } else { o.x = S.x; o.z = S.z; o.y = S.phase === 'down' ? y + 2.5 : Math.max(y + 3, Math.min(y + 8, w.H.y + 0.8)); o.fit = 0.2; /* and it is a street away: he screws his eyes up */ o.narrow = clamp((Math.hypot(P.x - S.x, P.z - S.z) - 14) / 40, 0, 0.42); } },
     step(n, dt) {
       M.still(w); S.t += dt; const A = w.act;
       if (S.phase === 'up') { if (!S.slow && n > 0.72) { S.slow = true; G.slowT = 1.5; } if (t.landed) { S.phase = 'down'; S.t = 0; if (!w.dead && !w.dying && w.state !== 'limp') w.hurt(99, 'tower'); G.slowT = 0.5; G.sfx.crash(G.earAt(S.x, S.z), 1.2); } else if (n > 4.5) { M.end(false); return; } if (!A && !t.landed && n > 2.6) w.howl(S.x, S.z, t, { hold: 2, tell: 0.05 }); }

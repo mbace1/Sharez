@@ -64,7 +64,7 @@ export function createEnv({ scene, renderer, quality }) {
     /** a burst of light: a blast, a muzzle */
     burst(x, y, z, power = 260, secs = 0.32, color = 0xffa24a) { flash.color.set(color); flash.position.set(x, y, z); flashPow = power; flashT = flashLen = secs; },
     /** call every frame for each lamp that is lit: the nearest gets the one real light there is for them, the next three a pool of it on the ground */
-    lampAt(x, y, z, color, power, eye) { if (lit.length < 40) lit.push({ d: Math.hypot(x - eye.x, y - eye.y, z - eye.z), x, y, z, color, power }); },
+    lampAt(x, y, z, color, power, eye, far = 1) { if (lit.length < 40) lit.push({ d: far * Math.hypot(x - eye.x, y - eye.y, z - eye.z), x, y, z, color, power }); },
     get gust() { return U.uGust.value; },
     update(dt) {
       gustT += dt; U.uTime.value += dt; const g = 0.5 + 0.5 * Math.sin(gustT * 0.13) * Math.sin(gustT * 0.047 + 1.3); U.uGust.value = Math.min(1, Math.max(g * (0.5 + 0.7 * look.storm) * 0.8, this.blow)); const F = this.front, F2 = F * F * (3 - 2 * F); U.uFog.value.x = look.fog[0] * (1 + 0.35 * U.uGust.value) * (1 + (look.wallFog ?? 5) * F2 * F); U.uFog.value.y = look.fog[1] * (1 - 0.75 * F2);

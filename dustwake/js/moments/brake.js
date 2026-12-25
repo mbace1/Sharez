@@ -23,6 +23,7 @@ export function brake(G, W, truck, path) {
       const up = S.phase === 'up', h = w.H, lx = up ? h.x : truck.position.x, ly = up ? Math.max(h.y, G.land.height(h.x, h.z) + 1) : truck.position.y + 1.0, lz = up ? h.z : truck.position.z; // both of them in it: him to one side, it to the other
       const mid = S.phase === 'roll' || !there ? 0 : (wide ? 0.20 : 0.09) * e * S.side; o[3] = lerp(S.phase === 'gone' ? S.x : lx, P.x, k * 0.6) - uz * mid * (1 - k); o[4] = lerp(S.phase === 'gone' ? S.y : ly, P.y + 1.1, k); o[5] = lerp(S.phase === 'gone' ? S.z : lz, P.z, k * 0.6) + ux * mid * (1 - k);
     },
+    gaze(o) { const p = S.phase === 'up' ? w.H : S.phase === 'gone' ? S : truck.position; o.x = p.x; o.z = p.z; o.y = S.phase === 'gone' ? S.y + 1 : Math.max(p.y + 0.8, G.land.height(p.x, p.z) + 1); o.fit = S.phase === 'up' ? 0.12 : 0.3; },
     step(t, dt) {
       M.still(); S.t += dt; if (w.script && S.phase !== 'gone') w.script = null;
       if (S.phase === 'roll' && t > ROLL) {
@@ -30,10 +31,10 @@ export function brake(G, W, truck, path) {
         at(S.s, a); const n = curve.getTangentAt(clamp(S.s / LEN, 0, 1), b); S.yaw = Math.atan2(-n.x, -n.z); const sx = Math.sin(S.yaw), cz = Math.cos(S.yaw), h1 = wheel(S.front, a.x + sx * AX, a.z + cz * AX, dt), h2 = wheel(S.back, a.x - sx * AX, a.z - cz * AX, dt), hit = Math.max(h1, h2);
         if (hit > 4) { G.sfx.crash(ear(), 0.5 + hit * 0.05); G.sfx.knock('metal', ear(), 1); G.shake(0.35, a.x, a.z); G.fx.dust(a.x - sx * 1.6, S.back.y, a.z - cz * 1.6, 12, 1.8); if (!S.horn) S.horn = 1; }
         const belly = Math.max(0, ground(a.x, a.z) - 0.35 - (S.front.y + S.back.y) / 2); truck.position.set(a.x, (S.front.y + S.back.y) / 2 + belly, a.z); truck.rotation.set(-Math.atan2(S.front.y - S.back.y, 2 * AX), S.yaw, 0.02 * Math.sin(S.s * 5) * Math.min(1, S.v / 4), 'YXZ'); if (Math.random() < dt * 3 * S.v) G.fx.dust(a.x - sx * 2, S.back.y, a.z - cz * 2, 1, 0.8);
-        if (S.s >= LEN - 0.02 || (S.v <= 0.05 && S.s > LEN - 4)) { S.phase = 'sit'; S.t = 0; S.horn = 1; S.at = truck.position.clone(); S.q = truck.quaternion.clone(); if (P.alive) P.yaw = P.moveYaw = Math.atan2(end[0] - P.x, end[1] - P.z); }
+        if (S.s >= LEN - 0.02 || (S.v <= 0.05 && S.s > LEN - 4)) { S.phase = 'sit'; S.t = 0; S.horn = 1; S.at = truck.position.clone(); S.q = truck.quaternion.clone(); if (P.alive && !M.eyes) P.yaw = P.moveYaw = Math.atan2(end[0] - P.x, end[1] - P.z); }
       } else if (S.phase === 'sit' && S.t > 0.55) {
         // over the top, at the lens but past it, so that all of the mouth is seen and what is in it
-        S.phase = 'up'; S.t = 0; const C = M.film.path[0].p, x = S.at.x, z = S.at.z, f = Math.atan2(C[0] - x, C[2] - z); if (w.act) w.act = null; w.place(x - 5, z - 9, f); w.breach(x, z, { show: true, high: 1.15, yaw: w.over(x, z, f - S.side * 0.75, 1.15) ?? f - S.side * 0.75 }); S.act = w.act;
+        S.phase = 'up'; S.t = 0; const C = M.from(), q = M.eyes ? 0.5 : 0.75, x = S.at.x, z = S.at.z, f = Math.atan2(C[0] - x, C[2] - z); if (w.act) w.act = null; w.place(x - 5, z - 9, f); w.breach(x, z, { show: true, high: 1.15, yaw: w.over(x, z, f - S.side * q, 1.15) ?? f - S.side * q }); S.act = w.act;
       } else if (S.phase === 'up') {
         const A = w.act; if (S.held && !S.jolt) { S.jolt = 1; G.sfx.crash(ear(), 1.1); G.sfx.knock('metal', ear(), 1); G.slowT = 1.0; w.maw(v); for (let i = 0; i < 14; i++) G.fx.chip(v.x, v.y, v.z, Math.random() - 0.5, 0.7, Math.random() - 0.5, 'metal'); }
         if (S.held && w.H.y < G.land.height(w.H.x, w.H.z) - 1.2 || A !== S.act) { S.phase = 'gone'; S.t = 0; S.x = w.H.x; S.z = w.H.z; S.y = G.land.height(S.x, S.z) + 1; w.deaf = 6; const tx = S.x > P.x ? 60 : -60; w.script = () => ({ tx, tz: S.z - 12, want: 15, turn: 4, amp: 0.8 }); }
@@ -52,7 +53,7 @@ export function brake(G, W, truck, path) {
     done(skip) { if (skip && w.act && w.act === S.act) { w.act = null; w.place(w.home.x, w.home.z); } truck.visible = false; S.held = false; G.sfx.stuck(0, 0, 0); w.deaf = 5; M.later = [4, () => { w.script = null; }]; if (skip) G.say('YOU', 'That was my truck.', { now: true, secs: 1.7 }); S.phase = 'over'; },
   });
   M.begin = () => {
-    for (const k of truck.userData.cols || []) G.physics.drop(k); truck.userData.cols = []; S.phase = 'roll'; S.t = 0; const y = truck.position.y; S.front = { y, v: 0 }; S.back = { y, v: 0 }; S.side = P.x >= end[0] ? 1 : -1; if (Math.hypot(P.x - end[0], P.z - end[1]) > 23) M.back = 0.02;      // from that far off it is a cut, not a flight if (w.act) w.act.quit = true;
+    for (const k of truck.userData.cols || []) G.physics.drop(k); truck.userData.cols = []; S.phase = 'roll'; S.t = 0; const y = truck.position.y; S.front = { y, v: 0 }; S.back = { y, v: 0 }; S.side = P.x >= end[0] ? 1 : -1; if (!M.eyes && Math.hypot(P.x - end[0], P.z - end[1]) > 23) M.back = 0.02;      // from that far off it is a cut, not a flight if (w.act) w.act.quit = true;
     G.say('DOT', 'Is that your truck? It is following you.', { now: true, secs: 2.6 }); G.sfx.click();
   };
   return M;
