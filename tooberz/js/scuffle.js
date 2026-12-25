@@ -386,7 +386,7 @@ export class Scuffle {
     if (t.line) { this.plunger.haul(t, inp); return true; }
     if (t.guest) { this.rim.shake(t, inp); return true; }
     this.plunger.shake(t, inp);
-    if ((t.itch -= DT) <= 0 && !t.scrap) this._pick(t);
+    if ((t.itch -= DT * (this.sim.pieces?.pool?.eager(t) || 1)) <= 0 && !t.scrap) this._pick(t);      // a party makes them want to
     const c = t.scrap; if (!c) return false;
     const o = c.foe, d = this._gap(t, o); c.T += DT;
     if (t.reelT > 0 || !this._free(t) || !this._free(o) || !this._fair(t, o) || c.T > 4 || d > 16) { t.scrap = null; t.itch = .5 + this.dice(); return false; }

@@ -1,5 +1,5 @@
 // THE TOUR'S OWN TOYS: the rocket, the brolly, the bun and the whisk. Bare node, about a minute.
-//   node test/tour-toys.mjs [where fizz brolly bun whisk same]
+//   node test/tour-toys.mjs [where fizz brolly bun whisk giant same]
 import { Sim, initPhysics, noInput, WHITEWATER, CLASSIC, load, suite, bots } from './_game.mjs';
 const { FIZZ, BROLLY, BUN, WHISK } = await load('tour-toys'), { TOUR } = await load('tour');
 await initPhysics();
@@ -56,6 +56,17 @@ await part('whisk', () => {
   const q = pair({ kind: 'whisk', dx: 3.4 }); q.b.reelT = 2; q.use(1, 0); ok(q.b.reelT === 2 && Math.abs(q.a.surgeT - WHISK.alone) < 1e-9, 'not somebody three metres off, and alone it is half as good'); q.s.free();
 });
 
+// the giant carries people about by itself: whatever somebody does to them on it, they come off the other end
+await part('giant', () => {
+  const at = t => -t.rider.translation().z, hold = (s, a, b) => { b.grip = { other: a, age: 0, brace: 0, pull: 0 }; a.grippedBy = b; }, beside = { off: 5.2, back: 0 };
+  const ACTS = { nothing: () => {}, rocket: (s, a) => s.scuffle.extra.use(a, 'fizz'), 'bun behind': (s, a, b) => s.scuffle.extra._stick(a, b), 'bun beside': [(s, a, b) => s.scuffle.extra._stick(a, b), beside], 'a grip behind': hold, 'a grip beside': [hold, { off: 4, back: 2 }], 'a grip that will not let go': [hold, { off: 0, back: -2.4, keep: 1 }], bubble: (s, a) => { a.bubbleT = 3; }, 'a dunk': (s, a, b) => s._unseat(a, { x: 7, y: 3.2, z: 0 }, b, 'knockout'), 'brolly and whisk': (s, a, b) => { s.scuffle.extra.use(a, 'brolly', 1); s.scuffle.extra.use(b, 'whisk', 1); } };
+  for (const L of [TOUR.find(l => l.id === 'the-nile'), TOUR.find(l => l.id === 'kalja-kellunta')]) { const R = L.river, G = L.pool.giant; let top = 0, stall = 0, short = [], idle = [];
+    for (const [name, A] of Object.entries(ACTS)) { const [act, { off = 0, back = -2.4, keep = 0 } = {}] = Array.isArray(A) ? A : [A];
+      { const seed = 1, s = new Sim({ seed, players: [{}, {}, {}], river: R, countdown: 0, rowdy: true }), [a, b, c] = s.tubers, k = G.s - 5; s.teleport(c, R.cx(8), -8); s.pieces.rafts.length = 0; s.teleport(a, R.cx(k), -k, { x: 0, y: 0, z: -6 }); s.teleport(b, R.cx(k + back) + off, -k - back, { x: 0, y: 0, z: -6 }); a.safeT = b.safeT = 0; let did = false;
+        for (let i = 0; i < 60 * 12 && Math.min(at(a), at(b)) < G.s + 14; i++) { s.step([noInput(), { ...noInput(), grab: !!(keep && did) }, noInput()]); s.events.length = 0; if (!did && a.tube && s.pieces.pool.giant.on.has(a.tube) && at(a) > G.s + 3) { did = true; act(s, a, b); } if (did) { top = Math.max(top, fast(a), fast(b)); stall = Math.max(stall, a.stallT, b.stallT); } }
+        if (!did) idle.push(name); if (Math.min(at(a), at(b)) < G.s + 14) short.push(name); s.free(); } }
+    ok(!idle.length && !short.length, `${L.id}: whatever happens on the giant, both come out past it ${[...idle, ...short].join(', ')}`); ok(top < 17 && stall < 4, `and nobody is fired off it or stuck on it (${top.toFixed(1)} m/s, ${stall.toFixed(1)} s)`); }
+});
 await part('same', () => {
   const race = () => { const s = new Sim({ seed: 21, players: bots(6), river: KK, countdown: 0, rowdy: true }), used = {}; let h = 0, top = 0; for (let k = 0; k < 2400; k++) { if (k % 240 === 0) for (const [i, w] of ['fizz', 'brolly', 'bun', 'whisk'].entries()) { const t = s.tubers[(k / 240 + i) % 6]; if (t.seated && !t.finished && !t.item) s._give(t, w); } s.step(); for (const e of s.events) if (['fizz', 'block', 'stick', 'unstick', 'whisk', 'brolly'].includes(e.t)) used[e.t] = (used[e.t] || 0) + 1; s.events.length = 0; for (const t of s.tubers) { const p = t.rider.translation(); h = (h * 31 + Math.round((p.x + p.y + p.z) * 1e6)) % 2147483647; top = Math.max(top, fast(t)); if (!Number.isFinite(p.x)) h = -1; } } s.free(); return [h, JSON.stringify(used), top]; }, A = race(), B = race();
   ok(A[0] === B[0] && A[1] === B[1] && A[0] !== -1, 'the same seed is the same race with all of them in it'); ok(['fizz', 'brolly', 'stick', 'whisk'].every(k => A[1].includes(k)), `and the CPUs use them all ${A[1]}`); ok(A[2] < 25, `nobody over 25 m/s (${A[2].toFixed(1)})`);

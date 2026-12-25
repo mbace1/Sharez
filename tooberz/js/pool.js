@@ -56,6 +56,8 @@ export class Pool {
     const hw = this.sim.river.halfW(s); return !t.item && want * P.side > 3 ? want : P.side * (hw - 5.2);                       // crates and boats draw the rest
   }
   goes(t) { return this.line(t) !== 'slow'; }
+  /** a party makes a CPU want somebody to wrestle, until the giant is close */
+  eager(t) { return t.s > this.pool.s - 6 && t.s < this.giant.s - 7 ? 3 : 1; }
   /** after everything else has had its say: up the giant's tail, or well round it */
   last(t, s, u, want) {
     if (this.sim.pieces.swings?.wants(t, s)) return want;
@@ -70,8 +72,8 @@ export class Pool {
       if (k.perch || t && (t.finished || t.rope || t.bubbleT > 0)) { g.on.delete(k); continue; }
       const p = b.translation(), v = b.linvel(), dx = p.x - g.x, dz = p.z - g.z, f = dx * g.fx + dz * g.fz, o = dx * -g.fz + dz * g.fx, h = p.y - g.y; let me = g.on.get(k);
       if (t && f > -2.5 && f < GIANT.L + 2 && Math.abs(o) < GIANT.wall + 1.6) t.softT = sim.clock + .15;          // it is full of air: it can bounce you, never break you
-      // two rows of buoys lean in on its tail: inside them the water sets you straight, outside them it takes you round
-      if (!me && t && f > -7 && f < 1 && Math.abs(o) < 4.6 && h < 1.2) { const to = Math.abs(o) < 2.7 ? -Math.sign(o) * Math.min(2.4, Math.abs(o) * 2.4) : Math.sign(o) * 2.6, vo = v.x * -g.fz + v.z * g.fx, j = (to - vo) * 5 * DT * smooth(-7, -3, f); const w = { x: v.x - g.fz * j, y: v.y, z: v.z + g.fx * j }; b.setLinvel(w, true); if (t.seated) t.rider.setLinvel(w, true); }
+      // two rows of buoys lean in on its tail: inside them the water sets you straight, outside them it takes you round. A swimmer it lets in from wider: it is a lift
+      if (!me && t && f > -7 && f < 1 && Math.abs(o) < 4.6 && h < 1.2) { const to = Math.abs(o) < (t.seated ? 2.7 : 4.4) ? -Math.sign(o) * Math.min(2.4, Math.abs(o) * 2.4) : Math.sign(o) * 2.6, vo = v.x * -g.fz + v.z * g.fx, j = (to - vo) * 5 * DT * smooth(-7, -3, f); const w = { x: v.x - g.fz * j, y: v.y, z: v.z + g.fx * j }; b.setLinvel(w, true); if (t.seated) t.rider.setLinvel(w, true); }
       if (!me) {
         if (f < -1 || f > 2.2 || Math.abs(o) > GIANT.w - .3 || h > 1.6 || v.x * g.fx + v.z * g.fz < -1) continue;
         g.on.set(k, me = { v: clamp(v.x * g.fx + v.z * g.fz, 5, GIANT.belt), T: 0 });
@@ -88,10 +90,11 @@ export class Pool {
       b.setLinvel(w, true); if (t?.seated) t.rider.setLinvel(w, true); if (t?.seated || !t) sim._orient(b, FLAT, 1, 60, 12);
     }
   }
-  /** put somebody in the water at the party and the crowd throws you something: once a race, and only into empty hands */
+  /** put somebody in the water at the party and the crowd throws you something: once a race, and only into empty hands. Any other time it roars */
   cheer(t, by) {
-    const P = this.pool, s = -t.rider.translation().z; if (!by || by === t || by.partyT || s < P.s - 4 || s > P.to + 4 || !by.seated || by.item || by.bubbleT > 0 || by.finished) return;
-    by.partyT = 1; const p = by.rider.translation(); this.sim.events.push({ t: 'party', what: 'prize', who: by.id, x: p.x, y: p.y, z: p.z }); this.sim._give(by, this.sim._roll(by));
+    const P = this.pool, s = -t.rider.translation().z; if (!by || by === t || s < P.s - 4 || s > P.to + 4 || !by.seated || by.bubbleT > 0 || by.finished) return;
+    const p = by.rider.translation(); if (by.partyT || by.item) return void this.sim.events.push({ t: 'party', what: 'roar', who: by.id, x: p.x, y: p.y, z: p.z });
+    by.partyT = 1; this.sim.events.push({ t: 'party', what: 'prize', who: by.id, x: p.x, y: p.y, z: p.z }); this.sim._give(by, this.sim._roll(by));
   }
   step() { if (this.sim.phase === 'run') this._giant(); }
 }

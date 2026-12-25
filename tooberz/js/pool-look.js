@@ -212,9 +212,9 @@ export class PoolLook {
   }
   /** something happened at the party: they jump faster for a while, and it rains paper */
   event(e) {
-    const { view, W, P, R } = this, loud = { up: .35, out: .8, bounce: .3, prize: 1.4 }[e.what] || 0; if (!loud) return; this.heat = Math.min(2.4, this.heat + loud);
+    const { view, W, P, R } = this, loud = { up: .35, out: .8, bounce: .3, roar: 1.1, prize: 1.4 }[e.what] || 0; if (!loud) return; this.heat = Math.min(2.4, this.heat + loud);
     if (e.what === 'out') { this.awake = view.sim.clock; for (let i = 0; i < 4; i++) view.burst(e.x, e.y + .4, e.z, 5, 4, .11, W.fold[i % W.fold.length], 1.6); }
-    if (e.what === 'prize') for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const at = -e.z - 3 + i * 3; view.burst(R.cx(at) + s * (R.halfW(at) + .5), R.surfY(at) + 2.6, -at, 6, 5, .13, W.fold[i % W.fold.length], 2); }
+    if (e.what === 'prize' || e.what === 'roar') for (const s of [-1, 1]) for (let i = 0; i < 4; i += e.what === 'prize' ? 1 : 2) { const at = -e.z - 3 + i * 3; view.burst(R.cx(at) + s * (R.halfW(at) + .5), R.surfY(at) + 2.6, -at, 6, 5, .13, W.fold[i % W.fold.length], 2); }
   }
   update(dt) { this.heat *= Math.exp(-dt * .5); this.time.value += dt * (1 + .55 * this.heat); }
 }

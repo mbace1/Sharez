@@ -746,8 +746,8 @@ export class Place {
   }
   /** what the race said: a set piece woke or got somebody; or a cue the air must make room for */
   event(e) {
-    if (e.t === 'party') { const B = BIG.giant, now = this.ctx.currentTime; this._once(B[e.what], e.x, e.z, B); this.heat = Math.min(1.6, (this.heat || 0) + (e.what === 'prize' ? 1 : .4));
-      if ((e.what === 'out' || e.what === 'prize') && this.sim.river.level.pool && now > (this.roared || 0)) { this.roared = now + 1.1; const h = this.heard(e.x, e.z, 16, 70); if (h.vol > .03) CALLS.roar(this.kit, this._spot(this.main, h.pan * .5, h.vol, 5), now + .12, e.what === 'prize' ? 1.3 : 1); } return; }
+    if (e.t === 'party') { const B = BIG.giant, now = this.ctx.currentTime; this._once(B[e.what], e.x, e.z, B); this.heat = Math.min(1.6, (this.heat || 0) + (e.what === 'prize' || e.what === 'roar' ? 1 : .4));
+      if ((e.what === 'out' || e.what === 'prize' || e.what === 'roar') && this.sim.river.level.pool && now > (this.roared || 0)) { this.roared = now + 1.1; const h = this.heard(e.x, e.z, 16, 70); if (h.vol > .03) CALLS.roar(this.kit, this._spot(this.main, h.pan * .5, h.vol, 5), now + .12, e.what === 'out' ? 1 : 1.3); } return; }
     if (e.t !== 'piece') { if (e.t === 'danger' || e.t === 'arch' || e.t === 'tick' || e.t === 'go') this.quiet = this.ctx.currentTime + .9; return; }
     const p = this.sim.pieces?.list?.find(q => q.id === e.id), raft = !p && e.what !== 'starts', B = bigOf(e.id), b = p?.bodies?.[0]?.at, x = e.x ?? b?.x ?? this.at.x, z = e.z ?? b?.z ?? this.at.z - 20;
     if (e.what === 'starts') this._once(B.start, x, z, B);

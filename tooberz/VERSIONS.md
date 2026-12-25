@@ -21,7 +21,8 @@
   across the middle of it: a pike, a long-neck that is trying to sleep, a crocodile,
   a hot dog, a lantern dragon and a practice waterfall. Ride up its back and it
   spits you out of its mouth. Put somebody in the water in front of the crowd and
-  they throw you a present.
+  they throw you a present. After that they roar for every good one, and the CPUs
+  come to a party looking for a fight. In the water by the giant's tail? It gives you a lift.
 - **Eight in a race** on the seven tour rivers, and two new people to be: **Aqua
   Fit**, who has seen better rivers, and **Birthday**, who is having such a nice
   day. The canyon, Original River and Dam Break still take six and race exactly as
