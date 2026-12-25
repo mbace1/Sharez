@@ -5,6 +5,10 @@ import { LAND, buildTown } from './town.js';
 import { save, keep } from '../save.js';
 
 export default {
+  // where another view is worth having: offers.js
+  offers: [
+    { at: [-13, 26], r: 9, view: 'high', line: 'See every roof from above', see: [-3, 36, 56] },
+  ],
   id: 'holdout', n: '', kicker: 'HOLDOUT', name: 'Holdout', line: 'The town after dark, a rifle, and nobody coming.', when: '', outro: '', key: 36, look: 'night', ...LAND, rifle: true, hook: true, spare: 40, sticks: 3, torch: true, tension: 0.32, weather: { thunder: 30, tumble: 3, tell: false },
   build(G, W) {
     this.T = buildTown(G, W, { planks: true }); W.limit = { x0: -46, x1: 46, z0: -20, z1: 84 }; this.wave = 0; this.t = 5; this.queue = []; this.phase = 'rest'; this.crates = []; this.dead = [];

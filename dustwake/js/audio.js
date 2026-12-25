@@ -32,7 +32,7 @@ export function createSfx(save) {
   // ── the desk ──
   const soft = ctx.createWaveShaper(), limit = ctx.createDynamicsCompressor(), muffle = filter('lowpass', 20000, 0.5, limit);
   { const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.26 * Math.tanh((a - 0.7) / 0.26)); } soft.curve = c; }   // nothing gets past 0.96
-  limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 10; limit.attack.value = 0.002; limit.release.value = 0.16; limit.connect(soft); soft.connect(A.master);
+  limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 10; limit.attack.value = 0.002; limit.release.value = 0.16; limit.connect(soft); const all = gain(1, A.master), bare = gain(1, A.master); soft.connect(all);   // `all` shuts for total quiet; `bare` is the one thing still heard in it
   const alive = gain(0, muffle), duck = gain(1, alive), fxDuck = gain(1, muffle), fx = gain(1, fxDuck), me = gain(1, muffle), bed = gain(1, duck), mus = gain(1, duck);
   const send = gain(1), verb = ctx.createConvolver(), wet = gain(0.5, fxDuck); send.connect(verb); verb.connect(wet); const air = gain(0, send);   // the band's way into the canyon: shuts when `alive` does
   const slap = gain(1), slapT = ctx.createDelay(1), slapF = filter('lowpass', 1500, 0.4), slapB = gain(0.3); slapT.delayTime.value = 0.24; slap.connect(slapT); slapT.connect(slapF); slapF.connect(fxDuck); slapF.connect(slapB); slapB.connect(slapT);
@@ -141,7 +141,9 @@ export function createSfx(save) {
   const voice = (name, o = {}, gap = 2.6) => { const t = ctx.currentTime; if (t - Q.said < gap) return; Q.said = t; play(name, { d: Q.d, pan: Q.pan }, { v: 0.62, k: 26, echo: 0.5, low: 1900, rate: Q.pitch, ...o }); };
 
   const S = {
-    ctx, get muted() { return A.muted; }, mute(on) { A.mute(on); }, volumes: vol,
+    ctx, get muted() { return A.muted; }, mute(on) { A.mute(on); }, volumes: vol, still(on, secs = 0.3) { const t = ctx.currentTime; all.gain.cancelScheduledValues(t); all.gain.setValueAtTime(all.gain.value, t); all.gain.linearRampToValueAtTime(on ? 0 : 1, t + secs); }, get silent() { return all.gain.value < 0.001; },
+    /** a tape recorder letting go of its button */ clack() { play('stepM', 0, { v: 0.5 * save.sfx, rate: 1.9, echo: 0, gap: 0, bus: bare }); play('stepW', 0, { v: 0.7 * save.sfx, rate: 1.5, late: 0.05, echo: 0, gap: 0, bus: bare }); },
+    /** one small stone on another */ tok(k = 1) { play('rock', 0, { v: 0.5 * k * save.sfx, rate: 2.3 + (1 - k) * 0.5, echo: 0, gap: 0, bus: bare }); },
     /** print everything now instead of when there is time (tests) */
     warm() { while (jobs.length) jobs.shift()(); }, live: () => live.size,
     /** every frame: wind 0..1, how close the nearest dredger is 0..1, how much trouble 0..1, and

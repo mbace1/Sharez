@@ -8,6 +8,12 @@ const past = (x, z) => Math.abs(x) - 44 + 4 * noise2(z * 0.04, x > 0 ? 12 : 19),
 const TRACK = [[0, 133], [2, 146], [12, 164], [6, 184], [-12, 200], [-10, 220], [6, 236], [6, 252], [0, 268]];
 const calm = (x, z) => { let k = 0; for (const [a, b, r] of PADS) k = Math.max(k, disc(x, z, a, b, r, 8)); for (let i = 0; i + 1 < TRACK.length; i++) { const [ax, az] = TRACK[i], [bx, bz] = TRACK[i + 1], L = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); k = Math.max(k, 0.86 * smooth(9, 4, Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)))); } return k; };
 export default {
+  // where another view is worth having: offers.js
+  offers: [
+    { at: [0, 0], r: 8, view: 'high', line: 'See the pumps from above', see: [3, 50, 84] },
+    { at: [-13, 26], r: 9, view: 'third', line: 'Run it from behind him', when: (G, L) => L.p1.on },
+    { at: [0, 126], r: 7, view: 'first', line: 'Shoot from the cart through his eyes', back: false },
+  ],
   id: 'pumpline', n: '3', kicker: 'CHAPTER 3', name: 'Pump Line', line: 'Cold sand carries. Make a louder noise somewhere else.', when: 'After midnight', outro: 'The truck left early. It did not take the road.', key: 36, look: 'night', size: [128, 384], z0: -32, torch: true, creep: 0.34, rifle: true, spare: 24, sticks: 2,
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return ((2.5 * dunes(x, z, { a: 54, b: 19, seed: 9 }) + back(x, z, 48, 3.4, 11, 2) + back(x, z, 102, 4.2, 12, 6)) * (1 - k) + 0.5 * k) * s + wall(d, x, z, 19, 9); }, rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: () => 0,
   intro: (G) => { const y = G.land.height(0, 0); return [{ p: [22, y + 16, 34], l: [0, y + 2, 60] }, { p: [9, y + 6, 12], l: [0, y + 1, 10] }]; }, introLen: 5,

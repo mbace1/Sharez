@@ -5,6 +5,7 @@
 // the strongest pair of hands in the valley.
 import { dunes, back, wall, disc, ell, smooth, noise2 } from './land.js';
 import { STANDS } from '../made/gags.js';
+import { brake } from '../moments/brake.js';
 
 const half = (z) => 41 - 27 * smooth(172, 206, z) - 8.6 * smooth(204, 216, z) + 40 * smooth(228, 252, z);       // how wide the canyon is, from the middle
 const past = (x, z) => Math.abs(x) - half(z) + 3.5 * noise2(z * 0.045, x > 0 ? 2 : 9) * smooth(226, 205, z);
@@ -14,6 +15,12 @@ const calm = (x, z) => SHELF.reduce((k, [a, b, r]) => Math.max(k, disc(x, z, a, 
 const TALK = (G, who, t, o) => G.say(who, t, o);
 
 export default {
+  // where another view is worth having: offers.js
+  offers: [
+    { at: [0, 99], r: 8, view: 'high', line: 'See the crossing from above', see: [0, 124, 56] },
+    { at: [0, 151], r: 8, view: 'high', line: 'See the wet sand from above', see: [0, 174, 54] },
+    { at: [0, 196], r: 8, view: 'high', line: 'Watch the drum from above', see: [0, 206, 34], when: (G, L) => !L.open },
+  ],
   id: 'breakdown', n: '1', kicker: 'CHAPTER 1', name: 'Breakdown', line: 'The truck is dead. So is whoever stopped to help.', when: 'Late afternoon', outro: 'Population 41. It said so on the sign, before somebody crossed it out.', key: 40,
   look: 'golden', size: [128, 304], z0: -32, sticks: 0, weather: { tumble: 2, devils: { every: [32, 55], x0: -32, x1: 32, z0: 50, z1: 150 } },
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return ((2.7 * dunes(x, z, { a: 54, b: 19 }) + back(x, z, 30, 2.6, 9, 1) + back(x, z, 77, 3.8, 11, 4) + back(x, z, 126, 4.6, 12, 7)) * (1 - k) + 0.55 * k) * s + wall(d, x, z, 21, 1); },
@@ -25,12 +32,12 @@ export default {
     W.limit = { x0: -60, x1: 60, z0: -26, z1: 262 };
     // the breakdown
     W.rock('mesa', 0, 1, { s: [1.05, 0.34, 1.12], rot: 0.2 }); const y0 = W.top(4, -2);
-    W.fixture('truck', ['body', 'hood', 'glass', 'under', 'tyres', 'hubs', 'cans'], 4.4, -3.2, { rot: 2.7, y: y0, shapes: [['box', 0.95, 0.75, 2.6, 0, 0.8, 0]] }); W.checkpoint({ id: 'a', x: -1.2, z: -2, yaw: 0, name: 'THE TRUCK' });
+    const truck = W.fixture('truck', ['body', 'hood', 'glass', 'under', 'tyres', 'hubs', 'cans'], 4.4, -3.2, { rot: 2.7, y: y0, shapes: [['box', 0.95, 0.75, 2.6, 0, 0.8, 0]] }); W.checkpoint({ id: 'a', x: -1.2, z: -2, yaw: 0, name: 'THE TRUCK' });
     G.things.spawn('tyre', 1.6, -5.4, { lie: false }); G.things.spawn('can', 6.8, -1.2, { yaw: 1 });
     // the stones: every gap is a jump
     for (const [m, x, z, s, r] of [['slab_a', -2.2, 16.6, 1, 0.4], ['slab_c', 3.0, 23.2, 1.12, 1.9], ['slab_a', -2.6, 30.4, 1.02, 2.6], ['slab_b', 3.2, 39.0, 0.94, 0.9]]) W.rock(m, x, z, { s, rot: r, y: -0.12 });
     // the lay-by, and a pole somebody was using for a washing line
-    W.rock('mesa', 0, 54, { s: [0.76, 0.36, 0.86], rot: 0.5 }); W.checkpoint({ id: 'b', x: 0, z: 52, yaw: 0, name: 'THE LAY-BY', r: 7, fn: () => { G.goal('Take the pole. Run, and jump'); TALK(G, 'DOT', 'There should be a pole there. Take a run at it. We all do it that way now.'); } });
+    W.rock('mesa', 0, 54, { s: [0.76, 0.36, 0.86], rot: 0.5 }); W.checkpoint({ id: 'b', x: 0, z: 52, yaw: 0, name: 'THE LAY-BY', r: 7, fn: () => { G.goal('Take the pole. Run, and jump'); TALK(G, 'DOT', 'There should be a pole there. Take a run at it. We all do it that way now.'); TALK(G, 'DOT', 'Forty years I have been on this radio, day and night. You get used to it. Everything out here has.'); } });
     const py = W.top(-2, 55); G.stock('pole', -2.1, 56.2, { lie: true, yaw: 0.35, y: py + 0.05, leash: 4 }); W.decor('deadtree', 4.6, 53.2, { y: 1.0, s: 0.9 }); G.things.spawn('drum', -4.2, 52.4);
     W.rock('slab_b', 0.4, 71.2, { s: [1, 1, 0.98], rot: 0, y: -0.1 }); W.rock('slab_b', -0.8, 83.9, { s: [1, 1.05, 0.95], rot: 0, y: -0.1 });
     // the scrapyard: everything here is loud
@@ -61,6 +68,8 @@ export default {
     G.addWorm({ home: { x: -24, z: 62, bounds: { x0: -38, x1: 38, z0: 10, z1: 206 } }, size: 0.95 });
     // old fence lines and a surveyor's flags: they go down as it passes, and that is how you see it from the stones
     const K = G.stakes; K.row([[-17.5, 6], [-16.5, 38]], { every: 2.7 }); K.row([[-9, 62], [-12, 78], [-9, 92]], { every: 2.9 }); K.row([[9.5, 64], [8, 80], [10, 92]], { kind: 'flag', every: 3.4 }); K.row([[-9, 108], [-12, 126], [-9, 142]], { every: 2.9 }); K.row([[7, 108], [6, 124], [8, 142]], { kind: 'flag', every: 3.4 });
+    // and when he has got clear of it, his own truck comes after him
+    this.truck = truck; this.moment = brake(G, W, truck, [[4.4, -3.2], [3.0, 0.6], [3.4, 6], [5.6, 13.2]]); this.clear = 0;
     // what the county put up to help, and one more that somebody added
     W.fixture('home', ['beware'], 4.5, 46, { rot: 2.8, shapes: STANDS.beware });
     G.goal('Cross the sand to Kelso Wells');
@@ -73,6 +82,8 @@ export default {
     if (this.fetch && !G.worms[0].act) { this.fetch = false; const w = G.worms[0]; if (!w.dead && Math.hypot(w.x, w.z - 186) > 46) { w.lose(); w.place(-22, 168); } }
     // out on the sand the chained drum will not lie still, and that is the point of it
     const D = this.drum; if (D && !this.open && !D.gone && !D.held && !D.swallowed && (this.clank -= dt) <= 0) { this.clank = 0.8; if (D.p.y - D.h - G.land.height(D.p.x, D.p.z) < 0.5 && G.land.rockAt(D.p.x, D.p.z) < 0.5) { G.vibe(D.p.x, D.p.z, 2.8, 'thing', D); G.sfx.knock('metal', G.earAt(D.p.x, D.p.z), 0.3); D.push((Math.random() - 0.5) * D.mass, D.mass * 0.8, (Math.random() - 0.5) * D.mass); } }
+    // he is on a stone with the first lesson over: now the second
+    { const M = this.moment, P = G.player; if (!M.over && !M.on) { this.clear = this.car.gone && P.alive && P.ground && !P.onSand && P.z > 18.5 && P.z < 64 && !(G.worms[0].act && G.worms[0].act.live) ? this.clear + dt : 0; if (this.clear > 0.5) M.go(); } M.update(dt); if (M.on) return; }
     // Earl's car: the horn, and what comes of it
     if (this.horn && this.car && !this.car.gone) { const c = this.car, was = this.horn; this.horn += dt; const t = this.horn; if (t < 2.6 && G.view !== 'high' && !G.cam.intro && G.cam.idle > 0.4) { const P = G.player, a = Math.atan2(c.p.x - P.x, c.p.z - P.z) - G.cam.yaw; G.cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 1.5); } // look over there, unless you are looking somewhere yourself
       if (t < 5.2 && Math.floor(t * 2.2) !== Math.floor(was * 2.2)) { G.sfx.horn ? G.sfx.horn(G.ear(c.p)) : 0; G.vibe(c.p.x, c.p.z, 5, 'machine', c); }
@@ -82,6 +93,6 @@ export default {
         if (this.pull) { const k = Math.min(1, (s - 0.62) / 3.0), y = this.at.y + 0.5 * Math.sin(Math.min(1, k * 5) * Math.PI) - 4.6 * k * k; const q = this.q0.clone().multiply(new G.THREE.Quaternion().setFromAxisAngle(new G.THREE.Vector3(1, 0, 0), -1.25 * Math.min(1, k * 1.5) + 0.05 * Math.sin(s * 30))); c.body.setNextKinematicTranslation({ x: this.at.x, y, z: this.at.z }); c.body.setNextKinematicRotation(q); if (Math.random() < dt * 30) G.fx.dust(this.at.x + (Math.random() - 0.5) * 4, G.land.height(this.at.x, this.at.z) + 0.2, this.at.z + (Math.random() - 0.5) * 4, 2, 1.6); if (Math.random() < dt * 5) G.land.sink(this.at.x, this.at.z, 2.6, 0.12); if (k >= 1) { c.remove(); G.sfx.gulp(G.earAt(this.at.x, this.at.z)); w.place(w.x, w.z); w.lose(); w.deaf = 6; w.home.x = 24; TALK(G, 'YOU', '...', { secs: 1.2 }); TALK(G, 'DOT', 'It hears you through the sand. Rock is quiet. So stay on rock.'); G.goal('Hop from stone to stone'); } } }
     }
   },
-  onRespawn(G) { const w = G.worms[0]; if (this.took === 1 || this.took === 2) return; w.home.x = G.player.x > 0 ? -26 : 26; w.home.z = Math.max(20, Math.min(196, G.player.z + 22)); w.place(w.home.x, w.home.z); },
+  onRespawn(G) { const w = G.worms[0]; this.moment.reset(); if (this.took === 1 || this.took === 2) return; w.home.x = G.player.x > 0 ? -26 : 26; w.home.z = Math.max(20, Math.min(196, G.player.z + 22)); w.place(w.home.x, w.home.z); },
   onHunt(G) { if (!this.first) { this.first = true; G.say('DOT', 'It has you. When the ground swells, stop dead or swerve.', { now: true }); } },
 };
