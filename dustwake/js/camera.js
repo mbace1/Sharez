@@ -114,8 +114,8 @@ export function createCamera({ G, camera, physics }) {
       this.narrow += ((h && h.narrow || 0) - this.narrow) * damp(2.6, dt); const o = E.on ? 17 : h ? 6.5 : E.quick ? 20 : 5.2, z = E.on ? 0.82 : 1; for (let i = 0, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; i < n; i++) { E.vx += ((E.tx - E.x) * o * o - 2 * z * o * E.vx) * h; E.x += E.vx * h; E.vy += ((E.ty - E.y) * o * o - 2 * z * o * E.vy) * h; E.y += E.vy * h; }
       E.k = clamp((Math.abs(E.x) + Math.abs(E.y)) * 1.5, 0, 1); return E;
     },
-    /** what he has been turned to look at becomes where he looks: nobody's head is snapped back */
-    fold(P) { const E = this.fl; if (this.view !== 'first' || P.speed > 0.6) return; this.yaw = wrapAngle(this.yaw + E.x); this.pitch = clamp(this.pitch + E.y, -1.35, 1.35); E.x = E.y = E.vx = E.vy = 0; },
+    /** what he has been turned to look at becomes where he looks: nobody's head is snapped back. Over: and it was not his own hand, so his chin comes down again by itself */
+    fold(P, over) { const E = this.fl; if (this.view !== 'first' || P.speed > 0.6) return; this.yaw = wrapAngle(this.yaw + E.x); E.x = E.vx = 0; if (over) return; this.pitch = clamp(this.pitch + E.y, -1.35, 1.35); E.y = E.vy = 0; },
     still_() { const E = this.fl; E.on = null; E.x = E.y = E.vx = E.vy = E.tx = E.ty = E.k = 0; },
     /** at the edge of something, or about to run off it: no time to be looking elsewhere */
     brink(P) { if (P.down) return false; const g = P.y; if (!P.onSand && P.ground) return true; for (const e of [1.2, 2.6]) { const x = P.x + P.vel.x * 0.16 * e, z = P.z + P.vel.z * 0.16 * e; if (land().height(x, z) < g - 1.3 * e || (land().quickAt && land().quickAt(x, z) > 0.3)) return true; } return false; },

@@ -50,7 +50,7 @@ export function createWeather({ G, scene, env, land, physics, sfx, quality }) {
     update(dt) {
       const P = G.player, play = G.state === 'play';
       // gusts
-      if (cfg.gusts) { if (gl > 0) { gl -= dt; gk += (1 - gk) * Math.min(1, dt * 1.5); if (gl <= 0) gt = between(cfg.gusts.every); } else { gt -= dt; gk += (0 - gk) * Math.min(1, dt * 0.9); if (gt <= 0 && !G.cam.intro) { gl = between(cfg.gusts.len); if (!told && play && G.worms.length && !G.level.menu && cfg.tell !== false) { told = true; G.say('DOT', cfg.tell || 'When it blows like that they cannot hear a boot on the sand. Use it.'); } } } }
+      if (cfg.gusts) { if (gl > 0) { gl -= dt; gk += (1 - gk) * Math.min(1, dt * 1.5); if (gl <= 0) gt = between(cfg.gusts.every); } else { gt -= dt; gk += (0 - gk) * Math.min(1, dt * 0.9); if (gt <= 0 && !G.cam.intro && !(G.level.moment && G.level.moment.on)) { gl = between(cfg.gusts.len); if (!told && play && G.worms.length && !G.level.menu && cfg.tell !== false) { told = true; G.say('DOT', cfg.tell || 'When it blows like that they cannot hear a boot on the sand. Use it.'); } } } }
       if (frontTo !== front) { const d = frontTo - front, s = Math.min(Math.abs(d), frontRate * dt); front += Math.sign(d) * s; } env.blow = Math.max(gk, 0.85 * front); env.front = front;
       let roll = 0; rollT = Math.max(0, rollT - dt); if (rollT > 0) roll = Math.min(1, rollT * 1.5); this.cover = Math.max(smooth(0.55, 0.88, U.uGust.value) * (cfg.gusts || front > 0.5 ? 1 : 0), roll);
       // thunder
