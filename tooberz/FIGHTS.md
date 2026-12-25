@@ -318,13 +318,15 @@ THE REFEREE (fairness first)
 - Most start fights in the pools and calm water. Two of the six do it at the lip of a drop, because they are idiots.
 - No catch-up cheating: a manner decides who and when, never how strong.
 
-SIX MANNERS, one per character
+MANNERS, one per character
 - DECKHAND, the hugger: grabs for company, forgets to let go, goes over the drop with you.
 - MUSTACHE, the racer: only grabs people behind him, throws them backwards and leaves. He teaches the best move by doing it to you.
 - AVIATOR, the charmer: comes alongside, clinks cans, then betrays you about half the time.
 - SUNBURN, the grudge: goes after whoever put him in last, past easier targets.
 - DAD BOD, the thief: quick grabs for your can, hugs every keg he meets.
 - AFTER HOURS, the guest: when swimming, she would rather have your tube than her own.
+- AQUA FIT, the coach (v25): short and firm, and on to the next one.
+- BIRTHDAY, the clingy one (v25): it is her day and you are staying for it.
 
 HOW THEY LOSE
 - They hop out of a grip after 0.35 to 0.9 s, about 45% of the time, a little more often if you have been winding up for long.

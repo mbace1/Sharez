@@ -4,7 +4,7 @@ A plan, not a promise. Nothing here is built unless it says so.
 
 **Built in v24:** all six places as rivers you can race (2 to 4 and 6 to 8 below), each with its own drawing, tune and one big moving thing, rope swings, people with a temper, and the WORLD TOUR race type: the stops in order, points carried.
 
-**Built in v25:** Vang Vieng (5 below) and with it the party kit: springboards, swinging decks and swing doors. Still to come: the same kit on the other rivers, the toys, more than six racers.
+**Built in v25:** Vang Vieng (5 below) and with it the party kit: springboards, swinging decks and swing doors. A party pool on each of the other six, four toys of the tour's own, and eight racers with two new people.
 
 Owner, 2026-12-24: *"More items and weapons? More environments or cooler things in the background? Maybe a dinosaur level where dinos walk though water and sweep down from the sky ... Maybe other rafters that are friendly or get annoyed. Maybe more racers. Maybe wider areas with parties and rope swings. Maybe a huge waterfall, or even famous water falls. Maybe a Nile level with Egyptian themes, pyramids and walking Sphinx. Maybe a world tour map of levels. Maybe 50cc. 100cc, 150cc type modes. Maybe last one standing where last one drops."*
 
@@ -55,4 +55,4 @@ Owner, 2026-12-24: *"Yes, Finland first, and call it Kalja Kellunta, then dinos,
 
 ## More racers
 
-Six is the limit in the rules today. Other people on the water give the crowd without six more fighters. Eight is worth a try once the phone frame rate has been measured.
+Eight, since v25, on the tour rivers (`seatsOn` in `sim.js`); six on the finished ones, whose races are pinned (`test/eight.mjs`). Measured with bots before the pools went in, six against eight: the winner is as fast (96 and 93 s on Whitewater), first to last is 40 m and 43 m, everybody always gets home, there is about one more neighbour around the middle racer all the way down, a third more trips in the bubble and a tenth more swims. Seven and eight start beside the back row, not ahead of anybody. A phone starts with six because nobody has timed eight on a real one.

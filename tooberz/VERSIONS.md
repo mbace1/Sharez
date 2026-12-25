@@ -16,12 +16,24 @@
 - Vang Vieng has a tune of its own: one melody the whole way down, on bamboo pipes
   at sunrise, danced at the bars, half speed in the rain, whistled down the high
   street and played on a bad piano in the saloon.
+- **A party on every river.** Each of the other six has a wide pool now with a crowd
+  on both banks, springboards, boats full of guests, crates, and a giant inflatable
+  across the middle of it: a pike, a long-neck that is trying to sleep, a crocodile,
+  a hot dog, a lantern dragon and a practice waterfall. Ride up its back and it
+  spits you out of its mouth. Put somebody in the water in front of the crowd and
+  they throw you a present.
+- **Eight in a race** on the seven tour rivers, and two new people to be: **Aqua
+  Fit**, who has seen better rivers, and **Birthday**, who is having such a nice
+  day. The canyon, Original River and Dam Break still take six and race exactly as
+  they did. A phone starts with six; the CPU button takes it to eight.
 - **Four new toys, on the tour rivers only.** A **Fizz Rocket**: shake the biggest
   can there is, point it backwards and hold on. A **Big Brolly**: three things
   bounce off it before it turns inside out. A **Sticky Bun**: you and whoever it
   hits are stuck together, faster if you paddle the same way, and the first to
   hop gets the kick. And in Finland a **Birch Whisk**, which does everybody near
   it good.
+- CPU tubers no longer get stuck behind a rock, on a bank or in an eddy, and losing
+  your tube on the way to something that swings no longer stops the game.
 - The whole crew is drawn in one go now instead of piece by piece, so phones have
   much less to do when everybody is in the picture.
 

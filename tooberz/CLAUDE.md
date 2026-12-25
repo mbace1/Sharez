@@ -43,6 +43,9 @@ sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded
 **read the console**. Tunes and places: `music.js`, `level-sound.js`. The race type `tour` is a cup of them all (`CUPS` in
 `main.js`). A raft with `folk: 1` has a crew with a temper (`folk.js`, `test/folk.mjs`); `ropes: [...]` hangs rope swings (`swings.js`, `test/swings.mjs`); `pads`, `decks` and `doors` are the PARTY KIT (`party.js`: springboards, swinging platforms, saloon doors), which any river may use. A new level is a file and a line in `tour.js`; `node test/tour.mjs <id>` is its gate.
 **The tour's own toys** (`tour-toys.js`, `tour-box.js`, `lite-tour-toys.js`, `test/tour-toys.mjs`): rocket, brolly, bun, whisk. `sim.scuffle.extra` is the flag, null off the tour. A toy is a row in `MORE`.
+**Party pools** (`pool.js` rules, `pool-look.js` drawing, `test/pool.mjs`): `level.pool`, one a river except Vang Vieng, which is one long party already. LOOKS.md says how to dress one.
+**Eight or six**: tour rivers take eight (`seatsOn` in `sim.js`), the finished rivers six, and those are pinned (`test/eight.mjs`). A new person is a row in COLORS, CREW, TEMPER, CAST, MANNERS and FLOP; a new hat a row in
+IDLE, TWIST, AIM and EDGE (`face.js`). The dressing room is `_rider` in `view.js` and its plain twin in `view-lite.js`.
 **The crew is one draw** (`one-draw.js`). Every stiff piece of every rider is a bone of one mesh; the pieces stay in the scene and are moved and hidden as before, but draw nothing
 themselves. A new stiff piece on a rider goes into the `solid` list at the end of `_rider` in `view.js`. On a phone, small round shapes in a look get two thirds of the corners (`few` in `look-kit.js`).
 **The map** (`globe.js` and `globe-*.js`, `test/globe.cjs`) is the lobby's second way to pick a river and the hop between tour stops. It is fetched when
@@ -164,6 +167,8 @@ the sling and pause. Run both gates before a commit that touches `js/`:
 
 ```
 node test/core.mjs
+node test/eight.mjs                              # eight on the tour, six on the finished rivers exactly as they were
+node test/pool.mjs [level] [--seeds 6]           # the party pools
 NODE_PATH=$(npm root -g) node test/smoke.cjs
 NODE_PATH=$(npm root -g) node test/menu.cjs     # options, keyboard and pad
 NODE_PATH=$(npm root -g) node test/budget.cjs   # what a phone has to draw on every tour river (name one to do only that)

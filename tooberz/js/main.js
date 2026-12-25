@@ -505,6 +505,7 @@ function mapTurn(dt, act) {
 
 // ── things that float up off the river ─────────────────────────────────────
 function pop(text, e, cls = '') {
+  if (cls === 'dim' && sim.tubers.length > 6) { const us = sim.tubers.filter(t => !t.bot); if (us.length && us.every(t => { const p = t.rider.translation(); return Math.hypot(p.x - e.x, p.z - e.z) > 9; })) return; }      // seven and eight: what the CPUs do to each other over there is their business
   let at = couchHud.spots(view, e.x, e.y + 1, e.z);
   if (!at) { view.toScreen(e.x, e.y + 1, e.z, scr); at = scr.on ? [{ x: scr.x, y: scr.y, host: $('labels') }] : []; }
   for (const { x, y, host } of at) {
@@ -575,7 +576,7 @@ function drain() {
     else if (e.t === 'block') pop('BOING!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'whisk') pop('AAAH!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'mend' && devOf[e.id]) pop('MENDED!', e, 'gold');
-    else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e);
+    else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
     else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e);
     else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
     else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);

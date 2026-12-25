@@ -112,7 +112,7 @@ Measured with `renderer.info` over every pass, five on the river, the canyon at 
 | | draw calls | triangles | your level at most |
 |---|---|---|---|
 | desktop 1280 x 960 | 189 | 0.70 M | 190 calls, 0.90 M |
-| phone 412 x 915 | 107 | 0.20 M | 107 calls, 0.25 M |
+| phone 412 x 915 | 107 | 0.20 M | 107 calls, 0.28 M |
 
 Since v25 the whole crew is one call. Riders, water, sky and ground alone are about 56 calls on the phone now (they were 90), so a
 place has about **50 there and well over 60 on desktop** at any one spot; Vang Vieng at its busiest is 148 calls on desktop and 75 on
@@ -120,6 +120,17 @@ the phone, everything counted. On a phone it is the triangles that run out first
 A person is 700 of them there (1,250 on desktop), so a crowd is what costs: build each stretch twice, once as it is and once inside
 `b.coarse(.5, () => …)` (half the corners on everything round, no ends on sticks), and show the second from fifty metres off.
 `vang-vieng-look.js` does it under "twice".
+With **eight** in the race (the tour rivers) the crew and their rings are 53,000 triangles on a phone and 60,000 in every pass on
+desktop, shadows too: that is what a place has to leave room for. `test/budget.cjs` runs all seven rivers with eight on a phone and
+stops inside every party pool. Long stretches are what puts a phone over: one that starts 80 m away is drawn whole, so give a heavy
+bank `{ len: 74 }` or less.
+
+**Party pools** (`pool.js` rules, `pool-look.js` drawing). A level says `pool: withPool/partyPool({ name, wear, s, to, pads, giant,
+boats … })` and gets the water, the boards, the boats, the crowd, the flags, the sign, the sound and the giant. `wear` picks a row in
+`WEAR` (colours, sign, who is on the bank) and a function in `DRESS` (what turns a plain blown-up chute into a pike). A level's own
+`piece()` and `raft()` are never asked about `giant`, `board` or a raft with `party`. The plain version for Compatible is
+`plainGiant` and `crowd` in `pool.js`. Every giant has the same body for the rules, so a new one is only a drawing.
+
 What is still drawn the simple way: marks along 62 m (126 on the phone) are one call together, each raft and each piece is its own.
 A mark you draw yourself is a call of its own too: return `false` for it and build it into a stretch if there are many.
 Each near variant in `scatter` is a call per stretch; a phone draws only the first variant.

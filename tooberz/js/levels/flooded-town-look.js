@@ -30,7 +30,7 @@ export function build(view, add, R, kit) {
   const { phone } = kit; kit.signs(BOARDS); unpack(kit.AT); const mat = townMat(kit.time, kit.sheet), soft = townMat(kit.time, kit.sheet, 1); kit.town = mat; kit.townSoft = soft;
   const K = kit.keep('town' + phone, () => shape(R, phone, kit.AT)), len = phone ? 63 : 42;
   // the weather hides what is far down the street, so it is not drawn. A phone sees the houses near it in full and those beyond as plain fronts
-  const reach = k => k * len > 290 ? (k * len > 430 ? 122 : 100) : k * len > 180 ? 125 : 165, FULL = 44;
+  const reach = k => k * len > 290 ? (k * len > 430 ? 108 : 100) : k * len > 180 ? 125 : 165, FULL = 44;
   for (const { k, g } of K.sets) { const m = add(new THREE.Mesh(g, mat)); m.castShadow = m.receiveShadow = !phone; view.banks.push({ m, s: (k + .5) * len, near: -len / 2 - (phone ? 9 : 14), far: len / 2 + (phone ? FULL : reach(k)) }); }
   for (const { k, g } of K.afar) { const m = add(new THREE.Mesh(g, mat)); view.banks.push({ m, s: (k + .5) * len, near: len / 2 + FULL, far: len / 2 + reach(k) }); }
   const clear = townMat(kit.time, kit.sheet); clear.fog = false; const far = add(new THREE.Mesh(K.wheel, clear)); far.renderOrder = 9; view.banks.push({ m: far, s: 700, near: -200, far: 260 });      // after the sky, which is a ball only 160 m wide

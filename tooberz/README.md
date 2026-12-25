@@ -7,7 +7,7 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Last Call Float Club
 
-Tooberz is a rowdy after-work float trip: six regulars, faded life vests,
+Tooberz is a rowdy after-work float trip: eight regulars, faded life vests,
 coolers drifting through the rapids and a Fizzy Grande in the spare hand, a soda
 can far too big for them. The drinks and wobbly poses are visual only. Hard bumps
 and grabs send cans spinning in a spray of foam. Paddling, tussles, items and the river decide the race. The look carries over to Compatible 3D on phones without WebGL.
@@ -66,7 +66,7 @@ points by place carried from stop to stop, at the speed of water you picked.
 
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
 
-**Last one afloat** (any river, 3 to 6 riders with the CPUs): an arch
+**Last one afloat** (any river, 3 to 6 riders with the CPUs, up to 8 on the World Tour): an arch
 hangs over the river for all but one of you, and whoever is last when the others are
 through is out. LAST! says who it would be, at least a second and a half before it
 counts. Whoever is out rides along the bank and throws: HANDS (or USE) throws, HOP

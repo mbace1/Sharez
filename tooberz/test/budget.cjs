@@ -16,7 +16,8 @@ const serve = () => new Promise(done => { const s = http.createServer((q, r) => 
     const out = await p.evaluate(at => {
       clearInterval(__t); const v = __tz.view, r = v.renderer, draw = r.render.bind(r); r.render = () => {}; __tz.debug.start(['touch'], 99); r.info.autoReset = false;
       const S = __tz.sim, T = S.tubers, h = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 }, step = S.step.bind(S); S.step = (inp = []) => { inp = inp.slice(); T[0].bot = h; const n = S._bot(T[0]); T[0].bot = null; inp[0] = n; return step(inp); };
-      const seen = []; for (const n of at) { let k = 0; while (T[0].s < n && !T[0].finished && k++ < 1500) __tick(1); r.info.reset(); r.render = draw; __tick(1); r.render = () => {}; seen.push([Math.round(T[0].s), r.info.render.calls, r.info.render.triangles]); }
+      const Q = __tz.R.level.pool, seen = []; for (const n of at.concat(Q ? [Q.s + 8] : []).sort((a, b) => a - b)) {      // and one inside the party
+        let k = 0; while (T[0].s < n && !T[0].finished && k++ < 1500) __tick(1); r.info.reset(); r.render = draw; __tick(1); r.render = () => {}; seen.push([Math.round(T[0].s), r.info.render.calls, r.info.render.triangles]); }
       // a rider who is not in the picture has no size in the one draw either, and comes back whole
       const crew = v.course.children.find(o => o.name === 'one-draw'), size = () => { crew.skeleton.update(); return v.riders[1].solid.reduce((a, m) => { const i = crew.skeleton.bones.indexOf(m); return a + Math.abs(crew.skeleton.boneMatrices[i * 16 + 15]); }, 0); };
       const g = v.riders[1].g, was = g.visible; g.visible = true; const all = size(); g.visible = false; const less = size(); g.visible = was;

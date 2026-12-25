@@ -1339,7 +1339,7 @@ void main(){
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
-    add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.solid)).mesh());
+    add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
     add(this.ringDraw = new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(...this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
     if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
@@ -2113,7 +2113,7 @@ void main(){
   }
   _picture(dt, post, vig = 1) {
     const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
-    this.crewDraw.only(i => seen(this.riders[i].g)); this.ringDraw.only(i => seen(this.tubes[i].g));
+    const n = this.riders.length; this.crewDraw.only(i => i < n ? seen(this.riders[i].g) : seen(this.riders[i - n].g) && this.riders[i - n].tour.all.some(m => m.visible)); this.ringDraw.only(i => seen(this.tubes[i].g));
     if (post && this.post && this.post.on) {
       const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
