@@ -6,6 +6,12 @@ import { STANDS } from '../made/gags.js';
 import { tower } from '../moments/tower.js';
 
 export default {
+  // where another view is worth having: offers.js
+  offers: [
+    { at: [-13, 13], r: 7, view: 'high', line: 'See the roofs from above', see: [-5, 28, 50], when: (G) => G.player.y > 3 },
+    { at: [-13, 25], r: 6, view: 'first', line: 'Look down the sights', back: false, when: (G, L) => L.armed && !L.killed },
+    { at: [0, 62], r: 14, view: 'third', line: 'See him run for the hill', when: (G, L) => L.killed },
+  ],
   id: 'mainstreet', n: '2', kicker: 'CHAPTER 2', name: 'Main Street', line: 'Five buildings, one street, and all of it on stilts.', when: 'Sundown', outro: 'Somebody answered. They are sending a truck up the pump line.', key: 38, look: 'dusk', sticks: 0, weather: { tumble: 4 }, ...LAND,
   intro: (G) => { const y = G.land.height(0, 60); return [{ p: [20, y + 13, 66], l: [-2, y + 3, 24] }, { p: [5, y + 7, 40], l: [-6, y + 2, 10] }]; }, introLen: 5.5,
   build(G, W) {

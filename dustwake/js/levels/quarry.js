@@ -16,12 +16,19 @@ const cut = (z) => 3.8 + 1.2 * smooth(114, 118, z) - 1.0 * smooth(118, 124, z) +
 const hill = (x, z) => Math.min(z - (111.5 + 6 * smooth(26, 14, Math.abs(x)) * smooth(9, 12, Math.abs(x))), Math.abs(x - bend(z)) - cut(z), 136.5 - z);
 const past = (x, z) => Math.max(Math.min(Math.abs(x) - 54, 137 - z), hill(x, z), -z - 20) + 2 * noise2(x * 0.05, z * 0.05) * smooth(5, 9, Math.abs(x)), plain = (z) => smooth(133, 141, z);
 export default {
+  // where another view is worth having: offers.js
+  offers: [
+    { at: [-14, -3], r: 7, view: 'high', line: 'See the pit from above', see: [4, 48, 78] },
+    { at: [37, 46], r: 7, view: 'first', line: 'Look down the sights', back: false },
+    { at: [24, 54], r: 8, view: 'third', line: 'Cross it from behind him' },
+    { at: [-3, 106], r: 7, view: 'first', line: 'Look down the sights', back: false, when: (G, L) => !L.cutDone },
+  ],
   id: 'quarry', n: '5', kicker: 'CHAPTER 5', name: 'The Quarry', line: 'Two of them, one bell, and a great deal of gravity.', when: 'Morning, and the wind getting up', outro: 'Through the hill and out the other side. It is very quiet on the other side.', key: 43, look: 'morning', size: [128, 224], z0: -32, rifle: true, hook: true, spare: 24, sticks: 3, weather: { gusts: { every: [10, 18], len: [5, 7] }, tumble: 3 },
   height(x, z) { const a = pit(x, z), bench = 7.2 * smooth(0.93, 1.06, a), r = ramp(x, z), s = south(x, z), n = north(x, z), d = past(x, z); let y = Math.max(0, bench) + 0.8 * dunes(x, z, { seed: 12 }) * (1 - smooth(0.7, 0.9, a)) + 0.35 * fbm2(x * 0.14, z * 0.14, 3) * smooth(1, 1.1, a) * (1 - 0.8 * plain(z)); y += (r.y + 0.15 - y) * r.k; y += 10 * spoil(x, z) * smooth(0.95, 1.05, a) * (1 - plain(z)); y += (s.y + 0.1 - y) * s.k; y += (n.y + 0.12 - y) * n.k; return y + wall(d, x, z, 17, 13); },
   rock(x, z) { const a = pit(x, z), r = ramp(x, z), s = south(x, z), n = north(x, z); return Math.max(n.k > 0.5 && n.y > 0.35 ? 1 : 0, smooth(0.90, 0.96, a) * (1 - smooth(134, 137.5, z)), r.k > 0.5 && r.t < 0.96 ? 1 : 0, s.k > 0.5 && s.y > 0.3 ? 1 : 0); }, quick: (x, z) => smooth(5.4, 4, Math.hypot(x + 17, (z - 70) * 0.9)),
   intro: (G) => { const y = G.land.height(0, -4); return [{ p: [34, y + 14, 86], l: [0, 2, 56] }, { p: [-6, y + 8, 22], l: [2, 2, 60] }]; }, introLen: 5.5,
   build(G, W) {
-    W.limit = { x0: -56, x1: 56, z0: -18, z1: 151 }; this.said = {}; this.count = 2; this.down = false; const L = G.land, T3 = G.THREE;
+    W.limit = { x0: -56, x1: 56, z0: -18, z1: 151 }; this.said = {}; this.count = 2; this.down = this.cutDone = false; const L = G.land, T3 = G.THREE;
     W.checkpoint({ id: 'a', x: -14, z: -3, yaw: 0.15, name: 'THE RIM', r: 6 }); this.bell = G.machines.bell({ x: 1.2, z: 55.2, rot: 1.2 });
     // the boulder, at the top of the haul road, with a sleeper kicked in under it
     const bx = 41.2, bz = RAMP.z, by = L.height(bx, bz); const rock = (this.boulder = G.things.spawn('round', bx, bz, { scale: 1.95, y: by, asleep: true })); rock.body.setLinearDamping(0.02); rock.body.setAngularDamping(0.05); rock.body.setBodyType(G.physics.RAPIER.RigidBodyType.Fixed, true);
