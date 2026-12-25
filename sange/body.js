@@ -207,6 +207,7 @@ function dress(mat, u, solid) {
         float gone = uHem > 0. ? max(uGone, uHem * smoothstep(.62, .06, vRest.y)) : uGone; if (gone > 0.) { eaten = bn(vRest * 21.) * .55 + bn(vRest * 74.) * .45; if (eaten < gone) discard; }
         bCol = texture(uCol, vec3(vU, lay)); bNrm = texture(uNrm, vec3(vU, lay));
         diffuseColor.rgb *= bCol.rgb * uDye[int(lay)] * (vShade * .82 + .18);
+        diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(.78)) * 1.12, .85);          // dark cloth is still cloth: lifted, and the blackest most
         if (uOld.z > 0.) {                                                                  // years in the ground, and what came with them
           float muck = bn(vRest * 7. + uOld.x * 11.) * .6 + bn(vRest * 23. + uOld.x * 5.) * .4;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.30, .27, .21) + vec3(.012, .011, .007), uOld.z * smoothstep(.30, .72, muck + .16 * (1. - vShade)));
@@ -223,7 +224,9 @@ function dress(mat, u, solid) {
         // the lit fog behind him comes round his edges, most of all when he stands between you and the light
         vec3 seen = normalize(vFogW - cameraPosition); float toward = max(dot(seen, airSun), 0.), high = .45 + .55 * (vec4(normal, 0.) * viewMatrix).y, brim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.4);
         vec3 halo = brim * max(high, .0) * (.35 + .65 * vShade) * (airGlow * (.10 + 1.15 * toward * toward) + fogColor * .34) * (.35 + .65 * min(vec3(1.), diffuseColor.rgb * 5.));
-        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * edge * uRim.a * vShade + halo + uGlow.rgb * uGlow.a * (.25 + edge);
+        float line = smoothstep(.50, .86, 1. - abs(dot(normal, normalize(vViewPosition)))) * (.40 + .60 * smoothstep(-.35, .55, (vec4(normal, 0.) * viewMatrix).y));
+        halo += diffuseColor.rgb * (fogColor * 1.15 + airGlow * .22) * (.35 + .65 * high) * (.3 + .7 * vShade);                  // and what light the fog has, it gives him
+        totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * (edge * .5 + line) * uRim.a * (.4 + .6 * vShade) + halo + uGlow.rgb * uGlow.a * (.09 + .5 * edge + 1.5 * line);
         if (uGone > 0.) totalEmissiveRadiance += uAsh * smoothstep(uGone + .05, uGone, eaten);`);
   };
   return mat;

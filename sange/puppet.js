@@ -4,9 +4,10 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=14';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=14';
-import { Stroke } from './ink.js?v=14';
+import { COLS, LIE, STAINS, few, ground, pall } from './place.js?v=15';
+import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=15';
+import { Stroke } from './ink.js?v=15';
+import { HUE } from './spirits.js?v=15';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -48,11 +49,14 @@ const DEAD = {
 };
 // the players: the same man in four coats, told apart by the cloth that moves
 const LIVE = [
-  {}, { scarf: [.34, .62, .95], coat: [1.15, .95, .8], hakama: [.7, .6, .55], kimono: [1.1, .9, .75] },
+  { scarf: [1.9, .62, .5], sash: [1.8, .7, .6], kimono: [1.7, 1.25, 1.2] }, { scarf: [.34, .62, .95], coat: [1.15, .95, .8], hakama: [.7, .6, .55], kimono: [1.1, .9, .75] },
   { scarf: [.30, .95, .62], coat: [.72, 1.05, .9], hakama: [.62, .72, .66], kimono: [.7, 1, .85] },
   { scarf: [1.35, 1.6, .5], coat: [1.35, 1.2, .8], hakama: [.95, .85, .6], kimono: [1.3, 1.1, .7] }];
 // the last of them wears what you wear, and has worn it longer
 const PALE = { coat: [2.6, 2.5, 2.4], hakama: [.45, .42, .42], kimono: [1.7, 1.6, 1.5], scarf: [.22, .2, .24], straw: [.5, .46, .44], strawin: [.4, .4, .4], lame: [.35, .32, .35], collar: [.5, .5, .5] };
+
+// you, a night in the ground: everything you wore, with the red gone out of it
+const GONE = { coat: [1.5, 1.6, 1.75], hakama: [.8, .85, .95], kimono: [1.2, 1.25, 1.4], scarf: [.5, .52, .6], sash: [.6, .62, .7], straw: [.62, .62, .62], strawin: [.5, .5, .5], lame: [.6, .62, .7], collar: [.7, .7, .75] };
 
 // ---------- which move is which strike ----------
 const MOVE = { cut: ['Cut', 'Cut2', 'Cut3'], sweep: ['Sweep', 'Cut2', 'Sweep'], thrust: ['Thrust', 'Thrust', 'Thrust'], kiai: ['Sweep'], smash: ['Cut3'], swipe: ['Sweep'], claw: ['Cut'], pike: ['Thrust'] };
@@ -107,7 +111,7 @@ const FALLS = ['Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnee
 // `x`, `z`: which way he is sent. `ran`: he was on his way somewhere
 export function fallOf(f, x, z, a, ran) {
   const kind = f.kind, C = stuff.crowd.clips, s = Math.sin(f.yaw), c = Math.cos(f.yaw), side = x * c - z * s, on = x * s + z * c, type = a ? a.type : '', cut = type === 'cut', behind = on > .45, own = OWN[kind] || {};
-  if (f.isPlayer || kind === 'master') return 'Die'; if (own.fell) return own.fell === 'Heap' && some(.5) ? 'Heap~' : own.fell;
+  if (f.isPlayer || kind === 'master' || kind === 'past') return 'Die'; if (own.fell) return own.fell === 'Heap' && some(.5) ? 'Heap~' : own.fell;
   let l = own.big ? behind ? ['Topples'] : type === 'thrust' || type === 'kiai' ? ['Timber'] : ['Timber', 'Topples'] : type === 'strings' ? ['Crumple'] : !type ? ['Crumple', 'Kneels', 'ToKnees'] : type === 'kiai' ? ['Tumble', 'Flung', 'Tumble']
     : ran ? behind || type !== 'thrust' ? ['OnFace', 'Rolls', ...type === 'sweep' ? ['Rolls', 'LegGone'] : []] : ['Flung', 'Folds'] : behind ? ['OnFace', 'ToKnees'] : type === 'thrust' ? ['Folds', 'Flung', 'Kneels'] : type === 'sweep' ? ['LegGone', 'LegGone', 'Folds']
       : cut && a.ch === 2 ? ['Kneels', 'Flung', 'ToKnees', 'Crumple', 'DieBack'] : ['Spun', 'Spun', 'ToKnees', 'Folds', 'DieBack', 'Crumple'];
@@ -217,11 +221,11 @@ const _a = new V3(), _b = new V3(), blob = new THREE.RingGeometry(0, 1, 20, 3).r
 const blobM = new THREE.ShaderMaterial({ transparent: true, ...STAINS, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 1 } }, vertexShader: LIE + 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .03); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ float d = 1. - length(u); gl_FragColor = vec4(.01, .012, .02, .55 * d * d * k); }' });
 export class Puppet {
   constructor(scene, f) {
-    this.f = f; this.scene = scene; const kind = f.isPlayer || f.display ? 'live' : f.kind; this.hero = kind === 'live' || kind === 'master' || kind === 'marked';
-    if (kind === 'live' || kind === 'master') this.body = new Body(stuff.ronin, { dye: kind === 'master' ? PALE : LIVE[f.slot || 0], old: kind === 'master' ? [.4, .32, .55, .35] : [0, 0, 0, 0], rim: kind === 'master' ? [1, .3, .2, .5] : [.62, .7, .92, .30] });
+    this.f = f; this.scene = scene; const kind = f.isPlayer || f.display ? 'live' : f.kind; const man = kind === 'live' || kind === 'master' || kind === 'past'; this.hero = man || kind === 'marked';
+    if (man) this.body = new Body(stuff.ronin, { dye: kind === 'master' ? PALE : kind === 'past' ? GONE : LIVE[f.slot || 0], old: kind === 'live' ? [0, 0, 0, 0] : kind === 'past' ? [.7, .22, .35, .5] : [.4, .32, .55, .35], rim: kind === 'master' ? [1, .3, .2, .5] : kind === 'past' ? [.75, .85, 1, .55] : [.62, .7, .92, .30] });
     else { const d = (DEAD[kind] || DEAD.bandit)(), k = d.dark || 1, g = GREY(); this.body = new Body(stuff[d.of || 'crowd'], { wear: d.wear, old: [Math.random(), d.torn, rand(.55, .9), rand(.1, .4)], rim: [.5, .58, .75, .4], dye: { ...RUST, hakama: g.map(v => v * k), kimono: GREY().map(v => v * k), coat: GREY().map(v => v * .85), wrap: [.62 * k, .58 * k, .5 * k], straw: [.62, .56, .5], strawin: [.6, .55, .5], bone: [.86, .8, .7], lame: [.8, .72, .7], ...d.dye } }); this.eyes = d.eyes || 1; }
-    this.eye = kind === 'live' ? 0 : ({ oni: 2.2, lord: 3.6, marked: 2.6, master: 2 })[kind] || 1; if (this.eye) this.body.u.uLit.value = (this.lit = this.body.model.lit).map(v => v.clone().multiplyScalar(this.eye)); this.veil = f.state === 'lurk' ? 1 : 0; if (this.veil) this.body.u.uAsh.value.set(0, 0, 0);
-    const b = this.body, own = this.own = kind === 'live' || kind === 'master' ? {} : OWN[kind] || {}, w = this.weapon = kind === 'spear' ? 'spear' : own.edge || 'blade'; this.kind = kind; b.root.scale.setScalar(f.S); scene.add(b.root);
+    this.eye = kind === 'live' ? 0 : ({ oni: 2.2, lord: 3.6, marked: 2.6, master: 2, past: 1.6 })[kind] || 1; if (this.eye) this.body.u.uLit.value = (this.lit = this.body.model.lit).map(v => v.clone().multiplyScalar(this.eye)); this.veil = f.state === 'lurk' ? 1 : 0; if (this.veil) this.body.u.uAsh.value.set(0, 0, 0);
+    const b = this.body, own = this.own = man ? {} : OWN[kind] || {}, w = this.weapon = kind === 'spear' ? 'spear' : own.edge || 'blade'; this.kind = kind; b.root.scale.setScalar(f.S); scene.add(b.root);
     const tip = b.model.edge[w] || new V3(0, 1, 0); this.tip = tip.clone(); this.base = tip.clone().multiplyScalar(w === 'spear' ? .84 : w === 'glaive' ? .74 : .36);
     this.high = new Set([...Array(b.B).keys()].filter(j => !b.low.has(j)));
     this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
@@ -334,11 +338,13 @@ export class Puppet {
     // ---- steel, and both hands on it
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(true, false); if (f.state !== 'rise' && f.state !== 'lurk' && !this.dropped) { this.above(sword); if (!empty && !this.hold) b.grip(dt, this.tip, LONG.has(f.kind) || this.own.big ? 2 : .26, this.key === 'nuki' || this.key === 'noto' ? 0 : 2); }
     this.clock += dt; b.swing(dt, wind); sword.updateWorldMatrix(true, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); if (dt > .004) { this.tipO ||= this.tipW.clone(); (this.tipV ||= new V3()).subVectors(this.tipW, this.tipO).divideScalar(dt); this.tipO.copy(this.tipW); } this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
+    if (this.trail && f.atk) this.trail.tint(f.hue);          // whatever is on the move is on the stroke
+    if (f.hue0 && !this.dyed) { this.dyed = true; b.layer('scarf', [f.hue0.x * 2.2 + .1, f.hue0.y * 2.2 + .1, f.hue0.z * 2.2 + .1]); }
     if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .09 || a.phase === 'r' && a.t < .03) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .36 && this.T < .56 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
     if (this.hold) this.slip(dt); if (this.string) this.draw(); if (this.loose) this.loose.update(dt); if (this.dropped) for (const d of this.dropped) d.update(dt);
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
     // ---- light from inside: a blow, the kiai, the last few in the row
-    const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
+    const u = b.u; u.uGlow.value.w = f.flinch ** 3 * (f.isPlayer ? .22 : .13); if (f.sp) { const h = HUE[f.sp.id]; u.uGlow.value.set(h.x * 1.3, h.y * 1.3, h.z * 1.3, .20 + .06 * Math.sin(this.clock * 7) + f.flinch * .25); } else if (f.hue0) { const h = f.hue0; u.uGlow.value.set(h.x + .25, h.y + .25, h.z + .25, .16 + .04 * Math.sin(this.clock * 3) + f.flinch ** 3 * .13); } else if (!f.isPlayer) { u.uGlow.value.x = 1; u.uGlow.value.y = .9; u.uGlow.value.z = .85; } if (f.isPlayer) u.uGlow.value.w += f.ki >= 100 ? .05 + .03 * Math.sin(this.clock * 5) : 0;
     // ---- some are not there, and then are
     if (this.veil > 0 && !f.dead) { if (f.state !== 'lurk' || f.riseN) this.veil = Math.max(0, this.veil - dt * .8); u.uGone.value = this.veil; if (!this.veil) u.uAsh.value.set(...this.kind === 'ghost' ? [.10, .20, .30] : [1.5, .40, .13]); this.shadow.visible = this.veil < .5; } else if (!f.dead) { u.uGone.value = f.fade; if (f.fade > 0) this.shadow.visible = f.fade < .5; }
     // ---- the eyes: brighter as the arm goes back
