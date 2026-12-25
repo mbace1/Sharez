@@ -92,7 +92,7 @@ L.push(B.path([[38,54],[22,54],[9,56],[12,70],[14,80],[14,102],[-3,106]],{max:14
 const b=lv.ball,h=lv.hold; L.push('ball '+[b.p.x,b.p.y,b.p.z].map(v=>v.toFixed(1))+' keys '+Object.keys(h).join());
 if(h.mid){} const A=h.b||h.p1||null; const pz=99.4; 
 B.go(-6,104,{max:4}); G.tethers.draw(); const M=new G.THREE.Matrix4(),vv=new G.THREE.Vector3(); h.m.getMatrixAt(20,M);vv.setFromMatrixPosition(M);const cy=vv.y,cz=vv.z;B.shoot(vv.x,vv.y,vv.z);L.push('cut='+!!lv.cutDone+' aim '+cy.toFixed(1)+','+cz.toFixed(1)); for(let i=0;i<8&&!lv.down;i++){G.step(15);L.push(' ball '+[b.p.x,b.p.y,b.p.z].map(v=>v.toFixed(1))+' v='+[b.v.x,b.v.y,b.v.z].map(v=>v.toFixed(1)))} L.push('down='+lv.down); B.wait(4); const loose=lv.wall.filter(p=>p.loose||p.gone).length; L.push('wall loose '+loose+'/'+lv.wall.length);
-L.push(B.go(1,106,{max:6})); L.push(B.go(0,126,{max:9})); say('end');
+L.push(B.go(1,106,{max:6})); L.push(B.go(1,124,{max:9})); L.push(B.go(0,140,{max:9})); B.wait(10,()=>G.state!=='play'); say('end');
 return L.join('\n');
 },
 mother() {
