@@ -1,19 +1,18 @@
-// levels/mother.js — chapter 6. The one that made the others. She has heard dynamite
+// levels/mother.js — chapter 7. The one that made the others. She has heard dynamite
 // before and gives it back. She pulls stones down. But she goes to the loudest thing
 // there is, and there is an engine, a set of rails, and a cliff.
-import { dunes, wall, disc, smooth, noise2, fbm2 } from './land.js';
+import { dunes, back, wall, disc, smooth, noise2, fbm2 } from './land.js';
+import { tape } from '../moments/tape.js';
 
 const past = (x, z) => Math.max(Math.abs(x) - 62 + 4 * noise2(z * 0.04, x > 0 ? 2 : 9), -z - 26), EDGE = 158, edge = (x, z) => z - EDGE - 3 * noise2(x * 0.06, 3) - 2.2 * noise2(x * 0.2, 7);
 const TRACK = [[0, 62], [0, 78], [4, 94], [2, 112], [0, 130], [0, 146], [0, 157]], near = (x, z) => { let k = 9; for (let i = 0; i + 1 < TRACK.length; i++) { const [ax, az] = TRACK[i], [bx, bz] = TRACK[i + 1], L = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); k = Math.min(k, Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az))); } return k; };
 const ISLES = [[0, 2, 1.0], [-20, 34, 0.62], [21, 40, 0.62], [0, 58, 0.80], [-26, 72, 0.60], [27, 80, 0.60], [-14, 106, 0.60], [17, 118, 0.62]];
 export default {
-  id: 'mother', n: '6', kicker: 'CHAPTER 6', name: 'Old Mother', line: 'She has heard dynamite before.', when: 'The last of the light', outro: 'It is a long way down. You counted to nine before you heard it.', key: 33, look: 'blood', size: [160, 224], z0: -32, rifle: true, hook: true, spare: 32, sticks: 4, tension: 0.35, weather: { gusts: { every: [11, 18], len: [5, 7] }, thunder: 24, tumble: 2, tell: 'Wind! She cannot hear you in that. GO, GO!' },
-  height(x, z) { const d = past(x, z), e = edge(x, z), iso = ISLES.reduce((k, [a, b, s]) => Math.max(k, disc(x, z, a, b, 9 * s, 7)), 0), k = Math.max(iso, 0.9 * smooth(7, 3.4, near(x, z)), 0.9 * smooth(16, 4, -e)); return (1.9 * dunes(x, z, { seed: 15 }) * (1 - k) + 0.5 * k) * (1 - smooth(-3, 1, e)) + wall(d, x, z, 16, 15) * (1 - smooth(-12, 0, e)) - 62 * smooth(-0.8, 5.5, e) - 6 * smooth(5, 26, e) - 10 * smooth(20, 200, e) + 1.6 * fbm2(x * 0.2, z * 0.3, 3) * smooth(0, 4, e) * smooth(60, 20, e); },
+  id: 'mother', n: '7', kicker: 'CHAPTER 7', name: 'Old Mother', line: 'She has heard dynamite before.', when: 'The last of the light', outro: 'It is a long way down. You counted to nine before you heard it.', key: 33, look: 'blood', size: [160, 224], z0: -32, rifle: true, hook: true, spare: 32, sticks: 4, tension: 0.35, weather: { gusts: { every: [11, 18], len: [5, 7] }, thunder: 24, tumble: 2, tell: 'Wind! She cannot hear you in that. GO, GO!' },
+  height(x, z) { const d = past(x, z), e = edge(x, z), iso = ISLES.reduce((k, [a, b, s]) => Math.max(k, disc(x, z, a, b, 9 * s, 7)), 0), k = Math.max(iso, 0.9 * smooth(7, 3.4, near(x, z)), 0.9 * smooth(16, 4, -e)); return ((2.9 * dunes(x, z, { a: 54, b: 19, seed: 15 }) + back(x, z, 24, 2.4, 9, 3) + back(x, z, 92, 3.2, 11, 8)) * (1 - k) + 0.5 * k) * (1 - smooth(-3, 1, e)) + wall(d, x, z, 16, 15) * (1 - smooth(-12, 0, e)) - 62 * smooth(-0.8, 5.5, e) - 6 * smooth(5, 26, e) - 10 * smooth(20, 200, e) + 1.6 * fbm2(x * 0.2, z * 0.3, 3) * smooth(0, 4, e) * smooth(60, 20, e); },
   rock: (x, z) => Math.max(smooth(-1.4, 0.8, past(x, z)), smooth(-5.5, -3.5, edge(x, z)) * smooth(40, 14, edge(x, z))), quick: () => 0,
-  // one shot: him on the last rock, the sun going down inside the ribs, and then her, over the whole of it
-  intro: (G) => { const y = G.land.height(0, 1); return [{ p: [5.6, y + 1.5, -15], l: [-1, y + 8, 60] }, { p: [3.4, y + 2.0, -11.5], l: [-2, y + 11, 60] }]; }, introLen: 8.6,
   build(G, W) {
-    this.met = false; W.limit = { x0: -58, x1: 58, z0: -22, z1: EDGE + 1 }; this.said = {}; this.fuel = 0; this.isles = []; this.phase = 'fuel'; this.sit = 0; const T3 = G.THREE;
+    W.limit = { x0: -58, x1: 58, z0: -22, z1: EDGE + 1 }; this.said = {}; this.fuel = 0; this.isles = []; this.phase = 'fuel'; this.sit = 0; const T3 = G.THREE;
     for (const [x, z, s] of ISLES) { const r = W.rock('mesa', x, z, { s: [s, 0.42, s * 1.05], rot: (x + z) * 0.3 }); r.hits = 0; r.isle = true; this.isles.push(r); } this.isles[0].hits = this.isles[3].hits = -99;
     W.checkpoint({ id: 'a', x: 0, z: 1, yaw: 0, name: 'THE LAST ROCK', r: 7, sticks: 4, spare: 24 }); W.checkpoint({ id: 'b', x: 0, z: 56, yaw: 0, name: 'THE ENGINE', r: 6, sticks: 4, spare: 24, fn: () => { G.goal(`Two cans of fuel for the engine: ${this.fuel}/2`); this.say(G, 'eng', 'The old hoist engine is bolted into that cart. Loudest thing in the county. It wants two cans.'); } });
     for (const i of [1, 2, 4, 5]) { const [x, z] = ISLES[i]; if (i === 1 || i === 5) G.stock('can', x + 1, z, { y: W.top(x + 1, z), leash: 200, again: 6 }); else { G.things.spawn('tank', x, z + 1); G.things.spawn('fuel', x + 1.2, z - 1); } W.lamp(x + (i % 2 ? -1.5 : 1.5), W.top(x, z) + 2.2, z, { color: i === 1 || i === 5 ? 0xff5a30 : 0xffc070, power: 0, size: 2.2 }); }
@@ -24,10 +23,11 @@ export default {
     // points, set wrong
     this.points = false; const px = 9.2, pz = 104; W.rock('slab_c', px, pz, { s: 1.2, rot: 1 }); const lv = G.models.group('pump', 'switch', 'lever'); const s = G.models.get('pump', 'lever').position; lv.children[1].position.copy(s); lv.position.set(px - 1.2, W.top(px, pz), pz - 1.4); W.root.add(lv); const sig = W.lamp(px, W.top(px, pz) + 2.6, pz, { color: 0xff3018, power: 24, size: 2.6 }); this.sig = sig; W.use({ x: px, z: pz, r: 2.6, label: 'THROW THE POINTS', when: () => !this.points, fn: () => { this.points = true; lv.children[1].rotation.z = -1.9; G.sfx.click(); sig.s.material.color.set(0x40ff90); sig.color = 0x40ff90; G.note('POINTS SET', 1.4); if (this.phase === 'go') { this.cart.brake = false; this.cart.v = 1.5; } } });
     W.wire([[-34, -14], [-38, 20], [-36, 56], [-38, 92], [-30, 128]]); W.scatter(51, 72, -56, -20, 56, 148, (x, z) => near(x, z) > 7 && !ISLES.some(([a, b, q]) => Math.hypot(x - a, z - b) < 11 * q + 2)); W.pebbles(52, 170, -30, -16, 30, 154); for (const [x, z, q, r] of [[-46, 10, 1.4, 1], [44, 20, 1.2, 2], [-44, 88, 1.5, 3], [46, 100, 1.2, 4]]) W.rock('boulder_b', x, z, { s: q, rot: r, y: -0.3 }); W.rock('arch', 44, 58, { rot: 1.3, s: 1.3 }); W.rock('pillar', -46, 52, { rot: 0.6, s: 1.3 }); W.buttes([[-240, 620, 2.0, 0.5], [150, 760, 2.4, 2], [420, 420, 1.8, 3], [-460, 380, 2.0, 1]]);
-    const w = (this.w = G.addWorm({ kind: 'mother', home: { x: 30, z: 60, learned: true, bounds: { x0: -52, x1: 52, z0: 6, z1: 140 } }, size: 1.75, hp: 60 })); w.onDone = (o, A) => this.after(G, A); w.onHit = (o, A) => this.down(G, A); G.goal('Get to the engine');
+    const w = (this.w = G.addWorm({ kind: 'mother', home: { x: 30, z: 60, learned: true, bounds: { x0: -52, x1: 52, z0: 6, z1: 140 } }, size: 1.75, hp: 60 })); w.onDone = (o, A) => this.after(G, A); w.onHit = (o, A) => this.down(G, A); this.moment = tape(G, w, (skip) => this.talk(G, skip)); G.goal('Get to the engine');
   },
   say(G, k, t, o) { if (this.said[k]) return; this.said[k] = 1; G.say('DOT', t, o); },
-  start(G) { G.say('DOT', 'We thought it was only the two. Then the three. Hank called this one Old Mother.'); G.say('DOT', 'Do not stand still up there. She pulls the rocks down.'); },
+  /** after the tape: she has heard that from where she is, forty miles off, and she is back on the air */
+  talk(G, skip) { G.say('DOT', skip ? 'My tape ran out, and I felt THAT from here.' : 'I felt that from HERE. My tape ran out, did it not.', { now: true }); G.say('DOT', 'Forty years I thought I was talking to myself. All right. I am talking! Do not stand still up there, she pulls the rocks down.'); },
   launch(G) { this.phase = 'go'; const K = this.cart, w = this.w; this.t = 0; K.brake = false; K.power = 3.6; G.sfx.sting('hunt'); G.goal(this.points ? 'Let her have it' : 'The points! Throw the lever by the track'); this.say(G, 'go', this.points ? 'She is coming. Oh, she is COMING.' : 'She will come to that! But the points are set for the siding. There is a lever, up the track!', { now: true }); w.lose(); this.beat = 0;
     // she has heard it. She stands up in front of the sun and says so
     const x = K.p1.x, z = K.p1.z, y = K.p1.y, hx = x - 7, hz = z + 43; if (w.act && w.act.live) return; w.asleep = false; w.script = null; w.place(hx, hz, Math.PI); w.howl(hx, hz, G.player); G.cam.intro = { t: 0, len: 4.4, bare: true, path: [{ p: [x + 5.5, y + 1.9, z - 12], l: [x - 4, y + 9, hz] }, { p: [x + 4.6, y + 2.0, z - 10.5], l: [x - 5, y + 10, hz] }] }; },
@@ -41,7 +41,7 @@ export default {
     this.say(G, 'fall', 'She had the whole ROCK down! Keep moving!'); if (Math.hypot(P.x - r.x, P.z - r.z) < 8) P.knock((P.x - r.x) * 0.8, 6, (P.z - r.z) * 0.8, 15);
   },
   update(G, dt) {
-    const K = this.cart, w = this.w, P = G.player, I = G.cam.intro; if (I && !G.L.cp && this.phase === 'fuel') { if (!this.met && I.t > 1.3) { this.met = true; w.asleep = false; w.breach(13, 50, { show: true, yaw: -1.42, high: 1 }); G.sfx.sting('hunt'); } if (w.act) w.act.near = false; w.lose(); w.deaf = 5; return; }
+    const K = this.cart, w = this.w, P = G.player, M = this.moment; if (!M.on && !M.over && !G.L.cp && this.phase === 'fuel' && P.alive) M.go(); M.update(dt); if (M.on) return;
     if (this.phase === 'go') {
       this.t += dt; this.beat -= dt; if (this.beat <= 0) { this.beat = 0.34; G.vibe(K.p1.x, K.p1.z, 6, 'machine', K); G.sfx.thump(G.earAt(K.p1.x, K.p1.z)); G.fx.puff(K.p1.x, K.p1.y + 1.2, K.p1.z, Math.random() - 0.5, 2.4, Math.random() - 0.5, 1.6, 0.25, 1.5, 0.08, 0.075, 0.07, 0.6, 1, -0.4); }
       if (!this.points && K.s > 46) { K.v = 0; K.brake = true; if (!this.stop) { this.stop = true; G.sfx.crash(G.earAt(K.p1.x, K.p1.z), 0.8); G.goal('The points! Throw the lever by the track'); } }
@@ -53,5 +53,5 @@ export default {
   },
   onSting(G) { this.say(G, 'sting', 'That stung her and that is ALL it did. It will take more than dynamite. It will take a long drop.'); },
   onSpit(G) { this.say(G, 'spit', 'Did she just spit it BACK?', { now: true }); }, onKill(G) { this.phase = 'over'; this.over_ = 3; },
-  onRespawn(G) { if (this.phase === 'go') { this.phase = 'fuel'; const K = this.cart; K.s = 5; K.v = 0; K.power = 0; K.brake = true; this.stop = false; this.w.script = null; G.goal('Start the engine'); } },
+  onRespawn(G) { this.moment.reset(); if (this.phase === 'go') { this.phase = 'fuel'; const K = this.cart; K.s = 5; K.v = 0; K.power = 0; K.brake = true; this.stop = false; this.w.script = null; G.goal('Start the engine'); } },
 };

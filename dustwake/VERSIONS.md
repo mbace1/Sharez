@@ -1,5 +1,38 @@
 # DUSTWAKE — versions
 
+## v11 — 2026-12-25
+
+**2.5.** You meet Dot.
+
+- **A new chapter, The Mast,** between the Boneyard and the Quarry. The moon is coming up, every horn on the hill has
+  a telephone under it, and when you ring she sings out of that one for fifteen seconds. Whatever is under the sand goes to the
+  singing. You go the other way.
+- **Dot is somebody now.** She has a porch, a kettle, forty years of wireless and red glasses. He puts the gun away
+  when he comes to her door.
+- **Nine ladders up, and one way down.** The mast is climbed on your own feet, with holes in it. What happens when her voice
+  stops is the big moment of the chapter, and you run away along it.
+- The Quarry is chapter 6 now and Old Mother is chapter 7.
+- From behind his back the camera looks through gratings and ladders and no longer squeezes up against them.
+
+## v10 — 2026-12-25
+
+**2.4.** Dot stops talking.
+
+- **Every chapter has something to stand and look at.** Your own truck goes down in one bite, a water tower comes down
+  on a dredger and puts the street lights back on, she takes the lit truck off the road in front of you, there is a shape in the
+  storm that is not weather, a wall bursts and every sound with it, and Dot's tape runs out. Behind his own eyes you keep
+  your legs while it happens.
+- **Made to be looked at through his eyes.** Hands with stitched gloves and grit on them, a
+  rifle that is loaded round by round, a skyhook with a gauge that means something, dynamite with a fuse. You start
+  over his shoulder, every chapter can be played there, and where there is shooting to do the game offers you his eyes, and your own view back after.
+- **The ground is worth looking at too.** Rock that is cracked and broken where it comes through the sand, ripples that run with
+  the wind, higher dunes with ridges to climb, sand banked against what stands in it, cactus with ribs and thorns, bones
+  that were somebody.
+- **VR.** With a headset, PLAY IN VR is on the first page. Two hands: the rifle fires where it points and steadies when the other
+  hand takes the fore end, dynamite is swung and let go, the skyhook takes what you point it at, and what is left is written on your
+  wrist. Turning goes in steps, nothing shakes your head, nobody turns it for you.
+- He runs up a dune at the pace he runs on the flat.
+
 ## v9 — 2026-12-24
 
 **2.3.** Look at her.

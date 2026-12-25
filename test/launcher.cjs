@@ -88,7 +88,8 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     for (let i = 0; i < await p.evaluate(() => __sharez.GAMES.length); i++) { await p.evaluate((j) => __sharez.select(j), i); await p.waitForTimeout(60); sizes.push(await p.evaluate(() => document.getElementById('tvbox').offsetHeight)); }
     ok('the picture is the same size on every channel', Math.max(...sizes) - Math.min(...sizes) <= 1, sizes.join(' '));
     await p.evaluate(() => { __sharez.select(0); document.getElementById('strip').scrollLeft = 0; }); await p.waitForTimeout(700);
-    const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.item')].map((b) => b.getBoundingClientRect()).find((b) => b.right > innerWidth - 12); return { x: Math.min(innerWidth - 6, r.left + 12), y: r.top + 30 }; });
+    // the last cover that shows at all: the very edge of the screen can fall in the gap between two
+    const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.item')].map((b) => b.getBoundingClientRect()).filter((b) => b.left + 12 <= innerWidth - 6).pop(); return { x: r.left + 12, y: r.top + 30 }; });
     const name = await p.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.item').id.slice(5), at);
     await p.touchscreen.tap(at.x, at.y); await p.waitForTimeout(140); await p.touchscreen.tap(at.x, at.y);
     await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
@@ -122,6 +123,9 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     await p.evaluate(() => { __p[2].x = 1; }); await p.waitForFunction((n) => __sharez.sel !== n, first, { timeout: 8000 }).catch(() => {}); await p.evaluate(() => { __p[2].x = 0; }); await p.waitForTimeout(100);
     ok('anybody can change the channel', await sel(p) === first + 1);
     ok('and the bottom line now speaks pad', await p.evaluate(() => getComputedStyle(document.querySelector('.fkeys .pad')).display !== 'none'));
+    // the light one: whichever program happens to be next on the list may need half a minute to draw
+    // without a graphics card. The big ones hold START in their own tests.
+    await p.evaluate(() => __sharez.select(__sharez.GAMES.findIndex((g) => g.id === 'hello')));
     await p.evaluate(() => { __p[3].down = [9]; }); await lit(p, 3, true); await p.evaluate(() => { __p[3].down = []; });
     await p.waitForURL((u) => u.pathname !== '/', { timeout: 6000 }).catch(() => {});
     ok('a tap of START runs it', !home(p), p.url());

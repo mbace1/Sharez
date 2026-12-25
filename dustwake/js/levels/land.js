@@ -3,6 +3,8 @@ import { fbm2, noise2, smooth, duneRidge, clamp } from '../util.js';
 
 /** dunes lying across the wind: height 0..about 1.2 */
 export function dunes(x, z, { a = 44, b = 15, seed = 0 } = {}) { const u = x * 0.94 + z * 0.34, v = z * 0.94 - x * 0.34; return 0.9 * duneRidge(u / a + 0.45 * noise2(v * 0.02, 3.1 + seed)) + 0.24 * duneRidge(u / b + 0.6 * noise2(v * 0.05, 7.7 + seed)) + 0.12 * fbm2(x * 0.03, z * 0.03 + seed, 2); }
+/** a long back of sand lying across the way, that you climb without seeing what is behind it: z where, h how high, w how broad; it dips to one side */
+export function back(x, z, at, h, w, seed = 0) { const c = at + 5.5 * noise2(x * 0.035, seed) + 0.10 * x, u = (z - c) / w; return h * Math.exp(-u * u * (u > 0 ? 2.1 : 1)) * (0.72 + 0.42 * noise2(x * 0.045 + 3.3, seed + 5)); }
 /** a canyon wall: d = metres past its foot. Terraced, weathered, about h tall */
 export function wall(d, x, z, h = 22, seed = 0) {
   if (d <= 0) return 0; const n = fbm2(x * 0.035 + seed, z * 0.035, 3) * 0.5 + 0.5, e = d + 3.2 * fbm2(x * 0.11, z * 0.11 + seed, 3), H = h * (0.72 + 0.5 * n); let y = 0; const beds = 4;

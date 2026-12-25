@@ -36,10 +36,12 @@ export function createHook({ G, scene, physics, land }) {
   // while it hangs, what it brushes against does not grip it: hold it too low and it slides over the ground instead of sticking there
   const slick = (T, on) => { const R = RAPIER.CoefficientCombineRule; for (const c of T.colliders) { if (on) { T.grip = c.friction(); c.setFriction(0.02); } else if (T.grip !== undefined) c.setFriction(T.grip); c.setFrictionCombineRule(on ? R.Min : R.Average); } if (!on) T.grip = undefined; };
   const lowering = [];
+  /** which way he has it turned: with his head, or with the thing in his hand */
+  const facing = () => (G.xr ? G.xr.aimYaw : G.cam.yaw);
   const K = {
     T: null, reach: 4, turn: 0, yaw: 0, over: null, strain: 0, k: 0, pull: 0, cool: 0, tip,
     /** where the lens is and which way it looks, in either view */
-    line() { const P = G.player, c = G.cam, ph = c.handPitch ?? c.pitch, h = Math.cos(ph); if (G.fp) P.eye(eye); else eye.set(P.x, P.y + 1.55, P.z); aim.set(Math.sin(c.yaw) * h, -Math.sin(ph), Math.cos(c.yaw) * h); return eye; },
+    line() { if (G.xr) { aim.copy(G.xr.dir); return eye.copy(G.xr.aim.position); } const P = G.player, c = G.cam, ph = c.handPitch ?? c.pitch, h = Math.cos(ph); if (G.fp) P.eye(eye); else eye.set(P.x, P.y + 1.55, P.z); aim.set(Math.sin(c.yaw) * h, -Math.sin(ph), Math.cos(c.yaw) * h); return eye; },
     /** the loose thing you are looking at, or nearly */
     look() {
       if (G.view === 'high') return this.lookDown(); this.line(); const hit = physics.cast(eye.x, eye.y, eye.z, aim.x, aim.y, aim.z, FAR, GROUPS.R_SOLID); if (hit && hit.who.thing && can(hit.who.thing)) return hit.who.thing;
@@ -56,7 +58,7 @@ export function createHook({ G, scene, physics, land }) {
       const i = lowering.findIndex((l) => l.T === T); if (i >= 0) lowering.splice(i, 1);
       physics.rouse(T); this.T = T; T.float = true; T.awake = true; T.body.wakeUp(); T.body.setGravityScale(0, true); T.body.setAngularDamping(3); T.group(GROUPS.FLOAT); slick(T, true); this.line(); this.reach = clamp(Math.hypot(T.p.x - eye.x, T.p.y - eye.y, T.p.z - eye.z), NEAR + (T.r || 0.3), REACH); this.strain = 0; this.pull = 1; this.stuck = 0; this.slipping = false;
       // keep it the way it is lying, near enough: the turn that is closest
-      Q.set(T.q.x, T.q.y, T.q.z, T.q.w); let bd = -1; TURNS[this.shape(T)].forEach((r, n) => { for (const f of [0, Math.PI]) { q2.setFromEuler(e.set(r[0], G.cam.yaw + r[1] + f, r[2], 'YXZ')); const d = Math.abs(q2.dot(Q)); if (d > bd) { bd = d; this.turn = n; this.flip = f; } } }); this.yaw = 0;
+      Q.set(T.q.x, T.q.y, T.q.z, T.q.w); let bd = -1; TURNS[this.shape(T)].forEach((r, n) => { for (const f of [0, Math.PI]) { q2.setFromEuler(e.set(r[0], facing() + r[1] + f, r[2], 'YXZ')); const d = Math.abs(q2.dot(Q)); if (d > bd) { bd = d; this.turn = n; this.flip = f; } } }); this.yaw = 0;
       G.sfx.hook('take', clamp(T.mass / 300, 0, 1)); if (T.onPick) T.onPick(T); if (G.level.onLift) G.level.onLift(G, T); return true;
     },
     next() { if (!this.T) return; this.turn = (this.turn + 1) % 3; G.sfx.hook('turn'); },
@@ -66,7 +68,7 @@ export function createHook({ G, scene, physics, land }) {
     drop(v = null) { const T = this.T; if (!T) return null; this.T = null; this.free(T); if (!T.gone) { const u = T.body.linvel(), k = v ? 1 : 0.25; T.body.setLinvel(v || { x: u.x * k, y: u.y * k, z: u.z * k }, true); if (!v) T.body.setAngvel({ x: 0, y: 0, z: 0 }, true); T.v = { ...(v || { x: 0, y: 0, z: 0 }) }; T.hush = 0.12; } return T; },
     /** let it down gently, wherever down is */
     set() { const T = this.T; if (!T) return; this.T = null; if (T.gone) return; lowering.push({ T, t: 0, still: 0, y: T.p.y, yaw: Q.clone().setFromEuler(this.angle(T)) }); G.sfx.hook('set'); if (G.level.onLay) G.level.onLay(G, T); },
-    angle(T) { const r = TURNS[this.shape(T)][this.turn]; return e.set(r[0], G.cam.yaw + r[1] + (this.flip || 0), r[2], 'YXZ'); },
+    angle(T) { const r = TURNS[this.shape(T)][this.turn]; return e.set(r[0], facing() + r[1] + (this.flip || 0), r[2], 'YXZ'); },
     fling() { const T = this.T; if (!T) return; this.line(); const s = clamp(24 - T.mass * 0.042, 6.5, 22), P = G.player; const v = { x: aim.x * s + P.vel.x * 0.5, y: aim.y * s + 2.2, z: aim.z * s + P.vel.z * 0.5 }; this.drop(v); T.thrown = 2; T.body.setAngvel({ x: (Math.random() - 0.5) * 3, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 3 }, true); this.kick = 1; this.cool = 0.3; G.sfx.hook('fling', clamp(T.mass / 300, 0, 1)); G.shake(0.22); G.fx.ring(T.p.x, T.p.y - 0.3, T.p.z, 0.3, 0.2); G.cam.pitch -= 0.015; if (G.level.onThrow) G.level.onThrow(G, T); return T; },
     /** steer a body to a place and an angle */
     steer(T, x, y, z, q, vm, dt, give = 1) {

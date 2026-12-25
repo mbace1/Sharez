@@ -18,6 +18,7 @@
 
 import { oldBody, oldHead, F_OLD, F_OLDHEAD, F_RIM } from './oldmother.js';
 import * as THREE from 'three';
+import { maw } from './maw.js';
 import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dress, U } from './materials.js';
 import { RAPIER, GROUPS } from './physics.js';
@@ -26,11 +27,11 @@ import { trail, letGo, tell } from './wakelook.js';
 
 /** how big they are, by chapter: about as thick as a truck to begin with, and Old Mother is a hill. The body, the ridge,
  *  the hole, what flies and how far it hears all follow from this. A chapter that is not here says its own */
-export const SIZES = { title: 0.95, breakdown: 1.0, mainstreet: 1.25, pumpline: 1.5, boneyard: 1.8, quarry: 2.1, mother: 3.4 };
+export const SIZES = { title: 0.95, breakdown: 1.0, mainstreet: 1.25, pumpline: 1.5, boneyard: 1.8, mast: 1.95, quarry: 2.1, mother: 3.4 };
 const G0 = 20, ease = (v) => G0 * (1 - 0.45 * Math.exp(-v * v / 26));      // it hangs a little at the top
 const arcs = new Map(); /** the way over: how fast it must leave, how high it gets and how far it goes */
 function arc(size, high) { const key = size.toFixed(2) + high; if (arcs.has(key)) return arcs.get(key); const v = Math.sqrt(2 * G0 * (4 * size + 5.3 * size * high)), vh = 7.2 * Math.sqrt(size); let y = -4.4 * size, vy = v, x = 0, up = 0, x0 = null; for (let i = 0; i < 900; i++) { vy -= ease(vy) / 60; y += vy / 60; x += vh / 60; up = Math.max(up, y); if (y > 0 && x0 === null) x0 = x; if (vy < 0 && y < 0) break; } const o = { v, vh, up, far: x - (x0 || 0) }; arcs.set(key, o); return o; }
-const NB = 26, LEN = 24, STEP = 0.25, NT = 420, BALLS = 10, TELL = 0.85;
+const NB = 26, LEN = 24, STEP = 0.25, NT = 600, BALLS = 10, TELL = 0.85; // NT × STEP is how far back a worm remembers where it has been: more than her length and all of the way up and down again
 const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 const PARS = /* glsl */`uniform vec4 uSp[${NB}]; uniform vec3 uSu[${NB}]; uniform float uSize, uBreath; uniform vec2 uLump;
@@ -43,25 +44,21 @@ const V_POS = /* glsl */`{ vec3 P, H, D, X; wormAt(position.y, P, H, D, X); floa
 const V_NRM = /* glsl */`{ vec3 P, H, D, X; wormAt(position.y, P, H, D, X); objectNormal = normalize(X * normal.x + H * normal.y - D * normal.z); }`;
 
 // the picture of the hide: sand still running off it, a glow between the rings when something is burning inside, and where it came in half
-const F_PARS = 'uniform float uSheet, uCut, uRun; uniform vec2 uBurn;', F_CUT = /* glsl */`if (uCut > 0.0 && abs(-vO.y - uCut) < 1.22 + 0.16 * sin(atan(vO.x, vO.z) * 5.0) + 0.07 * sin(atan(vO.x, vO.z) * 13.0)) discard;`;
+const F_PARS = 'uniform float uSheet, uCut, uRun; uniform vec2 uBurn; uniform vec4 uHead; uniform vec3 uLook;', F_CUT = /* glsl */`if (uCut > 0.0 && abs(-vO.y - uCut) < 1.22 + 0.16 * sin(atan(vO.x, vO.z) * 5.0) + 0.07 * sin(atan(vO.x, vO.z) * 13.0)) discard;`;
+/** when it bends hard the neck would come up through the throat: what is inside the funnel is not there */
+const F_THROAT = /* glsl */`{ vec3 q = (vW - uHead.xyz) / uHead.w; float t = dot(q, uLook), r = length(q - uLook * t); if (r < 1.06 && t < 2.5 && t > 0.22 - 1.42 * (1.06 - r)) discard; }`;
 const F_SAND = /* glsl */`{ float an_ = atan(vO.x, -vO.z), top = vWN.y; float a = texture2D(tGrain, vec2(an_ * 0.055, vO.y * 0.0045 + 0.2)).r, b = texture2D(tGrain, vec2(an_ * 0.13 + 0.3, vO.y * 0.010 + uRun * 0.011)).g, k = uSheet * smoothstep(0.30, 0.62, top * 0.42 + 0.45 * a + 0.28 * b + 0.30 * uSheet - 0.12);
     dwSand = max(dwSand, k); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSandB, uSandA, 0.35 + 0.6 * b) * (0.85 + 0.3 * a), k); }`;
 const F_BURN = /* glsl */`{ float d = -vO.y - uBurn.x, gap = 0.12 + 0.88 * smoothstep(0.62, 0.94, fract(-vO.y + 0.05)); totalEmissiveRadiance += vec3(5.0, 1.35, 0.22) * uBurn.y * exp(-d * d / 2.6) * gap; }`;
-const patch = (sh, sand, old) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', (old ? F_OLD + '\n' : '') + F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN + (old ? F_RIM : '')); };
+const patch = (sh, sand, old) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + F_PARS + (sand ? '' : ' varying vec3 vO;')).replace('void main() {', 'void main() { ' + F_CUT + (sand ? F_THROAT : '')); if (sand) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', (old ? F_OLD + '\n' : '') + F_SAND + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_BURN + (old ? F_RIM : '')); };
 
+/** the neck and its collar come with lids on. There is a throat there now (maw.js) */
+function unlid(g) { if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, keep = []; for (let i = 0; i < p.count; i += 3) { let lid = false; for (let k = i; k < i + 3; k++) if (p.getY(k) > -2 && Math.hypot(p.getX(k), p.getZ(k)) < 0.2) lid = true; if (!lid) keep.push(i, i + 1, i + 2); } const o = new THREE.BufferGeometry(); for (const n of Object.keys(g.attributes)) { const a = g.attributes[n], z = a.itemSize, d = new Float32Array(keep.length * z); keep.forEach((v, i) => { for (let c = 0; c < z; c++) d[i * z + c] = a.getComponent(v, c); }); o.setAttribute(n, new THREE.BufferAttribute(d, z)); } return o; }
 let bodyGeo = null, oldGeo = null;
 function bodyGeometry(models, old) {
   if (old) return oldGeo || (oldGeo = mergeGeometries([bodyGeometry(models), ...oldBody()])); if (bodyGeo) return bodyGeo; const gs = [];
-  for (const n of ['hide', 'plates', 'setae']) { const s = models.get('dredger', n), g = s.geometry.clone(), c = s.material.color, vc = g.attributes.color, p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g.index ? g.toNonIndexed() : g); }
+  for (const n of ['hide', 'plates', 'setae']) { const s = models.get('dredger', n), g = s.geometry.clone(), c = s.material.color, vc = g.attributes.color, p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { col[i * 3] = c.r * (vc ? vc.getX(i) : 1); col[i * 3 + 1] = c.g * (vc ? vc.getY(i) : 1); col[i * 3 + 2] = c.b * (vc ? vc.getZ(i) : 1); } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); let flat = g.index ? g.toNonIndexed() : g; if (n === 'hide') flat = unlid(flat); gs.push(flat); }
   return (bodyGeo = mergeGeometries(gs));
-}
-
-/** the inside of a jaw is meat, not plate: found by which way each face looks */
-let fleshed = false;
-function flesh(models) {
-  if (fleshed) return; fleshed = true;
-  for (let i = 0; i < 3; i++) { const s = models.get('dredger', 'jaw_' + i), p = s.geometry.attributes.position, n = s.geometry.attributes.normal, c = s.geometry.attributes.color, m = s.material.color; if (!c) continue;
-    for (let k = 0; k < p.count; k++) { const x = p.getX(k) + s.position.x, z = p.getZ(k) + s.position.z, r = Math.hypot(x, z) || 1; if ((n.getX(k) * x + n.getZ(k) * z) / r > -0.22) continue; const d = 0.75 + 0.35 * Math.min(1, Math.max(0, p.getY(k) / 2)); c.setXYZ(k, Math.min(1, 0.40 * d / m.r), 0.050 * d / m.g, 0.042 * d / m.b); } c.needsUpdate = true; }
 }
 
 // the raw end, when one has come in half: a rag of meat with the rings of it showing
@@ -75,19 +72,19 @@ let hatM = null; function hat(scene, land, G, x, y, z) {
 
 export function createWorm({ G, scene, models, physics, land, index = 0, size: asked = 0.95, kind = 'dredger', home = {}, hp = 6 }) {
   // rule is what the fair distances are measured with: it grows slower than the body does, and a blow from above not at all
-  const size = kind === 'pup' ? asked : SIZES[G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
+  const size = kind === 'pup' ? asked : SIZES[kind === 'mother' ? 'mother' : G.level.id] ?? asked, rule = asked * (size / asked) ** 0.4;
   const spine = Array.from({ length: NB }, () => new THREE.Vector4()), ups = Array.from({ length: NB }, () => new THREE.Vector3(0, 1, 0)), S0 = Array.from({ length: NB }, V), S1 = Array.from({ length: NB }, V);
-  const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 } };
+  const own = { uSp: { value: spine }, uSu: { value: ups }, uSize: { value: size }, uBreath: { value: 0 }, uLump: { value: new THREE.Vector2(0, 0) }, uBurn: { value: new THREE.Vector2(0, 0) }, uSheet: { value: 1 }, uRun: { value: 0 }, uCut: { value: 0 }, uHead: { value: new THREE.Vector4(0, -99, 0, 1) }, uLook: { value: new THREE.Vector3(0, 1, 0) } };
   const old = kind === 'mother', mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }); mat.userData.extra = own;
   dress(mat, { kind: 'hide', foot: 0.5, dust: 0.25, vertex: { normal: V_NRM, position: V_POS }, pars: PARS, key: old ? 'wormold' : 'worm' }); { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh) => { was(sh); patch(sh, true, old); }; }
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vO;\n' + PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n vO = position;\n' + V_POS); patch(s, false); }; depth.customProgramCacheKey = () => 'wormdepth';
   const mesh = new THREE.Mesh(bodyGeometry(models, old), mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
-  const head = new THREE.Group(); head.add(models.group('dredger', 'collar', 'tusks', 'gullet', 'teeth')); head.traverse((o) => { if (o.name === 'gullet') { o.scale.y = 0.36; o.position.y = -0.67; } }); /* a short throat, or it shows through the neck when he bends hard */ head.visible = false; head.scale.setScalar(size); scene.add(head);
-  flesh(models); const jaws = [90, 210, 330].map((a, i) => { const j = new THREE.Group(), src = models.get('dredger', 'jaw_' + i), r = a * Math.PI / 180; j.position.copy(src.position); for (const n of ['jaw_', 'fangs_']) { const m = models.get('dredger', n + i).clone(); m.position.set(0, 0, 0); j.add(m); } j.userData.axis = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)); head.add(j); return j; });
+  const head = new THREE.Group(), ring = models.get('dredger', 'collar'); if (!ring.geometry.userData.open) { ring.geometry = unlid(ring.geometry); ring.geometry.userData.open = true; } head.add(models.group('dredger', 'collar', 'tusks')); head.visible = false; head.scale.setScalar(size); scene.add(head);
+  const mouth = maw(head, own, { old, rim: F_RIM }), jaws = mouth.jaws;
   let bare = null; if (old) { const m = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), { kind: 'plain', foot: 0, dust: 0.35, key: 'oldhead' }), was = m.onBeforeCompile; m.onBeforeCompile = (sh) => { was(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', F_OLDHEAD + '\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + F_RIM); }; const off = oldHead(models, m, head, jaws); bare = () => { off(); m.dispose(); }; }
 
   // the hole it has made: points a quarter metre apart, newest first
-  const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V();
+  const tr = new Float32Array(NT * 3); let th = 0, acc = 0; const H = V(), dir = V(), tmp = V(), tmp2 = V(), tmp3 = V(), a = V(), b = V(), c = V(), c_ = V();
   const pt = (k, o) => { const i = ((th - k) % NT + NT) % NT * 3; return o.set(tr[i], tr[i + 1], tr[i + 2]); };
   const push = (p) => { th = (th + 1) % NT; tr[th * 3] = p.x; tr[th * 3 + 1] = p.y; tr[th * 3 + 2] = p.z; };
   function at(s, o) { if (s <= acc) return o.copy(H).lerp(pt(0, tmp2), acc > 1e-4 ? s / acc : 0); const k = Math.min((s - acc) / STEP, NT - 3), i = Math.floor(k); return pt(i, o).lerp(pt(i + 1, tmp2), k - i); }
@@ -136,6 +133,10 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
     ram(x, z, y, { k = 1.15 * (this.soft || 1), r = 2.9 } = {}) { this.begin({ type: 'ram', x, z, gy: land.height(x, z), y, k, r, tell: 0.75 }); },
     /** straight up out of the sand, as tall as she goes, to be heard */
     howl(x, z, target, { hold = 1.7, tell = 0.6 } = {}) { this.begin({ type: 'howl', x, z, gy: land.height(x, z), target, hold, tell, show: true }); },
+    /** up under something, slowly for her, with it in her jaws: a look all round so everybody sees, two bites, and down with it */
+    lift(x, z, target, { tell = 1.5, hold = 3.3, calm = false, far = 0.8 } = {}) { this.begin({ type: 'lift', far, x, z, gy: land.height(x, z), target, hold, tell, calm, bites: [1.75, 2.75], show: true }); },
+    /** pop up, look about, and go again */
+    peek(x, z, target, { hold = 0.8, tell = 0.12 } = {}) { this.begin({ type: 'peek', x, z, gy: land.height(x, z), target, hold, tell, show: true, quiet: true }); },
     /** run alongside a cart on the surface, mouth open, until it is shot off or gets a bite in */
     chase(cart, { gap = 10, close = 3 } = {}) { this.begin({ type: 'chase', x: this.x, z: this.z, gy: land.height(this.x, this.z), cart, gap, close, tell: 0.05, quiet: true, hits: 0 }); },
     /** flat out, straight, and out through the face of a cliff at z */
@@ -294,7 +295,7 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
         if (k > Q && A.type !== 'ram') G.fx.column(A.x, A.gy + Math.max(0, B.w) * 0.5, A.z, dt, e * size); if (k > Q) G.shake(0.16 * e * size, A.x, A.z, true); G.stakes?.pass(A.x, A.z, 2.2 * size, k * 0.9, this.yaw); return;
       }
       this.sinkRidge(dt, 6); this.hush = 0;
-      if (!A.live) { A.live = true; mesh.visible = head.visible = true; own.uSheet.value = 1; tell(index, 0, 0, 1, 0); A.y0 = H.y; A.p0 = H.clone(); this.above = true; }
+      if (!A.live) { A.live = true; mesh.visible = head.visible = true; own.uSheet.value = 1; tell(index, 0, 0, 1, 0); A.y0 = H.y; A.p0 = H.clone(); this.above = true; if (A.type === 'peek' || A.type === 'lift') dir.copy(UP); }
       const wasUnder = H.y < gyNow(H.x, H.z); let done = false;
       if (A.type === 'breach') {
         tmp.set(H.x + A.d.x * A.vh * dt, 0, H.z + A.d.z * A.vh * dt); A.vy -= ease(A.vy) * dt; tmp.y = H.y + A.vy * dt; dir.set(A.d.x * A.vh, A.vy, A.d.z * A.vh).normalize(); goTo(tmp); this.open = clamp(A.vy > 0 ? 1.15 : 1.15 + A.vy * 0.16, 0.05, 1.15);
@@ -322,6 +323,20 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
         else if (t < rise + A.hold) { const k = (t - rise) / A.hold, r = smooth(0, 0.14, k), sw = Math.sin(k * 7) * 0.20 * r; if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z) * 0.5, size); } tmp.set(A.x + dx / l * 1.5 * size * r + dz / l * sw * size, y1 - 0.7 * size * r, A.z + dz / l * 1.5 * size * r - dx / l * sw * size); tmp.lerpVectors(H, tmp, Math.min(1, dt * 7)); dir.lerp(b.set(dx / l + dz / l * sw * 1.6, 0.42 - 0.5 * r, dz / l - dx / l * sw * 1.6).normalize(), Math.min(1, dt * 6)).normalize(); goTo(tmp); this.open = 0.35 + 0.85 * r * (0.93 + 0.07 * Math.sin(A.t * 41)); own.uSheet.value = Math.max(own.uSheet.value, 0.8 * (1 - k)); G.shake(0.30 * r * (1 - 0.6 * k), undefined, undefined, true); }
         else { A.away = (A.away || 0) + dt; this.open = Math.max(0.05, this.open - dt * 3); back(dt * (8 + 26 * A.away)); if (H.y < A.gy - 3 * size || A.away > 1.8) done = true; }
       }
+      else if (A.type === 'peek') {
+        const rise = 0.30, y1 = A.gy + 2.3 * size, f = Math.atan2(A.target.x - A.x, A.target.z - A.z);
+        if (t < rise + A.hold) { const k = clamp(t / rise, 0, 1), e = 1 - (1 - k) ** 2, m = smooth(rise, rise + 0.2, t), look = f + (t < rise + A.hold * 0.5 ? 0.5 : -0.55); tmp.set(A.x, lerp(A.y0, y1, e), A.z); tmp.lerpVectors(H, tmp, k < 1 ? 1 : Math.min(1, dt * 10)); dir.lerp(b.set(Math.sin(look) * m, lerp(1, 0.25, m), Math.cos(look) * m).normalize(), Math.min(1, dt * 16)).normalize(); goTo(tmp); this.open = 0.10 + 0.16 * m; }
+        else { A.away = (A.away || 0) + dt; dir.lerp(UP, Math.min(1, dt * 12)).normalize(); this.open = Math.max(0.03, this.open - dt * 4); back(dt * (12 + 40 * A.away)); if (H.y < A.gy - 2.6 * size || A.away > 1) done = true; }
+      }
+      else if (A.type === 'lift') {
+        const rise = 1.15, y1 = A.gy + 4.5 * size, dx = A.target.x - A.x, dz = A.target.z - A.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, bite = A.bites.reduce((m, c) => Math.max(m, Math.exp(-(((t - c) / 0.10) ** 2))), 0);
+        if (t < rise) { const k = t / rise, e = 1 - (1 - k) ** 2.4; tmp.set(A.x, lerp(A.y0, y1, e), A.z); dir.lerp(UP, 0.12).normalize(); goTo(tmp); this.open = lerp(1.05, 0.48, smooth(0.10, 0.45, k)); }
+        else if (t < rise + A.hold) { const k = (t - rise) / A.hold, r = smooth(0, 0.26, k) * (1 - smooth(0.80, 1, k)), sw = A.calm ? 0.22 : -0.95 + 0.93 * smooth(0.10, 0.40, k) + A.far * smooth(0.56, 0.86, k), c = Math.cos(sw), s = Math.sin(sw), hx = ux * c + uz * s, hz = uz * c - ux * s, dip = A.calm ? -0.12 : 0.16 - 0.74 * Math.exp(-(((k - 0.49) / 0.21) ** 2));
+          // she bends like a crane does, from low down: the hole she stands in is drawn again every step, or the neck would run back over itself
+          if (A.neck === undefined) A.neck = H.y - (A.gy + 0.6 * size); back(A.neck); a.copy(H); tmp3.set(A.x + hx * 2.0 * size * r, y1 - 1.35 * size * r + 0.2 * size * bite, A.z + hz * 2.0 * size * r); A.neck = 0; const y2 = lerp((a.y + y1) / 2, y1 + 0.2 * size, r), p0 = b.copy(a), end = c_.copy(tmp3); for (let i = 1; i <= 12; i++) { const m = i / 12, n = 1 - m; tmp.set(n * n * p0.x + 2 * n * m * A.x + m * m * end.x, n * n * p0.y + 2 * n * m * y2 + m * m * end.y, n * n * p0.z + 2 * n * m * A.z + m * m * end.z); A.neck += tmp.distanceTo(H); goTo(tmp); }
+          dir.lerp(tmp.set(hx * r, lerp(1, dip, r), hz * r).normalize(), Math.min(1, dt * 7)).normalize(); this.open = 0.48 + 0.14 * Math.max(0, Math.sin(k * 9)) * r - 0.24 * bite; own.uSheet.value = Math.max(own.uSheet.value, 0.8 * (1 - k)); if (!A.roar) { A.roar = true; G.sfx.roar(G.earAt(H.x, H.z), size); } G.shake(0.22 * bite, undefined, undefined, true); }
+        else { A.away = (A.away || 0) + dt; dir.lerp(UP, Math.min(1, dt * 5)).normalize(); this.open = Math.max(0.36, this.open - dt); back(dt * (5 + 15 * A.away)); if (H.y < A.gy - 3.2 * size || A.away > 2.6) done = true; }
+      }
       else if (A.type === 'pout') {
         const up = 0.32, sulk = 1.55, dx = P.x - A.x, dz = P.z - A.z, l = Math.hypot(dx, dz) || 1, y1 = A.gy + 2.9 * size;
         if (t < up) { const k = t / up, e = 1 - (1 - k) ** 2; tmp.set(A.x, lerp(A.y0, y1, e), A.z); dir.lerp(b.set(dx / l * 0.5, 1, dz / l * 0.5).normalize(), 0.15).normalize(); goTo(tmp); this.open = 0.9 * k; }
@@ -341,9 +356,9 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       }
       if (this.act !== A) return; if (A.type === 'take') { this.x = H.x; this.z = H.z; B.w *= 0.86; this.pour(dt, A.t > 0.9); if (done) this.finish(); return; }
       this.x = H.x; this.z = H.z; const g = gyNow(H.x, H.z), under = H.y < g;
-      if (wasUnder && !under && !A.out && A.type === 'chase') { A.out = true; G.fx.burst(H.x, g, H.z, 1.2); G.sfx.breach(G.earAt(H.x, H.z), 0.7); } else if (wasUnder && !under && !A.out && A.type !== 'plunge') { A.out = true; A.outT = A.t; const ox = H.x, oz = H.z, big = (A.type === 'ram' ? 0.5 : 1) * size; G.fx.breach(ox, g, oz, A.d ? A.d.x : 0, A.d ? A.d.z : 0, big); G.fx.later(0.36, () => G.fx.dustOff(ox, g, oz, big, 0.62)); G.sfx.breach(G.earAt(ox, oz), size); land.crater(ox, oz, 2.0 * size, 0.95 * size); G.stakes?.knock?.(ox, oz, 5 * size); G.shake(0.95 * size, H.x, H.z); G.punch(H.x, H.z, size); this.kickUp(H.x, g, H.z, A); if (A.type === 'breach') this.bite(A, 2.0 * rule, true); }
+      if (wasUnder && !under && !A.out && (A.type === 'chase' || A.type === 'peek')) { A.out = true; G.fx.burst(H.x, g, H.z, 1.2); G.sfx.breach(G.earAt(H.x, H.z), 0.7); } else if (wasUnder && !under && !A.out && A.type !== 'plunge') { A.out = true; A.outT = A.t; const ox = H.x, oz = H.z, big = (A.type === 'ram' ? 0.5 : 1) * size; G.fx.breach(ox, g, oz, A.d ? A.d.x : 0, A.d ? A.d.z : 0, big); G.fx.later(0.36, () => G.fx.dustOff(ox, g, oz, big, 0.62)); G.sfx.breach(G.earAt(ox, oz), size); land.crater(ox, oz, 2.0 * size, 0.95 * size); G.stakes?.knock?.(ox, oz, 5 * size); G.shake(0.95 * size, H.x, H.z); G.punch(H.x, H.z, size); if (A.type !== 'lift') this.kickUp(H.x, g, H.z, A); if (A.type === 'breach') this.bite(A, 2.0 * rule, true); }
       if (A.type === 'breach' && A.vy > 0 && A.out && !A.bit && H.y < g + 3.6 * size) this.bite(A, 1.7 * rule, true); if (this.act !== A) return;
-      if (!wasUnder && under && A.type !== 'snap' && A.type !== 'pout' && A.type !== 'ram' && A.type !== 'rear' && A.type !== 'chase' && A.type !== 'plunge') { const ox = H.x, oz = H.z; G.fx.breach(ox, g, oz, dir.x, dir.z, 0.85 * size); G.fx.later(0.10, () => G.fx.dustOff(ox, g, oz, 1.15 * size, 0.66)); G.sfx.thud(G.earAt(ox, oz), 1.6 * size, 'sand'); land.crater(ox, oz, 2.1 * size, 0.9 * size); G.shake(0.75 * size, ox, oz); G.punch(ox, oz, 0.5); G.stakes?.knock?.(ox, oz, 6 * size); }
+      if (!wasUnder && under && A.type !== 'snap' && A.type !== 'pout' && A.type !== 'ram' && A.type !== 'rear' && A.type !== 'chase' && A.type !== 'peek' && A.type !== 'plunge') { const ox = H.x, oz = H.z; G.fx.breach(ox, g, oz, dir.x, dir.z, 0.85 * size); G.fx.later(0.10, () => G.fx.dustOff(ox, g, oz, 1.15 * size, 0.66)); G.sfx.thud(G.earAt(ox, oz), 1.6 * size, 'sand'); land.crater(ox, oz, 2.1 * size, 0.9 * size); G.shake(0.75 * size, ox, oz); G.punch(ox, oz, 0.5); G.stakes?.knock?.(ox, oz, 6 * size); }
       B.w *= 0.86; this.pour(dt, A.out && A.t - (A.outT ?? A.t) > 0.36);
       if (done) this.finish();
     },
@@ -401,11 +416,11 @@ export function createWorm({ G, scene, models, physics, land, index = 0, size: a
       if (!mesh.visible) return; for (let i = 0; i < NB; i++) { tmp.lerpVectors(S0[i], S1[i], a_); spine[i].set(tmp.x, tmp.y, tmp.z, 0); }
       // carry one idea of "up" down the length of it so it never twists
       const u = tmp2.set(0, 1, 0); for (let i = 0; i < NB; i++) { const j = Math.min(i + 1, NB - 1), k = Math.max(i - 1, 0); tmp.set(spine[k].x - spine[j].x, spine[k].y - spine[j].y, spine[k].z - spine[j].z).normalize(); if (i === 0) { if (Math.abs(tmp.y) > 0.92) u.set(-Math.sin(this.yaw), 0.15, -Math.cos(this.yaw)); } u.addScaledVector(tmp, -u.dot(tmp)); if (u.lengthSq() < 1e-4) u.set(0, 0, 1); u.normalize(); ups[i].copy(u); }
-      b.copy(dir).normalize(); c.copy(ups[0]).addScaledVector(b, -ups[0].dot(b)).normalize(); a.crossVectors(c, b); mB.makeBasis(a, b, c.negate()); head.quaternion.setFromRotationMatrix(mB); head.position.set(spine[0].x, spine[0].y, spine[0].z).addScaledVector(b, 0.35 * size);
+      b.copy(dir).normalize(); c.copy(ups[0]).addScaledVector(b, -ups[0].dot(b)).normalize(); a.crossVectors(c, b); mB.makeBasis(a, b, c.negate()); head.quaternion.setFromRotationMatrix(mB); head.position.set(spine[0].x, spine[0].y, spine[0].z).addScaledVector(b, 0.35 * size); own.uHead.value.set(head.position.x, head.position.y, head.position.z, size); own.uLook.value.copy(b);
       if (this.stumps) for (let k = 0; k < 2; k++) { const f = (own.uCut.value + (k ? 1.15 : -1.15)) * (NB - 1) / LEN, i = clamp(Math.floor(f), 1, NB - 3), m = this.stumps[k], p = spine[k ? i + 1 : i], q = spine[k ? i + 2 : i - 1]; m.position.set(p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UP, tmp.set(p.x - q.x, p.y - q.y, p.z - q.z).normalize()); }
-      for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, this.open + 0.03 * Math.sin(own.uBreath.value * 1.7));
+      { const k = this.open + 0.03 * Math.sin(own.uBreath.value * 1.7); for (const j of jaws) j.quaternion.setFromAxisAngle(j.userData.axis, k); mouth.open(k); }
     },
-    dispose() { if (bare) bare(); for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
+    dispose() { if (bare) bare(); mouth.dispose(); for (const j of this.limp || []) physics.unjoint(j); for (const B of [...balls, ...mids]) { physics.owner.delete(B.col.handle); physics.world.removeRigidBody(B.body); } scene.remove(mesh, head); for (const m of this.stumps || []) scene.remove(m); letGo(this); tell(index, 0, 0, 1, 0); mat.dispose(); depth.dispose(); U.uBulge.value[index & 3].set(0, 0, 1, 0); },
   };
   const mB = new THREE.Matrix4(); for (const B of [...balls, ...mids]) physics.owner.get(B.col.handle).worm = W;
   return W.place(W.x, W.z);
