@@ -28,7 +28,8 @@ const server=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.
  await p.locator('#touchDodge').tap();assert.ok(await p.evaluate(()=>deadeye.getState().dodgeCD)>.1,'touch Dodge is connected');
  await p.locator('#pause').tap();await p.waitForFunction(()=>deadeye.getState().mode==='pause');
  await p.locator('#modalAction').tap();await p.waitForFunction(()=>deadeye.getState().mode==='play');
- assert.ok(await p.locator('#brand').innerText().then(x=>x.includes('v1')),'version remains visible on a phone');
+ assert.ok(await p.locator('.port-version').isVisible(),'version remains visible on a phone');
+ assert.equal(await p.locator('.port-version').textContent(),'v1');
  assert.deepEqual(errors,[],'no touch-play JavaScript errors');
  await phone.close();console.log('PASS: portrait start, two-thumb movement + fire, fire release, dodge and pause/resume.');
  const desk=await browser.newContext({viewport:{width:1280,height:800}}),q=await desk.newPage(),padErrors=[];q.on('pageerror',e=>padErrors.push(e.message));
