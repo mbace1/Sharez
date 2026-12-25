@@ -440,6 +440,8 @@ export const CALLS = {
   cuckoo(k, o, t) { for (let i = 0; i < 2; i++) { k.tone(o, 'sine', 587, 580, t + i * 1.1, .17, .022, .02); k.tone(o, 'sine', 466, 458, t + .3 + i * 1.1, .26, .022, .02); } },
   loon(k, o, t) { k.tone(o, 'sine', 440, 660, t, .5, .03, .12); k.tone(o, 'sine', 660, 622, t + .45, .9, .034, .1); k.tone(o, 'sine', 622, 415, t + 1.3, .8, .024, .1); },
   crowd(k, o, t) { const f = rnd(150, 300); for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) k.tone(o, 'sawtooth', f * rnd(1, 1.3), f * rnd(.8, 1.1), t + i * .16, .13, .012, .03, pick([620, 900, 1300])); if (Math.random() < .35) k.puff(o, 'bandpass', 1500, 1700, 1, t + .1, .9, .012, .3); },
+  // everybody at once, and one of them can whistle
+  roar(k, o, t, v = 1) { k.puff(o, 'bandpass', 900, 1500, .7, t, 1.3, .11 * v, .12); for (let i = 0; i < 6; i++) { const f = rnd(210, 420), d = rnd(0, .22); k.tone(o, 'sawtooth', f, f * rnd(1.15, 1.5), t + d, rnd(.35, .7), .022 * v, .08, rnd(800, 1500)); } if (Math.random() < .5) { k.tone(o, 'sine', 1500, 2500, t + .2, .16, .03 * v, .02); k.tone(o, 'sine', 2400, 1700, t + .4, .3, .03 * v, .02); } },
   // a dance band on somebody's jetty, behind the trees: only the low end and a squeeze of it get here
   dance(k, o, t) { for (let i = 0; i < 8; i++) { const at = t + i * STEP * 2; if (i % 2) for (const f of [293, 349, 440]) k.tone(o, 'triangle', f, f, at, .1, .006, .01, 700); else k.tone(o, 'triangle', i % 4 ? 110 : 73, i % 4 ? 110 : 73, at, .16, .03, .01, 400); } },
   loyly(k, o, t) { k.puff(o, 'bandpass', 5200, 2200, .7, t, 1.5, .02, .05); k.tone(o, 'sawtooth', 220, 330, t + .9, .3, .009, .05, 900); },
@@ -610,6 +612,13 @@ export const BIG = {
   },
   // the bamboo speaks for itself (audio.js)
   board: { reach: 1, ref: 10 }, deck: { reach: 1, ref: 10 },
+  // a blown-up animal as big as a bus: its fan never stops, and it squeaks when somebody is dragged up its back
+  giant: {
+    reach: 48, ref: 9, live: 'air',
+    tune(v, m) { v.level(.2 + .02 * Math.sin(m.now * 23)); v.pitch(300 + 16 * Math.sin(m.now * 1.7)); },
+    up(k, o, t) { k.puff(o, 'lowpass', 700, 260, .8, t, .16, .3, .004); for (const [d, f] of [[.02, 560], [.2, 640], [.36, 730], [.5, 830], [.62, 950]]) { k.tone(o, 'triangle', f, f * 1.24, t + d, .1, .1, .02); k.tone(o, 'sawtooth', f * 1.5, f * 1.8, t + d, .08, .016, .02, 2600); } },
+    out(k, o, t) { k.tone(o, 'triangle', 210, 640, t, .16, .24, .004); k.tone(o, 'sine', 380, 1500, t + .08, .55, .15, .03); k.puff(o, 'bandpass', 900, 2600, .9, t + .04, .5, .16, .05); for (let i = 0; i < 5; i++) k.tone(o, 'triangle', 230 + 20 * i, 200, t + .18 + i * .07, .05, .07 * .8 ** i, .003); },
+  },
   // somebody nobody told this file about: it whooshes as it moves, and it is heavy when it lands
   '*': {
     reach: 70, ref: 13, live: 'air', feet: 1,
@@ -661,7 +670,7 @@ export class Place {
   /** once a frame: the listener is where the lens looks */
   update(at) {
     const c = this.ctx, t = c.currentTime, dt = t - this.last; if (dt <= 0) return; this.last = t; this.at.x = at.x; this.at.z = at.z;
-    const s = -at.z, A = airAt(this.id, s);
+    const s = -at.z, A = this._party(airAt(this.id, s), s, dt);
     A.beds.forEach(([f, v], i) => { const { b, g } = this.beds[i], breath = i === 2 ? .7 + .3 * Math.sin(t * 5.1) * Math.sin(t * .37) : 1 + .22 * Math.sin(t * (.31 + .17 * i) + i); b.frequency.setTargetAtTime(f, t, .3); g.gain.setTargetAtTime(v * breath, t, .3); });
     this.air.gain.setTargetAtTime(t < this.quiet ? AIR * .3 : AIR, t, t < this.quiet ? .04 : .5);
     // somebody speaks, one at a time, a little to one side
@@ -673,6 +682,12 @@ export class Place {
       CALLS[id]?.(this.kit, this._spot(this.air, rnd(-.8, .8), 1, 5), t + .02);
     }
     for (const p of this.sim.pieces?.list || []) this._big(p, t, dt, s);
+  }
+  /** the crowd at a party pool: you hear it before you see it, and it gets louder the more goes on in there */
+  _party(A, s, dt) {
+    const Q = this.sim.river.level.pool; if (!Q) return A; const k = clamp((s - Q.s + 34) / 34, 0, 1) * clamp((Q.to + 34 - s) / 34, 0, 1); this.heat = Math.max(0, (this.heat || 0) - dt * .3); if (!k) return A;
+    const [f, v] = A.beds[1], add = k * (.022 + .034 * Math.min(1, this.heat));
+    return { beds: [A.beds[0], [f + (900 - f) * k * .6, v + add], A.beds[2]], calls: { ...A.calls, crowd: (A.calls.crowd || 0) + 22 * k } };
   }
   // a place to stand: a pan and a level, let go of when it has been quiet long enough
   _spot(out, pan, vol, life) {
@@ -731,6 +746,8 @@ export class Place {
   }
   /** what the race said: a set piece woke or got somebody; or a cue the air must make room for */
   event(e) {
+    if (e.t === 'party') { const B = BIG.giant, now = this.ctx.currentTime; this._once(B[e.what], e.x, e.z, B); this.heat = Math.min(1.6, (this.heat || 0) + (e.what === 'prize' ? 1 : .4));
+      if ((e.what === 'out' || e.what === 'prize') && this.sim.river.level.pool && now > (this.roared || 0)) { this.roared = now + 1.1; const h = this.heard(e.x, e.z, 16, 70); if (h.vol > .03) CALLS.roar(this.kit, this._spot(this.main, h.pan * .5, h.vol, 5), now + .12, e.what === 'prize' ? 1.3 : 1); } return; }
     if (e.t !== 'piece') { if (e.t === 'danger' || e.t === 'arch' || e.t === 'tick' || e.t === 'go') this.quiet = this.ctx.currentTime + .9; return; }
     const p = this.sim.pieces?.list?.find(q => q.id === e.id), raft = !p && e.what !== 'starts', B = bigOf(e.id), b = p?.bodies?.[0]?.at, x = e.x ?? b?.x ?? this.at.x, z = e.z ?? b?.z ?? this.at.z - 20;
     if (e.what === 'starts') this._once(B.start, x, z, B);

@@ -190,7 +190,7 @@ export class Audio {
       case 'mount': this.tone('triangle', 330, 660, 0.12, 0.18); break;
       case 'rope': if (e.what === 'on') { this.tone('triangle', 150, 90, .22, .2); this.hiss(700, .3, .1); this.tone('sawtooth', 210, 340, .5, .03, .08); } else if (e.what === 'off') { this.tone('sine', 330, e.good ? 1180 : 420, e.good ? .5 : .2, .16); this.hiss(1500, .45, e.good ? .14 : .06); } break;
       // bamboo: a board that twangs, a deck that creaks when you land and lets go with a whoop
-      case 'party': if (e.what === 'bounce') { this.tone('triangle', 190, e.high ? 620 : 430, .2, .24); this.tone('sawtooth', 96, 150, .26, .05); for (let i = 0; i < 4; i++) this.tone('triangle', 240 + i * 24, 220, .05, .08, .05 + i * .06); } else if (e.what === 'deck') { this.tone('triangle', 170, 96, .16, .2); this.tone('sawtooth', 230, 300, .6, .02, .1); } else { this.tone('sine', 360, 1240, .5, .15); this.hiss(1500, .45, .13); } break;
+      case 'party': if (e.what === 'bounce') { this.tone('triangle', 190, e.high ? 620 : 430, .2, .24); this.tone('sawtooth', 96, 150, .26, .05); for (let i = 0; i < 4; i++) this.tone('triangle', 240 + i * 24, 220, .05, .08, .05 + i * .06); } else if (e.what === 'deck') { this.tone('triangle', 170, 96, .16, .2); this.tone('sawtooth', 230, 300, .6, .02, .1); } else if (e.what === 'fling') { this.tone('sine', 360, 1240, .5, .15); this.hiss(1500, .45, .13); } break;      // the big blown-up animal and its crowd speak for themselves (level-sound.js)
       case 'hop': this.tone('sine', 260, 520, 0.12, 0.15); break;
       case 'rescue': this.tone('triangle', 440, 880, 0.18, 0.18); this.tone('triangle', 660, 1320, 0.18, 0.14, 0.12); break;
       case 'go': this.tone('square', 880, 880, 0.35, 0.2); break;
