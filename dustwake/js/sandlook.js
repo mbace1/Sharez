@@ -24,7 +24,7 @@ export function sandMaterial({ tiles }) {
         ${tiles ? 'vec4 g = dwGround(p); vec2 slope = g.gb + vBul; float kind = g.a;' : 'vec3 gn = normalize(cross(dFdx(vW), dFdy(vW))); if (gn.y < 0.0) gn = -gn; vec2 slope = -gn.xz / max(gn.y, 0.2); float kind = vRk;'} vec2 slope0 = slope;
         vec4 broad = texture2D(tDetail, p * 0.0125), mid = texture2D(tDetail, p * 0.071 + 0.3), fine = texture2D(tDetail, p * 0.63);
         kind = mix(kind, max(kind, 0.0), smoothstep(0.45, 0.8, length(${tiles ? 'g.gb' : 'slope'})));      // mud lies flat: it does not climb the wall behind it
-        float steep = length(slope), rock = smoothstep(0.30, 0.62, max(max(kind, 0.0), smoothstep(0.95, 1.45, length(${tiles ? 'g.gb' : 'slope'}))) + 0.42 * (mid.b - 0.5) + 0.16 * (fine.b - 0.5)); sQuick = smoothstep(0.35, 0.75, -kind); sRockK = rock;
+        float steep = length(slope); vec4 stn = texture2D(tStone, p / 3.4 + 0.02 * texture2D(tDetail, p * 0.011).rg); float rock = smoothstep(0.40, 0.50 + 0.12 * smoothstep(10.0, 60.0, camD), max(max(kind, 0.0), smoothstep(0.95, 1.45, length(${tiles ? 'g.gb' : 'slope'}))) + 0.30 * (mid.b - 0.5) + 0.42 * (stn.b - 0.42) * (1.0 - smoothstep(20.0, 60.0, camD))); sQuick = smoothstep(0.35, 0.75, -kind); sRockK = rock;
         // ── sand ──
         vec2 wd = normalize(uWindDir), wp = vec2(dot(p, vec2(-wd.y, wd.x)), dot(p, wd));
         vec4 r1 = texture2D(tRipple, wp * 0.34 + 0.02 * (mid.rg - 0.5)), r2 = texture2D(tRipple, wp * 0.113 + vec2(0.3, uTime * 0.0006));
@@ -32,7 +32,7 @@ export function sandMaterial({ tiles }) {
         vec2 rs = (r1.rg - 0.5) * 1.25 * strong * calm * near + (r2.rg - 0.5) * 0.24 * calm * (1.0 - smoothstep(60.0, 190.0, camD));
         slope += rs.x * vec2(-wd.y, wd.x) + rs.y * wd;
         slope += (texture2D(tRipple, p.yx * 0.021 + 0.4).rg - 0.5) * 0.12 * (1.0 - sQuick);
-        float crest = r1.b * strong * near;
+        float crest = r1.b * strong * near; { vec2 sd = uSunDir.xz * 0.055 / max(uSunDir.y, 0.20); float up = texture2D(tRipple, (wp + vec2(dot(sd, vec2(-wd.y, wd.x)), dot(sd, wd))) * 0.34 + 0.02 * (mid.rg - 0.5)).b; sAO *= 1.0 - 0.34 * smoothstep(0.04, 0.34, up - r1.b) * strong * calm * near; }
         vec3 c = mix(uSandB, uSandA, clamp(0.60 + 0.55 * (broad.b - 0.5) + 0.30 * (mid.a - 0.5) + 0.22 * (crest - 0.35), 0.0, 1.0));
         c *= 0.94 + 0.12 * fine.b; vec4 gr = texture2D(tGrain, p * 3.1); c *= 1.0 + 0.10 * (gr.r - 0.5) * (1.0 - smoothstep(3.0, 16.0, camD));
         // grit gathers in the lee
@@ -63,7 +63,7 @@ export function sandMaterial({ tiles }) {
         if (rock > 0.01) {
           vec3 n0 = normalize(vec3(-slope0.x, 1.0, -slope0.y)), nf = normalize(cross(dFdx(vW), dFdy(vW))); if (nf.y < 0.0) nf = -nf;      // on a lip, go by the face itself or the picture smears down it
           vec3 rc, rN; float rcav, rs; dwRock(vW, n0, normalize(mix(n0, nf, smoothstep(0.5, 1.4, steep))), 1.0, camD, rc, rN, rcav, rs);
-          c = mix(c, mix(rc, mix(uSandB, uSandA, 0.6) * (0.94 + 0.12 * fine.b), rs), rock); sN = normalize(mix(sN, normalize(mix(rN, n0, rs * 0.8)), rock)); sAO *= mix(1.0, mix(rcav, 1.0, rs), rock); vec3 no = dot(nf, cameraPosition - vW) < 0.0 ? -nf : nf; dwFace = mix(1.0, smoothstep(0.0, 0.24, dot(n0, uSunDir)) * smoothstep(-0.22, 0.04, dot(no, uSunDir)), rock);      // a face turned from the sun is dark, whatever the ledge above it says: this was the white crack down every joint
+          c = mix(c, mix(rc, mix(uSandB, uSandA, 0.6) * (0.94 + 0.12 * fine.b), rs), rock); sN = normalize(mix(sN, normalize(mix(rN, sN, rs)), rock)); sAO *= mix(1.0, mix(rcav, 1.0, rs), rock); vec3 no = dot(nf, cameraPosition - vW) < 0.0 ? -nf : nf; dwFace = mix(1.0, smoothstep(0.0, 0.24, dot(n0, uSunDir)) * smoothstep(-0.22, 0.04, dot(no, uSunDir)), rock);      // a face turned from the sun is dark, whatever the ledge above it says: this was the white crack down every joint
         }
         vec3 bk = texture2D(tBake, (p - uRect.xy) * uRect.zw).rgb; sAO *= mix(1.0, 0.30 + 0.70 * bk.g, dwInside(p));
         diffuseColor.rgb = c;

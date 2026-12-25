@@ -15,7 +15,7 @@ import * as THREE from 'three';
 
 const v2 = (x = 0, y = 0) => ({ value: new THREE.Vector2(x, y) }), v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 export const U = {
-  uTime: { value: 0 }, tGround: { value: null }, uRect: v4(0, 0, 1, 1), tBake: { value: null }, tRipple: { value: null }, tDetail: { value: null }, tGrain: { value: null }, tStrata: { value: null }, tFibre: { value: null },
+  uTime: { value: 0 }, tGround: { value: null }, uRect: v4(0, 0, 1, 1), tBake: { value: null }, tRipple: { value: null }, tDetail: { value: null }, tGrain: { value: null }, tStrata: { value: null }, tFibre: { value: null }, tStone: { value: null },
   tPrint: { value: null }, uPrint: v4(0, 0, 48, 0),
   uSunDir: v3(0, 1, 0), uSunCol: v3(1, 1, 1), uShadowFar: { value: 70 },
   uFog: v4(0.004, 0.03, 0, 0.98), uFogA: v3(), uFogB: v3(), uGust: { value: 0 },
@@ -27,7 +27,7 @@ export const U = {
 
 export const GLSL = /* glsl */`
 uniform float uTime, uShadowFar, uGlint, uGust, uFlashOn;
-uniform sampler2D tGround, tBake, tRipple, tDetail, tGrain, tPrint, tStrata, tFibre;
+uniform sampler2D tGround, tBake, tRipple, tDetail, tGrain, tPrint, tStrata, tFibre, tStone;
 uniform vec4 uRect, uFog, uPrint;
 uniform vec3 uSunDir, uSunCol, uFogA, uFogB, uSandA, uSandB, uRockA, uRockB, uFlashPos, uFlashDir;
 uniform vec2 uWindDir; uniform vec4 uPoolP[3]; uniform vec3 uPoolC[3];
@@ -67,20 +67,23 @@ export const ROCK = /* glsl */`
 void dwRock(vec3 W, vec3 n, vec3 f, float k, float camD, out vec3 col, out vec3 N, out float cav, out float sand) {
   vec3 w = pow(abs(f), vec3(4.0)); w /= w.x + w.y + w.z; vec3 q = W / k; float side = w.x + w.z, fx = w.x / max(side, 0.001);
   vec4 slow = texture2D(tDetail, q.xz * 0.011), top = texture2D(tDetail, q.xz * 0.085), pit = texture2D(tDetail, q.xz * 0.47);
+  vec2 tu = q.xz / 3.4 + 0.02 * slow.rg, tv = mat2(0.80, 0.60, -0.60, 0.80) * q.xz / 11.3; vec4 st = texture2D(tStone, tu), sb = texture2D(tStone, tv);
   float y = q.y + (slow.a - 0.5) * 7.0, uA = q.z + 0.35 * q.x, uB = q.x + 0.35 * q.z + 7.3;
   vec4 A = mix(texture2D(tStrata, vec2(uB / 23.0, y / 13.0)), texture2D(tStrata, vec2(uA / 23.0, y / 13.0)), fx), B = mix(texture2D(tStrata, vec2(uB / 5.1, y / 3.3)), texture2D(tStrata, vec2(uA / 5.1, y / 3.3)), fx);
   float stain = texture2D(tDetail, vec2((uA + uB) * 0.045, q.y * 0.009 + slow.b)).b, near = 1.0 - smoothstep(9.0, 46.0, camD), mid = 1.0 - 0.6 * smoothstep(40.0, 170.0, camD);
-  float big = texture2D(tDetail, vec2((uA + uB) * 0.012 + 0.3, q.y * 0.017 + slow.r)).b, joints = texture2D(tFibre, q.xz * 0.055 + 0.02 * top.rg).r;
+  float big = texture2D(tDetail, vec2((uA + uB) * 0.012 + 0.3, q.y * 0.017 + slow.r)).b, sunk = texture2D(tStone, tu + uSunDir.xz * 0.010 / max(uSunDir.y, 0.16)).b;
   float tone = A.a * 0.72 + B.a * 0.28 * near + 0.14 * (1.0 - near) + 0.55 * (big - 0.47);
   vec3 c = mix(uRockB, uRockA, smoothstep(0.22, 0.66, tone)); c = mix(c, uRockA * vec3(1.36, 1.30, 1.18), 0.75 * smoothstep(0.62, 0.86, tone));
   float gap = smoothstep(0.10, 0.52, A.b + 0.7 * (big - 0.47)), gap2 = smoothstep(0.08, 0.48, B.b);
   c *= mix(0.42, 1.06, gap) * mix(1.0, mix(0.80, 1.04, gap2), 0.35 + 0.65 * near); c *= mix(1.0, 0.58, smoothstep(0.50, 0.68, stain) * smoothstep(0.35, 0.8, A.b));
-  vec3 t = mix(uRockB, uRockA, 0.74 + 0.7 * (slow.b - 0.5)) * (0.60 + 0.72 * top.b) * (0.74 + 0.50 * pit.b);
+  float fall = 1.0 - smoothstep(16.0, 60.0, camD), th = mix(0.5, st.b, fall) * 0.55 + sb.b * 0.45, tt = mix(0.5, st.a, fall) * 0.6 + sb.a * 0.4;
+  vec3 t = mix(uRockB * 0.92, uRockA * 1.06, smoothstep(0.20, 0.80, tt + 0.35 * (slow.b - 0.5))); t = mix(t, uRockA * vec3(1.42, 1.34, 1.20), 0.70 * smoothstep(0.66, 0.92, tt)); t *= mix(0.34, 1.06, smoothstep(0.06, 0.42, st.b * 0.6 + sb.b * 0.4 + 0.25 * (1.0 - fall))) * (0.88 + 0.24 * pit.b);
   col = mix(t, c, side);
   vec2 ga = (A.rg - 0.5) * vec2(2.4, 4.6) * mid, gb = (B.rg - 0.5) * vec2(1.7, 2.0) * near;
-  vec3 g = vec3(fx < 0.5 ? 1.0 : 0.35, 0.0, fx < 0.5 ? 0.35 : 1.0) * (ga.x + gb.x) * side + vec3(0.0, (ga.y + gb.y) * side, 0.0) + vec3(top.r - 0.5, 0.0, top.g - 0.5) * w.y * 1.0 * mid + vec3(pit.r - 0.5, 0.0, pit.g - 0.5) * w.y * 0.6 * near;
-  N = normalize(n - g); cav = mix(mix(0.72, 1.0, smoothstep(0.2, 0.5, top.b)), mix(0.35, 1.0, gap) * mix(1.0, mix(0.7, 1.0, gap2), near), side);
-  float lie = smoothstep(0.50, 0.78, N.y + 0.12 * (pit.b - 0.5)) * smoothstep(0.30, 0.52, A.b) * side * 0.85, drift = smoothstep(0.72, 0.93, n.y) * max(smoothstep(0.57, 0.41, top.b * 0.60 + slow.b * 0.40 + 0.16 * (pit.b - 0.5)), 0.8 * smoothstep(0.75, 0.25, joints + 0.8 * (pit.b - 0.4)));      // it gathers in the hollows and fills the joints
+  vec3 g = vec3(fx < 0.5 ? 1.0 : 0.35, 0.0, fx < 0.5 ? 0.35 : 1.0) * (ga.x + gb.x) * side + vec3(0.0, (ga.y + gb.y) * side, 0.0) + (vec3(st.r - 0.5, 0.0, st.g - 0.5) * 3.4 * fall + vec3(dot(sb.rg - 0.5, vec2(0.80, 0.60)), 0.0, dot(sb.rg - 0.5, vec2(-0.60, 0.80))) * 2.2 * mid) * w.y;
+  N = normalize(n - g); cav = mix(mix(0.40, 1.0, smoothstep(0.08, 0.50, th)), mix(0.35, 1.0, gap) * mix(1.0, mix(0.7, 1.0, gap2), near), side);
+  float lie = smoothstep(0.50, 0.78, N.y + 0.12 * (pit.b - 0.5)) * smoothstep(0.30, 0.52, A.b) * side * 0.85, drift = smoothstep(0.72, 0.93, n.y) * smoothstep(0.035, -0.035, th - 0.24 - 0.36 * smoothstep(0.42, 0.60, slow.b * 0.6 + top.b * 0.4));      // it gathers in the hollows and fills the joints
+  cav *= mix(1.0, 0.45, smoothstep(0.03, 0.16, sunk - st.b) * w.y * fall);
   sand = clamp(max(lie * smoothstep(0.02, 0.35, n.y + 0.12), drift), 0.0, 1.0);
 }`;
 
@@ -201,7 +204,7 @@ export function dress(mat, { kind = 'plain', grain = [1, 1, 1], dust = 0.35, foo
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
         if (dwHasN > 0.5) normal = normalize(mat3(viewMatrix) * dwWorldN);
         ${/cloth|wood|metal|hide|chitin|maw|held/.test(kind) ? /* glsl */`{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), fade = 1.0 - smoothstep(${kind === 'hide' || kind === 'chitin' || kind[0] === 'm' && kind[1] === 'a' ? '30.0, 120.0' : '7.0, 32.0'}, length(vViewPosition)); vec3 g = sign(det) * (dFdx(dwHt) * r1 + dFdy(dwHt) * r2) * fade * smoothstep(0.04, 0.30, abs(dot(normal, normalize(vViewPosition)))); float m = abs(det); normal = normalize(m * normal - g * min(1.0, m * 1.2 / (length(g) + 1e-12))); }` : ''}
-        if (dwSand > 0.01) normal = normalize(mix(normal, normalize(mat3(viewMatrix) * mix(vWN, dwGN, dwFoot)), max(dwSand * 0.7, dwFoot)));`)
+        if (dwSand > 0.01) normal = normalize(mix(normal, normalize(mat3(viewMatrix) * mix(vWN, dwGN, dwFoot)), max(dwSand * ${kind === 'rock' ? '0.96' : '0.7'}, dwFoot)));`)
       .replace('#include <lights_physical_fragment>', /* glsl */`#include <lights_physical_fragment>
         { vec3 nx = dFdx(normal), ny = dFdy(normal); material.roughness = min(1.0, material.roughness + min(0.55, 0.9 * sqrt(max(dot(nx, nx), dot(ny, ny))))); }      // a bump smaller than a pixel is not a mirror: no white sparks along the edges`)
       .replace('#include <lights_fragment_begin>', LIGHTS)
@@ -258,17 +261,34 @@ export function bake(renderer, { size = 1024 } = {}) {
   const strata = draw(size, /* glsl */`
     const float N = 9.0; float edge(float i) { return i + 0.80 * h1(vec2(mod(i, N), 3.1)); }
     vec2 S(vec2 u) {
-      float v = u.y * N + 0.62 * pf2(u, vec2(3.0, 2.0), 3) + 0.17 * pf2(u + 0.4, vec2(19.0, 6.0), 4), i = floor(v); if (v < edge(i)) i -= 1.0;
+      float v = u.y * N + 0.30 * pf2(u, vec2(2.0, 1.0), 2) + 0.10 * pf2(u + 0.4, vec2(23.0, 9.0), 4), i = floor(v); if (v < edge(i)) i -= 1.0;
       float a = edge(i), b = edge(i + 1.0), t = (v - a) / (b - a), th = b - a, id = mod(i, N), r = h1(vec2(id, 8.3)), hard = step(0.36, r);
-      float lam = 0.5 + 0.5 * sin((t * th * 4.0 + 1.1 * pf2(u, vec2(7.0, 3.0), 4)) * 6.2831853);
-      float body = smoothstep(0.0, 0.10 / th, t) * (1.0 - smoothstep(1.0 - 0.26 / th, 1.0, t));
-      float n = 2.0 + floor(4.0 * h1(vec2(id, 5.7))), x = u.x * n + h1(vec2(id, 1.9)) + 0.10 * pf2(u + 0.2, vec2(9.0, 11.0), 2), c = floor(x), off = 0.35 * (h1(vec2(mod(c, n), id + 21.0)) - 0.5), jd = abs(fract(x) - 0.5 - off) / n, has = step(0.56, h1(vec2(mod(c, n), id + 40.0)));
-      float joint = mix(1.0, smoothstep(0.001, 0.016, jd + 0.006 * pf2(u + 0.9, vec2(23.0, 29.0), 3)), has), block = 0.10 * h1(vec2(mod(floor(x - 0.5 - off + 0.0), n), id + 60.0));
-      float h = mix(0.30 + 0.03 * lam * smoothstep(0.0, 0.2, t), 0.30 + (0.52 + block) * body * joint, hard);
-      h += 0.30 * pf2(u + 0.6, vec2(9.0, 8.0), 6) + 0.04 * pf2(u + 0.1, vec2(5.0, 61.0), 2);
-      float tone = 0.16 + 0.68 * h1(vec2(id, 13.7)) + 0.10 * (lam - 0.5) * (1.0 - hard) + 0.34 * pf2(u + 0.8, vec2(5.0, 13.0), 4); return vec2(h, tone); }
+      // a hard bed is a row of blocks, each standing out by its own amount, its corners knocked off
+      float n = 3.0 + floor(5.0 * h1(vec2(id, 5.7))), x = u.x * n + h1(vec2(id, 1.9)) + 0.07 * pf2(u + 0.2, vec2(17.0, 21.0), 3), c = floor(x), w0 = 0.30 * (h1(vec2(mod(c, n), id + 21.0)) - 0.5), w1 = 0.30 * (h1(vec2(mod(c + 1.0, n), id + 21.0)) - 0.5); if (fract(x) < w0) { c -= 1.0; w1 = w0; w0 = 0.30 * (h1(vec2(mod(c, n), id + 21.0)) - 0.5); } else if (fract(x) > 1.0 + w1) { c += 1.0; w0 = w1; w1 = 0.30 * (h1(vec2(mod(c + 1.0, n), id + 21.0)) - 0.5); }
+      float cid = mod(c, n), l = (x - c - w0), rr = (1.0 + w1 - w0) - l, tw = th / N * 2.2, side = min(l, rr) / n, uv_ = min(t, 1.0 - t) * tw * 0.45, chip = 0.010 * pf2(u + 0.9, vec2(31.0, 37.0), 3), d = min(side, uv_) + chip;
+      float body = smoothstep(-0.001, 0.0075, d) * (0.86 + 0.14 * smoothstep(0.0, 0.035, d)), out_ = 0.34 + 0.30 * h1(vec2(cid, id + 60.0)) + 0.10 * (h1(vec2(cid, id + 71.0)) - 0.5) * (l * 2.0 - 1.0);
+      // a soft one is thin leaves worn back, each with an edge
+      float lay = t * th * 9.0 + 0.7 * pf2(u + 0.3, vec2(9.0, 4.0), 4), lf = fract(lay), leaf = 0.05 * smoothstep(0.0, 0.16, lf) * (1.0 - 0.6 * lf) + 0.07 * h1(vec2(floor(lay), id));
+      float h = mix(0.20 + leaf, 0.14 + out_ * body, hard); vec4 z = vec4(0.0);
+      h += 0.16 * pf2(u + 0.6, vec2(11.0, 13.0), 6); float sc = pf2(u + 0.77, vec2(13.0, 17.0), 3); h -= 0.10 * smoothstep(0.20, 0.26, sc) * hard;      // a flake gone, with a clean edge to it
+      float tone = 0.18 + 0.52 * h1(vec2(id, 13.7)) + 0.24 * (h1(vec2(cid, id + 90.0)) - 0.5) * hard + 0.10 * (h1(vec2(floor(lay), id + 3.0)) - 0.5) * (1.0 - hard) + 0.24 * pf2(u + 0.8, vec2(6.0, 11.0), 5) + 0.12 * smoothstep(0.20, 0.26, sc) * hard; return vec2(h, tone); }
     void main() { float e = 1.0 / ${size}.0; vec2 s = S(vUv); vec2 g = vec2(S(vUv + vec2(e, 0.0)).x - s.x, S(vUv + vec2(0.0, e)).x - s.x) / e;
       gl_FragColor = vec4(clamp(g / 60.0 + 0.5, 0.0, 1.0), clamp(s, 0.0, 1.0)); }`);
+  // the top of a rock: thin sheets broken off one another, cracks, chips and loose pebbles. RG = slope, B = height, A = colour
+  const stone = draw(Math.max(size, 1024), /* glsl */`
+    vec4 near2(vec2 u, float per) { vec2 p = u * per, i = floor(p), f = fract(p); float a = 9.0, b = 9.0; vec2 id = vec2(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)), c = mod(i + o, per), r = o + 0.12 + 0.76 * vec2(h1(c + 3.1), h1(c + 9.7)) - f; float d = length(r); if (d < a) { b = a; a = d; id = c; } else if (d < b) b = d; } return vec4(a, b, id); }
+    vec2 T(vec2 u) {
+      vec2 q = u + 0.022 * vec2(pf(u, 6.0, 4), pf(u + 0.5, 6.0, 4)) + 0.0035 * vec2(pf(u + 0.1, 41.0, 2), pf(u + 0.7, 41.0, 2));
+      float lay = 3.4 * (0.5 + 0.95 * pf(q + 0.2, 3.0, 5)), k = floor(lay), f = lay - k, h = (k + smoothstep(0.0, 0.055, f) - 0.0 + 0.10 * f) * 0.155;      // sheet on sheet, each with a crisp broken lip
+      float tone = 0.30 + 0.42 * h1(vec2(k, 4.7)) + 0.20 * pf(u + 0.8, 7.0, 4);
+      vec4 c = near2(q, 4.0); float cr = c.y - c.x, open = smoothstep(-0.02, 0.22, pf(u + 0.33, 3.0, 2)); float gap = (1.0 - smoothstep(0.004, 0.030, cr)) * open; tone += 0.20 * (h1(c.zw + 1.3) - 0.5); h += 0.05 * (h1(c.zw + 6.1) - 0.5) * open; h -= 0.26 * gap; tone -= 0.12 * gap;
+      vec4 c2 = near2(q + 0.31, 13.0); float g2 = (1.0 - smoothstep(0.010, 0.050, c2.y - c2.x)) * smoothstep(0.06, 0.26, pf(u + 0.61, 5.0, 3)); h -= 0.09 * g2;
+      h += 0.055 * pf(u, 23.0, 4) + 0.018 * pf(u + 0.5, 120.0, 2); float pit = smoothstep(0.22, 0.42, pf(u + 0.9, 37.0, 2)); h -= 0.045 * pit; tone -= 0.10 * pit;
+      for (int i = 0; i < 3; i++) { float per = i == 0 ? 11.0 : i == 1 ? 26.0 : 57.0; vec4 e = near2(u + 0.004 * vec2(pf(u, 60.0, 2), pf(u + 0.4, 60.0, 2)) + 0.17 * float(i), per); float r = h1(e.zw + 21.0 + float(i)), keep = step(i == 0 ? 0.86 : i == 1 ? 0.80 : 0.66, h1(e.zw + 33.0)) * smoothstep(-0.12, 0.16, pf(floor(u * per) / per + 0.23, 4.0, 2)), R = 0.13 + 0.20 * r * r, d = e.x / R * (1.0 + 0.30 * pf(u + r, 71.0, 2));
+        if (keep > 0.4 && d < 1.0) { float dome = min(1.0, 1.35 * sqrt(1.0 - d * d)); h = max(h, h * 0.55 + 0.16 + dome * (i == 0 ? 0.30 : i == 1 ? 0.17 : 0.09)); tone = mix(tone, 0.12 + 0.86 * h1(e.zw + 51.0), smoothstep(0.0, 0.35, dome)); } else if (keep > 0.4) h -= 0.05 * smoothstep(1.5, 1.0, d); }
+      return vec2(h, tone); }
+    void main() { float e = 1.0 / ${Math.max(size, 1024)}.0; vec2 s = T(vUv); vec2 g = vec2(T(vUv + vec2(e, 0.0)).x - s.x, T(vUv + vec2(0.0, e)).x - s.x) / e;
+      gl_FragColor = vec4(clamp(g / 34.0 + 0.5, 0.0, 1.0), clamp(s, 0.0, 1.0)); }`);
   // threads: R = dried mud, 0 in the cracks, G = weave, B = the grain of wood running up the tile, A = hide, in folds and pebbles
   const fibre = draw(size, /* glsl */`
     void main() { vec2 u = vUv, q = u + 0.035 * vec2(pf(u, 6.0, 3), pf(u + 0.5, 6.0, 3));
@@ -286,8 +306,8 @@ export function bake(renderer, { size = 1024 } = {}) {
       a *= smoothstep(0.5, 0.36, length(c)); gl_FragColor = vec4(clamp(0.5 - g * 0.10 + c * 0.55, 0.0, 1.0), a * a, a); }`, true);
   const rnd = new Uint8Array(256 * 256 * 4); { let s = 12345; for (let i = 0; i < rnd.length; i++) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; rnd[i] = s >>> 16; } }
   const grain = new THREE.DataTexture(rnd, 256, 256); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.magFilter = THREE.LinearFilter; grain.generateMipmaps = true; grain.needsUpdate = true;
-  U.tRipple.value = ripple; U.tDetail.value = detail; U.tGrain.value = grain; U.tStrata.value = strata; U.tFibre.value = fibre;
-  return { ripple, detail, strata, fibre, puff, grain };
+  U.tRipple.value = ripple; U.tDetail.value = detail; U.tGrain.value = grain; U.tStrata.value = strata; U.tFibre.value = fibre; U.tStone.value = stone;
+  return { ripple, detail, strata, stone, fibre, puff, grain };
 }
 
 /** a wire on poles: thinner the farther off it is, and gone into the haze with everything else */
