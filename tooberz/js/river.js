@@ -508,11 +508,27 @@ function populate(seed = 1) {
   return { rocks, mines, floats, crates, lines };
 }
 
-return Object.freeze({ id, name, NAMES: K.names || [], canyon: !!K.wall, tilt, GATES, gatePeriod, gateState, activeGate, gateLane, spill,
+return Object.freeze({ id, name, pace: K.pace || 'white', NAMES: K.names || [], canyon: !!K.wall, tilt, GATES, gatePeriod, gateState, activeGate, gateLane, spill,
   LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate });
 }
 
 export const CLASSIC = makeRiver('classic', ORIGINAL);
 export const DAM_BREAK = makeRiver('dam-break', DAM);
 export const WHITEWATER = makeRiver('canyon', CANYON);
+// THREE SPEEDS (v23): the same river with more or less water coming down it. Same bed, same rocks, same
+// drops; only the current is another one. `white` is the river itself, the very object, so nothing about it
+// can drift. Never raise a cap without test/last.mjs: nobody may go faster than 25 m/s.
+export const PACES = {
+  lazy: { name: 'Lazy River', rest: .48, cap: .52 },
+  white: { name: 'Whitewater' },
+  flood: { name: 'Flash Flood', rest: 2.3, cap: 1.4 },
+};
+const MADE = new Map(), DATA = new Map([[CLASSIC, ORIGINAL], [DAM_BREAK, DAM], [WHITEWATER, CANYON]]);
+export function atPace(river, pace = 'white') {
+  const P = PACES[pace], K = DATA.get(river);
+  if (!P?.cap || !K) return river;
+  const key = river.id + ':' + pace;
+  if (!MADE.has(key)) MADE.set(key, makeRiver(river.id, { ...K, pace, current: [K.current[0] * P.rest, K.current[1] * P.cap] }));
+  return MADE.get(key);
+}
 export const { LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate } = CLASSIC;

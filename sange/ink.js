@@ -1,7 +1,7 @@
 // Three things drawn over the wood, all with the same brush: the ground a blow is
 // about to land on, the path of a blade, and a life. Nothing here decides anything.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, LIE } from './place.js?v=13';
+import { GLOWS, LIE } from './place.js?v=15';
 
 const V3 = THREE.Vector3;
 const BRUSH = `
@@ -55,19 +55,24 @@ export class Stroke {
     const g = this.g = new THREE.BufferGeometry(), idx = [], n = ROWS * K; this.scene = scene;
     this.P = new Float32Array(n * 3); this.A = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.A, 3));
     for (let i = 0; i < ROWS - 1; i++) for (let j = 0; j < K - 1; j++) { const a = i * K + j; idx.push(a, a + 1, a + K, a + 1, a + K + 1, a + K); } g.setIndex(idx);
-    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ink: { value: mine ? new V3(.95, .80, .80) : new V3(.050, .028, .026) }, edge: { value: mine ? new V3(2.3, 1.9, 1.85) : new V3(.40, .13, .08) }, body: { value: mine ? .56 : .62 }, seed: { value: Math.random() * 50 } },
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ink: { value: mine ? new V3(1.05, .92, .90) : new V3(.050, .028, .026) }, edge: { value: mine ? new V3(2.5, 2.15, 2.1) : new V3(.40, .13, .08) }, body: { value: mine ? .82 : .70 }, seed: { value: Math.random() * 50 } },
       vertexShader: 'attribute vec3 a; varying vec3 v; varying float off; void main(){ v = a; vec4 p = modelViewMatrix * vec4(position, 1.); off = -p.z; gl_Position = projectionMatrix * p; }',
       fragmentShader: `uniform vec3 ink, edge; uniform float body, seed; varying vec3 v; varying float off; ${BRUSH}
         void main(){ float u = v.x, w = v.y; float hair = bN(vec2(w * 30. + seed, u * 2.2)) * .65 + bN(vec2(w * 70., u * 5. + seed)) * .35;
-          float dry = .50 + .75 * u - .42 * w * w, wet = smoothstep(dry - .07, dry + .13, hair) * smoothstep(1., .55, u), far = pow(w, 1.7) * smoothstep(1., .965, w);      // never a solid sheet: hairs, and fewer of them towards the hand
+          float dry = .36 + .72 * u - .42 * w * w, wet = smoothstep(dry - .07, dry + .13, hair) * smoothstep(1., .55, u), far = pow(w, 1.25) * smoothstep(1., .965, w);      // never a solid sheet: hairs, and fewer of them towards the hand
+          wet = max(wet, smoothstep(.60, .80, w + .16 * (hair - .5)) * smoothstep(.66 + .3 * (hair - .5), .20, u) * .92);      // but the brush was full where the point went, and just now
           float rim = smoothstep(.90, .955, w) * smoothstep(1., .975, w) * smoothstep(.75, .1, u) * smoothstep(.34, .56, bN(vec2(w * 90. + seed, u * 7.))); vec3 c = mix(ink, edge, rim);
           gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
     this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;
   }
+  // null: his own ink again
+  tint(hue) { if (this.hue === hue) return; this.hue = hue; const u = this.m.material.uniforms; this.own ||= [u.ink.value.clone(), u.edge.value.clone(), u.body.value]; const [i, e, b] = this.own; if (!hue) { u.ink.value.copy(i); u.edge.value.copy(e); u.body.value = b; return; } u.ink.value.copy(hue).multiplyScalar(1.7); u.edge.value.copy(hue).multiplyScalar(1.2).addScalar(1.5); u.body.value = 1; }
   step(dt, base, tip, want, cx, cz) {
     this.on += (want - this.on) * (1 - Math.exp(-(want ? 70 : 13) * dt)); if (this.on < .01 && !want) { this.m.visible = false; this.fresh = true; return; }
     const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
-    if (dt > 0) { const p = h.pop(); this.n = want ? (this.n || 0) + dt : 0; const wide = Math.min(1, this.n / .055); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.n / .035); h.unshift(p); }
+    if (dt > 0) {
+      // the stroke is as long as the time it took, not as many pictures: when the steel stops in somebody, the ink stays in the air
+      this.due = (this.due || 0) + dt; const p = this.due >= .0125 ? h.pop() : h.shift(); if (this.due >= .0125) this.due = Math.min(.0125, this.due - .0125); this.n = want ? (this.n || 0) + dt : 0; const wide = Math.min(1, this.n / .055); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.n / .035); h.unshift(p); }
     // round him: angle, distance, height, and the angle never jumps the long way about
     const Q = [], turns = [0, 0]; for (let i = 0; i < HIST; i++) { const q = []; ['a', 'b'].forEach((k, j) => { const s = h[i][k], x = s.x - cx, z = s.z - cz; let an = Math.atan2(x, z); if (i) { const was = turns[j]; while (an - was > Math.PI) an -= Math.PI * 2; while (an - was < -Math.PI) an += Math.PI * 2; } turns[j] = an; q.push(an, Math.hypot(x, z), s.y); }); Q.push(q); }
     const P = this.P, A = this.A, v6 = [0, 0, 0, 0, 0, 0];
@@ -93,7 +98,7 @@ export class Needles {
         float shape = smoothstep(1., .55, abs(q.y) / (.18 + .82 * sin(3.1416 * pow(clamp(q.x, 0., 1.), .62)))), k = shape * smoothstep(head, head - .08, q.x) * smoothstep(tail - .22, tail + .10, q.x + (hair - .5) * .5) * smoothstep(t * .9 - .15, t * .9 + .1, hair + .15);
         float core = smoothstep(.22, .0, abs(q.y)) * smoothstep(.25, .9, q.x) * (1. - t); if (k < .01) discard; gl_FragColor = vec4(ink * (1. + 1.5 * core), k * (.55 + .45 * core)); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); return m; });
   }
-  from(p, w, mine) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; u.a.value.copy(p); u.b.value.copy(p); u.t.value = .15; u.w.value = w; u.seed.value = Math.random() * 40; mine ? u.ink.value.set(1.15, .98, .96) : u.ink.value.set(.62, .38, .28); return { b: u.b, t: u.t }; }
+  from(p, w, mine, hue = null) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; u.a.value.copy(p); u.b.value.copy(p); u.t.value = .15; u.w.value = w; u.seed.value = Math.random() * 40; hue ? u.ink.value.copy(hue).multiplyScalar(1.6) : mine ? u.ink.value.set(1.15, .98, .96) : u.ink.value.set(.62, .38, .28); return { b: u.b, t: u.t }; }
   update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / .26) > 1) m.visible = false; }
 }
 
@@ -226,7 +231,7 @@ export class Ripples {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m); return { m, u: m.material.uniforms, t: 1, r: 1, d: 1 }; }); }
-  put(x, z, r, color) { const w = this.all[this.i = (this.i + 1) % this.all.length], u = w.u; w.t = 0; w.r = r; w.d = .40 + .055 * r; w.m.position.set(x, .06, z); w.m.visible = true; u.seed.value = Math.random(); u.wide.value = Math.min(.34, .42 / r + .10); u.color.value.setHex(color).lerp(_white, .35); u.t.value = 0; w.m.scale.setScalar(.25); }
+  put(x, z, r, color) { const w = this.all[this.i = (this.i + 1) % this.all.length], u = w.u; w.t = 0; w.r = r; w.d = .40 + .055 * r; w.m.position.set(x, .06, z); w.m.visible = true; u.seed.value = Math.random(); u.wide.value = Math.min(.34, .42 / r + .10); color.isVector3 ? u.color.value.setRGB(color.x, color.y, color.z).lerp(_white, .12) : u.color.value.setHex(color).lerp(_white, .35); u.t.value = 0; w.m.scale.setScalar(.25); }
   update(dt) { for (const w of this.all) if (w.m.visible) { w.t += dt / w.d; w.m.visible = w.t < 1; w.u.t.value = Math.min(1, w.t); w.m.scale.setScalar(.25 + w.r * (1 - (1 - Math.min(1, w.t)) ** 3)); } }
   clear() { for (const w of this.all) w.m.visible = false; }
 }

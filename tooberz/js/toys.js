@@ -1,9 +1,10 @@
 // KEEPERS AND BANGS: how long a toy lasts. The scuffle owns it, so it is there in canyon races
 // with friends and nowhere else.
 //
-// A keeper (paddle, noodle, squirt gun, plunger) is yours until somebody, or the river, puts you
-// in. It wears out by hitting people, never by missing them, and each has a rhythm of its own, so
-// nobody wins by leaning on the button. Go in and it floats off for whoever gets there first.
+// A keeper (paddle, noodle, squirt gun, plunger) is yours until somebody takes you out of your
+// tube with their hands: a throw, a yank, a stolen tube. The river, a duck or a paddle can put you
+// in and you come up still holding it. It wears out by hitting people, never by missing them, and each has a rhythm of its own, so
+// nobody wins by leaning on the button. Lose it and it floats off for whoever gets there first.
 // Bangs (balloon, duck mine, horn, bubble, homing duck) are a few goes and gone.
 //
 // A toy adrift is a point on the water, not a body: it bumps into nothing.
@@ -22,6 +23,7 @@ export const TOYS = {
   mine: 2, loose: .4,                                       // s before whoever dropped it may have it back, and before anybody may
   reach: 1.4, swim: 1.1, high: 1.5,                         // m: from a tube, from a swimmer, and up or down
   drift: .8, spot: 15,                                      // of the current is what it gets, and m ahead at which a bot goes for one
+  taken: ['toss', 'yank', 'steal'],                         // the ways of going in that cost you what you were holding
   rests: 6,                                                 // s between one bot's toy landing on a person and the next bot aiming one
 };
 
@@ -64,7 +66,9 @@ export class Toys {
   pour(t) { const it = t.item; if ((it.tank -= DT / TOYS.tank) <= 0) { it.tank = 0; it.dry = true; } this.wear(t, 'squirt', DT); }
 
   // ── adrift ───────────────────────────────────────────────────────────────
-  /** in they go, and what they were holding does not go with them. Bangs do */
+  /** in they go, still holding it. A swing that was on its way is over */
+  keep(t) { t.wind = null; }
+  /** somebody's hands put them in, and what they were holding does not go with them. Bangs do */
   drop(t) {
     const it = t.item; if (!it || t.finished || !this.keeps(it.kind)) return;
     t.item = t.wind = null;

@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as Ro, Slerp
 from kit import J, V, nrm, GRIP0, smooth
 import solve
-from solve import frame, two, rot, ARM, LEG
+from solve import frame, two, rot, share, ARM, LEG
 FPS = 60
 BODY = ['root', 'hips', 'spine', 'chest', 'neck', 'head'] + [b + s for s in 'LR' for b in ('clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe')] + ['sword']
 SRC = {'L': 'Left', 'R': 'Right'}
@@ -45,7 +45,7 @@ def arm(X, R, s, i, fist, blade, pole=None, hand=None):
     hd = hand @ RD['hand' + s]; el, w = two(a, fist - hd * lh, l1, l2, pole, 'arm' + s); pl = nrm(el - (a + w) / 2); rest = nrm(V(0, 1, -.35))
     X['fore' + s][i] = el; X['hand' + s][i] = w; R['arm' + s][i] = frame(el - a, pl) @ frame(RD['arm' + s], rest).T; fR = frame(w - el, pl) @ frame(RD['fore' + s], rest).T
     rl = fR.T @ hand; ax = RD['fore' + s]; q = np.array([rl[2, 1] - rl[1, 2], rl[0, 2] - rl[2, 0], rl[1, 0] - rl[0, 1]]) / 2; tw = np.degrees(np.arctan2(q @ ax, (np.trace(rl) - ax @ rl @ ax) / 2))
-    R['fore' + s][i] = fR @ rot(ax, tw * .5); R['hand' + s][i] = hand
+    R['fore' + s][i] = fR @ rot(ax, share(tw)); R['hand' + s][i] = hand
 def sword(X, R, i, tilt=28):                                                    # the blade leans out of the fist, edge along the knuckles
     h = R['handR'][i]; d = h @ RD['handR']; th = h @ GRIP0; b = nrm(th * np.cos(np.radians(tilt)) + d * np.sin(np.radians(tilt))); X['sword'][i] = X['handR'][i] + d * ARM['R'][2]; R['sword'][i] = frame(b, d) @ frame(GRIP0, RD['handR']).T
 def bladeof(R, i): return R['sword'][i] @ GRIP0
@@ -105,6 +105,33 @@ def blend(A, B, w):
             else: far = np.linalg.norm((B.X['foot' + s][i] - A.X['foot' + s][i])[:2]); an = A.X['foot' + s][i] * (1 - w[i]) + B.X['foot' + s][i] * w[i]; an = an + V(0, 0, min(.10, far * .35) * np.sin(np.pi * w[i])); f = R['foot' + s][i]; f = Slerp([0, 1], Ro.from_matrix([A.R['foot' + s][i], B.R['foot' + s][i]]))(w[i]).as_matrix(); t = Slerp([0, 1], Ro.from_matrix([A.R['toe' + s][i], B.R['toe' + s][i]]))(w[i]).as_matrix()
             pole = nrm(X['shin' + s][i] - (X['thigh' + s][i] + X['foot' + s][i]) / 2 + (R['hips'][i] @ V(0, -1, 0)) * .02); leg(X, R, s, i, an, f, t, pole)
     return O
+def calm(T, loop=False, sig=2.):
+    """Every frame of an arm is worked out by itself, and where an elbow or a wrist could as well be the other way round it changes
+    its mind between two frames. The fists and the steel stay where they are; the wrist and the elbow get there in their own time"""
+    def soft(a):
+        if loop: k = int(6 * sig); b = a[:-1]; return smoothn(np.concatenate([b[-k:], b, b[:k + 1]]), sig)[k:k + len(a)]
+        return smoothn(a, sig)
+    def turns(M):
+        q = Ro.from_matrix(M).as_quat()
+        for i in range(1, len(q)):
+            if q[i] @ q[i - 1] < 0: q[i] = -q[i]
+        if loop and q[0] @ q[-1] < 0: return M
+        q = soft(q); return Ro.from_quat(q / np.linalg.norm(q, axis=1)[:, None]).as_matrix()
+    X, R = T.X, T.R; ch = R['chest']; sw = R['sword']; tr = lambda M: np.swapaxes(M, 1, 2)
+    for s in 'RL':
+        fist = X['hand' + s] + np.einsum('nij,j->ni', R['hand' + s], RD['hand' + s]) * ARM[s][2]; bl = sw @ GRIP0; d = fist - X['sword']; on = np.linalg.norm(d - bl * np.einsum('ni,ni->n', d, bl)[:, None], axis=1).max() < .03; ref = sw if on else ch
+        hand = ref @ turns(tr(ref) @ R['hand' + s]); u = np.einsum('nji,nj->ni', ch, X['hand' + s] - X['arm' + s]); u /= np.linalg.norm(u, axis=1)[:, None]; pole = np.einsum('nji,nj->ni', ch, X['fore' + s] - X['arm' + s]); pole -= u * np.einsum('ni,ni->n', pole, u)[:, None]; pole /= np.linalg.norm(pole, axis=1)[:, None] + 1e-9
+        if loop: pole = soft(pole)
+        else:
+            # the elbow goes round the line from shoulder to wrist: how far, counted from where that line itself carried it
+            car = lambda p, a, b: nrm((lambda v: v - b * (v @ b))(Ro.align_vectors([b], [a])[0].apply(p))); w = np.zeros(T.n); at = pole.copy()
+            for i in range(1, T.n): c = car(pole[i - 1], u[i - 1], u[i]); w[i] = w[i - 1] + np.arctan2(np.cross(c, pole[i]) @ u[i], c @ pole[i])
+            w = soft(w[:, None])[:, 0]
+            for i in range(1, T.n): c = car(at[i - 1], u[i - 1], u[i]); a = w[i] - w[i - 1]; at[i] = c * np.cos(a) + np.cross(u[i], c) * np.sin(a)
+            pole = at
+        pole = np.einsum('nij,nj->ni', ch, pole)
+        for i in range(T.n): arm(X, R, s, i, fist[i], None, nrm(pole[i]), hand[i])
+    return T
 def still(fr, n): return of([fr] * n)
 def carry(T, pose, w=1., follow=.55, lag=5):
     """hold the weapon the way `pose` holds it (a solve() frame), riding on this body's chest; w weight per frame"""

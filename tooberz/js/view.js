@@ -11,19 +11,20 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=21';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=21';
-import { createPost } from './post.js?v=21';
-import { Face, faceSeen, REST } from './face.js?v=21';
-import { gorgeGround, buildGorge } from './gorge.js?v=21';
-import { Weather } from './weather.js?v=21';
-import { Whitewater } from './whitewater.js?v=21';
-import { calm, comeHome, homeCamera } from './homecoming.js?v=21';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=21';
-import { Toybox } from './toybox.js?v=21';
-import { Eye, EYE, Panes } from './panes.js?v=21';
+import { CLASSIC } from './river.js?v=23';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=23';
+import { createPost } from './post.js?v=23';
+import { Face, faceSeen, REST } from './face.js?v=23';
+import { gorgeGround, buildGorge } from './gorge.js?v=23';
+import { Weather } from './weather.js?v=23';
+import { Whitewater } from './whitewater.js?v=23';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=23';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=23';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=23';
+import { Toybox } from './toybox.js?v=23';
+import { Eye, EYE, Panes } from './panes.js?v=23';
 
-import { COLORS, CREW } from './palette.js?v=21';
+import { COLORS, CREW } from './palette.js?v=23';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -353,7 +354,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const R = this.sim.river;
     const [W_ROWS, W_COLS] = this.waterGrid, W_STEP = this.waterGrid[2] * (R.canyon ? .7 : 1);   // shorter sight lines, finer water
     const W = this.sim.water;
-    const s0 = Math.floor((-this.camera.position.z - 10) / W_STEP) * W_STEP;
+    const s0 = Math.floor((-(this.sheetZ ?? this.camera.position.z) - 10) / W_STEP) * W_STEP;
     const P = this.wPos, C = this.wCol, N = this.wNor, F = this.wFoam, FL = this.wFlow, sh = this.cShallow, dp = this.cDeep;
     let k = 0, i = 0;
     for (let r = 0; r < W_ROWS; r++) {
@@ -1156,12 +1157,15 @@ void main(){
       g.fillStyle = '#fff'; g.font = '900 72px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(label, 256, 52);
       const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-      const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }));
-      ban.position.y = hw + 1.6; grp.add(ban);
+      const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshBasicMaterial({ map: tx })), back = new THREE.Mesh(ban.geometry, ban.material);
+      ban.position.y = back.position.y = hw + 1.6; back.rotation.y = Math.PI; grp.add(ban, back);      // it reads the right way round from below as well
     };
     arch(R.START_S + 9, dam ? '#677bbf' : '#35b6ff', dam ? 'DAM BREAK' : canyon ? 'GOOD LUCK' : 'LAST CALL FLOAT');
     if (canyon) buildGorge(this, add, R);
-    arch(R.LENGTH, '#ff5fa2', 'FINISH');
+    if (sim.last) sim.last.arches.forEach((r, i, a) => arch(r.s, i === a.length - 1 ? '#ff5fa2' : i % 2 ? '#8f5cf0' : '#ff8a2b', sign(a.length - i)));
+    else arch(R.LENGTH, '#ff5fa2', 'FINISH');
+    this.lastView?.free(); this.lastView = sim.last ? new LastView(this) : null;
+    this.eye.turned = false; this.eye.bank = -1; this.sheetZ = undefined;
 
     this.sluices = R.GATES.map((gate, i) => {
       const s = gate.s, hw = R.halfW(s), u = R.gateLane(s);
@@ -1678,7 +1682,7 @@ void main(){
   _chase(tu, dt, t) {
     const R = this.sim.river, W = this.sim.water, p = tu.rider.translation(), v = tu.rider.linvel(), s = -p.z;
     const first = !this.chasing, e = k => first ? 1 : 1 - Math.exp(-dt * k);
-    this.chasing = true;
+    this.chasing = true; this.eye.turned = false; this.eye.bank = -1;
     // heading: the river's own direction a little ahead, pulled toward where you are really going
     const rx = R.dcx(s + 5), sp = Math.hypot(v.x, v.z), hx = rx + (sp > 2 && v.z < -1 ? clamp(v.x / -v.z - rx, -.5, .5) * .35 : 0);
     const l = 1 / Math.hypot(hx, 1);
@@ -1848,7 +1852,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t);
+    this.box?.update(dt, t); this.lastView?.update();
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -1956,6 +1960,8 @@ void main(){
         }
       });
     }
+    const washed = sim.last && !couch && sim.phase === 'run' ? alone(sim) : null;      // alone on the couch, and out
+    if (!couch) { if (!washed?.out) { this.eye.turned = false; this.eye.bank = -1; } this.sheetZ = undefined; }
     // the race is over: go and look at who won
     const win = over ? sim.standings()[0] : null;
     if (win) {
@@ -1976,6 +1982,7 @@ void main(){
       }
     } else if (couch) this.panes.follow(dt, t);
     else if (home) homeCamera(this, home, dt);
+    else if (washed?.out) { if (ashore(sim, washed, this.eye)) { bankSeat(this, washed, dt, t); this.sheetZ = this.eye.sheet; } else this._chase(washed, dt, t); }
     else if (n) {
       cx /= n; cy /= n; cz /= n;
       // The camera looks DOWN the river, so whoever is ahead is already in the

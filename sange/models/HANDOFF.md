@@ -76,6 +76,16 @@ In `puppet.js`: `FALLS` and `fallOf` choose the fall, `Dropped` is the thing tha
 `hitOf` is where he was hit, `VARY` the other ways to throw a blow, `BOTH` what is also played the other way round (only for empty hands: a sword stays in the right one).
 A taunt is started in `ai()` with `shows0()`, one or two of them at a time, never by somebody who may strike.
 
+## What is in his hands
+In a clip the steel is one rotation, not two directions (`steel()` in `solve.py`): the short way round, and the edge comes with it.
+`share()` gives the forearm half of what the hand is twisted, and none of it near half a turn, where the sign would flip.
+`calm()` in `motion.py` takes the shake out of wrists and elbows and leaves fists and steel exactly where they were. `quick=1` stores a clip at 60 a second.
+Between clips, in `body.js`: `lead()` takes the sword from the old move to the new one along one arc seen from his chest, `follow()` puts the
+right arm on it, `grip()` puts the left palm back on the hilt at the very end, wherever the clip has it within 6 cm of the shaft.
+`settle()` is told how long a big turn may take (`turn`) and how fast steel may come round at all when nobody is striking (`max`).
+In `puppet.js`: `CARRY` says which walks carry the sword how; legs mix from a walk to a run by degrees, arms go over all at once.
+Measure it with `node sange/test/steel.cjs`. Measure the palm, not the wrist: the wrist is 9 cm away from what it holds.
+
 Known faults:
 - `warp`, `blend`, `inplace` and `mirror` are written but have never been run.
 - Raw `02_07` wind-up puts the blade through the big hat. Move the hands aside with `arm()` and check with `hat_check`.

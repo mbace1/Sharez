@@ -3,7 +3,7 @@
 // something heavy lands beside it. In the burnt hollows something is watching, until you come too close.
 // Moths go round the lanterns; there are fish in the black pond, and frogs that hear you first.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, HOLLOWS, Motes, PLUMES, POND, STAINS, GAPS, WATER, few, ground, homes, reduceMotion, scene } from './place.js?v=13';
+import { GLOWS, HOLLOWS, Motes, PLUMES, POND, STAINS, GAPS, WATER, few, ground, homes, reduceMotion, scene } from './place.js?v=15';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const cards = (n, put) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); if (put) for (let i = 0; i < n; i++) a.setXYZW(i, ...put(i)); g.setAttribute('a', a); return g; };
@@ -13,7 +13,7 @@ const show = (g, o) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ 
 const needles = new Motes(few ? 160 : 320, { size: .05, color: [.085, .060, .032], grav: 1.5, drag: 2.2, life: 7, leaf: 1, soft: 0, lit: 1, wide: .10 });
 const tops = new Motes(40, { size: .16, color: [.34, .28, .19], grav: 2.6, drag: 1.8, life: 6, leaf: 1, soft: 0, lit: 1, wide: .055 });
 const fluff = new Motes(few ? 90 : 180, { size: .01, color: [.60, .54, .46], grav: .35, drag: 2.6, life: 4, leaf: 1, soft: 0, lit: 1, wide: .8 });
-const breathM = new Motes(60, { size: .09, color: [.95, .97, 1.05], grav: -.05, drag: 2.6, life: 1.5, grow: 2.8, alpha: .50, lit: 1 }), drops = new Motes(90, { size: .008, color: [.55, .60, .68], grav: 9, drag: .4, life: .7, streak: .03, soft: 0, alpha: .7, lit: 1 });
+const breathM = new Motes(60, { size: .09, color: [.95, .97, 1.05], grav: -.05, drag: 2.6, life: 1.5, grow: 2.8, alpha: .22, lit: 1 }), drops = new Motes(90, { size: .008, color: [.55, .60, .68], grav: 9, drag: .4, life: .7, streak: .03, soft: 0, alpha: .7, lit: 1 });
 export const litter = {
   fall(x, y, z, n, wide = .3) { for (let i = 0; i < n; i++) needles.throw(x + rand(-wide, wide), y + rand(-.3, .3), z + rand(-wide, wide), rand(-.5, .5), rand(-.4, .1), rand(-.5, .5), rand(4, 8), rand(.030, .062)); },
   // something heavy came down: it is felt in the crowns, and a moment later here

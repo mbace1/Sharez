@@ -42,11 +42,11 @@ export const weatherOf = (seed, stage) => {
 export const isBoss = (stage) => stage % STEPS === STEPS - 1;
 
 export const ROADS = {
-  rout: { k: '戦', name: 'Rout', goal: 'Cut them all down', pays: 'a blessing' },
-  bell: { k: '鐘', name: 'The bell', goal: 'Hold out until the bell stops', pays: 'a blessing · 1 petal' },
-  hunt: { k: '仇', name: 'The marked one', goal: 'Find the marked swordsman', pays: 'a rare blessing' },
+  rout: { k: '戦', name: 'Rout', goal: 'Cut them all down', pays: '' },
+  bell: { k: '鐘', name: 'The bell', goal: 'Hold out until the bell stops', pays: '1 petal more' },
+  hunt: { k: '仇', name: 'The marked one', goal: 'Find the marked swordsman', pays: 'twice as deep' },
   shrine: { k: '社', name: 'The shrine', goal: 'Nobody to fight', pays: 'petals' },
-  boss: { k: '主', name: 'Boss', goal: '', pays: 'a rare blessing · all petals' },
+  boss: { k: '主', name: 'Boss', goal: '', pays: 'all petals · twice as deep' },
 };
 // Who is on the road. Weights, plus the first act each may turn up in.
 export const HOSTS = [
@@ -64,11 +64,12 @@ export const HOSTS = [
   { id: 'hell', name: 'what follows the oni', act: 2, w: { zombie: 5, gaki: 3, shinobi: 1, ghost: 1 }, lead: ['oni', 'troll'], crowd: 1.1 },
 ];
 // The same people, harder to put down, as the night goes on: extra life by act.
-// This is what the blessings that do 1 more are for.
-export const TOUGH = { bandit: [0, 0, 1], ronin: [0, 1, 2], spear: [0, 1, 2], shinobi: [0, 1, 1], archer: [0, 0, 1], zombie: [0, 0, 1], oni: [0, 4, 8], troll: [0, 5, 10], headless: [0, 0, 2], glaive: [0, 1, 2], monk: [0, 1, 2], ghost: [0, 0, 1] };
+// This is what the masks are for: whoever has none by the second act will feel it.
+export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], shinobi: [0, 1, 2], archer: [0, 0, 1], zombie: [0, 1, 2], gaki: [0, 0, 1], oni: [0, 6, 12], troll: [0, 7, 14], headless: [0, 1, 3], glaive: [0, 1, 3], monk: [0, 1, 3], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
 // How many may be striking at once. This, more than the head count, is the difficulty.
-export const strikers = (stage, players = 1) => Math.min(8, 2 + Math.floor((stage + 1) / 2) + Math.floor((players - 1) * 1.2));
+// It climbs faster from the second act on, when somebody has four gifts and two of them have met
+export const strikers = (stage, players = 1) => Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0) + Math.floor((players - 1) * 1.2));
 export const alive = (stage, players = 1, light = false) => Math.min(light ? 11 : 15, 8 + Math.floor(stage * 0.6) + (players - 1) * 2);
 
 function draw(rng, w) {
@@ -80,7 +81,7 @@ function draw(rng, w) {
 // never who the seed says they are, so a friend joining does not reroll the road.
 export function muster(seed, stage, road, players = 1) {
   const rng = rngFrom(`${seed}/muster/${stage}/${road.type}/${road.host}`), host = HOSTS.find((h) => h.id === road.host) || HOSTS[0];
-  const base = (24 + stage * 3) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : 1);
+  const base = (24 + stage * 5) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : 1);
   const n = Math.round(base * (1 + 0.5 * (players - 1))), one = Math.round(base);
   const out = []; for (let i = 0; i < n; i++) out.push(draw(rng, host.w));
   // whoever the rest walk behind. One to a wave, spread through it, never first
@@ -92,50 +93,97 @@ export function muster(seed, stage, road, players = 1) {
 // and a shrine is never the only thing on offer.
 export function roadsFor(seed, stage) {
   if (stage >= LENGTH) return [];
-  if (isBoss(stage)) return [{ type: 'boss', host: actOf(stage).boss, view: stage % 4 }];
+  if (isBoss(stage)) return [{ type: 'boss', host: actOf(stage).boss, view: stage % 4, mask: '' }];
   const rng = rngFrom(`${seed}/roads/${stage}`), act = Math.floor(stage / STEPS), step = stage % STEPS;
   const hosts = rng.shuffle(HOSTS.filter((h) => h.act <= act && h.act >= act - 1));
-  if (stage === 0) return [{ type: 'rout', host: 'dead', view: 0 }];
+  const who = givers(seed, stage);
+  if (stage === 0) return [{ type: 'rout', host: 'dead', view: 0, mask: who[0] }];
   const kinds = step === 0 ? ['rout', rng.pick(['rout', 'bell'])]
     : step === 1 ? ['rout', rng.pick(['bell', 'hunt'])]
       : [rng.pick(['rout', 'bell', 'hunt']), rng() < 0.75 ? 'shrine' : 'hunt'];
   if (kinds[0] === kinds[1] && kinds[0] === 'hunt') kinds[0] = 'bell';
-  return rng.shuffle(kinds).map((type, i) => ({ type, host: type === 'shrine' ? '' : hosts[i % hosts.length].id, view: rng.int(4) }));
+  return rng.shuffle(kinds).map((type, i) => ({ type, host: type === 'shrine' ? '' : hosts[i % hosts.length].id, view: rng.int(4), mask: type === 'shrine' ? '' : type === 'hunt' && who[i] === 'smith' ? who[2] : who[i] }));
 }
 
-// ---- blessings ----
-// `max` is how many times one can be taken. Rare ones change what a button does.
+// ---- the masks ----
+// Six of the wood's own hang on the roads. Each gives one thing, and gives it to one of your
+// moves: whoever that move touches carries it off on him. `does` is what it does, by how deep it is.
+export const MASKS = [
+  { id: 'fox', k: '狐', name: 'The Fox', gift: 'fire', hex: '#ff8a2b', does: ['Burns whoever it touches', 'Burns them twice as fast', 'Burns them three times as fast'],
+    says: ['You smell of smoke already. Come here.', 'Dead men are dry. Had you noticed?', 'I never put anything out.'], fell: ['You went out. I can light you again.', 'Ash is only somebody who hurried.'] },
+  { id: 'tiger', k: '虎', name: 'The Tiger', gift: 'thunder', hex: '#8fa8ff', does: ['Puts lightning in them: hurt one, and it jumps to the next', 'The lightning in them does 2', 'The lightning in them does 3'],
+    says: ['Hit one. I will see to the one beside him.', 'Count after the flash. Then stop counting.', 'You are standing too far from trouble.'], fell: ['The sky does not sulk when it misses.', 'Louder, tomorrow.'] },
+  { id: 'crane', k: '鶴', name: 'The Crane', gift: 'snow', hex: '#a8ecff', does: ['Chills them: slow to move, slow to strike', 'Chills them, colder', 'Chills them almost to a stop'],
+    says: ['Be still. Now let them be.', 'Snow is patient. It has buried better swordsmen.', 'Slowly. You have the whole night.'], fell: ['You hurried. We will go again, quietly.', 'It is warm under snow, they say. Get up.'] },
+  { id: 'hare', k: '兎', name: 'The Hare', gift: 'moon', hex: '#fff0b8', does: ['Lands twice: the same wound opens again', 'Lands twice, the second time for 2', 'Lands twice, the second time for 3'],
+    says: ['Once for him. Once for his shadow.', 'Everything happens twice. Watch the water.', 'I saw this fight already. You did well.'], fell: ['Again, then. I am good at again.', 'The moon falls every night. Look at her.'] },
+  { id: 'crow', k: '烏', name: 'The Crow', gift: 'dark', hex: '#b06bff', does: ['Marks them: everything hurts them 1 more', 'Marks them: everything hurts them 2 more', 'Marks them: everything hurts them 3 more'],
+    says: ['That one. And that one. I am hungry.', 'I will show you where. You bring the knife.', 'They were ours before they were buried.'], fell: ['We sat with you. Nobody ate. Much.', 'I know where you lie. I will show you.'] },
+  { id: 'deer', k: '鹿', name: 'The Deer', gift: 'blossom', hex: '#ff7fb0', does: ['Leaves blossom in them: when they fall, your kiai fills', 'Leaves blossom in them, twice as much', 'Leaves blossom in them, three times as much'],
+    says: ['What they do not need, you may have.', 'Things grow here because of what is under them.', 'Eat something. Even now.'], fell: ['You are in the ground already. Good. Grow.', 'Every petal I gave you came back to me.'] },
+];
+export const maskOf = (id) => MASKS.find((m) => m.id === id);
+// What a gift can be given to. `k` is stamped on the slip
+export const MOVES = [
+  { id: 'cut', k: '斬', name: 'The cut' }, { id: 'sweep', k: '薙', name: 'The sweep' }, { id: 'thrust', k: '突', name: 'The thrust' },
+  { id: 'parry', k: '弾', name: 'The parry' }, { id: 'dodge', k: '躱', name: 'The dodge' }, { id: 'kiai', k: '気', name: 'The kiai' },
+];
+// each of them has one move that is its own, and does something more there
+export const HOME = { fox: ['sweep', 'It spreads to everyone near him when he falls'], tiger: ['kiai', 'And it comes down out of the sky on each of them'], crane: ['parry', 'And whoever you turned aside freezes where he stands'], hare: ['cut', 'And the third cut of a chain leaves the blade'], crow: ['dodge', 'And your shadow cuts whoever you go through'], deer: ['thrust', 'Gives petals back twice as soon'] };
+export const DEEP = 3;                               // how many times one gift can be given again
+// Two of them cannot share one body. When the second gets in, both come out, and it has a name
+export const PAIRS = {
+  'fox+tiger': ['爆', 'Blast'], 'fox+crane': ['霧', 'Steam'], 'fox+hare': ['陽', 'Sunrise'], 'fox+crow': ['灰', 'Ash'], 'fox+deer': ['香', 'Incense'],
+  'tiger+crane': ['霰', 'Hail'], 'tiger+hare': ['閃', 'Flash'], 'tiger+crow': ['嵐', 'Storm'], 'tiger+deer': ['芽', 'First thunder'],
+  'crane+hare': ['鏡', 'Mirror'], 'crane+crow': ['凍', 'Black ice'], 'crane+deer': ['霜', 'Late frost'],
+  'hare+crow': ['蝕', 'Eclipse'], 'hare+deer': ['朧', 'Hazy moon'], 'crow+deer': ['弔', 'Wake'],
+};
+export const pairOf = (a, b) => PAIRS[`${a}+${b}`] ? `${a}+${b}` : `${b}+${a}`;
+// one gift, as a card reads it. `held` is {id: level}; a gift's id is 'fox:cut'
+export function giftOf(mask, move, held = {}, more = 1) {
+  const M = maskOf(mask), V = MOVES.find((v) => v.id === move), id = `${mask}:${move}`, was = held[id] || 0, to = Math.min(DEEP, was + more);
+  const other = MASKS.find((m) => m.id !== mask && held[`${m.id}:${move}`]);
+  return { id, mask, move, k: M.k, name: V.name, stamp: V.k, desc: move === 'dodge' && !was ? `${M.does[to - 1].replace('it touches', 'you go through')}` : M.does[to - 1], was, to, own: HOME[mask][0] === move ? HOME[mask][1] : '', over: other ? other.id : '' };
+}
+// Three gifts from one mask: which moves it will take tonight. A move that already carries
+// another's is offered last, because taking it means giving that one up
+export function giftsFrom(seed, stage, mask, held = {}, { rare = false } = {}) {
+  const rng = rngFrom(`${seed}/mask/${stage}/${mask}`), order = rng.shuffle(MOVES).map((v) => v.id).filter((v) => (held[`${mask}:${v}`] || 0) < DEEP);
+  const taken = (v) => MASKS.some((m) => m.id !== mask && held[`${m.id}:${v}`]), free = order.filter((v) => !taken(v)), full = order.filter(taken);
+  // the first gift of a night goes on something you do without thinking
+  if (!Object.keys(held).some((k) => k.includes(':'))) free.sort((a, b) => ['cut', 'sweep', 'thrust'].includes(b) - ['cut', 'sweep', 'thrust'].includes(a));
+  return [...free, ...full].slice(0, 3).map((v) => giftOf(mask, v, held, rare ? 2 : 1));
+}
+// Who hangs on which road. Two roads never lead to the same one; now and then a road has only the smith,
+// and the third is for a hunt that would have led to him: nobody hunts for a whetstone
+export function givers(seed, stage) {
+  const rng = rngFrom(`${seed}/givers/${stage}`), order = rng.shuffle(MASKS).map((m) => m.id);
+  return [...stage && rng() < 0.34 ? rng.shuffle([order[0], 'smith']) : order.slice(0, 2), order[2]];
+}
+
+// ---- the smith ----
+// No mask and nothing to say: he sees to the sword and whoever is behind it.
+// `max` is how many times one can be taken
 export const BLESSINGS = [
   { id: 'reach', k: '刃', name: 'Long edge', desc: 'Every strike reaches further', max: 2 },
   { id: 'flow', k: '流', name: 'Flow', desc: 'Strikes come faster', max: 3 },
   { id: 'wind', k: '風', name: 'Wind step', desc: 'Run faster, dodge again sooner', max: 3 },
-  { id: 'spirit', k: '気', name: 'Spirit', desc: 'The kiai fills faster', max: 3 },
+  { id: 'spirit', k: '息', name: 'Deep breath', desc: 'The kiai fills faster', max: 3 },
   { id: 'heavy', k: '重', name: 'Heavy hand', desc: 'Sweeps do 1 more', max: 2 },
-  { id: 'needle', k: '突', name: 'Needle', desc: 'Thrusts do 1 more and go further', max: 2 },
+  { id: 'needle', k: '針', name: 'Needle', desc: 'Thrusts do 1 more and go further', max: 2 },
   { id: 'mail', k: '鎧', name: 'Mail', desc: 'The first blow each stage is turned', max: 2 },
   { id: 'petal', k: '花', name: 'Another petal', desc: 'One more petal, for good', max: 3 },
   { id: 'wrist', k: '盾', name: 'Iron wrist', desc: 'Guard holds longer, parry is easier', max: 2 },
-  { id: 'breath', k: '息', name: 'Long breath', desc: 'The fallen last longer and rise faster', max: 2, coop: true },
-  { id: 'crescent', k: '月', name: 'Crescent', desc: 'The third cut of a chain flies', max: 2, rare: true },
-  { id: 'ember', k: '炎', name: 'Ember', desc: 'Sweeps set foes alight, and it spreads', max: 2, rare: true },
-  { id: 'echo', k: '響', name: 'Echo', desc: 'A parry rings out and cuts all around you', max: 2, rare: true },
-  { id: 'shade', k: '影', name: 'Shade', desc: 'Dodging through a foe cuts them', max: 2, rare: true },
-  { id: 'dew', k: '露', name: 'Dew', desc: 'Every 25 kills gives back a petal', max: 2, rare: true },
-  { id: 'storm', k: '雷', name: 'Storm', desc: 'Every tenth hit calls lightning', max: 2, rare: true },
+  { id: 'breath', k: '起', name: 'Long breath', desc: 'The fallen last longer and rise faster', max: 2, coop: true },
   { id: 'unbroken', k: '連', name: 'Unbroken', desc: 'From a chain of ten, everything does 1 more', max: 1, rare: true },
   { id: 'last', k: '散', name: 'Last petal', desc: 'On your last petal, double damage', max: 1, rare: true },
 ];
 export const PETAL_REST = { id: 'rest', k: '社', name: 'Rest', desc: 'All petals back', max: 99 };
-// Three to choose from. `held` is {id: level}. A rare offer is rare throughout
-// while there are rares left; an ordinary one has about one chance in three of
-// showing a rare, so a build can start on any road.
-export function offerFor(seed, stage, held = {}, { rare = false, coop = false } = {}) {
-  const rng = rngFrom(`${seed}/offer/${stage}/${rare ? 'rare' : 'plain'}`);
-  const open = BLESSINGS.filter((b) => (held[b.id] || 0) < b.max && (coop || !b.coop));
-  // a fixed order for every blessing, then a filter: taking one never reshuffles the rest
-  const order = rng.shuffle(BLESSINGS), lucky = rng() < 0.35;
-  const rares = order.filter((b) => b.rare && open.includes(b)), plain = order.filter((b) => !b.rare && open.includes(b));
-  const out = rare ? rares.slice(0, 3) : lucky ? [...plain.slice(0, 2), ...rares.slice(0, 1)] : plain.slice(0, 3);
+// Three things the smith will do. `held` is {id: level}. A rare one now and then
+export function offerFor(seed, stage, held = {}, { coop = false } = {}) {
+  const rng = rngFrom(`${seed}/offer/${stage}`), open = BLESSINGS.filter((b) => (held[b.id] || 0) < b.max && (coop || !b.coop));
+  // a fixed order for every one, then a filter: taking one never reshuffles the rest
+  const order = rng.shuffle(BLESSINGS).filter((b) => open.includes(b)), rares = order.filter((b) => b.rare), plain = order.filter((b) => !b.rare), out = rng() < 0.35 ? [...plain.slice(0, 2), ...rares.slice(0, 1)] : plain.slice(0, 3);
   for (const b of [...plain, ...rares]) if (out.length < 3 && !out.includes(b)) out.push(b);
   return out;
 }

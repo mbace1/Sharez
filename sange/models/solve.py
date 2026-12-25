@@ -1,6 +1,7 @@
 # solve.py - how a fighter moves. Poses are written in their own frame (x his right, y forward, z up) and
 # solved to every bone: hips lead, the trunk follows, the blade comes last. Cloth is simulated.
 import numpy as np
+from scipy.spatial.transform import Rotation as Ro
 from kit import J, CHAINS, V, nrm, GRIP0, smooth
 FPS = 60; M = np.diag([-1., -1., 1.])                     # his frame -> model space
 def rot(ax, deg):
@@ -32,14 +33,26 @@ def home(d, **k):                                                              #
     for q in ('pel', 'fR', 'fL', 'g'): o[q][1] += d
     o['root'] = (d,); o.update(k); return o
 def H(t, d, **k): return t, home(d, **k)
+def steel(keys):
+    """the sword at each key as one rotation, each the short way from the last. Two directions mixed as arrows pass through
+    nothing at all when they point apart, and the blade turns over between one frame and the next; a rotation does not"""
+    out = []
+    for _, k in keys: b = nrm(np.array(k['b'], float)); e = np.array(k['e'], float); e = nrm(e - b * (e @ b)); v = Ro.from_matrix(np.stack([b, e, np.cross(b, e)], 1)).as_quat(); out.append(-v if out and v @ out[-1] < 0 else v)
+    return out
 def sample(keys, t):
     T = [k[0] for k in keys]; o = {}
+    q = nrm(pchip(T, steel(keys), np.clip(t, 0, T[-1]))); m = Ro.from_quat(q).as_matrix(); o['b'], o['e'] = m[:, 0], m[:, 1]
     for q in KEYS:
+        if q in 'be': continue
         if keys[0][1][q] is None: o[q] = None; continue
         o[q] = pchip(T, [np.atleast_1d(k[1][q]) for k in keys], np.clip(t + LEAD.get(q, 0) * float(smooth(0, .15, t)), 0, T[-1]))
     return o
 ARM = {s: (np.linalg.norm(J['arm' + s][1] - J['arm' + s][0]), np.linalg.norm(J['fore' + s][1] - J['fore' + s][0]), np.linalg.norm(J['hand' + s][1] - J['hand' + s][0])) for s in 'LR'}
 LEG = {s: (np.linalg.norm(J['thigh' + s][1] - J['thigh' + s][0]), np.linalg.norm(J['shin' + s][1] - J['shin' + s][0])) for s in 'LR'}
+def share(tw):
+    """how much of the hand's twist its forearm takes: half, and less and less when the hand is nearly the other way up, where
+    half of it would be a quarter turn one way and, a hair further, a quarter turn the other way"""
+    a = abs(tw); return .5 * tw * (1 - float(smooth(110, 180, a)))
 over = {}
 def two(a, c, l1, l2, pole, tag):
     d = c - a; L = np.linalg.norm(d); mx = (l1 + l2) * .9985
@@ -71,7 +84,7 @@ def solve(o):
         hf0 = frame(J['hand' + s][1] - J['hand' + s][0], nrm(np.cross(nrm(J['hand' + s][1] - J['hand' + s][0]), V(0, 1, 0))) * (1 if np.cross(nrm(J['hand' + s][1] - J['hand' + s][0]), V(0, 1, 0))[2] > 0 else -1)); hR = (frame(hdv, nrm(np.cross(hdv, V(sx, 0, .3)))) if free and not own else frame(hdv, bl)) @ hf0.T
         fR = frame(w2 - el, pl) @ frame(J['fore' + s][1] - J['fore' + s][0], rest).T
         # let the forearm share the twist of the hand
-        fd = nrm(w2 - el); rl = fR.T @ hR; ax = nrm(J['fore' + s][1] - J['fore' + s][0]); q = np.array([rl[2, 1] - rl[1, 2], rl[0, 2] - rl[2, 0], rl[1, 0] - rl[0, 1]]) / 2; tw = np.degrees(np.arctan2(q @ ax, (np.trace(rl) - ax @ rl @ ax) / 2)); put('fore' + s, el, fR @ rot(ax, tw * .5)); put('hand' + s, w2, hR)
+        fd = nrm(w2 - el); rl = fR.T @ hR; ax = nrm(J['fore' + s][1] - J['fore' + s][0]); q = np.array([rl[2, 1] - rl[1, 2], rl[0, 2] - rl[2, 0], rl[1, 0] - rl[0, 1]]) / 2; tw = np.degrees(np.arctan2(q @ ax, (np.trace(rl) - ax @ rl @ ax) / 2)); put('fore' + s, el, fR @ rot(ax, share(tw))); put('hand' + s, w2, hR)
     put('sword', gr, SW)
     for s, k, sx in (('R', 'fR', -1), ('L', 'fL', 1)):
         fx, fy, fz, yaw, lift = o[k]; ball0 = J['toe' + s][0] * V(1, 1, 0); yR = M @ rot((0, 0, 1), yaw) @ M; fr = yR @ rot((1, 0, 0), lift); ball = M @ V(fx, fy, fz)

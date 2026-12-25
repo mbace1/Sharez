@@ -16,9 +16,10 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=21';
-import { Water } from './water.js?v=21';
-import { Scuffle, HOLD } from './scuffle.js?v=21';
+import { CLASSIC } from './river.js?v=23';
+import { Water } from './water.js?v=23';
+import { Scuffle, HOLD } from './scuffle.js?v=23';
+import { Last } from './last.js?v=23';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -113,7 +114,7 @@ export const noInput = () => ({ mx: 0, mz: 0, ax: 0, az: 0, fire: false, hop: fa
 
 export class Sim {
   // players: [{ name, color, bot }]
-  constructor({ seed = 1, players = [{}], countdown = 3, river = CLASSIC, rowdy = false } = {}) {
+  constructor({ seed = 1, players = [{}], countdown = 3, river = CLASSIC, rowdy = false, last = false } = {}) {
     this.river = river;
     this.rowdy = rowdy;
     if (rowdy) this.rimLocks = new Float64Array(MAX_TUBERS * MAX_TUBERS);
@@ -157,6 +158,7 @@ export class Sim {
     this.tubers = [];
     const n = Math.min(MAX_TUBERS, players.length);
     for (let i = 0; i < n; i++) this._makeTuber(i, n, players[i]);
+    this.last = last ? new Last(this) : null;      // LAST ONE AFLOAT: the arches, and the bank
   }
 
   // ── construction ─────────────────────────────────────────────────────────
@@ -234,7 +236,7 @@ export class Sim {
   }
 
   _unseat(t, impulse, by, why) {
-    if (!t.seated) return;
+    if (!t.seated || t.out) return;
     this._clearGrip(t);
     if (this.rowdy) this._spill(t, impulse.x, impulse.z, 3.8);
     this.world.removeImpulseJoint(t.joint, true);
@@ -245,7 +247,7 @@ export class Sim {
     t.rider.applyTorqueImpulse({ x: (this.rnd() - 0.5) * 3, y: (this.rnd() - 0.5), z: (this.rnd() - 0.5) * 3 }, true);
     t.stats.swims++; t.dive = true;
     if (by && by !== t) by.stats.dunks++;
-    this.scuffle?.over(t, by);
+    this.scuffle?.over(t, by, why);
     const p = t.rider.translation();
     this.events.push({ t: 'dunk', id: t.id, by: by ? by.id : -1, why, x: p.x, y: p.y, z: p.z });
   }
@@ -753,7 +755,7 @@ export class Sim {
   }
   // what a crate hands over depends on where you are in the race
   _roll(t) {
-    const n = this.tubers.length, q = n > 1 ? (t.rank - 1) / (n - 1) : 0.5;
+    const n = this.last ? this.last.afloat().length : this.tubers.length, q = n > 1 ? (t.rank - 1) / (n - 1) : 0.5;
     const swap = k => this.scuffle && k === 'sling' ? 'plunger' : k, w = k => { const o = WEAPONS[swap(k)].odds; return o[0] * (1 - q) + o[1] * q; };
     let sum = 0;
     for (const k of WEAPON_IDS) sum += w(k);
@@ -927,6 +929,7 @@ export class Sim {
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const sh = this.shots[i];
       sh.age += DT;
+      if (sh.lob) { if (this.last.fly(sh)) this.shots.splice(i, 1); continue; }
       let gone = false;
       const wy = this.water.height(sh.x, sh.z);
       if (sh.kind === 'balloon') {
@@ -1040,6 +1043,7 @@ export class Sim {
     const T = this.tubes;
     for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
       const a = T[i], b = T[j];
+      if (a.perch || b.perch) continue;
       const key = i*MAX_TUBERS+j;
       if (this.rowdy ? this.rimLocks[key] > this.clock : a.bumpT > this.clock || b.bumpT > this.clock) continue;
       const pa = a.body.translation(), pb = b.body.translation();
@@ -1093,7 +1097,7 @@ export class Sim {
       }
       if (!gone && !pb.spent) {
         for (const u of this.tubers) {
-          if (u === pb.owner && pb.age < 0.35) continue;
+          if (u === pb.owner && pb.age < 0.35 || u.out) continue;
           const c = u.rider.translation(), rv = u.rider.linvel();
           rot(u.rider.rotation(), UP, up);
           const k = clamp((p.x - c.x) * up.x + (p.y - c.y) * up.y + (p.z - c.z) * up.z, -0.32, 0.32);
@@ -1213,6 +1217,7 @@ export class Sim {
 
   // ── rescue: nobody is left behind, and nobody stays stuck ────────────────
   _rescue(t, s, why = '') {
+    if (this.last) s = t.s = this.last.lift(t, s);
     let tube = t.tube;
     if (!tube) tube = !this.tubes[t.id].rider ? this.tubes[t.id] : this.tubes.find(k => !k.rider);
     for (let n = 0; n < 6 && this.river.DROPS.some(([d]) => Math.abs(s - d) < 6); n++) s += 3;
@@ -1391,6 +1396,7 @@ export class Sim {
     if (run) this.time += DT;
 
     for (const t of this.tubers) {
+      if (t.out) { this.last.hands(t, inputs[t.id] || noInput()); continue; }
       const live = this.phase !== 'count' && !t.finished;
       this._control(t, t.bot ? this._bot(t) : (inputs[t.id] || noInput()), live);
     }
@@ -1403,6 +1409,7 @@ export class Sim {
       if (b.age > 1.4 || (b.age > .14 && b.y < this.water.height(b.x,b.z))) t.beer=null;
     }
     for (const tube of this.tubes) {
+      if (tube.perch) continue;                            // on the bank
       const was = tube.wet;
       this._floatTube(tube, still);
       this._wake(tube);
@@ -1431,7 +1438,9 @@ export class Sim {
     this._shots();
 
     for (const tube of this.tubes) tube.v0 = tube.body.linvel();
+    if (this.last) this.last.carry();
     this.world.step();
+    if (this.river.pace === 'flood') this._govern();
     if (run) this._bumps();
 
     // after the solver: who hit something hard, who went over, who made it
@@ -1463,7 +1472,7 @@ export class Sim {
         }
       }
       if (!run) continue;
-      if (!t.finished && t.s >= this.river.LENGTH) {
+      if (!t.finished && t.s >= this.river.LENGTH && !this.last) {
         t.finished = true; t.place = ++this.finished; t.finishT = this.time;
         t.bubbleT = 0; t.item = null; t.wakeSurf = 0;
         if (t.seated) t.tube.wakeLine.strength = 0;
@@ -1502,9 +1511,10 @@ export class Sim {
         // thrown in, or shaken off a rim, and no tube has turned up: three seconds of swimming is enough for anybody
         if (!t.seated && !t.rim && (t.thrown || t.tries) && t.overT > HOLD.out && t.bubbleT <= 0 && !this.tubes.some(k => k.bobT > 0 && k.meant === t.id)) { this._fetch(t, p); continue; }
         const lost = p.y < this.river.surfY(t.s) - 6 || Math.abs(p.x - this.river.cx(t.s)) > this.river.halfW(t.s) + 30;
-        if (t.s < this.leadS - TUNE.straggle) this._rescue(t, this.leadS - TUNE.airlift - this.rnd() * 4, 'behind');
+        if (t.s < this.leadS - TUNE.straggle && !(this.last && this.last.lift(t, 1e9) < t.s + 5)) this._rescue(t, this.leadS - TUNE.airlift - this.rnd() * 4, 'behind');
         else if (lost || t.dryT > 3.5 || t.stallT > 12 || (!t.seated && !t.rim && t.overT > (this.scuffle ? HOLD.give : TUNE.overboardMax))) this._rescue(t, Math.max(t.s, t.bestS) + 3, lost ? 'lost' : t.dryT > 3.5 ? 'dry' : t.stallT > 12 ? 'stall' : 'swim');
       }
+      if (this.last) return this.last.step();
       const all = this.finished === this.tubers.length;
       if (all || (this.firstFinishT >= 0 && this.time - this.firstFinishT > 20) || this.time > 300) {
         for (const t of this.standings()) if (!t.finished) t.place = ++this.finished;     // the rest, in river order
@@ -1514,9 +1524,17 @@ export class Sim {
     }
   }
 
+  // FLASH FLOOD: a pile-up in the fastest water there is still throws nobody past 24 m/s
+  _govern() {
+    const slow = b => { const v = b.linvel(), q = Math.hypot(v.x, v.y, v.z); if (q > 24) b.setLinvel({ x: v.x * 24 / q, y: v.y * 24 / q, z: v.z * 24 / q }, true); };
+    for (const k of this.tubes) slow(k.body);
+    for (const t of this.tubers) slow(t.rider);
+  }
+
   // the race order: finishers by place, then whoever is furthest down the river
   standings() {
-    return [...this.tubers].sort((a, b) => (a.place || 99) - (b.place || 99) || b.s - a.s || a.id - b.id);
+    const at = t => t.out ? 99 + t.place : t.place || 99;        // out: behind everybody still afloat
+    return [...this.tubers].sort((a, b) => at(a) - at(b) || b.s - a.s || a.id - b.id);
   }
   minePos(d, out = {}) {
     if (d.body) return d.body.translation();

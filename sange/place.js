@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=13';
-import { Fog } from './fog.js?v=13';
+import { LOOK } from './looks.js?v=15';
+import { Fog } from './fog.js?v=15';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -243,10 +243,14 @@ function surface(name, bump) {
 // Whatever stands around the clearing is cut away, in a fine dither, when it comes
 // between the lens and the fight
 export const cut = AIR.cut;
+// and nothing that grows may stand between the lens and a living man: where each of them is, and whether there is one
+export const WHO = new Float32Array(16);
+const DITHER = 'fract(dot(floor(mod(gl_FragCoord.xy, 4.)), vec2(.25, .5625)) + .03)';
 function ofPlace(m, more) {
   m.onBeforeCompile = sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (${more && more.whole ? 'false' : 'vFogW.y > land(vFogW.xz) + .25'} && airCut.x > 0.) { vec2 g = mod(gl_FragCoord.xy, 4.); if (vFogDepth < airCut.x + 1.1 * fract(dot(floor(g), vec2(.25, .5625)) + .03)) discard; }`)
+    sh.uniforms.airWho = { value: WHO }; sh.fragmentShader = 'uniform vec4 airWho[4];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (${more && more.whole ? 'false' : 'vFogW.y > land(vFogW.xz) + .25'} && airCut.x > 0.) { vec2 g = mod(gl_FragCoord.xy, 4.); if (vFogDepth < airCut.x + 1.1 * fract(dot(floor(g), vec2(.25, .5625)) + .03)) discard; }
+      ${more && more.whole ? '' : `if (vFogW.y > land(vFogW.xz) + .22) for (int i = 0; i < 4; i++) { if (airWho[i].w < .5) continue; vec3 to = airWho[i].xyz - cameraPosition, me = vFogW - cameraPosition; float L = length(to), al = dot(me, to) / L; if (al < L + .1 && length((me - to * al / L) * vec3(1., .82, 1.)) < .46 + .62 * ${DITHER}) discard; }`}`)
       .replace('#include <roughnessmap_fragment>', m.normalMap ? 'vec4 nr = texture2D(normalMap, vNormalMapUv); float roughnessFactor = roughness * nr.z;' : 'float roughnessFactor = roughness;')
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', '').replace('#include <normal_fragment_maps>', m.normalMap ? 'vec3 mapN = vec3(nr.xy * 2. - 1., 0.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);' : '');
     if (more) more(sh);
@@ -534,7 +538,7 @@ const blow = blowing(1.9);
   g.setAttribute('aCut', PLUMES.cut = new THREE.InstancedBufferAttribute(new Float32Array(beds.count).fill(9), 1)); { const m = new THREE.Matrix4(), e = m.elements; for (let i = 0; i < beds.count; i++) { beds.getMatrixAt(i, m); PLUMES.at.push(e[12], e[13], e[14], Math.hypot(e[4], e[5], e[6])); } }
 }
 { // ---- the red ones that come up where somebody is buried
-  const v = [], c = [], n = [], tri = (A, B, C, k) => { v.push(...A, ...B, ...C); for (const q of k) c.push(...q); for (let i = 0; i < 3; i++) n.push(0, 1, .2); }, red = [.62, .020, .016], hot = [.95, .07, .04], stem = [.05, .07, .03];
+  const v = [], c = [], n = [], tri = (A, B, C, k) => { v.push(...A, ...B, ...C); for (const q of k) c.push(...q); for (let i = 0; i < 3; i++) n.push(0, 1, .2); }, red = [.24, .012, .018], hot = [.40, .030, .034], stem = [.05, .07, .03];
   for (let f = 0; f < 3; f++) {
     const a = R(0, 6.3), r = f * .07, h = R(.34, .50), X = Math.sin(a) * r, Z = Math.cos(a) * r, tX = X + R(-.05, .05), tZ = Z + R(-.05, .05), P = (b, o, y) => [tX + Math.sin(b) * o, h + y, tZ + Math.cos(b) * o]; tri([X - .006, 0, Z], [X + .006, 0, Z], [tX, h, tZ], [stem, stem, stem]);
     for (let k = 0; k < 7; k++) { const b = k * .898 + R(-.15, .15), w = .16; tri(P(b, .008, 0), P(b - w, .055, .050), P(b + w, .055, .050), [red, hot, hot]); tri(P(b - w, .055, .050), P(b, .098, .022), P(b + w, .055, .050), [hot, red, hot]); }

@@ -3,7 +3,7 @@
 // player, the next drop in the last 25 metres, and an arrow for anybody the one lens left out.
 // Goes with panes.js. A colour here always belongs to the person, never to the tube they sit in.
 
-import { urgent, idle } from './words.js?v=21';
+import { urgent, idle, bankWord, inDanger, toArch } from './words.js?v=23';
 
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
@@ -25,7 +25,7 @@ export class CouchHud {
   }
   color(id) { return this.colors[this.sim.tubers[id].color % this.colors.length]; }
   /** the one thing a player has to know right now */
-  word(t) { return t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(this.sim, t, true) || (t.grip ? (this.sim.scuffle?.card(t) ?? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!')) : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : '') || idle(this.sim, t); }
+  word(t) { return t.out ? bankWord(this.sim, t) : t.finished ? 'HOME!' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(this.sim, t, true) || (t.grip ? (this.sim.scuffle?.card(t) ?? (t.grip.brace >= .24 ? 'LET GO!' : 'PADDLE!')) : t.grippedBy ? (t.hopCool > 0 ? 'HANG ON!' : 'HOP!') : !t.seated ? 'SWIM!' : t.climbT > 0 ? 'CLIMB!' : this.sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : '') || idle(this.sim, t); }
   update(view, sim, cards, strip) {
     const P = view.panes, on = !!P?.on && !!P.shown, n = P?.people.length ?? 0; this.root.hidden = !on; if (n < 2) return;
     if (!this.panes) {
@@ -56,8 +56,8 @@ export class CouchHud {
     const T = sim.tubers;
     if (split) this.drops.forEach((d, i) => this._warn(d, sim, [T[P.shown[i].e.mine]])); else this._warn(this.drop, sim, P.people.map(i => T[i]));
     this.seen = new Set();
-    if (split) P.shown.forEach((s, i) => { this.set = []; const host = s.spare ? this.third : this.panes[i]; if (!s.spare) { this._mark(P, i, s.e.mine, host); this._tippy(P, i, [s.e.mine], host); } for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, host); this._apart(P.shown[i].r, s.spare ? null : this.drops[i]); });
-    else { this.set = []; for (const id of P.people) this._tag(P, 0, id, this.all, true); this._tippy(P, 0, P.people, this.all); this._apart(P.shown[0].r, this.drop); }
+    if (split) P.shown.forEach((s, i) => { this.set = []; const host = s.spare ? this.third : this.panes[i]; if (!s.spare) { this._mark(P, i, s.e.mine, host); this._tippy(P, i, [s.e.mine], host); } this._last(P, i, host); for (const id of P.people) if (id !== s.e.mine) this._tag(P, i, id, host); this._apart(P.shown[i].r, s.spare ? null : this.drops[i]); });
+    else { this.set = []; for (const id of P.people) this._tag(P, 0, id, this.all, true); this._last(P, 0, this.all); this._tippy(P, 0, P.people, this.all); this._apart(P.shown[0].r, this.drop); }
     for (const [key, d] of this.tags) if (!this.seen.has(key)) d.hidden = true;
   }
   // On glass the bottom belongs to the thumbs: cards go up under the way home, in columns that hold
@@ -81,11 +81,20 @@ export class CouchHud {
     document.body.style.setProperty('--under', Math.round(under) + 'px');
   }
   _warn(d, sim, men) {
+    // the arch that takes the last one matters more than a drop, to whoever is last and to nobody else
+    const bad = men.find(t => inDanger(sim, t)); d.classList.toggle('last', !!bad);
+    if (bad) { d.hidden = false; const m = toArch(sim, bad), text = (men.length > 1 ? bad.name + ' IS LAST' : 'YOU ARE LAST') + (m ? ' ' + m : '!'); if (d.textContent !== text) d.textContent = text; d.classList.toggle('now', m < 15); return; }
     let best = null; for (const t of men) if (!t.finished) for (const [s, h] of sim.river.DROPS) { const m = s - t.s; if (m > 0 && m <= WARN && (!best || m < best.m)) best = { m, h }; }
     d.hidden = !best; if (!best) return;
     const text = (best.h >= 3 ? 'BIG DROP ' : 'DROP ') + Math.ceil(best.m); if (d.textContent !== text) d.textContent = text; d.classList.toggle('now', best.m < 9);
   }
   _get(key, cls, host, id) { let d = this.tags.get(key); if (!d) { d = el(cls, host); d.style.setProperty('--me', this.color(id)); d.style.background = cls === 'tag' ? this.color(id) : ''; this.tags.set(key, d); } this.seen.add(key); return d; }
+  // LAST! over whoever the next arch would take, for everybody to see
+  _last(P, pane, host) {
+    const t = this.sim.last && this.sim.tubers[this.sim.last.danger]; if (!t || !inDanger(this.sim, t) || P.shown[pane].e.drawn?.[t.id] === false) return;
+    const c = crown(t, this.sim.scuffle); P.project(pane, c.x, c.y + .1, c.z, out); if (!out.on || out.depth < 1) return;
+    const d = this._get(pane + 'last', 'wob last', host, t.id); d.textContent = 'LAST!'; d.hidden = false; this.set.push({ d, x: out.x, y: out.y, z: -3 });
+  }
   // over the pane's own player: an arrowhead in their colour
   _mark(P, pane, id, host) {
     const t = this.sim.tubers[id], d = this._get(pane + 'me' + id, 'mine', host, id), c = crown(t, this.sim.scuffle); P.project(pane, c.x, c.y + .3, c.z, out); d.hidden = !out.on || t.finished;
@@ -107,7 +116,7 @@ export class CouchHud {
     }
   }
   _tag(P, pane, id, host, arrow) {
-    const t = this.sim.tubers[id], r = P.shown[pane].r, c = crown(t, this.sim.scuffle); if (t.finished && arrow) return;
+    const t = this.sim.tubers[id], r = P.shown[pane].r, c = crown(t, this.sim.scuffle); if (t.finished && !t.out && arrow) return;
     P.project(pane, c.x, c.y + (t.rim ? 1 : .2), c.z, out);
     // on your own lens there is no body to hang a name on: it has been taken out of the way
     const d = this._get((arrow ? 'a' : pane + ':') + id, 'tag', host, id), lost = !!arrow && !out.on; d.hidden = !arrow && (!out.on || out.depth < 2.6); if (d.hidden) return;
@@ -124,6 +133,8 @@ export class CouchHud {
     for (const o of this.set.sort((a, b) => a.z - b.z)) {
       const w = o.w = o.d.offsetWidth, h = o.h = o.d.offsetHeight; o.x = Math.max(w / 2 + 8, Math.min(r.w - w / 2 - 8, o.x)); o.y = Math.max(h + 50, o.y);
       for (let k = 0; k < 4; k++) { const hit = done.find(q => Math.abs(q.x - o.x) < (q.w + w) / 2 + 3 && o.y > q.y - q.h - 3 && o.y - h < q.y + 3); if (!hit) break; if (hit.y - hit.h - 4 - h > 44) o.y = hit.y - hit.h - 4; else o.x = hit.x + (o.x < hit.x ? -1 : 1) * ((hit.w + w) / 2 + 4); }
+      // no room left for somebody that far off: better no name than half of one
+      if (o.z > 20 && (o.x < w / 2 || o.x > r.w - w / 2 || done.some(q => Math.abs(q.x - o.x) < (q.w + w) / 2 && o.y > q.y - q.h && o.y - h < q.y))) { o.d.hidden = true; continue; }
       o.d.style.left = o.x + 'px'; o.d.style.top = o.y + 'px'; done.push(o);
     }
   }

@@ -1,10 +1,17 @@
 // WORDS FOR THE CARDS: the one thing a player in the canyon has to know about a rim, a cord or a
 // toy, and how worn what they are holding is. It reads the sim and never writes to it. One place,
 // so the card alone, the couch and the flat renderer can never say different things.
-import { HOLD } from './scuffle.js?v=21';
-import { PLUNGE } from './plunger.js?v=21';
+import { HOLD } from './scuffle.js?v=23';
+import { PLUNGE } from './plunger.js?v=23';
 
 const FISH = 7;                   // m off at which a toy adrift is worth a word
+
+// LAST ONE AFLOAT: whoever is out has a throwing arm and nothing else
+export const bankWord = (sim, t) => sim.phase !== 'run' || t.bot ? 'OUT' : t.bank.cool > 0 ? 'RELOADING' : t.bank.at.ok ? 'THROW!' : 'TOO FAR';
+/** metres from this one to the arch that is next to take somebody, or -1 when there is none */
+export const toArch = (sim, t) => sim.last?.arch && !t.finished ? Math.max(0, Math.ceil(sim.last.arch.s - t.s)) : -1;
+/** it would be this one, right now */
+export const inDanger = (sim, t) => !!sim.last && sim.phase === 'run' && sim.last.danger === t.id;
 
 /** somebody has a cord on them: who */
 export const hooker = (sim, t) => sim.scuffle ? sim.tubers.find(o => o.line?.to === t) || null : null;

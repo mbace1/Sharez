@@ -14,7 +14,7 @@ const FLOP = ['drip', 'puffer', 'vacant', 'jelly', 'taste', 'stare'];
 /** the one person playing, or null when there are more */
 export const alone = sim => { const h = sim.tubers.filter(t => !t.bot); return h.length === 1 ? h[0] : null; };
 /** river seconds the lens still owes the one who just finished, or the others it has just gone to watch */
-export const homeLeft = sim => { const me = sim.river.canyon && alone(sim), t = me?.finished ? sim.time - me.finishT : 99; return t < HOLD ? HOLD - t : Math.max(0, HOLD + PACK - t); };
+export const homeLeft = sim => { const me = sim.river.canyon && alone(sim), t = me?.finished && !me.out ? sim.time - me.finishT : 99; return t < HOLD ? HOLD - t : Math.max(0, HOLD + PACK - t); };
 /** the face for a place: `t` is how long ago the line was */
 export const homeMood = (place, color, t) => t < .45 ? 'gasp' : place <= 3 ? 'relief' : FLOP[color % 6];
 
@@ -22,7 +22,7 @@ export const homeMood = (place, color, t) => t < .45 ? 'gasp' : place <= 3 ? 're
 export function comeHome(view, dt) {
   const me = view.sim.river.canyon && !view.lost ? alone(view.sim) : null, was = view.home;
   // left behind when the race was called: no line crossed, no moment
-  if (!me?.finished) { view.home = null; view.homeT = view.packT = 0; return null; }
+  if (!me?.finished || me.out) { view.home = null; view.homeT = view.packT = 0; return null; }
   view.homeT = (view.homeT || 0) + dt;
   const on = view.homeT < HOLD, face = view.riders[me.id].face;
   view.home = on ? me : null;
