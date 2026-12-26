@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AriTunes pitch deck</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0047FF">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../site.css?v=4">
+<style>
+  body { background: var(--ink); }
+  .deckbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto; padding: 16px; color: var(--paper); font: 400 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  .deckbar a { color: var(--paper); }
+  .deckbar .ph { background: var(--ink); color: var(--paper); border-color: var(--paper); }
+  .deck { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; display: grid; gap: 20px; }
+  .slide { position: relative; background: var(--paper); color: var(--ink); aspect-ratio: 16 / 9; padding: 5.2% 6%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; }
+  .slide.blue { background: var(--blue); color: var(--white); }
+  .slide.inkbg { background: var(--ink); color: var(--paper); outline: 1px solid var(--paper); }
+  .slide.blue .kicker, .slide.inkbg .kicker, .slide.blue a, .slide.inkbg a { color: inherit; }
+  .slide h1 { font-size: 7.2cqw; font-weight: 600; letter-spacing: -0.045em; line-height: .95; margin-top: auto; }
+  .slide h2 { font-size: 4.2cqw; font-weight: 600; letter-spacing: -0.04em; line-height: 1; margin: 1.2cqw 0 2.6cqw; }
+  .slide .lede { font-size: 2cqw; line-height: 1.4; max-width: 34em; margin: 2cqw 0 9cqw; }
+  .slide .kicker { font-size: 1.05cqw; }
+  .slide .no { position: absolute; right: 6%; bottom: 4.6%; font: 400 1.05cqw/1 var(--mono); letter-spacing: .12em; }
+  .slide .mark { position: absolute; left: 6%; bottom: 4.2%; height: 1.7cqw; width: auto; }
+  .slide .body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .slide .facts { border-color: currentColor; }
+  .slide .facts li { border-color: currentColor; font-size: 2.1cqw; padding: 1.7cqw 0; }
+  .slide .credits { margin: 0; border-color: currentColor; }
+  .slide .credits li { padding: 1.15cqw 0; border-color: currentColor; gap: 2cqw; }
+  .slide .credits .t { font-size: 2.2cqw; }
+  .slide .credits .w, .slide .credits .d { font-size: 1.3cqw; color: inherit; }
+  .slide .awards { margin: 0; gap: 1.6cqw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slide .award { padding: 2.6cqw 2.2cqw 3.2cqw; border-color: var(--ink); }
+  .slide .award .w { font-size: 1.05cqw; }
+  .slide .award .t { font-size: 2.8cqw; line-height: 1.05; margin: 1cqw 0 .6cqw; }
+  .slide .award .d { font-size: 1.4cqw; }
+  .slide .award .src { display: none; }
+  .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2cqw; }
+  .four div { border-top: .3cqw solid currentColor; padding-top: 1.6cqw; font-size: 1.6cqw; line-height: 1.45; }
+  .four b { display: block; font-size: 2.7cqw; letter-spacing: -0.02em; margin-bottom: .8cqw; }
+  .four span { display: block; font: 500 1cqw/1 var(--mono); letter-spacing: .12em; margin-bottom: 1.2cqw; }
+  .five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .five b { font-size: 2.2cqw; } .five div { font-size: 1.45cqw; }
+  .slide .reels { margin: 0; gap: 1.6cqw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slide .reel button { border: 0; }
+  .slide .reel .play { width: 4.4cqw; height: 4.4cqw; margin: -2.2cqw 0 0 -2.2cqw; }
+  .slide .reel .play::after { left: 1.7cqw; top: 1.3cqw; border-width: .9cqw 0 .9cqw 1.4cqw; }
+  .slide .reel figcaption { font-size: 1.1cqw; margin-top: .8cqw; }
+  .slide .big { font-size: 3cqw; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+  .slide .big a { text-decoration-thickness: .2cqw; text-underline-offset: .5cqw; }
+  .slide .eqstrip { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: url(../assets/motif_pixel_eq_white.png) repeat-x bottom / auto 100%; opacity: .5; }
+  @media (max-width: 700px) {
+    .slide { aspect-ratio: auto; min-height: 56vw; padding: 28px 20px 44px; }
+    .slide h1 { font-size: 40px; margin-top: 32px; } .slide h2 { font-size: 28px; margin: 8px 0 18px; }
+    .slide .lede, .slide .big { font-size: 18px; } .slide .kicker, .slide .no { font-size: 11px; }
+    .slide .facts li, .slide .credits .t, .four b { font-size: 16px; } .slide .facts li { padding: 10px 0; }
+    .slide .credits li { padding: 10px 0; gap: 2px; } .slide .credits .w, .slide .credits .d, .four span { font-size: 12px; }
+    .four, .five, .slide .awards, .slide .reels { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .four div { font-size: 14px; border-top-width: 2px; padding-top: 10px; } .four b { margin-bottom: 4px; } .four span { margin-bottom: 8px; }
+    .slide .award { padding: 14px; } .slide .award .w { font-size: 11px; } .slide .award .t { font-size: 20px; margin: 6px 0 4px; } .slide .award .d { font-size: 14px; }
+    .slide .reel figcaption { font-size: 12px; } .slide .mark { height: 14px; bottom: 16px; left: 20px; } .slide .no { right: 20px; bottom: 18px; }
+    .slide .reel .play { width: 48px; height: 48px; margin: -24px 0 0 -24px; } .slide .reel .play::after { left: 18px; top: 13px; border-width: 11px 0 11px 16px; }
+    .slide .eqstrip { display: none; }
+  }
+  @media print {
+    @page { size: 297mm 167mm; margin: 0; }
+    body { background: var(--white); } .deckbar { display: none; }
+    .deck { max-width: none; padding: 0; gap: 0; }
+    .slide { width: 297mm; height: 167mm; aspect-ratio: auto; break-after: page; outline: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body data-site="client">
+<div class="deckbar no-print"><a href="../../team/">← Team hub</a><span>AriTunes pitch deck <span class="ph">Draft</span></span><a href="aritunes-pitch-deck.pdf" download>Download PDF</a></div>
+<main class="deck">
+  <article class="slide blue">
+    <p class="kicker">AriTunes Oy · Finland · Game audio</p>
+    <h1>Music, sound and audio direction for games and brands.</h1>
+    <p class="lede">A studio pitch, 2027.</p>
+    <div class="eqstrip" aria-hidden="true"></div>
+  </article>
+
+  <article class="slide">
+    <p class="kicker">The studio</p>
+    <h2>Who you'd be working with</h2>
+    <div class="body"><ul class="facts on-paper" id="facts"></ul></div>
+    <img class="mark" src="../assets/logo_text.svg" alt="AriTunes"><span class="no">02</span>
+  </article>
+
+  <article class="slide inkbg">
+    <p class="kicker">Selected credits</p>
+    <h2>Games people still hum</h2>
+    <div class="body"><ul class="credits" id="credits"></ul></div>
+    <img class="mark" src="../assets/logo_text_white.svg" alt="AriTunes"><span class="no">03</span>
+  </article>
+
+  <article class="slide">
+    <p class="kicker">Recognition</p>
+    <h2>Awards</h2>
+    <div class="body"><div class="awards" id="awards"></div></div>
+    <img class="mark" src="../assets/logo_text.svg" alt="AriTunes"><span class="no">04</span>
+  </article>
+
+  <article class="slide">
+    <p class="kicker">Services</p>
+    <h2>What AriTunes does</h2>
+    <div class="body"><div class="four">
+      <div><span>01</span><b>Music</b>Themes and soundtracks, adaptive and interactive music, trailer music, soundtrack releases.</div>
+      <div><span>02</span><b>Sound design</b>Effects and ambiences, mixing, implementation in Wwise, FMOD and Unreal Engine.</div>
+      <div><span>03</span><b>Audio direction</b>Audio vision from first concept to final mix, team and vendor direction, AAA consulting.</div>
+      <div><span>04</span><b>Brand audio</b>An audio identity carried from the game to trailers, apps and marketing.</div>
+    </div></div>
+    <img class="mark" src="../assets/logo_text.svg" alt="AriTunes"><span class="no">05</span>
+  </article>
+
+  <article class="slide blue">
+    <p class="kicker">Brand audio</p>
+    <h2>A sound people know before they see the logo</h2>
+    <div class="body"><div class="four">
+      <div><span>01</span><b>Sonic logo</b>A few notes that belong to one brand only.</div>
+      <div><span>02</span><b>Campaign sound</b>Audio for trailers, TV, radio and marketing, built on the same identity.</div>
+      <div><span>03</span><b>Product sound</b>The sounds of the app or product itself.</div>
+      <div><span>04</span><b>Guidelines</b>Rules for using the sound, so every team and agency plays it the same way.</div>
+    </div></div>
+    <img class="mark" src="../assets/logo_text_white.svg" alt="AriTunes"><span class="no">06</span>
+  </article>
+
+  <article class="slide">
+    <p class="kicker">How the work runs</p>
+    <h2>From first call to shipped audio</h2>
+    <div class="body"><div class="four five">
+      <div><span>01</span><b>Listen</b>A first conversation about the project. No obligation.</div>
+      <div><span>02</span><b>Shape</b>A short proposal: scope, people and a schedule that fits your milestones.</div>
+      <div><span>03</span><b>Create</b>Music, sound and direction in short loops you can react to.</div>
+      <div><span>04</span><b>Implement</b>Mixed and wired into the game, not just files handed over.</div>
+      <div><span>05</span><b>Ship</b>Final mix, polish and support through launch and updates.</div>
+    </div></div>
+    <img class="mark" src="../assets/logo_text.svg" alt="AriTunes"><span class="no">07</span>
+  </article>
+
+  <article class="slide inkbg">
+    <p class="kicker">Hear it</p>
+    <h2>Three reels</h2>
+    <div class="body"><div class="reels" id="reels-list"></div></div>
+    <img class="mark" src="../assets/logo_text_white.svg" alt="AriTunes"><span class="no">08</span>
+  </article>
+
+  <article class="slide blue">
+    <p class="kicker">Next step</p>
+    <h2>Tell me about the project</h2>
+    <div class="body"><p class="big">Toko Midori<br>Sales representative, AriTunes<br><a href="mailto:toko@tokomidori.com">toko@tokomidori.com</a><br><a href="https://aritunes.com/">aritunes.com</a></p></div>
+    <img class="mark" src="../assets/logo_text_white.svg" alt="AriTunes"><span class="no">09</span>
+  </article>
+</main>
+<script type="module" src="../site.js?v=5"></script>
+</body>
+</html>

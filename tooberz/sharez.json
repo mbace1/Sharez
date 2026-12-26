@@ -1,0 +1,18 @@
+{
+  "title": "TOOBERZ",
+  "exe": "TOOBERZ.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "COUCH TUBE RACE",
+  "players": "1-4",
+  "line": "A fizzy float trip for up to four. Throw your friends out of their tubes and win.",
+  "blurb": "A fizzy float trip for up to four, eight in a race. Pick a river off a beach ball of a world, grab your rivals, wait until they wobble and let go. Thrown in? Climb up and steal somebody's tube. Last one afloat drops whoever is last at every arch, and lets them throw things from the bank. Ten rivers from Finland to Laos, three speeds of water, a World Tour for points, and a solo Daily Rush.",
+  "keys": [
+    "Left keys: WASD paddle, Space uses a weapon (hold to pull back), E grabs, Q or Left Shift hops",
+    "Right keys: arrows paddle, Enter uses, / grabs, . or Right Shift hops",
+    "Pads (up to four): A joins and hops, left stick paddles, right stick aims, LT grabs, RT / RB / X uses",
+    "Touch: drag on the left to paddle, USE, GRAB and HOP buttons (in the canyon HANDS and HOP). In the menus paddle to choose and use, hop or A to go on; V / RB changes the water, G / Y shows the whole world, Esc or B goes back. Esc or START pauses a race"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}

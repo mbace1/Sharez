@@ -1,0 +1,314 @@
+:root { --ink: #23314f; --paper: #fffdf6; --pink: #ff5fa2; --blue: #35b6ff; --sun: #ffd23f; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #bfeaff; color: var(--ink);
+  font-family: Fredoka, ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 700; }
+#world, #world canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; transform: translate(-50%, -100%); padding: 1px 8px; border-radius: 99px; color: #fff; font-size: 13px;
+  border: 2px solid #fff; white-space: nowrap; box-shadow: 0 2px 0 rgba(35,49,79,.25); }
+.pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+  animation: pop .9s ease-out forwards; white-space: nowrap; }
+.wob { position: absolute; transform: translate(-50%, -100%); font-size: 24px; font-weight: 900; color: #fff; -webkit-text-stroke: 6px #b31c60; paint-order: stroke fill; white-space: nowrap; }
+.wob[hidden] { display: none; }
+.pop.gold { color: var(--sun); font-size: 34px; }
+@keyframes pop { 0% { opacity: 0; margin-top: 10px; scale: .5; } 15% { opacity: 1; scale: 1.2; } 100% { opacity: 0; margin-top: -60px; scale: 1; } }
+
+#hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 316px)); display: flex; gap: 14px; align-items: center; pointer-events: none; }
+/* v6: under the disk's ◄ SHAREZ button (hub/shell.js, top-left, 44px tall) on a narrow screen, where it sat on the clock */
+@media (max-width: 720px) { body:has(.arcade-home) #hud { top: calc(max(12px, env(safe-area-inset-top)) + 52px); } }
+.clock { background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; padding: 4px 14px; text-align: center; box-shadow: 0 4px 0 var(--ink); }
+.clock b { display: block; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock small { font-size: 11px; letter-spacing: .06em; }
+.track { position: relative; flex: 1; height: 14px; background: #1c9fd0; border: 4px solid var(--ink); border-radius: 99px; box-shadow: 0 4px 0 var(--ink); }
+.track .fin { position: absolute; right: -2px; top: -9px; width: 10px; height: 24px; border-radius: 3px; background: repeating-linear-gradient(0deg, #fff 0 6px, var(--ink) 6px 12px); }
+.dot { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--ink); }
+
+#cards { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; padding: 0 8px; pointer-events: none; flex-wrap: wrap; }
+.card { min-width: 118px; background: var(--paper); border: 4px solid var(--ink); border-radius: 16px; padding: 4px 10px 5px; box-shadow: 0 4px 0 var(--ink); border-top-width: 10px; }
+.card b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.card small { display: block; font-size: 11px; letter-spacing: .05em; }
+.card .st { color: #b31c60; min-height: 13px; }
+.card .it { font-weight: 800; white-space: nowrap; }
+.card .it.none { opacity: .4; font-weight: 400; }
+/* one player: the river gets the screen; your place is in the corner, the rivals are on the course bar */
+body.solo #cards { justify-content: flex-start; padding-left: max(14px, env(safe-area-inset-left)); }
+body.solo .card.cpu { display: none; }
+.card.cpu { opacity: .85; transform: scale(.88); transform-origin: bottom; }
+.card.lead b::after { content: ' ★'; color: var(--sun); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+.pop.dim { font-size: 16px; opacity: .8; }
+/* how worn a keeper is: a small bar that runs down, and the squirt gun's water under it */
+.card .am i { display: inline-block; vertical-align: middle; width: 40px; height: 9px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; overflow: hidden; margin-left: 3px; }
+.card .am u { display: block; height: 100%; background: #35c46a; }
+.card .am .mid u { background: #ffb02e; } .card .am .low u { background: #f0374a; } .card .am .tank u { background: #2a9dff; }
+.card .pull { height: 6px; border-radius: 9px; background: #dfe7ee; overflow: hidden; margin-top: 2px; }
+.card .pull i { display: block; height: 100%; width: 0; background: var(--ink); }
+
+#big { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font-size: min(14vw, 22vh, 154px); color: #fff; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; pointer-events: none; line-height: 1; }
+#big.bump { animation: bump .5s ease-out; }
+@keyframes bump { 0% { scale: 1.7; opacity: 0; } 30% { opacity: 1; } 100% { scale: 1; } }
+
+.panel { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 92vw); max-height: 94vh; overflow: auto; background: var(--paper);
+  border: 6px solid var(--ink); border-radius: 34px; padding: 18px 26px 24px; text-align: center; box-shadow: 0 9px 0 var(--ink), 0 0 0 200vmax rgba(16, 30, 62, .42); }
+.panel[hidden] { display: none; }
+
+h2 { margin: 0 0 6px; font-size: 44px; color: var(--pink); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+
+.line { margin: 8px 0 0; font-size: 15px; }
+.line.strong { font-size: 22px; color: var(--pink); min-height: 28px; }
+
+.keys b { background: var(--ink); color: #fff; border-radius: 6px; padding: 1px 6px; font-weight: 800; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+th { font-size: 11px; letter-spacing: .06em; color: #6b7892; }
+td, th { padding: 4px 6px; }
+td:first-child { text-align: left; }
+td i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); margin-right: 6px; vertical-align: -2px; }
+@media (max-height: 520px) { .panel { padding: 10px 18px; }   }
+@media (prefers-reduced-motion: reduce) { .pop, #big.bump { animation-duration: .01s; } }
+
+/* v3: the flash of a blast, and the glass controls */
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
+#flash.go { animation: flash .28s ease-out; }
+@keyframes flash { from { opacity: .45; } to { opacity: 0; } }
+html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[data-act] { cursor: pointer; pointer-events: auto; }
+#touch { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+#tzone { position: absolute; left: 0; top: 0; bottom: 0; width: 55%; pointer-events: auto; }
+#tbase { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 5px solid rgba(255,255,255,.75); background: rgba(35,49,79,.22); opacity: 0; transition: opacity .12s; }
+#tknob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.tbtn { position: absolute; pointer-events: auto; border: 5px solid var(--ink); border-radius: 50%; font: 700 20px Fredoka, ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; color: var(--ink); box-shadow: 0 6px 0 var(--ink); padding: 0; }
+.tbtn.on { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+#tuse { right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 112px; height: 112px; background: var(--pink); color: #fff; font-size: 26px; }
+#tgrab { right: max(22px, env(safe-area-inset-right)); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 125px); width: 68px; height: 68px; background: #64e7c4; font-size: 15px; }
+#thop { right: calc(max(22px, env(safe-area-inset-right)) + 124px); bottom: max(18px, env(safe-area-inset-bottom)); width: 78px; height: 78px; background: var(--sun); }
+#tpause { right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 48px; height: 48px; background: var(--paper); font-size: 16px; box-shadow: 0 4px 0 var(--ink); }
+body.touch #cards { bottom: auto; top: 74px; left: 10px; right: auto; justify-content: flex-start; padding: 0; }
+body.touch .card.cpu { display: none; }
+body.touch .card { min-width: 100px; padding: 2px 6px; border-width: 3px; border-top-width: 7px; }
+body.touch .card b { font-size: 16px; }
+body.touch .card small { font-size: 11px; }
+body.touch .card small:first-child { display: inline; margin-right: 6px; }
+body.touch .card .it.none { opacity: .8; }
+body.touch .card .st:empty { display: none; }
+
+/* The course strip marks all three drops. A hollow diamond tracks your
+   best pace; the solid pips are live racers. */
+.clock { white-space: nowrap; }
+.course { flex: 1; min-width: 0; }
+.route { display: flex; justify-content: space-between; gap: 5px; margin-bottom: 8px; color: white; font-size: 13px;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.route > :not(:empty), #split { border-radius: 99px; padding: 3px 10px; background: var(--ink); }
+#pace { color: var(--sun); }
+#progress { display: block; height: 100%; background: #64f6cf; border-radius: 99px; }
+#gates i, #ghost { position: absolute; top: 50%; width: 10px; height: 15px; background: var(--sun); border: 2px solid var(--ink); transform: translate(-50%, -50%); }
+#ghost { width: 18px; height: 18px; border: 4px solid var(--sun); outline: 2px solid var(--ink); transform: translate(-50%, -50%) rotate(45deg); background: var(--ink); }
+.dot:not(.human) { width: 13px; height: 13px; margin: -6px 0 0 -6px; border-width: 2px; }
+.dot.human { z-index: 1; }
+#split { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 78px); left: 50%; transform: translateX(-50%); color: var(--sun); border: 2px solid currentColor;
+  font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+#split.ahead { color: #64f6cf; }
+#big.winner { font-size: min(10vw, 11vh, 104px); -webkit-text-stroke-width: 9px; }
+
+/* Big tactile targets for the couch and the glass. */
+.panel button { background: white; color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; padding: 5px 14px 8px; font: inherit;
+  min-height: 48px; box-shadow: 0 5px 0 var(--ink), inset 0 -6px 0 rgba(27, 20, 64, .14), inset 0 4px 0 rgba(255, 255, 255, .6); touch-action: manipulation; }
+.panel button:active:not(:disabled) { translate: 0 4px; }
+.panel button:focus-visible { outline: 4px solid #0984d1; outline-offset: 4px; }
+.panel button:disabled { opacity: .48; cursor: default; }
+.replay { display: flex; justify-content: center; gap: 10px; margin: 14px auto; }
+.replay button { flex: 1; }
+
+#rematch, #recovery button { background: var(--sun); }
+
+/* v18: menus you can walk. The highlighted line is the focused one. */
+.panel .item { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; margin: 11px 0 0; background: #cfeaf5; font-size: 18px; text-align: left; }
+.item[hidden] { display: none; }
+.item small { font-size: 12px; font-weight: 600; color: #52607d; }
+.panel .item.sel { background: var(--pink); color: #fff; box-shadow: 0 0 0 4px #fff, 0 9px 0 var(--ink), inset 0 -6px 0 rgba(27, 20, 64, .16), inset 0 4px 0 rgba(255, 255, 255, .45); outline: none; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; transform: scale(1.02); }
+.item.sel small { color: #fff; }
+.menu-help { margin: 12px 0 0; }
+body.touch .menu-help, body.touch .item small { display: none; }
+
+#recap { display: flex; gap: 6px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+#recap div { flex: 1; padding: 6px 2px; background: #e6f4ff; border-radius: 12px; font-size: 12px; }
+#recap b { display: block; font-size: 18px; }
+.replay { margin-bottom: 6px; }
+#res-team { color: #b31c60; }
+#recovery { position: fixed; inset: 0; z-index: 7; background: #23314faa; }
+
+@media (max-width: 880px) {
+  #cards { gap: 4px; }
+  .card { min-width: 94px; padding: 3px 5px; }
+  .card small { font-size: 10px; }
+}
+@media (max-width: 720px) {
+  #hud { width: calc(100vw - 32px); gap: 10px; }
+  .route { font-size: clamp(9px, 2.7vw, 13px); }
+  .route > :not(:empty) { padding: 3px 5px; }
+  .clock { padding: 5px 8px; }
+  .clock small { font-size: 9px; }
+  .clock b { font-size: 18px; }
+  body:has(.arcade-home) #split { top: calc(max(12px, env(safe-area-inset-top)) + 120px); font-size: 13px; }
+  body.touch:has(.arcade-home) #cards { top: calc(max(12px, env(safe-area-inset-top)) + 120px); }
+  body.touch #split { left: auto; right: 12px; transform: none; }
+  #big { -webkit-text-stroke-width: 8px; }
+}
+@media (max-width: 520px) {
+  .panel { padding: 18px 12px; border-radius: 24px; border-width: 4px; }
+  .panel button { font-size: 14px; padding: 5px; }
+  h2 { font-size: 32px; -webkit-text-stroke-width: 6px; }
+
+  .line.strong { font-size: 16px; }
+  td, th { font-size: clamp(9px, 2.65vw, 12px); letter-spacing: 0; padding: 5px 1px; white-space: nowrap; }
+  td i { width: 10px; height: 10px; margin-right: 2px; }
+  #recap b { font-size: 14px; }
+  #tuse { width: 92px; height: 92px; right: 14px; }
+  #thop { width: 68px; height: 68px; right: 114px; }
+}
+@media (max-height: 520px) {
+  .panel { padding: 8px 14px 12px; border-width: 4px; border-radius: 22px; }
+
+  .replay { margin: 6px 0 9px; }
+
+  #tuse { width: 90px; height: 90px; font-size: 22px; }
+  #thop { width: 66px; height: 66px; right: calc(max(22px, env(safe-area-inset-right)) + 102px); font-size: 16px; }
+  h2 { font-size: 30px; -webkit-text-stroke-width: 5px; }
+  .line.strong { font-size: 17px; margin-top: 2px; min-height: 0; }
+  td, th { padding: 2px 3px; }
+  #recap { margin-top: 4px; }
+  #recap div { padding: 2px; }
+  #recap b { font-size: 15px; }
+}
+
+#pace.release { background: #093e35; color: #b6ffe3; }
+#pace.bypass { background: #5c300e; color: #ffeda8; }
+
+#boot-status h2 { font-size: clamp(21px, 5vw, 32px); color: var(--ink); -webkit-text-stroke: 0; }
+#boot-copy { font-size: 15px; }
+.boot-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.boot-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 5px 13px;
+  background: #e6f4ff; color: var(--ink); border: 2px solid currentColor; border-radius: 12px; }
+
+/* five ways to race: three and two, or one tight row where there is no height for it */
+
+/* a 720p television: everything down to the line that says how to join has to fit, with four people sat down */
+
+.cup-results.long { width: min(640px, 94vw); }
+.cup-results.long th, .cup-results.long td { font-size: 14px; white-space: nowrap; }
+.cup-results.long th { letter-spacing: 0; }
+
+@media (max-width: 620px) { .cup-results.long th:nth-child(n+3):not(.current):not(:last-child), .cup-results.long td:nth-child(n+3):not(.current):not(:last-child) { display: none; } }
+.cup-score { margin-left: .4em; background: var(--ink); color: var(--sun); border-radius: 6px; padding: 1px 5px; letter-spacing: 0; }
+.cup-results { --paper: #fff3d4; --ink: #38303a; --sun: #f4b24e; --pink: #f48e63; }
+.cup-results #res-team { color: #853b44; }
+.cup-results th { color: inherit; text-transform: uppercase; }
+.cup-results .current { background: #70bcc853; }
+.cup-results .cup-leader { background: #ffd97b; }
+.cup-results td:nth-child(2) { text-align: left; }
+.cup-results td:last-child { font-size: 1.15em; }
+@media (max-width: 480px) {
+
+  .cup-results .replay button { font-size: 13px; }
+  .cup-results td, .cup-results th { font-size: clamp(10px, 3.2vw, 13px); }
+  .cup-results #rematch { flex: 1.65; }
+}
+
+@media (max-height: 430px) {
+
+  .cup-results #res-title { margin-bottom: 0; }
+  .cup-results table { margin: 6px 0; font-size: 13px; }
+}
+
+@media (max-width: 760px), (max-height: 480px) { #tgrab { width: 54px; height: 54px; right: 12px; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 100px); font-size: 11px; border-width: 4px; } }
+
+@media (pointer: coarse) { .item small, .menu-help { display: none; } }
+
+/* two to four people on one screen (panes.js, couch-hud.js). --u is one letter's height from a sofa: 24 px at 720p */
+body.couch { --u: clamp(15px, min(3.34vh, 2.6vw), 54px); }
+#couch, #couch .pane, #couch .bar { position: fixed; pointer-events: none; }
+#couch { inset: 0; }
+#couch .pane, #couch .bar { position: absolute; }
+#couch .pane { overflow: hidden; }
+#couch .pane::after { content: ''; position: absolute; inset: 0; border: 6px solid var(--me, transparent); opacity: var(--k, 0); }
+#couch .bar { background: #141c2e; }
+#couch .tag { font-size: var(--u); line-height: 1.12; padding: 0 .4em; border-width: 3px; }
+#couch .tag.lost { transform: translate(-50%, -50%); }
+#couch .mine { position: absolute; width: calc(var(--u) * 1.35); height: calc(var(--u) * 1); transform: translate(-50%, -100%); background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); filter: none; }
+#couch .mine::after { content: ''; position: absolute; inset: 0; background: var(--me); clip-path: polygon(15% 11%, 85% 11%, 50% 82%); }
+#couch .wob { font-size: calc(var(--u) * 1.3); line-height: 1.1; }
+#couch .drop { position: absolute; left: 50%; transform: translateX(-50%); top: 9%; color: var(--sun); font-size: calc(var(--u) * 2.3); line-height: 1; -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#couch .drop.now { color: #ff8a5c; font-size: calc(var(--u) * 2.8); }
+body.quarters #couch .drop { top: 13%; font-size: calc(var(--u) * 1.7); }
+body.quarters #couch .drop.now { font-size: calc(var(--u) * 2); }
+#couch .pop, #couch .pop.gold { font-size: calc(var(--u) * 1.15); -webkit-text-stroke-width: 5px; }
+body.couch .card.cpu { display: none; }
+body.couch .card { position: fixed; display: flex; align-items: center; gap: .3em; min-width: 0; padding: 0 .4em 0 0; border: 4px solid var(--ink); border-radius: calc(var(--u) * .6); font-size: var(--u); line-height: 1.5; overflow: visible; }
+body.couch .card small { font-size: 1em; letter-spacing: 0; }
+body.couch .card small:first-child { margin: 0; padding: 0 .4em; align-self: stretch; display: flex; align-items: center; background: var(--me); color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; border-radius: calc(var(--u) * .42) 0 0 calc(var(--u) * .42); }
+body.couch .card b { font-size: 1.75em; line-height: 1; }
+body.couch .card .it:empty, body.couch .card .st:empty { display: none; }
+body.couch .card .it.none { opacity: 1; font-weight: 800; }
+body.couch .card .pull { position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; border: 2px solid var(--ink); margin: 0; background: transparent; }
+body.couch .card .pull i { background: var(--me); }
+body.couch .card .pull:has(i[style*="width: 0%"]) { display: none; }
+body.couch .card .st { position: absolute; left: 0; bottom: calc(100% + 4px); color: #fff; font-size: 1.7em; line-height: 1.1; white-space: nowrap; -webkit-text-stroke: .2em #b31c60; paint-order: stroke fill; min-height: 0; }
+body.couch .card.right .st { left: auto; right: 0; }
+/* with a touch player: cards at the top, what is happening to you written under them, the drop under that */
+body.couch.touch .card { min-width: 0; padding: 0 .4em 0 0; border-width: 4px; }
+body.couch.touch .card small { font-size: 1em; }
+body.couch.touch .card small:first-child { display: flex; margin: 0; }
+body.couch.touch .card b { font-size: 1.75em; }
+body.couch .card small:not(.st), body.couch .card b { white-space: nowrap; }
+body.couch.touch .card.small { font-size: 11.5px; }
+body.couch.touch .card.small b::after, body.couch.touch .card.tight b::after { content: ''; }      /* "1st" says it already */
+body.couch.touch .card.tight { gap: .2em; padding-right: .3em; }
+@media (max-width: 340px) { body.couch.touch .card.tight { font-size: 13px; } }
+body.couch.touch .card small:first-child:has(.cup-score) { flex-direction: column; justify-content: center; line-height: 1.1; }
+body.couch.touch .card .cup-score { margin: 0; font-size: .72em; padding: 0 3px; -webkit-text-stroke: 0; }
+body.over #tuse, body.over #thop, body.over #tgrab { display: none; }
+body.over.couch.touch .card .it, body.over.couch.touch .card .st { display: none; }      /* they are standing on the raft */
+body.couch.touch .card .it { font-size: .82em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the name over its marks */
+body.couch.touch .card .it:not(:empty) { display: flex; flex-direction: column; line-height: 1.1; }
+body.couch.touch .card .it span { overflow: hidden; text-overflow: ellipsis; }
+body.couch.touch .card .it .am { flex: none; overflow: visible; }
+body.couch .card .am i { width: 2.2em; height: .5em; }
+body.couch.touch .card .am { white-space: nowrap; }
+body.couch.touch .card .am i { width: 1.9em; margin: 0 2px 0 0; }
+body.couch.touch .card.tight .it { font-size: .76em; } body.couch.touch .card.tight .am i { width: 1.6em; }
+body.couch.touch .card .st { bottom: auto; top: calc(100% + 6px); font-size: 1.4em; }
+body.couch.touch .card .st.long { font-size: 1.08em; }        /* half a phone wide, whatever it says */
+body.couch.touch #couch .drop { top: var(--under, 9%); }
+/* one small clock and a thin river, up in the sky where no drop ever is */
+body.couch #hud { width: min(30vw, 420px); top: 8px; gap: 8px; }
+body.couch .clock { padding: 1px .4em; border-width: 3px; border-radius: 12px; font-size: var(--u); box-shadow: none; }
+body.couch .clock b { font-size: 1em; }
+body.couch .clock small, body.couch .route { display: none; }
+body.couch .track { height: 12px; border-width: 3px; box-shadow: none; }
+body.couch .track .fin { top: -6px; height: 18px; }
+@media (max-width: 520px) { body.couch.touch #hud { left: 61%; width: 40vw; } }     /* between the way home and the pause button */
+/* four seats have to leave room for Start on a phone lying down, and stay two thumbs wide on one standing up */
+
+/* HOLD ON: two buttons in the canyon, and the big one says more */
+body.hands #tuse { width: 112px; height: 112px; font-size: 22px; }
+@media (max-width: 760px) { body.hands #thop { width: 78px; height: 78px; right: 134px; } }
+@media (max-height: 520px) { body.hands #tuse { width: 96px; height: 96px; font-size: 19px; } body.hands #thop { width: 72px; height: 72px; } }
+
+/* LAST ONE AFLOAT (v23): the one the next arch would take, on the card, over the head and in the pane */
+.wob.last { -webkit-text-stroke-color: #d3222f; font-size: 30px; animation: last .5s ease-in-out infinite alternate; }
+@keyframes last { to { transform: translate(-50%, -112%); } }
+#gates i.arch { width: 7px; height: 21px; border-radius: 4px; background: #ff8a2b; }
+.card.danger { border-color: #d3222f; box-shadow: 0 0 0 4px #d3222f66, 0 4px 0 var(--ink); }
+.card.danger b { color: #d3222f; }
+.card.cpu.out { opacity: .5; }
+#couch .drop.last, #couch .drop.last.now { color: #fff; -webkit-text-stroke-color: #d3222f; font-size: calc(var(--u) * 1.8); }
+body.quarters #couch .drop.last { font-size: calc(var(--u) * 1.4); }
+@media (prefers-reduced-motion: reduce) { .wob.last { animation: none; } }
+  
+body.ashore #tuse { font-size: 19px; } body.ashore #thop { font-size: 16px; }
+
+/* seven and eight: the rivals' cards are chips. Who, how many points, which place, and nothing else */
+body.crowd .card.cpu { min-width: 0; padding: 1px 7px 3px; border-width: 3px; border-top-width: 8px; border-radius: 12px; transform: none; opacity: .9; }
+body.crowd .card.cpu .it, body.crowd .card.cpu .st, body.crowd .card.cpu .pull { display: none; }
+body.crowd .card.cpu b { font-size: 17px; line-height: 1.1; }
+body.crowd #cards { align-items: flex-end; gap: 7px; }

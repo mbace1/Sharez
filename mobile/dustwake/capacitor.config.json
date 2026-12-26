@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.mbace1.dustwake",
+  "appName": "Dustwake",
+  "webDir": "www",
+  "backgroundColor": "#160b06",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "plugins": { "SystemBars": { "hidden": true, "style": "DARK" } }
+}

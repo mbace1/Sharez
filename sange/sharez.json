@@ -1,0 +1,21 @@
+{
+  "title": "SANGE",
+  "exe": "SANGE.EXE",
+  "author": "mbace1",
+  "genre": "CO-OP SAMURAI HORDE",
+  "line": "The living against the dead, in falling blossom. One to four, side by side.",
+  "players": "1-4",
+  "blurb": "One to four living swordsmen in a cherry clearing among dark redwoods, where everybody else is dead. Six masks each put a spirit on one of your moves, and two spirits cannot share a body: put a second one in and they both come out. Every blow a foe throws draws its shape on the ground first, so dodge it, guard it, or parry as it lands. Twelve stages from dusk to dawn, three bosses, and you, where you fell last night.",
+  "keys": [
+    "WASD or left stick moves",
+    "touch: left thumb moves, CUT in the corner with the rest in an arc round it",
+    "J K L or X Y B: cut, sweep, thrust. Mouse: left cuts, middle sweeps",
+    "SPACE, right click or LB guards; tap it as a blow lands to parry",
+    "SHIFT, V or A dodges, G, E or RB is the kiai once the bar is full",
+    "Stand beside a fallen friend to raise them",
+    "Each gamepad presses A to join, up to four. Esc or START pauses, M is sound"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved",
+  "year": 2026
+}

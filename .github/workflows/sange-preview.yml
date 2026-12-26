@@ -1,0 +1,55 @@
+name: Sange browser preview
+on:
+  pull_request:
+    paths:
+      - 'sange/**'
+      - '.github/workflows/sange-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install build and browser test tools
+        run: |
+          npm install --no-save --no-package-lock esbuild@0.27.0 playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Bundle the offline preview
+        run: |
+          mkdir -p dist
+          ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs dist/Sange-v8.html
+          cp sange/vendor/LICENSE dist/THREE-LICENSE.txt
+      - name: Verify startup, recovery and no-network play
+        run: node sange/test/boot.cjs dist/Sange-v8.html
+      - name: Check 400 seeded nights
+        run: node sange/test/run.mjs
+      - name: Play whole nights through the real keys
+        run: node sange/test/run.cjs
+      - name: Verify the Four Watches route and controls
+        run: node sange/test/watches.cjs
+      - name: Render and check five fighter poses
+        run: node sange/test/cast.cjs
+      - name: Verify the opening animation and launch controls
+        run: node sange/test/opening.cjs
+      - name: Verify animation contacts and combat timing
+        run: node sange/test/motion.cjs
+      - name: The same rules for everybody
+        run: node sange/test/rules.cjs
+      - name: Both hands on the hilt, and no blade that snaps
+        run: node sange/test/steel.cjs
+      - name: What the masks do, and who is waiting from last night
+        run: node sange/test/spirits.cjs
+      - name: Fight by two thumbs on an upright phone
+        run: node sange/test/phone.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sange-offline-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
