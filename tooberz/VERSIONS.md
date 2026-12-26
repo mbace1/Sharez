@@ -16,6 +16,7 @@
 - Sitting down is per person: everybody says who they are and that they are ready.
   A second player no longer has to give up their seat for the Daily Rush: they are
   back for the next race.
+  A pad that goes flat in the menus gives up its seat, so nobody waits for it.
 - **A new river: Vang Vieng, Laos**, the fourth stop of the tour, which has seven now.
   Tubing the way it is done there: a slow misty start between limestone towers,
   a stretch where the river is one long street of bamboo bars, then jungle, a

@@ -9,6 +9,7 @@
 import { makePage, GAMES } from './front-page.js?v=25';
 
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that
+const GONE = 1.5;                                     // a pad may drop out for a moment and still have its seat
 const CHEER = .55;                                    // everybody is ready: long enough to see them be glad about it
 const ROWS = [[0], [1], [2], [3, 4], [5, 6]];         // how the games lie on the page
 const LOOKS_AT = { classic: null, last: 'flooded-town', daily: 'classic', cup: 'dam-break' };      // the river the ball shows for each; the tour is all of them
@@ -17,7 +18,7 @@ const HEADS = { title: '', game: '', who: 'Who are you?', where: '', go: '', hel
 export class Front {
   /** host: see `couch` in main.js · step: where to begin */
   constructor({ input, host, step = 'title' }) {
-    this.input = input; this.host = host; this.step = ''; this.ball = null; this.Ball = null; this.sel = Math.max(0, GAMES.findIndex(g => g.id === host.type)); this.ready = new Set(); this.cheer = 0; this.lead = null; this.to = 0; this.wait = 0; this.clock = 0; this.leaving = 0; this.dirty = true;
+    this.input = input; this.host = host; this.step = ''; this.ball = null; this.Ball = null; this.sel = Math.max(0, GAMES.findIndex(g => g.id === host.type)); this.ready = new Set(); this.away = new Map(); this.cheer = 0; this.lead = null; this.to = 0; this.wait = 0; this.clock = 0; this.leaving = 0; this.dirty = true;
     this.rivers = host.rivers; this.page = makePage({ rivers: this.rivers, waters: host.waters });
     this._fingers(); this.go(step);
   }
@@ -95,10 +96,21 @@ export class Front {
       else if (step === 'game') this._game(act, press, back || key('Backspace') || pad(1));
       else if (step === 'who') this._who(dt, act, press, back);
       else if (step === 'where') did = this._where(dt, act, press, back || key('Backspace') || pad(1), { swipe, tapped, zoom }) || did;
+      this._gone(dt);
     }
     if (this.dirty) this._draw();
     const { g } = this; if (g) { this.ball.frame(dt); if (this.ball.shown === 2) page.flat(false); if (this.ball) page.place(g, this.order, g.state.wide > .5); }
     return did;
+  }
+  // a pad that is not there any more cannot say it is ready, and nobody could say it for them: after a moment the seat is free again
+  _gone(dt) {
+    const { host, input, away } = this; if (this.step === 'title' || this.step === 'go') return;
+    for (const d of host.seats.filter(d => d.startsWith('pad'))) {
+      if (input.pads[+d.slice(3)]) { away.delete(d); continue; }
+      const t = (away.get(d) || 0) + Math.min(.1, dt); if (t < GONE) { away.set(d, t); continue; }
+      away.delete(d); this.ready.delete(d); host.leave(d); this.dirty = true;
+      if (this.step === 'where' && !host.seats.length) this._to('who', 'plop'); else { host.say('plop'); this._cast(); }
+    }
   }
   // the help and the options are read once: the big button is on a race again afterwards
   _race() { this.sel = Math.max(0, GAMES.findIndex(g => g.id === this.host.type)); this.dirty = true; }

@@ -66,7 +66,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
       const p = await open({ viewport: { width: 700, height: 440 } }); await p.ball();
       const pad = async (buttons = [], x = 0) => { for (const on of [true, false]) { await p.evaluate(([buttons, x]) => { __pads[0] = { index: 0, id: 'test', connected: true, mapping: 'standard', timestamp: performance.now(), axes: [x, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), touched: false, value: +buttons.includes(i) })) }; }, on ? [buttons, x] : [[], 0]); await p.turn(); } };
       // what the ball holds, and that it lets go of it. One river first, so that what three keeps of a race for good is there already
-      const race = async () => { await p.evaluate(() => { __tz.debug.start(['pad0'], 1); __tz.debug.advance(5); }); await p.turn(); return p.evaluate(() => __mem()); }, back = async () => { await p.evaluate(() => __tz.debug.lobby('title')); await p.ball(); return p.evaluate(() => __mem()); };
+      const race = async () => { await p.evaluate(() => { __tz.debug.start(['pad0'], 1); __tz.debug.advance(5); }); await p.turn(8); return p.evaluate(() => __mem()); }, back = async () => { await p.evaluate(() => __tz.debug.lobby('title')); await p.ball(); return p.evaluate(() => __mem()); };
       const cost = await p.evaluate(() => __dearest()); assert(cost.calls <= DESK.calls && cost.triangles <= DESK.triangles, JSON.stringify(cost)); note('the dearest costs ' + JSON.stringify(cost));
       const a = await race(), o = await back(), z = await race(), said = JSON.stringify([a, o, z]); await back(); const y = await race();
       assert(o.geometries > z.geometries + 20 && z.geometries <= a.geometries && z.textures <= a.textures && y.geometries === z.geometries && y.textures === z.textures && y.programs <= z.programs + 1, 'it lets go of everything: ' + said + JSON.stringify(y)); note('and lets go of all of it for a race: ' + said);
@@ -78,6 +78,11 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
       // somebody else picks up a pad while you are choosing: they get to say who they are first, and the river stays
       const other = async on => { await p.evaluate(on => { __pads[1] = { index: 1, id: 'test', connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on && !i, touched: false, value: +(on && !i) })) }; }, on); await p.turn(); };
       await other(false); await other(true); await other(false); assert.deepEqual(await p.evaluate(() => [__tz.front.step, __tz.seats.join()]), ['who', 'pad0,pad1']); await other(true); await other(false); await pad([0]); await p.menu.at('where');
+      // and a pad that goes flat does not keep everybody waiting: not while they say who they are, nor for its own seat
+      await pad([1]); await p.menu.at('who'); await pad([0]); const seats = () => p.evaluate(() => __tz.seats.join()); assert.equal(await seats(), 'pad0,pad1');
+      await p.evaluate(() => { __pads[1] = null; }); await p.menu.at('where'); assert.equal(await seats(), 'pad0');
+      await p.evaluate(() => { window.__was = __pads[0]; __pads[0] = null; }); await p.menu.at('who'); assert.equal(await seats(), ''); await p.evaluate(() => { __pads[0] = __was; }); await pad([0]); await pad([0]); await p.menu.at('where');
+      await other(false); await other(true); await other(false); await other(true); await other(false); await pad([0]); await p.menu.at('where');
       await pad([0]); await p.menu.mode('play'); assert.deepEqual(await p.evaluate(() => [__tz.R.id, __tz.R.pace, __tz.seats.join()]), ['dam-break', 'flood', 'pad0,pad1']); assert.deepEqual(p.errors, []); await p.close(); note('by pad, and raced where it was picked');
     }
 
