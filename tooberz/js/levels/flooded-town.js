@@ -1,11 +1,11 @@
 // FLOODED TOWN — the river has taken the high street. Eight tight corners, three flights of steps,
 // a storm half way and every neon sign still on at the end.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=25';
-import { partyPool, withPool } from '../pool.js?v=25';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=26';
+import { partyPool, withPool } from '../pool.js?v=26';
 // the bend before it throws everybody to the left at 13 m/s: that is where the boards are, and the loot is as far down on the right as it will go
 const POOL = partyPool({ name: 'THE STREET PARTY', wear: 'dragon', s: 460, to: 501, hw: 13, pour: .045, pads: [[467, -5.6], [475.5, -3.6]], giant: 484.5, train: 466, waves: 2, treats: [[482, 6], [482, 8.4]], boats: [[490, 9.5, .1]] });
-import { between, people } from './kit.js?v=25';
-import { passed } from '../pieces.js?v=25';
+import { between, people } from './kit.js?v=26';
+import { passed } from '../pieces.js?v=26';
 
 const STREET = [[42, 66, .42], [100, 128, -.84], [148, 174, .68], [228, 252, -.6], [300, 326, .8], [364, 390, -.92], [438, 464, .86], [520, 548, -.4]];
 const TURN = s => STREET.reduce((n, [a, b, k]) => n + k * smooth(a, b, s), 0), wide = s => Math.sqrt(1 + TURN(s) ** 2);
@@ -66,7 +66,7 @@ const stall = (look, hx, hz) => { const c = { fruit: '#d9492c', fish: '#3f8fc1',
 const names = [['BREAD', 'FISH', 'SHOES', 'BOOKS', 'TEA', 'HATS', 'BANK', 'POST'], ['NOODLES', 'JAZZ', 'BINGO', 'HOTEL', 'DISCO', '24 H', 'PIZZA', 'KARAOKE']];
 
 export default {
-  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=25'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], POOL.shut], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
+  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=26'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], POOL.shut], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
   brief: 'Tight corners, three flights of steps, a storm half way, and a tram that is still running.',
   pool: POOL, pads: POOL.pads, course, light, ground, fronts: s => side(s) < .5, stones: '#7a7f88', moss: 9, flat: 1,
 

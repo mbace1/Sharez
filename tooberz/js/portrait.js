@@ -1,7 +1,7 @@
 // A FACE FOR A CARD: the eight you can be, drawn flat from the same facts the river draws them from
 // (palette.js). For the seat cards, and for the whole choice where there is no 3D to choose in.
-import { COLORS, CREW } from './palette.js?v=25';
-import { INK, ring } from './logo.js?v=25';
+import { COLORS, CREW } from './palette.js?v=26';
+import { INK, ring } from './logo.js?v=26';
 
 const oval = (x, y, a, b, c, w = 2.6) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}"${w ? ` stroke="${INK}" stroke-width="${w}"` : ''}/>`;
 const path = (d, c, w = 2.6) => `<path d="${d}" fill="${c}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;

@@ -5,8 +5,8 @@
 // Beside it: signs, puffs, fire, light beams, plants in chunks, and foam where things meet the water.
 // It knows no place by name. It only reads the river; nothing here may touch the sim.
 import * as THREE from '../vendor/three.module.min.js';
-import { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, leafMat, rockMat, toned, U, UNI } from './gorge.js?v=25';
-import { heading } from './parts.js?v=25';
+import { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, leafMat, rockMat, toned, U, UNI } from './gorge.js?v=26';
+import { heading } from './parts.js?v=26';
 export { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, U, UNI };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 /** what a thing is made of */

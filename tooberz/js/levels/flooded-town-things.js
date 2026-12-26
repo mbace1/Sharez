@@ -1,6 +1,6 @@
 // FLOODED TOWN, THE THINGS — people, stalls that float, the tram, neon, and what hangs over the street.
 // b is the builder of flooded-town-house.js. Everything is drawn round 0, 0, 0 with its front to +z.
-import { pose, sh, mix, clamp, PI, PLASTER, STONE, WOOD, GLASS, TILE, CLOTH, PAINT, LEAF, IRON, NEON, FLAG, BODY, SCREEN, STRIPES, BLOOM, SIGNS, leaves, parasol, awning, chair, crate, rail, roofSlope } from './flooded-town-house.js?v=25';
+import { pose, sh, mix, clamp, PI, PLASTER, STONE, WOOD, GLASS, TILE, CLOTH, PAINT, LEAF, IRON, NEON, FLAG, BODY, SCREEN, STRIPES, BLOOM, SIGNS, leaves, parasol, awning, chair, crate, rail, roofSlope } from './flooded-town-house.js?v=26';
 
 const IRONC = '#2b3338', INK = '#1c1a22';
 export const PINK = '#ff3fa4', CYAN = '#35e6ff', LIME = '#a6ff4a', AMBER = '#ffa52e', RED = '#ff4438', VIOLET = '#a56bff';

@@ -4,15 +4,15 @@
 // Three batches do nearly all of it: what stands or moves, what floats, what grows. Each thing in them is culled by itself
 // and turns into its cheap self far off, and a whole batch is one draw.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=25';
-import { KIND, clamp, mix, PI } from '../look-kit.js?v=25';
-import { heading } from '../parts.js?v=25';
-import { daylight } from '../daylight.js?v=25';
-import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=25';
-import * as A from './kalja-kellunta-afloat.js?v=25';
-import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=25';
-import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=25';
-import { feud } from './kalja-kellunta-siege.js?v=25';
+import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=26';
+import { KIND, clamp, mix, PI } from '../look-kit.js?v=26';
+import { heading } from '../parts.js?v=26';
+import { daylight } from '../daylight.js?v=26';
+import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=26';
+import * as A from './kalja-kellunta-afloat.js?v=26';
+import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=26';
+import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=26';
+import { feud } from './kalja-kellunta-siege.js?v=26';
 
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), I0 = new THREE.Matrix4();
 const BRIDGE = 482, SINK = .13;                // a raft's body sits this far above its own waterline

@@ -1,9 +1,9 @@
 // WORDS FOR THE CARDS: the one thing a player in the canyon has to know about a rim, a cord or a
 // toy, and how worn what they are holding is. It reads the sim and never writes to it. One place,
 // so the card alone, the couch and the flat renderer can never say different things.
-import { HOLD } from './scuffle.js?v=25';
-import { PLUNGE } from './plunger.js?v=25';
-import { BUN, FIZZ } from './tour-toys.js?v=25';
+import { HOLD } from './scuffle.js?v=26';
+import { PLUNGE } from './plunger.js?v=26';
+import { BUN, FIZZ } from './tour-toys.js?v=26';
 
 const FISH = 7;                   // m off at which a toy adrift is worth a word
 

@@ -1,6 +1,6 @@
 // WHAT FLOATS — strangers, and the things they have called boats.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, clamp, mix, PI, wall, gable } from '../look-kit.js?v=25';
+import { KIND, clamp, mix, PI, wall, gable } from '../look-kit.js?v=26';
 const { TRIM, BOARD, LOG, TIN, GLASS, PLANK, BIRCH, PAINT, CLOTH, SKIN, SIGN, NEON, RUBBER, STONE } = KIND, INK = '#2b2026';
 const SK = ['#f0b48c', '#e39a72', '#f3c3a0', '#b9734a', '#8a5136', '#eaa47e'], HOT = ['#ee8f74', '#f09a80', '#e8836a'], pick = (rnd, a) => a[rnd() * a.length | 0];
 

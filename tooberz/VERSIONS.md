@@ -1,5 +1,23 @@
 # TOOBERZ
 
+## v26 — 2026-12-26
+
+- **Tricks.** Hop just as a wave, a drop or a ramp throws you up and it is a trick: a quick pop, tube
+  spinning, both arms in the air, and back down where the river is. Come down flat and you shoot off
+  the way you are pushing, steady again whatever you were before. One after another they count up
+  (NICE! SMOOTH! TUBULAR! LEGEND!) and each is worth more, and a plain hop breaks the run. So hopping
+  all the time is worth nothing, and hopping in rhythm gets you about a tenth further on most rivers.
+  The first few waves tell you when.
+- **The tube answers sooner.** The first stroke across the river bites, and so does paddling against your
+  own slide: a fifth further in the first half second, and turned round in two thirds of the time. Only
+  across: nobody is faster in a straight line.
+- A hop pressed a moment early waits for its wave, and one a moment late still counts.
+- Washed up on the bank on a tour river? You are fetched after four seconds, not six.
+- CPUs on the tour do tricks too, and more of them when somebody is getting away.
+- **The logo is seven pool toys now**, with somebody waving out of the second O.
+- The Daily Rush, Original River and Dam Break ride exactly as they did. Best times in the
+  canyon and on the tour are easier to beat than they were.
+
 ## v25 — 2026-12-25
 
 - **The world is the menu.** The beach ball with every river on it is there from the

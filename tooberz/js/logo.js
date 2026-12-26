@@ -1,6 +1,6 @@
-// THE LOGO: seven inflatables going over a waterfall. The two Os are swim rings with an eye in each, and
-// they have seen where the river goes. Drawn here and nowhere else, so every place that shows it (the title,
-// the loading page, the disk's cover, a film's last card) shows the same one, and no font has to be there.
+// THE LOGO: seven pool toys in a row. The two Os are swim rings, and somebody is in one of them, having a time.
+// Drawn here and nowhere else, so every place that shows it (the title,
+// the loading page, a film's last card) shows the same one, and no font has to be there.
 //
 //   el.innerHTML = logo()          the whole thing, as wide as the box it is in
 //   logo({ still: true })          one picture: nothing in it moves (style.css moves the letters and the eyes)
@@ -26,37 +26,22 @@ export function ring(R, W, c1, c2 = CREAM, n = 4, turn = .4) {
   return { back: w => `<circle r="${R}" fill="none" stroke="${INK}" stroke-width="${W + w}"/>`,
     front: `<circle r="${R}" fill="none" stroke="${mix(c1, DARK, .34)}" stroke-width="${W}"/>` + seg(W, c => mix(c, DARK, .3)) + seg(W - 7, c => c, 'transform="translate(-1 -3)"') + seg(W * .34, c => mix(c, '#ffffff', .5), 'transform="translate(-3 -6)" opacity=".8"') + `<path d="${arc(R + 1, Math.PI * 1.08, Math.PI * 1.42)}" transform="translate(-3 -6)" fill="none" stroke="#fff" stroke-width="${W * .16}" stroke-linecap="round"/>` };
 }
-// an O with an eye in it, looking at (x, y): down, and over the edge
-function eye(R, W, c, x, y, turn) {
-  const q = ring(R, W, c, CREAM, 4, turn), e = R - W / 2 + 7;
-  return { back: q.back, front: q.front + `<circle r="${e}" fill="#c9d8ee" stroke="${INK}" stroke-width="5"/><circle cx="-1.5" cy="-2.5" r="${e - 3.5}" fill="#fff"/><g class="lg-eye"><circle cx="${x}" cy="${y}" r="${e * .34}" fill="${INK}"/><circle cx="${x - 3.5}" cy="${y - 3.5}" r="${e * .11}" fill="#fff"/></g>` };
+// whoever is in it: head size r, eyes looking at (x, y)
+function face(r, skin, x, y) {
+  const e = r * .42, X = x * e * .4, Y = y * e * .4, white = (cx, m) => `<circle cx="${cx}" cy="${-r * .22}" r="${e * m}" fill="#fff" stroke="${INK}" stroke-width="${r * .1}"/>`, dot = cx => `<circle cx="${cx + X}" cy="${-r * .22 + Y}" r="${e * .27}" fill="${INK}"/>`;
+  return `<circle r="${r}" fill="${mix(skin, DARK, .25)}" stroke="${INK}" stroke-width="${r * .2}"/><circle cx="${-r * .05}" cy="${-r * .08}" r="${r * .88}" fill="${skin}"/>${white(-r * .42, 1)}${white(r * .42, 1.14)}<g class="lg-eye">${dot(-r * .42)}${dot(r * .42)}</g>`
+    + `<path d="M${-r * .38} ${r * .4}q${r * .38} ${-r * .2} ${r * .76} 0q${r * .06} ${r * .52} ${-r * .38} ${r * .52}t${-r * .38} ${-r * .52}z" fill="#7d1637" stroke="${INK}" stroke-width="${r * .09}" stroke-linejoin="round"/><ellipse cy="${r * .78}" rx="${r * .2}" ry="${r * .11}" fill="#ff6f8f"/>`;
 }
+const PINK = '#ff4f9a', SKIN = '#c98a57', STRAW = '#ffe08a', felt = `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
+const HAT = `<path d="M-27 -22q27 -14 54 0l3 9q-30 -12 -60 0z" fill="${STRAW}" ${felt}/><path d="M-17 -25q0 -20 17 -20t17 20q-17 -8 -34 0z" fill="${STRAW}" ${felt}/><path d="M-17 -27q17 -8 34 0" fill="none" stroke="${PINK}" stroke-width="6"/>`;
+const at = (x, y, r, s, body, c = '') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><g ${c}>${body}</g></g>`;
+const arm = (x, r, c) => at(x, 84, r, 1.2, line('M0 0q-6 -34 4 -62', 19, INK) + line('M0 0q-6 -34 4 -62', 12, SKIN), `class="${c}"`);
 
-// the river under the word, along and over the edge with it
-const BED = [[-24, 178], [60, 176], [160, 175], [262, 174], [352, 178], [436, 194], [512, 226], [572, 276], [606, 330]];
-function mid(t) {
-  const q = t * (BED.length - 1), k = Math.min(BED.length - 2, q | 0), u = q - k, g = n => BED[Math.max(0, Math.min(BED.length - 1, n))];
-  return [0, 1].map(m => { const [A, B, C, D] = [g(k - 1)[m], g(k)[m], g(k + 1)[m], g(k + 2)[m]]; return .5 * (2 * B + (C - A) * u + (2 * A - 5 * B + 4 * C - D) * u * u + (3 * B - A - 3 * C + D) * u ** 3); });
-}
-const side = (o, wave, a = 0, b = 1, N = 48) => Array.from({ length: N + 1 }, (_, i) => {
-  const t = a + (b - a) * i / N, [x, y] = mid(t), [x2, y2] = mid(Math.min(1, t + .004)), [x1, y1] = mid(Math.max(0, t - .004)), n = Math.hypot(x2 - x1, y2 - y1), w = o + wave * Math.sin(t * 58);
-  return (x - (y2 - y1) / n * w).toFixed(1) + ' ' + (y + (x2 - x1) / n * w).toFixed(1);
-});
-const strip = (a, b, wa, wb, c, x = '') => `<path d="M${side(a, wa).join('L')}L${side(b, wb).reverse().join('L')}Z" fill="${c}" ${x}/>`;
-const streak = (o, a, b, c) => line('M' + side(o, 0, a, b, 14).join('L'), 5.5, c);
-const river = () => {
-  const edge = `stroke="${INK}" stroke-width="18" stroke-linejoin="round"`, dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
-  const foam = [[545, 344, 21], [578, 330, 28], [618, 326, 30], [656, 342, 22]].map(f => dot(...f)).join(''), drops = [[676, 296, 7], [694, 318, 5], [522, 316, 6], [664, 270, 5]].map(f => dot(...f)).join('');
-  return strip(-12, 38, 3.4, 0, INK, edge + ' transform="translate(0 7)"') + strip(-12, 38, 3.4, 0, INK, edge) + strip(-12, 38, 3.4, 0, '#0d8fb8') + strip(-12, 21, 3.4, 0, '#22c9e2') + strip(-12, -3, 3.4, 3.4, '#e6feff')
-    + `<g class="lg-run">${[[9, .06, .16], [9, .2, .24], [10, .36, .5], [9, .62, .74], [10, .8, .95]].map(([o, a, b]) => streak(o, a, b, '#b9f6ff')).join('') + [[28, .1, .3], [28, .44, .52], [27, .58, .82]].map(([o, a, b]) => streak(o, a, b, '#49d7ea')).join('')}</g>`
-    + `<g class="lg-foam"><g fill="#fff" stroke="${INK}" stroke-width="18">${foam + drops}</g><g fill="#fff">${foam + drops}</g><g fill="#c9eef7">${dot(570, 344, 9) + dot(618, 344, 12) + dot(648, 350, 7)}</g></g>`;
-};
-
-const WORD = () => [['T', 30, 46, -9, 1.14, '#8f6bff'], [156, 92, eye(44, 27, '#ff4f9a', 11, 11, .35)], [268, 86, eye(51, 30, '#19c3b5', 13, 15, .1)],
-  ['B', 353, 44, 6, 1.12, '#ff5f6d'], ['E', 443, 59, 13, 1.08, '#ff8a2e'], ['R', 523, 87, 24, 1.08, '#ffac25'], ['Z', 602, 141, 40, 1.14, '#ffd23f']]
+const WORD = () => [['T', 30, 52, -9, 1.12, '#35a6ff'], [151, 96, ring(37, 32, PINK, CREAM, 4, .4)], [254, 88, ring(37, 32, '#ffc928', CREAM, 4, .1)],
+  ['B', 328, 41, -3, 1.08, '#19c3b5'], ['E', 415, 44, 4, 1.02, '#ff8a2e'], ['R', 493, 44, 3, 1.04, '#8f6bff'], ['Z', 581, 52, 10, 1.14, PINK]]
   .map(l => typeof l[0] === 'string' ? { x: l[1], y: l[2], r: l[3], s: l[4], g: letter(l[0], l[5]) } : { x: l[0], y: l[1], r: 0, s: 1, g: l[2] });
 
 export function logo({ still = false, label = 'Tooberz' } = {}) {
-  const list = WORD(), put = (body, dy = 0) => list.map((l, i) => `<g class="lg" style="--i:${i}"><g transform="translate(${l.x} ${l.y + dy}) rotate(${l.r}) scale(${l.s})">${body(l.g)}</g></g>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-46 -10 760 388" class="logo${still ? '' : ' alive'}" role="img" aria-label="${label}">${put(g => g.back(17), 9)}${put(g => g.back(17))}${put(g => g.front)}${river()}</svg>`;
+  const list = WORD(), bob = (i, body) => `<g class="lg" style="--i:${i}">${body}</g>`, put = (body, dy = 0) => list.map((l, i) => bob(i, at(l.x, l.y + dy, l.r, l.s, body(l.g)))).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -4 708 222" class="logo${still ? '' : ' alive'}" role="img" aria-label="${label}">${bob(2, arm(220, -22, 'lg-arm') + arm(281, 13, 'lg-arm two'))}${put(g => g.back(17), 9)}${put(g => g.back(17))}${put(g => g.front)}${bob(2, at(254, 78, 6, 1.06, face(27, SKIN, .7, .5) + HAT, 'class="lg-head"'))}</svg>`;
 }

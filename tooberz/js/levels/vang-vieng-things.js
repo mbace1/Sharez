@@ -1,7 +1,7 @@
 // Who is on the Nam Song today, and what they sit in: people, bamboo, thatch, bars, shops, stone towers, a buffalo.
 // vang-vieng-look.js says where they go. Everything stands round 0, 0, 0 and looks along +z.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, Buf, limb as bufLimb, wall, mix, clamp } from '../look-kit.js?v=25';
+import { KIND, Buf, limb as bufLimb, wall, mix, clamp } from '../look-kit.js?v=26';
 const { TRIM, BOARD, PLANK, WOOD, CLOTH, CLAY, PAINT, NEON, RUBBER, STONE, TIN } = KIND, PI = Math.PI, { sin, cos } = Math;
 export const CANE = '#dcb65c', CANE2 = '#c69d48', OLD = '#96713a', NODE = '#8a6a30', ROPE = '#e8cf9c', INK = '#2a1a16', CREAM = '#fff2d4', PINK = '#ff4f9a', TEAL = '#1fb8a6', SUNNY = '#ffc832', RED = '#e2432e', BLUE = '#4a6fd8', PLUM = '#7a4fc0';
 export const COLOURS = [TEAL, PINK, SUNNY, RED, BLUE, PLUM];

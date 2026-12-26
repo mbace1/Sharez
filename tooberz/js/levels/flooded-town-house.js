@@ -4,12 +4,12 @@
 // made of, so a stretch of street with forty windows in it is a single draw. Local axes of a house: x along its
 // front, y up from the water, z out over the street.
 import * as THREE from '../../vendor/three.module.min.js';
-import { UNI, U } from '../gorge.js?v=25';
-import { toned } from '../gorge.js?v=25';
+import { UNI, U } from '../gorge.js?v=26';
+import { toned } from '../gorge.js?v=26';
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 export const PLASTER = 0, STONE = 1, WOOD = 2, GLASS = 3, TILE = 4, CLOTH = 5, PAINT = 6, COBBLE = 7, LEAF = 8, IRON = 9, SHOP = 10, SCREEN = 11, NEON = 12, SIGN = 13, FLAG = 14, BODY = 15;
-import { blade, folkOn, glowAt } from './flooded-town-things.js?v=25';
+import { blade, folkOn, glowAt } from './flooded-town-things.js?v=26';
 const memo = new Map(), C = h => { if (Array.isArray(h)) return h; let c = memo.get(h); if (!c) { const q = new THREE.Color(h); memo.set(h, c = [q.r, q.g, q.b]); } return c; };
 export const sh = (h, k) => { const c = C(h); return [c[0] * k, c[1] * k, c[2] * k]; };
 

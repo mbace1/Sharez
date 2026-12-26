@@ -1,8 +1,8 @@
 // KALJA KELLUNTA, what stands: cottages, the kiosk, the mill, the bonfire, a moose, and a car that is not standing at all.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, clamp, mix, PI, wall, gable } from '../look-kit.js?v=25';
-import { folk, can, flagOn, vihta } from './kalja-kellunta-afloat.js?v=25';
-import { moose as wades, GAP, RALLY, LIP, LOW, carPath } from './kalja-kellunta-places.js?v=25';
+import { KIND, clamp, mix, PI, wall, gable } from '../look-kit.js?v=26';
+import { folk, can, flagOn, vihta } from './kalja-kellunta-afloat.js?v=26';
+import { moose as wades, GAP, RALLY, LIP, LOW, carPath } from './kalja-kellunta-places.js?v=26';
 const brick = (b, x, y0, y1, z, w = .34) => { b.box(x - w, y0, z - w, x + w, y1, z + w, '#9a5442', KIND.STONE, 'u'); b.box(x - w - .07, y1 - .2, z - w - .07, x + w + .07, y1, z + w + .07, '#b9b2a6', KIND.TRIM); };
 const { TRIM, BOARD, LOG, TIN, GLASS, PLANK, BIRCH, PAINT, CLOTH, SKIN, SIGN, NEON, RUBBER, STONE } = KIND, INK = '#2b2026', RED = '#9c3524', WHITE = '#f8f3e6', pick = (rnd, a) => a[rnd() * a.length | 0];
 

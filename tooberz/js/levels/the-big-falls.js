@@ -1,9 +1,9 @@
 // THE BIG FALLS — a river that only ever gets faster, a sign every so often saying so, and then a
 // hundred and twenty metres of falling that is long enough to have a fight on.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=25';
-import { partyPool, withPool } from '../pool.js?v=25';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=26';
+import { partyPool, withPool } from '../pool.js?v=26';
 const POOL = partyPool({ name: 'PRACTICE FALLS', wear: 'falls', s: 60, to: 120, hw: 15, pour: .01, pads: [[74, -8.5], [82.5, -6.5], [91, -4]], giant: 99.5, train: 71, treats: [[76, 7.5], [76, 9.9], [116, 7], [116, 9.4]], boats: [[82, 10.5, .2], [106, 10.5, -.2]] });
-import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=25';
+import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=26';
 
 export const LIP = 446, FOOT = 566, BOAT = 408;
 const fall = s => between(s, LIP, FOOT, 14), gorge = s => smooth(LIP - 6, LIP + 26, s);
@@ -58,7 +58,7 @@ const arc = (r, c, n = 14) => Array.from({ length: n }, (_, i) => { const a = i 
 
 export default {
   id: 'the-big-falls', lip: LIP, ropes: [{ s: 96, u: 5.5, side: 1, c: '#d8c09a', leaf: 'none' }, { s: 194, u: -1.6, side: -1, c: '#d8c09a', leaf: 'none' }], noArch: [POOL.shut, [306, 330], [LIP - 10, FOOT + 14]],
-  look: () => import('./the-big-falls-look.js?v=25'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
+  look: () => import('./the-big-falls-look.js?v=26'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
   brief: 'It gets faster. It keeps getting faster. Then there is no river left, only down.',
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#5f6a62', isle: '#6a7a4a', isleMoss: .9, moss: 1.1,
 

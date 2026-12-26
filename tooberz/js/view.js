@@ -11,23 +11,23 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=25';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=25';
-import { createPost } from './post.js?v=25';
-import { Face, faceSeen, REST } from './face.js?v=25';
-import { gorgeGround, buildGorge } from './gorge.js?v=25';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=25';
-import { Weather } from './weather.js?v=25';
-import { Whitewater } from './whitewater.js?v=25';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=25';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=25';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=25';
-import { Toybox } from './toybox.js?v=25';
-import { OneDraw } from './one-draw.js?v=25';
-import { TourBox } from './tour-box.js?v=25';
-import { Eye, EYE, Panes } from './panes.js?v=25';
+import { CLASSIC } from './river.js?v=26';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=26';
+import { createPost } from './post.js?v=26';
+import { Face, faceSeen, REST } from './face.js?v=26';
+import { gorgeGround, buildGorge } from './gorge.js?v=26';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=26';
+import { Weather } from './weather.js?v=26';
+import { Whitewater } from './whitewater.js?v=26';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=26';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=26';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=26';
+import { Toybox } from './toybox.js?v=26';
+import { OneDraw } from './one-draw.js?v=26';
+import { TourBox } from './tour-box.js?v=26';
+import { Eye, EYE, Panes } from './panes.js?v=26';
 
-import { COLORS, CREW } from './palette.js?v=25';
+import { COLORS, CREW } from './palette.js?v=26';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1677,6 +1677,13 @@ void main(){
       case 'beer': this.burst(e.x,e.y,e.z,9,4.2,.085,this.riders[e.id].fizz); this.burst(e.x,e.y+.08,e.z,10,3.4,.10,'#ffffff'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
+      case 'trick': {
+        const me = !this.sim.tubers[e.id].bot, alone = me && this.sim.tubers.filter(t => !t.bot).length === 1; if (e.what === 'lip') break;
+        if (e.what === 'up') { this.burst(e.x, e.y - .2, e.z, 16, 4.2, .12, '#ffffff'); this.burst(e.x, e.y, e.z, 6 + 3 * e.n, 3.6, .1, col(e.id)); jolt(e.id, 1); }
+        else { this._crown(e.x, e.z, .34 + .12 * e.n); this.burst(e.x, e.y, e.z, 10 + 5 * e.n, 4.6, .12, e.clean ? '#ffe14d' : '#ffffff'); jolt(e.id, .9); }
+        if (alone) this.kick = Math.max(this.kick, e.what === 'up' ? .45 : e.clean ? .5 + .12 * e.n : .2);
+        break;
+      }
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
       case 'finish': this.burst(e.x, e.y + 1, e.z, 50, 7, 0.16, col(e.id)); this.burst(e.x, e.y + 1, e.z, 30, 5, 0.14, '#ffffff'); if (e.place === 1) this.punch = 1; break;
       case 'pickup': this.burst(e.x, e.y, e.z, 14, 3.5, 0.12, '#e2a85e'); this.burst(e.x, e.y + 0.6, e.z, 12, 3, 0.1, '#ffe14d'); if (this.riders[e.id]) this.riders[e.id].squash = 0.7; break;

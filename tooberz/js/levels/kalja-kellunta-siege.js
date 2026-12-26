@@ -1,9 +1,9 @@
 // KALJA KELLUNTA, the feud as it stands on the river: the sauna village on its rock, the birds on what is left of a jetty.
 // Everything here goes round in the piece's own eight seconds (kalja-kellunta-places.js), so the stone you see is the stone you hit.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, PI, clamp, mix, wall, gable } from '../look-kit.js?v=25';
-import { SIEGE, WALL, battle, lean, stoneAt, pailAt, logAt } from './kalja-kellunta-places.js?v=25';
-import { elf, whisk, bucket, stoveFeet, stoveBody, stone, ladlePost, ladle, bird, flagArm, PLUME } from './kalja-kellunta-feud.js?v=25';
+import { KIND, PI, clamp, mix, wall, gable } from '../look-kit.js?v=26';
+import { SIEGE, WALL, battle, lean, stoneAt, pailAt, logAt } from './kalja-kellunta-places.js?v=26';
+import { elf, whisk, bucket, stoveFeet, stoveBody, stone, ladlePost, ladle, bird, flagArm, PLUME } from './kalja-kellunta-feud.js?v=26';
 const { TRIM, CLAY, WOOD, LOG, BIRCH, CLOTH, PLANK, NEON, STONE, GLASS, PAINT, TIN } = KIND, P = SIEGE.every;
 const wrap = (t, k = P) => (t % k + k) % k, st = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, V3 = (...a) => new THREE.Vector3(...a);
 const matrix = f => new THREE.Matrix4().compose(V3(f.x, f.y, f.z), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), f.yaw), V3(f.k, f.k, f.k));

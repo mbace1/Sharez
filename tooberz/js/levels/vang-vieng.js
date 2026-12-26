@@ -1,8 +1,8 @@
 // VANG VIENG — a green river between limestone towers, and more bars on it than anybody has counted. Bamboo boards
 // throw you up on swinging decks, the jungle closes in, it rains, the bank gives way, and the last of the river runs
 // down the main street of a mud town and in through the doors of the saloon.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=25';
-import { between, bush, fern, people, reeds, shore, stone } from './kit.js?v=25';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=26';
+import { between, bush, fern, people, reeds, shore, stone } from './kit.js?v=26';
 
 export const BARS = [98, 236], BRIDGE = 250, SLIDE = 456, STREET = 482, SALOON = 625, LEDGE = 4.4, ROOF = 9.4;
 const party = s => between(s, BARS[0] + 8, BARS[1] - 10, 26), jungle = s => between(s, 262, SLIDE - 8, 22);
@@ -104,7 +104,7 @@ export default {
   id: 'vang-vieng', name: 'Vang Vieng', short: 'Vang Vieng', place: 'Nam Song, Laos', sign: 'TUBES THIS WAY', bank: '#ff4f9a',
   brief: 'Bars, bamboo and rope swings, and a muddy street with a saloon at the end of it.',
   course, light, ground, stones: '#8f9a90', moss: 2.4, pads, decks, ropes, doors: [{ s: SALOON + 1.6, w: 8.6, gap: 8.75, y: 2.5, h: 2.1, m: 10 }],
-  look: () => import('./vang-vieng-look.js?v=25'),
+  look: () => import('./vang-vieng-look.js?v=26'),
   noArch: [[128, 144], [176, 192], [BRIDGE - 5, BRIDGE + 5], [426, STREET], [SALOON - 6, 680]],
 
   dress(R) {

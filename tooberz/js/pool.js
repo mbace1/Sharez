@@ -2,7 +2,7 @@
 // giant down the middle for speed, crews and crates on the other side for something to throw. One new toy
 // lives here, THE GIANT: an inflatable as long as a bus with a chute down its back. The boards are party.js, the rope is
 // swings.js, the crews are folk.js and the fast water down the middle is an ordinary wave train.
-import { heading, clamp, smooth, box, ball, cone, limb, mix } from './parts.js?v=25';
+import { heading, clamp, smooth, box, ball, cone, limb, mix } from './parts.js?v=26';
 const DT = 1 / 60, FLAT = { x: 0, y: 0, z: 0, w: 1 };
 // THE GIANT: an inflatable as long as a bus with a chute down its back. A belt takes you up its tail and it spits you out of the other end.
 export const GIANT = {

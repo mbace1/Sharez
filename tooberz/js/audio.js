@@ -1,8 +1,8 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=25';
-import { Place, tuneOf } from './level-sound.js?v=25';
+import { Score } from './music.js?v=26';
+import { Place, tuneOf } from './level-sound.js?v=26';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
@@ -191,6 +191,8 @@ export class Audio {
       case 'rope': if (e.what === 'on') { this.tone('triangle', 150, 90, .22, .2); this.hiss(700, .3, .1); this.tone('sawtooth', 210, 340, .5, .03, .08); } else if (e.what === 'off') { this.tone('sine', 330, e.good ? 1180 : 420, e.good ? .5 : .2, .16); this.hiss(1500, .45, e.good ? .14 : .06); } break;
       // bamboo: a board that twangs, a deck that creaks when you land and lets go with a whoop
       case 'party': if (e.what === 'bounce') { this.tone('triangle', 190, e.high ? 620 : 430, .2, .24); this.tone('sawtooth', 96, 150, .26, .05); for (let i = 0; i < 4; i++) this.tone('triangle', 240 + i * 24, 220, .05, .08, .05 + i * .06); } else if (e.what === 'deck') { this.tone('triangle', 170, 96, .16, .2); this.tone('sawtooth', 230, 300, .6, .02, .1); } else if (e.what === 'fling') { this.tone('sine', 360, 1240, .5, .15); this.hiss(1500, .45, .13); } break;      // the big blown-up animal and its crowd speak for themselves (level-sound.js)
+      // a trick goes up a scale: each one after another starts higher than the last
+      case 'trick': { if (e.what === 'lip') break; const k = [1, 1.122, 1.26, 1.498][Math.min(3, e.n - 1)]; if (e.what === 'up') { this.tone('triangle', 330 * k, 990 * k, .22, .17); this.hiss(2200, .16, .14); } else if (e.clean) { for (let i = 0; i < 1 + e.n; i++) this.tone('triangle', 523 * k * [1, 1.26, 1.498, 2, 2.52][i], 523 * k * [1, 1.26, 1.498, 2, 2.52][i], .13, .15, i * .055); this.hiss(1200, .3, .26); } else this.hiss(900, .25, .24); break; }
       case 'hop': this.tone('sine', 260, 520, 0.12, 0.15); break;
       case 'rescue': this.tone('triangle', 440, 880, 0.18, 0.18); this.tone('triangle', 660, 1320, 0.18, 0.14, 0.12); break;
       case 'go': this.tone('square', 880, 880, 0.35, 0.2); break;

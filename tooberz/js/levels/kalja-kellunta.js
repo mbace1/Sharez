@@ -4,12 +4,12 @@
 //
 // Where everything stands is in kalja-kellunta-places.js, which the drawing (kalja-kellunta-look.js) reads too.
 // The part lists here are what is SOLID, and what a phone without the big drawing shows.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, clamp, mix } from '../parts.js?v=25';
-import { partyPool, withPool } from '../pool.js?v=25';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, clamp, mix } from '../parts.js?v=26';
+import { partyPool, withPool } from '../pool.js?v=26';
 const POOL = partyPool({ name: 'LAVATANSSIT', wear: 'pike', s: 226, to: 280, hw: 15, pour: .02, pads: [[238, -8.5], [246.5, -6.5], [255, -4]], giant: 263.5, train: 235, treats: [[240, 7.5], [240, 9.9], [274, 7], [274, 9.4]], boats: [[250, 10.5, .2], [268, 10.5, -.2]] });
-import { spruce, birch, bush, reeds, house, people } from './kit.js?v=25';
-import { passed } from '../pieces.js?v=25';
-import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=25';
+import { spruce, birch, bush, reeds, house, people } from './kit.js?v=26';
+import { passed } from '../pieces.js?v=26';
+import { RAFTS, FLOATS, JETTIES, jettyFrame, plunge, RUN, RUNV, RUNFLY, MOOSE, moose, RALLY, rallyLine, carPath, DAM, GAP, SIEGE, WALL, battle, stoneAt, pailAt, logAt, inRiver, on, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=26';
 
 const PI = Math.PI, DEG = PI / 180, hide = list => list.map(p => ({ ...p, hide: 1 }));
 const BEND = s => .34 * Math.tanh(1.8 * Math.sin(s * .0235 + .25)) + .07 * Math.sin(s * .011 + 1);      // bends that are held, with straights between
@@ -88,7 +88,7 @@ const splashDisc = c => [cyl(0, .02, 0, 1, .02, 1, c)];
 export default {
   id: 'kalja-kellunta', ropes: [{ s: 238, u: 5.5, side: 1, c: '#e9e4d6', leaf: '#8fb53c' }, { s: 88, u: -2.6, side: -1, c: '#e9e4d6', leaf: '#8fb53c' }], noArch: [POOL.shut], name: 'Kalja Kellunta', short: 'Kellunta', place: 'Vantaanjoki, Finland', sign: 'TERVETULOA', bank: '#ffd23c',
   brief: 'A midsummer float on the Vantaa. Wide and warm, and a rally goes over your head.',
-  pool: POOL, pads: POOL.pads, course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=25'),
+  pool: POOL, pads: POOL.pads, course, light, ground, stones: '#a39a92', look: () => import('./kalja-kellunta-look.js?v=26'),
 
   dress(R) {
     const marks = [], bank = (s, side, d, turn, parts, o) => marks.push({ s, side, d, yaw: -side * turn * DEG, parts, ...o });

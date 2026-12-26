@@ -1,8 +1,8 @@
 // The painted sheet, the great pyramid, the gate, and everything inside the tomb: walls, stars, torches, daylight.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, mix, clamp, FONT } from '../look-kit.js?v=25';
-import { IN, OUT, HALL, LEDGE, CORRIDOR, HIGH, TORCHES, ROWERS, inHall, roofOver } from './the-nile.js?v=25';
-import { SAND, SHADE, BLUE, GOLD, CREAM, RED, GREEN, WHO, head, rower, jar } from './the-nile-cast.js?v=25';
+import { KIND, mix, clamp, FONT } from '../look-kit.js?v=26';
+import { IN, OUT, HALL, LEDGE, CORRIDOR, HIGH, TORCHES, ROWERS, inHall, roofOver } from './the-nile.js?v=26';
+import { SAND, SHADE, BLUE, GOLD, CREAM, RED, GREEN, WHO, head, rower, jar } from './the-nile-cast.js?v=26';
 const { TRIM, CLAY, WOOD, GOLD: SHINY, NEON, SIGN, STONE } = KIND, INK = '#2a1a16';
 
 // ── the sheet: a wall painter who has met us ───────────────────────────────
