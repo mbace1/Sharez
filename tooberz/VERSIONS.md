@@ -14,6 +14,7 @@
 - A hop pressed a moment early waits for its wave, and one a moment late still counts.
 - Washed up on the bank on a tour river? You are fetched after four seconds, not six.
 - CPUs on the tour do tricks too, and more of them when somebody is getting away.
+- Kalja Kellunta is lighter to draw when all eight of you come out of the party together.
 - **The logo is seven pool toys now**, with somebody waving out of the second O.
 - The Daily Rush, Original River and Dam Break ride exactly as they did. Best times in the
   canyon and on the tour are easier to beat than they were.

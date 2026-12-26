@@ -172,7 +172,8 @@ export class PoolLook {
     }
     const o = { mat: kit.paint({ time: this.time }), cast: false };
     kit.stretch('party ', list, (b, p) => b.coarse(W.dinos ? (phone ? .55 : .8) : phone ? .75 : 1, () => W.dinos ? dino(b, r, W) : fan(b, r, W, p.card)), o);
-    kit.place(kit.mesh(kit.keep('party things', () => kit.build(b => this._things(b, r, phone))), { mat: o.mat }), (P.s + P.to) / 2, 45);
+    const things = kit.mesh(kit.keep('party things', () => kit.build(b => phone ? this._things(b, r, phone) : b.coarse(.75, () => this._things(b, r, phone)))), { mat: o.mat });
+    things.geometry.computeBoundingSphere(); things.geometry.boundingSphere.radius += 2; things.frustumCulled = true; kit.place(things, (P.s + P.to) / 2, 45);      // it stands still, so once it is behind you it is not drawn
     // the name of the place
     const t = nameplate(P.name, W, phone); kit.loose.push(t); const s = P.s - 3, sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 2.3), new THREE.MeshBasicMaterial({ map: t, color: W.night ? '#ffffff' : '#e6e2da', side: THREE.DoubleSide })); sign.position.set(R.cx(s), R.surfY(s) + 7.4, -s); sign.rotation.y = heading(R, s); kit.place(sign, s, 20); this.sign = sign;
   }

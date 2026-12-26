@@ -141,7 +141,7 @@ function stoneBridge(b, rnd, hw, K) {
 }
 
 export function build(view, add, R, kit) {
-  const { phone, sim } = view, shade = !phone, time = view.fallTime, away = phone ? 130 : 185, near = phone ? -70 : -46, W = sim.water;
+  const { phone, sim } = view, shade = !phone, time = view.fallTime, away = phone ? 122 : 185, near = phone ? -70 : -46, W = sim.water;
   kit.signs(SIGNS); const K = kit.keep('all', () => shape(kit, R, phone)), pieces = Object.fromEntries(sim.pieces.list.map(p => [p.id, p])); for (const f of K.feet) kit.foot(f);
   const extra = (fill, g = new THREE.Group()) => { fill(Object.assign(Object.create(kit), { add: o => (g.add(o), o) })); return g; };
 
