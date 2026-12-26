@@ -16,7 +16,7 @@ export function createControls(stage, opts) {
   // a key can go down and up between two pictures: remember that it did
   const QUICK = { Space: 'jump', KeyE: 'use', KeyV: 'view', KeyR: 'reload', Escape: 'pause', KeyP: 'pause' };
   const held = {}, went = {}; let lx = 0, ly = 0, ts = { x: 0, y: 0 }, sneakOn = false, any = false, dev = opts.touch ? 'touch' : 'keyboard', wheel = 0, mL = false, mR = false, locked = false, ok = false, back = false, navX = 0, navY = 0;
-  const arrows = new Set(); let nav0 = '', nearK = false, farK = false;
+  let dimmed = false; const arrows = new Set(); let nav0 = '', nearK = false, farK = false;
 
   // ── the stick: it centres where the thumb lands ──
   let sid = null, ox = 0, oy = 0; const Rr = () => stick.offsetWidth * 0.5;
@@ -45,7 +45,7 @@ export function createControls(stage, opts) {
     input, lock, unlock() { if (locked) document.exitPointerLock(); }, get locked() { return locked; },
     forced: '', get device() { return this.forced || dev; }, get thumb() { return this.device === 'touch'; },
     label(k) { if (this.forced === 'xr') return { use: 'GRIP', jump: 'A', fire: 'TRIGGER', tnt: 'LEFT TRIGGER', sneak: 'LEFT STICK', view: '', turn: 'X', swap: 'B', lift: 'TRIGGER' }[k]; if (dev === 'touch') return { use: 'GRAB', jump: 'JUMP', fire: 'THROW', tnt: 'TNT', sneak: 'SNEAK', view: 'VIEW', turn: 'TURN', swap: 'SWAP', lift: 'LIFT' }[k]; if (dev === 'pad') return { use: input.glyph('x'), jump: input.glyph('a'), fire: input.glyph('rt'), tnt: input.glyph('y'), sneak: input.glyph('b'), view: input.glyph('select'), turn: input.glyph('rb'), swap: input.glyph('lb'), lift: input.glyph('rt') }[k]; return { use: 'E', jump: 'SPACE', fire: 'LEFT MOUSE', tnt: 'G or RIGHT MOUSE', sneak: 'SHIFT', view: 'V', turn: 'R', swap: 'Q', lift: 'LEFT MOUSE' }[k]; },
-    show(on) { touch.classList.toggle('hide', !on || this.device !== 'touch'); }, button(n) { return B[n]; },
+    show(on) { touch.classList.toggle('hide', !on || this.device !== 'touch'); }, button(n) { return B[n]; }, /** a scene is on: no thumbs over it */ dim(on) { if (on !== dimmed) { dimmed = on; touch.classList.toggle('dim', on); } },
     quiet() { hush = true; sneakOn = false; if (B.sneak) B.sneak.classList.remove('lit'); for (const k in went) went[k] = false; mL = mR = false; },
     read(dt) {
       input.update(); if (input.device === 'pad' && (input.stick().x || input.stick().y || input.stick('right').x || input.stick('right').y || ['a', 'b', 'x', 'y', 'rt', 'lt', 'start', 'rb', 'lb'].some((b) => input.down(b)))) dev = 'pad';

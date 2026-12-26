@@ -1,4 +1,4 @@
-# DUSTWAKE 2.5
+# DUSTWAKE 2.6
 
 Something under the sand is listening. Seven chapters and an endless mode, seen over
 his shoulder, through his eyes or from above, upright on a phone and wide on a desktop or a TV. Three.js for the
@@ -31,6 +31,7 @@ picture, Rapier for the physics, no build step.
 | skyhook: set it down | SET | E | X |
 | skyhook: turn it | TURN | R | RB |
 | skyhook: push out, pull in | the two arrows | wheel, or X and Z | up and down |
+| on a dredger's back | stick steers, LEAP, RIP, JUMP gets off | WASD, left mouse, E, SPACE | stick, RT, X, A |
 | skyhook or rifle | the round arrow | Q, or 1 and 2 | LB |
 | reload, torch | by itself | R, F | RB, up |
 | pause | II | ESC or P | START |

@@ -22,6 +22,7 @@ import { clamp, lerp, damp, smooth, wrapAngle } from './util.js';
 export const VIEWS = ['third', 'first', 'high'];
 const SWEEP = 0.55, CLEAR = 0.28, NEAR = 0.12, LIFTS = [0, 0.30, 0.62, 0.98], TILTS = [0, 0.20, 0.42, 0.66];
 const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const UPRIGHT = 82;      // an upright glass sees a slice: a first look round is taken through a wider lens
 const SWING = [0.3, 0.8];      // how far the picture may lean round him from above, in radians, upright and wide: a narrow one has no room for two side by side
 
 export function createCamera({ G, camera, physics }) {
@@ -73,7 +74,7 @@ export function createCamera({ G, camera, physics }) {
       w3.set(P.vel.x, 0, P.vel.z).multiplyScalar(free && P.ground ? 0.085 : 0.03); if (w3.length() > 0.6) w3.setLength(0.6); if (!still) lead.lerp(w3, damp(2.2, dt));
       rt.set(-cy, 0, sy); u.set(x, by + 1.45 - 0.45 * crouch - P.sink * 0.8, z); f.set(x + lead.x + rt.x * sh, by + lerp(wide ? 1.56 : 1.92, wide ? 1.55 : 1.66, aim) - 0.40 * crouch - P.sink * 0.8 - 0.34 * h + 0.55 * this.frame + P.spring * 0.7, z + lead.z + rt.z * sh);
       const s0 = open(u, f, 0.25); if (s0 < 1) { f.lerpVectors(u, f, s0); if (s0 < 0.45 && this.sideT <= 0 && !gun) { this.side = -this.side; this.sideT = 1.6; } }
-      let D = lerp(wide ? 4.9 : 5.9, wide ? 3.15 : 3.75, aim) + (P.ride ? 1.7 + (P.ride.back || 0) : 0) + hold * 0.8; D += this.back * (wide ? 1.0 : 0.9) - h * (1 - aim) * 0.7 + this.frame * ((wide ? 2.6 : 2.7) + Math.min(7, big * 1.6)); this.dist = D;
+      let D = lerp(wide ? 4.9 : 6.7, wide ? 3.15 : 3.75, aim) + (P.ride ? 1.7 + (P.ride.back || 0) : 0) + hold * 0.8; D += this.back * (wide ? 1.0 : 0.9) - h * (1 - aim) * 0.7 + this.frame * ((wide ? 2.6 : 2.7) + Math.min(7, big * 1.6)); this.dist = D;
       // up with its head when it comes out
       let tip = 0, tw = 0; if (up_ && free) { const lx = f.x - sy * D, lz = f.z - cy * D, dx = T.w.H.x - lx, dz = T.w.H.z - lz, el = Math.atan2(T.w.H.y - f.y - 1, Math.hypot(dx, dz) + 0.1), hv = camera.fov * Math.PI / 360; const off = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.yaw - this.turnK)), hh = Math.atan(Math.tan(hv) * camera.aspect); tip = clamp(el - hv * 0.5, 0, Math.min(0.5, hv * 0.66)) * smooth(hh * 2.4, hh * 1.3, off);      // no use looking up at what is behind the lens, and his boots stay in
         const most = P.down && !CALM ? 1.1 : 0.55; tw = clamp(wrapAngle(Math.atan2(dx, dz) - this.yaw), -most, most) * smooth(P.down ? 3.1 : 2.2, P.down ? 2.4 : 1.2, Math.abs(rel)); } this.tip += (tip - this.tip) * damp(8, dt); if (up_ && free && this.idle > 0.2) this.turnK += (tw - this.turnK) * damp(8, dt);
@@ -164,7 +165,7 @@ export function createCamera({ G, camera, physics }) {
       let fov = S.fov; dir(this.yaw + S.yaw, S.pitch, l).multiplyScalar(6).add(p); this.fpK = v === 'first' ? this.k : this.was === 'first' ? 1 - this.k : 0;
       if (P.takenBy) this.eaten(dt, P, wide); else this.hold = null;
       this.clear(P);
-      if (this.intro) { this.opening(dt); if (this.intro && this.intro.lens) fov = this.fov; }        // a scene framed for one lens gets that lens in every view
+      if (this.intro) { this.opening(dt); if (this.intro && this.intro.lens) fov = this.fov; else if (this.intro && !wide) fov = UPRIGHT; }        // a scene framed for one lens gets that lens in every view
       this.recoil = Math.max(0, this.recoil - dt * 6); m.lookAt(p, l, Y); camera.position.copy(p); q.setFromRotationMatrix(m); camera.quaternion.copy(q); this.shaking(dt, P, fov);
       // a long way up the near plane can come forward too: it sharpens the shadows and cuts away what hangs over the lens
       const d = p.distanceTo(hd), near = v === 'high' && !this.intro && !P.takenBy ? Math.max(NEAR, d * 0.32) : NEAR, want = fov * lerp(1, 0.62, this.zoom), fv = this.k < 1 || v === 'high' ? want : camera.fov + (want - camera.fov) * damp(10, dt); if (Math.abs(camera.fov - fv) > 0.01 || Math.abs(camera.near - near) > 0.02) { camera.fov = fv; camera.near = near; camera.updateProjectionMatrix(); }

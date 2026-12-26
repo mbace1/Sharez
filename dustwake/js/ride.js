@@ -3,6 +3,7 @@
 //
 //   left, right     steer it            forward, back    faster, slower
 //   fire            make it leap        jump             get off
+//   use             three heaves and one of its plates is off, for bullets and blasts to go in at
 //
 // He holds on for as long as the bar lasts, and what fills the bar is breaking things:
 // loose junk, houses, other dredgers. Rock breaks the dredger. So the way to be rid of
@@ -13,6 +14,7 @@
 // is what tells the head where to go while somebody is standing on it.
 
 import * as THREE from 'three';
+import { has } from './gear.js';
 import { clamp, damp, lerp, rnd, smooth, wrapAngle } from './util.js';
 
 const REACH = 17, SEAT = 3.9, HOLD = 15, YANK = 0.42, RUNAWAY = 1.7;
@@ -30,14 +32,14 @@ export function createRide({ G, physics, land }) {
   }
 
   const R = {
-    worm: null, act: null, over: null, overAt: new THREE.Vector3(), grip: 1, t: 0, yawV: 0, tilt: 0, lean: 0, back: 0, runaway: 0, chain: 0, best: 0, went: 0, cool: 0,
+    worm: null, act: null, over: null, overAt: new THREE.Vector3(), grip: 1, t: 0, yawV: 0, tilt: 0, lean: 0, back: 0, runaway: 0, chain: 0, best: 0, went: 0, cool: 0, pulls: 0, pullT: 0,
 
-    look(eye, aim) { let best = null, bk = 0.3; for (const w of G.worms) { if (!hold(w, b)) continue; p.subVectors(b, eye); const e = p.length(); if (e > REACH + w.size * 2) continue; const flat = G.view === 'high' ? Math.abs(wrapAngle(Math.atan2(p.x, p.z) - Math.atan2(aim.x, aim.z))) : Math.acos(clamp(p.dot(aim) / e, -1, 1)), k = flat - Math.min(0.5, 1.6 * w.size / e); if (k < bk) { bk = k; best = w; this.overAt.copy(b); } } return best; },
+    look(eye, aim) { let best = null, bk = 0.3; for (const w of G.worms) { if (!hold(w, b)) continue; p.subVectors(b, eye); const e = p.length(); if (e > REACH * (has('spurs') ? 1.4 : 1) + w.size * 2) continue; const flat = G.view === 'high' ? Math.abs(wrapAngle(Math.atan2(p.x, p.z) - Math.atan2(aim.x, aim.z))) : Math.acos(clamp(p.dot(aim) / e, -1, 1)), k = flat - Math.min(0.5, 1.6 * w.size / e); if (k < bk) { bk = k; best = w; this.overAt.copy(b); } } return best; },
 
     /** the hook has it: up he goes */
     mount(w) {
       const P = G.player; if (!w || P.ride || !P.alive || P.down) return false; if (P.held) P.let(); from.set(P.x, P.y, P.z); const yaw = w.above && Math.abs(w.dir.x) + Math.abs(w.dir.z) > 0.2 ? Math.atan2(w.dir.x, w.dir.z) : w.yaw;
-      this.worm = w; this.t = 0; this.grip = 1; this.yawV = 0; this.lean = 0; this.runaway = 0; this.chain = 0; this.went = 0; this.back = 2.6 + 1.7 * w.size; P.ride = this; G.cam.idle = 9; P.mantle = null; P.vaulting = 0; P.sink = 0;
+      this.worm = w; this.t = 0; this.grip = 1; this.yawV = 0; this.lean = 0; this.runaway = 0; this.chain = 0; this.went = 0; this.pulls = 0; this.pullT = 0; this.back = 2.6 + 1.7 * w.size; P.ride = this; G.cam.idle = 9; P.mantle = null; P.vaulting = 0; P.sink = 0;
       const A = { type: 'ride', x: w.H.x, z: w.H.z, gy: land.height(w.H.x, w.H.z), tell: 0, quiet: true, show: true, yaw, v: Math.max(9, w.speed), vy: 0, air: w.H.y > land.height(w.H.x, w.H.z) + 1.2 * w.size, run: (dt) => this.drive(w, this.act, dt), then: (o) => this.after(o) }; w.begin(A); this.act = w.act; w.lose();
       G.sfx.hook('take', 1); G.sfx.shriek(G.earAt(w.H.x, w.H.z), w.size); G.shake(0.5); G.stats.rides = (G.stats.rides || 0) + 1; if (G.level.onRide) G.level.onRide(G, w); return true;
     },
@@ -58,6 +60,15 @@ export function createRide({ G, physics, land }) {
     },
 
     leap() { const A = this.act, w = this.worm; if (!w || !A || A.air || this.t < YANK || this.cool > 0) return; A.air = true; A.vy = 11 + 2.6 * w.size; A.top = 0; this.cool = 1.1; this.grip = Math.max(0.05, this.grip - 0.12); G.sfx.shriek(G.earAt(w.H.x, w.H.z), w.size); G.sfx.breach(G.earAt(w.H.x, w.H.z), w.size); const g = land.height(w.H.x, w.H.z); G.fx.breach(w.H.x, g, w.H.z, Math.sin(A.yaw), Math.cos(A.yaw), w.size); land.crater(w.H.x, w.H.z, 2 * w.size, 0.8 * w.size); G.shake(0.6, w.H.x, w.H.z); },
+
+    /** his hands under a plate: three heaves and it is off. Every one of them costs him some of his hold */
+    heave() {
+      const w = this.worm, A = this.act; if (!w || !A || this.t < YANK || this.pullT > 0 || G.player.ride !== this) return; const i = w.plates.findIndex((p) => p > 0); if (i < 0) return;
+      this.pullT = 0.22; this.pulls++; this.grip = Math.max(0.03, this.grip - 0.05); G.sfx.grab('metal'); G.shake(0.22); G.fx.gore(seat.x + Math.sin(A.yaw) * w.size, seat.y + 0.2, seat.z + Math.cos(A.yaw) * w.size, 0.25, 0, 2, 0);
+      if (this.pulls >= 3) { this.pulls = 0; if (w.crack(i, 9)) { G.hitMark(true); G.stats.plates = (G.stats.plates || 0) + 1; w.hurt(1, 'rip'); } }
+    },
+    /** is there one left to pull */
+    get rip() { const w = this.worm; return !!w && G.player.ride === this && w.plates.some((p) => p > 0); },
 
     /** broke something: he can hang on that much longer */
     good(k, words) { this.grip = Math.min(1, this.grip + k); this.chain++; if (words && G.player.ride === this) { G.hitMark(true); G.note(words, 1.1); } },
@@ -107,10 +118,10 @@ export function createRide({ G, physics, land }) {
     after(w) { w.state = 'flee'; w.t = 0; w.fleeT = 5 + Math.random() * 3; w.lose(); const f = Math.atan2(w.x - G.player.x, w.z - G.player.z), B = w.bounds; w.wx = clamp(w.x + Math.sin(f) * 40, B.x0, B.x1); w.wz = clamp(w.z + Math.cos(f) * 40, B.z0, B.z1); if (this.worm === w) this.worm = this.act = null; },
 
     step(dt, inp, out) {
-      const P = G.player, w = this.worm, on = P.ride === this; this.cool -= dt; this.over = null;
+      const P = G.player, w = this.worm, on = P.ride === this; this.cool -= dt; this.pullT -= dt; this.over = null;
       if (on) {
         this.t += dt; if (!w || w.act !== this.act || !P.alive) { P.ride = null; this.yawV = this.lean = 0; if (P.alive) { P.ground = false; P.vel.set(0, 7, 0); } this.worm = w && w.act === this.act ? w : null; if (this.worm) this.act.dive = true; }
-        else { const A = this.act; A.mx = inp.mx || 0; A.my = inp.my || 0; this.yawV = G.xr ? 0 : A.w || 0; this.lean += (clamp((A.w || 0) * 0.35, -0.4, 0.4) - this.lean) * damp(4, dt); this.went += A.v * dt; if (this.t > YANK) { this.grip -= dt / HOLD * (1 + 0.35 * Math.max(0, A.my)); if (this.grip < 0.28) { this.lean += Math.sin(this.t * 17) * 0.05; G.shake(0.2, undefined, undefined, true); } if (inp.jump) this.off('jump'); else if (this.grip <= 0) this.off('thrown'); } }
+        else { const A = this.act; A.mx = inp.mx || 0; A.my = inp.my || 0; this.yawV = G.xr ? 0 : A.w || 0; this.lean += (clamp((A.w || 0) * 0.35, -0.4, 0.4) - this.lean) * damp(4, dt); this.went += A.v * dt; if (this.t > YANK) { this.grip -= dt / (has('spurs') ? HOLD * 1.8 : HOLD) * (1 + 0.35 * Math.max(0, A.my)); if (this.grip < 0.28) { this.lean += Math.sin(this.t * 17) * 0.05; G.shake(0.2, undefined, undefined, true); } if (inp.use) this.heave(); if (P.ride !== this || this.act !== A) return; if (inp.jump) this.off('jump'); else if (this.grip <= 0) this.off('thrown'); } }
       } else if (w && (w.act !== this.act || w.dead)) { this.worm = this.act = null; }
       const show = P.ride === this ? Math.round(clamp(this.grip, 0, 1) * 100) : -1; if (box && show !== shown) { box.classList.toggle('hide', show < 0); if (show >= 0) { bar.style.transform = `scaleX(${show / 100})`; box.classList.toggle('low', show < 28); } shown = show; }
       if (!out || P.ride || !P.alive || P.down || G.hook.T) return; const eye = G.hook.line(); this.over = this.look(eye, G.hook.aim);
