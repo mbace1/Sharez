@@ -7,9 +7,32 @@ entries below keep that name. On this disk it is Lipquids.
   - Add a new ## vN entry at the top for every commit that touches game files.
   - Stage this file alongside your changes.
   - scripts/versions.mjs reads the top entry to show the version on the arcade.
-  game.js has an independent integer ?v= cache token. The log is the public
+  The files in js/ have independent integer ?v= cache tokens. The log is the public
   release number shown by the arcade.
 -->
+
+## v9 — 2026-12-26
+
+**It is a run now.** The same bar, the same river, the same little guy made of
+foam, and a new game on it: three lanes, three heights, a glass to fill and a
+very large man with a mop behind you.
+
+- **Three heights.** Under the liquid, on it, or on top of the bottles lying in
+  it. Broken glass is jumped, wet bar towels are dived under, grime can be
+  bounced off, a bottle can be gone round, jumped on to or ridden up.
+- **Mix as you ride.** Lime, cherry and ice go in the glass. Three alike or one
+  of each is a drink, and each drink is a power: Mojito pulls everything in,
+  Cosmo flies, Blue Lagoon rides through anything, the House Special pays double
+  and takes one knock for you. Anything else is just a shot.
+- **The bouncer.** Every mistake brings him a step nearer, and he gains on
+  anybody who mixes nothing. A drink holds him off.
+- Pause, start over and menu are on the pause page and at the end. The first
+  runs say what each thing wants just before it wants it.
+- The rules are one file, `js/run.js`, and `test/run.mjs` proves there is a clean
+  way through every stretch of the course, both ways round, slow and fast.
+  `test/touch.cjs` swipes it on a phone.
+- The nine-lane game that was here lives on in the Suds Jack arcade, where it
+  came from. The Xmas level is as it was.
 
 ## v8 — 2026-12-23
 
