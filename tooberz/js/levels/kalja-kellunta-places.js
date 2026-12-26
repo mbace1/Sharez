@@ -1,6 +1,6 @@
 // KALJA KELLUNTA, where everything is. One table and a few paths, read by the level (which makes them solid)
 // and by its look (which draws them), so what you see is what you hit. Pure: numbers and the river, no three.js.
-import { turn, quat, clamp, smooth, mix, heading } from '../parts.js?v=24';
+import { turn, quat, clamp, smooth, mix, heading } from '../parts.js?v=25';
 const PI = Math.PI, D = PI / 180;
 
 /** a place to put things: position, turn about the vertical, size. `on` is a point of it in the world */

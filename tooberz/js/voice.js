@@ -16,6 +16,8 @@ export const CAST = [
   { f0: 196, size: 1.06, vib: 40, rate: 6.8, rasp: .5, brk: 1.2, wave: 'sawtooth' },   // Sunburn: gravel
   { f0: 82, size: .78, vib: 90, rate: 5, rasp: .12, brk: 1.75, wave: 'sawtooth' },     // Dad Bod: a tuba that gives up and squeaks
   { f0: 330, size: 1.24, vib: 110, rate: 5.8, rasp: 0, brk: 1.1, wave: 'sawtooth' },   // After Hours: opera
+  { f0: 123, size: 1.18, vib: 10, rate: 3.2, rasp: .36, brk: 1.05, wave: 'sawtooth' }, // Aqua Fit: forty years of shouting over a pool
+  { f0: 415, size: 1.3, vib: 18, rate: 10.5, rasp: .3, brk: 1.25, wave: 'sawtooth' },    // Birthday: a party blower
 ];
 const VOWEL = { a: [820, 1250, 2700], e: [540, 1850, 2550], o: [470, 860, 2500], u: [320, 760, 2300], uh: [620, 1150, 2450] };
 

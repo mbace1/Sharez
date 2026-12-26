@@ -9,10 +9,10 @@
 // Eye, and the view reads whichever Eye it has been handed.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=24';
-import { COLORS } from './palette.js?v=24';
-import { tied } from './holding.js?v=24';
-import { ashore, bankSeat } from './last-view.js?v=24';
+import { createPost } from './post.js?v=25';
+import { COLORS } from './palette.js?v=25';
+import { tied } from './holding.js?v=25';
+import { ashore, bankSeat } from './last-view.js?v=25';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -384,7 +384,7 @@ export class Panes {
       v._hide(); e.drawn = v.riders.map(o => o.g.visible); v._cull(); this._glass(e, true); v.skyDome.position.copy(e.camera.position);
       // one shadow map covers a stretch of river; only a pane beyond it needs another
       sm.autoUpdate = false;
-      if (!lit || Math.abs(lit - e.focus.z) > 9) { const near = O.filter(o => Math.abs(o.e.focus.z - e.focus.z) <= 18 && o.e.focus.z <= e.focus.z + .01), s = near.reduce((a, o) => a.add(o.e.focus), tmp.set(0, 0, 0)).divideScalar(near.length); v._sun(s); lit = s.z; sm.needsUpdate = !!step.shade; }
+      if (!lit || Math.abs(lit - e.focus.z) > 9) { const near = O.filter(o => Math.abs(o.e.focus.z - e.focus.z) <= 18 && o.e.focus.z <= e.focus.z + .01), s = near.reduce((a, o) => a.add(o.e.focus), tmp.set(0, 0, 0)).divideScalar(near.length); v._sun(s); v._shade(); lit = s.z; sm.needsUpdate = !!step.shade; }
       if (many) { r.setScissorTest(true); r.setViewport(q.x, this.H - q.y - q.h, q.w, q.h); r.setScissor(q.x, this.H - q.y - q.h, q.w, q.h); }
       v._picture(dt, step.post ? many ? this.post : v.post : null, many ? e.vig ?? 1 : 1); this._glass(e, false);
       k++;

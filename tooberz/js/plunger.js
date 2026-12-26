@@ -72,6 +72,7 @@ export class Plunger {
     if (c.ran > PLUNGE.range || c.age > .6 || c.y < sim.water.height(c.x, c.z) - .1 || c.y < sim.river.ground(c.x, c.z)) this.off(t, 'miss');
   }
   _stick(t, c, o, rock) {
+    if (o?.brolly && this.S.extra.snag(t, o, c)) return this.off(t, 'miss');
     const p = t.rider.translation(); if (!o) { const q = Math.hypot(c.x - rock.x, c.y - rock.y, c.z - rock.z) || 1; for (const k of ['x', 'y', 'z']) c[k] = rock[k] + (c[k] - rock[k]) / q * rock.r; }      // flat on the face of it
     c.to = o; c.rock = rock; c.phase = 'stuck'; c.age = 0; if (o) this._cup(t, c, o);
     const q = o ? o.rider.translation() : c; c.len = Math.hypot(q.x - p.x, q.z - p.z); c.from = c.len; c.turn = 0; c.a = Math.atan2(p.x - c.x, p.z - c.z);

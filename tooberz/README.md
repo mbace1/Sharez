@@ -7,7 +7,7 @@ wand, homing duck. First across wins. The ducks are mines.
 
 ## Last Call Float Club
 
-Tooberz is a rowdy after-work float trip: six regulars, faded life vests,
+Tooberz is a rowdy after-work float trip: eight regulars, faded life vests,
 coolers drifting through the rapids and a Fizzy Grande in the spare hand, a soda
 can far too big for them. The drinks and wobbly poses are visual only. Hard bumps
 and grabs send cans spinning in a spray of foam. Paddling, tussles, items and the river decide the race. The look carries over to Compatible 3D on phones without WebGL.
@@ -47,26 +47,27 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has nine rivers for up to four people. **Whitewater Canyon**
+**Couch Race** has ten rivers for up to four people. **Whitewater Canyon**
 comes first: 560 m of rapids and drops, from dawn into a storm, with a close
 camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
-The **World Tour** is six more, each a real place with one big thing that moves and
+The **World Tour** is seven more, each a real place with one big thing that moves and
 is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
-Nile**, **West Coast**, **Flooded Town** and **The Big Falls**.
-Choose a river in the lobby with the buttons, C, or the pad's left bumper, or open
-**the map** (MAP, G, or LT): the world as a beach ball with every river floating on it.
+Nile**, **Vang Vieng** (Laos), **West Coast**, **Flooded Town** and **The Big Falls**.
+**The menu is the world**: a beach ball with every river floating on it, behind three short steps. What to
+play, who you are (everybody presses their own button to sit down, and again when they are ready), and
+where you go: left and right for the river, up and down for the water, `G` / `Y` or a pinch for the whole ball.
 `?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
-`dinosaur-valley`, `the-nile`, `west-coast`, `flooded-town`, `the-big-falls`.
+`dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `the-big-falls`.
 How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
-**World Tour**, as a race type, is all six of its rivers in order with the same crew:
+**World Tour**, as a race type, is all seven of its rivers in order with the same crew:
 points by place carried from stop to stop, at the speed of water you picked.
 
 **Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
 
-**Last one afloat** (any river, 3 to 6 riders with the CPUs): an arch
+**Last one afloat** (any river, 3 to 6 riders with the CPUs, up to 8 on the World Tour): an arch
 hangs over the river for all but one of you, and whoever is last when the others are
 through is out. LAST! says who it would be, at least a second and a half before it
 counts. Whoever is out rides along the bank and throws: HANDS (or USE) throws, HOP
@@ -86,15 +87,15 @@ speed, while catching the edge of your tube slows you and can tip you.
 
 | | Keyboard 1 | Keyboard 2 | Gamepad (up to 4) | Touch |
 |---|---|---|---|---|
-| Join | Space | Enter | A | Tap |
+| Join, ready, go | Space | Enter | A | Tap |
 | Paddle | WASD | Arrows | Left stick | Drag on the left |
 | Aim | where you paddle | where you paddle | Right stick | where you paddle |
 | Use item (when empty-handed, hold to grab, not in Daily Rush) | Space | Enter | RT / RB / X | USE, called HANDS in the canyon |
 | Grab (hold) | E | / | LT | GRAB, in the canyon HANDS |
 | Hop | Q or Left Shift | . or Right Shift | A | HOP |
 
-`B` / `Y` in the lobby changes the number of CPU tubers, `Esc` / Start pauses,
-`M` mutes.
+`B` / `Y` while you choose who you are changes the number of CPU tubers, `O` / Select opens the
+options, `Esc` / Start pauses, `M` mutes.
 
 ## Standalone PC build
 
@@ -116,10 +117,12 @@ node test/fear.mjs                              # faces and voices
 node test/rowdy.mjs                             # grappling physics and counterplay
 node test/impact.mjs                            # contact chains and impact tuning
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
-NODE_PATH=$(npm root -g) node test/cup.cjs        # complete series, both courses
-NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk phone] runs half
-NODE_PATH=$(npm root -g) node test/last.cjs     # the same in a browser: lobby, bank, couch, records
-NODE_PATH=$(npm root -g) node test/canyon.cjs   # course picker, who you are, solo camera, the finish, lost pad, phone, Compatible 3D
+NODE_PATH=$(npm root -g) node test/cup.cjs        # the Float Cup and the World Tour, whole; [cup tour] runs a part
+NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk daily phone] runs a part
+NODE_PATH=$(npm root -g) node test/menu.cjs     # the steps of the menu and the options, keyboard and pad
+NODE_PATH=$(npm root -g) node test/globe.cjs    # the ball behind them; [desk names pad phone calm slow lite tour] runs a part
+NODE_PATH=$(npm root -g) node test/last.cjs     # the same in a browser: menus, bank, couch, records
+NODE_PATH=$(npm root -g) node test/canyon.cjs   # which river, who you are, solo camera, the finish, lost pad, phone, Compatible 3D
 NODE_PATH=$(npm root -g) node test/context.cjs  # forced mobile WebGL context recovery
 ```
 

@@ -21,22 +21,20 @@ const {_electron} = require('playwright');
     p.on('console', m => { if (['error','warning'].includes(m.type())) console.log(m.text()); });
     await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, {timeout: 20000});
     assert.equal(new URL(p.url()).protocol, 'tooberz:');
-    // the lobby is up and whole: its name and the button that says how to join are inside the window with no scrolling
-    // (the FLOAT CLUB badge gives way to them on a window this low, so it is not what says the lobby is here)
-    for (const id of ['#lobby h1', '#count']) {
+    // the title is up and whole: the logo and the button that starts it are inside the window with no scrolling, and the letters came along
+    for (const id of ['#f-logo svg', '#f-press']) {
       const at = await p.locator(id).boundingBox(), high = await p.evaluate(() => innerHeight);
       assert(at && at.y >= 0 && at.y + at.height <= high, id + ' ' + JSON.stringify({at, high}));
     }
+    assert(await p.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(f => /Fredoka/.test(f.family) && f.status === 'loaded'); }), 'the font');
     if (forceCompatible) assert(await p.evaluate(() => __tz.view.compatible));
     assert.equal(await p.evaluate(() => typeof require), 'undefined');
     assert.equal(await p.evaluate(async () => (await fetch('/does-not-exist.js')).status), 404);
     assert.equal(await p.evaluate(() => __tz.R.id), 'canyon');   // the river the couch gets unless it asks
-    await p.locator('[data-act=dam]').click();
+    const menu = require('../../tooberz/test/_menu.cjs')(p);
+    await menu.game(); await menu.ready(); await menu.hit('f:next'); await menu.hit('f:next');
     await p.waitForFunction(() => __tz.R.id === 'dam-break');
-    await p.keyboard.press('Space'); // keyboard player joins
-    if (await p.locator('#lobby').isVisible()) await p.keyboard.press('Space');
-    if (await p.locator('#lobby').isVisible()) await p.locator('#count').click();
-    await p.waitForFunction(() => __tz.mode === 'play');
+    await p.keyboard.press('Space'); await menu.mode('play');
     const before = await p.evaluate(() => { __tz.debug.advance(200); return __tz.sim.tubers[0].s; });
     await p.keyboard.down('w');
     const after = await p.evaluate(() => { __tz.debug.advance(140); return __tz.sim.tubers[0].s; });

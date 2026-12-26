@@ -16,7 +16,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   await new Promise(r => server.listen(0, r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 640, height: 480 } }), errs = [];
-  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  p.on('pageerror', e => errs.push(e.stack.split('\n').slice(0, 3).join(' '))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.addInitScript(() => {
     window.__pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     navigator.getGamepads = () => [window.__pad];
@@ -32,20 +32,25 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   const mode = () => p.evaluate(() => __tz.mode);
 
   await boot();
-  // the help calls every button what it is called where you will press it
-  const says = course => p.evaluate(c => { document.querySelector(`[data-act=${c}]`).click(); }, course).then(() => frames(3)).then(() => p.evaluate(() => { const on = q => { const e = document.querySelector(q).cloneNode(true); e.querySelectorAll(document.body.classList.contains('hands') ? '.no-hands' : '.in-hands').forEach(x => x.remove()); return e.textContent; }; return { keys: on('#grip-help'), touch: on('#lobby-touch'), button: document.querySelector('#tuse').textContent, grab: !document.querySelector('#tgrab').hidden }; }));
-  for (const [course, name] of [['river', 'USE'], ['canyon', 'HANDS']]) { const h = await says(course); ok(h.button === name && h.touch.includes(name) && h.touch.includes('GRAB') === h.grab && h.keys.includes('SPACE') && !(name === 'HANDS' ? /\bUSE\b/ : /HANDS/).test(h.keys + h.touch), `${course}: the lobby and the button both say ${name}`); }
-  const race = () => p.evaluate(() => document.querySelector('[data-act=classic]').textContent);
-  await key('Space'); ok(await race() === 'Race', 'one seat taken: a Race');
-  await key('Enter'); ok(await race() === 'Couch race', 'two: a Couch race');
-  await p.evaluate(() => { document.querySelector('[data-act=river]').click(); }); await boot();
+  const menu = require('./_menu.cjs')(p), step = () => p.evaluate(() => __tz.front?.step);
+  // the button is called what it is called where you will press it, and the help says which is which
+  const button = i => p.evaluate(i => { const f = __tz.front.host; f.river = f.rivers[i].id; __tz.debug.start(['touch'], 1); const o = { on: document.querySelector('#tuse').textContent, grab: !document.querySelector('#tgrab').hidden }; __tz.debug.lobby('title'); return o; }, i);
+  for (const [i, name] of [[1, 'USE'], [0, 'HANDS']]) { const h = await button(i); ok(h.on === name && h.grab === (name === 'USE'), `river ${i}: the button says ${name}`); }
+  await boot(); await key('KeyX'); await menu.at('game'); await p.locator('[data-act="f:g-help"]').click(); await menu.at('help');
+  const help = await p.locator('#f-help').innerText(); ok(['WASD', 'SPACE', 'ENTER', 'RT', 'HANDS', 'TIPPY!', 'USE', 'GRAB'].every(w => help.includes(w)) && !/left side of the screen/.test(help), 'the help has the keys, and nothing about glass where there is none');
+  await key('Space'); ok(await step() === 'game' && await p.evaluate(() => __tz.seats.length + __tz.front.game) === '0classic', 'any press leaves the help, nobody is in yet, and the next press is a race');
+  await key('Escape'); ok(await step() === 'title', 'and back is one step at a time'); await key('Escape'); ok(await step() === 'title', 'as far as the title');
+  await pad(0); ok(await step() === 'game', 'A starts it from a pad'); await pad(1); ok(await step() === 'title', 'B is back'); await pad(9); ok(await step() === 'game', 'START does too');
+  await pad(0); ok(await step() === 'who' && await p.evaluate(() => __tz.seats.join()) === 'pad0', 'whoever picks the game sits down by it'); await key('Enter'); ok(await p.evaluate(() => __tz.seats.join()) === 'pad0,kb2', 'and anybody else presses their button');
+  await key('Backspace'); ok(await p.evaluate(() => __tz.seats.join()) === 'pad0,kb2', 'BACKSPACE is the other half of the keyboard'); await key('Delete'); ok(await p.evaluate(() => __tz.seats.join()) === 'pad0' && await step() === 'who', 'DELETE gets up again, and the rest stay'); await pad(1); ok(await step() === 'game', 'the first of them takes everybody back');
+  await boot(); await key('Space'); await menu.at('game');
 
   await key('KeyO'); ok(await mode() === 'options' && await at('options') === 'o-music', 'O opens the options on the first line');
   await key('Enter'); ok(await p.evaluate(() => __tz.audio.musicVol) === 0.6, 'ENTER changes the line once, not twice');
   await key('Space'); ok(await p.evaluate(() => __tz.audio.musicVol) === 0.3, 'SPACE does the same');
   await key('ArrowUp'); ok(await at('options') === 'o-back', 'up from the top wraps to Done');
-  await key('Escape'); ok(await mode() === 'lobby', 'ESC goes back to the lobby');
-  ok(await until(() => __tz.audio.score?.on && __tz.audio.score.mood === 'lobby'), 'the lobby music plays');
+  await key('Escape'); ok(await mode() === 'lobby' && await step() === 'game', 'ESC goes back to the menu, where it was');
+  ok(await until(() => __tz.audio.score?.on && __tz.audio.score.mood === 'lobby'), 'the menu music plays');
 
   await pad(8); await pad(13); await stick(1); ok(await at('options') === 'o-mute', 'SELECT opens; d-pad and stick step one line a push');
   await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.post.on), 'A turns the screen effects off');
@@ -53,7 +58,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   await stick(1); const views = []; for (let i = 0; i < 3; i++) { await pad(0); views.push(await p.locator('#o-couch').textContent()); }
   ok(views.join() === 'SPLIT,SHARED,AUTO', 'the couch view goes split, shared and back to auto'); await pad(0);
   await pad(1); ok(await mode() === 'lobby' && await p.evaluate(() => __tz.seats.length) === 0, 'B goes back, and nobody joined by accident');
-  await boot();
+  await boot(); await key('KeyX'); await menu.at('game');
   ok(await p.evaluate(() => __tz.audio.musicVol === 0.3 && !__tz.view.post.on && !__tz.view.shakeOn && __tz.view.panes.pref === 'split'), 'all of it survives a reload');
 
   await p.evaluate(() => { __tz.audio.wake(); __tz.debug.start(['pad0'], 1); });

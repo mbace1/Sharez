@@ -2,8 +2,8 @@
 // plunger's cord and its cup; whatever is adrift on the water; and the bits that fly when one goes.
 // It reads the sim (toys.js, plunger.js) and never writes to it. Only there when sim.scuffle is.
 import * as THREE from '../vendor/three.module.min.js';
-import { COLORS } from './palette.js?v=24';
-import { cord, belly } from './holding.js?v=24';
+import { COLORS } from './palette.js?v=25';
+import { cord, belly } from './holding.js?v=25';
 
 const INK = '#2b2229', WOOD = '#c98a45', RED = '#ee2f2f', PINK = '#ff7ad1', WATER = '#2a9dff';
 const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Quaternion(), OUT = new THREE.Vector3(0, -1, 0);
@@ -61,7 +61,8 @@ export class Toybox {
   // ── one of each, held at the origin and pointing along -y; wear(k) is what use has done to it ──
   make(kind) {
     const G = this.G, g = new THREE.Group();
-    if (kind === 'paddle') {
+    if (kind === 'brolly') { g.add(this.mesh(this.view.tourBox.G.brolly)); g.userData.wear = () => {}; }
+    else if (kind === 'paddle') {
       const tip = new THREE.Group(), blade = this.mesh(G.blade), cracks = G.cracks.map(c => this.mesh(c)); tip.position.y = -1.125; tip.add(blade); g.add(this.mesh(G.shaft), tip, ...cracks);
       g.userData.wear = k => { cracks.forEach((c, i) => { c.visible = k > [.12, .4, .68][i]; }); tip.rotation.z = k > .68 ? .3 : 0; tip.position.x = k > .68 ? .03 : 0; };
     } else if (kind === 'noodle') {
@@ -81,7 +82,7 @@ export class Toybox {
     const o = v.toys, it = tu.item, c = tu.line; o.stubT -= dt; o.stub.visible = o.stubT > 0 && !it;
     for (const k of ['paddle', 'noodle', 'plunger', 'squirt']) o[k].visible = it?.kind === k || k === 'plunger' && !!c;
     o.plunger.userData.cup.visible = !c;                                          // it is on the end of the cord
-    if (!it || it.wear === undefined) return;
+    if (!it || it.wear === undefined || !o[it.kind]) return;
     if (it.kind === 'noodle') { a.set(0, -1, 0).applyQuaternion(q.copy(v.arms[1].quaternion).invert()); const l = Math.hypot(a.x, a.z) || 1; o.noodle.userData.wear(it.wear, a.x / l, a.z / l, .1 * Math.sin(t * 7 + tu.id) * (1 + it.wear)); }
     else if (o.shown !== it || o.wear !== it.wear) o[it.kind].userData.wear(it.wear);
     if (it.kind === 'squirt') o.squirt.userData.level(it.tank ?? 1);
@@ -127,8 +128,9 @@ export class Toybox {
   // ── adrift: half as big again as life, one end up, on a ring you can steer for ──
   _float(add) {
     const g = add(new THREE.Group()), kinds = {}, n = 30, geo = new THREE.BufferGeometry(), ix = [], col = [];
-    for (const k of ['paddle', 'noodle', 'plunger', 'squirt']) { const lie = new THREE.Group(), m = this.make(k); lie.add(m); g.add(lie); kinds[k] = { lie, m }; lie.scale.setScalar(k === 'noodle' ? 1.15 : k === 'squirt' ? 2 : 1.5); }
+    for (const k of ['paddle', 'noodle', 'plunger', 'squirt', ...(this.view.tourBox ? ['brolly'] : [])]) { const lie = new THREE.Group(), m = this.make(k); lie.add(m); g.add(lie); kinds[k] = { lie, m }; lie.scale.setScalar(k === 'noodle' ? 1.15 : k === 'squirt' ? 2 : 1.5); }
     // half under, blade or cup in the air; the noodle lies along the top in a bow
+    if (kinds.brolly) { kinds.brolly.lie.rotation.set(-2.2, 0, 0); kinds.brolly.m.position.y = .5; }
     kinds.paddle.lie.rotation.set(-2.25, 0, 0); kinds.paddle.m.position.y = .5; kinds.plunger.lie.rotation.set(-2.3, 0, 0); kinds.plunger.m.position.y = .3; kinds.squirt.lie.rotation.set(-1.9, 0, 0); kinds.squirt.m.position.y = .15; kinds.noodle.lie.rotation.set(-Math.PI / 2, 0, 0); kinds.noodle.m.position.set(-.35, 1, .12);
     for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { col.push(1, .87, .3, k === 0 || k === 3 ? 0 : .6); if (k < 3) { const p = i * 4 + k, r = (i + 1) % n * 4 + k; ix.push(p, r, p + 1, r, r + 1, p + 1); } }
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 12), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(ix);
@@ -154,7 +156,7 @@ export class Toybox {
     if (e.t !== 'snapitem') return; const v = this.view.riders[e.id], tu = this.view.sim.tubers[e.id]; if (!v) return;
     if (e.kind === 'paddle') v.toys.stubT = 1.4;
     a.set(0, e.kind === 'plunger' ? -.9 : -1.2, 0).applyQuaternion(v.arms[1].quaternion).add(v.arms[1].position);
-    this.G.chips[e.kind].forEach((g, i) => {
+    (this.G.chips[e.kind] || this.view.tourBox.G.chips).forEach((g, i) => {
       const m = this.chips[this.next = (this.next + 1) % this.chips.length], s = i % 2 ? 1 : -1, l = tu.rider.linvel(); m.geometry = g; m.visible = true; m.position.copy(a); m.quaternion.copy(v.arms[1].quaternion);
       m.userData.life = 1.5; m.userData.v.set(l.x + tu.aim.x * 1.5 + s * tu.aim.z * (1 + i * .6), 5.5 - i * .7, l.z + tu.aim.z * 1.5 - s * tu.aim.x * (1 + i * .6)); m.userData.w.set(7 + i * 2, s * 5, 9 - i * 3);
     });

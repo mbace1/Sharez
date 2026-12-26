@@ -1,5 +1,58 @@
 # TOOBERZ
 
+## v25 — 2026-12-25
+
+- **The world is the menu.** The beach ball with every river on it is there from the
+  title until the race starts, and you choose in front of it, one thing at a time:
+  what to play, who you are, where you go. The eight of them sit in the water in a
+  row and cheer when you are ready. Pressing the big button over and over gets you
+  into a race, and Back is always one step back.
+- Where you go, the ball turns to each place, close up, with your best times on the
+  three speeds of water. `G`, `Y` or two fingers together shows the whole ball. Swipe
+  it, or tap a place.
+- **A swim ring closes round the place you picked** and opens again on the river, with
+  one thing worth knowing while you wait.
+- **A new logo**: TOOBERZ going over the falls, with swim rings for the two Os.
+- Sitting down is per person: everybody says who they are and that they are ready.
+  A second player no longer has to give up their seat for the Daily Rush: they are
+  back for the next race.
+  A pad that goes flat in the menus gives up its seat, so nobody waits for it.
+- **A new river: Vang Vieng, Laos**, the fourth stop of the tour, which has seven now.
+  Tubing the way it is done there: a slow misty start between limestone towers,
+  a stretch where the river is one long street of bamboo bars, then jungle, a
+  cloudburst, a bank that has given up, and out into the high street, which is
+  under water. Two buffalo are using it too. The finish is inside the saloon.
+- **Bamboo springboards.** Ride over one and it throws you: on to the next, or up
+  on a platform. Hop as you touch it to go higher.
+- **Swinging platforms.** Land on one and it swings out over everybody's heads and
+  throws you off at the top, tube and all. Three can ride at once.
+- **Saloon doors.** They are as heavy as they look, and they swing back at
+  whoever is right behind you.
+- Vang Vieng has a tune of its own: one melody the whole way down, on bamboo pipes
+  at sunrise, danced at the bars, half speed in the rain, whistled down the high
+  street and played on a bad piano in the saloon.
+- **A party on every river.** Each of the other six has a wide pool now with a crowd
+  on both banks, springboards, boats full of guests, crates, and a giant inflatable
+  across the middle of it: a pike, a long-neck that is trying to sleep, a crocodile,
+  a hot dog, a lantern dragon and a practice waterfall. Ride up its back and it
+  spits you out of its mouth. Put somebody in the water in front of the crowd and
+  they throw you a present. After that they roar for every good one, and the CPUs
+  come to a party looking for a fight. In the water by the giant's tail? It gives you a lift.
+- **Eight in a race** on the seven tour rivers, and two new people to be: **Aqua
+  Fit**, who has seen better rivers, and **Birthday**, who is having such a nice
+  day. The canyon, Original River and Dam Break still take six and race exactly as
+  they did. A phone starts with six; the CPU button takes it to eight.
+- **Four new toys, on the tour rivers only.** A **Fizz Rocket**: shake the biggest
+  can there is, point it backwards and hold on. A **Big Brolly**: three things
+  bounce off it before it turns inside out. A **Sticky Bun**: you and whoever it
+  hits are stuck together, faster if you paddle the same way, and the first to
+  hop gets the kick. And in Finland a **Birch Whisk**, which does everybody near
+  it good.
+- CPU tubers no longer get stuck behind a rock, on a bank or in an eddy, and losing
+  your tube on the way to something that swings no longer stops the game.
+- The whole crew is drawn in one go now instead of piece by piece, so phones have
+  much less to do when everybody is in the picture.
+
 ## v24 — 2026-12-25
 
 World Tour.

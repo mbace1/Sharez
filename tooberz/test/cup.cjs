@@ -1,8 +1,10 @@
 // Float Cup in a browser. Use the actual keyboard, touch and scoring paths.
-// node test/cup.cjs [--webgl]
+// node test/cup.cjs [cup tour] [--webgl]      (nothing: both, one after the other)
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
+
+const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k => !only.length || only.includes(k);
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -20,7 +22,7 @@ const { chromium } = require('playwright');
     });
     const webgl = process.argv.includes('--webgl');
     await p.goto('http://localhost/Sharez/tooberz/index.html?seed=11' + (webgl ? '' : '&graphics=compatible'));
-    const mode = m => p.waitForFunction(m => window.__tz?.mode === m, m);
+    const mode = m => p.waitForFunction(m => window.__tz?.mode === m && !__tz.busy, m);
     const press = async key => { await p.keyboard.press(key); await p.evaluate(() => new Promise(requestAnimationFrame)); };
     const heat = async (round, river, scores) => {
       await mode('play');
@@ -42,7 +44,7 @@ const { chromium } = require('playwright');
         // Seat the jointed bodies just across the line, one per tick. The sim
         // still assigns every finish and place. Any omitted rider times out.
         for (const id of order) {
-          sim.teleport(sim.tubers[id], R.cx(R.LENGTH) + (id - 1.5) * 2.2, -R.LENGTH - 2);
+          sim.teleport(sim.tubers[id], R.cx(R.LENGTH) + (id - (sim.tubers.length - 1) / 2) * 1.6, -R.LENGTH - 2);
           debug.advance(1);
         }
         if (order.length < sim.tubers.length) { sim.time = 301; debug.advance(1); }
@@ -53,10 +55,11 @@ const { chromium } = require('playwright');
     };
     await mode('lobby');
     assert.equal(!!await p.evaluate(() => __tz.view.compatible), !webgl);
-    await press('Space'); await press('Enter'); await press('KeyR'); await press('KeyR'); await press('KeyR');      // past Last one afloat and the World Tour
-    assert.equal(await p.locator('[data-act=cup]').getAttribute('aria-pressed'), 'true');
-    assert.equal(await p.locator('#cup-route li').count(), 3);
-    await p.locator('#count').click();
+    const menu = require('./_menu.cjs')(p), thumb = require('./_menu.cjs')(p, { tap: true });
+    if (want('cup')) {
+    await menu.game('cup'); await menu.ready(['Enter']);
+    assert.equal(await p.locator('#f-marks span').count(), 3); assert.equal(await p.locator('#f-name').textContent(), 'Float Cup');
+    await menu.hit('f:go');
     await heat(1, 'dam-break', [0, 0, 0, 0]);
     await finish([0, 1, 2, 3]);
     await p.evaluate(() => __tz.debug.results()); // redisplaying scores cannot add them twice
@@ -85,34 +88,37 @@ const { chromium } = require('playwright');
     assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime')), null);
     assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime:canyon')), null);
     await press('KeyQ'); assert.equal(await p.evaluate(() => __tz.mode), 'results');      // Q is HOP: it never leaves anything
-    await press('Escape'); await mode('lobby');
-    await p.locator('[data-act=classic]').tap();
+    await press('Escape'); await menu.at('game');
+    await thumb.hit('f:g-classic'); await menu.at('who'); assert.deepEqual(await p.evaluate(() => __tz.seats), ['kb1', 'kb2'], 'a thumb on the menu takes nobody\'s seat and none of its own'); await press('Space'); await press('Enter'); await menu.at('where');
     await p.waitForFunction(() => __tz.R.id === 'canyon');    // back to the couch, and to the river the couch had picked
-    await p.locator('#count').tap(); await mode('play');
+    await thumb.go();
     // back in the canyon with friends: close cameras again (Compatible 3D has only the one)
     assert.equal(await p.evaluate(() => document.body.classList.contains('couch')), webgl);
     assert.equal(await p.locator('.cup-score').count(), 0);
-    // THE WORLD TOUR: the same table over all six of its rivers, in order, on the water you picked
-    await press('Escape'); await mode('pause'); await p.locator('[data-act=lobby]:visible').click(); await mode('lobby');
-    await p.locator('[data-act=tour]').tap(); await press('KeyV');
-    const stops = await p.locator('#cup-route li').allTextContents(); assert.equal(stops.length, 6);
-    await p.locator('#count').tap();
-    const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'west-coast', 'flooded-town', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
+    await press('Escape'); await mode('pause'); await p.locator('[data-act=lobby]:visible').click(); await menu.at('where');
+    console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
+    }
+    if (want('tour')) {
+    // THE WORLD TOUR: the same table over all of its rivers, in order, on the water you picked
+    await menu.game('tour'); if (await p.evaluate(() => __tz.seats.length) < 2) await press('Enter'); await press('Space'); await press('Enter'); await menu.at('where'); await press('KeyV');
+    assert.match(await p.locator('#f-brief').textContent(), /^7 rivers/);
+    await thumb.hit('f:go');
+    const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
     for (const [i, id] of TOUR.entries()) {
       await p.waitForFunction(id => __tz.mode === 'play' && __tz.R.id === id, id, { timeout: 60000 });
       assert.equal(await p.evaluate(() => __tz.R.pace), 'flood');
       assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 8 * i);
       await finish(Array.from({ length: n }, (_, k) => k));
-      assert.match(await p.locator('#res-title').textContent(), i < 5 ? new RegExp(`STOP ${i + 1} / 6`) : /WINS!/);
+      assert.match(await p.locator('#res-title').textContent(), i < TOUR.length - 1 ? new RegExp(`STOP ${i + 1} / ${TOUR.length}`) : /WINS!/);
       assert(await p.evaluate(() => document.getElementById('results').scrollWidth <= document.getElementById('results').clientWidth), 'the table fits at ' + id);
-      if (i < 5) await p.locator('#rematch').tap();
+      if (i < TOUR.length - 1) await p.locator('#rematch').tap();
     }
-    assert.match(await p.locator('#res-team').textContent(), /World Tour champion · 48 points/);
+    assert.match(await p.locator('#res-team').textContent(), new RegExp(`World Tour champion · ${8 * TOUR.length} points`));
     assert.match(await p.locator('#rematch').textContent(), /New tour/);
     await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'kalja-kellunta');
     assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 0);
+    console.log('World Tour: seven stops in order, points carried, the picked water kept, a champion and a new tour passed.');
+    }
     assert.deepEqual(errors, []);
-    console.log('World Tour: six stops in order, points carried, the picked water kept, a champion and a new tour passed.');
-    console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

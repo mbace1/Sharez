@@ -1,9 +1,9 @@
 // The animals of Dinosaur Valley: one skin over a few bones each. Everything that can touch you (feet, tail)
 // stands exactly where the piece says; only what is over your head bends by itself.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND } from '../look-kit.js?v=24';
-import { smooth, clamp, mix } from '../parts.js?v=24';
-import { FLY, T, clock, COATS, JOINT } from './dinosaur-valley.js?v=24';
+import { KIND } from '../look-kit.js?v=25';
+import { smooth, clamp, mix } from '../parts.js?v=25';
+import { FLY, T, clock, COATS, JOINT } from './dinosaur-valley.js?v=25';
 const { CLAY, CLOTH, WOOD } = KIND, PI = Math.PI, V = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), Z = new THREE.Vector3();
 export const lin = h => new THREE.Color(h).toArray(), blend = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k);
 

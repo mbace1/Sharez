@@ -5,13 +5,14 @@
 // pieces are put wherever pieces.js says they are. It knows no level by name. Compatible draws
 // the same lists in level-lite.js.
 //
-// A level may bring a drawing of its own (`look: () => import('./<id>-look.js?v=24')`, manual in LOOKS.md).
+// A level may bring a drawing of its own (`look: () => import('./<id>-look.js?v=25')`, manual in LOOKS.md).
 // What it draws is drawn instead, at the same place every frame; what it leaves out stays as it is here.
 import * as THREE from '../vendor/three.module.min.js';
-import { placed, quat } from './parts.js?v=24';
-import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=24';
-import { LookKit } from './look-kit.js?v=24';
-import { ropeTree } from './rope-tree.js?v=24';
+import { placed, quat } from './parts.js?v=25';
+import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=25';
+import { LookKit } from './look-kit.js?v=25';
+import { ropeTree } from './rope-tree.js?v=25';
+import { PoolLook } from './pool-look.js?v=25';
 
 // ── fetching a level's own drawing ─────────────────────────────────────────
 const LOOKS = new Map(), COMING = new Map(), PATIENCE = 8000;
@@ -96,6 +97,7 @@ export class LevelLook {
     // its own drawing gets a group to itself, so a broken one can be taken out again whole
     const look = this.look = lookOf(R), root = this.root = look ? add(new THREE.Group()) : null, kit = this.kit = look ? new LookKit(view, o => (root.add(o), o), R) : null;
     if (look?.build) { const n = view.banks.length; this.own = tryLook('build', () => look.build(view, kit.add, R, kit) || {}); if (!this.own) { view.banks.length = n; root.clear(); } }
+    const pool = this.pool = L.pool && kit ? tryLook('pool', () => new PoolLook(view, kit, R)) || null : null, POOLED = { giant: 1, board: 1 };      // a party pool is drawn the same way on every river that has one
     const thin = (g, o = {}) => !g ? g : g.isObject3D ? g : g.isBufferGeometry ? kit.mesh(g, o) : (() => { throw Error('neither an object nor a geometry'); })();
     const solid = this.solid = leafMat(phone, time, 0), lamp = this.lamp = new THREE.MeshBasicMaterial({ vertexColors: true });
     const near = phone ? -70 : -46, far = phone ? 150 : 180, D = placed(R);
@@ -118,6 +120,7 @@ export class LevelLook {
     // the things there is one of. The simple ones along a stretch are one drawing between them
     const LEN = phone ? 126 : 62, heaps = new Map();
     for (const [i, mk] of D.marks.entries()) {
+      if (mk.party && pool) continue;
       const mine = mk.rope ? kit && mk.tree && tryLook('rope tree', () => thin(ropeTree(kit, mk.tree), { soft: 1 })) : look?.marks && tryLook('mark ' + i, () => thin(look.marks(i, mk, kit))); if (kit) for (const q of mk.parts) if (q.hard && q.k === 'cyl') this._stands(mk, q);
       if (mine === false) continue;
       if (mine) { mine.position.set(mk.x, mk.y, mk.z); mine.rotation.y = mk.yaw; mine.scale.setScalar(mk.k); add(mine); bank(mine, mk.s, mk.reach || 0); continue; }
@@ -133,8 +136,9 @@ export class LevelLook {
     if (L.ridge) { const m = add(new THREE.Mesh(ridges(R), ridgeMat())); m.renderOrder = 7; }
     // the set pieces
     this.moving = [];
-    for (const p of sim.pieces.list) for (const [i, body] of p.bodies.entries()) { const mine = p.id === 'rope' ? null : look?.piece && tryLook('piece ' + p.id, () => thin(look.piece(p.id, i, body, kit), { soft: 1 })); const g = add(mine === false ? new THREE.Group() : mine || this._thing(body.parts, true)); this.moving.push({ g, body, p }); }
-    this.rafts = sim.pieces.rafts.map(r => { const mine = look?.raft && tryLook('raft', () => thin(look.raft(r, kit), { soft: 1 })), g = add(mine || this._thing(r.parts, !phone)); if (!g.userData.wet?.length) g.userData.wet = [{ x: 0, y: 0, z: 0, L: r.hz, H: r.hx, dx: 0, dz: 1 }]; return { g, r }; });
+    for (const p of sim.pieces.list) for (const [i, body] of p.bodies.entries()) { const mine = p.id === 'rope' ? null : pool && POOLED[p.id] ? tryLook('pool ' + p.id, () => pool.piece(p.id, body)) : look?.piece && tryLook('piece ' + p.id, () => thin(look.piece(p.id, i, body, kit), { soft: 1 })); const g = add(mine === false ? new THREE.Group() : mine || this._thing(body.parts, true)); this.moving.push({ g, body, p }); }
+    for (const d of sim.pieces.party?.doors || []) d.leaves.forEach((leaf, i) => { const mine = look?.piece && tryLook('piece doors', () => thin(look.piece('doors', i, leaf, kit), { soft: 1 })); this.moving.push({ g: add(mine || this._thing(leaf.parts, true)), body: leaf, p: d }); });      // on hinges, so the physics says where
+    this.rafts = sim.pieces.rafts.map(r => { const mine = pool && r.party ? tryLook('pool boat', () => pool.raft(r)) : look?.raft && tryLook('raft', () => thin(look.raft(r, kit), { soft: 1 })), g = add(mine || this._thing(r.parts, !phone)); if (!g.userData.wet?.length) g.userData.wet = [{ x: 0, y: 0, z: 0, L: r.hz, H: r.hx, dx: 0, dz: 1 }]; return { g, r }; });
     if (kit) { tryLook('water', () => kit._soak(look.wet && (map => look.wet(map, R, kit)))); this.wetOnes = [...this.moving, ...this.rafts].map(o => o.g); }
     this.update(0, time.value);
   }
@@ -163,6 +167,7 @@ export class LevelLook {
       this._tick(g, dt, t, r, r);
     }
     if (this.own?.update && tryLook('update', () => (this.own.update(dt, t), 1)) !== 1) this.own.update = null;
+    if (this.pool && tryLook('pool', () => (this.pool.update(dt), 1)) !== 1) this.pool.update = () => {};
     this.kit?._touch(this.wetOnes);
   }
 }

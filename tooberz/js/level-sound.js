@@ -7,7 +7,7 @@
 //            so a level can change its clock and the sound follows. An id nobody has met gets a fair one.
 //
 // Every note goes to the music gain, everything else to the effects gain. Synthesised, nothing sampled.
-import { LOOP, STEP } from './music.js?v=24';
+import { LOOP, STEP, Score } from './music.js?v=25';
 
 // ── THE TUNES ──────────────────────────────────────────────────────────────
 // form    [metres, part]: the part from there on. It changes on a bar line; `now` cuts in at once,
@@ -231,7 +231,111 @@ const bigFalls = {
   },
 };
 
-export const TUNES = { 'kalja-kellunta': kellunta, 'dinosaur-valley': dinosaurs, 'the-nile': nile, 'west-coast': westCoast, 'flooded-town': floodedTown, 'the-big-falls': bigFalls };
+// one tune the whole way down, on the five notes a khaen has under its fingers (D E F# A B): breathed at sunrise, danced at the
+// bars, low in the pipes in the rain. Then the chords under it turn minor and it is a western, then they turn round and it is a rag
+const TUBES = [[81, _, 81, 78, _, 76, _, 74, _, _, 76, _, 78, _, _, _], [76, _, _, 74, _, _, 71, _, 74, _, _, _, _, _, 69, 71], [74, _, 74, 76, _, 78, _, 76, _, _, 74, _, 69, _, _, _], [76, _, _, 74, _, _, 71, _, 69, _, _, _, Z, _, 78, _],
+  [83, _, 83, 81, _, 78, _, 76, _, _, 78, _, 81, _, _, _], [83, _, _, 81, _, _, 78, _, 74, _, _, _, 71, _, 74, _], [76, _, 76, 78, _, 81, _, 78, _, _, 76, _, 73, _, 76, _], [74, _, _, _, 69, _, 71, _, 74, _, _, _, Z, _, _, _]];
+const HAPPY = [[38, [62, 66, 69]], [43, [62, 67, 71]], [38, [62, 66, 69]], [45, [61, 64, 69]], [47, [62, 66, 71]], [43, [62, 67, 71]], [45, [61, 64, 69]], [38, [62, 66, 69]]];
+const vangVieng = {
+  scale: [2, 4, 6, 7, 9, 11, 1],
+  form: [[0, 'morning'], [98, 'bars'], [250, 'jungle'], [340, 'monsoon'], [456, 'slide'], [482, 'street'], [625, 'saloon']],
+  parts: {
+    // the pipes breathe in and out, and a string goes now and then
+    morning: {
+      gain: 1.3, prog: HAPPY, house: { kick: .3, shaker: .45, clap: 0, pan: .4 }, bass: ['bass', [0, 0, .3, 6], [10, 7, .17, 4]], pad: .04, chop: ['khaen', 'x.......o.......', .011, 7], drums: [['ching', 88, '....o.......o...', .03], ['conga', 62, '..o..x....o..x..', .06, .3]],
+      riff: [['phin', [[N, N, N, N, N, N, N, N, N, N, 24, N, 28, N, N, N], [], [N, N, N, N, N, N, N, N, N, N, 31, N, 28, N, 24, N], []], .05, 3]], lead: ['khaen', .06], second: ['phin', 0, .06],
+      hook: TUBES,
+      calm: [[69, _, _, _, _, _, _, _, 66, _, 64, _, 62, _, _, _], [_, _, _, _, _, _, _, _, Z, _, _, _, _, _, _, _], [62, _, _, _, 64, _, _, _, 66, _, _, _, _, _, _, _], [64, _, _, _, _, _, _, _, _, _, _, _, Z, _, _, _],
+        [71, _, _, _, _, _, _, _, 69, _, 66, _, 64, _, _, _], [_, _, _, _, 62, _, _, _, 59, _, _, _, _, _, _, _], [64, _, _, _, _, _, 66, _, 69, _, _, _, _, _, _, _], [62, _, _, _, _, _, _, _, _, _, _, _, Z, _, _, _]],
+    },
+    // noon, and every bar has its own idea of loud. There is no rough water here, so nothing waits for it
+    bars: {
+      open: [['crash', 0, .06, 0]], prog: HAPPY, house: { kick: 1.1, shaker: 1, clap: .9, pan: .5 }, bass: ['bass', [0, 0, .36, 2], [3, 12, .18, 1], [6, 7, .28, 2], [8, 0, .32, 2], [11, 12, .18, 1], [12, 10, .24, 2], [14, 7, .22, 2]],
+      chop: ['khaen', '..x..xx...x..xx.', .013, 1], drums: [['ching', 88, '..x...x...x...x.', .036], ['conga', 62, 'x..x..x.x..x.xx.', .08], ['conga', 69, '..o..x...o.x..oo', .06], ['snare', 0, '..............oo', .06], ['tom', 45, '.............x.x', .12, .3]],
+      riff: [['phin', [[], [], [], [], [], [], [], [N, N, N, N, N, N, N, N, N, N, 28, 31, 33, 36, 38, 40]], .1, 1]], lead: ['phin', .21], second: ['khaen', 'third', .036], hook: TUBES,
+    },
+    // under the leaves: the same tune an octave down, in the dark end of the pipes
+    jungle: {
+      prog: [[47, [62, 66, 71]], [47, [62, 66, 71]], [43, [62, 67, 71]], [45, [61, 64, 69]], [47, [62, 66, 71]], [40, [64, 67, 71]], [43, [62, 67, 71]], [42, [61, 66, 70]]],
+      house: { kick: 1, shaker: 1.3, clap: .3, pan: .2 }, bass: ['bass', [0, 0, .36, 2], [3, 0, .26, 1], [6, 12, .2, 1], [8, 0, .32, 2], [11, 0, .24, 1], [14, 10, .22, 2]], riff: [['phin', [[0, N, N, 0, N, N, 10, N, 12, N, N, 10, N, 7, N, N]], .08, 1]],
+      drums: [['tom', 41, 'x..x..x.x..x..x.', .15], ['conga', 69, '..o.x.o...o.x.oo', .07], ['conga', 74, 'o..o....o..o.o..', .05, .3]], lead: ['khaen', .076], second: ['khaen', -12, .04],
+      hook: [[69, _, 69, 66, _, 64, _, 62, _, _, 64, _, 66, _, _, _], [64, _, _, 62, _, _, 59, _, _, _, Z, _, 59, _, 62, _], [62, _, 62, 64, _, 67, _, 64, _, _, 62, _, 59, _, _, _], [61, _, _, 64, _, _, 57, _, _, _, Z, _, 64, _, 66, _],
+        [71, _, 71, 69, _, 66, _, 64, _, _, 66, _, 69, _, _, _], [71, _, _, 67, _, _, 64, _, 62, _, _, _, 59, _, 62, _], [67, _, 67, 69, _, 71, _, 69, _, _, 67, _, 62, _, _, _], [66, _, _, _, 70, _, _, _, 73, _, _, _, 70, _, _, _]],
+      calm: [[59, _, _, _, _, _, _, _, 62, _, _, _, _, _, _, _], [59, _, _, _, _, _, _, _, _, _, _, _, Z, _, _, _], [62, _, _, _, _, _, _, _, 59, _, _, _, _, _, _, _], [61, _, _, _, _, _, _, _, _, _, _, _, Z, _, _, _]],
+    },
+    // the same again at half the speed and twice the weight
+    monsoon: {
+      gain: .94, open: [['crash', 0, .08, 0], ['tom', 36, .3, 0]], prog: [[35, [62, 66, 71]], [35, [62, 66, 71]], [43, [62, 67, 71]], [42, [61, 66, 70]], [40, [64, 67, 71]], [35, [62, 66, 71]], [43, [62, 67, 71]], [42, [61, 66, 70]]],
+      house: { kick: 1.1, shaker: 1, clap: .7, pan: .1 }, bass: ['bass', ...[0, 2, 4, 6, 8, 10, 12, 14].map(st => [st, st % 8 === 6 ? 12 : 0, st % 4 ? .2 : .33, 2])], pad: .045,
+      drums: [['tom', 38, 'x..x..x..x..x.x.', .18], ['tom', 45, '..............xx', .15], ['conga', 62, 'o.oxo.oxo.oxo.ox', .06], ['snare', 0, '....x.......x..o', .08, .3]], lead: ['khaen', .078], second: ['horn', -12, .04],
+      hook: [[69, _, _, _, 69, _, 66, _, _, _, 64, _, _, _, 62, _], [_, _, _, _, 64, _, _, _, 66, _, _, _, _, _, _, _], [67, _, _, _, _, _, 66, _, 62, _, _, _, 59, _, _, _], [61, _, _, _, _, _, 58, _, 61, _, _, _, 66, _, _, _],
+        [71, _, _, _, 71, _, 69, _, _, _, 67, _, _, _, 64, _], [_, _, _, _, 66, _, _, _, 69, _, _, _, _, _, _, _], [71, _, _, _, _, _, 74, _, 71, _, _, _, 67, _, _, _], [70, _, _, _, _, _, 73, _, _, _, _, _, 66, _, _, _]],
+      calm: [[59, _, _, _, _, _, _, _, _, _, _, _, 62, _, _, _], [66, _, _, _, _, _, _, _, _, _, _, _, Z, _, _, _], [62, _, _, _, _, _, _, _, _, _, _, _, 59, _, _, _], [58, _, _, _, _, _, _, _, 61, _, _, _, _, _, _, _]],
+    },
+    // the bank goes, and the band goes down it on its back
+    slide: {
+      now: 1, prog: [[42, [61, 66, 70]]], house: { kick: 0, shaker: .8, clap: 0, pan: 0 }, bass: ['bass', [0, 12, .3, 2], [4, 10, .3, 2], [8, 7, .32, 2], [12, 4, .34, 2], [14, 0, .36, 2]],
+      drums: [['tom', 55, 'xxx.............', .2], ['tom', 50, '...xxx..........', .2], ['tom', 45, '......xxxx......', .22], ['tom', 40, '..........xxxxxx', .24], ['snare', 0, 'oooooooooooooooo', .07], ['snare', 0, 'x..x..x..x..x.xx', .06, .3]],
+      lead: ['khaen', .066], second: ['phin', 0, .1], hook: [[78, _, 76, _, 73, _, 70, _, 66, _, 64, _, 61, _, 58, _]],
+    },
+    // high noon at half past six. A whistle, a guitar that has seen things, and a horse nobody can find
+    street: {
+      now: 1, top: 1, open: [['whip', 88, .2, 0], ['crash', 0, .04, 0]], prog: [[47, [62, 66, 71]], [43, [62, 67, 71]], [47, [62, 66, 71]], [42, [61, 66, 70]], [47, [62, 66, 71]], [43, [62, 67, 71]], [42, [61, 66, 70]], [47, [62, 66, 71]]],
+      house: { kick: .75, shaker: .3, clap: .25, pan: 0 }, bass: ['bass', [0, 0, .38, 4], [6, 0, .2, 2], [8, 7, .3, 4], [14, 7, .18, 2]], chop: ['twang', '....x.......x...', .035, 2],
+      drums: [['tek', 0, 'x.oox.oox.oox.oo', .07], ['snare', 0, 'x.oox.oox.oox.oo', .05, .3]], riff: [['twang', [[12, N, N, 12, N, N, 10, N, 7, N, N, N, N, N, 5, 7], [12, N, N, 12, N, N, 7, N, 4, N, N, N, N, N, 2, 4], [12, N, N, 12, N, N, 10, N, 7, N, N, N, N, N, 5, 7], [12, N, N, N, 7, N, N, N, 4, N, N, N, 0, N, N, N]], .13, 2], ['whip', [[], [], [], [N, N, N, N, N, N, N, N, N, N, N, N, 36, N, N, N]], .16, 1]],
+      lead: ['whistle', .042], second: ['twang', -24, .1],
+      hook: TUBES.map((bar, i) => i === 3 ? [88, _, _, 86, _, _, 85, _, 82, _, _, _, Z, _, 90, _] : i === 6 ? [88, _, 88, 90, _, 88, _, 85, _, _, 85, _, 82, _, 85, _] : i === 7 ? [83, _, _, _, _, _, 86, _, 83, _, _, _, Z, _, _, _] : bar.map(n => n > 0 ? n + 12 : n)),
+      calm: [[93, _, _, _, _, _, 90, _, 88, _, _, _, 86, _, _, _], [88, _, _, _, _, _, 83, _, 86, _, _, _, _, _, _, _], [86, _, _, _, 88, _, _, _, 90, _, _, _, _, _, _, _], [88, _, _, _, 85, _, _, _, 82, _, _, _, _, _, Z, _],
+        [95, _, _, _, _, _, 90, _, 93, _, _, _, _, _, _, _], [91, _, _, _, _, _, 90, _, 86, _, _, _, _, _, _, _], [85, _, _, _, 88, _, _, _, 90, _, _, _, _, _, _, _], [83, _, _, _, _, _, _, _, _, _, _, _, Z, _, _, _]],
+    },
+    // through the doors, and the piano has not noticed. The same notes again: B7, E7, A and home fit under them as if they were meant to
+    saloon: {
+      now: 1, top: 1, open: [['crash', 0, .12, 0], ['tack', 38, .2, 0], ['tack', 50, .16, .02], ['tack', 57, .14, .04], ['tack', 62, .14, .06], ['tack', 66, .14, .08], ['tack', 69, .14, .1], ['tack', 74, .16, .12]],
+      prog: [[38, [62, 66, 69]], [43, [62, 67, 71]], [38, [62, 66, 69]], [45, [61, 64, 69]], [47, [63, 66, 69]], [40, [62, 68, 71]], [45, [61, 64, 67]], [38, [62, 66, 69]]],
+      house: { kick: .8, shaker: .5, clap: .7, pan: .12 }, bass: ['bass', [0, 0, .36, 2], [4, 7, .3, 2], [8, 0, .34, 2], [12, 7, .28, 1], [14, 9, .2, 1]], chop: ['tack', '..x...x...x...x.', .05, 1], drums: [['snare', 0, '..o...o...o.o.oo', .06], ['clap', 0, '......x.......x.', .06, .3]],
+      riff: [['tack', [[], [N, N, N, N, N, N, N, N, N, N, 24, 28, 31, 28, N, N], [], [N, N, N, N, N, N, N, N, N, N, 24, 28, 31, 36, N, N], [], [], [], [N, N, N, N, N, N, N, N, N, 24, 28, 31, 33, 36, 40, 43]], .09, 1]],
+      lead: ['tack', .15], second: ['tack', 12, .09], hook: TUBES,
+    },
+  },
+};
+
+export const TUNES = { 'kalja-kellunta': kellunta, 'dinosaur-valley': dinosaurs, 'the-nile': nile, 'west-coast': westCoast, 'flooded-town': floodedTown, 'the-big-falls': bigFalls, 'vang-vieng': vangVieng };
+
+// ── WHO SITS IN ────────────────────────────────────────────────────────────
+// Players the house band (music.js) has not got: the Score asks here first, and everybody it does know it still plays itself.
+const SPECTRUM = {
+  khaen: [.55, 1, .6, .85, .34, .5, .2, .28, .13, .16, .08, .1],                                        // a brass reed in a bamboo pipe, and the pipe an octave up that goes with it
+  phin: [.8, 1, .9, .62, .5, .55, .4, .24, .26, .2, .12, .14, .1, .06],
+  tack: [1, .55, .5, .2, .32, .3, .12, .2, .16, .06, .12, .08],
+};
+const spectrum = (S, name) => { const k = S.spectra ||= {}, h = SPECTRUM[name]; return k[name] ||= S.ctx.createPeriodicWave(new Float32Array(h.length + 1), Float32Array.from([0, ...h])); };
+// a string that is struck: at once, bright, and then round
+function string(S, wave, f, t, dur, vol, cents, hi, lo, from = 1) {
+  const c = S.ctx, o = c.createOscillator(), b = c.createBiquadFilter(), g = c.createGain(); g.gain.value = 0;
+  o.setPeriodicWave(spectrum(S, wave)); o.detune.setValueAtTime(cents, t); o.frequency.setValueAtTime(f * from, t); if (from !== 1) { o.frequency.setValueAtTime(f * from, t + .035); o.frequency.exponentialRampToValueAtTime(f, t + .05); }
+  b.type = 'lowpass'; b.frequency.setValueAtTime(hi, t); b.frequency.exponentialRampToValueAtTime(lo, t + dur * .6);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(b).connect(g).connect(S.out); o.start(t); o.stop(t + dur + .02);
+}
+const SIT_IN = {
+  // the mouth organ. It sounds breathing in and breathing out, so a long note comes in waves, one to a beat
+  khaen(S, f, t, vol, dur) {
+    const c = S.ctx, g = c.createGain(), b = c.createBiquadFilter(), end = t + Math.max(.09, dur * .94), beat = STEP * 4; g.gain.value = 0; b.type = 'lowpass'; b.frequency.value = 3600; b.Q.value = .4;
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .035); let q = t + beat; for (; q < end - .1; q += beat) { g.gain.linearRampToValueAtTime(vol * .62, q - .06); g.gain.linearRampToValueAtTime(vol, q + .05); }
+    g.gain.linearRampToValueAtTime(vol * .7, end); g.gain.linearRampToValueAtTime(.0001, end + .05);
+    for (const [k, cents] of dur > STEP * 2.5 ? [[1, 0], [2, 5]] : [[1, 0]]) { const o = c.createOscillator(), v = c.createGain(); o.setPeriodicWave(spectrum(S, 'khaen')); o.frequency.setValueAtTime(f * k, t); o.detune.setValueAtTime(cents, t); v.gain.value = 0; v.gain.setValueAtTime(k > 1 ? .3 : 1, t); o.connect(v).connect(b); o.start(t); o.stop(end + .08); }
+    b.connect(g).connect(S.out);
+  },
+  // the lute: two strings a little apart, a plectrum, and on a long note the finger comes down a moment late
+  phin(S, f, t, vol, dur) { const len = Math.max(.16, Math.min(dur * 1.5, .62)), from = dur > STEP * 2.5 && f > 200 ? .891 : 1; string(S, 'phin', f, t, len, vol, -4, 6200, 1500, from); string(S, 'phin', f, t + .006, len * .8, vol * .6, 6, 6200, 1700, from); S._hiss('highpass', 3600, t, .014, vol * .3); },
+  whistle(S, f, t, vol, dur) { S._hold('sine', f, t, dur * .94, vol, { a: .05, r: .08, sag: .9, wob: 26, from: f * .93 }); S._hold('sine', f, t + STEP * 3, dur * .9, vol * .2, { a: .08, r: .12, sag: .8 }); S._hiss('bandpass', f, t, Math.min(dur, .5), vol * .12); },      // and the hills whistle back
+  tack(S, f, t, vol, dur) { const len = Math.max(.2, Math.min(dur * 1.4, .95)); for (const [cents, k] of [[-9, 1], [8, .75]]) string(S, 'tack', f, t, len, vol * k, cents, 7000, 1100); S._hiss('bandpass', 3400, t, .02, vol * .35); },
+  // two small brass cups on a string
+  ching(S, f, t, vol) { S._osc('sine', f * 2, t, .42, vol); S._osc('sine', f * 2.02, t, .36, vol * .8); },
+  whip(S, f, t, vol) { S._hiss('bandpass', 1300, t, .09, vol * .3); S._hiss('highpass', 2400, t + .085, .08, vol); S._osc('triangle', 2600, t + .085, .05, vol * .6, S.out, 500); S._hiss('highpass', 2400, t + .085 + STEP * 3, .1, vol * .16); },
+};
+const house = Score.prototype._guest;
+Score.prototype._guest = function (voice, f, t, vol, dur) { if (SIT_IN[voice]) SIT_IN[voice](this, f, t, vol, dur); else house.call(this, voice, f, t, vol, dur); };
 
 const HIT = { x: 1, o: .55, '.': 0 };
 /** what a second voice sings under n: the nearest note of the chord that is at least a third below it */
@@ -311,6 +415,13 @@ export const PLACES = {
   'the-big-falls': [
     row(0, [70, .02], [420, .007], [5200, .004], { finch: 12, dove: 5 }), row(110, [80, .06], [420, .008], [5200, .004], { finch: 9, dove: 3 }), row(214, [95, .14], [440, .012], [5200, .003], { finch: 4 }), row(320, [120, .28], [460, .02], [4000, .003]),
     row(420, [170, .46], [500, .05], [3000, .004]), row(446, [210, .56], [600, .09], [2600, .005]), row(530, [330, .68], [900, .17], [3000, .012]), row(566, [330, .68], [800, .15], [3000, .01]), row(600, [140, .3], [520, .04], [4000, .003], { crowd: 10 }), row(640, [110, .2], [540, .03], [4000, .003], { crowd: 16, finch: 5 })],
+  // a village waking up, a party, a forest that never shuts up, the rain on it, and a town with its lamps lit
+  'vang-vieng': [
+    row(0, [130, .012], [520, .012], [5400, .009], { rooster: 5, barbet: 6, wat: 2.5 }), row(76, [130, .012], [560, .02], [5400, .008], { rooster: 2, barbet: 6, crowd: 4, thump: 4 }),
+    row(106, [110, .018], [620, .04], [4800, .005], { crowd: 13, woo: 9, thump: 9 }), row(232, [110, .018], [620, .036], [4800, .005], { crowd: 11, woo: 8, thump: 8 }),
+    row(266, [130, .02], [900, .014], [5300, .03], { barbet: 7, gibbon: 5, tokay: 4, cicada: 12 }), row(328, [120, .03], [800, .014], [5300, .026], { barbet: 3, gibbon: 4, tokay: 5, cicada: 12 }),
+    row(352, [90, .05], [380, .028], [2600, .016], { eung: 12, gutter: 30 }), row(448, [80, .055], [340, .03], [2600, .014], { eung: 14, gutter: 26 }), row(468, [66, .085], [240, .045], [2600, .005], { blub: 24 }),
+    row(494, [110, .016], [560, .02], [4700, .012], { moped: 6, crowd: 6, gutter: 12, tokay: 4 }), row(612, [110, .014], [600, .026], [4700, .011], { moped: 4, crowd: 9, tokay: 4 }), row(632, [140, .014], [620, .055], [3600, .003], { crowd: 17, woo: 7, clink: 16 })],
 };
 const AIR = 1.7;                                                            // the whole of it, against the band
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -329,6 +440,8 @@ export const CALLS = {
   cuckoo(k, o, t) { for (let i = 0; i < 2; i++) { k.tone(o, 'sine', 587, 580, t + i * 1.1, .17, .022, .02); k.tone(o, 'sine', 466, 458, t + .3 + i * 1.1, .26, .022, .02); } },
   loon(k, o, t) { k.tone(o, 'sine', 440, 660, t, .5, .03, .12); k.tone(o, 'sine', 660, 622, t + .45, .9, .034, .1); k.tone(o, 'sine', 622, 415, t + 1.3, .8, .024, .1); },
   crowd(k, o, t) { const f = rnd(150, 300); for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) k.tone(o, 'sawtooth', f * rnd(1, 1.3), f * rnd(.8, 1.1), t + i * .16, .13, .012, .03, pick([620, 900, 1300])); if (Math.random() < .35) k.puff(o, 'bandpass', 1500, 1700, 1, t + .1, .9, .012, .3); },
+  // everybody at once, and one of them can whistle
+  roar(k, o, t, v = 1) { k.puff(o, 'bandpass', 900, 1500, .7, t, 1.3, .11 * v, .12); for (let i = 0; i < 6; i++) { const f = rnd(210, 420), d = rnd(0, .22); k.tone(o, 'sawtooth', f, f * rnd(1.15, 1.5), t + d, rnd(.35, .7), .022 * v, .08, rnd(800, 1500)); } if (Math.random() < .5) { k.tone(o, 'sine', 1500, 2500, t + .2, .16, .03 * v, .02); k.tone(o, 'sine', 2400, 1700, t + .4, .3, .03 * v, .02); } },
   // a dance band on somebody's jetty, behind the trees: only the low end and a squeeze of it get here
   dance(k, o, t) { for (let i = 0; i < 8; i++) { const at = t + i * STEP * 2; if (i % 2) for (const f of [293, 349, 440]) k.tone(o, 'triangle', f, f, at, .1, .006, .01, 700); else k.tone(o, 'triangle', i % 4 ? 110 : 73, i % 4 ? 110 : 73, at, .16, .03, .01, 400); } },
   loyly(k, o, t) { k.puff(o, 'bandpass', 5200, 2200, .7, t, 1.5, .02, .05); k.tone(o, 'sawtooth', 220, 330, t + .9, .3, .009, .05, 900); },
@@ -353,6 +466,19 @@ export const CALLS = {
   gutter(k, o, t) { const f = pick([740, 980, 1240, 1660]); k.tone(o, 'sine', f, f * 1.3, t, .04, .022, .002); k.tone(o, 'triangle', f * .5, f * .5, t + .05, .05, .008, .002); },
   shutter(k, o, t) { for (const d of [0, .22, .34]) { k.puff(o, 'bandpass', 420, 260, 2, t + d, .07, .05, .003); k.tone(o, 'triangle', 160, 90, t + d, .08, .03, .003); } },
   hum(k, o, t) { k.tone(o, 'sawtooth', 100, 100, t, 1.4, .012, .1, 900, 3); k.puff(o, 'highpass', 5000, 5000, .7, t + .6, .05, .012, .004); },
+  rooster(k, o, t) { for (const [d, n, f, g] of [[0, .13, 520, 640], [.2, .1, 700, 690], [.34, .17, 700, 880], [.55, .8, 900, 560]]) k.tone(o, 'sawtooth', f, g, t + d, n, .011, .03, 2300, 2); },
+  barbet(k, o, t) { for (let i = 0, n = 7 + Math.random() * 4 | 0; i < n; i++) k.tone(o, 'sine', 890, 850, t + i * .31, .1, .02, .012); },                                             // took, took, took, all morning
+  wat(k, o, t) { for (const d of [0, 1.9]) { k.bell(o, 294, t + d, .015); k.tone(o, 'sine', 147, 146, t + d, 1.8, .013, .01); } },
+  woo(k, o, t) { for (let i = 0; i < 4; i++) { const f = rnd(330, 560); k.tone(o, 'sawtooth', f, f * rnd(1.3, 1.7), t + rnd(0, .18), .55, .009, .12, 1500, 1); } k.puff(o, 'bandpass', 1500, 2100, .9, t + .05, .8, .014, .3); },
+  // the next bar along, playing something else
+  thump(k, o, t) { [73, 110, 98, 110, 73, 110, 123, 110].forEach((f, i) => { const at = t + i * .27; if (i % 2) k.tone(o, 'square', f, f, at, .16, .02, .01, 260); else k.tone(o, 'sine', 74, 46, at, .2, .045, .005); }); },
+  gibbon(k, o, t) { for (let i = 0; i < 6; i++) { const f = 480 + i * 75; k.tone(o, 'sine', f, f * 1.55, t + i * .46, .36, .012 + i * .002, .1); } k.tone(o, 'sine', 1400, 620, t + 2.8, .9, .018, .05); },
+  cicada(k, o, t) { k.puff(o, 'bandpass', 5700, 5000, 7, t, 1.5, .05, .85); },
+  // it clears its throat, and then it says its name until it runs out of breath
+  tokay(k, o, t) { for (let i = 0; i < 9; i++) k.tone(o, 'triangle', 300 + i * 14, 240, t + i * .05, .03, .014, .003); for (let i = 0; i < 5; i++) { const at = t + .75 + i * .62, v = 1 - i * .13; k.tone(o, 'sawtooth', 450, 540, at, .08, .016 * v, .01, 1300, 3); k.tone(o, 'sawtooth', 640, 350, at + .14, .22, .019 * v, .01, 1200, 3); } },
+  eung(k, o, t) { for (const d of [0, 1.15]) { k.tone(o, 'sawtooth', 122, 114, t + d, .42, .022, .05, 380, 5); k.tone(o, 'sawtooth', 156, 146, t + d + .52, .42, .02, .05, 460, 5); } },          // two fat frogs with one conversation
+  moped(k, o, t) { k.tone(o, 'sawtooth', 36, 62, t, .9, .03, .2, 760, 3); k.tone(o, 'sawtooth', 62, 41, t + .86, 1.5, .024, .05, 560, 3); },                                          // slow enough to count
+  clink(k, o, t) { k.bell(o, rnd(2100, 2500), t, .009); k.bell(o, rnd(2600, 2900), t + .07, .008); },
 };
 
 // ── THE BIG THINGS ─────────────────────────────────────────────────────────
@@ -468,6 +594,31 @@ export const BIG = {
     say(k, o, t) { for (const [d, n] of [[0, .5], [.75, 1.5]]) k.horn(o, [147, 185, 220], t + d, n, .085); },
     hit(k, o, t) { k.bell(o, 172, t, .26); k.tone(o, 'sine', 118, 58, t, .5, .32, .004); k.puff(o, 'lowpass', 900, 300, .8, t, .16, .2, .003); },
   },
+  // two big plank doors: a shoulder goes through them, the hinges complain, and they flap behind you, each time sooner and softer
+  doors: {
+    reach: 60, ref: 14,
+    hit(k, o, t) {
+      k.tone(o, 'sine', 122, 44, t, .3, .42, .003); k.tone(o, 'triangle', 340, 130, t, .11, .26, .002); k.puff(o, 'lowpass', 1500, 260, .8, t, .2, .36, .002); k.puff(o, 'bandpass', 2700, 1300, 1.1, t, .06, .3, .001);
+      [.46, .8, 1.05, 1.24, 1.38].forEach((d, i) => { const v = .3 * .7 ** i; k.puff(o, 'lowpass', 1200, 320, .7, t + d, .09, v, .003); k.tone(o, 'triangle', i % 2 ? 210 : 180, 90, t + d, .1, v, .002); });
+      k.tone(o, 'sawtooth', 310, 430, t + .12, .34, .04, .04, 1500, 9); k.tone(o, 'sawtooth', 410, 290, t + .52, .42, .026, .05, 1400, 9);
+    },
+  },
+  // up to its chest in the high street, and in no hurry: the water round it, a wooden bell, and an opinion
+  buffalo: {
+    reach: 60, ref: 12, voice: 6, feet: 1, live: 'air',
+    tune(v, m) { v.level(clamp(m.speed / 5, 0, .22)); v.pitch(560 + 140 * Math.sin(m.now * 7)); },
+    say(k, o, t) { k.tone(o, 'sawtooth', 92, 128, t, .25, .11, .06, 620, 4); k.tone(o, 'sawtooth', 128, 80, t + .24, .85, .12, .04, 520, 4); for (const d of [0, .3, .44, 1.02]) { k.tone(o, 'triangle', 452, 430, t + d, .09, .06, .002); k.tone(o, 'sine', 1040, 1000, t + d, .04, .025, .002); } },
+    hit(k, o, t) { k.tone(o, 'sine', 140, 56, t, .26, .38, .004); k.puff(o, 'lowpass', 900, 300, .8, t, .16, .24, .003); k.puff(o, 'bandpass', 760, 420, 1.2, t + .12, .4, .2, .05); k.tone(o, 'sawtooth', 150, 92, t + .1, .6, .13, .03, 640, 4); },
+  },
+  // the bamboo speaks for itself (audio.js)
+  board: { reach: 1, ref: 10 }, deck: { reach: 1, ref: 10 },
+  // a blown-up animal as big as a bus: its fan never stops, and it squeaks when somebody is dragged up its back
+  giant: {
+    reach: 48, ref: 9, live: 'air',
+    tune(v, m) { v.level(.2 + .02 * Math.sin(m.now * 23)); v.pitch(300 + 16 * Math.sin(m.now * 1.7)); },
+    up(k, o, t) { k.puff(o, 'lowpass', 700, 260, .8, t, .16, .3, .004); for (const [d, f] of [[.02, 560], [.2, 640], [.36, 730], [.5, 830], [.62, 950]]) { k.tone(o, 'triangle', f, f * 1.24, t + d, .1, .1, .02); k.tone(o, 'sawtooth', f * 1.5, f * 1.8, t + d, .08, .016, .02, 2600); } },
+    out(k, o, t) { k.tone(o, 'triangle', 210, 640, t, .16, .24, .004); k.tone(o, 'sine', 380, 1500, t + .08, .55, .15, .03); k.puff(o, 'bandpass', 900, 2600, .9, t + .04, .5, .16, .05); for (let i = 0; i < 5; i++) k.tone(o, 'triangle', 230 + 20 * i, 200, t + .18 + i * .07, .05, .07 * .8 ** i, .003); },
+  },
   // somebody nobody told this file about: it whooshes as it moves, and it is heavy when it lands
   '*': {
     reach: 70, ref: 13, live: 'air', feet: 1,
@@ -519,7 +670,7 @@ export class Place {
   /** once a frame: the listener is where the lens looks */
   update(at) {
     const c = this.ctx, t = c.currentTime, dt = t - this.last; if (dt <= 0) return; this.last = t; this.at.x = at.x; this.at.z = at.z;
-    const s = -at.z, A = airAt(this.id, s);
+    const s = -at.z, A = this._party(airAt(this.id, s), s, dt);
     A.beds.forEach(([f, v], i) => { const { b, g } = this.beds[i], breath = i === 2 ? .7 + .3 * Math.sin(t * 5.1) * Math.sin(t * .37) : 1 + .22 * Math.sin(t * (.31 + .17 * i) + i); b.frequency.setTargetAtTime(f, t, .3); g.gain.setTargetAtTime(v * breath, t, .3); });
     this.air.gain.setTargetAtTime(t < this.quiet ? AIR * .3 : AIR, t, t < this.quiet ? .04 : .5);
     // somebody speaks, one at a time, a little to one side
@@ -531,6 +682,12 @@ export class Place {
       CALLS[id]?.(this.kit, this._spot(this.air, rnd(-.8, .8), 1, 5), t + .02);
     }
     for (const p of this.sim.pieces?.list || []) this._big(p, t, dt, s);
+  }
+  /** the crowd at a party pool: you hear it before you see it, and it gets louder the more goes on in there */
+  _party(A, s, dt) {
+    const Q = this.sim.river.level.pool; if (!Q) return A; const k = clamp((s - Q.s + 34) / 34, 0, 1) * clamp((Q.to + 34 - s) / 34, 0, 1); this.heat = Math.max(0, (this.heat || 0) - dt * .3); if (!k) return A;
+    const [f, v] = A.beds[1], add = k * (.022 + .034 * Math.min(1, this.heat));
+    return { beds: [A.beds[0], [f + (900 - f) * k * .6, v + add], A.beds[2]], calls: { ...A.calls, crowd: (A.calls.crowd || 0) + 22 * k } };
   }
   // a place to stand: a pan and a level, let go of when it has been quiet long enough
   _spot(out, pan, vol, life) {
@@ -589,9 +746,12 @@ export class Place {
   }
   /** what the race said: a set piece woke or got somebody; or a cue the air must make room for */
   event(e) {
+    if (e.t === 'party') { const B = BIG.giant, now = this.ctx.currentTime; this._once(B[e.what], e.x, e.z, B); this.heat = Math.min(1.6, (this.heat || 0) + (e.what === 'prize' || e.what === 'roar' ? 1 : .4));
+      if ((e.what === 'out' || e.what === 'prize' || e.what === 'roar') && this.sim.river.level.pool && now > (this.roared || 0)) { this.roared = now + 1.1; const h = this.heard(e.x, e.z, 16, 70); if (h.vol > .03) CALLS.roar(this.kit, this._spot(this.main, h.pan * .5, h.vol, 5), now + .12, e.what === 'out' ? 1 : 1.3); } return; }
     if (e.t !== 'piece') { if (e.t === 'danger' || e.t === 'arch' || e.t === 'tick' || e.t === 'go') this.quiet = this.ctx.currentTime + .9; return; }
     const p = this.sim.pieces?.list?.find(q => q.id === e.id), raft = !p && e.what !== 'starts', B = bigOf(e.id), b = p?.bodies?.[0]?.at, x = e.x ?? b?.x ?? this.at.x, z = e.z ?? b?.z ?? this.at.z - 20;
     if (e.what === 'starts') this._once(B.start, x, z, B);
+    else if (e.what === 'door') this._once(B.hit, x, z, B);                  // doors are not on the list of pieces, and they are not a raft
     else if (['bump', 'flop'].includes(e.what) && B[e.what]) this._once(B[e.what], x, z, B);
     else if (e.what === 'bump' || raft) this._once(knock, x, z, B);
     else this._once(B.hit || BIG['*'].hit, x, z, B);

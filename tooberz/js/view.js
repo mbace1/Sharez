@@ -11,21 +11,23 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=24';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=24';
-import { createPost } from './post.js?v=24';
-import { Face, faceSeen, REST } from './face.js?v=24';
-import { gorgeGround, buildGorge } from './gorge.js?v=24';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=24';
-import { Weather } from './weather.js?v=24';
-import { Whitewater } from './whitewater.js?v=24';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=24';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=24';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=24';
-import { Toybox } from './toybox.js?v=24';
-import { Eye, EYE, Panes } from './panes.js?v=24';
+import { CLASSIC } from './river.js?v=25';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=25';
+import { createPost } from './post.js?v=25';
+import { Face, faceSeen, REST } from './face.js?v=25';
+import { gorgeGround, buildGorge } from './gorge.js?v=25';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=25';
+import { Weather } from './weather.js?v=25';
+import { Whitewater } from './whitewater.js?v=25';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=25';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=25';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=25';
+import { Toybox } from './toybox.js?v=25';
+import { OneDraw } from './one-draw.js?v=25';
+import { TourBox } from './tour-box.js?v=25';
+import { Eye, EYE, Panes } from './panes.js?v=25';
 
-import { COLORS, CREW } from './palette.js?v=24';
+import { COLORS, CREW } from './palette.js?v=25';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1332,9 +1334,13 @@ void main(){
     }
 
     // tubes and the beans in them
+    this.tourBox = sim.scuffle?.extra ? new TourBox(this, add, merge, at) : null;
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
+    // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
+    add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
+    add(this.ringDraw = new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(...this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
     if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
     this.spread = undefined;
@@ -1346,14 +1352,14 @@ void main(){
     const g = add(new THREE.Group());
     // Vinyl sidewall, contrasting safety panels, dark piping and twin
     // grab handles share a draw. Keep the outside diameter of the collider.
-    const ink = '#343136', parts = [
+    const many = this.phone && this.sim.tubers?.length > 6, ink = '#343136', parts = [
       [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
-      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, 5, 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
+      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, many ? 4 : 5, many ? 28 : 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
     ];
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + .47;
       for (const [offset, arc, paint] of [[0, .39, '#fff8dc'], [.46, .095, ink]]) {
-        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, 12, 4, arc);
+        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, many ? 3 : 4, arc);
         parts.push([panel.rotateZ(a + offset).rotateX(Math.PI / 2), paint]);
       }
     }
@@ -1397,7 +1403,7 @@ void main(){
     })));
     wake.frustumCulled = false;
     wake.renderOrder = rip.renderOrder = 1;
-    return { g, rip, wake };
+    return { g, ring, rip, wake };
   }
 
   _wake(wake, w, t) {
@@ -1430,12 +1436,13 @@ void main(){
     const skin = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: .63 });
     const ink='#332832', cotton='#fff2d6', {hair, shorts}=profile;
     // Spend the triangles on heads and shoulders, not on eye glints.
-    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, this.phone ? 10 : r>.34 ? 20 : r<.16 ? 8 : 13,
-      this.phone ? 9 : r>.34 ? 12 : r<.16 ? 5 : 8),col,at(x,y,z,sx,sy,sz)];
+    const small = r => this.phone ? r < .2 && this.sim.tubers?.length > 6 : r < .16;      // seven and eight on a phone: ears, noses and shins as coarse as a desktop's ears
+    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, small(r) ? 8 : this.phone ? 10 : r>.34 ? 20 : 13,
+      small(r) ? 5 : this.phone ? 9 : r>.34 ? 12 : 8),col,at(x,y,z,sx,sy,sz)];
     const flat=(x,y,z,w,h,d,col)=>[new THREE.BoxGeometry(w,h,d),col,at(x,y,z)];
     const disk=(r1,r2,h,x,y,z,col,rz=0)=>[new THREE.CylinderGeometry(r1,r2,h,12),col,at(x,y,z,1,1,1,0,rz)];
     const actor = [
-      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.skin),
+      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.suit || profile.skin),
       oval(.37,0,-.36,0,profile.build*.97,.58,.84,shorts),
       oval(.389,0,.33,0,1.01,1.05,.94,profile.skin),
       oval(.157,0,.14,.275,1,.75,.70,profile.skin),
@@ -1457,6 +1464,15 @@ void main(){
       hatParts.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
     } else if(profile.hat==='bandana') {
       hatParts.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
+    } else if(profile.hat==='perm') {
+      // a cloud, and wider than her shoulders. It lifts off like any hat: it is a wig, and nobody says so
+      hatParts.push(oval(.37,0,.74,-.03,1.12,.9,1.02,hair));
+      for (let k = 0; k < (this.phone ? 6 : 9); k++) { const a = k / (this.phone ? 6 : 9) * 6.283; hatParts.push(oval(.19, Math.sin(a) * .36, .62 + .1 * (k & 1), -.05 + Math.cos(a) * (Math.cos(a) > .2 ? .22 : .33), 1, .95, 1, hair)); }
+      if (!this.phone) hatParts.push(oval(.21,-.15,.98,-.03,1,.8,1,hair),oval(.21,.16,.95,.03,1,.8,1,hair));
+    } else if(profile.hat==='cone') {
+      // a paper hat on elastic: the tallest thing on the water
+      hatParts.push(disk(.035,.27,.68,0,.9,-.02,cotton), oval(.105,0,1.27,-.02,1,1,1,'#ff5f9e'));
+      for (const [y, r] of [[.64,.262],[.83,.184],[1.02,.108]]) hatParts.push(disk(r-.028,r+.012,.075,0,y,-.02,color));
     } else if(profile.hat==='braid') {
       hatParts.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
     } else {
@@ -1595,13 +1611,14 @@ void main(){
       return a;
     });
     arms[1].add(armHeld);
-    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld);
+    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld), tour = this.tourBox?.hand(armHeld);
     // aim arrow on the water, in the player's colour
     const sh = new THREE.Shape();
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children]), ...(tour?.all || [])];
+    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1622,6 +1639,7 @@ void main(){
           for (let i = 0; i <= 7; i++) { const f = i / 7, lift = 4 * f * (1 - f) * .9; this.burst(e.fx + (e.x - e.fx) * f, e.fy + (e.y + .5 - e.fy) * f + lift, e.fz + (e.z - e.fz) * f, 4 + i, 1 + 2.6 * f, .13); }
           this._crown(e.x, e.z, .5); this.puff(e.x, e.y + .3, e.z, 4, 1.1, 1.3, .4); if (e.who >= 0) jolt(e.who, 1);
         } break;
+      case 'party': this.levelLook?.pool?.event(e); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
       case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
@@ -1823,6 +1841,7 @@ void main(){
       const kind = tu.item ? tu.item.kind : '';
       for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !v.toys?.[k] && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
       if (v.toys) this.box.hold(v, tu, dt, t);
+      if (v.tour) this.tourBox.hold(v, tu, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
       v.stream.visible = tu.squirting;
@@ -1864,7 +1883,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t); this.lastView?.update();
+    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update();
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -1970,7 +1989,7 @@ void main(){
         }
         if (k === 0 && (this.podConf = (this.podConf || 0) - dt) < 0) {
           this.podConf = .22;
-          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * 6 | 0], .4);
+          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * COLORS.length | 0], .4);
         }
       });
     }
@@ -1991,7 +2010,7 @@ void main(){
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
-        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * 6 | 0], 0.4);
+        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * COLORS.length | 0], 0.4);
         this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
       }
     } else if (couch) this.panes.follow(dt, t);
@@ -2059,7 +2078,7 @@ void main(){
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);
     this._sun(this.focus);
-    this._hide(); this._cull();
+    this._hide(); this._cull(); this._shade(true);
     this._updateWater(t, dt);
     this._updateParticles(dt);
     this._updateFx(dt, t);
@@ -2080,19 +2099,35 @@ void main(){
   }
   // nobody else sits between you and your own lens
   _hide() {
-    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
+    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine; this.tourBox?.lens(mine);
     sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }
   _cull() {
     for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
       const dz = (s + this.camera.position.z) * (this.eye.turned ? -1 : 1);
-      if (this.panes.thin && m.isInstancedMesh && dz > (m.castShadow ? 100 : 58)) { m.visible = false; continue; }
+      if (this.panes.thin && m.isInstancedMesh && dz > ((m.userData.cast ??= m.castShadow) ? 100 : 58)) { m.visible = false; continue; }
       m.visible = dz > near && dz < far;
     }
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
   }
+  // a bank is long and wide, and the ball three puts round it reaches the shadow map from fifty metres off. Ask its box instead:
+  // is it in the light's own box, and (one lens) is it outside the picture on a side its shadow falls away from? The sun is low
+  // and ahead on most rivers, so whatever the lens has passed throws nothing anybody sees.
+  _shade(lens) {
+    if (!this.renderer.shadowMap.enabled) return; const S = this._lit ||= { x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), b: new THREE.Box3(), c: new THREE.Vector3(), h: new THREE.Vector3(), f: new THREE.Frustum(), m: new THREE.Matrix4() }, { x, y, z, b, c, h, f, m: M } = S, cam = this.sun.shadow.camera, eye = this.camera, o = this.sun.position;
+    z.copy(o).sub(this.sun.target.position).normalize(); x.set(0, 1, 0).cross(z).normalize(); y.copy(z).cross(x);
+    if (lens) { eye.updateMatrixWorld(); f.setFromProjectionMatrix(M.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); }
+    const size = a => Math.abs(a.x) * h.x + Math.abs(a.y) * h.y + Math.abs(a.z) * h.z, out = (a, lo, hi) => { const d = c.dot(a) - o.dot(a), r = size(a); return d + r < lo || d - r > hi; };
+    for (const { m } of this.banks) {
+      if (!m.isMesh || !m.visible || !(m.userData.cast ??= m.castShadow)) continue; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      m.updateWorldMatrix(false, false); b.copy(g.boundingBox).applyMatrix4(m.matrixWorld).expandByScalar(1.5); b.getCenter(c); b.getSize(h).multiplyScalar(.5);
+      m.castShadow = !(out(x, cam.left, cam.right) || out(y, cam.bottom, cam.top) || out(z, -cam.far, -cam.near) || lens && f.planes.some(p => p.distanceToPoint(c) + size(p.normal) < 0 && p.normal.dot(z) >= 0));
+    }
+  }
   _picture(dt, post, vig = 1) {
+    const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
+    const n = this.riders.length; this.crewDraw.only(i => i < n ? seen(this.riders[i].g) : seen(this.riders[i - n].g) && this.riders[i - n].tour.all.some(m => m.visible)); this.ringDraw.only(i => seen(this.tubes[i].g));
     if (post && this.post && this.post.on) {
       const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);

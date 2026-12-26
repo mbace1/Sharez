@@ -146,9 +146,13 @@ export class Input {
     if (k) return this.hit.has(k.left) ? -1 : this.hit.has(k.right) ? 1 : 0;
     return h?.[14] ? -1 : h?.[15] ? 1 : 0;
   }
+  // up and down the same way: for whoever sits in the row behind
+  rowStep(dev) { const k = KB[dev], h = k ? null : this.padHit[+dev.slice(3)]; return k ? this.hit.has(k.up) ? -1 : this.hit.has(k.down) ? 1 : 0 : h?.[12] ? -1 : h?.[13] ? 1 : 0; }
   endFrame() { this.hit.clear(); const T = this.touch; T.tap = T.pause = false; }
   devices() { const d = ['kb1', 'kb2']; this.pads.forEach((p, i) => p && d.push('pad' + i)); if (this.touch.seen) d.push('touch'); return d; }
   label(dev) { return KB[dev] ? KB[dev].label : dev === 'touch' ? 'TOUCH' : 'PAD ' + (+dev.slice(3) + 1); }
+  /** the three things there are to press, for a seat card */
+  keys(dev) { return dev === 'kb1' ? 'WASD · SPACE · Q' : dev === 'kb2' ? 'ARROWS · ENTER · .' : dev === 'touch' ? 'Tap who you want to be' : this.label(dev) + ' · RT · A'; }
   /** what the item button is called on what you are holding; on glass it says so itself */
   name(dev, hands) { return dev === 'kb1' ? 'SPACE' : dev === 'kb2' ? 'ENTER' : dev === 'touch' ? hands ? 'HANDS' : 'USE' : 'RT'; }
   // menu-level edges: 'join' | 'back' | 'bot' | 'pause'

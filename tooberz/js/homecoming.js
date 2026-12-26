@@ -9,14 +9,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => k * k * (3 - 2
 /** they asked their machine for less movement: cuts, and a lens that stands still */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // what a place in the back half does to each of the six
-const FLOP = ['drip', 'puffer', 'vacant', 'jelly', 'taste', 'stare'];
+const FLOP = ['drip', 'puffer', 'vacant', 'jelly', 'taste', 'stare', 'flat', 'apart'];
 
 /** the one person playing, or null when there are more */
 export const alone = sim => { const h = sim.tubers.filter(t => !t.bot); return h.length === 1 ? h[0] : null; };
 /** river seconds the lens still owes the one who just finished, or the others it has just gone to watch */
 export const homeLeft = sim => { const me = sim.river.canyon && alone(sim), t = me?.finished && !me.out ? sim.time - me.finishT : 99; return t < HOLD ? HOLD - t : Math.max(0, HOLD + PACK - t); };
 /** the face for a place: `t` is how long ago the line was */
-export const homeMood = (place, color, t) => t < .45 ? 'gasp' : place <= 3 ? 'relief' : FLOP[color % 6];
+export const homeMood = (place, color, t) => t < .45 ? 'gasp' : place <= 3 ? 'relief' : FLOP[color % FLOP.length];
 
 // once a frame, before the faces are drawn. Returns whoever the lens is staying with.
 export function comeHome(view, dt) {

@@ -4,10 +4,10 @@
 // a hand's width in front of the wall the river really has. Everything solid in it is one material
 // (flooded-town-house.js), cut into stretches; people, stalls and boards are in flooded-town-things.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { U, UNI } from '../gorge.js?v=24';
-import { JUNCTION as J, SHED, CARS, roadAt } from './flooded-town.js?v=24';
-import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, COBBLE, IRON, NEON, TILE, LEAF, SIGNS, STRIPES, BLOOM, leaves, parasol, chair, crate, car, skiff, tower, arrow, scooter, cypress, rope, flags, washing, sagAt } from './flooded-town-house.js?v=24';
-import { BOARDS, DAYS, LONGS, TALLS, PICS, RAFTS, HOLD, unpack, signal, tram, wheel, person, glowAt, PINK, CYAN, LIME, AMBER, RED, VIOLET } from './flooded-town-things.js?v=24';
+import { U, UNI } from '../gorge.js?v=25';
+import { JUNCTION as J, SHED, CARS, roadAt } from './flooded-town.js?v=25';
+import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, COBBLE, IRON, NEON, TILE, LEAF, SIGNS, STRIPES, BLOOM, leaves, parasol, chair, crate, car, skiff, tower, arrow, scooter, cypress, rope, flags, washing, sagAt } from './flooded-town-house.js?v=25';
+import { BOARDS, DAYS, LONGS, TALLS, PICS, RAFTS, HOLD, unpack, signal, tram, wheel, person, glowAt, PINK, CYAN, LIME, AMBER, RED, VIOLET } from './flooded-town-things.js?v=25';
 
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const PLACES = [
@@ -30,7 +30,7 @@ export function build(view, add, R, kit) {
   const { phone } = kit; kit.signs(BOARDS); unpack(kit.AT); const mat = townMat(kit.time, kit.sheet), soft = townMat(kit.time, kit.sheet, 1); kit.town = mat; kit.townSoft = soft;
   const K = kit.keep('town' + phone, () => shape(R, phone, kit.AT)), len = phone ? 63 : 42;
   // the weather hides what is far down the street, so it is not drawn. A phone sees the houses near it in full and those beyond as plain fronts
-  const reach = k => k * len > 290 ? (k * len > 430 ? 122 : 100) : k * len > 180 ? 125 : 165, FULL = 44;
+  const reach = k => k * len > 290 ? (k * len > 430 ? 108 : 100) : k * len > 180 ? 125 : 165, FULL = 44;
   for (const { k, g } of K.sets) { const m = add(new THREE.Mesh(g, mat)); m.castShadow = m.receiveShadow = !phone; view.banks.push({ m, s: (k + .5) * len, near: -len / 2 - (phone ? 9 : 14), far: len / 2 + (phone ? FULL : reach(k)) }); }
   for (const { k, g } of K.afar) { const m = add(new THREE.Mesh(g, mat)); view.banks.push({ m, s: (k + .5) * len, near: len / 2 + FULL, far: len / 2 + reach(k) }); }
   const clear = townMat(kit.time, kit.sheet); clear.fog = false; const far = add(new THREE.Mesh(K.wheel, clear)); far.renderOrder = 9; view.banks.push({ m: far, s: 700, near: -200, far: 260 });      // after the sky, which is a ball only 160 m wide
@@ -133,7 +133,7 @@ function shape(R, phone, AT) {
     b.box(-w - 1.5, w + 1.5, top, top + .25, -T - .2, T + .2, '#d0c8b4', STONE, 'lrbtkf'); for (const z of [-T, T]) b.box(-w - 1.5, w + 1.5, top + .25, top + 1, z - .16, z + .16, '#a8a294', STONE, 'tkf'); b.sign(AT, 'drain', -2.5, 6.62, 2.5, 7.8, T + .14, .25);
     [-w * .62, w * .55, w * .2].forEach((x, i) => { if (phone && i > 1 || b !== at(s)) return; b.push(pose(x, top + .55, .6, (i - 1) * .3)); person(b, r, { hat: ['sou', 'curlers', 'boater'][i], right: [.45, .85, .3], hold: HOLD.brolly }); b.pop(); }); for (const x of [-w + 1.4, w - 1.4]) { b.blob(x, top + 1.5, T, .26, .3, .26, 1, 1, '#ffd890', NEON, 6, 9); glowAt(b, x, top + 1.5, T, '#ffb860', 2.6, 1); } b.pop(); }
   // NEON MILE: the gate, and a duck nobody asked for, lit from inside
-  for (const b of both(476)) { const s = 476, w = hw(s); b.push(across(s, clear(s) - R.surfY(s) + .3)); b.box(-5.2, 5.2, 0, 2.6, -.2, .2, '#1a1430', PAINT, 'lrtbkf'); b.sign(AT, 'mile', -5.2, 0, 5.2, 2.6, .22, 1); for (const [y, c] of [[-.16, CYAN], [2.76, PINK]]) b.rod([-5.4, y, .1], [5.4, y, .1], .08, c, NEON, 6); for (const e of [-1, 1]) { b.rod([e * 5.2, 1.9, 0], [e * (w + .4), 1.9, 0], .1, IRONC); b.rod([e * 5.2, .6, 0], [e * (w + .4), .6, 0], .1, IRONC); } for (const x of [-3.6, 0, 3.6]) glowAt(b, x, 1.3, .3, x ? PINK : CYAN, 3.4, 1.5); b.pop(); }
+  for (const b of both(511)) { const s = 511, w = hw(s); b.push(across(s, clear(s) - R.surfY(s) + .3)); b.box(-5.2, 5.2, 0, 2.6, -.2, .2, '#1a1430', PAINT, 'lrtbkf'); b.sign(AT, 'mile', -5.2, 0, 5.2, 2.6, .22, 1); for (const [y, c] of [[-.16, CYAN], [2.76, PINK]]) b.rod([-5.4, y, .1], [5.4, y, .1], .08, c, NEON, 6); for (const e of [-1, 1]) { b.rod([e * 5.2, 1.9, 0], [e * (w + .4), 1.9, 0], .1, IRONC); b.rod([e * 5.2, .6, 0], [e * (w + .4), .6, 0], .1, IRONC); } for (const x of [-3.6, 0, 3.6]) glowAt(b, x, 1.3, .3, x ? PINK : CYAN, 3.4, 1.5); b.pop(); }
   for (const b of both(545)) { const s = 545; b.push(across(s, clear(s) - R.surfY(s) + 2)); const w = hw(s); const n0 = b.n; b.push(pose(0, 0, 0, 0, 0, 0, 2.6)); SIGNS.duck(b); b.pop(); for (let i = n0; i < b.n; i++) { b.t[i * 4 + 1] = BODY; b.t[i * 4 + 2] = b.t[i * 4 + 3] = 0; for (let k = 0; k < 3; k++) b.c[i * 3 + k] *= 1.7; } for (const [x, y, c] of [[-1, 2.6, PINK], [1.3, 3.6, CYAN]]) b.rod([x, y - 1.2, 0], [x, y + 3, 0], .04, IRONC); for (let i = 0; i < 26; i++) { const a = i / 26 * 2 * PI; b.blob(Math.cos(a) * 4.4 + .3, Math.sin(a) * 3.1 + .6, .1, .16, .16, .16, 1, 1, i % 2 ? PINK : AMBER, NEON, 4, 7); } for (const e of [-1, 1]) b.rod([e * 4.5, .6, 0], [e * (w + .3), 1.2, 0], .07, IRONC); glowAt(b, 0, .8, .8, AMBER, 5, 1.5); b.pop(); }
 
   // the steps: at each drop the pavement goes down beside you, with a rail to hold

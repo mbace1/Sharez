@@ -1,6 +1,6 @@
 // Who you meet on the Nile, and what they sit on: heads, the rowers in the hall, the Sphinx, people, a camel, boats.
 // Every one is drawn round 0, 0, 0 with its feet at y = 0, looking up the river (+z). b is the kit's builder (LOOKS.md).
-import { KIND, wall, mix } from '../look-kit.js?v=24';
+import { KIND, wall, mix } from '../look-kit.js?v=25';
 const { TRIM, CLAY, WOOD, PLANK, CLOTH, GOLD: SHINY, NEON, PAINT, SIGN } = KIND;
 export const SAND = '#e6b66c', SHADE = '#c48f4c', BLUE = '#2458b4', GOLD = '#f4bc3a', INK = '#1d1a22', CREAM = '#fff4dc', RED = '#c8452c', GREEN = '#2f8a63';
 

@@ -30,7 +30,7 @@ export const RIM = {
 const KEEN = { guest: [1, 6], grudge: [1, 8] }, OTHERS = [.6, 6], BACK = [.7, 8], TRIES = 2;   // and how often they try before they settle for a tube of their own
 
 export class Rim {
-  constructor(S) { this.S = S; this.sim = S.sim; this.ban = new Float64Array(36); }
+  constructor(S) { this.S = S; this.sim = S.sim; this.ban = new Float64Array(64); }
   arm(t) { t.rim = t.guest = t.robbed = null; t.rimCool = 0; t.keen = undefined; t.mark = null; t.tries = 0; }
 
   // ── who may ──────────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ export class Rim {
   owed(t, o) { return t.robbed?.by === o.id; }
   _may(t) { return !t.seated && !t.finished && !(t.bubbleT > 0) && t.rimCool <= 0; }
   _open(t, o) {
-    return o !== t && o.seated && !o.finished && !(o.bubbleT > 0) && !o.guest && this.ban[t.id * 6 + o.id] <= this.sim.clock &&
+    return o !== t && o.seated && !o.finished && !(o.bubbleT > 0) && !o.guest && this.ban[t.id * 8 + o.id] <= this.sim.clock &&
       (this.owed(t, o) || t.overT >= RIM.wait && !(o.safeT > 0));
   }
   _far(t, o) { const p = t.rider.translation(), q = o.tube.body.translation(); return Math.abs(q.y - p.y) > RIM.high ? 99 : Math.hypot(q.x - p.x, q.z - p.z); }
@@ -121,7 +121,7 @@ export class Rim {
     const v = tube.body.linvel(), go = { x: v.x + m.nx * RIM.tip, y: v.y + RIM.up, z: v.z + m.nz * RIM.tip };
     for (const b of [o.rider, ...o.arms]) { const p = b.translation(); b.setTranslation({ x: p.x + m.nx * RIM.out, y: p.y, z: p.z + m.nz * RIM.out }, true); b.setLinvel(go, true); }
     o.thrown = true; o.robbed = { by: t.id, at: sim.clock }; o.keen = this.S.dice() < BACK[0];
-    if (back) this.ban[o.id * 6 + t.id] = sim.clock + RIM.truce;
+    if (back) this.ban[o.id * 8 + t.id] = sim.clock + RIM.truce;
     t.thrown = false; sim._seat(t, tube); t.safeT = RIM.safe; t.tired = true;
     this.S.wet(t);                                           // still dripping, no paddle yet: that is their chance
     this._say('steal', o.id, t.id, q);

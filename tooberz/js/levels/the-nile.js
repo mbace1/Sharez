@@ -1,8 +1,10 @@
 // THE NILE — wide and lazy between sandbanks, with something very old keeping up along the bank;
 // then the river goes underground through a tomb, and comes out at the top of the cataracts.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=24';
-import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=24';
-import { passed } from '../pieces.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=25';
+import { partyPool, withPool } from '../pool.js?v=25';
+const POOL = partyPool({ name: 'THE BOAT PARTY', wear: 'croc', s: 44, to: 102, hw: 16.5, pour: .01, pads: [[58, -9], [66.5, -7], [75, -4]], giant: 84, train: 55, treats: [[60, 8], [60, 10.4], [98, 7.5], [98, 10]], boats: [[66, 11.5, .2], [90, 11.5, -.2]] });
+import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=25';
+import { passed } from '../pieces.js?v=25';
 
 // The tomb: a painted corridor with a bend in it, the Hall of the Rowers (wide, high, a ledge down each side
 // where they sit), and one more bend with daylight at the end of it. The look reads all of this.
@@ -13,7 +15,7 @@ export const inHall = s => s > HALL[0] && s < HALL[1], roofOver = s => inHall(s)
 export const TORCHES = [220, 232, 244, 256, 267, 281, 295, 309, 323, 334, 340, 352, 364, 376];
 const TURN = s => .24 * Math.sin(s * .019 + .4) * (1 - smooth(IN - 14, IN + 4, s)) + .5 * near(s, 242, 13) - .06 * between(s, HALL[0], HALL[1], 16) - .5 * near(s, 355, 12) + .36 * Math.sin((s - OUT) * .037) * rocks(s);
 
-const course = {
+const course = withPool({
   LENGTH: 620, ...walk(TURN, 620),
   fall: [.014, .085], current: [4, 12], chop: [.05, .28], bed: 3, squeeze: 1.8, rocky: .7, bends: true,
   pour: s => .05 * tomb(s),                                             // it runs downhill in there
@@ -25,7 +27,7 @@ const course = {
   HOLES: [{ s: 432, uf: .5, w: 2.3, k: 1, z: 1.4 }, { s: 470, uf: -.5, w: 2.3, k: 1, z: 1.5 }, { s: 536, uf: -.5, w: 2.3, k: 1, z: 1.5 }, { s: 582, uf: .5, w: 2.4, k: .9, z: 1.4 }],
   BOILS: [{ s: 288, uf: 0, r: 2.8 }, { s: 482, uf: .3, r: 3.2 }],
   // sandbanks, one side and then the other: the deep channel swings between them. Then granite.
-  isles: [...island(48, 76, -.34, 2.6, { y: -1.7 }), ...island(80, 110, .36, 2.6, { y: -1.7 }), ...island(170, 188, .5, 2.2, { y: -1.4 }),
+  isles: [...island(170, 188, .5, 2.2, { y: -1.4 }),
     ...[[416, .62, 2.4], [424, -.55, 2], [458, .55, 2.6, 1], [478, .3, 2], [516, -.6, 2.6, 1], [526, .55, 2.2], [568, -.5, 2.6, 1], [576, .15, 1.9]].map(([s, uf, r, hide]) => ({ s, uf, r, y: -.3 * r, hide }))],                     // hide: it is a sunk king's head, see dress
   thal: s => s < IN ? .62 * Math.sin(s * .058 - 2.2) : .3 * Math.sin(s * .05),
   bare: s => s < 44 || s > 108 && s < OUT + 12,
@@ -38,7 +40,7 @@ const course = {
     const wall = d < -.3 ? -bed : inHall(s) ? -bed + (bed + 1) * smooth(-.3, .3, d) + (HIGH + .6) * smooth(LEDGE, LEDGE + .6, d) : -bed + (bed + 9.5) * smooth(-.3, .3, d);
     return mix(mix(open, granite, G), wall + (d > .3 ? .02 * d : 0), T);
   },
-};
+}, POOL);
 
 const DAY = { sun: '#ffe2a6', si: 4.9, dir: [14, 24, 12], h1: '#bfe0f4', h2: '#d8a460', hi: 1.2, lift: 1, env: .55, fog: '#f6dca4', fn: 60, ff: 420, w1: '#46cfc6', w2: '#126a7e', exp: 1, sky: ['#2b8fce', '#8fd2dc', '#ffe8b4'], cloud: '#fffaf0', puff: .4, rain: 0, shaft: .3 };
 const DARK = { sun: '#ffc07a', si: 2.1, dir: [5, 20, 14], h1: '#7a82d8', h2: '#c8703a', hi: 1.3, lift: 1.1, env: .3, fog: '#2a1a3a', fn: 16, ff: 120, w1: '#2fa8b0', w2: '#0a2a4c', exp: 1.12, sky: ['#120e1c', '#1a1424', '#2a1e30'], cloud: '#1a1424', puff: 0, rain: 0, shaft: 0 };
@@ -80,10 +82,10 @@ const coffin = [box(0, .05, 0, .95, .4, 1.9, GOLD), box(0, .46, .3, .8, .06, 1.4
 const boat = [box(0, .1, 0, 1.25, .35, 2.9, '#9a6a3c'), box(0, .3, -3.2, .8, .3, .7, '#9a6a3c', { rx: .4 }), box(0, .3, 3.2, .8, .3, .7, '#9a6a3c', { rx: -.4 }), limb([0, .3, -.6], [0, 6.6, -.6], .11, '#6a4a30'), box(.1, 3.7, -.5, 1.7, 2.3, .05, '#fdf2dc', { ry: .35, rz: .18 }), ...at(people(2, 4, ['#f4f0e6', '#3f7fc1']), 0, .4, 1.5)];
 
 export default {
-  id: 'the-nile', ropes: [{ s: 74, u: 1.6, side: 1, tree: 'shaduf', c: '#8a5f38', leaf: '#c9955c' }], name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
+  id: 'the-nile', ropes: [{ s: 80, u: 6, side: 1, tree: 'shaduf', c: '#8a5f38', leaf: '#c9955c' }], noArch: [POOL.shut], name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
   brief: 'Lazy water, one dark tomb, two cataracts. Something on the bank likes moving toys.',
-  look: () => import('./the-nile-look.js?v=24'),          // LOOKS.md
-  course, light, ground, stones: '#8a6a5a', isle: '#dfbd7c', isleMoss: 0, moss: 1.6,
+  look: () => import('./the-nile-look.js?v=25'),          // LOOKS.md
+  pool: POOL, pads: POOL.pads, course, light, ground, stones: '#8a6a5a', isle: '#dfbd7c', isleMoss: 0, moss: 1.6,
 
   dress(R) {
     const marks = [];
@@ -126,7 +128,7 @@ export default {
     // out over the river first, high enough to float under; then down, not fast; then up and home again
     const limbo = { parts: arm, pose(t, a) { const [s, c] = where(t); spot(a, s - .1, 1.4 + 13 * (1 - reach(c))); a.z -= 4.2; a.y += 3.2 * paw(c) + .15; a.roll = .1 * raise(c); } };
     const keep = { parts: [], r: 7.6, clear: 1, pose(t, a) { const [s, c] = where(t); spot(a, s, -6.4); a.z -= 4.2; a.y += c > UP + .2 && c < LIFT + .4 ? 0 : 6; } };
-    const afloat = [[58, 5, .3, 'melons'], [92, -5.4, -.4, 'carpets'], [150, 6, .2, 'jars']].map(([s, u, yaw, sells]) => ({ s, u, yaw, sells, folk: 1, hx: 1.3, hy: .45, hz: 3.3, m: 70, parts: boat, hold: .5, drift: .7, to: s + 20 }));
+    const afloat = [[150, 6, .2, 'jars']].map(([s, u, yaw, sells]) => ({ s, u, yaw, sells, folk: 1, hx: 1.3, hy: .45, hz: 3.3, m: 70, parts: boat, hold: .5, drift: .7, to: s + 20 }));
     afloat.push({ s: 250, u: -3.6, yaw: .5, sells: 'coffin', hx: .95, hy: .45, hz: 1.9, m: 45, parts: coffin, hold: .5, drift: .8, to: 262 });
     // ── the rowers ──
     const oars = ROWERS.s.map((s, i) => { const k = ROWERS.side[i], h = heading(R, s); return { parts: oar, i, pose(tau, a, run = 0) { const c = ROWERS.at(tau, run, i), u = k * (R.halfW(s) + ROWERS.back);

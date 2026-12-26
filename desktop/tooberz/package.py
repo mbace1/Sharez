@@ -77,10 +77,10 @@ def main():
     if html.count(hub) != 1:
         parser.error("Expected one Sharez hub loader")
     (game / "index.html").write_text(html.replace(hub, ""), encoding="utf-8")
-    for name in ("style.css", "LICENSE"):
+    for name in ("style.css", "front.css", "LICENSE"):
         if (SOURCE / name).is_file():
             shutil.copyfile(SOURCE / name, game / name)
-    for name in ("js", "vendor"):
+    for name in ("js", "vendor", "font"):
         shutil.copytree(SOURCE / name, game / name)
     (out / "PLAY.txt").write_text("TOOBERZ | LAST CALL FLOAT CLUB\nRun Tooberz" + ext +
         " from this folder. Keep the whole folder together.\nF11 or Alt+Enter: fullscreen. Use Escape to pause a race.\n"

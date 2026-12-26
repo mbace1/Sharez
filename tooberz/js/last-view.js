@@ -2,8 +2,8 @@
 // of whoever is out: on the river side of them, looking back UP the river at the race coming down it.
 // It reads the sim (last.js) and never touches it.
 import * as THREE from '../vendor/three.module.min.js';
-import { COLORS } from './palette.js?v=24';
-import { BANK } from './last.js?v=24';
+import { COLORS } from './palette.js?v=25';
+import { BANK } from './last.js?v=25';
 
 const N = 30, clamp = (v, a, b) => v < a ? a : v > b ? b : v, SLIDE = 1.1;      // s the old lens stays while you are washed ashore
 export const sign = left => left === 1 ? 'LAST ONE AFLOAT' : left + ' GO ON';

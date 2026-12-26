@@ -1,9 +1,9 @@
 // What the West Coast looks like up close. Manual: LOOKS.md. The people, the animals and the trunks are in west-coast-figures.js.
-import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=24';
+import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=25';
 import * as THREE from '../../vendor/three.module.min.js';
-import { heading } from '../parts.js?v=24';
-import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, PAINT as SHOPS } from './west-coast.js?v=24';
-import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth } from './west-coast-figures.js?v=24';
+import { heading } from '../parts.js?v=25';
+import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, PAINT as SHOPS } from './west-coast.js?v=25';
+import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth } from './west-coast-figures.js?v=25';
 const { TRIM, BOARD, PLANK, WOOD, LOG: ROUND, CLOTH, CLAY, PAINT, NEON, RUBBER, STONE, GLASS, TIN } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin, mix = (a, b, k) => a + (b - a) * k;
 const RED = '#dc4528', RED2 = '#b63820', CREAM = '#fbf1dc', TEAL = '#2f7a78', INK = '#22384f', FLAGS = ['#e2574c', '#f7f0de', '#f2b92e', '#3f8fc1', '#5fa86a'];
 let done = false;                                                    // until everything is up, the simple marks stay
@@ -163,7 +163,7 @@ export function build(view, add, R, kit) {
     const s = 697, [cx, cy, cz, h] = mid(s), W = R.halfW(s) + 13; into('town', here(690), b => { b.move(cx, cy, cz, h); b.box(-W, 3.3, -3, W, 3.7, 3, '#b98a5c', PLANK); b.box(-W, 2.7, 2.7, W, 3.3, 3.05, '#7f5c40', BOARD); for (let x = -W; x <= W; x += 3.4) { for (const z of [-2.4, 2.4]) b.pole([x, -4, z], [x, 3.4, z], .3, .26, '#6a4c34', WOOD, 7); b.beam([x, .2, 2.6], [x + 3.4, 3, 2.6], .16, '#6a4c34'); b.pole([x, 3.7, 2.8], [x, 4.7, 2.8], .06, .06, CREAM, TRIM, 4); b.oval(x + 1.7, 5.4 + .3 * sin(x), 2.8, .17, .2, .17, '#ffd982', NEON, 7, 5); } b.box(-W, 4.65, 2.72, W, 4.78, 2.88, CREAM);
       for (const [x, w, c, r] of [[-9.5, 2.6, '#6fa8a0', RED2], [8.5, 3.4, '#d96a5a', '#4a6a80']]) { b.box(x - w, 3.7, -2.4, x + w, 6.7, 1.6, c, BOARD); b.quad([x - w - .4, 6.4, 2.1], [x + w + .4, 6.4, 2.1], [x + w + .4, 8.5, -.4], [x - w - .4, 8.5, -.4], r, TIN); b.quad([x + w + .4, 6.4, -2.9], [x - w - .4, 6.4, -2.9], [x - w - .4, 8.5, -.4], [x + w + .4, 8.5, -.4], r, TIN); for (const k of [-.5, .5]) b.quad([x + k * w - .5, 4.6, 1.63], [x + k * w + .5, 4.6, 1.63], [x + k * w + .5, 5.8, 1.63], [x + k * w - .5, 5.8, 1.63], [.4, 1, 0], GLASS, [0, 0, 1, 1]); } b.pop(); }); }
   coast(kit, into, spot); beach(kit, into, spot);
-  if (phone) kit.stretch('all', Object.values(rows).flat(), (b, p) => p.draw(lean(b), p), { mat: bark });          // a phone counts its draws
+  if (phone) kit.stretch('all', Object.values(rows).flat(), (b, p) => p.draw(lean(b), p), { mat: bark, len: 48 });          // a phone counts its draws
   else for (const k in rows) { const from = view.banks.length; kit.stretch(k, rows[k], (b, p) => p.draw(b, p), k === 'forest' ? { mat: bark } : {}); if (k === 'town') for (const o of view.banks.slice(from)) o.far = Math.min(o.far, o.s - 328); }          // the fog hides the town until the bridge is out
   view.banks.forEach((o, i) => { if (i < woods || o.s < MOUTH) o.near = Math.max(o.near, o.s - (phone ? MOUTH - 4 : MOUTH + 7)); if (phone && o.s < MOUTH) o.near = Math.max(o.near, -76); if (phone && o.m.isInstancedMesh && o.s > 400) o.near = Math.max(o.near, o.s - 454); if (o.s > 395 && o.s !== BRIDGE) o.far = Math.min(o.far, o.s - Math.max(300, Math.min(324, o.s - (phone ? 125 : 93)))); });      // the forest is gone once you are out on the bay, and the far shore is not there before the fog has thinned
   kit.puffs(air).beams(beams);

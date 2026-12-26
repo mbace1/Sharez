@@ -6,7 +6,7 @@
 // Reach for it (HANDS) as you drift by and up you go, tube and all. Let go near the top and you fly on
 // past whoever was ahead of you. Hang on too long and it brings you back. One at a time. The rope is a
 // moving piece like any other (pieces.js), so every picture draws it. Rules only, on the sim's clock.
-import { limb, ball, cyl, heading, clamp } from './parts.js?v=24';
+import { limb, ball, cyl, heading, clamp } from './parts.js?v=25';
 
 const DT = 1 / 60, G = 14, FLAT = { x: 0, y: 0, z: 0, w: 1 };
 export const ROPE = {
@@ -46,6 +46,7 @@ export class Swings {
     return this.list.find(r => { const d = r.s + p.z; return !r.who && r.cool <= 0 && d > -1.5 && d < ROPE.see && Math.abs(p.x - r.x) < ROPE.reach + .25 * Math.max(0, d); });
   }
   /** where a bot steers for one */
+  wants(t, s) { return this.list.some(r => { const d = r.s - s; return d > 1 && d < 22 && !r.who && !t.grip && this.fancies(t, r); }); }
   steer(t, s, want) {
     for (const r of this.list) { const d = r.s - s; if (d > 1 && d < 22 && !r.who && !t.grip && this.fancies(t, r)) return r.u; }
     return want;

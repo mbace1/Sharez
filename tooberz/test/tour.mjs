@@ -16,9 +16,9 @@ const ids = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } };
 await initPhysics();
 
-export function race(river, seed, { players = 6, track = null, limit = 300 } = {}) {
+export function race(river, seed, { players = 8, track = null, limit = 300 } = {}) {
   const s = new Sim({ seed, players: Array.from({ length: players }, () => ({ bot: true })), countdown: 0, river, rowdy: true }), h = createHash('sha1');
-  const out = { t: 0, first: 0, vmax: 0, stall: 0, rescues: {}, hits: {}, bumps: {}, crashes: 0, nan: false, ms: 0, at: [], stalls: [] };
+  const out = { t: 0, first: 0, vmax: 0, stall: 0, rescues: {}, hits: {}, bumps: {}, crashes: 0, nan: false, ms: 0, at: [], stalls: [], ride: 0 };
   const t0 = performance.now();
   for (let k = 0; k < limit * 60 && s.phase !== 'done'; k++) {
     s.step();
@@ -36,6 +36,7 @@ export function race(river, seed, { players = 6, track = null, limit = 300 } = {
       const fast = Math.max(Math.hypot(v.x, v.y, v.z), Math.hypot(q.x, q.y, q.z));
       if (!t.finished && fast > out.vmax) { out.vmax = fast; out.vat = Math.round(-p.z); }
       if (!t.finished && t.stallT > out.stall) out.stall = t.stallT;
+      if (t.deck && t.deckT > out.ride) out.ride = t.deckT;
       if (!t.finished && Math.abs(t.stallT - 6) < .009) out.stalls.push(Math.round(-p.z));
       if (k % 20 === 0) h.update(`${p.x},${p.y},${p.z};`);
     }
@@ -86,7 +87,7 @@ for (const L of TOUR.filter(l => !ids.length || ids.includes(l.id))) {
   }
   // ── the start is clear ──
   const S0 = R.START_S, stuff = [...sim.rocks.map(k => [k.s, k.u, k.r]), ...sim.pieces.rafts.map(b => [b.s, b.u, Math.max(b.hx, b.hz)]), ...sim.pieces.posts.map(b => [-b.z, b.x - R.cx(-b.z), b.r])];
-  ok(!stuff.some(([s, u, r]) => s < S0 + 22 && Math.abs(u) < 5 + r), 'the first 22 m are clear');
+  ok(!stuff.some(([s, u, r]) => s < S0 + 22 && Math.abs(u) < 5.4 + r), 'the first 22 m are clear');
   sim.free();
   // ── races ──
   for (const pace of paces) {
@@ -94,16 +95,17 @@ for (const L of TOUR.filter(l => !ids.length || ids.includes(l.id))) {
     ok(river !== R || pace === 'white', `${L.name} has a ${pace} speed`);
     for (let i = 0; i < count; i++) runs.push(race(river, 11 + i * 17));
     const all = k => runs.map(r => r[k]), sum = k => runs.reduce((o, r) => { for (const [a, b] of Object.entries(r[k])) o[a] = (o[a] || 0) + b; return o; }, {});
-    ok(runs.every(r => r.done && r.home === 6), `${pace}: all six get home (${all('home')})`);
+    ok(runs.every(r => r.done && r.home === 8), `${pace}: all eight get home (${all('home')})`);
     ok(!runs.some(r => r.nan), `${pace}: no NaN`);
     ok(Math.max(...all('vmax')) < 25, `${pace}: nobody over 25 m/s (${Math.max(...all('vmax')).toFixed(1)})`);
     ok(!runs.some(r => r.rescues.stall), `${pace}: nobody stuck for 12 s (${runs.flatMap(r => r.at.filter(a => /stall/.test(a)))})`);
+    if (river.level.decks) ok(Math.max(...all('ride')) < 5, `${pace}: a swinging deck lets go of everybody (${Math.max(...all('ride')).toFixed(1)} s at most)`);
     const mean = all('first').reduce((a, b) => a + b, 0) / runs.length;
     if (pace === 'white') ok(mean >= 60 && mean <= 110, `${mean.toFixed(0)} s to win, 60 to 110 wanted`);
     table.push([L.name, PACES[pace].name, mean.toFixed(0), Math.max(...all('t')).toFixed(0), Math.max(...all('vmax')).toFixed(1), Math.max(...all('stall')).toFixed(1), JSON.stringify(sum('rescues')).replace(/[{}"]/g, ''), (runs.reduce((a, r) => a + r.crashes, 0) / runs.length).toFixed(0), (JSON.stringify(sum('hits')) + ' ' + JSON.stringify(sum('bumps'))).replace(/[{}"]/g, '').trim() || '-', (Math.max(...all('ms'))).toFixed(2)]);
     if (process.argv.includes('--where')) console.log(pace, 'rescues', runs.flatMap(r => r.at).join(' '), '| fastest at', runs.map(r => r.vmax.toFixed(0) + '@' + r.vat).join(' '), '| 6 s stalls', runs.flatMap(r => r.stalls).join(' '));
     if (pace === 'white') {
-      const hits = Object.values(sum('hits')).reduce((a, b) => a + b, 0), people = 6 * runs.length;
+      const hits = Object.values(sum('hits')).reduce((a, b) => a + b, 0), people = 8 * runs.length;
       const bumps = Object.values(sum('bumps')).reduce((a, b) => a + b, 0);
       if (!quick) ok(hits + bumps > 0, 'the set piece touches somebody sometimes'); ok(hits < people * 1.5, `and not everybody, every time (${hits} touches, ${people} riders)`);
       ok(race(river, 11).hash === runs[0].hash, 'the same seed is the same race');

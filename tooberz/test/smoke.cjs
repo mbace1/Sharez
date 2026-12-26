@@ -1,6 +1,6 @@
-// The game in a real browser: the lobby, a real key press into a real run,
+// The game in a real browser: the menus, a real key press into a real run,
 // the pause, a whole river to the results screen.
-//   NODE_PATH=$(npm root -g) node test/smoke.cjs [desk phone]     (all of it, or one half)
+//   NODE_PATH=$(npm root -g) node test/smoke.cjs [desk daily phone]     (all of it, or one part)
 // Everything long is driven with __tz.debug.advance(n) — sim steps, not wall
 // clock — because a software-rendered frame can take most of a second.
 const { chromium } = require('playwright');
@@ -23,7 +23,7 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok   ' : '  FAIL ') + msg); if
 const only = process.argv.slice(2), want = k => !only.length || only.includes(k);
 
 async function desk(browser, base) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
@@ -33,31 +33,30 @@ async function desk(browser, base) {
   await page.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
   const vis = id => page.evaluate(i => { const e = document.getElementById(i); return !!e && getComputedStyle(e).display !== 'none'; }, id);
 
-  ok(await vis('lobby') && !(await vis('hud')) && !(await vis('cards')), 'boots to the lobby, with no HUD over it');
-  ok(await page.evaluate(() => __tz.sim.tubers.length === 4 && __tz.sim.tubers.every(t => t.bot)), 'the lobby river has four CPU tubers on it');
-  const s0 = await page.evaluate(() => { __tz.debug.advance(120); return __tz.sim.leadS; });
-  ok(s0 > 10, 'and they are actually going somewhere');
+  const menu = require('./_menu.cjs')(page);
+  ok(await vis('front') && await vis('f-logo') && !(await vis('hud')) && !(await vis('cards')) && !(await page.locator('#boot-status').isVisible()), 'boots to the title, with no HUD over it');
+  await menu.is(() => { if (__tz.front.ball?.failed) throw __tz.front.ball.failed; return __tz.front.ball?.shown > 3; });
+  ok(await page.evaluate(() => !__tz.sim && !document.querySelector('#front.flat')), 'the ball is behind it, and no river has been made for nothing');
   ok(await page.evaluate(() => {
     const c = document.querySelector('#world canvas'), g = document.createElement('canvas'); g.width = 64; g.height = 36;
-    __tz.view.update(0);
+    __tz.front.g.render(0);
     const x = g.getContext('2d'); x.drawImage(c, 0, 0, 64, 36);
     const d = x.getImageData(0, 0, 64, 36).data, seen = new Set();
     for (let i = 0; i < d.length; i += 4) seen.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4));
     return seen.size > 12;
   }), 'the canvas is painted with a scene, not a flat colour');
-  ok(await page.locator('.seat').count() === 4, 'four seats are offered');
 
-  // Sit down with real keys. Skip the lobby wait on a software renderer;
-  // the actual three-second race countdown is exercised below.
-  await page.keyboard.press('Space');
-  await page.waitForFunction(() => __tz.seats.length === 1, null, { timeout: 15000 });
-  ok(await page.locator('.seat.in').count() === 1, 'SPACE takes the first seat');
+  // Sit down with real keys: the one that picks the game has the first seat. The
+  // actual three-second race countdown is exercised below.
+  await page.keyboard.press('Space'); await menu.at('game'); await page.keyboard.press('Space'); await menu.at('who');
+  ok(await page.locator('.seat.in').count() === 1 && await page.locator('.seat.open').count() === 1 && await page.locator('.head.here').count() === 8, 'SPACE takes the first seat, with eight to choose from');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => __tz.seats.length === 2, null, { timeout: 15000 });
   ok(true, 'ENTER takes the second, on the same keyboard');
-  await page.locator('#count').click();
-  await page.waitForFunction(() => __tz.mode === 'play', null, { timeout: 60000 });
-  ok(await vis('hud') && await vis('cards') && !(await vis('lobby')), 'the lobby drops everyone into a run');
+  await page.locator('[data-act="f:more"]').click(); while (await page.locator('#f-cpu b').textContent() !== '2') await page.locator('[data-act="f:less"]').click();
+  await page.keyboard.press('Space'); await page.keyboard.press('Enter'); await menu.at('where'); await page.locator('#f-go').click();
+  await page.waitForFunction(() => __tz.mode === 'play' && !__tz.busy, null, { timeout: 60000 });
+  ok(await vis('hud') && await vis('cards') && await page.locator('#front').count() === 0, 'the ring closes, and everyone is in a run');
   ok(await page.evaluate(() => { const t = __tz.sim.tubers; return t.length === 4 && !t[0].bot && !t[1].bot && t[2].bot && t[3].bot; }), 'two humans and two CPU tubers');
   ok(await page.locator('.tag').count() === 2, 'each human wears a name tag');
 
@@ -130,21 +129,22 @@ async function desk(browser, base) {
   ok(await page.evaluate(() => __tz.R.id === 'canyon' && +localStorage.getItem('tooberzBestTime:canyon') > 30), 'the canyon record is kept');
   ok(await page.evaluate(() => localStorage.getItem('tooberzBestTime') === null), 'and the Original River keeps its own');
   await page.keyboard.press('Space');
-  await page.waitForFunction(() => __tz.mode === 'lobby', null, { timeout: 15000 });
-  ok(await page.evaluate(() => __tz.seats.length === 2), 'and the couch is still seated for the next river');
+  await menu.at('where');
+  ok(await page.evaluate(() => __tz.seats.length === 2 && __tz.R.id === 'canyon'), 'and the couch is still seated, and choosing the next river');
 
-  // The daily challenge is opt-in. A second player must never lose a seat.
-  ok(await page.locator('[data-act=daily]').isDisabled(), 'Daily Rush cannot evict a second player');
-  await page.keyboard.press('Delete');
-  await page.waitForFunction(() => __tz.seats.length === 1);
-  await page.keyboard.press('KeyR');                       // D is a seated player's right hand now
-  await page.waitForFunction(() => document.querySelector('[data-act=last]').getAttribute('aria-pressed') === 'true');
-  await page.keyboard.press('KeyR');
-  await page.waitForFunction(() => document.querySelector('[data-act=tour]').getAttribute('aria-pressed') === 'true');
-  await page.keyboard.press('KeyR');
-  await page.waitForFunction(() => document.querySelector('[data-act=daily]').getAttribute('aria-pressed') === 'true');
-  await page.locator('#count').click();
-  await page.waitForFunction(() => __tz.mode === 'play');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  await page.close(); // don't software-render two rivers at once
+}
+
+// The daily challenge is for one. The second player must never lose a seat over it.
+async function daily(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } }), errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(base + '/?seed=3', { waitUntil: 'load' }); await page.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
+  const menu = require('./_menu.cjs')(page), vis = id => page.evaluate(i => { const e = document.getElementById(i); return !!e && getComputedStyle(e).display !== 'none'; }, id); await menu.game(); await page.keyboard.press('Enter'); await menu.turn();
+  await menu.game('daily'); ok(await page.evaluate(() => __tz.seats.join() === 'kb1' && !document.querySelector('#f-cpu').checkVisibility()), 'Daily Rush is for one');
+  await menu.game('classic'); ok(await page.evaluate(() => __tz.seats.join() === 'kb1,kb2'), 'and the second player is back for the next one');
+  await menu.game('daily'); await menu.ready(); await page.locator('#f-go').click();
+  await page.waitForFunction(() => __tz.mode === 'play' && !__tz.busy);
   const first = await page.evaluate(() => {
     const { sim, R, debug } = __tz;
     debug.advance(210);
@@ -164,7 +164,7 @@ async function desk(browser, base) {
   await page.waitForFunction(() => __tz.mode === 'results');
   ok(await vis('recap') && await page.locator('#recap b').count() === 3 && await page.evaluate(r => localStorage.getItem('tooberzBestTime') === r, first.record), 'daily recap leaves couch records alone');
   await page.locator('#rematch').click();
-  await page.waitForFunction(() => __tz.mode === 'play');
+  await page.waitForFunction(() => __tz.mode === 'play' && !__tz.busy);
   ok(await vis('ghost') && await page.evaluate(s => __tz.sim.seed === s && __tz.sim.time < 1, first.seed), 'retry races your best pace on the same river');
 
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
@@ -185,15 +185,13 @@ async function phone(browser, base) {
   ph.on('pageerror', e => { perr.push(e.message); console.error(e.message); });
   await ph.goto(base + '/?seed=3', { waitUntil: 'load' });
   await ph.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
-  await ph.getByRole('button', {name:'Dam Break'}).tap();
-  await ph.waitForFunction(() => __tz.R.id === 'dam-break');      // the FIRST touch ever: the page once moved under it
-  ok(await ph.evaluate(() => __tz.sim.river.LENGTH === 370 && __tz.view.sluices.length === 2), 'course picker swaps to the 370 m Dam Break river');
-  await ph.getByRole('button', {name:'Original River'}).tap();
-  await ph.waitForFunction(() => __tz.R.id === 'classic');
-  await ph.locator('#count').tap();
-  await ph.waitForFunction(() => __tz.seats.includes('touch'), null, { timeout: 20000 });
-  ok(await ph.evaluate(() => document.body.classList.contains('touch')), 'a TAP takes a seat, as the touch player');
-  await ph.locator('#count').tap();
+  const menu = require('./_menu.cjs')(ph, { tap: true });
+  await menu.hit('f:on'); await menu.at('game');             // the FIRST touch ever: the page once moved under it
+  await menu.hit('f:g-classic'); await menu.at('who');
+  ok(await ph.evaluate(() => document.body.classList.contains('touch') && __tz.seats.join() === 'touch'), 'a TAP takes a seat, as the touch player');
+  await menu.ready(); await menu.hit('f:next'); await ph.waitForFunction(() => __tz.R.id === 'classic'); await menu.hit('f:next'); await ph.waitForFunction(() => __tz.R.id === 'dam-break');
+  await menu.go(); ok(await ph.evaluate(() => __tz.sim.river.LENGTH === 370 && __tz.view.sluices.length === 2), 'the arrow swaps to the 370 m Dam Break river');
+  await ph.evaluate(() => __tz.debug.lobby()); await menu.at('where'); await menu.hit('f:prev'); await ph.waitForFunction(() => __tz.R.id === 'classic'); await menu.go();
   await ph.waitForFunction(() => __tz.mode === 'play', null, { timeout: 60000 });
   ok(await ph.evaluate(() => !document.getElementById('touch').hidden), 'and the run shows the glass controls');
   await ph.evaluate(() => __tz.debug.advance(60 * 3 + 30));
@@ -233,6 +231,7 @@ async function phone(browser, base) {
   const base = `http://localhost:${server.address().port}/tooberz`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   if (want('desk')) await desk(browser, base);
+  if (want('daily')) await daily(browser, base);
   if (want('phone')) await phone(browser, base);
   await browser.close(); server.close();
   console.log(fails ? `\n${fails} of ${n} FAILED` : `\nall ${n} smoke checks passed`);

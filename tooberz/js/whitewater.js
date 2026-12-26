@@ -16,7 +16,7 @@ import * as THREE from '../vendor/three.module.min.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const COLS = [53, 31], STEP = [.35, .6];                       // [desktop, phone]
 const BANDS = [[[86, 1], [54, 2], [26, 4]], [[52, 1], [34, 2], [12, 4]]];   // rows x step, near to far
-const CAP = 512, RINGS = 4, TUBES = 6;
+const CAP = 512, RINGS = 4, TUBES = 8;
 const _f = { x: 0, z: 0 }, _c = new THREE.Color();
 
 // ── the foam ───────────────────────────────────────────────────────────────

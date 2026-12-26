@@ -1,12 +1,14 @@
 // DINOSAUR VALLEY — a swamp that keeps dividing, steaming pools with a herd wading through them,
 // a chute down the side of a volcano. The one about choosing a side.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=24';
-import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=24';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=25';
+import { partyPool, withPool } from '../pool.js?v=25';
+const POOL = partyPool({ name: 'THE WATERING HOLE', wear: 'longneck', s: 42, to: 100, hw: 15, pour: .02, pads: [[56, -8.5], [64.5, -6.5], [73, -4]], giant: 81.5, train: 53, treats: [[58, 7.5], [58, 9.9], [96, 7], [96, 9.4]], boats: [[64, 10.5, .2], [88, 10.5, -.2]] });
+import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=25';
 
 export const HERD = 223, TAIL = 498, BITE = 566;
 const lava = s => between(s, 306, 436, 20), pools = s => between(s, 178, 300, 16);
 
-const course = {
+const course = withPool({
   LENGTH: 600,
   cx: s => 12 * Math.sin(s * .022) + 5 * Math.sin(s * .047 + 1), dcx: s => .264 * Math.cos(s * .022) + .235 * Math.cos(s * .047 + 1),
   fall: [.012, .085], current: [3.6, 12], chop: [.05, .26], bed: 2.8, squeeze: 2, rocky: .6, bends: true,
@@ -18,7 +20,7 @@ const course = {
   HOLES: [{ s: 344, uf: .5, w: 2.2, k: 1, z: 1.4 }, { s: 402, uf: -.5, w: 2.3, k: 1, z: 1.5 }, { s: 562, uf: .45, w: 2.4, k: .9, z: 1.3 }],
   BOILS: [{ s: 188, uf: -.45, r: 3.2 }, { s: 200, uf: .5, r: 3.4 }, { s: 213, uf: .1, r: 3 }, { s: 236, uf: -.55, r: 3.4 }, { s: 246, uf: .4, r: 3.2 }, { s: 300, uf: 0, r: 3 }],
   // the swamp divides twice: once in two, and then in three
-  isles: [...island(62, 96, s => .1 * Math.sin(s * .1), 2.7), ...island(134, 166, -.46, 2.1), ...island(140, 172, .44, 2.1)],
+  isles: [...island(134, 166, -.46, 2.1), ...island(140, 172, .44, 2.1)],
   // past the tail the fast water runs on its own side: the quick way is the one you have to time
   thal: s => mix(.55 * Math.sin(s * .03 + 2.6) * (1 - lava(s)) + .3 * Math.sin(s * .05) * lava(s), .5, near(s, 494, 17)),
   bare: s => s < 104 || s > 128 && s < 252 || s > 474 && s < 516,
@@ -31,7 +33,7 @@ const course = {
     const rock = (5 * smooth(.2, 1.8, far + jag) + 5 * smooth(3, 6, far + jag * 2)) * (.6 + .7 * bump(s * .06, side * 9)) + .25 * far;
     return base + mix(mix(swamp, steps, P), rock, L);
   },
-};
+}, POOL);
 
 const SWAMP = { sun: '#fff0b8', si: 4.6, dir: [18, 22, -7], h1: '#b8dcd8', h2: '#6f7a34', hi: 1.15, lift: 1.05, env: .5, fog: '#b4d8a8', fn: 26, ff: 165, w1: '#58c49a', w2: '#0e5048', exp: 1.02, sky: ['#3f93b8', '#9fd6c4', '#f2f0b0'], cloud: '#fffbe0', puff: .9, rain: 0, shaft: 1 };
 const DEEP = { sun: '#ffe58a', si: 4.2, dir: [16, 18, -10], h1: '#a8d0c8', h2: '#5f7038', hi: 1.2, lift: 1.1, env: .5, fog: '#8fc096', fn: 20, ff: 140, w1: '#4cb88c', w2: '#0c443e', exp: 1.03, sky: ['#3f8a96', '#8cc8a4', '#e6e890'], cloud: '#f8f4c8', puff: .9, rain: 0, shaft: 1 };
@@ -159,13 +161,13 @@ function comesDown(R, id, s) {
 }
 
 /** trees that stand in the river: metres down it, metres across */
-export const STAND = [[42, -5.2], [52, 4.6], [128, 1.2], [178, -5.4]];
+export const STAND = [[128, 1.2], [178, -5.4]];
 
 export default {
-  look: () => import('./dinosaur-valley-look.js?v=24'),
-  id: 'dinosaur-valley', ropes: [{ s: 160, u: 1.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }], name: 'Dinosaur Valley', short: 'Dinosaurs', place: 'Somewhere older', sign: 'DINO VALLEY', bank: '#7ac74f',
+  look: () => import('./dinosaur-valley-look.js?v=25'),
+  id: 'dinosaur-valley', ropes: [{ s: 78, u: 5.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }, { s: 160, u: 1.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }], noArch: [POOL.shut], name: 'Dinosaur Valley', short: 'Dinosaurs', place: 'Somewhere older', sign: 'DINO VALLEY', bank: '#7ac74f',
   brief: 'Channels that split and join, a herd in the hot pools, and a chute beside the lava.',
-  course, light, ground, stones: '#6d6a5e', isle: '#6f7a3e', isleMoss: 1.2, moss: .9,
+  pool: POOL, pads: POOL.pads, course, light, ground, stones: '#6d6a5e', isle: '#6f7a3e', isleMoss: 1.2, moss: .9,
 
   dress(R) {
     const marks = [];
