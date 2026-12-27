@@ -6,7 +6,7 @@
 // Reach for it (HANDS) as you drift by and up you go, tube and all. Let go near the top and you fly on
 // past whoever was ahead of you. Hang on too long and it brings you back. One at a time. The rope is a
 // moving piece like any other (pieces.js), so every picture draws it. Rules only, on the sim's clock.
-import { limb, ball, cyl, heading, clamp } from './parts.js?v=25';
+import { limb, ball, cyl, heading, clamp } from './parts.js?v=26';
 
 const DT = 1 / 60, G = 14, FLAT = { x: 0, y: 0, z: 0, w: 1 };
 export const ROPE = {

@@ -10,8 +10,8 @@
 //
 // Once it has left, a deck only follows the clock, so a board knows where it will be when you come down.
 // Rules only, on the sim's clock: the same seed is the same race, and bots get what people get.
-import { tailOf } from './pool.js?v=25';
-import { limb, cyl, box, heading, clamp, quat, qmul } from './parts.js?v=25';
+import { tailOf } from './pool.js?v=26';
+import { limb, cyl, box, heading, clamp, quat, qmul } from './parts.js?v=26';
 
 const DT = 1 / 60, G = 14, FLAT = { x: 0, y: 0, z: 0, w: 1 };
 export const PAD = {

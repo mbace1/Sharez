@@ -11,7 +11,7 @@
 // staircase, an open pool under a big fall, a dark forest bend, and a last gorge of basalt.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight } from './daylight.js?v=25';
+import { daylight } from './daylight.js?v=26';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), E = new THREE.Euler();

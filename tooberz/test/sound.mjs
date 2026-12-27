@@ -2,9 +2,9 @@
 // Every tune is good data on every step of the loop, for every stretch and every heat; the old rivers' score has not
 // moved by a note; every level has a tune and a place; and the set pieces speak, stay few, and stop.
 import { createHash } from 'node:crypto';
-import { notes, LOOP, STEP, Score } from '../js/music.js?v=25';
-import { TUNES, PLACES, CALLS, BIG, bigOf, airAt, partAt, levelNotes, tuneOf, Place } from '../js/level-sound.js?v=25';
-import { TOUR, COURSES } from '../js/tour.js?v=25';
+import { notes, LOOP, STEP, Score } from '../js/music.js?v=26';
+import { TUNES, PLACES, CALLS, BIG, bigOf, airAt, partAt, levelNotes, tuneOf, Place } from '../js/level-sound.js?v=26';
+import { TOUR, COURSES } from '../js/tour.js?v=26';
 import { suite } from './_game.mjs';
 const T0 = suite('SOUND'), end = T0.end, part = name => console.log('  ' + name), ok = (yes, msg, why) => T0.ok(yes, why && !yes ? `${msg}: ${why}` : msg);
 const IDS = TOUR.map(l => l.id), MOODS = ['lobby', 'race', 'done'], HEATS = [0, .2, .4, .7, 1];

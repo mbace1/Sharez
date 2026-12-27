@@ -3,10 +3,10 @@
 // A river only says what it wears: pike, longneck, croc, hotdog, dragon or falls. Nothing here may be put over the
 // chute: riding it, the lens is right behind you and the whole river is in front.
 import * as THREE from '../vendor/three.module.min.js';
-import { KIND, PI, clamp } from './look-kit.js?v=25';
-import { heading, smooth } from './parts.js?v=25';
-import { GIANT, lift } from './pool.js?v=25';
-import { guest, tin, bucket, small } from './levels/vang-vieng-things.js?v=25';
+import { KIND, PI, clamp } from './look-kit.js?v=26';
+import { heading, smooth } from './parts.js?v=26';
+import { GIANT, lift } from './pool.js?v=26';
+import { guest, tin, bucket, small } from './levels/vang-vieng-things.js?v=26';
 const { TRIM, PLANK, WOOD, CLOTH, CLAY, PAINT, NEON, RUBBER, TOY, BIRCH } = KIND, { sin, cos } = Math, WHITE = '#fffaf0', INK = '#1c1820';
 const SKINS = ['#f2b48e', '#e58a68', '#c98a5c', '#8a5232', '#a86a42', '#f4c6a4'], pick = (r, a) => a[r() * a.length | 0], _c = new THREE.Color(), rgb = c => _c.set(c).toArray();
 
@@ -172,7 +172,8 @@ export class PoolLook {
     }
     const o = { mat: kit.paint({ time: this.time }), cast: false };
     kit.stretch('party ', list, (b, p) => b.coarse(W.dinos ? (phone ? .55 : .8) : phone ? .75 : 1, () => W.dinos ? dino(b, r, W) : fan(b, r, W, p.card)), o);
-    kit.place(kit.mesh(kit.keep('party things', () => kit.build(b => this._things(b, r, phone))), { mat: o.mat }), (P.s + P.to) / 2, 45);
+    const things = kit.mesh(kit.keep('party things', () => kit.build(b => phone ? this._things(b, r, phone) : b.coarse(.75, () => this._things(b, r, phone)))), { mat: o.mat });
+    things.geometry.computeBoundingSphere(); things.geometry.boundingSphere.radius += 2; things.frustumCulled = true; kit.place(things, (P.s + P.to) / 2, 45);      // it stands still, so once it is behind you it is not drawn
     // the name of the place
     const t = nameplate(P.name, W, phone); kit.loose.push(t); const s = P.s - 3, sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 2.3), new THREE.MeshBasicMaterial({ map: t, color: W.night ? '#ffffff' : '#e6e2da', side: THREE.DoubleSide })); sign.position.set(R.cx(s), R.surfY(s) + 7.4, -s); sign.rotation.y = heading(R, s); kit.place(sign, s, 20); this.sign = sign;
   }

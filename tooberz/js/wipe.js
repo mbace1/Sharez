@@ -3,7 +3,7 @@
 //
 //   wipe.shut({ x, y, title, tip })   closes in on x, y (pixels)      wipe.open()   and out again
 //   wipe.tick(dt)                     once a picture                  wipe.shutNow  nothing of the picture is left
-import { ring } from './logo.js?v=25';
+import { ring } from './logo.js?v=26';
 
 const IN = .62, OUT = .55;                       // seconds
 const HOLE = 21 / 60;                            // of half the drawing: where the ring's hole ends

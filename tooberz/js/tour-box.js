@@ -1,7 +1,7 @@
 // THE TOUR'S TOYS, DRAWN. What is in the hand is stiff, so it rides in the crew's one draw (`solid`).
 // What is in use costs its own draw only while it is in use: an open brolly 1, a stuck pair 2, a jet 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { COLORS } from './palette.js?v=25';
+import { COLORS } from './palette.js?v=26';
 const INK = '#2b2229', WOOD = '#c98a45', DOUGH = '#e0a05a', CRUST = '#a8622c', ICING = '#fff6ea', LEAF = '#6fae3a', TAU = Math.PI * 2;
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), S = 5, N = 8, E = 6, PUFFS = 26, one = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 

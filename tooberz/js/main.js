@@ -1,22 +1,22 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=25';
-import { ViewCompatible } from './view-lite.js?v=25';
-import { COLORS, CREW } from './palette.js?v=25';
-import { Input } from './input.js?v=25';
-import { Audio, LEVELS } from './audio.js?v=25';
-import { Fear } from './fear.js?v=25';
-import { Voices } from './voice.js?v=25';
-import { CouchHud, SHORT } from './couch-hud.js?v=25';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=25';
-import { homeLeft } from './homecoming.js?v=25';
-import { CLASSIC, DAM_BREAK, PACES, WHITEWATER, atPace } from './river.js?v=25';
-import { COURSES as LIST, TOUR } from './tour.js?v=25';
-import { Front } from './front.js?v=25';
-import { Wipe } from './wipe.js?v=25';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=26';
+import { ViewCompatible } from './view-lite.js?v=26';
+import { COLORS, CREW } from './palette.js?v=26';
+import { Input } from './input.js?v=26';
+import { Audio, LEVELS } from './audio.js?v=26';
+import { Fear } from './fear.js?v=26';
+import { Voices } from './voice.js?v=26';
+import { CouchHud, SHORT } from './couch-hud.js?v=26';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=26';
+import { homeLeft } from './homecoming.js?v=26';
+import { CLASSIC, DAM_BREAK, PACES, WHITEWATER, atPace } from './river.js?v=26';
+import { COURSES as LIST, TOUR } from './tour.js?v=26';
+import { Front } from './front.js?v=26';
+import { Wipe } from './wipe.js?v=26';
 
-export const VERSION = 25;
+export const VERSION = 26;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -303,7 +303,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=25'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=26'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -346,7 +346,7 @@ const couch = {
 
 // ── from one picture to another: the ring closes, the work is done behind it, and it opens again ──
 let passage = null, opening = null, tipN = 0;         // passage: what waits for the ring to close · opening: what has to be there before it opens
-const TIPS = ['Hold HANDS by somebody to grab them. Let go when it says TIPPY!', 'HOP slips you out of a grip.', 'Lost your tube? Swim to somebody else’s and hold HANDS.', 'When a wave tips you, lean at the HIGH side.', 'Tap HANDS to use what you picked up.', 'A rope over the water is there to be grabbed.', 'Behind? Fast water runs down the middle of the tongues.'];
+const TIPS = ['Hold HANDS by somebody to grab them. Let go when it says TIPPY!', 'HOP slips you out of a grip.', 'Lost your tube? Swim to somebody else’s and hold HANDS.', 'When a wave tips you, lean at the HIGH side.', 'Tap HANDS to use what you picked up.', 'HOP just as a wave throws you up. Land it flat and you shoot forward.', 'A rope over the water is there to be grabbed.', 'Behind? Fast water runs down the middle of the tongues.'];
 function pass(then, { ready = () => true, up = () => true, ...o } = {}) { if (passage) return; passage = { then, ready, up, read: o.title ? .9 : 0 }; wipe.shut(o); }
 const toMenus = step => pass(() => toLobby(step), { up: () => flat() || front?.ball?.shown > 1 });
 const toRace = (then = startRun, o = {}) => pass(then, { title: sim && !front && !hop ? '' : selectedRiver().name, tip: TIPS[tipN++ % TIPS.length], ready: () => drawn(), ...o });
@@ -570,6 +570,12 @@ function drain() {
     }
     else if (e.t === 'bump') { if (e.hard) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
     else if (e.t === 'finish' && e.place === 1) { slow = 1.3; big(nameOf(sim.tubers[e.id]) + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
+    if (e.t === 'trick') {
+      const me = devOf[e.id];
+      if (me && e.what === 'land') { pop(e.clean ? ['NICE!', 'SMOOTH! x2', 'TUBULAR! x3', 'LEGEND! x4'][e.n - 1] : 'WOBBLY!', { ...e, y: e.y + .6 }, e.clean ? 'gold' : ''); input.rumble(me, 70 + 25 * e.n, .3 + .12 * e.n); }
+      else if (me && e.what === 'lip') pop('HOP!', { ...e, y: e.y + .8 }, 'gold');
+      else if (me) input.rumble(me, 50, .25);
+    }
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
     else if (e.t === 'thunk' && e.id >= 0) pop('PLUNGED!', { ...e, y: e.y + .9 }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
@@ -805,7 +811,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=25'),
+      import('./view.js?v=26'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

@@ -1,9 +1,9 @@
 // The Big Falls: everything that falls. The river itself going over the edge, the falls down both walls, the cloud
 // that stands over it all from the first metre, the rainbow and the birds. Used by the-big-falls-look.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { U, UNI, clamp, mix } from '../look-kit.js?v=25';
-import { smooth } from '../parts.js?v=25';
-import { LIP, FOOT } from './the-big-falls.js?v=25';
+import { U, UNI, clamp, mix } from '../look-kit.js?v=26';
+import { smooth } from '../parts.js?v=26';
+import { LIP, FOOT } from './the-big-falls.js?v=26';
 
 const NOISE = `float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }`;

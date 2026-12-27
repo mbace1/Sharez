@@ -94,6 +94,9 @@ speed, while catching the edge of your tube slows you and can tip you.
 | Grab (hold) | E | / | LT | GRAB, in the canyon HANDS |
 | Hop | Q or Left Shift | . or Right Shift | A | HOP |
 
+**Tricks:** hop just as a wave throws you up, and land it flat. It shoots you forward, and more so each time in a row.
+Not on Original River, Dam Break or in the Daily Rush.
+
 `B` / `Y` while you choose who you are changes the number of CPU tubers, `O` / Select opens the
 options, `Esc` / Start pauses, `M` mutes.
 

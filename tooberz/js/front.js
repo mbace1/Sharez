@@ -6,7 +6,7 @@
 // itself: frame() says 'go', and main.js has the wipe closed before anything is torn down.
 //
 //   title → game → who → where → go         help lies over game
-import { makePage, GAMES } from './front-page.js?v=25';
+import { makePage, GAMES } from './front-page.js?v=26';
 
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that
 const GONE = 1.5;                                     // a pad may drop out for a moment and still have its seat

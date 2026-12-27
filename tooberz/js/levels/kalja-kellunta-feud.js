@@ -1,7 +1,7 @@
 // KALJA KELLUNTA, the feud. A sauna village and the water birds have not been on speaking terms since spring. Nobody remembers why.
 // Everybody here is drawn standing on y = 0 and looking along +z, in soft painted clay. Our own people and our own birds.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, PI, clamp, mix } from '../look-kit.js?v=25';
+import { KIND, PI, clamp, mix } from '../look-kit.js?v=26';
 const { TRIM, CLAY, WOOD, LOG, BIRCH, CLOTH, PLANK, NEON, STONE, GLASS } = KIND, both = f => { f(-1); f(1); };
 const INK = '#2a1d1a', FELT = ['#b9b2a2', '#8c9a5a', '#c98b3c', '#b5553a', '#6f8f9c'];
 const glossy = (b, g, f) => { const was = b.gloss; b.gloss = g; f(); b.gloss = was; };

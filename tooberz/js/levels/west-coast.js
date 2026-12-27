@@ -1,10 +1,10 @@
 // WEST COAST — fast and twisting under trees as wide as houses, straight through one that fell;
 // then out into a foggy bay on a long swell, and home between the boardwalks of a wooden town.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix, turn, quat } from '../parts.js?v=25';
-import { partyPool, withPool } from '../pool.js?v=25';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix, turn, quat } from '../parts.js?v=26';
+import { partyPool, withPool } from '../pool.js?v=26';
 const POOL = partyPool({ name: 'THE BEACH PARTY', wear: 'hotdog', s: 438, to: 496, hw: 15, pour: .03, pads: [[452, -8.5], [460.5, -6.5], [469, -4]], giant: 478, train: 449, treats: [[454, 7.5], [454, 9.9], [492, 7], [492, 9.4]], boats: [[462, 10, .2], [484, 10, -.2]] });
-import { between, bush, fern, house, people, shore } from './kit.js?v=25';
-import { passed } from '../pieces.js?v=25';
+import { between, bush, fern, house, people, shore } from './kit.js?v=26';
+import { passed } from '../pieces.js?v=26';
 
 export const LOG = 175, MOUTH = 262, BRIDGE = 404, TOWN = 482, DOCK = 290;
 const bay = s => between(s, MOUTH + 24, TOWN - 10, 30), town = s => smooth(TOWN - 14, TOWN + 8, s), forest = s => 1 - smooth(MOUTH - 4, MOUTH + 22, s);
@@ -86,7 +86,7 @@ const ferry = [box(0, .35, 0, 2.7, 1.05, 7.6, '#f4efe0', { hard: 1 }), box(0, .1
 export default {
   id: 'west-coast', ropes: [{ s: 472, u: 5.5, side: 1, c: '#7a4436', leaf: '#3f7a4a' }, { s: 32, u: -1.6, side: -1, c: '#7a4436', leaf: '#3f7a4a' }], noArch: [POOL.shut], name: 'West Coast', short: 'West Coast', place: 'Northern California', sign: 'WEST COAST', bank: '#d9492c',
   brief: 'Through the big trees, through one of the trees, and under a red bridge in the fog.',
-  look: () => import('./west-coast-look.js?v=25'),
+  look: () => import('./west-coast-look.js?v=26'),
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#7a7568', moss: 1.8, isle: '#6a6a66',
 
   dress(R) {

@@ -48,6 +48,12 @@ sim's clock, rafts, posts). Its real drawing is `js/levels/<id>-look.js`, loaded
 IDLE, TWIST, AIM and EDGE (`face.js`). The dressing room is `_rider` in `view.js` and its plain twin in `view-lite.js`.
 **The crew is one draw** (`one-draw.js`). Every stiff piece of every rider is a bone of one mesh; the pieces stay in the scene and are moved and hidden as before, but draw nothing
 themselves. A new stiff piece on a rider goes into the `solid` list at the end of `_rider` in `view.js`. On a phone, small round shapes in a look get two thirds of the corners (`few` in `look-kit.js`).
+**Tricks** (v26, owner: *"Tuning how it feels to play. Gameplay focus."* `js/tricks.js`, `sim.tricks`, `test/tricks.mjs`): null in the Daily and on the
+two old rivers. `lipT` is how long ago the water threw somebody (rising faster than `TRICK.lift`); a hop inside that window is a trick, and only a FLAT landing pays.
+The dials were set by one rider ALONE on a river for 45 s, six seeds, three hands: holding forward, hopping whenever it can (must not gain), and hopping
+0.1 to 0.25 s into the lip (about 10% further). Never judge riding by race times: the river helps whoever is behind by up to 30%, which hid a hidden speed boost
+in the first version and then hid that a trick cost more than it paid. Air is slow (the river is not under you), so a trick must come DOWN fast (`drop`).
+`drive()` is the steering, and only ever pushes ACROSS the river. CPUs do neither in the canyon, which is what keeps its pins.
 **The menus** (owner, 2026-12-25: *"Make the globe a central UI, after similar to Mario Kart Choices, but can keep globe visual on screen until
 start of round"*). `front.js` is what a press means at each step (title → game → who → where → go), `front-page.js` and `front.css` what is written
 over the picture, and `couch` in `main.js` everything they may ask about seats, rivers and records. One thing to choose at a time, the big button always
@@ -175,6 +181,7 @@ the sling and pause. Run both gates before a commit that touches `js/`:
 ```
 node test/core.mjs
 node test/eight.mjs                              # eight on the tour, six on the finished rivers exactly as they were
+node test/tricks.mjs                             # hop on the lip, land it flat, and where it is not allowed
 node test/pool.mjs [level] [--seeds 6]           # the party pools
 NODE_PATH=$(npm root -g) node test/smoke.cjs
 NODE_PATH=$(npm root -g) node test/menu.cjs     # the menus and the options, keyboard and pad

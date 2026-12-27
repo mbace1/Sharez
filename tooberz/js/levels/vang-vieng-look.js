@@ -1,10 +1,10 @@
 // What Vang Vieng looks like up close. Manual: LOOKS.md. Who and what is in it: vang-vieng-things.js.
 // This file puts them where the level says they are, and moves what moves by the race's own clocks.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, reeds, mix } from '../look-kit.js?v=25';
-import { heading, placed, smooth } from '../parts.js?v=25';
-import { BARS, BARLIST, BRIDGE, SLIDE, STREET, SALOON, LEDGE, ROOF, ROW, TOWERS, town, inside, mud, jungle, party } from './vang-vieng.js?v=25';
-import { CANE, CANE2, OLD, CREAM, PINK, TEAL, SUNNY, RED, BLUE, PLUM, INK, COLOURS, small, clump, guest, tin, bucket, cane, lash, board, line, flag, lantern, ring, bar, gantry, pontoon, spring, deck, karst, bamboo, banana, giant, fernleaf, taro, shrub, balloon, shop, moped, tuktuk, buffalo, buffaloHead, raft as rig, leaf, chandelier, thatch } from './vang-vieng-things.js?v=25';
+import { KIND, reeds, mix } from '../look-kit.js?v=26';
+import { heading, placed, smooth } from '../parts.js?v=26';
+import { BARS, BARLIST, BRIDGE, SLIDE, STREET, SALOON, LEDGE, ROOF, ROW, TOWERS, town, inside, mud, jungle, party } from './vang-vieng.js?v=26';
+import { CANE, CANE2, OLD, CREAM, PINK, TEAL, SUNNY, RED, BLUE, PLUM, INK, COLOURS, small, clump, guest, tin, bucket, cane, lash, board, line, flag, lantern, ring, bar, gantry, pontoon, spring, deck, karst, bamboo, banana, giant, fernleaf, taro, shrub, balloon, shop, moped, tuktuk, buffalo, buffaloHead, raft as rig, leaf, chandelier, thatch } from './vang-vieng-things.js?v=26';
 const { TRIM, BOARD, PLANK, WOOD, CLOTH, CLAY, PAINT, NEON, TIN, GLASS, SIGN } = KIND, PI = Math.PI, { sin, cos } = Math;
 
 // ── the ground ─────────────────────────────────────────────────────────────

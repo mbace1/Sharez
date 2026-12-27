@@ -34,11 +34,11 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
 
     if (want('desk')) {
       const p = await open({ viewport: { width: 700, height: 440 } }); await p.ball();
-      assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=25'))); assert.equal(new Set(p.asked).size, p.asked.length, 'nothing is asked for twice'); note('the ball is there at the title');
+      assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=26'))); assert.equal(new Set(p.asked).size, p.asked.length, 'nothing is asked for twice'); note('the ball is there at the title');
       await p.menu.game(); await p.menu.ready(); await p.press('KeyG'); assert(await p.evaluate(() => __tz.front.g.state.wideTo === 1), 'G is the whole ball'); await p.press('KeyG'); assert(await p.evaluate(() => __tz.front.g.state.wideTo === 0));
       const seen = []; for (let i = 0; i < ORDER.length; i++) {
         await p.press('ArrowRight'); const id = await p.at(); seen.push(id);
-        assert.deepEqual(await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=25'), { ORDER } = await import('./js/globe.js?v=25'), c = COURSES.find(c => c.id === __tz.R.id), q = s => document.querySelector(s).textContent; return [q('#f-name') === c.name, q('#f-brief') === c.brief, ORDER[__tz.front.g.state.i].id === c.id]; }), [true, true, true], id + ': its name, what it is, and the ball at it');
+        assert.deepEqual(await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=26'), { ORDER } = await import('./js/globe.js?v=26'), c = COURSES.find(c => c.id === __tz.R.id), q = s => document.querySelector(s).textContent; return [q('#f-name') === c.name, q('#f-brief') === c.brief, ORDER[__tz.front.g.state.i].id === c.id]; }), [true, true, true], id + ': its name, what it is, and the ball at it');
       }
       assert.deepEqual(seen, [...ORDER.slice(1), ORDER[0]], 'all of them to the right is once round');
       // held down it goes on by itself, let go it stops
@@ -111,7 +111,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
     if (want('slow')) {      // the net is slow: the menus do not wait for the ball, and it comes in behind whatever is open
       let let_go; const s = await open({ viewport: { width: 480, height: 360 } }, '', new Promise(r => { let_go = r; })), flat = () => s.evaluate(() => document.querySelector('#front').classList.contains('flat'));
       assert(await flat()); await s.menu.game(); await s.menu.ready(); await s.press('ArrowRight'); await s.press('KeyG'); assert.equal(await s.at(), 'classic'); await s.menu.go(); note('raced before it came');
-      await s.evaluate(() => __tz.debug.lobby()); await s.menu.at('where'); assert(await flat()); let_go(); await s.ball(); assert.deepEqual(await s.evaluate(async () => { const { ORDER } = await import('./js/globe.js?v=25'), { state } = __tz.front.g; return [__tz.front.step, ORDER[state.i].id, state.seat, __tz.seats.join()]; }), ['where', 'classic', 'where', 'kb1']); assert.deepEqual(s.errors, []); await s.close(); note('and there it is, at the river you are at');
+      await s.evaluate(() => __tz.debug.lobby()); await s.menu.at('where'); assert(await flat()); let_go(); await s.ball(); assert.deepEqual(await s.evaluate(async () => { const { ORDER } = await import('./js/globe.js?v=26'), { state } = __tz.front.g; return [__tz.front.step, ORDER[state.i].id, state.seat, __tz.seats.join()]; }), ['where', 'classic', 'where', 'kb1']); assert.deepEqual(s.errors, []); await s.close(); note('and there it is, at the river you are at');
     }
 
     if (want('lite')) {      // Compatible: no ball, and a list does the job

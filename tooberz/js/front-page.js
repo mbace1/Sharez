@@ -1,9 +1,9 @@
 // THE MENUS' PAGE: everything you can read or press between the title and the race. One section that says
 // which step it is at; front.js decides what is on it, the ball (globe-scene.js) is behind it all, and
 // front.css has the look. Every button is a data-act, so a tap goes the same way as everywhere (main.js).
-import { logo, ring, INK } from './logo.js?v=25';
-import { portrait } from './portrait.js?v=25';
-import { COLORS, CREW } from './palette.js?v=25';
+import { logo, ring, INK } from './logo.js?v=26';
+import { portrait } from './portrait.js?v=26';
+import { COLORS, CREW } from './palette.js?v=26';
 
 const icon = (s, x = '') => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" ${x}>${s}</svg>`;
 const BALL = icon('<circle cx="32" cy="32" r="27" fill="#17b3aa"/><path d="M34 10c9-4 21 3 23 14l-4 9c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-16 8-20z" fill="#ff5fa2" stroke-width="3"/><path d="M9 34c7-5 19-3 21 3 3 5-3 8-4 13-1 6-6 5-8 1-3-6-10-9-9-17z" fill="#ff8a2e" stroke-width="3"/><path d="M14 21c2-5 5-8 9-10" stroke="#fff"/><circle cx="32" cy="32" r="27"/>');

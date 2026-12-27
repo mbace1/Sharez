@@ -1,9 +1,9 @@
 // What the West Coast looks like up close. Manual: LOOKS.md. The people, the animals and the trunks are in west-coast-figures.js.
-import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=25';
+import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=26';
 import * as THREE from '../../vendor/three.module.min.js';
-import { heading } from '../parts.js?v=25';
-import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, PAINT as SHOPS } from './west-coast.js?v=25';
-import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth } from './west-coast-figures.js?v=25';
+import { heading } from '../parts.js?v=26';
+import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, PAINT as SHOPS } from './west-coast.js?v=26';
+import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth } from './west-coast-figures.js?v=26';
 const { TRIM, BOARD, PLANK, WOOD, LOG: ROUND, CLOTH, CLAY, PAINT, NEON, RUBBER, STONE, GLASS, TIN } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin, mix = (a, b, k) => a + (b - a) * k;
 const RED = '#dc4528', RED2 = '#b63820', CREAM = '#fbf1dc', TEAL = '#2f7a78', INK = '#22384f', FLAGS = ['#e2574c', '#f7f0de', '#f2b92e', '#3f8fc1', '#5fa86a'];
 let done = false;                                                    // until everything is up, the simple marks stay
