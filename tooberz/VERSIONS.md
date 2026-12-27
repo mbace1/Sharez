@@ -1,5 +1,18 @@
 # TOOBERZ
 
+## v29 — 2026-12-27
+
+- **What happens round the bend is no longer in your face.** With eight on the river the picture used to stop, shake,
+  flash white and shout for every shove and every bang anywhere. Now it only does for what is near you: the picture
+  stops a third as often, a blast lights the edge of the screen and does not white it out, and what is far off is
+  quiet. What is over to the left is heard on the left.
+- Words that go up off the water stack neatly. They no longer print over each other.
+- **The computers put up a fight.** Holding forward used to beat all seven. As long as you are in front they now
+  paddle as hard as you can, except on a lazy river.
+- The camera goes under a banner, a bridge or a branch, and never through it. On a phone you could lose sight of yourself behind one.
+- The water in the tomb on the Nile is blue, not brown, and the water slides have lost their stripes.
+- Fixed: HANDS on a phone could stay pressed after you let go. Leaving a race while it was still getting ready no longer upsets it.
+
 ## v28 — 2026-12-27
 
 - **You can read the race.** On your own the white card is gone: your place is up in big numbers (gold when you are

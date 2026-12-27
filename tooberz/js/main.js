@@ -1,25 +1,25 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=28';
-import { ViewCompatible } from './view-lite.js?v=28';
-import { COLORS, CREW } from './palette.js?v=28';
-import { Input } from './input.js?v=28';
-import { Audio, LEVELS } from './audio.js?v=28';
-import { Fear } from './fear.js?v=28';
-import { Voices } from './voice.js?v=28';
-import { CouchHud, SHORT } from './couch-hud.js?v=28';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=28';
-import { homeLeft } from './homecoming.js?v=28';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=28';
-import { COURSES as LIST, TOUR } from './tour.js?v=28';
-import { Front } from './front.js?v=28';
-import { Wipe } from './wipe.js?v=28';
-import { ORD, cupTable, table } from './results.js?v=28';
-import { icon } from './icons.js?v=28';
-import { Coach } from './coach.js?v=28';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=29';
+import { ViewCompatible } from './view-lite.js?v=29';
+import { COLORS, CREW } from './palette.js?v=29';
+import { Input } from './input.js?v=29';
+import { Audio, LEVELS } from './audio.js?v=29';
+import { Fear } from './fear.js?v=29';
+import { Voices } from './voice.js?v=29';
+import { CouchHud, SHORT } from './couch-hud.js?v=29';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=29';
+import { homeLeft } from './homecoming.js?v=29';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=29';
+import { COURSES as LIST, TOUR } from './tour.js?v=29';
+import { Front } from './front.js?v=29';
+import { Wipe } from './wipe.js?v=29';
+import { ORD, cupTable, table } from './results.js?v=29';
+import { icon } from './icons.js?v=29';
+import { Coach } from './coach.js?v=29';
 
-export const VERSION = 28;
+export const VERSION = 29;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -315,7 +315,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=28'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=29'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -853,7 +853,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=28'),
+      import('./view.js?v=29'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -913,7 +913,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // tested at four frames a second.
 window.__tz = {
   VERSION, get R() { return front ? selectedRiver() : R; }, COLORS, input, audio,
-  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get front() { return front; }, get hop() { return hop; }, wipe, get busy() { return !!(passage || opening || wipe.busy); }, get seats() { return seats; }, get crew() { return dress(); },
+  get sim() { return sim; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get stopped() { return { for: freeze, again: Math.max(0, freezeCool) }; }, get front() { return front; }, get hop() { return hop; }, wipe, get busy() { return !!(passage || opening || wipe.busy); }, get seats() { return seats; }, get crew() { return dress(); },
   debug: {
     start(humans = ['kb1'], nBots = 2, type = raceType, water = pace) { raceType = type; pace = water; seats = humans.slice(); bots = crowd = nBots; passage = opening = null; wipe.clear(); if (hop) { hop.close(); hop = null; } startRun(); },
     advance(n) { advance(n); },

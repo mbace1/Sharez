@@ -77,6 +77,11 @@ Sizes hang off `--h`, the height of the place. A new weapon needs a drawing in `
 **Nothing is made ready in a race** (`warm()` and `_shades()` in `view.js`, `test/warm.cjs`): every material that can turn up on a river has to be in the scene when it starts, hidden is fine. One built later is a
 freeze on a real machine. `toRace` keeps the ring shut while `view.warming`.
 
+**Only what is near you is felt** (v29: `by()`, `loudness()`, `sideOf()` in `main.js`, `View.event`, `test/near.cjs`): with eight on the river most of what happens is none of yours. A new event stops the
+picture, shakes it or lights it by how far it is from the nearest PERSON, and is as loud as it is near. Give it `x`, `y`, `z` and `id`/`by`, or it counts as yours. Words that go up off the water make room for one another in `pop()`.
+**The lens goes under things** (`ceilings.js`): what hangs low over each river is MEASURED off what is drawn. Move or hang anything over a river and run `node test/ceilings.cjs --write`; without `--write` it is a test.
+**How hard the computers are**: `_behind()` in `sim.js` has them paddle as hard as a person for as long as one is in front, on tour rivers and not on a lazy one. Holding forward should finish about third, playing well about second.
+
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
 cache token — use ONE token per module everywhere it is imported, or the
