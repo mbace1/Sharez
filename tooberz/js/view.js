@@ -213,7 +213,7 @@ export class View {
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = .1;      // under .1 the sun drew stripes down everything round that it only just grazed
     this.scene.add(sun, sun.target);
 
     this.weather = new Weather(this);

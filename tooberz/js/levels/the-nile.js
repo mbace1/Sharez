@@ -42,11 +42,11 @@ const course = withPool({
   },
 }, POOL);
 
-const DAY = { sun: '#ffe2a6', si: 4.9, dir: [14, 24, 12], h1: '#bfe0f4', h2: '#d8a460', hi: 1.2, lift: 1, env: .55, fog: '#f6dca4', fn: 60, ff: 420, w1: '#46cfc6', w2: '#126a7e', exp: 1, sky: ['#2b8fce', '#8fd2dc', '#ffe8b4'], cloud: '#fffaf0', puff: .4, rain: 0, shaft: .3 };
-const DARK = { sun: '#ffc07a', si: 2.1, dir: [5, 20, 14], h1: '#7a82d8', h2: '#c8703a', hi: 1.3, lift: 1.1, env: .3, fog: '#2a1a3a', fn: 16, ff: 120, w1: '#2fa8b0', w2: '#0a2a4c', exp: 1.12, sky: ['#120e1c', '#1a1424', '#2a1e30'], cloud: '#1a1424', puff: 0, rain: 0, shaft: 0 };
+const DAY = { own: 0, sun: '#ffe2a6', si: 4.9, dir: [14, 24, 12], h1: '#bfe0f4', h2: '#d8a460', hi: 1.2, lift: 1, env: .55, fog: '#f6dca4', fn: 60, ff: 420, w1: '#46cfc6', w2: '#126a7e', exp: 1, sky: ['#2b8fce', '#8fd2dc', '#ffe8b4'], cloud: '#fffaf0', puff: .4, rain: 0, shaft: .3 };
+const DARK = { own: 1, sun: '#ffc07a', si: 2.1, dir: [5, 20, 14], h1: '#7a82d8', h2: '#c8703a', hi: 1.3, lift: 1.1, env: .3, fog: '#2a1a3a', fn: 16, ff: 120, w1: '#30e0d4', w2: '#067c94', exp: 1.12, sky: ['#120e1c', '#1a1424', '#2a1e30'], cloud: '#1a1424', puff: 0, rain: 0, shaft: 0 };
 // out of the dark: for a second or two there is too much of it
-const BLAZE = { sun: '#fff0c8', si: 6.6, dir: [16, 18, -8], h1: '#fff4dc', h2: '#ffc888', hi: 1.35, lift: 1.05, env: .6, fog: '#ffd79a', fn: 36, ff: 260, w1: '#3cc2b6', w2: '#0e5a6a', exp: 1.18, sky: ['#ffe9b8', '#fff3d2', '#fffbe8'], cloud: '#ffffff', puff: .4, rain: 0, shaft: .6 };
-const LOW = { sun: '#ffb45e', si: 5, dir: [18, 15, 6], h1: '#b4c2ea', h2: '#d08850', hi: 1.3, lift: 1.05, env: .5, fog: '#ffc08a', fn: 46, ff: 300, w1: '#48cfc4', w2: '#0f5f7a', exp: 1.02, sky: ['#3f62b4', '#e59a92', '#ffd487'], cloud: '#ffdcb0', puff: .6, rain: 0, shaft: .8 };
+const BLAZE = { own: 0, sun: '#fff0c8', si: 6.6, dir: [16, 18, -8], h1: '#fff4dc', h2: '#ffc888', hi: 1.35, lift: 1.05, env: .6, fog: '#ffd79a', fn: 36, ff: 260, w1: '#3cc2b6', w2: '#0e5a6a', exp: 1.18, sky: ['#ffe9b8', '#fff3d2', '#fffbe8'], cloud: '#ffffff', puff: .4, rain: 0, shaft: .6 };
+const LOW = { own: 0, sun: '#ffb45e', si: 5, dir: [18, 15, 6], h1: '#b4c2ea', h2: '#d08850', hi: 1.3, lift: 1.05, env: .5, fog: '#ffc08a', fn: 46, ff: 300, w1: '#48cfc4', w2: '#0f5f7a', exp: 1.02, sky: ['#3f62b4', '#e59a92', '#ffd487'], cloud: '#ffdcb0', puff: .6, rain: 0, shaft: .8 };
 const light = [[20, DAY], [IN - 14, DAY], [IN + 14, DARK], [OUT - 20, DARK], [OUT - 7, BLAZE], [OUT - 1, BLAZE], [OUT + 14, LOW], [680, LOW]];
 
 function ground(s, d, h) {
