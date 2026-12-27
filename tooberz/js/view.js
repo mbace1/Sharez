@@ -32,7 +32,7 @@ export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0), tmpScale = new THREE.Vector3();
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 
 // merge a few primitives into one vertex-coloured geometry (one draw call)
 function merge(parts) {
@@ -140,6 +140,7 @@ function eveningSky(sky) {
 // an arc a few centimetres wide that runs out to nothing at both ends
 function streak() { const g = new THREE.RingGeometry(.985, 1, 30, 1, 0, 1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); if (r < .99) { const k = 1 - .045 * Math.sin(Math.PI * Math.atan2(p.getY(i), p.getX(i)) / 1.3); p.setXY(i, p.getX(i) / r * k, p.getY(i) / r * k); } } g.rotateX(-Math.PI / 2); return g; }
 
+const OVER = 1.7;                          // m the lens goes up to see over somebody
 const WHOLE = { x: 1, y: 1 };                // nothing in front of the picture
 export class View {
   constructor(host) {
@@ -1744,10 +1745,13 @@ void main(){
     this.yaw = Math.atan2(this.head.x, -this.head.z);
     this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
     const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5 + (two ? two.back : 0), up = (tall === 1 ? 3 : 2.15 + .85 * tall) + (two ? two.up : 0), sx = two ? two.x : 0, sz = two ? two.z : 0;
+    // somebody floating between you and the lens: it goes up and looks over them, and comes back down when they have gone
+    let over = 0; if (!(two?.k > .5)) for (const o of this.sim.tubers) if (o !== tu && !o.out) { const q = o.rider.translation(), bx = p.x - q.x, bz = p.z - q.z, far = bx * this.head.x + bz * this.head.z, off = Math.abs(bx * this.head.z - bz * this.head.x); over = Math.max(over, smooth(.5, 1.5, far) * (1 - smooth(back + .3, back + 1.6, far)) * (1 - smooth(1, 2.1, off))); }
+    this.eye.over = first ? 0 : (this.eye.over || 0) + (over - (this.eye.over || 0)) * e(over > (this.eye.over || 0) ? 5 : 1.6);
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
     const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up, floor);
+    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up + this.eye.over * OVER, floor);
     this.camera.position.x = x; this.camera.position.z = z;
     this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
     this.shake = Math.max(0, this.shake - dt * 1.6);

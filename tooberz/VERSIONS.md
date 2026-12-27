@@ -10,7 +10,8 @@
   goes when you have done it once, and none of it comes back. The tips between races name your keys too.
 - **No more little freezes.** Everything on a river is made ready before the ring opens, right down to the podium,
   and not at the first sight of it in the middle of a race.
-- Tricks come down faster, so they are worth doing in Dinosaur Valley too: a tenth further there now, and nothing before.
+- Tricks come down faster, so they are worth doing in Dinosaur Valley too, where they used to gain you nothing.
+- On an upright phone somebody floating between you and the camera could hide you. It goes up and looks over them now.
 - Fixed: grab somebody during a race and the picture of the winners at the end could go black.
 
 ## v27 — 2026-12-27
