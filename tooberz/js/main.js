@@ -510,6 +510,7 @@ function hopTurn(dt, act) {
 }
 
 // ── things that float up off the river ─────────────────────────────────────
+let pops = [];
 function pop(text, e, cls = '') {
   if (cls === 'dim' && sim.tubers.length > 6) { const us = sim.tubers.filter(t => !t.bot); if (us.length && us.every(t => { const p = t.rider.translation(); return Math.hypot(p.x - e.x, p.z - e.z) > 9; })) return; }      // seven and eight: what the CPUs do to each other over there is their business
   let at = couchHud.spots(view, e.x, e.y + 1, e.z);
@@ -519,7 +520,12 @@ function pop(text, e, cls = '') {
     el.className = 'pop ' + cls; el.textContent = text;
     el.style.left = x + 'px'; el.style.top = y + 'px';
     host.appendChild(el);
-    const half = el.offsetWidth / 2 + 8, wide = host.clientWidth || innerWidth; el.style.left = Math.max(half, Math.min(wide - half, x)) + 'px';      // never cut off at the side of a phone
+    const w = el.offsetWidth, half = w / 2 + 8, wide = host.clientWidth || innerWidth, at = Math.max(half, Math.min(wide - half, x)), tall = el.offsetHeight * .86; el.style.left = at + 'px';      // never cut off at the side of a phone
+    // two words are never on top of one another: the new one goes over the ones that are there, or is not said
+    const now = performance.now(), here = pops.filter(q => q.host === host && q.until > now && Math.abs(q.x - at) < (q.w + w) / 2); let top = y, n = 0;
+    for (let again = true; again && n < 5;) { again = false; for (const q of here) if (Math.abs(q.y - top) < (q.h + tall) / 2) { top = q.y - (q.h + tall) / 2 - 1; again = true; n++; } }
+    if (n && cls === 'dim' && (n > 2 || top < 90)) { el.remove(); continue; }
+    el.style.top = top + 'px'; pops = pops.filter(q => q.until > now); pops.push({ host, x: at, y: top, w, h: tall, until: now + 600 });
     setTimeout(() => el.remove(), 950);
   }
 }
@@ -531,8 +537,26 @@ function big(text) {
 }
 
 // a beat of stillness on a big hit; never two in a row, or the river stutters
+// how far from the nearest person on this couch: with eight on the river most of what happens is none of theirs, and a
+// picture that stops for a shove round the bend is a picture that stutters
+const by = e => Math.min(99, ...sim.tubers.filter(t => devOf[t.id]).map(t => { const p = t.rider.translation(); return Math.hypot(p.x - e.x, p.z - e.z); }));
+// and most of what happens is not heard as if it were in your lap either. What is loud carries, and the end of a race is news
+const CARRY = { boom: 34, honk: 34, dunk: 20, splash: 18 };
+function loudness(e) {
+  if (e.x === undefined || devOf[e.id] || devOf[e.by] || devOf[e.who] || devOf[e.to]) return 1;
+  const k = Math.max(0, 1 - by(e) / (CARRY[e.t] || 15)); return Math.max(e.t === 'finish' || e.t === 'out' ? .4 : 0, k * (.45 + .55 * k));
+}
+function sideOf(e) {
+  const m = view.camera?.matrixWorld?.elements; if (e.x === undefined || !m || !view.chasing || view.panes?.on) return 0;
+  return Math.max(-.65, Math.min(.65, ((e.x - view.focus.x) * m[0] + (e.z - view.focus.z) * m[2]) / 11));
+}
 function hitStop(s) { if (freezeCool <= 0 && mode === 'play') { freeze = Math.max(freeze, s); freezeCool = 0.35; } }
-function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+// a blast near somebody on this couch: light round the edge of the picture, never a white screen, and not again for a second
+let flashed = -9;
+function flash(e) {
+  const near = by(e); if (!(near < 12) || sim.clock - flashed < 1 && sim.clock >= flashed) return;
+  flashed = sim.clock; const f = $('flash'); f.style.setProperty('--k', (1 - near / 14).toFixed(2)); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+}
 const nameOf = t => t.bot ? CREW[t.color % CREW.length].name : seats.length === 1 ? 'You' : t.name;      // the computers go by who they are
 
 function drain() {
@@ -543,14 +567,14 @@ function drain() {
     view.event(e);
     fear.event(e);
     if (mode === 'lobby') continue;        // the attract river is silent
-    if (e.t !== 'danger' && e.t !== 'through' || devOf[e.id]) audio.event(e);
+    if (e.t !== 'danger' && e.t !== 'through' || devOf[e.id]) audio.event(e, loudness(e), sideOf(e));
     if (e.t === 'danger' && devOf[e.id]) input.rumble(devOf[e.id], 130, .6);
     else if (e.t === 'out') {
       const t = sim.tubers[e.id], solo = devOf[e.id] && seats.length === 1;
       if (devOf[e.id]) input.rumble(devOf[e.id], 420, 1);
       if (e.left > 1) { big(solo ? "YOU'RE OUT!" : nameOf(t).toUpperCase() + ' IS OUT!'); $('big').classList.add('winner'); $('big').style.color = COLORS[t.color % COLORS.length]; bigUntil = sim.time + 1.7; }
     }
-    if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : 0.05); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
+    if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : by(e) < 6 ? .035 : 0); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
     else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'toss' && !e.in && (devOf[e.id] || devOf[e.by])) { hitStop(.05); for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 150, .6); }
     else if (e.t === 'tell' && devOf[e.to]) input.rumble(devOf[e.to], 60, .3);
@@ -560,7 +584,7 @@ function drain() {
     else if (e.t === 'stick') { for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 120, .5); }
     else if (e.t === 'block' && devOf[e.id]) input.rumble(devOf[e.id], 80, .4);
     else if (e.t === 'fizz' && devOf[e.id]) input.rumble(devOf[e.id], e.what === 'go' ? 1400 : 90, .25);
-    else if (e.t === 'boom') { hitStop(0.08); flash(); }
+    else if (e.t === 'boom') { if (by(e) < 8) hitStop(0.08); flash(e); }
     else if (e.t === 'pileup' && devOf[e.id]) {
       if (e.hard) hitStop(.04+.035*(e.power??0));
       input.rumble(devOf[e.id], 115+((e.power??0)*85|0), .32+.55*(e.power??0));
@@ -568,8 +592,8 @@ function drain() {
     else if (e.t === 'splash' && e.slam > .62 && devOf[e.id]) {
       input.rumble(devOf[e.id], 95 + (e.slam*65|0), .40+.40*e.slam);
     }
-    else if (e.t === 'bump') { if (e.hard) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
-    else if (e.t === 'finish' && e.place === 1) { slow = 1.3; big(devOf[e.id] && seats.length === 1 ? 'YOU WIN!' : nameOf(sim.tubers[e.id]).toUpperCase() + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
+    else if (e.t === 'bump') { if (e.hard && (devOf[e.id] || devOf[e.by])) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
+    else if (e.t === 'finish' && e.place === 1) { if (by(e) < 30) slow = 1.3; big(devOf[e.id] && seats.length === 1 ? 'YOU WIN!' : nameOf(sim.tubers[e.id]).toUpperCase() + ' WINS!'); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'trick') {
       const me = devOf[e.id];
       if (me && e.what === 'land') { pop(e.clean ? ['NICE!', 'SMOOTH! x2', 'TUBULAR! x3', 'LEGEND! x4'][e.n - 1] : 'WOBBLY!', { ...e, y: e.y + .6 }, e.clean ? 'gold' : ''); input.rumble(me, 70 + 25 * e.n, .3 + .12 * e.n); }
@@ -589,10 +613,10 @@ function drain() {
     else if (e.t === 'whisk') pop('AAAH!', e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'mend' && devOf[e.id]) pop('MENDED!', e, 'gold');
     else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e);
+    else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e, devOf[e.id] ? '' : 'dim');
     else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
-    else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e);
-    else if (e.t === 'bubbled') pop('BUBBLED!', e);
+    else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'bubbled') pop('BUBBLED!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
     else if (e.t === 'rope') { const mine = devOf[e.who]; if (e.what === 'near') { if (mine) pop('GRAB THE ROPE!', e, 'gold'); } else if (e.what === 'off' && e.good) pop('WHEEEE!', e, mine ? 'gold' : 'dim'); if (mine && e.what !== 'near') input.rumble(mine, 90, e.what === 'on' ? .5 : .35); }
     else if (e.t === 'party') { const mine = devOf[e.who]; if (e.what === 'fling' || e.what === 'out') pop('WHEEEE!', e, mine ? 'gold' : 'dim'); else if (e.what === 'up' && mine) pop('HOLD ON!', e); else if (e.what === 'prize') pop('THEY LOVED THAT!', e, mine ? 'gold' : 'dim'); else if (e.what === 'bounce' && mine) pop(e.deck ? 'UP YOU GO!' : 'BOING!', e, e.deck ? 'gold' : ''); if (mine) input.rumble(mine, 90, .5); }
     else if (e.t === 'piece' && e.what === 'gift') pop('CHEERS!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? 'gold' : 'dim');

@@ -62,9 +62,10 @@ h2 { margin: 0 0 6px; font-size: 44px; color: var(--pink); -webkit-text-stroke: 
 @media (prefers-reduced-motion: reduce) { .pop, #big.bump { animation-duration: .01s; } }
 
 /* v3: the flash of a blast, and the glass controls */
-#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
+#flash { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(255, 244, 214, .85)); opacity: 0; pointer-events: none; z-index: 5; }
 #flash.go { animation: flash .28s ease-out; }
-@keyframes flash { from { opacity: .45; } to { opacity: 0; } }
+@keyframes flash { from { opacity: calc(.75 * var(--k, 1)); } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } }
 html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 [data-act] { cursor: pointer; pointer-events: auto; }
 #touch { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
@@ -297,6 +298,8 @@ body.solo .card .st { position: fixed; left: 50%; bottom: max(3.4vh, env(safe-ar
 body.solo .card .pull { position: fixed; left: 50%; bottom: max(1.4vh, env(safe-area-inset-bottom)); transform: translateX(-50%); width: clamp(120px, 22vh, 260px); height: 12px; margin: 0; border: 3px solid var(--ink); background: var(--paper); } body.solo .card .pull i { background: var(--pink); } body.solo .card .pull:has(i[style*="width: 0%"]) { display: none; }
 body.solo.over #cards { display: none; }
 /* on the glass the picture is on the button that uses it, and the place goes up under the clock */
+/* a finger is on the BUTTON, never on the picture in it: that one is redrawn under the finger, and what is gone cannot say it was let go of */
+.tbtn * { pointer-events: none; }
 #tuse.has { display: grid; place-items: center; align-content: center; gap: 1px; } #tuse .ic { width: 52%; } #tuse.has .wd { font-size: .62em; line-height: 1; } #tuse .am { line-height: 1; font-size: 12px; color: var(--ink); } #tuse .am i { display: inline-block; width: 46px; height: 9px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; overflow: hidden; vertical-align: top; } #tuse .am u { display: block; height: 100%; background: #35c46a; } #tuse .am .mid u { background: #ffb02e; } #tuse .am .low u { background: #f0374a; } #tuse .am .tank u { background: #2a9dff; }
 body.solo.touch #cards { --h: clamp(54px, 9vh, 92px); left: max(14px, env(safe-area-inset-left)); bottom: auto; } body.solo.touch .card .it { display: none; }
 body.solo.touch .card .st { bottom: 25vh; font-size: clamp(22px, 3.6vh, 40px); white-space: normal; width: max-content; max-width: 92vw; text-align: center; text-wrap: balance; } body.solo.touch .card .pull { bottom: 23vh; }

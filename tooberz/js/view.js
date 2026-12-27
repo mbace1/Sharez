@@ -10,6 +10,7 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
+import { ceiling } from './ceilings.js?v=28';
 import * as THREE from '../vendor/three.module.min.js';
 import { CLASSIC } from './river.js?v=28';
 import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=28';
@@ -1638,7 +1639,12 @@ void main(){
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
+  /** one lens behind one person: it only shakes for what happens near them (panes.js does the same for a couch) */
   event(e) {
+    const s = this.shake, k = this.kick; this._event(e); if (e.x === undefined || !this.chasing || this.panes?.on) return;
+    const f = clamp(1.35 - Math.hypot(e.x - this.focus.x, e.z - this.focus.z) / 14, 0, 1); this.shake = Math.max(s, this.shake * f); this.kick = Math.max(k, this.kick * f);
+  }
+  _event(e) {
     const W = this.sim.water, col = id => COLORS[(this.sim.tubers[id]?.color ?? 0) % COLORS.length];
     const jolt = (id, k) => { const tu = this.sim.tubers[id]; if (!tu) return; this.riders[id].squash = Math.max(this.riders[id].squash, k); if (tu.tube) this.tubes[tu.tube.id].sq = k; };
     switch (e.t) {
@@ -1751,7 +1757,7 @@ void main(){
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
     const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up + this.eye.over * OVER, floor);
+    const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z)), floor);
     this.camera.position.x = x; this.camera.position.z = z;
     this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
     this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -2166,10 +2172,11 @@ void main(){
   // Everything on this river gets its shader now, behind the ring, and not at the first sight of it in the middle of a race:
   // that is a freeze of a tenth of a second or more on a real machine. `warming` until the machine has them all.
   warm() {
-    const r = this.renderer, was = r.getRenderTarget(), sim = this.sim; this.cold = false; this.warming = true;
-    r.setRenderTarget(this.post?.target || null);
-    r.compileAsync(this.scene, this.camera).catch(() => {}).then(() => { if (this.sim === sim) this.warming = false; });
-    r.setRenderTarget(was); return this._shades();
+    const r = this.renderer, was = r.getRenderTarget(), n = this.warmth = (this.warmth || 0) + 1; this.cold = false; this.warming = true;
+    r.setRenderTarget(this.post?.target || null); const left = r.compile(this.scene, this.camera); r.setRenderTarget(was);
+    // compileAsync() falls over when somebody leaves while it waits: what it asks about has been thrown away by then
+    const wait = () => { if (this.warmth !== n) return; for (const m of left) if (r.properties.get(m).currentProgram?.isReady() ?? true) left.delete(m); if (left.size) setTimeout(wait, 10); else this.warming = false; };
+    setTimeout(wait, 10); return this._shades();
   }
   // compile() knows nothing about shadows: one of each kind of thing that throws one goes into this picture, wherever it is. Returns how to put them back.
   _shades() {

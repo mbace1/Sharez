@@ -107,22 +107,32 @@ export class Audio {
     g.gain.linearRampToValueAtTime(0, t + len);
     s.connect(f).connect(g).connect(this.sfx); s.start(t, Math.random()); s.stop(t + len + .05);
   }
+  // where the voices of one event come out: over to the side it happened on, for the few that did not happen in the middle
+  _out() {
+    const c = this.ctx; if (!this.side || !c.createStereoPanner) return this.sfx;
+    if (!this.at) { this.at = c.createStereoPanner(); this.at.pan.value = this.side; this.at.connect(this.sfx); } return this.at;
+  }
   tone(type, f0, f1, dur, vol = 0.3, delay = 0) {
-    if (!this.ctx) return;
+    vol *= this.loud ?? 1; if (!this.ctx || vol < .004) return;
     const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.value = 0; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(this._out()); o.start(t); o.stop(t + dur + 0.02);
   }
   hiss(freq, dur, vol = 0.3, delay = 0) {
-    if (!this.ctx) return;
+    vol *= this.loud ?? 1; if (!this.ctx || vol < .004) return;
     const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.35, t + dur); f.Q.value = 0.8;
     g.gain.value = 0; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f).connect(g).connect(this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+    s.connect(f).connect(g).connect(this._out()); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
-  event(e) {
-    this.place?.event(e);
+  /** loud 0..1 for how near it was, side -1..1 for where across the picture */
+  event(e, loud = 1, side = 0) {
+    this.place?.event(e); if (loud < .03) return;
+    this.loud = loud; this.side = Math.abs(side) > .12 ? side : 0; this.at = null;
+    this._say(e); this.loud = 1; this.side = 0; this.at = null;
+  }
+  _say(e) {
     switch (e.t) {
       case 'twang': this.tone('triangle', 520 + 500 * e.power, 130, 0.16, 0.22); break;
       case 'plop': this.tone('sine', 620, 160, 0.09, 0.14); break;

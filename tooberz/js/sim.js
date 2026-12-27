@@ -1294,6 +1294,13 @@ export class Sim {
     let closer = 0; if (near) for (const o of this.tubers) if (o.bot && o !== t && !o.finished && Math.abs(near.s - o.s) < far) closer++;
     return closer < 2 ? near : null;
   }
+  // on the tour's rivers they paddle as hard as you do for as long as you are in front, or holding forward beats all
+  // seven of them. On a lazy river they do not
+  _behind(s) {
+    if (!this.scuffle?.extra || this.river.pace === 'lazy') return false;
+    for (const o of this.tubers) if (!o.bot && !o.out && !o.finished && o.s > s + 2) return true;
+    return false;
+  }
   _beside(t, o) {
     const q = o.rider.translation(), at = q.x - this.river.cx(-q.z), gap = o.s - t.s;
     return at + (gap > 5 ? 0 : (t.id & 1 ? 1 : -1) * 1.9);
@@ -1360,7 +1367,7 @@ export class Sim {
     want = clamp(want, -(hw - 1.6), hw - 1.6);
     inp.mx = clamp((want - u) * 0.6 + this.river.dcx(s), -1, 1);
     const chase = mate && mate.s > s + 6;                 // a player is getting away: no crates, no scraps, paddle
-    inp.mz = chase ? -1 : -0.85;
+    inp.mz = chase || this._behind(s) ? -1 : -0.85;
     if (t.tube.wet === 0 && t.dryT > 0.6) inp.hop = true;
     if (this.pieces && t.stallT > 3.5 && t.stallT % 4 < 2.2) { inp.mx = clamp((this.river.thal(s) - u) * .5, -1, 1); inp.mz = -.35; }       // an eddy behind a big rock runs backwards faster than anybody paddles: out sideways, into the stream; and if that is a rock's pocket and not an eddy, two seconds of the usual hopping
     if (this.river.canyon && t.tip > .4 && !(this.pieces && t.stallT > 1.5) && (Math.floor(s / 14) * 7 + t.id * 3) % 5 < 2) { inp.mx = t.tipX; inp.mz = t.tipZ; }   // they remember to lean two times in five, and on the tour's rivers give it up when it gets them nowhere: all of the Big Falls is a tip
