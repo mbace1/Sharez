@@ -11,23 +11,23 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=27';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=27';
-import { createPost } from './post.js?v=27';
-import { Face, faceSeen, REST } from './face.js?v=27';
-import { gorgeGround, buildGorge } from './gorge.js?v=27';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=27';
-import { Weather } from './weather.js?v=27';
-import { Whitewater } from './whitewater.js?v=27';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=27';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=27';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=27';
-import { Toybox } from './toybox.js?v=27';
-import { OneDraw } from './one-draw.js?v=27';
-import { TourBox } from './tour-box.js?v=27';
-import { Eye, EYE, Panes } from './panes.js?v=27';
+import { CLASSIC } from './river.js?v=28';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=28';
+import { createPost } from './post.js?v=28';
+import { Face, faceSeen, REST } from './face.js?v=28';
+import { gorgeGround, buildGorge } from './gorge.js?v=28';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=28';
+import { Weather } from './weather.js?v=28';
+import { Whitewater } from './whitewater.js?v=28';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=28';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=28';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=28';
+import { Toybox } from './toybox.js?v=28';
+import { OneDraw } from './one-draw.js?v=28';
+import { TourBox } from './tour-box.js?v=28';
+import { Eye, EYE, Panes } from './panes.js?v=28';
 
-import { COLORS, CREW } from './palette.js?v=27';
+import { COLORS, CREW } from './palette.js?v=28';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -216,6 +216,8 @@ export class View {
 
     this.weather = new Weather(this);
     this.course = new THREE.Group();     // rebuilt per sim
+    // what the podium's numbers are painted with is here from the start, out of sight, so that its shader is too
+    this.podiumInk = new THREE.MeshBasicMaterial({ transparent: true, map: new THREE.DataTexture(new Uint8Array(4), 1, 1) }); const ink = new THREE.Mesh(new THREE.PlaneGeometry(), this.podiumInk); ink.visible = false; this.scene.add(ink);
     this.scene.add(this.course);
     this.sprayScale = { value: 1 };
     this._water();
@@ -248,7 +250,7 @@ export class View {
       digits.push(geo.translate(sx, .34 + h * .5, 0));
     });
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-    for (const d of digits) g.add(new THREE.Mesh(d, this.podiumInk ||= new THREE.MeshBasicMaterial({ transparent: true })));
+    for (const d of digits) g.add(new THREE.Mesh(d, this.podiumInk));
     this.podiumInk.map?.dispose(); this.podiumInk.map = tx; this.podiumInk.needsUpdate = true;
     g.position.set(x, y, z); this.scene.add(g);
     const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // a rider's front is downstream: the camera is there
@@ -715,7 +717,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const R = sim.river;
     this.levelLook?.free(); this.levelLook = null;
     this.sim = sim;
-    this.panes?.begin(sim); this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
+    this.panes?.begin(sim); this.cold = true; this.warming = false; this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -2023,9 +2025,9 @@ void main(){
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
          ck = this.cut ? 1 : 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
-      // far enough for three of them side by side in what is free of the screen: the results stand beside them, or under them (main.js: view.room)
+      // far enough for three of them side by side in what is free of the screen: the results stand beside them, or under them (main.js: view.beside)
       this.cheer = Math.min(1, (this.cheer || 0) + (podium ? dt / 1.4 : 0));            // the sun comes out for them (weather.js)
-      const free = this.room || WHOLE, tan = Math.tan(this.camera.fov * Math.PI / 360), wide = tan * this.camera.aspect;
+      const free = this.beside || WHOLE, tan = Math.tan(this.camera.fov * Math.PI / 360), wide = tan * this.camera.aspect;
       this.roomX = (this.roomX || 0) + ((free.x - 1) - (this.roomX || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5)); this.roomY = (this.roomY || 0) + ((1 - free.y) - (this.roomY || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5));
       const rr = podium ? Math.min(13, Math.max(7.6, 3 / (wide * free.x), 2.5 / (tan * free.y))) : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
       this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
@@ -2157,7 +2159,26 @@ void main(){
       m.castShadow = !(out(x, cam.left, cam.right) || out(y, cam.bottom, cam.top) || out(z, -cam.far, -cam.near) || lens && f.planes.some(p => p.distanceToPoint(c) + size(p.normal) < 0 && p.normal.dot(z) >= 0));
     }
   }
+  // Everything on this river gets its shader now, behind the ring, and not at the first sight of it in the middle of a race:
+  // that is a freeze of a tenth of a second or more on a real machine. `warming` until the machine has them all.
+  warm() {
+    const r = this.renderer, was = r.getRenderTarget(), sim = this.sim; this.cold = false; this.warming = true;
+    r.setRenderTarget(this.post?.target || null);
+    r.compileAsync(this.scene, this.camera).catch(() => {}).then(() => { if (this.sim === sim) this.warming = false; });
+    r.setRenderTarget(was); return this._shades();
+  }
+  // compile() knows nothing about shadows: one of each kind of thing that throws one goes into this picture, wherever it is. Returns how to put them back.
+  _shades() {
+    const undo = [], had = new Set(), set = (o, k, v) => { if (o[k] !== v) { const was = o[k]; undo.push(() => { o[k] = was; }); o[k] = v; } };
+    if (this.renderer.shadowMap.enabled) this.scene.traverse(o => {
+      const m = o.material; if (!o.isMesh || !(o.userData.cast ?? o.castShadow) || Array.isArray(m)) return;
+      const kind = [o.isSkinnedMesh, o.isInstancedMesh && !!o.count, !!o.instanceColor, !!o.morphTargetInfluences, m.side, m.shadowSide, m.alphaTest > 0, !!m.map && m.alphaTest > 0, !!m.alphaMap, o.customDepthMaterial?.uuid].join(); if (had.has(kind)) return; had.add(kind);
+      for (let p = o; p; p = p.parent) set(p, 'visible', true); set(o, 'castShadow', true); set(o, 'frustumCulled', false);
+    });
+    return () => { for (const f of undo.reverse()) f(); };
+  }
   _picture(dt, post, vig = 1) {
+    const back = this.cold && this.warm();
     const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
     const n = this.riders.length; this.crewDraw.only(i => i < n ? seen(this.riders[i].g) : seen(this.riders[i - n].g) && this.riders[i - n].tour.all.some(m => m.visible)); this.ringDraw.only(i => seen(this.tubes[i].g));
     if (post && this.post && this.post.on) {
@@ -2167,6 +2188,7 @@ void main(){
       U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1; U.uVig.value = vig;
       post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);
+    if (back) back();
   }
   nearLens(p) { return (this.panes?.lenses ? this.panes.near(p) : this.camera).position; }
 }

@@ -110,6 +110,8 @@ export function createPost(renderer, { mobile }) {
   return {
     U,
     get on() { return on; }, set on(x) { on = x; },
+    /** what the scene itself is drawn into */
+    get target() { return on ? rtScene : null; },
     /** in real pixels, for a pane; without them, the whole canvas */
     resize(pw, ph) {
       if (pw) size.set(pw, ph); else renderer.getDrawingBufferSize(size);

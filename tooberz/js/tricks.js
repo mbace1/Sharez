@@ -9,7 +9,7 @@ export const TRICK = {
   lift: 1.15,                  // m/s upward that is a throw
   held: 1,                   // s of getting nowhere: something has you, and a hop is only a way out of it
   pop: .3, away: 1.6,        // m/s up and m/s along, more than an ordinary hop
-  drop: 18,                  // m/s2 more than falling, on the way down: up, round, and back in the water where the river is
+  drop: 26,                  // m/s2 more than falling, on the way down: up, round, and back in the water where the river is
   spin: 7.5,                 // rad/s the tube goes round
   air: .28,                  // s off the water, or it was only a hop
   flat: .78, sloppy: .5,     // how level to land it: well, and at all

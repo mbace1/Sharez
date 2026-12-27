@@ -16,12 +16,12 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=27';
-import { Water } from './water.js?v=27';
-import { Scuffle, HOLD } from './scuffle.js?v=27';
-import { Last } from './last.js?v=27';
-import { Tricks } from './tricks.js?v=27';
-import { Pieces } from './pieces.js?v=27';
+import { CLASSIC } from './river.js?v=28';
+import { Water } from './water.js?v=28';
+import { Scuffle, HOLD } from './scuffle.js?v=28';
+import { Last } from './last.js?v=28';
+import { Tricks } from './tricks.js?v=28';
+import { Pieces } from './pieces.js?v=28';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -91,7 +91,7 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=27';
+import { MORE } from './tour-toys.js?v=28';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
