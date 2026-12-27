@@ -29,7 +29,7 @@ async function desk(browser, base) {
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
 
-  await page.goto(base + '/?seed=3', { waitUntil: 'load' });
+  await page.goto(base + '/?seed=3&course=canyon', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
   const vis = id => page.evaluate(i => { const e = document.getElementById(i); return !!e && getComputedStyle(e).display !== 'none'; }, id);
 
@@ -116,7 +116,7 @@ async function desk(browser, base) {
 
   // the rest of the river: the two idle humans are carried and airlifted along
   const end = await page.evaluate(() => {
-    let k = 0;
+    let k = 0; { const { sim: s, R, debug } = __tz, t = s.tubers[0]; debug.advance(1800); s.teleport(t, R.cx(R.LENGTH - 6), -R.LENGTH + 6); }      // one of the two gets home: a record is somebody's on the couch
     while (__tz.sim.phase !== 'done' && k < 60 * 400) { __tz.debug.advance(60); k += 60; }
     const s = __tz.sim;
     return { phase: s.phase, time: s.time, finished: s.tubers.filter(t => t.finishT > 0).length, win: s.standings()[0].id, places: s.tubers.map(t => t.place).sort().join(''), bad: s.tubers.some(t => !Number.isFinite(t.rider.translation().y)) };
@@ -124,11 +124,11 @@ async function desk(browser, base) {
   ok(end.phase === 'done' && !end.bad && end.places === '1234', `the race ends (${end.time.toFixed(0)}s, ${end.finished}/4 across the line)`);
   ok(end.finished >= 2, 'the CPU tubers finish');
   await page.waitForFunction(() => __tz.mode === 'results', null, { timeout: 30000 });
-  ok(await vis('results') && await page.locator('#res-table tr').count() === 5, 'the results table lists all four');
-  ok(/WINS!$/.test(await page.locator('#res-title').textContent()) && (await page.locator('#res-table tr').nth(1).textContent()).startsWith('1st'), 'the winner is named, and the table is in finishing order');
+  ok(await vis('results') && await page.locator('#res-table tr').count() === 4, 'the results table lists all four');
+  ok(/WINS!$/.test(await page.locator('#res-title').textContent()) && (await page.locator('#res-table tr').nth(0).textContent()).startsWith('1st'), 'the winner is named, and the table is in finishing order');
   ok(await page.evaluate(() => __tz.R.id === 'canyon' && +localStorage.getItem('tooberzBestTime:canyon') > 30), 'the canyon record is kept');
   ok(await page.evaluate(() => localStorage.getItem('tooberzBestTime') === null), 'and the Original River keeps its own');
-  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
   await menu.at('where');
   ok(await page.evaluate(() => __tz.seats.length === 2 && __tz.R.id === 'canyon'), 'and the couch is still seated, and choosing the next river');
 
@@ -139,7 +139,7 @@ async function desk(browser, base) {
 // The daily challenge is for one. The second player must never lose a seat over it.
 async function daily(browser, base) {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } }), errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.goto(base + '/?seed=3', { waitUntil: 'load' }); await page.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
+  await page.goto(base + '/?seed=3&course=canyon', { waitUntil: 'load' }); await page.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
   const menu = require('./_menu.cjs')(page), vis = id => page.evaluate(i => { const e = document.getElementById(i); return !!e && getComputedStyle(e).display !== 'none'; }, id); await menu.game(); await page.keyboard.press('Enter'); await menu.turn();
   await menu.game('daily'); ok(await page.evaluate(() => __tz.seats.join() === 'kb1' && !document.querySelector('#f-cpu').checkVisibility()), 'Daily Rush is for one');
   await menu.game('classic'); ok(await page.evaluate(() => __tz.seats.join() === 'kb1,kb2'), 'and the second player is back for the next one');
@@ -183,7 +183,7 @@ async function phone(browser, base) {
   const ph = await ctx.newPage();
   const perr = [];
   ph.on('pageerror', e => { perr.push(e.message); console.error(e.message); });
-  await ph.goto(base + '/?seed=3', { waitUntil: 'load' });
+  await ph.goto(base + '/?seed=3&course=canyon', { waitUntil: 'load' });
   await ph.waitForFunction(() => window.__tz && window.__tz.mode === 'lobby', null, { timeout: 90000 });
   const menu = require('./_menu.cjs')(ph, { tap: true });
   await menu.hit('f:on'); await menu.at('game');             // the FIRST touch ever: the page once moved under it

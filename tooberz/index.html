@@ -7,8 +7,8 @@
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
 <link rel="preload" href="./font/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=26">
-<link rel="stylesheet" href="./front.css?v=26">
+<link rel="stylesheet" href="./style.css?v=27">
+<link rel="stylesheet" href="./front.css?v=27">
 </head>
 <body>
 <div id="world"></div>
@@ -66,21 +66,21 @@
   <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to change</p>
 </section>
 
-<section id="results" class="panel" hidden>
+<section id="results" class="panel" aria-labelledby="res-title" hidden>
   <h2 id="res-title">WASHED UP!</h2>
   <p class="line strong" id="res-team"></p>
   <table id="res-table"></table>
   <div id="recap" hidden></div>
   <div class="replay">
-    <button data-act="restart" id="rematch">Rematch · R / Y</button>
-    <button id="results-lobby" data-act="lobby">Lobby · SPACE / A</button>
+    <button type="button" data-act="restart" id="rematch">Rematch</button>
+    <button type="button" id="results-lobby" data-act="lobby">Another river</button>
   </div>
 </section>
 
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=26"></script>
+<script type="module" src="./js/boot.js?v=27"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // THE MENUS' PAGE: everything you can read or press between the title and the race. One section that says
 // which step it is at; front.js decides what is on it, the ball (globe-scene.js) is behind it all, and
 // front.css has the look. Every button is a data-act, so a tap goes the same way as everywhere (main.js).
-import { logo, ring, INK } from './logo.js?v=26';
-import { portrait } from './portrait.js?v=26';
-import { COLORS, CREW } from './palette.js?v=26';
+import { logo, ring, INK } from './logo.js?v=27';
+import { portrait } from './portrait.js?v=27';
+import { COLORS, CREW } from './palette.js?v=27';
 
 const icon = (s, x = '') => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" ${x}>${s}</svg>`;
 const BALL = icon('<circle cx="32" cy="32" r="27" fill="#17b3aa"/><path d="M34 10c9-4 21 3 23 14l-4 9c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-16 8-20z" fill="#ff5fa2" stroke-width="3"/><path d="M9 34c7-5 19-3 21 3 3 5-3 8-4 13-1 6-6 5-8 1-3-6-10-9-9-17z" fill="#ff8a2e" stroke-width="3"/><path d="M14 21c2-5 5-8 9-10" stroke="#fff"/><circle cx="32" cy="32" r="27"/>');
@@ -58,7 +58,7 @@ export function makePage({ rivers, waters }) {
 <div id="f-help" role="dialog" aria-label="How to play"><div class="card"><h2>How to play</h2>
 <dl><dt>Paddle</dt><dd><span class="k"><b>WASD</b> or <b>ARROWS</b>, or a stick.</span><span class="t">Drag anywhere on the left side of the screen.</span></dd>
 <dt>Hands</dt><dd><span class="k"><b>SPACE</b> / <b>ENTER</b> / <b>RT</b>. </span><span class="t">The big <b>HANDS</b> button. </span>Hold it by somebody to grab them, pull away and let go to shove. When it says <b>TIPPY!</b> they are going in. Tap it to use what you picked up.</dd>
-<dt>Hop</dt><dd><span class="k"><b>Q</b> / <b>.</b> / <b>A</b>. </span>Over a wave, onto a deck, or out of somebody's grip.</dd>
+<dt>Hop</dt><dd><span class="k"><b>Q</b> / <b>.</b> / <b>A</b>. </span>Onto a deck, or out of somebody's grip. As a wave throws you up it is a <b>TRICK</b>: land it flat and you shoot forward.</dd>
 <dt>Overboard?</dt><dd>Swim to any tube and hold <b>HANDS</b> to take it.</dd></dl>
 <p class="old">On Original River and Dam Break, <b>USE</b> is for things and <b>GRAB</b> <span class="k">(<b>E</b> / <b>/</b> / <b>LT</b>) </span>is for people.</p><button type="button" class="puff" data-act="f:back" style="--c:#ffd23f">Got it</button></div></div>
 <p id="graphics-mode" hidden>COMPATIBLE 3D</p>`;

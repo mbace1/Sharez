@@ -11,23 +11,23 @@
 // grazing angle.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=26';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=26';
-import { createPost } from './post.js?v=26';
-import { Face, faceSeen, REST } from './face.js?v=26';
-import { gorgeGround, buildGorge } from './gorge.js?v=26';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=26';
-import { Weather } from './weather.js?v=26';
-import { Whitewater } from './whitewater.js?v=26';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=26';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=26';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=26';
-import { Toybox } from './toybox.js?v=26';
-import { OneDraw } from './one-draw.js?v=26';
-import { TourBox } from './tour-box.js?v=26';
-import { Eye, EYE, Panes } from './panes.js?v=26';
+import { CLASSIC } from './river.js?v=27';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=27';
+import { createPost } from './post.js?v=27';
+import { Face, faceSeen, REST } from './face.js?v=27';
+import { gorgeGround, buildGorge } from './gorge.js?v=27';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=27';
+import { Weather } from './weather.js?v=27';
+import { Whitewater } from './whitewater.js?v=27';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=27';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=27';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=27';
+import { Toybox } from './toybox.js?v=27';
+import { OneDraw } from './one-draw.js?v=27';
+import { TourBox } from './tour-box.js?v=27';
+import { Eye, EYE, Panes } from './panes.js?v=27';
 
-import { COLORS, CREW } from './palette.js?v=26';
+import { COLORS, CREW } from './palette.js?v=27';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -140,6 +140,7 @@ function eveningSky(sky) {
 // an arc a few centimetres wide that runs out to nothing at both ends
 function streak() { const g = new THREE.RingGeometry(.985, 1, 30, 1, 0, 1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); if (r < .99) { const k = 1 - .045 * Math.sin(Math.PI * Math.atan2(p.getY(i), p.getX(i)) / 1.3); p.setXY(i, p.getX(i) / r * k, p.getY(i) / r * k); } } g.rotateX(-Math.PI / 2); return g; }
 
+const WHOLE = { x: 1, y: 1 };                // nothing in front of the picture
 export class View {
   constructor(host) {
     this.host = host;
@@ -229,14 +230,26 @@ export class View {
     if (this.podium) return this.podium;
     const R = sim.river, W = sim.water, win = sim.standings()[0].rider.translation();   // the rider: a winner can finish swimming, with no tube
     const z = Math.min(win.z, -R.LENGTH) - 4, x = R.cx(-z), y = W.height(x, z) + .1;
-    const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 });
-    const raft = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .35, 28), mat('#c98d5a')); raft.position.y = .1; g.add(raft);
-    const steps = [[0, 1.35, '#ffd24a'], [1.75, .95, '#e9eef4'], [-1.75, .65, '#e59a62']], spots = [];     // seen from downstream, +x is on the left: second left, third right
+    const g = new THREE.Group(), L = [], put = (geo, c, px = 0, py = 0, pz = 0) => L.push([geo.translate(px, py, pz), c]);
+    // a pool ring as big as a boat, a deck across it, and three tubs to stand on
+    for (let i = 0; i < 16; i++) put(new THREE.TorusGeometry(3.45, .46, 8, 3, Math.PI / 8).rotateZ(i * Math.PI / 8).rotateX(Math.PI / 2), i % 2 ? '#fff8ec' : '#ff5fa2', 0, .16);
+    for (let i = -5; i < 5; i++) { const at = (i + .5) * .62, half = Math.sqrt(3.3 * 3.3 - at * at); put(new THREE.BoxGeometry(half * 2, .16, .56), i % 2 ? '#e9bd83' : '#dba868', 0, .24, at); }
+    const steps = [[0, 1.35, '#ffd24a', '#ff9d2e'], [1.75, .95, '#e9f1f8', '#7f93ad'], [-1.75, .65, '#f0a873', '#b9602f']], spots = [], digits = [];     // seen from downstream, +x is on the left: second left, third right
     for (const [sx, h, c] of steps) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(.82, .9, h, 24), mat(c)); m.position.set(sx, .28 + h / 2, 0); m.castShadow = m.receiveShadow = true; g.add(m);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(.84, .07, 8, 28), mat('#ffffff')); rim.rotation.x = Math.PI / 2; rim.position.set(sx, .28 + h, 0); g.add(rim);
+      put(new THREE.CylinderGeometry(.82, .9, h, 24), c, sx, .3 + h / 2); put(new THREE.TorusGeometry(.84, .1, 8, 24).rotateX(Math.PI / 2), '#ffffff', sx, .3 + h); put(new THREE.TorusGeometry(.92, .07, 6, 24).rotateX(Math.PI / 2), '#ffffff', sx, .36);
       spots.push(new THREE.Vector3(x + sx, y + .28 + h + .55, z));
     }
+    const all = new THREE.Mesh(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42 })); all.castShadow = all.receiveShadow = true; g.add(all);
+    // the numbers, painted on the front of each: one sheet for the three
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 128; const p = cv.getContext('2d'); p.font = '900 108px Fredoka, ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.lineJoin = 'round';
+    steps.forEach(([sx, h, , dark], k) => {
+      p.lineWidth = 22; p.strokeStyle = '#1b1440'; p.strokeText(k + 1, 64 + 128 * k, 70); p.fillStyle = '#fff'; p.fillText(k + 1, 64 + 128 * k, 70);
+      const n = Math.min(.8, h * .92), geo = new THREE.CylinderGeometry(.875, .895, n, 10, 1, true, Math.PI - n * .56, n * 1.12), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (k + uv.getX(i)) / 3);
+      digits.push(geo.translate(sx, .34 + h * .5, 0));
+    });
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    for (const d of digits) g.add(new THREE.Mesh(d, this.podiumInk ||= new THREE.MeshBasicMaterial({ transparent: true })));
+    this.podiumInk.map?.dispose(); this.podiumInk.map = tx; this.podiumInk.needsUpdate = true;
     g.position.set(x, y, z); this.scene.add(g);
     const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // a rider's front is downstream: the camera is there
     return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
@@ -1342,7 +1355,7 @@ void main(){
     add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
     add(this.ringDraw = new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(...this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
-    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
+    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; } this.roomX = this.roomY = this.cheer = 0;
     this.spread = undefined;
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
@@ -2010,11 +2023,16 @@ void main(){
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
          ck = this.cut ? 1 : 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
-      const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
+      // far enough for three of them side by side in what is free of the screen: the results stand beside them, or under them (main.js: view.room)
+      this.cheer = Math.min(1, (this.cheer || 0) + (podium ? dt / 1.4 : 0));            // the sun comes out for them (weather.js)
+      const free = this.room || WHOLE, tan = Math.tan(this.camera.fov * Math.PI / 360), wide = tan * this.camera.aspect;
+      this.roomX = (this.roomX || 0) + ((free.x - 1) - (this.roomX || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5)); this.roomY = (this.roomY || 0) + ((1 - free.y) - (this.roomY || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5));
+      const rr = podium ? Math.min(13, Math.max(7.6, 3 / (wide * free.x), 2.5 / (tan * free.y))) : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
       this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
       this.camera.position.y += (p.y + (podium ? 1.2 : 2.8) - this.camera.position.y) * ck;
       this.camera.position.z += (p.z + Math.cos(aa) * rr - this.camera.position.z) * ck;
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
+      this.camera.rotateY(Math.atan(this.roomX * wide)); this.camera.rotateX(-Math.atan(this.roomY * tan));      // a free left half: look to the right of them
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
         this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * COLORS.length | 0], 0.4);
@@ -2104,9 +2122,16 @@ void main(){
     if (this.phone && !this.sim.river.canyon) this.sun.position.set(at.x + 21, at.y + 30, at.z - 7);
     else this.sun.position.copy(at).addScaledVector(this.sunDir, 38);
   }
+  // whoever is still floating about does not float across the picture of the winners
+  _clear(sim) {
+    const { look } = this.podium, up = new Set(sim.standings().filter(t => t.finished).slice(0, 3)), front = b => { const p = b.translation(); return p.z < look.z + 1.5; };
+    sim.tubers.forEach((t, i) => { const v = this.riders[i], on = v.g.visible = up.has(t) || !front(t.rider); v.arms.forEach(a => { a.visible = on; }); if (v.limbs) for (const l of v.limbs) if (!on) l.arm.visible = l.hand.visible = false; if (v.cup) v.cup.visible = v.cupOn && on && !up.has(t); });
+    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !front(tb.body); });
+  }
   // nobody else sits between you and your own lens
   _hide() {
     const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine; this.tourBox?.lens(mine);
+    if (this.podium && this.cheer) return this._clear(sim);
     sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }

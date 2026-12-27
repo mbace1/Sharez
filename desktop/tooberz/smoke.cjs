@@ -30,7 +30,7 @@ const {_electron} = require('playwright');
     if (forceCompatible) assert(await p.evaluate(() => __tz.view.compatible));
     assert.equal(await p.evaluate(() => typeof require), 'undefined');
     assert.equal(await p.evaluate(async () => (await fetch('/does-not-exist.js')).status), 404);
-    assert.equal(await p.evaluate(() => __tz.R.id), 'canyon');   // the river the couch gets unless it asks
+    assert.equal(await p.evaluate(() => __tz.R.id), 'kalja-kellunta');   // the river the couch gets unless it asks
     const menu = require('../../tooberz/test/_menu.cjs')(p);
     await menu.game(); await menu.ready(); await menu.hit('f:next'); await menu.hit('f:next');
     await p.waitForFunction(() => __tz.R.id === 'dam-break');

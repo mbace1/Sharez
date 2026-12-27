@@ -1,5 +1,19 @@
 # TOOBERZ
 
+## v27 — 2026-12-27
+
+- **The end of a race is worth staying for.** The results stand beside the podium, or under it on an upright
+  phone, and no longer on top of it. The podium is a pool ring with a deck and three numbered tubs, whoever is
+  still floating keeps out of the picture, and the sun comes out for the winners whatever the weather was.
+- **Everybody has a face and a name.** The computers go by who they are (Mustache, Dad Bod, Aqua Fit) and not
+  CPU 2, and one of them may be known for something: Dunk machine, Cat reflexes, Sore loser, Never got wet.
+- It tells you how YOU did, how far behind you were, and the river record is the quickest anybody on the couch
+  has been down it. A computer cannot set one any more.
+- Two buttons you can walk between with a stick or the arrows. On a phone nothing names a key, and a thumb on
+  the picture no longer leaves the race.
+- **The first race anybody plays is stop one of the tour**, Kalja Kellunta, with eight in it.
+- How to play says what a trick is.
+
 ## v26 — 2026-12-26
 
 - **Tricks.** Hop just as a wave, a drop or a ramp throws you up and it is a trick: a quick pop, tube

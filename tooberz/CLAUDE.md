@@ -66,6 +66,12 @@ keep clear of the writing at every window size, and the test looks.
 `__tz.busy` is true until it is gone, and nobody presses anything through it. The logo is drawn (`logo.js`), the faces on the cards too (`portrait.js`).
 Tests walk the menus with `test/_menu.cjs`.
 
+**The end of a race** (v27: `js/results.js` writes the card, `showResults`/`showCup`/`makeRoom` in `main.js`, `test/results.mjs` and `test/results.cjs`):
+the card never covers the podium. `view.room` says how much of the screen it leaves free (the left of it, or the top on an upright phone) and the lens
+puts the three of them in that, from far enough away. `view.cheer` runs 0 to 1 once they are up there: the weather blends to `won()` (`daylight.js`), which is
+sun from the lens's side, or they are three dark shapes against the storm. A name in `FAMOUS` has to be true: the most of anybody in the race.
+`#results` measures itself in `--q`, one line of the table, so eight riders fit a 360 px phone and a sideways one.
+
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
 cache token — use ONE token per module everywhere it is imported, or the
@@ -186,6 +192,8 @@ node test/pool.mjs [level] [--seeds 6]           # the party pools
 NODE_PATH=$(npm root -g) node test/smoke.cjs
 NODE_PATH=$(npm root -g) node test/menu.cjs     # the menus and the options, keyboard and pad
 NODE_PATH=$(npm root -g) node test/globe.cjs    # the ball behind them, what it costs, and the tour's hops
+node test/results.mjs                            # what the end of a race says
+NODE_PATH=$(npm root -g) node test/results.cjs  # and that the card and the podium are both seen, on five sizes of screen
 NODE_PATH=$(npm root -g) node test/budget.cjs   # what a phone has to draw on every tour river (name one to do only that)
 ```
 

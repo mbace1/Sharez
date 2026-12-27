@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
         window.tick ??= 10;
         for(let i=0;i<n;i++)window.frame(window.tick+=ms);
       },[n,ms]);
-      await p.goto('http://localhost/Sharez/tooberz/index.html?seed=3'+(touch?'&graphics=compatible':''));
+      await p.goto('http://localhost/Sharez/tooberz/index.html?seed=3&course=canyon'+(touch?'&graphics=compatible':''));
       await p.waitForFunction(()=>window.__tz?.mode==='lobby',null,{polling:100});
       assert.equal(await p.evaluate(()=>!!__tz.view.compatible),touch);
       // the way through the menus is not what is looked at here: bigger steps, and one picture in ten
