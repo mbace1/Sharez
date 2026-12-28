@@ -12,7 +12,7 @@ body.lines { background: #05060a; }
 
 /* the score sits clear of the arcade's own HUB button, which has the corner */
 #hud { position: fixed; inset: 0 0 auto 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 10px; pointer-events: none; z-index: 5; text-shadow: 0 2px 0 rgba(20, 0, 50, .55), 0 0 14px rgba(20, 0, 50, .5);
-  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 calc(max(16px, env(safe-area-inset-left)) + 96px); }
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 calc(max(16px, env(safe-area-inset-left)) + 142px); }
 .hud-l { display: flex; align-items: baseline; gap: 12px; } .hud-c { display: flex; flex-direction: column; align-items: center; gap: 5px; } .hud-r { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 #score { font-size: clamp(26px, 4vw, 44px); line-height: 1; font-variant-numeric: tabular-nums; }
 #mult { font-size: clamp(18px, 2.4vw, 28px); line-height: 1; color: #ffe89a; transition: transform .1s; } #mult.m1 { opacity: 0; }
@@ -100,3 +100,16 @@ body:is([data-drink=mojito], [data-drink=cosmo], [data-drink=lagoon], [data-drin
 }
 @media (prefers-reduced-motion: reduce) { .close #man, #next svg { animation: none; } }
 .held #banner, .held #pops { display: none; }
+
+/* ── tricks and places (v10) ── */
+#line { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; display: flex; align-items: baseline; gap: 10px; padding: 4px 20px 6px; border: 3px solid #ffe27a; border-radius: 30px; background: rgba(20, 0, 60, .55); font-style: italic; white-space: nowrap; opacity: 0; pointer-events: none; }
+#lp { font-size: clamp(22px, 3vw, 34px); } #lx { font-size: clamp(26px, 3.8vw, 44px); color: #ffe27a; }
+#line.on { opacity: 1; animation: linein .18s ease-out; } @keyframes linein { from { transform: translateX(-50%) scale(.6); } }
+#line.banked { animation: banked .9s ease-out; background: #ffe27a; color: #3a0a5a; } #line.banked #lx { display: none; } @keyframes banked { 0% { opacity: 1; transform: translateX(-50%) scale(1.25); } 60% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translate(-50%, -30px); } }
+#line.spilled { animation: spilled .7s ease-in; border-color: #ff5a4a; color: #ffb3a0; } @keyframes spilled { 0% { opacity: 1; } 20% { transform: translateX(-46%) rotate(4deg); } 100% { opacity: 0; transform: translate(-50%, 60px) rotate(-14deg); } }
+#lt { position: fixed; left: 50%; bottom: calc(max(22px, env(safe-area-inset-bottom)) + clamp(52px, 7vw, 72px)); transform: translateX(-50%); z-index: 4; color: #ffe27a; font-style: italic; font-weight: 900; font-size: clamp(20px, 2.8vw, 34px); white-space: nowrap; opacity: 0; pointer-events: none; text-shadow: 0 3px 0 rgba(40, 0, 60, .7); }
+#lt.go { animation: trick .95s ease-out; } @keyframes trick { 0% { opacity: 1; transform: translateX(-50%) scale(1.35); } 15% { transform: translateX(-50%); } 70% { opacity: 1; } 100% { opacity: 0; } }
+#banner.place b { color: #fff; } #banner.place { animation-duration: 2.4s; }
+#trip { display: flex; flex-wrap: wrap; gap: 6px; } #trip:empty { display: none; } #trip i { font-style: normal; font-size: 13px; letter-spacing: .03em; padding: 5px 11px; border: 2px solid rgba(255, 255, 255, .5); border-radius: 16px; } #trip i.been { background: #ffe27a; border-color: #ffe27a; color: #3a0a5a; text-shadow: none; } #trip p { flex-basis: 100%; font-size: 17px; margin-top: 4px; }
+@media (max-height: 480px) { #trip i { padding: 3px 9px; font-size: 12px; } #trip p { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { #line.on { animation: none; } }

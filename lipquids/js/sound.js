@@ -237,7 +237,7 @@ function spring(ctx) {
 export function createSound({ context = null, log = null, solo = '' } = {}) {
   const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
   let ctx = null, kit = null, muted = false, ducked = false, dead = false;
-  let master, comp, duckG, music, tone, drums, pluckBus, chipBus, verb, sfx, sfxVerb, waterG, waterF, bend, vib;
+  let railG, railF, master, comp, duckG, music, tone, drums, pluckBus, chipBus, verb, sfx, sfxVerb, waterG, waterF, bend, vib;
   const strings = new Map();
 
   let mode = 'title', set = LAZY, wave = 1, mult = 1;
@@ -271,7 +271,8 @@ export function createSound({ context = null, log = null, solo = '' } = {}) {
       () => { conv.buffer = conv2.buffer = spring(ctx); }, () => kit.chip, () => kit.chipLong, () => kit.tom, () => kit.open,
     ];
     hold = chores.length;                            // the band waits for these; the water does not hold it up
-    chores.push(() => { const w = ctx.createBufferSource(); w.buffer = kit.water; w.loop = true; w.connect(waterF); w.start(); }, () => kit.ride, () => kit.clap);
+    chores.push(() => { const w = ctx.createBufferSource(); w.buffer = kit.water; w.loop = true; w.connect(waterF); w.start(); },
+      () => { railF = ctx.createBiquadFilter(); railF.type = 'bandpass'; railF.frequency.value = 2600; railF.Q.value = 5; railG = G(0, sfx); railF.connect(railG); const n = ctx.createBufferSource(); n.buffer = kit.noise; n.loop = true; n.connect(railF); n.start(); }, () => kit.ride, () => kit.clap);
     bend = ctx.createConstantSource ? ctx.createConstantSource() : null;
     if (bend) { bend.offset.value = 0; bend.start(); }
     const lfo = ctx.createOscillator(); lfo.frequency.value = 5.6; vib = ctx.createGain(); vib.gain.value = 11; lfo.connect(vib); lfo.start();
@@ -507,6 +508,11 @@ export function createSound({ context = null, log = null, solo = '' } = {}) {
       for (let i = 0; i < 6; i++) { const f = hz(rung(i, 60)); glide('triangle', [0, f], t + 0.3 + i * 0.055, 0.12, 0.04, 1.7, i % 2 ? 0.4 : -0.4).connect(sfxVerb); }
       for (let i = 0; i < 12; i++) play(kit.bloop, t + 0.5 + i * 0.085, 0.24 - i * 0.012, sfx, hz(rung(i % 7, 74)) / 1046.5, 0, Math.sin(i * 2.4) * 0.6);
     },
+    flip(e, t) { const p = panOf(e), r = hz(rung(0, 67)); hiss('bandpass', [0, 600, 0.14, 3800, 0.4, 700], 1.6, t, 0.42, 0.05, 0.36, p); glide('triangle', [0, r, 0.14, r * 1.5, 0.3, r * 2.2], t, 0.13, 0.02, 0.28, p); },
+    grind(e, t) { const p = panOf(e); [1, 2.76, 5.4].forEach((k, i) => glide('sine', [0, 1180 * k], t, 0.2 / (1 + i), 0.001, 0.3, p).connect(sfxVerb)); glide('sine', [0, 210, 0.08, 90], t, 0.35, 0.002, 0.1, p); },
+    trick(e, t) { const m = rung(Math.min(9, e.n || 1), 69), p = panOf(e); glide('square', [0, hz(m)], t, 0.055, 0.003, 0.14, p); glide('triangle', [0, hz(m), 0.05, hz(m) * 2], t, 0.2, 0.003, 0.2, p).connect(sfxVerb); },
+    bank(e, t) { if (e.n < 2) return; const n = Math.min(8, e.n + 1); for (let i = 0; i < n; i++) { const f = hz(rung(i, 67)); glide('triangle', [0, f], t + i * 0.045, 0.24, 0.003, 0.3, i % 2 ? 0.25 : -0.25).connect(sfxVerb); } hiss('highpass', [0, 6000], 0.5, t + n * 0.045, 0.16, 0.003, 0.4); },
+    sloppy(e, t) { const p = panOf(e); glide('sawtooth', [0, 260, 0.1, 180, 0.34, 88], t, 0.13, 0.01, 0.34, p); hiss('lowpass', [0, 2400, 0.25, 400], 1, t, 0.4, 0.005, 0.24, p); },
     near(e, t) { if (t - lastNear < 0.12) return; lastNear = t; hiss('bandpass', [0, 700, 0.09, 3400, 0.26, 700], 1.1, t, 0.95, 0.06, 0.24, panOf(e) * 1.4); },
     full(e, t) { for (let i = 0; i < 5; i++) { const f = hz(rung(i, 72)); glide('sine', [0, f * 0.6, 0.03, f], t + i * 0.055, 0.2, 0.004, 0.3, i % 2 ? 0.3 : -0.3).connect(sfxVerb); } hiss('bandpass', [0, 1500, 0.35, 6000], 1, t, 0.12, 0.2, 0.3); },
     wave(e, t, S) { wantWave = Math.max(1, S.wave | 0); warm(setOf(wantWave)); },
@@ -538,6 +544,7 @@ export function createSound({ context = null, log = null, solo = '' } = {}) {
     // drawing sounds takes a moment, so it is spread over frames instead of stalling the first tap
     for (const t0 = clock(); chores.length && clock() - t0 < 5;) { chores.shift()(); if (hold) hold--; }
     if (hold) next = Math.max(next, now + 0.05); else schedule(now, S.dt || 0.016);
+    if (railG) { const on = S.mode === 'play' && S.player && S.player.grind; railG.gain.setTargetAtTime(on ? 0.5 : 0, now, on ? 0.02 : 0.05); if (on) railF.frequency.setTargetAtTime(2100 + 2200 * (S.speed || 0.2) + 260 * Math.sin(now * 31), now, 0.03); }
     // The water is told to stop a moment from now, and told again before it does:
     // when the page stops calling (paused, hidden) it goes quiet by itself.
     if (now > waterAt) {

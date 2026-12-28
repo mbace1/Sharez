@@ -11,6 +11,24 @@ entries below keep that name. On this disk it is Lipquids.
   release number shown by the arcade.
 -->
 
+## v10 — 2026-12-28
+
+**Tricks, rails and five places.** Stay off the liquid and what you do adds up;
+come down and it is yours; get knocked and it is gone.
+
+- **Tricks.** Jump again in the air to flip, change lanes as you do for a twist.
+  Every trick makes the line worth more: points times how many. A line of five
+  puts the fruit you need in the glass. Land in the middle of a flip and it is
+  sloppy: the line is lost.
+- **Rails.** Jump and come down on the brass to ride it. Step across to the next
+  one, drop off, or hop the red clips. A rail never hurts, and you can ride
+  underneath. Each one counts once a line, however often you hop on it.
+- **Places.** The Bar, On Ice, The Dance Floor, Tiki Terrace, The Kitchen, 25
+  seconds each and then round again. Each is built around one height, and has
+  its own floor, sky, music and things to dodge. The end page says how far you
+  got and what is next.
+- The score no longer sits under the button back to the disk.
+
 ## v9 — 2026-12-28
 
 **It is a run now.** The same bar, the same river, the same little guy made of

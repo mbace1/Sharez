@@ -9,7 +9,7 @@
 const only = process.env.SHOT && process.env.SHOT.split(',');
 const roll = (p, o) => p.eval((o) => { const K = __sky; K.input.bot = { f: o.f || 0, r: o.r || 0, hold: !!o.hold }; if (o.yaw != null) { K.player.yaw = o.yaw; K.player.pitch = o.pitch || 0; } K.frame(1 / 60); K.frame(1 / 60); K.paint(1 / 30); }, o);
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-const chapter = (p, ch) => p.eval((c) => { __sky.input.bot = { f: 0, r: 0 }; document.querySelector(`[data-ch="${c}"]`).click(); }, ch);
+const chapter = (p, ch) => p.eval((c) => { __sky.opts.tips = false; __sky.input.bot = { f: 0, r: 0 }; document.querySelector(`[data-ch="${c}"]`).click(); }, ch);
 const shots = {
   storm: {
     frames: 60,
@@ -18,7 +18,7 @@ const shots = {
   },
   then: {
     frames: 42,
-    async setup(p) { await chapter(p, '2060'); await p.eval(() => { const K = __sky; K.advance(20); K.look(1.0, 3.3, 0, 0.25, 0.07); K.draw(); }); },
+    async setup(p) { await chapter(p, '2060'); await p.eval(() => { const K = __sky; K.advance(460); /* the opening card and the door */ K.look(1.0, 3.3, 0, 0.25, 0.07); K.draw(); }); },
     async frame(p, i) { await roll(p, { f: 0.8, yaw: 0.25 - 0.0008 * i, pitch: 0.07 }); if (i === 41) await p.eval(() => { window.__there = [__sky.player.x, __sky.player.y]; }); },   // 2280 starts on the same spot
   },
   now: {

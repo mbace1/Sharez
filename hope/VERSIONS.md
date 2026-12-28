@@ -1,5 +1,28 @@
 # HOPE — versions
 
+## v0.7 — 2026-12-28
+
+- A new opening. You come in by the front door, and the controls are taught one at a
+  time as you need them, for whatever you are holding: keys, controller or phone.
+  Each lesson ticks off when you do it and never comes back.
+- The evening report and a photograph in Reception set up the story. You can walk
+  past both.
+- It feels heavier underfoot: footsteps for each kind of floor, a cart with weight,
+  things you carry stay in your hand, and controllers rumble.
+- Ask for a hint and it points the way for a few seconds too.
+- The whole place has been remade to look the part.
+- The ship is modelled now: pods, corridor, workshop, console room and landing
+  capsule, with a wrecked hull outside the window and a proper Earth.
+- The coast has pines with real needles, bushes, ferns, granite boulders, puddles on
+  the path, and a sea that breaks on the shore.
+- The Atrium is furnished in 2060 and properly ruined in 2280: a flooded floor,
+  hanging roof steel, moss, and trees growing through the planters.
+- Rain comes in off the sea after you have seen the place by daylight, and shows in
+  the beam of your lamp.
+- The lander, both robots and your own hand are new models, and the light in every
+  room was worked out again.
+- The first load is bigger (about 14 MB). Slow? Options, Picture: Fast.
+
 ## v0.6 — 2026-12-26
 
 - 2280 starts in orbit now. You wake in a pod aboard a damaged ship, mend the
