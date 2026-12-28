@@ -22,7 +22,7 @@ export class Wrath {
   don() { const f = this.faces[++this.i], e = this.e; if (!f) { this.now = ''; e.mask = ''; return; } this.now = e.mask = f.id; f.on = true; this.t = 2.2; this.api.worn(e, f.id, this.i); }
   crack() {
     const f = this.faces[this.i], e = this.e, s = Math.sin(e.yaw), c = Math.cos(e.yaw); this.now = e.mask = ''; e.hid = 0; this.drink = 0; f.on = false; f.v = new V3(s * 2.2 + rand(-.8, .8), 3.6, c * 2.2 + rand(-.8, .8)); f.w = new V3(rand(-7, 7), rand(-4, 4), rand(-6, 6)); this.shed.push(f); f.h.visible = false;
-    e.atk = null; e.plan.length = 0; e.tok = false; e.stagger = Math.max(e.stagger, 1.7); e.poise = e.K.poise; e.bare = true; this.t = 2.4; this.off = true; this.api.broken(e, f.id, f.m.position);
+    e.atk = null; e.plan.length = 0; e.tok = false; e.stagger = Math.max(e.stagger, 1.7); e.poise = e.K.poise; e.unmasked = true; this.t = 2.4; this.off = true; this.api.broken(e, f.id, f.m.position);
   }
   // what each of them does on his behalf. All of it is on the ground before it can hurt
   act(e, p) {
