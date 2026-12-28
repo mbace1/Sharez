@@ -10,7 +10,7 @@
 import sys, os, json, struct, time, numpy as np, subprocess, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 os.environ.setdefault('CMU', HERE + '/cmu/data')
-import solve, ronin
+import solve, ronin, strikes
 from kit import *
 from solve import P, use, sample, KEYS, DEF
 from motion import *
@@ -357,8 +357,7 @@ CLIPS = {
   # the living one
   'Guard': (lambda: (play_loop(ronin.idle, 4.), {}), dict(loop=1)),
   'Walk': (hero_walk, dict(loop=1)), 'Jog': (hero_jog, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
-  'Cut': (lambda: (play(ronin.CUT), {}), dict(load=1.22, strike=1)), 'Cut2': (lambda: (play(CUT2), {}), dict(load=.30, strike=1)), 'Cut3': (lambda: (play(CUT3), {}), dict(load=.34, strike=1)),
-  'Sweep': (lambda: (play(ronin.SWP), {}), dict(load=1.32, strike=1)), 'Thrust': (lambda: (play(ronin.THR), {}), dict(load=1.24, strike=1)),
+  **{n: (lambda K=K: (strikes.play(K), {}), dict(load=l, strike=1)) for n, (K, l) in strikes.CLIPS.items()},
   'DodgeF': (lambda: (play(DODGEF), {}), dict(quick=1)), 'DodgeB': (lambda: (play(DODGEB), {}), dict(quick=1)),
   'Block': (lambda: (cycle(sway(WARD, pel=[((0, .004, .006), 0, 1)], tr=[((.6, -1.2, 0), .4, 1)], g=[((.002, .003, .006), .8, 1)]), 3.), {}), dict(loop=1)),
   'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), dict(quick=1)), 'Hit': (lambda: (play(FLINCH), {}), {}),

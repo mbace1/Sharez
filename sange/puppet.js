@@ -60,7 +60,7 @@ const PALE = { coat: [2.6, 2.5, 2.4], hakama: [.45, .42, .42], kimono: [1.7, 1.6
 const GONE = { coat: [1.5, 1.6, 1.75], hakama: [.8, .85, .95], kimono: [1.2, 1.25, 1.4], scarf: [.5, .52, .6], sash: [.6, .62, .7], straw: [.62, .62, .62], strawin: [.5, .5, .5], lame: [.6, .62, .7], collar: [.7, .7, .75] };
 
 // ---------- which move is which strike ----------
-const MOVE = { cut: ['Cut', 'Cut2', 'Cut3'], sweep: ['Sweep', 'Cut2', 'Sweep'], thrust: ['Thrust', 'Thrust', 'Thrust'], kiai: ['Sweep'], smash: ['Cut3'], swipe: ['Sweep'], claw: ['Cut'], pike: ['Thrust'] };
+const MOVE = { cut: ['Cut', 'Cut2', 'Cut3'], sweep: ['Sweep', 'Sweep2', 'Sweep'], thrust: ['Thrust', 'Thrust2', 'Thrust'], kiai: ['Kiai'], smash: ['Cut3'], swipe: ['Sweep'], claw: ['Cut'], pike: ['Thrust'] };
 const DMOVE = { cut: ['DCut', 'DSweep', 'DClaw'], sweep: ['DSweep', 'DCut', 'DSweep'], thrust: ['DCut'], claw: ['DClaw'], smash: ['DClaw'], swipe: ['DSweep'], pike: ['DPike'], kiai: ['DSweep'] };
 // the ones with a way of their own: how they stand, how they go, what each blow is
 const OWN = {
@@ -78,7 +78,7 @@ const STANDS = { zombie: ['Sway', 'Hang', 'Sway~', 'Hang~'], bandit: ['Sway', 'H
 // test/motion.cjs reads it again. The game's own instant (the end of the wind-up) is laid on this one,
 // so what is felt, heard and seen is one thing.
 const HEFT = { smash: 1.9, swipe: 1.3, nodcut: 1.6, nodsweep: 1.3, reap: 1.25, pike: 1.15 };
-export const CONTACT = { Cut: 1.53, Cut2: .465, Cut3: .52, Sweep: 1.655, Thrust: 1.485, DCut: 1.315, DCut2: 1.285, DSweep: 1.33, DClaw: .88, DClaw2: .85, DPike: .84, SaiX: .52, SaiStab: .45, SaiLeap: .45, NodSweep: 1.045, NodCut: 1.085, PikeSweep: .92, Wail: .79, Pounce: .58, Slam: 1.345, Haul: 1.345, Hurl: 1.33 };
+export const CONTACT = { Cut: 1.545, Cut2: .465, Cut3: .525, Sweep: 1.655, Sweep2: .465, Thrust: 1.485, Thrust2: .465, Rush: .525, Answer: .465, Iai: .525, Kiai: .46, DCut: 1.315, DCut2: 1.285, DSweep: 1.33, DClaw: .88, DClaw2: .85, DPike: .84, SaiX: .52, SaiStab: .45, SaiLeap: .45, NodSweep: 1.045, NodCut: 1.085, PikeSweep: .92, Wail: .79, Pounce: .58, Slam: 1.345, Haul: 1.345, Hurl: 1.33 };
 const VARY = { DCut: ['DCut', 'DCut2'], DClaw: ['DClaw', 'DClaw2'] };
 // what they do when it is not their turn, and you are looking
 const SHOWS = { zombie: ['Cracks'], bandit: ['Points', 'Cracks'], ronin: ['Points', 'Cracks'], archer: ['Cracks'], marked: ['Points'], spear: ['Stamps'], glaive: ['Stamps'], shinobi: ['Scrape'], gaki: ['Shakes', 'Sniffs'], headless: ['ShouldersIt'], ghost: ['Weeps'], troll: ['Roars'], oni: ['Roars'], lord: ['Roars'] };
@@ -118,7 +118,7 @@ export function fallOf(f, x, z, a, ran) {
     : ran ? behind || type !== 'thrust' ? ['OnFace', 'Rolls', ...type === 'sweep' ? ['Rolls', 'LegGone'] : []] : ['Flung', 'Folds'] : behind ? ['OnFace', 'ToKnees'] : type === 'thrust' ? ['Folds', 'Flung', 'Kneels'] : type === 'sweep' ? ['LegGone', 'LegGone', 'Folds']
       : cut && a.ch === 2 ? ['Kneels', 'Flung', 'ToKnees', 'Crumple', 'DieBack'] : ['Spun', 'Spun', 'ToKnees', 'Folds', 'DieBack', 'Crumple'];
   // the blade goes across him from his left, the second cut from his right; and he does not fall into a tree
-  const way = Math.abs(side) > .5 ? side > 0 : cut || type === 'sweep' ? a.ch === 1 : some(.5), clear = n => { const e = (C[n] || C.Flung).end, r = .35 * f.S, X = f.pos.x + (e[0] * c + e[1] * s) * f.S, Z = f.pos.z + (e[1] * c - e[0] * s) * f.S; return !COLS.some(o => Math.hypot(o.x - X, o.z - Z) < o.r + r); };
+  const way = Math.abs(side) > .5 ? side > 0 : cut || type === 'sweep' ? a.back : some(.5), clear = n => { const e = (C[n] || C.Flung).end, r = .35 * f.S, X = f.pos.x + (e[0] * c + e[1] * s) * f.S, Z = f.pos.z + (e[1] * c - e[0] * s) * f.S; return !COLS.some(o => Math.hypot(o.x - X, o.z - Z) < o.r + r); };
   l = l.map(n => way ? n + '~' : n); const free = l.filter(clear), from = free.length ? free : l, fresh = from.filter(n => !lately.includes(n)), n = pick(fresh.length ? fresh : from); lately.push(n); if (lately.length > 2) lately.shift(); return n;
 }
 // what is seen here and heard elsewhere: `land` when a body or a thing meets the ground
@@ -263,7 +263,7 @@ export class Puppet {
     if (f.state === 'rise') { const c = C[this.rise]; go('rise', 0); return say(this.rise, c.T * (1 - clamp(f.riseT / (f.riseN ||= f.riseT), 0, 1)) ** .9); }
     if (a) {
       if (a !== this.a) { this.a = a; this.n++; this.vary = Math.random(); }
-      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, name = a.dash && a.type === 'cut' ? 'Cut3' : set[Math.min(a.ch, set.length - 1)], ways = VARY[name], one = ways ? ways[this.vary * ways.length | 0] : name, clip = this.kind === 'zombie' && name === 'DClaw' && this.vary * 7 % 1 < .5 ? one + '~' : one, c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
+      const set = own[a.type] || (hero ? MOVE : DMOVE)[a.type] || MOVE.cut, name = a.iai ? 'Iai' : a.type === 'cut' && hero && a.rip ? 'Answer' : a.dash && a.type === 'cut' ? hero ? 'Rush' : 'DSweep' : set[Math.min(a.ch, set.length - 1)], ways = VARY[name], one = ways ? ways[this.vary * ways.length | 0] : name, clip = this.kind === 'zombie' && name === 'DClaw' && this.vary * 7 % 1 < .5 ? one + '~' : one, c = C[clip], quick = f.isPlayer || a.ch > 0 || a.dash; go('a' + this.n, quick ? .13 : .26);
       const from = f.isPlayer ? c.load - .04 : a.ch ? Math.max(0, c.load - .35) : Math.min(.12, c.load); let t;
       // a blow is played at the speed it was made, counted back from the steel arriving
       const rem = a.dw - a.t, fall = c.hit - c.load;
@@ -340,7 +340,7 @@ export class Puppet {
     this.way = firm ? p.gait : null; if (firm) { const g = p.gait; b.stand(dt, g ? { S, down: g.down, k: g.k, turn: this.hip, dir: yaw + this.hip } : { S, free: this.key[0] === 'e' && f.evT > 0, busy: !!f.atk || f.stagger > 0 }, ground); }
     // ---- steel, and both hands on it
     const sword = this.bone('sword'), a = f.atk; sword.updateWorldMatrix(true, false); if (f.state !== 'rise' && f.state !== 'lurk' && !this.dropped) { this.above(sword); if (!empty && !this.hold) b.grip(dt, this.tip, LONG.has(f.kind) || this.own.big ? 2 : .26, this.key === 'nuki' || this.key === 'noto' ? 0 : 2); }
-    this.clock += dt; b.swing(dt, wind); sword.updateWorldMatrix(true, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); if (dt > .004) { this.tipO ||= this.tipW.clone(); (this.tipV ||= new V3()).subVectors(this.tipW, this.tipO).divideScalar(dt); this.tipO.copy(this.tipW); } this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
+    if (b.digits) this.fingers(dt); this.clock += dt; b.swing(dt, wind); sword.updateWorldMatrix(true, false); this.tipW = sword.localToWorld((this.tipW || new V3()).copy(this.tip)); if (dt > .004) { this.tipO ||= this.tipW.clone(); (this.tipV ||= new V3()).subVectors(this.tipW, this.tipO).divideScalar(dt); this.tipO.copy(this.tipW); } this.baseW = sword.localToWorld((this.baseW || new V3()).copy(this.base));
     if (this.trail && f.atk) this.trail.tint(f.hue);          // whatever is on the move is on the stroke
     if (f.hue0 && !this.dyed) { this.dyed = true; b.layer('scarf', [f.hue0.x * 2.2 + .1, f.hue0.y * 2.2 + .1, f.hue0.z * 2.2 + .1]); }
     if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .09 || a.phase === 'r' && a.t < .03) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .36 && this.T < .56 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
@@ -353,6 +353,18 @@ export class Puppet {
     // ---- the eyes: brighter as the arm goes back
     if (this.eye) { const a = f.atk, k = this.eye * (f.dead ? Math.max(0, 1 - f.deadT * 1.6) : a && a.phase === 'w' ? 1 + 2.6 * a.t / a.dw : f.state === 'lurk' ? .8 + .3 * Math.sin(this.clock * 2) : 1); if (Math.abs(k - this.lk) > .02 || this.lk === undefined) { this.lk = k; u.uLit.value.forEach((v, i) => v.copy(this.lit[i]).multiplyScalar(k)); } }
     if (f.dead && !f.isPlayer) { const g = clamp((f.deadT - (f.lie ?? 4.5)) / 1.5, 0, 1); u.uGone.value = g; this.shadow.visible = g < .4; if (g === 0 && this.T > this.body.model.clips[this.fell || 'DieBack'].T + .1 && (!this.loose || this.loose.still) && !this.hold && (!this.dropped || this.dropped.every(d => d.still))) this.rest = true; }
+  }
+  // What his fingers do. Nobody holds a sword the way a vice does: it lies in them, the last two carry it, and now and then
+  // they let go one after the other and take hold afresh. They shut on it as it lands. A hand that has let go is open, and is open again just before it takes hold
+  fingers(dt) {
+    const b = this.body, [L, R] = b.digits, f = this.f, a = f.atk, G = b.held, on = G && G.on && !this.dropped, home = this.key === 'noto' || this.key === 'nuki' || a && a.iai && a.phase === 'w', T = this.grasp ||= { off: 9, next: rand(1.5, 4), t: 9 };
+    T.off = on ? 0 : T.off + dt; if ((T.next -= dt) < 0) { T.next = rand(2.6, 6.5); T.t = 0; } T.t += dt; const still = !a && f.stagger <= 0 && !f.dead, wind = a && a.phase === 'w' && !home ? 1 : 0, hit = a && a.phase === 'a' ? 1 : 0;
+    const again = (i, d) => { const u = (T.t - d - i * .075) / .42; return still && u > 0 && u < 1 ? .42 * Math.sin(u * Math.PI) ** 2 : 0; };
+    for (let i = 0; i < 5; i++) {
+      const n = i === 4 ? 0 : i, loose = [.20, .13, .04, 0][n]; R.to[i] = this.dropped && !this.hold ? .42 + .07 * n : 1 - (still ? loose * .6 : wind * loose * 1.3) - again(n, 0) + hit * .05;
+      L.to[i] = on ? 1 - (still ? loose * .5 : wind * loose) - again(n, .30) + hit * .05 : home ? .88 : f.dead ? .46 + .06 * n : G && G.far < .20 && T.off > .12 ? .16 : lerp(.02 + .04 * n, .40 + .08 * n, clamp((T.off - .25) / .5, 0, 1));
+    }
+    b.hands(dt, [on ? 34 : a ? 26 : 12, a ? 30 : 14]);
   }
   // A fall was made on a floor, and this is a wood: he comes to lie along the ground that is there. And where he meets it, it is heard
   lies(clip, yaw) {

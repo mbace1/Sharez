@@ -6,6 +6,7 @@ NAME = next((q for q in sys.argv[1:] if not q.startswith('-') and not q.endswith
 from mathutils import Matrix
 t0 = time.time(); import subprocess; HERE = os.path.dirname(os.path.abspath(__file__)); CL = () if '--bare' in sys.argv else tuple(mod.CLIPS); SC = getattr(mod, 'SCALE', 1.); sims = [subprocess.Popen([sys.executable, HERE + '/solve.py', NAME, c, f'{TMP}/{c}.npz']) for c in CL]; OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else NAME + '.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = anim.FPS; J = geo.J
+if '--bare' in sys.argv and hasattr(mod, 'joints'): mod.joints(J)          # fingers: only for the one who gets close enough to be looked at
 ad = bpy.data.armatures.new('Ronin'); arm = bpy.data.objects.new('Ronin', ad); sc.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
 for n, (h, t, p) in J.items():
     b = ad.edit_bones.new(n); b.head = h * SC; b.tail = t * SC

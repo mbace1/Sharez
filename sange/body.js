@@ -138,11 +138,12 @@ function edgeOf(m, P) {
 const BODY = new Set(['root', 'hips', 'spine', 'chest', 'neck', 'head', 'sword', ...['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])]);
 //            pull back to shape, what is kept of its speed, wind, how far it stands off the body
 const HANG = { hair: [.10, .90, .25, .05], sc: [.04, .93, 1, .05], slv: [.30, .86, .3, 0], tas: [.40, .84, .1, .02], c: [.075, .91, .8, .02] };
+const DIGIT = /^(f[LR]\d\d|th[LR]\d)$/;      // the joints of his fingers: f, hand, which finger from the thumb, which joint
 const LIMP = [.012, .93, .7, .02];      // a drowned woman's sleeves: nothing sewn stiff in them, so they hang from the wrist whatever the arm does
 function hang(m) {
   const out = [];
   m.names.forEach((n, i) => {
-    if (BODY.has(n) || !BODY.has(m.names[m.up[i]])) return;
+    if (BODY.has(n) || !BODY.has(m.names[m.up[i]]) || DIGIT.test(n)) return;
     const ids = [i]; for (let k; (k = m.names.findIndex((b, j) => m.up[j] === ids[ids.length - 1] && !BODY.has(b))) >= 0;) ids.push(k);
     const len = ids.map((b, j) => j + 1 < ids.length ? m.W[b].p.distanceTo(m.W[ids[j + 1]].p) : 0); len[len.length - 1] = len[len.length - 2] || .19 * m.tall;
     out.push({ ids, len, name: n, how: HANG[Object.keys(HANG).find(k => n.startsWith(k))] || HANG.c });
@@ -251,6 +252,16 @@ const left = (C, i, t) => Math.max(0, ((((C[i] * t + C[i + 1]) * t + C[i + 2]) *
 const LEFT = ['clavL', 'armL', 'foreL', 'handL'], RIGHT = ['clavR', 'armR', 'foreR', 'handR', 'sword'], STEEL = ['hips', 'spine', 'chest', ...RIGHT], ARMS = new Set([...LEFT, ...RIGHT]), PALM = .0974;
 const _g = Array.from({ length: 4 }, () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }));
 
+// ---------- fingers ----------
+// They rest shut round a hilt. How far each joint turns to lie flat, and about what: along the shaft for a finger, and across
+// the back of the hand for the thumb and for spreading them
+const FLAT = [.92, 1.45, .80], SPREAD = .13, THUMB = [.42, .62];
+function digitsOf(B, s) {
+  const { W, at, rest } = B.model, P = n => W[at[n]].p, wrist = P('hand' + s), hd = P(`f${s}00`).clone().add(P(`f${s}30`)).multiplyScalar(.5).sub(wrist).normalize(), g = P(`f${s}00`).clone().sub(P(`f${s}30`)).normalize(); g.addScaledVector(hd, -g.dot(hd)).normalize(); const n = g.clone().cross(hd), v = new THREE.Vector3();
+  const wayOf = (ax, from, to) => v.crossVectors(ax, from).dot(to) > 0 ? 1 : -1, one = (name, ax, way) => { const j = at[name]; return { b: B.bones[j], q: new THREE.Quaternion().fromArray(rest.q, j * 4), ax: ax.clone().multiplyScalar(way).applyQuaternion(W[j].q.clone().invert()) }; };
+  const open = wayOf(g, P(`f${s}01`).clone().sub(P(`f${s}00`)), hd), out = wayOf(n, hd, g);
+  return { was: new Float32Array(5).fill(1), now: new Float32Array(5).fill(1), to: new Float32Array(5).fill(1), side: s === 'L' ? 0 : 1, f: [0, 1, 2, 3].map(k => ({ j: [0, 1, 2].map(i => one(`f${s}${k}${i}`, g, open)), side: one(`f${s}${k}0`, n, out).ax })), t: [0, 1].map(i => one(`th${s}${i}`, n, out)) };
+}
 // ---------- one figure ----------
 const NOBODY = new Float32Array(16);
 export class Body {
@@ -268,6 +279,7 @@ export class Body {
     this.wet = null; this.was = new THREE.Vector3(); this.ph = Math.random() * 9; this.key = null; this.u0 = 1; this.fade = 0.12;
     this.i = model.at; this.legs = ['L', 'R'].map(s => ({ thigh: this.bone('thigh' + s), shin: this.bone('shin' + s), foot: this.bone('foot' + s) }));
     this.arms = new Set([...ARMS].map(n => this.i[n])); this.rest = new Set([...Array(B).keys()].filter(j => !this.arms.has(j)));
+    this.digits = this.i.fL00 === undefined ? null : ['L', 'R'].map(s => digitsOf(this, s));
     this.low = new Set(['hips', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'].map(n => this.i[n]));
   }
   bone(n) { return this.bones[this.i[n]]; }
@@ -339,7 +351,7 @@ export class Body {
       B.t[0] = a > .01 ? dying(B.c, 0, a, (a - gap(B.q0)) / h, t) : 0; B.t[1] = l > .002 ? dying(B.c, 6, l, (l - _v[0].subVectors(B.p0, W.p).dot(B.dir)) / h, t) : 0;
     }
     B.u += dt; if (dt > 0) { B.q0.copy(B.q); B.p0.copy(B.p); } B.q.copy(W.q); B.p.copy(W.p); B.busy = B.on && (B.u < B.t[0] || B.u < B.t[1]); const was = B.on; B.on = true;
-    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) { B.p.addScaledVector(B.dir, left(B.c, 6, B.u)); if (this.home) { const w = Math.sin(B.u / B.t[1] * Math.PI); B.p.z += .17 * w; B.p.x += .18 * w; } } }      // out of the scabbard is forward and out first: the short way up from his hip is through him
+    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) { const l = left(B.c, 6, B.u); B.p.addScaledVector(B.dir, l); if (this.home) { const w = Math.sin(B.u / B.t[1] * Math.PI); B.p.z += .17 * w; B.p.x += .18 * w; } else { const r = Math.hypot(B.p.x, B.p.z) || .01, out = Math.max(0, .36 - r) * clamp(Math.abs(l) / .12, 0, 1) * clamp((.42 - B.p.y) / .15, 0, 1); B.p.x += B.p.x / r * out; B.p.z += B.p.z / r * out; } } }      // from in front of him to behind his shoulder is round him, not through him. Out of the scabbard is forward and out first: the short way up from his hip is through him
     // a yard of steel has weight: unless it is being swung it does not come round faster than `max`, whatever the arm does in the move
     if (was && max && dt > 0) { const a = B.q0.angleTo(B.q); if (a > max * dt) { B.q.copy(_q.copy(B.q0).slerp(B.q, max * dt / a)); B.busy = true; } }
   }
@@ -359,14 +371,23 @@ export class Body {
   // there from wherever it was, and when the move lets go it lets go. `butt` and `front`: how far back from the right hand, and how far ahead of it, there is anything to hold
   grip(dt, tip, butt, front) {
     const L = this.along(this.tq, this.tp, LEFT, _g[0]), W = this.along(this.tq, this.tp, RIGHT, _g[1]), G = this.held ||= { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), arm: { thigh: this.bone('armL'), shin: this.bone('foreL'), foot: this.bone('handL') } };
-    _q3.copy(W.q).invert(); L.p.sub(W.p).applyQuaternion(_q3); L.q.premultiply(_q3); const palm = _v[0].set(0, PALM * this.model.tall, 0).applyQuaternion(L.q).add(L.p), u = _v[1].copy(tip).normalize(), al = palm.dot(u), on = al > -butt && al < front && palm.addScaledVector(u, -al).length() < .06;
+    _q3.copy(W.q).invert(); L.p.sub(W.p).applyQuaternion(_q3); L.q.premultiply(_q3); const palm = _v[0].set(0, PALM * this.model.tall, 0).applyQuaternion(L.q).add(L.p), u = _v[1].copy(tip).normalize(), al = palm.dot(u), far = palm.addScaledVector(u, -al).length(), on = al > -butt && al < front && far < .06; G.far = Math.max(far, -butt - al, al - front);
     if (!on && G.w < .01) { G.w = 0; return; }
     const sword = this.bone('sword'), hand = G.arm.foot; sword.updateWorldMatrix(true, false); hand.updateWorldMatrix(true, false); const at = _v[10].setFromMatrixPosition(hand.matrixWorld), turn = hand.getWorldQuaternion(_g[2].q), sq = sword.getWorldQuaternion(_g[3].q);
-    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; if (G.key !== this.key) { G.key = this.key; G.t = 0; } G.t += dt; const k = 1 - Math.exp(-(24 + 70 * clamp(G.t / .16, 0, 1) ** 2) * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt);
+    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; if (G.key !== this.key) { G.key = this.key; G.t = 0; } else if (G.on) { G.p.add(L.p).sub(G.p1); G.q.premultiply(_q3.copy(G.q1).invert().premultiply(L.q)); } (G.p1 ||= new THREE.Vector3()).copy(L.p); (G.q1 ||= new THREE.Quaternion()).copy(L.q); G.t += dt; const k = 1 - Math.exp(-(24 + 96 * clamp(G.t / .13, 0, 1) ** 2) * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt); G.on = on;      // what is left of the way there is all that is eased: where the move slides or opens the hand, it goes with it
     // an arm that is too short for where he has leaned to does not let go: the sword comes to the hand, both arms with it
     const to = _g[3].p.copy(G.p).applyMatrix4(sword.matrixWorld), sh = _v[11].setFromMatrixPosition(G.arm.thigh.matrixWorld), el = _v[2].setFromMatrixPosition(G.arm.shin.matrixWorld), short = (to.distanceTo(sh) - (sh.distanceTo(el) + el.distanceTo(at)) * .995) * G.w;
     if (on && short > 0 && this.blade) { const A = this.blade.arm, R = _v[9].copy(sh).sub(to).setLength(Math.min(short, .12)); to.add(R); R.add(_v[8].setFromMatrixPosition(A.foot.matrixWorld)); this.plant(A, R, A.foot.getWorldQuaternion(this.turnR ||= new THREE.Quaternion())); at.setFromMatrixPosition(hand.matrixWorld); }
     const tq = sq.multiply(G.q); if (G.w < 1) { to.lerpVectors(at, to, G.w); tq.slerpQuaternions(turn, tq, G.w); } this.plant(G.arm, to, tq);
+  }
+  // `to` in each of `digits`: how far shut every finger is wanted, the thumb last. 1 is round a hilt, 0 is flat and spread. `quick`: how fast they get there
+  hands(dt, quick) {
+    if (!this.digits) return;
+    for (const D of this.digits) {
+      let moved = false; const k = 1 - Math.exp(-quick[D.side] * dt); for (let i = 0; i < 5; i++) { D.now[i] += (D.to[i] - D.now[i]) * k; if (Math.abs(D.now[i] - D.was[i]) > .004) moved = true; } if (!moved) continue; D.was.set(D.now);
+      D.f.forEach((F, i) => { const o = 1 - D.now[i]; F.j.forEach((J, n) => { J.b.quaternion.copy(J.q); if (!n) J.b.quaternion.multiply(_q.setFromAxisAngle(F.side, (1.5 - i) * SPREAD * Math.max(0, o))); J.b.quaternion.multiply(_q.setFromAxisAngle(J.ax, o * FLAT[n])); }); });
+      D.t.forEach((J, n) => J.b.quaternion.copy(J.q).multiply(_q.setFromAxisAngle(J.ax, (1 - D.now[4]) * THUMB[n])));
+    }
   }
   // turn a bone about an axis given in the figure's own frame (x his left, y up, z forward)
   bend(name, x, y, z) {

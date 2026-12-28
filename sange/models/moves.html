@@ -13,12 +13,12 @@ scene.add(new THREE.HemisphereLight(0xaab4c8, 0x6a6058, 3.2)); const sun = new T
   scene.environment = new THREE.PMREMGenerator(r).fromScene(sky).texture; }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x6b6f70, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); scene.add(new THREE.GridHelper(20, 40, 0x555555, 0x7a7e80));
 const moves = await loadMoves('moves.bin?' + Date.now()), FILES = ['ronin', 'dead', 'crowd', 'troll'], models = {}, wardrobe = await loadWardrobe(FILES.map(f => f + '.glb')), bodies = {}; FILES.forEach((f, i) => models[f] = teach(wardrobe[i], moves)); const wind = new THREE.Vector3(1.2, 0, .6); let on = null;
-window.shot = async ({ body = 'ronin', clip, t, deg = 90, dist = 5.2, y = .9, w = 270, h = 300, along = 1, opts }) => {
+window.shot = async ({ body = 'ronin', clip, t, deg = 90, dist = 5.2, y = .9, w = 270, h = 300, up = .45, opts }) => {
   const id = body + JSON.stringify(opts || 0); if (!bodies[id]) { bodies[id] = new Body(models[body], opts); scene.add(bodies[id].root); }
   const b = bodies[id]; if (on && on !== b) on.root.visible = false; on = b; b.root.visible = true; const c = b.model.clips[clip]; if (!c) throw Error('no ' + clip);
   // walk up to the moment, so the cloth has been there too
   b.key = null; b.wet = null; const t0 = Math.max(0, t - .7), sp = c.speed || 0; for (let k = 0; k <= 42; k++) { const T = c.loop ? t - .7 + k / 60 : Math.min(t, t0 + k / 60); b.root.position.set(0, 0, sp ? (k - 42) / 60 * sp : 0); b.read(clip, T); b.settle(1 / 60, clip, 0); b.swing(1 / 60, wind); }
-  r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const a = deg * Math.PI / 180; cam.position.set(Math.sin(a) * dist, y + .45, Math.cos(a) * dist); cam.lookAt(0, y, 0); r.render(scene, cam); return r.domElement.toDataURL('image/jpeg', .9);
+  r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const a = deg * Math.PI / 180; cam.position.set(Math.sin(a) * dist, y + up, Math.cos(a) * dist); cam.lookAt(0, y, 0); r.render(scene, cam); return r.domElement.toDataURL('image/jpeg', .9);
 };
 window.info = () => moves.clips; window.ready = true;
 </script>

@@ -200,7 +200,7 @@ class Fighter {
       state: 'fight', atk: null, dead: false, deadT: 0, parryT: 9, stagger: 0, stagSide: 1, flinch: 0, speedNow: 0, buffer: null, bowT: 0, running: false, bound: !!o.isPlayer,
       hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, guards: !o.isPlayer && Math.random() < (K.guards || 0), guarding: false, guardP: K.wrist || 1, fade: 0, ringT: 0, raised: null, rock: null, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), wv: new V3(), vel: new V3(),
       cd: 1, think: 0, strafe: 0, tok: false, tokT: 0, plan: [], quick: 1, seenAtk: null, wantStep: false, dashT: 0, onDone: null, busyKeys: null, busyT: 0,
-      riseT: 0, riseN: 0, evT: 0, evCD: 0, evDir: 'back', evV: new V3(), evHit: null, evTot: 0.3, chain: 0, chainT: 9, spin: 0, riposteT: 0, drawT: 0,
+      riseT: 0, riseN: 0, evT: 0, evCD: 0, evDir: 'back', evV: new V3(), evHit: null, evTot: 0.3, chain: 0, chainT: 9, spin: 0, riposteT: 0, drawT: 0, outT: 9,
       down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, sp: null, cold: 1, hue: null, mail: 0, fall: 'front', lie: 4.5 });
     this.pup = new Puppet(scene, this);
   }
@@ -231,7 +231,7 @@ class Fighter {
   }
   // the blade goes through the fog too, and the fog goes with the blade
   fan(a, sy, cy) {
-    const k = (this.isPlayer ? 1 : 0.55) * (this.S || 1), x = this.pos.x, z = this.pos.z, s = a.ch === 1 ? -1 : 1;
+    const k = (this.isPlayer ? 1 : 0.55) * (this.S || 1), x = this.pos.x, z = this.pos.z, s = a.back ? -1 : 1;
     if (!this.hush) { const n = this.isPlayer ? 5 : 3, w = a.spin ? 7 : a.type === 'sweep' ? 4 : 2; for (let i = 0; i < w; i++) { const u = a.spin ? i / w * 6.283 : this.yaw + (w > 1 ? (i / (w - 1) - 0.5) * 1.5 : 0); petals.stir(x + Math.sin(u) * 1.35, z + Math.cos(u) * 1.35, n, (Math.cos(u) * s * 0.8 + Math.sin(u) * 0.6) * 9 * k, (-Math.sin(u) * s * 0.8 + Math.cos(u) * 0.6) * 9 * k); } }
     if (a.spin) return mist.part(x, z, 2.1 * k, 0.8);
     if (a.type === 'thrust' || a.type === 'pike' || a.type === 'stab') { const tip = this.pup && this.pup.tipW; if (tip && !this.hush) a.line = needles.from(tip, this.hue ? 0.11 : this.isPlayer ? 0.065 : 0.035, this.isPlayer, this.hue); for (const d of [1.1, 2.1]) mist.part(x + sy * d, z + cy * d, 0.7 * k, 0.45, sy * 9 * k, cy * 9 * k); return; }
@@ -254,9 +254,11 @@ class Fighter {
     const dash = me && !rip && basic && type !== 'sweep' && step > 1.75;
     const ch = this.chain = basic && this.chainT < 0.5 ? (this.chain + 1) % 3 : 0, spin = type === 'kiai' || (type === 'sweep' && ch === 2);
     const a = this.atk = { type, ch, spin, rip, dash: dash && !ch, phase: 'w', t: 0, T: 0, n: 0, done: new Set(), hit: false, spec: s,
-      dw: s.w * m * wind * (ch ? 0.72 : 1) * (rip ? 0.4 : 1) * (dash ? 1.2 : 1), da: spin ? 0.3 : dash ? 0.17 : s.a, dr: s.r * m * (ch === 2 ? 1.25 : 1) / (me ? 1 : this.quick),
+      dw: s.w * m * wind * (ch ? 0.72 : 1) * (rip ? 0.6 : 1) * (dash ? 1.2 : 1), da: spin ? 0.3 : dash ? 0.17 : s.a, dr: s.r * m * (ch === 2 ? 1.25 : 1) / (me ? 1 : this.quick),
       aim: aim ? aim.yaw : null, on: aim && aim.on || (type === 'thrust' ? 0.6 : 0.84), yaw0: this.yaw, v0: me ? Math.min(6, this.evT > 0 ? 3 : Math.hypot(this.vx || 0, this.vz || 0)) : 0,
       lunge: step === null ? s.lunge * (ch === 2 ? 1.4 : 1) : step, arc: mine ? (spin ? 4 : mine[1] + (ch === 2 ? 0.25 : 0)) : s.arc, reachB: mine ? mine[0] - s.reach + (ch === 2 ? 0.3 : 0) : 0 };
+    // the sword still in its scabbard: then the draw is the blow. `back`: from his left to his right
+    a.iai = me && !rip && !ch && this.sheathed && this.outT < 0.1 && (type === 'cut' || type === 'sweep') && !a.dash; a.back = ch === 1 || a.iai || rip && type === 'cut'; if (me) this.sheathed = false; if (a.back && ch !== 1) this.chain = 1;          // that leaves it high on his right: what follows is the one from above
     if (me && type === 'kiai') this.mercy = Math.max(this.mercy, 0.8);                  // once the breath is drawn nothing stops it
     this.hue = me ? spirits.hue(type) : this.hue0 || null;
     if (rip) { this.riposteT = 0; sparks.emit(_w[0].set(this.pos.x, 1.2, this.pos.z), 10, 1.6, null, 0.8); }
@@ -297,7 +299,7 @@ class Fighter {
     if (this.kv.lengthSq() > 1e-3) { this.move(this.kv.x * dt, this.kv.z * dt); this.kv.multiplyScalar(Math.exp(-7 * dt)); }
     if (this.dead) { this.deadT += dt; return; }
     if (this.pastT > 0 && (this.pastT -= dt) <= 0) this.past = null;
-    this.parryT += dt; this.guardT += dt; this.chainT += dt; this.busyT += dt;
+    this.outT += dt; this.parryT += dt; this.guardT += dt; this.chainT += dt; this.busyT += dt;
     if (this.riposteT > 0) this.riposteT -= dt; if (this.stagger > 0) this.stagger -= dt; if (this.mercy > 0) this.mercy -= dt; if (this.evCD > 0) this.evCD -= dt;
     if (this.guardT > 0.9) this.guardP = Math.min(this.isPlayer ? 1 : this.K.wrist || 1, this.guardP + dt * (this.guarding ? 0.25 : 0.6));
     if (this.down) { this.downT -= dt; this.speedNow = 0; if (this.downT <= 0) bleedOut(this); return; }
@@ -327,7 +329,7 @@ class Fighter {
       if (a.moon) for (const k of [-0.42, 0, 0.42]) throwCrescent(this, this.yaw + k, 1, false);
     }
     else if (a.phase === 'a') {
-      if (a.spin) this.spin = Math.PI * 2 * ease(Math.min(1, a.t / a.da));
+      if (a.spin && a.type !== 'kiai') this.spin = Math.PI * 2 * ease(Math.min(1, a.t / a.da));
       if (!this.display) checkHit(this, a);
       if (this.atk === a && a.t >= a.da) { a.phase = 'r'; a.t = 0; this.spin = 0; }
     } else if (a.phase === 'r' && (a.t >= a.dr || (this.buffer && this.isPlayer && a.t >= a.dr * (a.ch < 2 ? 0.34 : 0.6)) || (this.isPlayer && a.type !== 'kiai' && a.t >= a.dr * (a.ch < 2 ? 0.45 : 0.6) && Math.hypot(this.go.x, this.go.z) > 0.5))) {   // a queued strike cuts the recovery short: that is the chain
@@ -575,7 +577,7 @@ function trueCut(att, e, mid, dirv, a) {
   wound(e, n, att, { mid, dirv, push: 3, a });
 }
 function power(att, a) {
-  let n = (a.type === 'thrust' ? 1 + lvl('needle') : a.type === 'sweep' ? 1 + lvl('heavy') : 1) + (a.ch === 2 ? 1 : 0) + (a.rip ? 2 : 0);
+  let n = (a.type === 'thrust' ? 1 + lvl('needle') : a.type === 'sweep' ? 1 + lvl('heavy') : 1) + (a.ch === 2 || a.iai ? 1 : 0) + (a.rip ? 2 : 0);
   if (lvl('unbroken') && combo >= 10) n++;
   if (lvl('last') && att.hp === 1) n *= 2;
   return n;
@@ -586,13 +588,13 @@ function power(att, a) {
 const TURN = Math.PI * 2, crosses = a => a.type === 'sweep' || a.type === 'cut' && a.ch < 2 && !a.dash;
 function swing(att, a, dt) {
   const P = att.pup, t = P && P.tipW, v = P && P.tipV; if (!t || !v || !crosses(a)) return;
-  const b = (a.ch === 1 ? -1 : 1) * angDiff(Math.atan2(t.x + v.x * dt - att.pos.x, t.z + v.z * dt - att.pos.z), att.yaw); if (a.b === undefined) a.b0 = a.b = b; else a.b += Math.max(0, angDiff(b, a.b));
+  const b = (a.back ? -1 : 1) * angDiff(Math.atan2(t.x + v.x * dt - att.pos.x, t.z + v.z * dt - att.pos.z), att.yaw); if (a.b === undefined) a.b0 = a.b = b; else a.b += Math.max(0, angDiff(b, a.b));
 }
 function met(att, a, def, d) {
   if (!att.isPlayer) return a.t >= (a.type === 'pike' || a.type === 'stab' ? 0.034 : 0);
   if (a.phase === 'a' && (a.b === undefined || a.t >= a.da - 0.018)) return true;
   if (!crosses(a) || a.b === undefined || a.phase === 'w' && d > 1.95 + (def.S - 1) * 0.5) return false;
-  const off = (a.ch === 1 ? -1 : 1) * angDiff(Math.atan2(def.pos.x - att.pos.x, def.pos.z - att.pos.z), att.yaw), wide = Math.min(0.5, 0.24 * def.S / Math.max(0.5, d));
+  const off = (a.back ? -1 : 1) * angDiff(Math.atan2(def.pos.x - att.pos.x, def.pos.z - att.pos.z), att.yaw), wide = Math.min(0.5, 0.24 * def.S / Math.max(0.5, d));
   return (!a.spin || off > a.b0) && off - wide <= a.b || a.spin && off + TURN - wide <= a.b;
 }
 function checkHit(att, a) {
@@ -704,7 +706,7 @@ function spill(f, at, n, spd, dirv, up) { if (f.isPlayer) return blood.emit(at, 
 // a foe loses `n`. Everything that can hurt one comes through here
 function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (def.dead || def.gone) return; n += spirits.struck(def, n, a);
-  def.hitA = a ? a.type : ''; def.hitCh = a ? a.ch : 0; def.hitX = dirv.x; def.hitZ = dirv.z; def.showT = 0; if (def.K.club && !def.enraged && def.hp - n <= def.maxHp / 2) def.enraged = 1;
+  def.hitA = a ? a.type : ''; def.hitCh = a ? a.back ? 1 : a.ch : 0; def.hitX = dirv.x; def.hitZ = dirv.z; def.showT = 0; if (def.K.club && !def.enraged && def.hp - n <= def.maxHp / 2) def.enraged = 1;
   const way = a && att.pup && att.pup.tipV && att.pup.tipV.lengthSq() > 4 ? att.pup.tipV : null;           // the blade, as it went in
   def.hp -= n; def.flinch = 1; def.kv.addScaledVector(dirv, push / def.S); if (way) { const l = Math.hypot(way.x, way.z) || 1, k = push * 0.4 / def.S; def.kv.x += way.x / l * k; def.kv.z += way.z / l * k; }
   shoves(def, dirv, push / def.S); slash(mid, def.S * (a && att.hue ? 1.35 : 1.1), way, a && att.hue); if (def.hp > 0) bleed(def, mid, dirv, a, 0.62); spill(def, mid, 14, 1.9, dirv, 1.2); petals.burst(mid.x, mid.y, mid.z, 6);
@@ -940,7 +942,7 @@ const slashes = fresh(14, () => { const m = new THREE.Mesh(slashGeo, adds(new TH
 // ink out of the wound, along the cut that made it
 const splash = new Splash(scene, light3D ? 5 : 9), needles = new Needles(scene), shades = new Shades(scene, light3D ? 2 : 6), flares = new Flares(scene), flare = (p, big, ring = 1) => flares.at(p, p.y + ground(p.x, p.z), big, ring);
 function bleed(f, at, dirv, a, far = 1) {
-  const cutting = a && a.type !== 'thrust' && a.type !== 'kiai', s = cutting ? a.ch === 1 ? -1 : 1 : Math.random() < 0.5 ? -0.55 : 0.55, ax = _w[2].set(dirv.z * s + dirv.x * (cutting ? 0.35 : 1), 0.36, -dirv.x * s + dirv.z * (cutting ? 0.35 : 1));
+  const cutting = a && a.type !== 'thrust' && a.type !== 'kiai', s = cutting ? a.back ? -1 : 1 : Math.random() < 0.5 ? -0.55 : 0.55, ax = _w[2].set(dirv.z * s + dirv.x * (cutting ? 0.35 : 1), 0.36, -dirv.x * s + dirv.z * (cutting ? 0.35 : 1));
   splash.at(_w[3].set(at.x, at.y + ground(at.x, at.z), at.z), ax, { red: f.isPlayer, big: far * Math.min(1.7, f.S || 1), wide: cutting ? a.type === 'sweep' ? 0.42 : 0.55 : a && a.type === 'thrust' ? 0.3 : 0.7 });
 }
 // A few moments are worth stopping for: for a breath there is only ink, paper and what is red.
@@ -1168,7 +1170,9 @@ function runUpdate(dt) {
   }
   run.fade = pall.k = 0; if (run.phase !== 'fight' && run.phase !== 'won') return;
   if (run.phase === 'won') { run.t -= dt; if (run.t <= 0) reward(); return; }
-  run.time += dt; run.t += dt; if (run.t > 0.7) for (const p of players) p.sheath = false;
+  run.time += dt; run.t += dt;
+  // it stays in the scabbard until somebody is close enough to need it. Strike first, and the draw is the blow
+  if (run.t > 0.7) for (const p of players) if (p.sheath && p.speedNow < 0.5 && (run.t > 7 || enemies.some(e => !e.dead && e.state !== 'rise' && e.pos.distanceTo(p.pos) < 2.5))) p.sheath = false;
   const type = run.road.type, cap = crowdCap(run.stage, players.length, light3D);
   if (type === 'boss') return bossUpdate(dt);
   if (type === 'hunt' && !run.marked && run.t > 5) { run.marked = spawnMarked(run.name, Math.round((KIND.marked.hp + run.stage) * (1 + CO.big * (players.length - 1)))); SFX.roar(0.25); }
@@ -1853,7 +1857,7 @@ function playerControl(p, dt) {
   // up the screen is up the screen: the camera's heading, and nothing else
   const fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw); p.go.set(fx * mz - fz * mx, 0, fz * mz + fx * mx);
   if (!hold) p.hold = false;
-  if (p.sheath && (p.acts.length || hold || len > 0.3)) { if (p.acts.length && run.phase === 'won' && run.t < 2.1) run.t = Math.min(run.t, 0.25); if (!p.sheathed || run.phase === 'fight') p.sheath = false; }      // you may be in a hurry
+  if (p.sheath && (p.acts.length || hold || len > 0.3 && !(p.sheathed && run.phase === 'fight'))) { if (p.acts.length && run.phase === 'won' && run.t < 2.1) run.t = Math.min(run.t, 0.25); if (!p.sheathed || run.phase === 'fight') { p.sheath = false; p.outT = 0; } }      // you may be in a hurry
   for (const a of p.acts) {
     if (a === 'dodge') p.evWait = 0.24;
     else if (a === 'guard') { p.want = 0.3; p.buffer = null; }
