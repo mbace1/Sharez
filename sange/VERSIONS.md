@@ -77,6 +77,7 @@ What you leave behind comes back.
 - Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs
   on the spot any more.
 - `test/wrath.cjs`, `test/pair.cjs`, `test/frame.cjs` and `test/score.cjs` hold it to this.
+- **The shadow's stab.** His arm folded shut and turned over for one frame in the middle of it, and the sai spun with it. Now the hand goes first, low past the hip.
 
 ## v15 — 2026-12-25
 
