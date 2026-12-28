@@ -1,11 +1,11 @@
 // LIPQUIDS on the TV: one night (seed 4), played by a bot that looks half a second
-// ahead. A Mojito pulls the fruit in, a Blue Lagoon goes through everything, a Cosmo
-// takes off, and grime gets bounced on. `at` is the second of the run a shot starts on;
-// change js/run.js and the night changes with it, so look at a --draft first.
+// ahead: the bar, through the gate to the ice, the rails on the dance floor, and the
+// tiki terrace. `at` is the second of the run a shot starts on; change js/run.js and
+// the night changes with it, so look at a --draft first.
 const SEED = 4;
 function rider() {
   const L = window.__lip, moves = [{}, { left: 1 }, { right: 1 }, { up: 1 }, { down: 1 }], keys = ['', 'left', 'right', 'up', 'down'];
-  const worth = (r) => (r.over ? -1e5 : 0) - r.hits * 4000 + r.gap * 300 + r.score * 0.25 + r.glass.length * 500;
+  const worth = (r) => (r.over ? -1e5 : 0) - r.hits * 4000 + r.gap * 300 + r.score * 0.25 + r.glass.length * 500 + r.pts * r.n * r.mult * 0.2;
   window.__ride = () => {
     const R = L.R; if (!R || L.mode !== 'play') return;
     let best = -1e9, act = 0;
@@ -31,6 +31,6 @@ module.exports = {
     await p.hide('.arcade-home, #pause, #sound, #build');   // again: the page was loaded twice
     await p.eval(rider); await p.eval((s) => __lip.start(s), SEED);
   },
-  shots: [shot(4.3, 36), shot(7.3, 72), shot(11.8, 84), shot(17.4, 24)],
-  still: 150,
+  shots: [shot(4.4, 36), shot(26.4, 40), shot(59.4, 84), shot(82.8, 56)],
+  still: 92,
 };

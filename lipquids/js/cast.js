@@ -4,7 +4,7 @@
 // Eleven draw calls at most. Every solid thing is one merged geometry whose ink
 // outline is folded in as a second, inside-out copy, so an outline costs no call.
 import * as THREE from 'three';
-import { LANES, LANE_W, PLAYER_DEPTH, K, place, heightAt, bendAt, zOf, depthOf, waveOf, big } from './space.js?v=2';
+import { LANES, LANE_W, PLAYER_DEPTH, K, place, heightAt, bendAt, zOf, depthOf, waveOf, big } from './space.js?v=3';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
@@ -380,7 +380,7 @@ export function createCast({ scene, quality = 'high' }) {
 
   // solid things, instanced
   const toon = shader(TOON_V, TOON_F), CAP = 24, M4 = new THREE.Matrix4();
-  const solid = geo => { const g = keep(geo), m = new THREE.InstancedMesh(g, toon, CAP); m.iP = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', m.iP); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; group.add(m); return m; };
+  const solid = (geo, many = CAP) => { const g = keep(geo), m = new THREE.InstancedMesh(g, toon, many); m.iP = new THREE.InstancedBufferAttribute(new Float32Array(many * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', m.iP); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; group.add(m); return m; };
   const solids = { crawler: solid(crawlerGeo()), spike: solid(spikeGeo()), dart: solid(dartGeo()), boost: solid(duckGeo()) };
   const crest = solid(crestGeo()), wall = solid(wallGeo());
 
@@ -461,7 +461,7 @@ export function createCast({ scene, quality = 'high' }) {
       if (cyc > 6 && cyc < 7.3) { const u = (cyc - 6) / 1.3; extra = 4 * u * (1 - u) * 1.9; ground = false; vz = (0.5 - u) * 20; spin = -TAU * sm(0.08, 0.92, u); if (J.hop !== 1) { J.hop = 1; kick('hipY', 3); splash(J.x, J.y, 10); } }
       else if (J.hop === 1) { J.hop = 0; land(); }
     }
-    const nx = place(wp, lane, PLAYER_DEPTH, 0).x, h = heightAt(S.rows, lane, PLAYER_DEPTH);
+    const nx = place(wp, lane, PLAYER_DEPTH, 0).x, h = P.grind ? 0.06 : heightAt(S.rows, lane, PLAYER_DEPTH); if (P.duck) J.tDuck = 0;
     if (J.last < 0) { J.x = nx; J.last = 0; J.y = h; }
     const vx = clamp((nx - J.x) / Math.max(dt, 0.001), -14, 14); J.vx += (vx - J.vx) * ease(14, dt); J.x = nx;
     J.y += (h - J.y) * ease(ground ? 22 : 8, dt); const y = J.y + (P.up || 0) * big.up + extra;
@@ -492,6 +492,10 @@ export function createCast({ scene, quality = 'high' }) {
       else { set('hipY', 0.29); set('pitch', 0.3); hands(-0.52, 0.56, 0.02, 0.52, 0.56, 0.02); set('bPitch', -0.12); set('sq', 0.06); }
       if (title) { set('hipY', 0.17); set('pitch', 0.8); set('hPitch', -0.6); hands(-0.5, 0.6, 0.1, 0.25, -0.14, -0.1); }
     } else J.air = J.fly = 0;
+    // tricks: over backwards for a flip, a corkscrew when he is changing lanes; and across the rail, arms out, on a grind
+    let tip = 0, screw = 0; const fu = P.flip ?? -1;
+    if (fu >= 0) { const u = sm(0, 1, fu); if (P.how === 'twist') { screw = -TAU * u * (P.dir || 1); spin = -TAU * u * (P.dir || 1); } else tip = TAU * u; set('hipY', 0.13); set('pitch', 0.95); set('hPitch', -0.5); set('bPitch', 0.2); hands(-0.34, 0.1, -0.2, 0.34, 0.1, -0.2); if (fu > 0.86) { hands(-0.55, 0.6, 0, 0.55, 0.6, 0); set('hipY', 0.4); set('pitch', 0); } }
+    if (P.grind) { const w = Math.sin(T * 9) * 0.07 + Math.sin(T * 5.3) * 0.05; set('bYaw', 1.25); set('hipY', 0.17 + Math.abs(w) * 0.3); set('pitch', 0.42); set('roll', w * 1.6); set('hRoll', -w * 2); set('yaw', -0.9); set('hYaw', 0.85); set('bRoll', w * 0.5); set('bPitch', 0); hands(-0.6, 0.42 + w * 2, -0.1, 0.6, 0.42 - w * 2, -0.02); }
     if (J.tDuck < 0.22 && ground) { set('hipY', 0.1); set('pitch', 1.05); set('hPitch', -0.5); hands(-0.3, 0.42, -0.24, 0.3, 0.42, -0.24); }
     if (J.tWash < 1.5) { const f = Math.sin(T * 16) * 0.04; set('yaw', -0.15); set('pitch', -0.18); set('hPitch', 0.25); set('hipY', 0.41 + Math.abs(Math.sin(T * 8)) * 0.05); hands(-0.5, 0.56 + f, -0.05, 0.5, 0.56 - f, -0.05); set('hYaw', 0.1); }
     let roll = 0; const hurtU = J.tHurt / 0.75;
@@ -505,7 +509,7 @@ export function createCast({ scene, quality = 'high' }) {
 
     root.position.set(J.x, y + (hurtU < 1 ? Math.sin(hurtU * Math.PI) * 0.75 : 0), 0); root.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5).multiplyScalar(innerWidth < innerHeight ? 1.42 : 1.28);
     J.face += ((title ? 2.55 : over ? 2.7 : 0) - J.face) * ease(5, dt); root.rotation.y = J.face; // nobody playing: he turns round, so you meet him
-    tum.rotation.set(roll ? Math.sin(hurtU * Math.PI) * 0.5 : 0, spin, roll); // a cartwheel: end over end hid him behind his own board
+    tum.rotation.set(roll ? Math.sin(hurtU * Math.PI) * 0.5 : tip, spin, roll || screw); // a cartwheel: end over end hid him behind his own board
     board.rotation.set(get('bPitch'), get('bYaw'), get('bRoll'), 'YXZ');
     // hips sit over the board's own tilt, so he and it carve as one
     a.set(get('hipX'), 0.27 + get('hipY'), get('hipZ') - 0.05).applyEuler(te.set(get('bPitch') * 0.6, 0, get('bRoll') * 0.45)); hips.position.copy(a);
@@ -548,7 +552,7 @@ export function createCast({ scene, quality = 'high' }) {
 
   const waterY = (S, x, z) => { const bd = bendAt(z); return heightAt(S.rows, clamp((x - bd.x) / LANE_W + 4, 0, LANES - 1), depthOf(z)) + bd.y; };
   function stepWake(S, dt) {
-    const flow = Math.max(5, S.speed * K), wet = S.player.onGround && !J.hop, step = 0.3;
+    const flow = Math.max(5, S.speed * K), wet = S.player.onGround && !J.hop && (S.player.up || 0) < 0.4, step = 0.3;
     J.wacc = (J.wacc || 0) + flow * dt;
     while (J.wacc > step) { J.wacc -= step; for (let i = WN - 1; i > 0; i--) { wk[i * 3] = wk[i * 3 - 3]; wk[i * 3 + 1] = wk[i * 3 - 2]; wk[i * 3 + 2] = wk[i * 3 - 1]; } J.wn = (J.wn || 0) + 1; wk[2] = J.wn; }
     wk[0] = J.x; wk[1] += ((wet ? 1 : 0) - wk[1]) * ease(20, dt);
@@ -590,6 +594,10 @@ export function createCast({ scene, quality = 'high' }) {
         case 'cheer': J.tWash = 0; ring(x, 0, 3.4, 0.5); spray(5, 10, x, y + 1.2 + (ev.up || 0), 0, 3, 5, 0.3, GOLD, 0.9, 4); spray(2, 12, x, y + 0.2, 0, 5, 3, 0.24, WHITE, 0.6, 8); kick('hipY', 4); break;   // a drink: never a wall, it would hide the road
         case 'wash': J.tWash = 0; washT = 0; front = PLAYER_DEPTH; ring(x, 0, 6, 0.7); ring(x, 0, 3.4, 0.5); spray(2, 26, x, y + 0.2, 0, 7, 4, 0.3, WHITE, 0.8, 8); spray(5, 10, x, y + 1.2, 0, 3, 5, 0.3, GOLD, 0.9, 4); kick('hipY', 4); break;
         case 'wave': spray(5, 8, J.x, J.wy + 1.6, 0, 2.4, 3.6, 0.22, U.uRim.value, 0.8, 4); break;
+        case 'grind': kick('sq', -2.4); kick('hipY', -2); spray(5, 7, J.x, J.wy, 0, 3, 3.4, 0.2, GOLD, 0.5, 8); break;
+        case 'trick': if (ev.how !== 'shelf') { spray(5, 5, J.x, J.wy + 0.9, 0, 3, 2.4, 0.24, GOLD, 0.5, 2); kick('foam', 1.4); } break;
+        case 'bank': if (ev.n > 1) { ring(x, 0, 2 + Math.min(4, ev.n * 0.5), 0.5); spray(5, 5 + Math.min(12, ev.n * 2), x, J.wy + 0.6, 0, 4, 5, 0.26, GOLD, 0.8, 6); } break;
+        case 'sloppy': kick('roll', 16); kick('hipY', -5); kick('bRoll', 14); jump('foam', 0.6); spray(2, 9, J.x, J.wy + 0.4, 0, 3, 3, 0.18, WHITE, 0.6, 8); break;
         case 'near': spray(5, 3, J.x, J.wy + 1, 0, 2.2, 2, 0.16, WHITE, 0.35, 0); break;
         case 'start': J.tHurt = 9; jump('sq', -0.15); kick('hipY', 4); splash(J.x, J.y, 12); break;
       }
@@ -693,7 +701,9 @@ export function createCast({ scene, quality = 'high' }) {
 
   function particles(S, dt) {
     // spray off the rail he is leaning on, and streaks when the river runs fast
-    if (S.player.onGround && !J.hop && S.mode !== 'over') {
+    if (S.player.grind) {       // sparks off the brass, back and to both sides
+      J.sprayAcc += dt * 85 * (q === 'low' ? 0.5 : 1); while (J.sprayAcc > 1) { J.sprayAcc--; const s = Math.random() < 0.5 ? -1 : 1; puff(Math.random() < 0.35 ? 5 : 0, J.x + s * 0.12, J.wy + 0.02, rnd(0.5, -0.1), s * rnd(3.4, 0.4), rnd(3.4, 0.4), rnd(9, 4), rnd(0.13, 0.05), 0, Math.random() < 0.3 ? WHITE : GOLD, rnd(0.45, 0.2), 13); }
+    } else if (S.player.onGround && !J.hop && S.mode !== 'over' && (S.player.up || 0) < 0.4) {
       J.sprayAcc += dt * (8 + S.speed * 40 + Math.abs(J.lean) * 60) * (q === 'low' ? 0.5 : 1);
       while (J.sprayAcc > 1) { J.sprayAcc--; const side = Math.abs(J.lean) > 0.25 ? Math.sign(J.lean) : Math.random() < 0.5 ? -1 : 1, hard = Math.abs(J.lean); puff(Math.random() < 0.55 ? 2 : 0, J.x - side * 0.1 + side * 0.36 * (1 - hard * 0.4), J.y + 0.05, rnd(1, 0.45), side * rnd(-0.6, -2.6) * hard + side * rnd(1.6, 0.6) * (1 - hard), rnd(2.6, 1.2) * (0.6 + hard * 1.1), rnd(4.5, 2), rnd(0.15, 0.06) * (0.8 + hard * 0.6), 0.1, WHITE, rnd(0.45, 0.25), 11); }
     }
