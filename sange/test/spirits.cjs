@@ -32,7 +32,7 @@ const rules = async (b) => {
     { give(['crow', 'dodge']); const [a, c] = scene1([['bandit', 0, 2, { hp: 30 }], ['bandit', 3, 2, { hp: 30 }]]); S.enter(a, 'crow', q, 2); for (const e of [a, c]) { e.hp = 30; R.wound(e, 1, q, { mid: e.pos.clone(), dirv: new R.V3(), push: 0 }); } own.crow = [30 - a.hp, 30 - c.hp]; }
     { give(['deer', 'thrust']); const [a] = scene1([['bandit', 0, 1.6]]); q.ki = 0; q.hp = 3; S.touch(a, 'thrust', q); S.sap = 18; kill(a); own.deer = [q.ki > 0, q.hp]; }
     // 7. it does not stay for ever
-    { R.bare(); const [a] = scene1([['bandit', 0, 5]]); S.enter(a, 'crane', q, 2); const c = a.cold; tick(400, 1000 / 60); out.leaves = [+c.toFixed(2), sp(a), a.cold]; }
+    { R.bare(); const [a] = scene1([['bandit', 0, 5]]); S.enter(a, 'crane', q, 2); const c = a.cold; for (let n = 0; n < 600 && sp(a); n++) tick(1, 1000 / 60); /* six seconds of the night's own, and the first blow at you slows the night down */ out.leaves = [+c.toFixed(2), sp(a), a.cold]; }
     // 8. somebody who has what you had. What comes from outside is on the ground a second before, and it does not care who else is there
     const his = out.his = {}, meet = id => { scene1([]); const e = R.spawnPast([id + ':cut']); Object.assign(e, { state: 'fight', riseT: 0, fade: 0, ai: () => 0, guards: false }); e.pup.veil = 0; e.pos.set(0, 0, 1.5); e.yaw = Math.PI; q.hp = 5; q.mercy = 0; q.ki = 50; e.hp = 5; return e; };
     const swing = (e, away) => { e.choose(1.5); const n = R.omens.length; if (away) { q.pos.set(-7, 0, -7); e.atk = null; } until(() => q.hp < 5 || !R.omens.length && !e.atk, 200); return n; };
