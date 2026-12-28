@@ -4,6 +4,22 @@
 
 What you leave behind comes back.
 
+- **The glass shows what is in your hands.** Pick up a pad and the stick and the buttons
+  for your thumbs are gone, the way home and the pause with them; touch the glass and
+  those two come back for a moment. A DualSense is spoken to in its own signs, cross,
+  circle, square and triangle, and so are an Xbox pad and a Nintendo one: in the hints,
+  under the masks, on the pause and the last page, and small in the corner while there is
+  something new to learn. The whole pad is drawn under How to play and on the pause.
+- **Begin with a tap and play with the pad: you are one person.** The pad takes over from
+  your thumbs. Only if a thumb is on the glass when it wakes is it somebody else, who joins.
+  A pad that runs dry or goes away stops the night, and your thumbs get their buttons back.
+- **An iPad draws at its full size**, 2388 by 1668 on an 11-inch, with the whole wood in it,
+  where it used to get a phone's picture, half as sharp. If it has to work too hard it
+  draws a little smaller by itself; on low power, where a smaller picture is no faster, it
+  stays sharp. The pause says what size it is drawing at.
+- **Whole petals on the ground, and none that glitter.** Each is one colour with a soft
+  edge. Puddles have a shore instead of a staircase, and so have the blossom, the needles
+  and the masks, wherever the machine keeps the distance of what it draws.
 - **No more menus between fights.** The masks hang in the clearing. Whatever you
   strike one with is the move that takes it: cut it and it is on your cut, sweep it
   and it is on your sweep. The others watch you go.

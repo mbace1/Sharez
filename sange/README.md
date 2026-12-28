@@ -67,6 +67,7 @@ node sange/test/steel.cjs
 node sange/test/spirits.cjs
 node sange/test/opening.cjs
 node sange/test/phone.cjs
+node sange/test/pad.cjs
 node sange/test/read.cjs
 node sange/test/look.cjs
 node sange/test/offers.cjs
