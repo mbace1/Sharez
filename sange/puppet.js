@@ -87,6 +87,7 @@ const SMALL = ['HatTip', 'LooksRound', 'Shoulder', 'Wipes'], LOW = new Set(['Lif
 // ---------- how they are hit ----------
 // `f.hitX`, `f.hitZ`: which way he was sent; `f.hitA`: with what. No blow at all is a parry, or a guard that broke
 function hitOf(f, own, hero, long) {
+  if (f.bare) { f.bare = false; return 'Unmask'; }                             // his mask has just been struck off him
   if (own.big) return long > 1.2 ? 'Reels' : 'DHit'; if (own.hit) return own.hit; const x = f.hitX || 0, z = f.hitZ || 0, l = Math.hypot(x, z); if (l < .1) return hero ? 'Hit' : 'DHit';
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), side = (x * c - z * s) / l, on = (x * s + z * c) / l; if (hero) return on > .5 ? 'HitBack' : side > .45 ? 'SideHit' : 'Hit';
   if (own.float) return 'DHit'; if (on > .5) return 'BackHit'; const a = f.hitA; return a === 'thrust' ? 'GutHit' : a === 'sweep' ? f.kind === 'zombie' ? either('LegHit') : 'LegHit' : f.kind === 'zombie' && f.hitCh === 1 ? 'DHit~' : 'DHit';

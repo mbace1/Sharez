@@ -22,17 +22,17 @@ export class Wrath {
   don() { const f = this.faces[++this.i], e = this.e; if (!f) { this.now = ''; e.mask = ''; return; } this.now = e.mask = f.id; f.on = true; this.t = 2.2; this.api.worn(e, f.id, this.i); }
   crack() {
     const f = this.faces[this.i], e = this.e, s = Math.sin(e.yaw), c = Math.cos(e.yaw); this.now = e.mask = ''; e.hid = 0; this.drink = 0; f.on = false; f.v = new V3(s * 2.2 + rand(-.8, .8), 3.6, c * 2.2 + rand(-.8, .8)); f.w = new V3(rand(-7, 7), rand(-4, 4), rand(-6, 6)); this.shed.push(f); f.h.visible = false;
-    e.atk = null; e.plan.length = 0; e.tok = false; e.stagger = Math.max(e.stagger, 1.7); e.poise = e.K.poise; this.t = 2.4; this.off = true; this.api.broken(e, f.id, f.m.position);
+    e.atk = null; e.plan.length = 0; e.tok = false; e.stagger = Math.max(e.stagger, 1.7); e.poise = e.K.poise; e.bare = true; this.t = 2.4; this.off = true; this.api.broken(e, f.id, f.m.position);
   }
   // what each of them does on his behalf. All of it is on the ground before it can hurt
   act(e, p) {
     const A = this.api, id = this.now, dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d, face = Math.atan2(dx, dz); A.voice(id, .7); A.puff(id, e.pos.x, 1.5, e.pos.z, 24, 1.8, .5);
-    if (id === 'fox') { A.cast(e, .9); for (let i = 0; i < 4; i++) A.omen(id, e.pos.x + fx * (1.9 + i * 2.1), e.pos.z + fz * (1.9 + i * 2.1), { t: -.17 * i }); }
-    else if (id === 'tiger') { A.cast(e, 1.2); for (let i = 0; i < 3; i++) A.after(i * .55, () => { const q = A.foe(e); if (this.now === id && q) A.omen(id, q.pos.x, q.pos.z, { T: .95 }); }); }
-    else if (id === 'crane') { A.cast(e, 1.45); A.omen(id, e.pos.x, e.pos.z, { r: 4.5, T: 1.4 }); A.after(1.5, () => { if (this.now === id) e.cd = 0; }); }
-    else if (id === 'hare') { A.cast(e, .85); for (const k of [-.42, 0, .42]) A.omen(id, e.pos.x, e.pos.z, { yaw: face + k, r: 9, T: .85 }); }
+    if (id === 'fox') { A.cast(e, 1.2, 'Calls'); for (let i = 0; i < 4; i++) A.omen(id, e.pos.x + fx * (1.9 + i * 2.1), e.pos.z + fz * (1.9 + i * 2.1), { t: -.17 * i }); }
+    else if (id === 'tiger') { A.cast(e, 1.35, 'Calls'); for (let i = 0; i < 3; i++) A.after(i * .55, () => { const q = A.foe(e); if (this.now === id && q) A.omen(id, q.pos.x, q.pos.z, { T: .95 }); }); }
+    else if (id === 'crane') { A.cast(e, 1.95, 'Frost'); A.omen(id, e.pos.x, e.pos.z, { r: 4.5, T: 1.4 }); A.after(2, () => { if (this.now === id) e.cd = 0; }); }
+    else if (id === 'hare') { A.cast(e, 1.15, 'Calls'); for (const k of [-.42, 0, .42]) A.omen(id, e.pos.x, e.pos.z, { yaw: face + k, r: 9, T: .85 }); }
     else if (id === 'crow') { const s = Math.random() < .5 ? -1 : 1, an = p.yaw + Math.PI + s * .7; let x = p.pos.x + Math.sin(an) * 1.35, z = p.pos.z + Math.cos(an) * 1.35; const l = Math.hypot(x, z); if (l > 12.4) { x *= 12.4 / l; z *= 12.4 / l; } e.hid = 1.1; e.atk = null; A.omen(id, x, z, { r: 1.75, T: 1.1, then: () => { if (e.dead) return; e.pos.set(x, 0, z); e.move(0, 0); e.hid = 0; const q = A.foe(e); if (q) e.yaw = Math.atan2(q.pos.x - x, q.pos.z - z); e.cd = .9; } }); }
-    else if (id === 'deer') { A.cast(e, 2.4); this.drink = 2.4; this.sip = 0; this.hp = e.hp; A.thirst(e); }
+    else if (id === 'deer') { A.cast(e, 2.75, 'Drinks'); this.drink = 2.4; this.sip = 0; this.hp = e.hp; A.thirst(e); }
     this.t = rand(4.6, 6.4);
   }
   update(dt, time) {

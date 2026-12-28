@@ -272,7 +272,7 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
   body.touch #mid{top:calc(max(10px,env(safe-area-inset-top)) + 5px);width:calc(100vw - 132px)}
   body.touch #party{top:calc(max(10px,env(safe-area-inset-top)) + 58px)}
   body.touch #held{top:calc(max(10px,env(safe-area-inset-top)) + 104px)}
-  body.touch #prompt{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 96px)}
+  body.touch #prompt{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 140px)}
   body.touch #chain{top:30vh}
   body.touch #stickZone{width:50vw;height:52vh}
   body.touch #stick{top:calc(100% - 96px - env(safe-area-inset-bottom))}
@@ -291,7 +291,7 @@ body.touch #pause .go{display:none}
 #boss i{height:3px;margin-top:10px;background:#0b0c1088;box-shadow:none}#boss u{background:#c9322a}
 #chain b{font-size:34px;font-weight:500}#chain small{font-size:11px;color:var(--ink);opacity:.7}
 #goal{font-weight:500}#goal b{color:var(--ink)}
-#prompt{letter-spacing:.02em;bottom:max(12px,env(safe-area-inset-bottom));font-size:14px}#prompt b{background:none;color:#fff;border:1px solid #ffffffa0;border-radius:4px;margin-right:5px}
+#prompt{letter-spacing:.02em;text-shadow:0 0 3px #000c,0 1px 12px #000d,0 0 26px #000a;bottom:max(12px,env(safe-area-inset-bottom));font-size:14px}#prompt b{background:none;color:#fff;border:1px solid #ffffffa0;border-radius:4px;margin-right:5px}
 body.playing .arcade-home{opacity:.42;transition:opacity 1.2s}body.playing .arcade-home:is(:hover,:focus-visible){opacity:1}
 body.touch.playing #pauseBtn{opacity:.6}
 #btns button{background:#0e0f1326;border-color:#ebe5dd3d;text-shadow:0 1px 4px #000c}

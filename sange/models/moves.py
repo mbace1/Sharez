@@ -233,6 +233,29 @@ WIPES = [P(0), P(.55, **{**WIPE, 'g': (.170, .345, 1.115), 'b': (-.93, .22, .29)
 for K in (TIPS, SHLDS, WIPES):                                                  # and the hand that left the hilt comes back to it
     for t, d in K:
         if d['lh'] is None: bl = nrm(np.array(d['b'], float)); d['lh'] = tuple(np.array(d['g']) + bl * -.165); d['ld'] = (.3, .8, .3)
+# ── the last swordsman, and the masks you left ──
+# he draws a hand across the face that is not his, and throws what was in it at you
+OPEN = dict(pel=(.01, -.06, .845), hip=(-24, 5, 1), tr=(-8, 5, 2), hd=(12, 2), g=(.355, .13, .880), b=(.40, -.42, -.81), e=(.1, .88, -.46), fR=(.14, -.16, 0, -30, 10), fL=(-.13, .22, 0, 4, 0))
+CALLS = [P(0), P(.26, **{**OPEN, 'lh': (.105, .330, 1.400), 'ld': (.75, .15, .62)}), P(.44, **{**OPEN, 'pel': (.015, -.09, .835), 'hd': (16, 5), 'lh': (.070, .315, 1.415), 'ld': (.75, .15, .62)}),
+  P(.57, **{**OPEN, 'pel': (-.01, .04, .830), 'hip': (-6, 7, 0), 'tr': (8, 8, -2), 'hd': (0, 2), 'lh': (-.330, .560, 1.360), 'ld': (-.2, .9, .35)}), P(.66, **{**OPEN, 'pel': (-.015, .07, .825), 'hip': (0, 8, 0), 'tr': (16, 8, -3), 'hd': (-8, -2), 'lh': (-.610, .420, 1.215), 'ld': (-.4, .85, .3)}),
+  P(1.05, **{**OPEN, 'pel': (-.015, .065, .828), 'hip': (0, 8, 0), 'tr': (14, 8, -3), 'hd': (-7, 0), 'lh': (-.615, .405, 1.200), 'ld': (-.4, .85, .3)}), P(1.45, pel=(0, -.01, .880), g=(.090, .350, .990), b=(.05, .80, .30), e=(0, .35, -.94), lh=(-.140, .330, 1.020), ld=(.2, .9, .1)), P(1.75), P(1.95)]
+# the blade upright before his eyes, a breath, and then down into the ground, and the cold goes out from it
+UPR = dict(pel=(0, -.03, .895), hip=(-6, 1, 0), tr=(2, 1, 0), hd=(0, 14), g=(.020, .300, 1.260), b=(.0, -.06, .998), e=(0, .998, .06), fR=(.12, .06, 0, -10, 0), fL=(-.12, -.06, 0, 10, 4))
+STUCK = {**KNEEL, **dict(pel=(0, -.08, .470), g=(.02, .420, .760), b=(0, .06, -.998), e=(0, .998, .06))}
+FROST = [P(0), P(.42, **UPR), P(.96, **{**UPR, 'pel': (0, -.035, .905), 'g': (.020, .300, 1.300), 'hd': (0, 8)}), P(1.10, **{**UPR, 'pel': (0, .02, .860), 'g': (.020, .420, 1.360), 'b': (0, .80, .60), 'e': (0, .60, -.80), 'hd': (0, 4)}), P(1.24, **{**UPR, 'pel': (0, .02, .720), 'tr': (2, 14, 0), 'g': (.020, .520, 1.120), 'b': (0, .62, -.78), 'e': (0, -.78, -.62), 'fL': (-.12, -.30, .03, 10, 50), 'fR': (.13, .22, .02, -4, 0)}),
+  P(1.36, **STUCK), P(1.46, **{**STUCK, 'pel': (0, -.08, .455), 'tr': (2, 30, 0), 'hd': (0, 40)}), P(2.0, **{**STUCK, 'tr': (2, 25, 0), 'hd': (0, 20)}), P(2.45, pel=(0, -.03, .80), g=(.02, .400, .960), b=(0, .70, -.30), e=(0, -.30, -.70)), P(2.75), P(2.9)]
+# down on one knee with the steel to hold him, and a hand out for what is lying about
+BEG = {**STUCK, **dict(tr=(10, 12, -3), hd=(18, 0), g=(.110, .380, .770), lh=(-.560, .330, 1.090), ld=(-.6, .6, .45))}
+DRINKS = [P(0), P(.40, **{**STUCK, 'lh': (-.300, .200, .820), 'ld': (-.3, .8, .2)}), P(.75, **BEG), P(1.35, **{**BEG, 'tr': (12, 6, -4), 'hd': (22, -8), 'lh': (-.585, .310, 1.180)}), P(1.95, **{**BEG, 'tr': (12, 2, -4), 'hd': (22, -14), 'lh': (-.590, .290, 1.230)}), P(2.35, **{**BEG, 'tr': (4, 12, 0), 'hd': (0, 8), 'lh': (-.100, .270, 1.180), 'ld': (.5, .5, .6)}), P(2.80, pel=(0, -.02, .86), lh=(-.060, .240, .960), ld=(.3, .8, .3)), P(3.0), P(3.1)]
+# it is struck off his face: his head goes with it, and his hand comes up to see what is left
+BARE = dict(g=(.390, .120, .900), b=(.45, .30, -.84), e=(.1, .92, .38), fR=(.15, -.12, 0, -26, 6), fL=(-.13, -.46, 0, 24, 30))
+UNMASK = [P(0), P(.07, **{**BARE, 'pel': (.01, -.12, .870), 'hip': (-10, -7, 2), 'tr': (-18, -20, 5), 'hd': (34, -32), 'g': (.480, .05, 1.060), 'lh': (-.420, .08, 1.180), 'ld': (-.6, .1, .7), 'fR': (.12, .27, 0, -4, 2), 'fL': (-.125, -.40, .05, 24, 26)}),
+  P(.24, **{**BARE, 'pel': (.0, -.24, .815), 'hip': (-10, 10, 0), 'tr': (-8, 16, 2), 'hd': (16, 6), 'lh': (-.040, .250, 1.340), 'ld': (.55, .1, .83), 'fR': (.14, .02, .05, -14, 10)}), P(.46, **{**BARE, 'pel': (.0, -.26, .775), 'hip': (-8, 16, 0), 'tr': (-4, 27, 0), 'hd': (4, 15), 'lh': (.010, .270, 1.240), 'ld': (.55, .1, .83)}),
+  P(.80, **{**BARE, 'pel': (.0, -.255, .782), 'hip': (-8, 15, 0), 'tr': (-6, 25, 1), 'hd': (10, 12), 'lh': (.005, .272, 1.255), 'ld': (.55, .1, .83)}), P(1.15, **{**BARE, 'pel': (.0, -.20, .825), 'hip': (-10, 9, 0), 'tr': (-4, 14, 0), 'hd': (0, 6), 'lh': (-.130, .330, 1.200), 'ld': (.35, .55, .75)}),
+  P(1.45, pel=(0, -.09, .875), g=(.120, .340, .990), b=(.10, .80, .10), e=(0, .10, -.80), lh=(-.110, .290, 1.060), ld=(.3, .8, .3), fR=(.125, .16, .03, -8, 8), fL=(-.13, -.34, 0, 24, 24)), P(1.75), P(1.85)]
+for K in (CALLS, FROST, DRINKS, UNMASK):                                        # and the hand comes back to the hilt
+    for t, d in K:
+        if d['lh'] is None and any(x[1]['lh'] is not None for x in K): bl = nrm(np.array(d['b'], float)); d['lh'] = tuple(np.array(d['g']) + bl * -.165); d['ld'] = (.3, .8, .3)
 # down beside a friend, a hand under him
 LIFT = {**KNEEL, **dict(pel=(.02, .02, .500), hip=(-10, 18, 0), tr=(6, 26, -4), hd=(4, 36), g=(.360, .06, .560), b=(.52, .72, -.46), e=(0, -.5, -.86), lh=(-.100, .560, .560), ld=(.1, .8, -.5), fR=(.16, .34, 0, -8, 0), fL=(-.13, -.32, 0, 10, 62))}
 # out of the trees
@@ -365,7 +388,7 @@ CLIPS = {
   'Hang': (lambda: (play(HANG), {}), dict(loop=1)), 'Lean': (lambda: (cycle(sway(LEAN, pel=[((.012, .004, .004), 0, 1)], tr=[((5, 2, 1.5), .2, 1)], hd=[((26, 5), 0, 1), ((5, 2), .7, 3)], g=[((.003, .003, .004), .9, 1)], lh=[((.01, .015, .01), 1.8, 1)]), 6.), {}), dict(loop=1)),
   'LowG': (lambda: (cycle(sway(LOWG, pel=[((.010, .008, .008), 0, 1)], tr=[((2, 1.5, .6), .5, 1)], hd=[((3, 2), 1., 1)], g=[((.008, .012, .008), .8, 1)]), 3.2), {}), dict(loop=1)), 'HighG': (lambda: (cycle(sway(HIGHG, pel=[((.012, .010, .006), 0, 1)], tr=[((2.5, 1.5, .8), .5, 1)], hd=[((3, 2), 1., 1)], g=[((.010, .010, .012), .8, 1)]), 3.8), {}), dict(loop=1)),
   'Lift': (lambda: (cycle(sway(LIFT, pel=[((0, .006, .006), 0, 1)], tr=[((0, 2, 0), .3, 1)], lh=[((0, .010, .016), .5, 1)]), 1.8), {}), dict(loop=1)),
-  **{n: (lambda K=K: (play(K), {}), dict(o)) for n, K, o in [('Points', POINTS, {}), ('Cracks', CRACKS, dict(beat=[.60, 1.17])), ('Stamps', STAMPS, dict(beat=[.65, 1.09])), ('Scrape', SCRAPE, dict(beat=[.80])), ('Shakes', SHAKES, {}), ('Sniffs', SNIFFS, {}), ('Roars', ROARS, dict(beat=[.70])), ('Weeps', WEEPS, {}), ('ShouldersIt', ROLLS, {}), ('Lands', LANDS, dict(beat=[.30])),
+  **{n: (lambda K=K: (play(K), {}), dict(o)) for n, K, o in [('Points', POINTS, {}), ('Calls', CALLS, dict(beat=[.57])), ('Frost', FROST, dict(beat=[1.36])), ('Drinks', DRINKS, {}), ('Unmask', UNMASK, {}), ('Cracks', CRACKS, dict(beat=[.60, 1.17])), ('Stamps', STAMPS, dict(beat=[.65, 1.09])), ('Scrape', SCRAPE, dict(beat=[.80])), ('Shakes', SHAKES, {}), ('Sniffs', SNIFFS, {}), ('Roars', ROARS, dict(beat=[.70])), ('Weeps', WEEPS, {}), ('ShouldersIt', ROLLS, {}), ('Lands', LANDS, dict(beat=[.30])),
     ('GutHit', GUTS, {}), ('BackHit', BACKS, {}), ('LegHit', LEGS, {}), ('Reels', REELS, dict(beat=[.70])), ('SideHit', SIDEH, {}), ('HitBack', BACKH, {}), ('HatTip', TIPS, {}), ('Shoulder', SHLDS, dict(beat=[.92])), ('LooksRound', LOOKS, {}), ('Wipes', WIPES, {}), ('DCut2', DCUT2, dict(load=1.12, strike=1)), ('DClaw2', DCLAW2, dict(load=.72, strike=1))]},
 }
 FALLS = ['Die', 'Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnees', 'Kneels', 'OnFace', 'Rolls', 'Heap', 'Timber', 'Topples']      # out of fall.py
