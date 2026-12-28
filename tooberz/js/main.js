@@ -1,25 +1,26 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=29';
-import { ViewCompatible } from './view-lite.js?v=29';
-import { COLORS, CREW } from './palette.js?v=29';
-import { Input } from './input.js?v=29';
-import { Audio, LEVELS } from './audio.js?v=29';
-import { Fear } from './fear.js?v=29';
-import { Voices } from './voice.js?v=29';
-import { CouchHud, SHORT } from './couch-hud.js?v=29';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=29';
-import { homeLeft } from './homecoming.js?v=29';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=29';
-import { COURSES as LIST, TOUR } from './tour.js?v=29';
-import { Front } from './front.js?v=29';
-import { Wipe } from './wipe.js?v=29';
-import { ORD, cupTable, table } from './results.js?v=29';
-import { icon } from './icons.js?v=29';
-import { Coach } from './coach.js?v=29';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=30';
+import { ViewCompatible } from './view-lite.js?v=30';
+import { COLORS, CREW } from './palette.js?v=30';
+import { Input } from './input.js?v=30';
+import { Audio, LEVELS } from './audio.js?v=30';
+import { Fear } from './fear.js?v=30';
+import { Voices } from './voice.js?v=30';
+import { CouchHud, SHORT } from './couch-hud.js?v=30';
+import { SHOUTS, shouts } from './shouts.js?v=30';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=30';
+import { homeLeft } from './homecoming.js?v=30';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=30';
+import { COURSES as LIST, TOUR } from './tour.js?v=30';
+import { Front } from './front.js?v=30';
+import { Wipe } from './wipe.js?v=30';
+import { ORD, cupTable, table } from './results.js?v=30';
+import { icon } from './icons.js?v=30';
+import { Coach } from './coach.js?v=30';
 
-export const VERSION = 29;
+export const VERSION = 30;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -270,7 +271,7 @@ let ashore = false, bigUntil = 0;                  // the thumbs on this glass b
 const late = new Map(), tight = new Set();        // drain(): cups that break when they come off, and cords already heard
 function newSim(players, countdown, seed = seedN) {
   late.clear(); tight.clear();
-  R = selectedRiver();
+  R = selectedRiver(); shouts.begin(R.id, seed);
   landmarks = courseLandmarks(R);
   $('pace').classList.remove('release', 'bypass');
   if (sim) sim.free();
@@ -315,7 +316,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=29'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=30'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -358,7 +359,7 @@ const couch = {
 
 // ── from one picture to another: the ring closes, the work is done behind it, and it opens again ──
 let passage = null, opening = null, tipN = 0;         // passage: what waits for the ring to close · opening: what has to be there before it opens
-const TIPS = ['Hold HANDS by somebody to grab them. Let go when it says TIPPY!', 'HOP slips you out of a grip.', 'Lost your tube? Swim to somebody else’s and hold HANDS.', 'When a wave tips you, lean at the HIGH side.', 'Tap HANDS to use what you picked up.', 'HOP just as a wave throws you up. Land it flat and you shoot forward.', 'A rope over the water is there to be grabbed.', 'Behind? Fast water runs down the middle of the tongues.'];
+const TIPS = ['Hold HANDS by somebody to grab them. Let go when a pink word like TIPPY! is over them.', 'HOP slips you out of a grip.', 'Lost your tube? Swim to somebody else’s and hold HANDS.', 'When a wave tips you, lean at the HIGH side.', 'Tap HANDS to use what you picked up.', 'HOP just as a wave throws you up. Land it flat and you shoot forward.', 'A rope over the water is there to be grabbed.', 'Behind? Fast water runs down the middle of the tongues.'];
 // a tip names the thing you press: the button on the glass, or the key under this hand
 const named = s => { const d = seats[0]; return !d || seats.includes('touch') ? s : s.replace('HANDS', input.name(d)).replace(/^HOP/, `HOP (${input.hopName(d)})`); };
 function pass(then, { ready = () => true, up = () => true, ...o } = {}) { if (passage) return; passage = { then, ready, up, read: o.title ? .9 : 0 }; wipe.shut(o); }
@@ -487,7 +488,7 @@ function showResults() {
   show('results');
 }
 
-const DUNK = { shot: 'DUNKED!', paddle: 'BONK!', squirt: 'SOAKED!', bucket: 'DRENCHED!', mine: 'QUACK-BOOM!', homing: 'QUACK-BOOM!', balloon: 'SPLOOSH!', noodle: 'NOODLED!', bump: 'RAMMED!', flip: 'FLIPPED!', crash: 'WIPEOUT!', toss: 'OVERBOARD!', steal: 'STOLEN!', brolly: 'BOUNCED!', bun: 'UNSTUCK!', yank: 'YANKED IN!', knockout: 'KNOCKED OUT!', recoil: 'BACKFIRED!', slip: 'BACKFIRED!' };
+const say = key => () => shouts.say(key);          // a word is only used up if it is really going to be seen
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -515,6 +516,7 @@ function pop(text, e, cls = '') {
   if (cls === 'dim' && sim.tubers.length > 6) { const us = sim.tubers.filter(t => !t.bot); if (us.length && us.every(t => { const p = t.rider.translation(); return Math.hypot(p.x - e.x, p.z - e.z) > 9; })) return; }      // seven and eight: what the CPUs do to each other over there is their business
   let at = couchHud.spots(view, e.x, e.y + 1, e.z);
   if (!at) { view.toScreen(e.x, e.y + 1, e.z, scr); at = scr.on ? [{ x: scr.x, y: scr.y, host: $('labels') }] : []; }
+  if (at.length && typeof text === 'function') text = text();
   for (const { x, y, host } of at) {
     const el = document.createElement('div');
     el.className = 'pop ' + cls; el.textContent = text;
@@ -522,7 +524,8 @@ function pop(text, e, cls = '') {
     host.appendChild(el);
     const w = el.offsetWidth, half = w / 2 + 8, wide = host.clientWidth || innerWidth, at = Math.max(half, Math.min(wide - half, x)), tall = el.offsetHeight * .86; el.style.left = at + 'px';      // never cut off at the side of a phone
     // two words are never on top of one another: the new one goes over the ones that are there, or is not said
-    const now = performance.now(), here = pops.filter(q => q.host === host && q.until > now && Math.abs(q.x - at) < (q.w + w) / 2); let top = y, n = 0;
+    const now = performance.now(), over = [...host.querySelectorAll('.wob:not([hidden])')].map(d => ({ host, until: Infinity, x: parseFloat(d.style.left), y: parseFloat(d.style.top) - d.offsetHeight / 2, w: d.offsetWidth, h: d.offsetHeight }));
+    const here = [...pops, ...over].filter(q => q.host === host && q.until > now && Math.abs(q.x - at) < (q.w + w) / 2); let top = y, n = 0;
     for (let again = true; again && n < 5;) { again = false; for (const q of here) if (Math.abs(q.y - top) < (q.h + tall) / 2) { top = q.y - (q.h + tall) / 2 - 1; again = true; n++; } }
     if (n && cls === 'dim' && (n > 2 || top < 90)) { el.remove(); continue; }
     el.style.top = top + 'px'; pops = pops.filter(q => q.until > now); pops.push({ host, x: at, y: top, w, h: tall, until: now + 600 });
@@ -597,35 +600,35 @@ function drain() {
     else if (e.t === 'finish' && e.place === 1) { if (by(e) < 30) slow = 1.3; big(devOf[e.id] && seats.length === 1 ? 'YOU WIN!' : nameOf(sim.tubers[e.id]).toUpperCase() + ' WINS!', sim.tubers.some(t => devOf[t.id] && !t.finished && !t.out)); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'trick') {
       const me = devOf[e.id];
-      if (me && e.what === 'land') { pop(e.clean ? ['NICE!', 'SMOOTH! x2', 'TUBULAR! x3', 'LEGEND! x4'][e.n - 1] : 'WOBBLY!', { ...e, y: e.y + .6 }, e.clean ? 'gold' : ''); input.rumble(me, 70 + 25 * e.n, .3 + .12 * e.n); }
+      if (me && e.what === 'land') { pop(say(e.clean ? 'trick' + Math.min(4, e.n) : 'sloppy'), { ...e, y: e.y + .6 }, e.clean ? 'gold' : ''); input.rumble(me, 70 + 25 * e.n, .3 + .12 * e.n); }
       else if (me && e.what === 'lip') pop('HOP!', { ...e, y: e.y + .8 }, 'gold');
       else if (me) input.rumble(me, 50, .25);
     }
     if (e.t === 'pickup') pop(WEAPONS[e.kind].name.toUpperCase() + '!', e, devOf[e.id] ? 'gold' : 'dim');
-    else if (e.t === 'grab') pop('GRABBED!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
-    else if (e.t === 'thunk' && e.id >= 0) pop('PLUNGED!', { ...e, y: e.y + .9 }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
-    else if (e.t === 'rimoff' && (e.why === 'hop' || e.why === 'hit')) pop('SHAKEN OFF!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'yank' && !e.in) pop('YANKED!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'snapitem') pop(e.kind === 'brolly' ? 'INSIDE OUT!' : 'SNAP!', e, devOf[e.id] ? 'gold' : 'dim');
-    else if (e.t === 'stick') pop('STUCK!', e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
-    else if (e.t === 'unstick') { const p = e.first >= 0 ? sim.tubers[e.first].rider.translation() : e; if (e.why !== 'lost') pop(e.why === 'hop' ? 'SEE YA!' : e.why === 'time' ? 'BEST FRIENDS!' : 'RIP!', { x: p.x, y: p.y, z: p.z }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim'); }
-    else if (e.t === 'fizz') { if (e.what !== 'shake') pop(e.what === 'go' ? 'PSSSHHH!' : 'FIZZLED OUT!', e, devOf[e.id] ? 'gold' : 'dim'); }
-    else if (e.t === 'block') pop('BOING!', e, devOf[e.id] ? 'gold' : 'dim');
-    else if (e.t === 'whisk') pop('AAAH!', e, devOf[e.id] ? 'gold' : 'dim');
-    else if (e.t === 'mend' && devOf[e.id]) pop('MENDED!', e, 'gold');
-    else if (e.t === 'slipgrip') pop('SLIPPED FREE!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'armsout') pop('ARMS GAVE OUT!', e, devOf[e.id] ? '' : 'dim');
-    else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop('PILE-UP!', e, 'gold');
-    else if (e.t === 'dunk') pop(DUNK[e.why] || 'WIPEOUT!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'bubbled') pop('BUBBLED!', e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
-    else if (e.t === 'rope') { const mine = devOf[e.who]; if (e.what === 'near') { if (mine) pop('GRAB THE ROPE!', e, 'gold'); } else if (e.what === 'off' && e.good) pop('WHEEEE!', e, mine ? 'gold' : 'dim'); if (mine && e.what !== 'near') input.rumble(mine, 90, e.what === 'on' ? .5 : .35); }
-    else if (e.t === 'party') { const mine = devOf[e.who]; if (e.what === 'fling' || e.what === 'out') pop('WHEEEE!', e, mine ? 'gold' : 'dim'); else if (e.what === 'up' && mine) pop('HOLD ON!', e); else if (e.what === 'prize') pop('THEY LOVED THAT!', e, mine ? 'gold' : 'dim'); else if (e.what === 'bounce' && mine) pop(e.deck ? 'UP YOU GO!' : 'BOING!', e, e.deck ? 'gold' : ''); if (mine) input.rumble(mine, 90, .5); }
-    else if (e.t === 'piece' && e.what === 'gift') pop('CHEERS!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? 'gold' : 'dim');
-    else if (e.t === 'piece' && e.what === 'cross') pop('OI!', { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? '' : 'dim');
-    else if (e.t === 'piece' && e.what === 'bucket') { pop(e.who < 0 ? 'MISSED!' : 'SOAKED!', e, devOf[e.who] ? '' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 140, .6); }
-    else if (e.t === 'rescue') pop('AIRLIFT', e);
+    else if (e.t === 'grab') pop(say('grab'), e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'thunk' && e.id >= 0) pop(say('plunged'), { ...e, y: e.y + .9 }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'rimoff' && (e.why === 'hop' || e.why === 'hit')) pop(say('shaken'), e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'yank' && !e.in) pop(say('yanked'), e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'snapitem') pop(say(e.kind === 'brolly' ? 'brolly' : 'snap'), e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'stick') pop(say('stuck'), e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
+    else if (e.t === 'unstick') { const p = e.first >= 0 ? sim.tubers[e.first].rider.translation() : e; if (e.why !== 'lost') pop(say(e.why === 'hop' ? 'bye' : e.why === 'time' ? 'friends' : 'rip'), { x: p.x, y: p.y, z: p.z }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim'); }
+    else if (e.t === 'fizz') { if (e.what !== 'shake') pop(say(e.what === 'go' ? 'fizz' : 'flat'), e, devOf[e.id] ? 'gold' : 'dim'); }
+    else if (e.t === 'block') pop(say('block'), e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'whisk') pop(say('whisk'), e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'mend' && devOf[e.id]) pop(say('mend'), e, 'gold');
+    else if (e.t === 'slipgrip') pop(say('slipped'), e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'armsout') pop(say('arms'), e, devOf[e.id] ? '' : 'dim');
+    else if (e.t === 'pileup' && e.hard && (devOf[e.id] || devOf[e.by])) pop(say('pileup'), e, 'gold');
+    else if (e.t === 'dunk') pop(say(SHOUTS['in:' + e.why] ? 'in:' + e.why : 'in:crash'), e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'bubbled') pop(say('bubbled'), e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
+    else if (e.t === 'rope') { const mine = devOf[e.who]; if (e.what === 'near') { if (mine) pop('GRAB THE ROPE!', e, 'gold'); } else if (e.what === 'off' && e.good) pop(say('fling'), e, mine ? 'gold' : 'dim'); if (mine && e.what !== 'near') input.rumble(mine, 90, e.what === 'on' ? .5 : .35); }
+    else if (e.t === 'party') { const mine = devOf[e.who]; if (e.what === 'fling' || e.what === 'out') pop(say('fling'), e, mine ? 'gold' : 'dim'); else if (e.what === 'up' && mine) pop('HOLD ON!', e); else if (e.what === 'prize') pop(say('loved'), e, mine ? 'gold' : 'dim'); else if (e.what === 'bounce' && mine) pop(say(e.deck ? 'up' : 'boing'), e, e.deck ? 'gold' : ''); if (mine) input.rumble(mine, 90, .5); }
+    else if (e.t === 'piece' && e.what === 'gift') pop(say('cheers'), { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? 'gold' : 'dim');
+    else if (e.t === 'piece' && e.what === 'cross') pop(say('oi'), { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? '' : 'dim');
+    else if (e.t === 'piece' && e.what === 'bucket') { pop(say(e.who < 0 ? 'missed' : 'soaked'), e, devOf[e.who] ? '' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 140, .6); }
+    else if (e.t === 'rescue') pop(say('rescue'), e);
     else if (e.t === 'out') pop('OUT!', e, 'gold');
-    else if (e.t === 'photo') pop('TOO CLOSE!', e);
+    else if (e.t === 'photo') pop(say('photo'), e);
     else if (e.t === 'through' && devOf[e.id]) pop('THROUGH!', e, 'gold');
     else if (e.t === 'finish') pop([sim.last ? 'LAST ONE AFLOAT!' : '1ST!', '2ND!', '3RD!', '4TH', '5TH', '6TH', '7TH', '8TH'][e.place - 1], e, 'gold');
     else if (e.t === 'go') { $('big').style.color = ''; big('GO!'); setTimeout(() => { if ($('big').textContent === 'GO!') $('big').textContent = ''; }, 800); }
@@ -665,10 +668,11 @@ function hud() {
     if (it) { if (held.said !== name + says || !held.firstElementChild) { held.said = name + says; held.innerHTML = `<span class="ic">${icon(it.kind)}</span><span class="nm">${name}</span> <span class="am">${says}</span>`; } }
     else held.textContent = t.finished ? '' : sim.rowdy ? (couch || solo && sim.scuffle ? grabbed || touch || coach.on ? '' : 'HOLD ' + input.name(devOf[i]) + ' = GRAB' : 'hold ' + input.name(devOf[i], sim.scuffle) + ' to grab') : 'no weapon';
     held.classList.toggle('none', !it);
-    $('st' + i).textContent = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || sim.pieces?.swings?.word(t) || sim.pieces?.party?.word(t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
-    if (t.out && devOf[i] && devOf[i] !== 'touch' && (t.stats.lobs || 0) < 2 && $('st' + i).textContent === 'THROW!') $('st' + i).textContent = input.name(devOf[i]) + ' THROWS';      // until they know
-    if (solo && devOf[i]) { const st = $('st' + i), says = st.textContent; if (says === 'TIPPY!') st.textContent = ''; st.classList.toggle('soft', SOFT.has(says)); }      // it stands over your own head already
-    if (couch) $('st' + i).classList.toggle('long', $('st' + i).textContent.length > 12);
+    const raw = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || sim.pieces?.swings?.word(t) || sim.pieces?.party?.word(t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
+    // what it says on the card: until they know, the key that throws; alone, TIPPY! stands over your own head already
+    const st = $('st' + i), line = raw === 'THROW!' && t.out && devOf[i] && devOf[i] !== 'touch' && (t.stats.lobs || 0) < 2 ? input.name(devOf[i]) + ' THROWS'
+      : raw === 'TIPPY!' ? solo && devOf[i] ? '' : shouts.hold(t.id, 'tippy', t.tippyAt) : raw === 'SWIMMING!' ? shouts.hold(t.id, 'swim', t.stats.swims) : raw;
+    if (st.textContent !== line) st.textContent = line; if (solo && devOf[i]) st.classList.toggle('soft', SOFT.has(raw)); if (couch) st.classList.toggle('long', line.length > 12);
     $('pl' + i).style.width = (effort(t) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
   });
@@ -701,18 +705,19 @@ function wobbly() {
   if (bad && inDanger(sim, bad)) {
     const d = lastWob ||= Object.assign(document.createElement('div'), { className: 'wob last', textContent: 'LAST!' }), q = bad.rider.translation(); if (!d.isConnected) $('labels').appendChild(d);
     view.toScreen(q.x, q.y + 1.3, q.z, scr); d.hidden = !scr.on; d.style.left = scr.x + 'px'; d.style.top = Math.max(150, scr.y) + 'px';
-    if (!d.hidden) { put.push({ x: scr.x, y: scr.y }); if (tags[bad.id]) tags[bad.id].style.display = 'none'; }
+    if (!d.hidden) { put.push({ x: scr.x, y: scr.y, wide: 90 }); if (tags[bad.id]) tags[bad.id].style.display = 'none'; }
   } else if (lastWob) lastWob.hidden = true;
   for (const t of sim.tubers) {
     const on = sim.scuffle && !view.panes?.on && sim.phase === 'run' && sim.scuffle.ready(t) && (devOf[t.id] || inReach(t)), el = wobs[t.id];
     if (!on) { if (el) el.hidden = true; continue; }
-    const d = el || (wobs[t.id] = Object.assign(document.createElement('div'), { className: 'wob', textContent: 'TIPPY!' })), o = sim.scuffle.pose(t);
-    if (!d.isConnected) $('labels').appendChild(d);
+    const d = el || (wobs[t.id] = Object.assign(document.createElement('div'), { className: 'wob' })), o = sim.scuffle.pose(t), word = shouts.hold(t.id, 'tippy', t.tippyAt);
+    if (!d.isConnected) $('labels').appendChild(d); if (d.textContent !== word) { d.textContent = word; d.hidden = false; d.wide = d.offsetWidth || 120; }
     view.toScreen(o.hx + 1.05 * o.ux, o.hy + 1.05 * o.uy + .65, o.hz + 1.05 * o.uz, scr);
     // a rival's word on your own hat says it about you: out to their side of it, or not at all if they are right behind you
-    if (head && t !== me && Math.abs(scr.x - head.x) < 100 && scr.y > head.y - 45 && scr.y < head.y + 150) { const side = scr.x - head.x; if (Math.abs(side) < 40) scr.on = false; else scr.x = head.x + Math.sign(side) * 105; }
-    d.hidden = !scr.on || put.some(o => Math.abs(o.x - scr.x) < 90 && Math.abs(o.y - scr.y) < 52); d.style.left = scr.x + 'px'; d.style.top = scr.y + 'px';       // two on one spot are one word
-    if (!d.hidden) put.push({ x: scr.x, y: scr.y }); if (tags[t.id]) tags[t.id].style.display = 'none';
+    if (head && t !== me && Math.abs(scr.x - head.x) < 100 && scr.y > head.y - 45 && scr.y < head.y + 150) { const side = scr.x - head.x; if (Math.abs(side) < 40) scr.on = false; else scr.x = head.x + Math.sign(side) * Math.max(105, d.wide / 2 + 50); }
+    const half = d.wide / 2 + 6; scr.x = Math.max(half, Math.min(innerWidth - half, scr.x));
+    d.hidden = !scr.on || put.some(o => Math.abs(o.x - scr.x) < Math.max(90, (o.wide + d.wide) / 2) && Math.abs(o.y - scr.y) < 52); d.style.left = scr.x + 'px'; d.style.top = scr.y + 'px';       // two on one spot are one word
+    if (!d.hidden) put.push({ x: scr.x, y: scr.y, wide: d.wide }); if (tags[t.id]) tags[t.id].style.display = 'none';
   }
 }
 function placeTags() {
@@ -854,7 +859,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=29'),
+      import('./view.js?v=30'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
