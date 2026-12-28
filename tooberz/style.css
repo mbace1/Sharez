@@ -104,6 +104,7 @@ body.touch .card .st:empty { display: none; }
   font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 #split.ahead { color: #64f6cf; }
 #big.winner { font-size: min(10vw, 11vh, 104px); -webkit-text-stroke-width: 9px; }
+#big.aside { top: 15%; font-size: min(6vw, 6vh, 52px); -webkit-text-stroke-width: 7px; } body.solo.touch #big.aside { top: 21%; }
 
 /* Big tactile targets for the couch and the glass. */
 .panel button { background: white; color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; padding: 5px 14px 8px; font: inherit;

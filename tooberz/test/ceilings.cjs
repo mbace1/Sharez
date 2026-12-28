@@ -22,16 +22,6 @@ const ARGS = process.argv.slice(2).filter(a => a !== '--write'), WRITE = process
       ok(!off.length, `${river}: ${now.length} low places, as written down ${off.length ? '(not at ' + off.map(s => `${s}: ${a.get(s)} is ${b.get(s)}`).join(', ') + ')' : ''}`); }
     await p.context().close();
   }
-  if (WRITE) fs.writeFileSync(path.join(__dirname, '..', 'js', 'ceilings.js'), `// WHAT HANGS LOW OVER THE MIDDLE OF A RIVER: [metres down it, metres over the water], every six metres. Measured, never
-// typed: node test/ceilings.cjs --write. The lens stays under them (view.js, _chase).
-export const CEILINGS = {
-${Object.entries(found).map(([k, l]) => `  '${k}': ${JSON.stringify(l)},`).join('\n')}
-};
-const NEAR = 3.4, FAR = 9, CLEAR = .5;
-/** how high over the water a lens may be at s, so that it passes under what is there and is on its way down before it */
-export function ceiling(id, s) {
-  let top = 99; for (const [at, h] of CEILINGS[id] || []) { const d = Math.abs(at - s); if (d < FAR) top = Math.min(top, h - CLEAR + Math.max(0, d - NEAR) * .8); } return top;
-}
-`);
+  if (WRITE) { const f = path.join(__dirname, '..', 'js', 'ceilings.js'), was = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, was.replace(/(?<=export const CEILINGS = \{\n)[^]*?(?=\};)/, t => t.split('\n').filter(Boolean).map(l => { const id = l.match(/'(.*?)'/)[1]; return found[id] ? `  '${id}': ${JSON.stringify(found[id])},` : l; }).join('\n') + '\n')); }
   await browser.close(); server.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

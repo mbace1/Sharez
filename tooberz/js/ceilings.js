@@ -14,3 +14,9 @@ const NEAR = 3.4, FAR = 9, CLEAR = .5;
 export function ceiling(id, s) {
   let top = 99; for (const [at, h] of CEILINGS[id] || []) { const d = Math.abs(at - s); if (d < FAR) top = Math.min(top, h - CLEAR + Math.max(0, d - NEAR) * .8); } return top;
 }
+/** how far from the bank a lens keeps: where houses or walls stand in the water itself, clear of the signs and balconies on them */
+export function keep(id, s, tall = 0) {
+  if (id === 'flooded-town') return 3.3 - .8 * tall;           // an upright picture is narrow: further off and you would be out of it
+  if (id === 'the-nile') return .8 + 1.6 * Math.max(0, Math.min(1, (s - 200) / 14, (396 - s) / 14));       // the tomb
+  return .8;
+}

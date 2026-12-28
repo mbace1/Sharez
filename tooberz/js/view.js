@@ -10,7 +10,7 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { ceiling } from './ceilings.js?v=29';
+import { ceiling, keep } from './ceilings.js?v=29';
 import * as THREE from '../vendor/three.module.min.js';
 import { CLASSIC } from './river.js?v=29';
 import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=29';
@@ -1756,7 +1756,7 @@ void main(){
     this.eye.over = first ? 0 : (this.eye.over || 0) + (over - (this.eye.over || 0)) * e(over > (this.eye.over || 0) ? 5 : 1.6);
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
-    const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
+    const hw = R.halfW(-z) - keep(R.id, -z, tall), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
     const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z)), floor);
     this.camera.position.x = x; this.camera.position.z = z;
     this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));

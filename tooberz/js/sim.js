@@ -254,6 +254,7 @@ export class Sim {
     t.joint = null; t.tube.rider = null; t.tube = null; t.seated = false; t.overT = 0;
     t.charge = 0; t.charging = false;
     t.rider.applyImpulse({ x: impulse.x, y: RIDER_M * 4.5 + Math.abs(impulse.y), z: impulse.z }, true);
+    if (this.pieces) { const v = t.rider.linvel(), q = Math.hypot(v.x, v.y, v.z); if (q > 16) t.rider.setLinvel({ x: v.x * 16 / q, y: v.y * 16 / q, z: v.z * 16 / q }, true); }      // thrown out, not fired out
     t.rider.applyTorqueImpulse({ x: (this.rnd() - 0.5) * 3, y: (this.rnd() - 0.5), z: (this.rnd() - 0.5) * 3 }, true);
     t.stats.swims++; t.dive = true;
     if (by && by !== t) by.stats.dunks++;
