@@ -11,7 +11,7 @@ entries below keep that name. On this disk it is Lipquids.
   release number shown by the arcade.
 -->
 
-## v9 — 2026-12-26
+## v9 — 2026-12-28
 
 **It is a run now.** The same bar, the same river, the same little guy made of
 foam, and a new game on it: three lanes, three heights, a glass to fill and a
