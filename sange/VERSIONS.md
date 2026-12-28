@@ -29,8 +29,9 @@ What you leave behind comes back.
   breath for it. Two kiai in one breath reach further and give each of you a petal.
 - **Four of you, and nobody has to ask which one he is.** Straw, red, green and
   violet: the hat, the scarf and the petals at your feet.
-- **A friend is no longer an easy night.** With two of you nobody ever fell. Now more of
-  them come at you at once for each of you, and a boss has a life more for each.
+- **More of you, more of them.** Each of you brings a bigger crowd, more of them come at
+  once and rest less in between, and the bosses last longer. It is still kinder than going
+  alone, but now somebody goes down now and then and has to be stood up again.
 - Neither a mask nor a gate comes down on top of anybody.
 - The camera frames all of you: as close as it can be with everyone's feet and hat in the
   picture, which is a good deal closer than it was.
@@ -50,7 +51,7 @@ What you leave behind comes back.
 - At most three written characters at once, one to a body.
 - Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs
   on the spot any more.
-- `test/wrath.cjs`, `test/pair.cjs` and `test/score.cjs` hold it to this.
+- `test/wrath.cjs`, `test/pair.cjs`, `test/frame.cjs` and `test/score.cjs` hold it to this.
 
 ## v15 — 2026-12-25
 
