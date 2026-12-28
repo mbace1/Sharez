@@ -162,11 +162,11 @@ export class Shades {
 // a blow you can take; the bark lights from one end as the kiai comes, and burns when it is there.
 const twig = (() => { const g = new THREE.PlaneGeometry(1, 1, 40, 3); return g; })();
 export class Twig {
-  constructor(scene, color) {
+  constructor(scene, color, own) {          // `own`: the first of them has cherry blossom, the others petals of their own colour
     this.scene = scene; this.lost = 9; this.hp = -1; this.bark = 0;
-    this.m = new THREE.Mesh(twig, new THREE.ShaderMaterial(flat({ uniforms: { n: { value: 5 }, most: { value: 5 }, ki: { value: 0 }, full: { value: 0 }, gone: { value: 9 }, back: { value: 0 }, see: { value: 1 }, tint: { value: new THREE.Color(color) } },
+    this.m = new THREE.Mesh(twig, new THREE.ShaderMaterial(flat({ uniforms: { n: { value: 5 }, most: { value: 5 }, ki: { value: 0 }, full: { value: 0 }, gone: { value: 9 }, back: { value: 0 }, see: { value: 1 }, tint: { value: new THREE.Color(color) }, own: { value: own ? 1 : 0 } },
       vertexShader: LIE + 'varying vec2 q; void main(){ q = vec2(position.x * 2., position.y * 2.); float a = q.x * 1.18, r = .66 + q.y * .17; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(sin(a) * r, 0., cos(a) * r, 1.), .05); }',
-      fragmentShader: `uniform float n, most, ki, full, gone, back, see; uniform vec3 tint; varying vec2 q; ${BRUSH}
+      fragmentShader: `uniform float n, most, ki, full, gone, back, see, own; uniform vec3 tint; varying vec2 q; ${BRUSH}
         float five(vec2 p, float s){ float a = atan(p.y, p.x), r = length(p) / s, k = abs(cos(a * 2.5)); return smoothstep(1., .86, r / (.52 + .48 * sqrt(k)) ); }
         void main(){
           vec2 p = vec2(q.x * .78, q.y * .17);                                // metres along the twig, and across it
@@ -177,7 +177,7 @@ export class Twig {
             float on = step(i, n - .5), x = ((i + .5) / most * 2. - 1.) * .80, s = .062; if (abs(i - n) < .5) s *= mix(1., 1.9, clamp(gone * 2.2, 0., 1.)); if (on > .5 && abs(i - n + 1.) < .5) s *= 1. + .5 * exp(-back * 5.) ;
             vec2 d = p - vec2(x, (mod(i, 2.) - .5) * .045); float an = i * 1.7; d = mat2(cos(an), -sin(an), sin(an), cos(an)) * d;
             float f = five(d, s), eye = smoothstep(.014, .006, length(d)), going = abs(i - n) < .5 ? clamp(1. - gone * 2.2, 0., 1.) : 0., k = max(on, going);
-            vec3 pet = mix(vec3(1.35, .74, .86), vec3(1.7, 1.25, 1.3), smoothstep(.0, s, length(d))); pet = mix(pet, vec3(.55, .05, .07), eye); if (on < .5) pet = mix(vec3(1.6, .1, .08), pet, going * .3);
+            vec3 pet = mix(mix(vec3(1.35, .74, .86), tint * 1.1, own), mix(vec3(1.7, 1.25, 1.3), tint * 2.1, own), smoothstep(.0, s, length(d))); pet = mix(pet, vec3(.55, .05, .07), eye); if (on < .5) pet = mix(vec3(1.6, .1, .08), pet, going * .3);
             c = mix(c, pet, f * k); al = max(al, f * k); float bud = smoothstep(.013, .009, length(d)) * (1. - k); c = mix(c, vec3(.05, .03, .035), bud); al = max(al, bud * .8); }
           gl_FragColor = vec4(c, al * see); }` }))); this.m.frustumCulled = false; this.m.renderOrder = 2; scene.add(this.m);
   }

@@ -1040,7 +1040,7 @@ let player = null; // the first player: the opening card and the results follow 
 const jog = { x: 0, z: 0, vx: 0, vz: 0 };                 // the camera, pushed
 function jolt(x, z, k) { const l = Math.hypot(x, z); if (l < 1e-3 || reduceMotion.matches) return; jog.vx += x / l * k * 22; jog.vz += z / l * k * 22; }
 let hitStop = 0, slowT = 0, shake = 0, flash = 0, drama = 0, time = 0, punch = 0;
-const PNAMES = ['一', '二', '三', '四'], PCOLS = ['#fff3ea', '#ff8f7d', '#7fd6c4', '#f0c468'];
+const PNAMES = ['一', '二', '三', '四'], PCOLS = ['#fff3ea', '#ff8f7d', '#6fe0cc', '#bba2ff'];
 const pName = p => players.length > 1 ? PNAMES[p.slot] : 'You';
 const timers = [], after = (t, fn) => timers.push({ t, fn, id: runId });
 function runTimers(dt) { for (let i = timers.length - 1; i >= 0; i--) { const q = timers[i]; if (q.id !== runId) { timers.splice(i, 1); continue; } if ((q.t -= dt) <= 0) { timers.splice(i, 1); q.fn(); } } }
@@ -1363,7 +1363,7 @@ function makePlayer(slot, input, x, z) {
   const f = new Fighter({ isPlayer: true, slot, x, z, yaw: VIEW.yaw });
   f.input = input; f.acts = []; f.pad = { x: 0, z: 0, guard: false }; f.hp = petalsMax(); f.maxHp = f.hp; f.tag = makeTag(slot);
   f.ring = new THREE.Mesh(ringGeo.clone(), new THREE.MeshBasicMaterial({ color: PCOLS[slot], transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); lying(f.ring.material, 0.035);
-  f.ring.rotation.set(-Math.PI / 2, 0, 0); scene.add(f.ring); f.twig = new Twig(scene, PCOLS[slot]); return f;
+  f.ring.rotation.set(-Math.PI / 2, 0, 0); scene.add(f.ring); f.twig = new Twig(scene, PCOLS[slot], slot); return f;
 }
 function joinPlayer(input) {
   if (watchRun && (watchRun.splits.length === WATCHES.length || !players.some(alive))) return;
@@ -1371,7 +1371,7 @@ function joinPlayer(input) {
   const slot = [0, 1, 2, 3].find(i => !players.some(p => p.slot === i)), c = centroid();
   roster.push(input);
   const p = makePlayer(slot, input, c.x + rand(-1.2, 1.2), c.z + rand(0.5, 1.5)); p.mercy = 1.5; p.mail = watchRun ? 1 : lvl('mail'); players.push(p);
-  SFX.bell(); say(PNAMES[slot], 'joins');
+  SFX.bell(); say(PNAMES[slot], 'joins', PCOLS[slot]);
 }
 function reviveFallen() {
   for (const p of players) if (p.down) raise(p);
@@ -1492,8 +1492,8 @@ function gameOver() {
   $('over').classList.toggle('won', won || !!(watchRun && watchRun.splits.length === WATCHES.length));
   renderBest(); $('over').classList.remove('hide'); $('hud').classList.remove('on');
 }
-function say(g, s) {
-  const m = $('msg'); $('msgG').textContent = g; $('msgS').textContent = s; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
+function say(g, s, col = '') {
+  const m = $('msg'); $('msgG').textContent = g; $('msgG').style.color = col; $('msgS').textContent = s; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
 }
 let cardT = 0;
 function showCard(n, t, h) { $('cardN').textContent = n; $('cardT').textContent = t; $('cardH').textContent = h; $('card').classList.remove('on'); void $('card').offsetWidth; $('card').classList.add('on'); cardT = 3; }

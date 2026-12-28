@@ -27,16 +27,21 @@ What you leave behind comes back.
 - **Two swords in one body.** With somebody beside you, strike the same one at the same
   moment. It is over for him, whoever stood near is thrown back, and both of you have
   breath for it. Two kiai in one breath reach further and give each of you a petal.
+- **Four of you, and nobody has to ask which one he is.** Straw, red, green and
+  violet: the hat, the scarf and the petals at your feet.
 - **There is music, and it was written for this.** Strings, drums, a flute, a bell and
   a horn, all made by the game as it runs. Each act has its tune and so does each
   boss. It is thin when nobody is near and full when they all are, and it stops for
   the last blow.
 - **The wood answers.** Every sound comes back from the trees.
-- **Look.** When the dragon hangs between you and yourself, there is a window in her, and there is one round you in every burst. The stroke behind a blade lands on its point, swells with the pull and breaks into hairs. Lightning has corners and branches. Flames are flames and snow is snow, and neither is a ball in front of the
-  lens. The petals on the ground lie as a carpet further off instead of flickering.
-  What he leaves behind in a dodge is ink, not glass. Whoever stands between you and
-  yourself goes thin. At night the moon finds the edge of him. In the last fight both
-  of you are in the picture.
+- **Look.** When the dragon hangs between you and yourself, there is a window in
+  her, and there is one round you in every burst. The stroke behind a blade lands
+  on its point, swells with the pull and breaks into hairs. Lightning has corners
+  and branches. Flames are flames and snow is snow, and neither is a ball in front
+  of the lens. The petals on the ground lie as a carpet further off instead of
+  flickering. What he leaves behind in a dodge is ink, not glass. Whoever stands
+  between you and yourself goes thin. At night the moon finds the edge of him. In
+  the last fight both of you are in the picture.
 - At most three written characters at once, one to a body.
 - Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs
   on the spot any more.

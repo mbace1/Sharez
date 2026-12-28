@@ -47,11 +47,12 @@ const DEAD = {
   lord: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip', 'stuck'], torn: 0, dye: { hide: [.98, .30, .22] } }),
   marked: () => ({ wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...HELM, 'crest'], torn: .3, eyes: 3 }),
 };
-// the players: the same man in four coats, told apart by the cloth that moves
+// the players: the same man in four hats. You look for yourself by the hat, the scarf and the petals at your feet, and all three say the same
 const LIVE = [
-  { scarf: [1.9, .62, .5], sash: [1.8, .7, .6], kimono: [1.7, 1.25, 1.2] }, { scarf: [.34, .62, .95], coat: [1.15, .95, .8], hakama: [.7, .6, .55], kimono: [1.1, .9, .75] },
-  { scarf: [.30, .95, .62], coat: [.72, 1.05, .9], hakama: [.62, .72, .66], kimono: [.7, 1, .85] },
-  { scarf: [1.35, 1.6, .5], coat: [1.35, 1.2, .8], hakama: [.95, .85, .6], kimono: [1.3, 1.1, .7] }];
+  { scarf: [1.9, .62, .5], sash: [1.8, .7, .6], kimono: [1.7, 1.25, 1.2] },
+  { straw: [1.12, .17, .24], strawin: [1.1, .2, .3], scarf: [5.2, 62, 80], sash: [1.5, 1.6, 2.1], lame: [.32, .8, .9], coat: [1.9, 1.2, .8], hakama: [.8, .62, .55], kimono: [2.6, 1.6, 1] },
+  { straw: [.20, 1.08, 2.1], strawin: [.2, 1, 1.8], scarf: [.55, 44, 44], sash: [.4, 1.5, 2], lame: [.18, 4.4, 4.4], coat: [.6, 1.7, 1.15], hakama: [.55, 1, .95], kimono: [.7, 2, 1.2] },
+  { straw: [.66, .56, 4.5], strawin: [.6, .55, 3.4], scarf: [3.1, 34, 110], sash: [1.1, 1, 3.2], lame: [.9, 2.6, 7.5], coat: [2, 1.2, 2.1], hakama: [.85, .75, 1.3], kimono: [2, 1.3, 2.2] }];
 // the last of them wears what you wear, and has worn it longer
 const PALE = { coat: [2.6, 2.5, 2.4], hakama: [.45, .42, .42], kimono: [1.7, 1.6, 1.5], scarf: [.22, .2, .24], straw: [.5, .46, .44], strawin: [.4, .4, .4], lame: [.35, .32, .35], collar: [.5, .5, .5] };
 
