@@ -79,10 +79,10 @@ export class Score {
     if (what === 'won') { this.don(t, .6); [-5, -2, 0, 3, 5].forEach((d, i) => this.koto(r(d), t + .10 + i * .055, .34 - i * .03)); this.quiet = true; this.mode = ''; this.next = now + 3.5; }
     else if (what === 'break') { this.hold = 8; this.don(t, .7); this.kane(t, .16); }
     else if (what === 'kiai') { this.hold = 4; this.don(t + .02, .6); } }
-  update(now, { act = 1, heat = 0, boss = '', half = 0, calm = true, dim = 0 }) {
+  update(now, { act = 1, heat = 0, boss = '', half = 0, calm = true, soft = false, dim = 0 }) {
     if (act !== this.act) this.tune(act); if (this.todo.length) this.todo.shift()();
     this.act = act; this.lp.frequency.setTargetAtTime(dim ? 520 : 16000, now, dim ? .04 : .25); this.under.gain.setTargetAtTime(boss && !calm ? .022 + .022 * Math.min(1, half) : 0, now, .8);
-    for (const g of [this.solo.dry.gain, this.solo.wet.gain]) g.setTargetAtTime(calm ? 1 : 0, now, calm ? .1 : .25);
+    for (const g of [this.solo.dry.gain, this.solo.wet.gain]) g.setTargetAtTime(calm ? soft ? .60 : 1 : 0, now, calm ? .1 : .25);          // after a fight he sits further off than he does on the title
     if (calm) { this.quiet = true; this.mode = ''; if (this.next < now - 1) this.next = now + rand(1.5, 4); if (now > this.next - .2) { this.to = this.solo; this.next += this.alone(this.next, act); this.to = this.band; } return; }
     if (this.quiet || this.at < now - .3) { this.quiet = false; this.at = now + .06; this.step = this.bar = 0; }
     while (this.at < now + .14) {

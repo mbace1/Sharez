@@ -129,7 +129,7 @@ function drums() {
   if (!score || !soundOn || paused) return;
   const calm = mode !== 'play' || !!panel || (gameMode === 'horde' && run.phase !== 'fight'), who = dragon && !dragon.dead ? 'dragon' : run.marked && !run.marked.dead ? { lord: 'oni', master: 'master' }[run.marked.kind] || '' : '';
   heat += ((calm ? 0 : clamp(0.18 + enemies.length / 11 + (who ? 0.3 : 0), 0, 1)) - heat) * 0.03;
-  score.update(AC.currentTime, { act: mode === 'title' ? 1 : +document.body.dataset.act || 1, heat, boss: who, half: who && (dragon && !dragon.dead ? dragon.storm : run.marked.woke) ? 1 : 0, calm, dim: slowT > 0.12 || player && player.down });
+  score.update(AC.currentTime, { act: mode === 'title' ? 1 : +document.body.dataset.act || 1, heat, boss: who, half: who && (dragon && !dragon.dead ? dragon.storm : run.marked.woke) ? 1 : 0, calm, soft: mode !== 'title', dim: slowT > 0.12 || player && player.down });
 }
 
 // ---------- live tuning, and who the foes are ----------
