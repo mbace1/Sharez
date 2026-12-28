@@ -5,7 +5,7 @@
 // standing. And two cannot share a body: when the second gets in they both come out, and
 // everybody near him has it from both. That is the whole of it, and it holds for all six.
 import * as THREE from './vendor/three.module.min.js';
-import { Motes, ground, reduceMotion } from './place.js?v=16';
+import { Motes, WHO, ground, reduceMotion } from './place.js?v=16';
 import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=16';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a);
@@ -40,14 +40,15 @@ class Threads {
 class Blooms {
   constructor(scene, n) {
     const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
-    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: new V3() }, b: { value: new V3() }, t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, calm: { value: 0 } },
-      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += q * big * min(1., -c.z / 7.6); gl_Position = projectionMatrix * c; }',
-      fragmentShader: `uniform vec3 a, b; uniform float t, seed, calm; varying vec2 q; ${BRUSH}
-        void main(){ float r = length(q); if (r > 1.) discard; float an = atan(q.y, q.x), go = 1. - exp(-t * 6.), turn = an + seed + 2.6 * r - t * 1.8, side = smoothstep(-.18, .18, sin(turn) + .5 * (bN(vec2(an * 3. + seed, r * 6.)) - .5));
+    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: new V3() }, b: { value: new V3() }, t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, calm: { value: 0 }, who: { value: WHO } },
+      // drawn over everything, and still nobody loses himself in his own: `h` is where each of the living is, in metres across this picture
+      vertexShader: 'uniform float big; uniform vec4 who[4]; varying vec2 q, h[4], p; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); p = q * big * min(1., -c.z / 7.6); for (int i = 0; i < 4; i++) { vec4 w = viewMatrix * vec4(who[i].xyz, 1.); h[i] = who[i].w < .5 ? vec2(99.) : w.xy * (c.z / w.z) - c.xy; } c.xy += p; gl_Position = projectionMatrix * c; }',
+      fragmentShader: `uniform vec3 a, b; uniform float t, seed, calm; varying vec2 q, h[4], p; ${BRUSH}
+        void main(){ float r = length(q); if (r > 1.) discard; float own = 1.; for (int i = 0; i < 4; i++) own = min(own, length((p - h[i]) / vec2(.62, 1.15))); float an = atan(q.y, q.x), go = 1. - exp(-t * 6.), turn = an + seed + 2.6 * r - t * 1.8, side = smoothstep(-.18, .18, sin(turn) + .5 * (bN(vec2(an * 3. + seed, r * 6.)) - .5));
           float hair = bN(vec2(an * 13. + seed * 9., r * 3.2 - t * 2.)) * .62 + bN(vec2(an * 37. + seed, r * 9.)) * .38, q1 = fract(an / 6.2831853 + seed * .37), R = (.16 + .76 * go) * (1. + .07 * (bN(vec2(an * 2.2 + 9., seed)) - .5) + .05 * q1), strand = bN(vec2(an * 5. + seed, r * 34.)) * .6 + bN(vec2(an * 11., r * 80. + seed)) * .4;
           float ray = .72 * smoothstep(.50, .74, hair) * smoothstep(R, R - .10, r) * smoothstep(go * .82 - .22, go * .82 + .12, r), arm = smoothstep(.30, .0, abs(fract(turn / 3.14159) - .5) - .12 * (1. - r)) * smoothstep(R, R * .75, r) * smoothstep(t * 1.1, t * 1.1 + .25, hair + .22) * .62;
           float w = .105 * (1. - .8 * q1) * (1.15 - t), ring = smoothstep(w, w * .35, abs(r - R)) * smoothstep(.16 + .42 * q1 + t * .5, .40 + .42 * q1 + t * .5, strand + .16) * smoothstep(0., .03, q1), core = exp(-r * r * mix(120., 700., min(1., t * 2.5))) * (1. - calm);
-          float k = clamp(ray + arm + ring + core, 0., 1.) * (1. - smoothstep(.55, 1., t)) * (1. - .55 * calm); if (k < .01) discard; gl_FragColor = vec4(mix(mix(a, b, side) * (1.25 + .6 * ring), vec3(2.8), clamp(core * 1.4 + ring * .12 * (1. - t), 0., 1.)), k); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
+          float k = clamp(ray + arm + ring + core, 0., 1.) * (1. - smoothstep(.55, 1., t)) * (1. - .55 * calm) * mix(.16, 1., smoothstep(.45, 1., own)); if (k < .01) discard; gl_FragColor = vec4(mix(mix(a, b, side) * (1.25 + .6 * ring), vec3(2.8), clamp(core * 1.4 + ring * .12 * (1. - t), 0., 1.)), k); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
   }
   put(p, a, b, big) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.position.copy(p); m.updateMatrixWorld(); m.visible = true; u.a.value.copy(a); u.b.value.copy(b); u.t.value = 0; u.calm.value = reduceMotion.matches ? 1 : 0; u.seed.value = Math.random() * 6.28; u.big.value = big; }
   update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / .52) > 1) m.visible = false; }
