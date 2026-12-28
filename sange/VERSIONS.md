@@ -52,6 +52,8 @@ What you leave behind comes back.
   between you and yourself goes thin. At night the moon finds the edge of him. In
   the last fight both of you are in the picture.
 - At most three written characters at once, one to a body.
+- What the game says to you can be read now: larger, never on top of you, and for as long as
+  the sentence takes. It used to be gone in a second.
 - Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs
   on the spot any more.
 - `test/wrath.cjs`, `test/pair.cjs`, `test/frame.cjs` and `test/score.cjs` hold it to this.

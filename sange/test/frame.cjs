@@ -4,10 +4,13 @@ const { launch, open } = require('./kit.cjs'), assert = require('node:assert');
 (async () => {
   const b = await launch(), said = [];
   await Promise.all([[960, 540, false, 0.24, 0.17], [412, 915, true, 0.09, 0.07]].map(async ([w, h, phone, two, four]) => {
-    const p = await open(b, { w, h, phone, query: '?seed=ASH7&skip&graphics=compatible', seed: 'fr', seam: 'window.X = { joinPlayer };' }); await p.keyboard.press('Enter');
+    const p = await open(b, { w, h, phone, query: '?seed=ASH7&skip&graphics=compatible', seed: 'fr', seam: 'window.X = { joinPlayer, say };' }); await p.keyboard.press('Enter');
     const o = await p.evaluate(() => {
       blind = true; const S = __sange.s, cam = __sange.camera.cam, v = new __sange.V3(), out = {}; let q = 7; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
       for (const e of [...S.enemies]) e.remove(); S.enemies.length = 0; tick(240, 16, () => { S.run.pulse = 1e9; S.run.t = 1; });          // the opening move of the camera is over
+      // what is said to you is never on top of you, and stays as long as it takes to read
+      { const q = S.players[0]; q.pos.set(0, 0, 0); X.say('朧', 'Mist and thunder. The Crane and the Tiger met in one body'); paint(); cam.updateMatrixWorld(); const m = document.querySelector('#msg'); for (const w of m.getAnimations()) { w.pause(); w.currentTime = 1000; } const r = m.getBoundingClientRect(), a = v.set(0, 0, 0).project(cam).clone(), t = v.set(0, 2, 0).project(cam), x = (a.x + 1) / 2 * innerWidth, top = (1 - t.y) / 2 * innerHeight, foot = (1 - a.y) / 2 * innerHeight, half = (foot - top) * .22;
+        out.said = { over: r.left < x + half && r.right > x - half && r.top < foot && r.bottom > top, in: r.left >= -1 && r.right <= innerWidth + 1, seconds: parseFloat(getComputedStyle(m).animationDuration), px: parseFloat(getComputedStyle(document.querySelector('#msgS')).fontSize) }; }
       for (const n of [2, 4]) {
         while (S.players.length < n) { X.joinPlayer({ kind: 'pad', index: S.players.length }); tick(2); }
         const tall = [], cut = [];
@@ -21,6 +24,7 @@ const { launch, open } = require('./kit.cjs'), assert = require('node:assert');
       return out;
     });
     const name = phone ? 'phone' : 'wide'; if (process.env.LOG) console.log(name, JSON.stringify(o)); assert.deepEqual(p.errors, []);
+    assert(!o.said.over && o.said.in && o.said.seconds > 3 && o.said.px >= 16, `${name}: what is said to you: ${JSON.stringify(o.said)}`);
     for (const n of [2, 4]) assert.deepEqual(o[n].cut, [], `${name}, ${n} of you: somebody is out of the picture`);
     assert(o[2].middle > two && o[4].middle > four, `${name}: too far away to see yourselves ${JSON.stringify([o[2].middle, o[4].middle])}`); said.push(`${name} ${Math.round(o[2].middle * 100)}% and ${Math.round(o[4].middle * 100)}% of the height`);
   }));

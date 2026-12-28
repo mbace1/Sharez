@@ -988,7 +988,7 @@ const spirits = new Spirits(scene, { held, foes: () => enemies, after: (t, f) =>
   mend: n => { for (const p of players) if (alive(p)) heal(p, n); }, wave: (x, z, r, hue) => wave(x, z, r, hue),
   sound: (id, v) => { if (clock9 - voiced < 0.05) return; voiced = clock9; VOICE[id](v); },
   boom: (x, z, first) => { mist.part(x, z, 2.6, 1); crows.startle(x, z, 7); litter.shake(x, z, 0.6); for (let i = 0; i < 10; i++) { const u = i / 10 * 6.283; petals.stir(x + Math.sin(u), z + Math.cos(u), 5, Math.sin(u) * 9, Math.cos(u) * 9); } shake = Math.max(shake, first ? 0.2 : 0.12); if (first) { hitStop = Math.max(hitStop, 0.045); punch = Math.max(punch, 0.35); SFX.slam(); SFX.bell(); } else SFX.moon(); },
-  met: (key, e, [k, name]) => { const [a, b] = key.split('+'); run.met = (run.met || 0) + 1; VOICE[a](1); VOICE[b](1); word(e, k); if (pairs.has(key)) return; pairs.add(key); store('sange-pairs', [...pairs]); say(k, `${name}. ${maskOf(a).name} and ${maskOf(b).name.toLowerCase()} met in one body`); } }, light3D);
+  met: (key, e, [k, name]) => { const [a, b] = key.split('+'); run.met = (run.met || 0) + 1; VOICE[a](1); VOICE[b](1); word(e, k); if (pairs.has(key)) return; pairs.add(key); store('sange-pairs', [...pairs]); say(k, `${name}. ${maskOf(a).name} and ${maskOf(b).name.replace('The', 'the')} met in one body`); } }, light3D);
 // The shape of a blow, on the ground, filling as it comes. This is the whole
 // warning system: if it can hurt you and you did not see one of these, that is a bug.
 const marks = new Marks(scene);
@@ -1496,7 +1496,7 @@ function gameOver() {
   renderBest(); $('over').classList.remove('hide'); $('hud').classList.remove('on');
 }
 function say(g, s, col = '') {
-  const m = $('msg'); $('msgG').textContent = g; $('msgG').style.color = col; $('msgS').textContent = s; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
+  const m = $('msg'); $('msgG').textContent = g; $('msgG').style.color = col; $('msgS').textContent = s; m.style.animationDuration = clamp(1.1 + s.length * 0.045, 1.6, 4) + 's'; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
 }
 let cardT = 0;
 function showCard(n, t, h) { $('cardN').textContent = n; $('cardT').textContent = t; $('cardH').textContent = h; $('card').classList.remove('on'); void $('card').offsetWidth; $('card').classList.add('on'); cardT = 3; }
