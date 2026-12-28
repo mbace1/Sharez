@@ -57,7 +57,7 @@ export function makePage({ rivers, waters }) {
 <p id="f-keys" aria-hidden="true"></p>
 <div id="f-help" role="dialog" aria-label="How to play"><div class="card"><h2>How to play</h2>
 <dl><dt>Paddle</dt><dd><span class="k"><b>WASD</b> or <b>ARROWS</b>, or a stick.</span><span class="t">Drag anywhere on the left side of the screen.</span></dd>
-<dt>Hands</dt><dd><span class="k"><b>SPACE</b> / <b>ENTER</b> / <b>RT</b>. </span><span class="t">The big <b>HANDS</b> button. </span>Hold it by somebody to grab them, pull away and let go to shove. A pink word over them, like <b>TIPPY!</b>, means a shove will put them in. Tap it to use what you picked up.</dd>
+<dt>Hands</dt><dd><span class="k"><b>SPACE</b> / <b>ENTER</b> / <b>RT</b>. </span><span class="t">The big <b>HANDS</b> button. </span>Hold it by somebody to grab them, pull away and let go to shove. A pink word, like <b>TIPPY!</b>: they are going in. Tap it to use what you hold.</dd>
 <dt>Hop</dt><dd><span class="k"><b>Q</b> / <b>.</b> / <b>A</b>. </span>Onto a deck, or out of somebody's grip. As a wave throws you up it is a <b>TRICK</b>: land it flat and you shoot forward.</dd>
 <dt>Overboard?</dt><dd>Swim to any tube and hold <b>HANDS</b> to take it.</dd></dl>
 <p class="old">On Original River and Dam Break, <b>USE</b> is for things and <b>GRAB</b> <span class="k">(<b>E</b> / <b>/</b> / <b>LT</b>) </span>is for people.</p><button type="button" class="puff" data-act="f:back" style="--c:#ffd23f">Got it</button></div></div>
