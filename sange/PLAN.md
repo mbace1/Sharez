@@ -87,6 +87,18 @@ gods, no names, no story. What was taken is why people play one more night:
 
 `node sange/test/spirits.cjs` sets each of these up by hand and fails if one bends.
 
+**v16 took the menus out and put the choices in the place.** A list of three cards
+stops the night; a mask on a string does not. Two things follow from it:
+
+- **What you do is the answer.** The blow that takes the mask is the move that keeps
+  it, and the gate you walk under is the road.
+- **A choice has another side.** What you leave is not gone. It is on the face of the
+  last man you meet, so walking past the same mask three times is a decision too.
+
+`node sange/test/offers.cjs` and `node sange/test/wrath.cjs` hold it to this. The
+music in `score.js` is written as notes and made as it plays, so nothing is loaded;
+`node sange/test/score.cjs` checks that it is in tune, never too loud and never late.
+
 ## What v8 taught
 
 1. **A filter was hiding the figures.** At 360 lines only the hat read. At full
@@ -149,8 +161,8 @@ points of the top, where the camera hole is.
 ## The run
 
 Three acts of four stages: **夕 dusk → 夜 night → 暁 dawn**, the last stage of
-each a boss. Between stages you choose one of two roads, each marked with what
-it is and what it pays. A run is six or seven minutes of
+each a boss. Between stages you walk through one of two gates, each marked with
+what is behind it and what it pays. A run is six or seven minutes of
 fighting (measured with the bot in `test/run.cjs`) and it *ends*.
 
 | road | what you do | pays |
@@ -160,7 +172,7 @@ fighting (measured with the bot in `test/run.cjs`) and it *ends*.
 | 仇 the marked one | the dead keep coming until the named swordsman falls | a rare blessing |
 | 社 the shrine | nobody to fight | all petals back, or one more for good |
 
-**Blessings** are chosen one from three. Common ones move a number; rare ones
+**Blessings** hang in the clearing, three of them, and you strike the one you want. Common ones move a number; rare ones
 change what a button does (the third cut throws a crescent, a parry rings, a
 dodge cuts). A build is two or three rare ones that feed each other.
 

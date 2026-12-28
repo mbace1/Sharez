@@ -1,5 +1,44 @@
 # SANGE — versions
 
+## v16 — 2026-12-28
+
+What you leave behind comes back.
+
+- **No more menus between fights.** The masks hang in the clearing. Whatever you
+  strike one with is the move that takes it: cut it and it is on your cut, sweep it
+  and it is on your sweep. The others watch you go.
+- **You walk out of a place by a gate.** Over each hangs who waits further on. Walk
+  under it and you have chosen.
+- **The last swordsman wears the masks you walked past**, up to three, the ones you
+  left most often first. Each lends him one thing: fire in a line, lightning where you
+  stand, a ring of cold, three crescents, a step through the dark to behind you, or
+  his life back. Each is drawn on the ground before it can hurt.
+- **A mask breaks.** Take its share of his life and it is struck off him, and for a
+  moment he has nothing: a hand to his face, and his guard gone. Take one from the
+  next clearing and he no longer has it.
+- **He has four new moves**: a hand drawn across the mask and flung at you, the blade
+  driven into the ground for the cold, one knee and an open hand for the healing (hit
+  him then), and the hand to his bare face.
+- **The oni has a second half.** The ground runs out from his club in a ring. Jump out
+  of it with a dodge.
+- **So has the dragon.** The storm comes down with it, lightning in a circle, and it
+  dives twice.
+- **Two swords in one body.** With somebody beside you, strike the same one at the same
+  moment. It is over for him, whoever stood near is thrown back, and both of you have
+  breath for it. Two kiai in one breath reach further and give each of you a petal.
+- **There is music, and it was written for this.** Strings, drums, a flute, a bell and
+  a horn, all made by the game as it runs. Each act has its tune and so does each
+  boss. It is thin when nobody is near and full when they all are, and it stops for
+  the last blow.
+- **The wood answers.** Every sound comes back from the trees.
+- **Look.** Flames are flames and snow is snow, and neither is a ball in front of the
+  lens. The petals on the ground lie as a carpet further off instead of flickering.
+  What he leaves behind in a dodge is ink, not glass. Whoever stands between you and
+  yourself goes thin. At night the moon finds the edge of him. In the last fight both
+  of you are in the picture.
+- At most three written characters at once, one to a body.
+- `test/wrath.cjs`, `test/pair.cjs` and `test/score.cjs` hold it to this.
+
 ## v15 — 2026-12-25
 
 Two of them cannot share a body.

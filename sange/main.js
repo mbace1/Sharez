@@ -668,7 +668,19 @@ function struck(att, a, def) {
   counted(att, def);
   spirits.touch(def, a.type, att); if (def.dead) return;
   if (knew) return trueCut(att, def, mid, dirv, a);
-  wound(def, power(att, a), att, { mid, dirv, push: a.type === 'thrust' ? 3.4 : a.ch === 2 ? 4.6 : 2.4, a });
+  wound(def, power(att, a) + crossed(att, def, mid), att, { mid, dirv, push: a.type === 'thrust' ? 3.4 : a.ch === 2 ? 4.6 : 2.4, a });
+}
+// Two swords in one body, one from each of you, before it has felt the first. Nobody alone can do this
+const CROSS = 0.32, pair = { cuts: 0, kiai: 0 };
+function crossed(att, def, mid) {
+  const m = def.cut0; def.cut0 = { by: att, at: time }; if (!m || m.by === att || time - m.at > CROSS || !alive(m.by)) return 0;
+  def.cut0 = null; pair.cuts++; const big = !!def.K.poise, both = [att, m.by];
+  word(def, '交'); if (!known.has('cross')) { taught('cross'); say('交', 'Two swords in one body. That is more than twice one'); }
+  both.forEach((p, i) => { gainKi(p, 9); feel(p, 'read'); p.flinch = 0; const c = new THREE.Color(PCOLS[p.slot]); slash(mid, def.S * 2.1, null, { x: c.r, y: c.g, z: c.b }); after(0.05 * i, () => wave(def.pos.x, def.pos.z, 2.6 + i * 0.7, PCOLS[p.slot])); });
+  sparks.emit(mid, 34, 3.2, null, 1.4); petals.burst(mid.x, mid.y, mid.z, 50); SFX.clash(); SFX.read(); hitStop = Math.max(hitStop, 0.11); shake = Math.max(shake, 0.14); punch = Math.max(punch, 0.3);
+  // whoever stood by him is thrown back by it
+  for (const o of enemies) { if (o === def || o.dead || o.K.poise || o.state !== 'fight' || o.fade > 0.5 || o.alt > 0) continue; const dx = o.pos.x - def.pos.x, dz = o.pos.z - def.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 2.6) bump(o, new V3(dx / d, 0, dz / d), 4); }
+  if (big) { def.poise -= 4; return 3; } return def.hp;
 }
 // what every landed strike feeds: the chain and the kiai
 function counted(att, def) {
@@ -795,10 +807,13 @@ const smashSpot = att => [1.9 * (0.5 + att.S * 0.4), 1.7 * (0.55 + att.S * 0.35)
 // kiai: one drawn-out cut that goes all the way round
 function kiaiBurst(att, a) {
   feel(att, 'kiai'); a.hit = true; att.ki = 0; att.mercy = Math.max(att.mercy, 0.6);
+  // two voices, one breath: it goes further, and it does both of you good
+  const mate = players.find(p => p !== att && alive(p) && time - (p.kiaiAt ?? -9) < 1.4 && Math.hypot(p.pos.x - att.pos.x, p.pos.z - att.pos.z) < 7), far = mate ? 8.6 : 5.4; att.kiaiAt = mate ? -9 : time;
+  if (mate) { mate.kiaiAt = -9; pair.kiai++; heal(att, 1); heal(mate, 1); word(att, '合'); for (const p of [att, mate]) wave(p.pos.x, p.pos.z, far, PCOLS[p.slot]); }
   petals.burst(att.pos.x, 1.2, att.pos.z, 160); sparks.emit(new V3(att.pos.x, 1.1, att.pos.z), 40, 4, null, 1); SFX.kiai(); cue('kiai'); mist.part(att.pos.x, att.pos.z, 4.2, 1); crows.startle(att.pos.x, att.pos.z, 14); shake = 0.4; hitStop = 0.1; slowT = Math.max(slowT, 0.35); wave(att.pos.x, att.pos.z, 5.6, 0xffd2de); punch = 1;
   if (dragon && !dragon.dead && dragon.head.position.y < 3 && dragon.head.position.distanceTo(att.pos) < 6) dragon.hurt(6, att);
   for (const e of [...enemies]) {
-    if (e.dead) continue; const dx = e.pos.x - att.pos.x, dz = e.pos.z - att.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 5.4) continue;
+    if (e.dead) continue; const dx = e.pos.x - att.pos.x, dz = e.pos.z - att.pos.z, d = Math.hypot(dx, dz) || 1; if (d > far) continue;
     counted(att, e); spirits.touch(e, 'kiai', att); wound(e, 5, att, { mid: new V3(e.pos.x, 1.2, e.pos.z), dirv: new V3(dx / d, 0, dz / d), push: 7, a });
   }
   taught('kiai');
