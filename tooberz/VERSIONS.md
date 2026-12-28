@@ -1,5 +1,122 @@
 # TOOBERZ
 
+## v29 — 2026-12-27
+
+- **What happens round the bend is no longer in your face.** With eight on the river the picture used to stop, shake,
+  flash white and shout for every shove and every bang anywhere. Now it only does for what is near you: the picture
+  stops a third as often, a blast lights the edge of the screen and does not white it out, and what is far off is
+  quiet. What is over to the left is heard on the left.
+- Words that go up off the water stack neatly. They no longer print over each other.
+- **The computers put up a fight.** Holding forward used to beat all seven. As long as you are in front they now
+  paddle as hard as you can, except on a lazy river.
+- The camera goes under a banner, a bridge or a branch, and never through it. On a phone you could lose sight of yourself behind one.
+- In the Flooded Town and the tomb it keeps off the walls, so a shop sign or a parasol no longer covers half the
+  picture when you ride along the houses.
+- Somebody else's win is said small and high while you are still racing, and not across the middle of the river.
+- The water in the tomb on the Nile is blue, not brown, and the water slides have lost their stripes.
+- Fixed: a hard crash could now and then fire you down the river at twice the speed of everybody else.
+- Fixed: HANDS on a phone could stay pressed after you let go. Leaving a race while it was still getting ready no longer upsets it.
+
+## v28 — 2026-12-27
+
+- **You can read the race.** On your own the white card is gone: your place is up in big numbers (gold when you are
+  first) and jumps when it changes, what is in your hand is a picture, and the one thing to do now (PULL AWAY!
+  LET GO! PADDLE TOGETHER!) stands in the middle, where you are looking.
+- On a phone what you are holding is on the button that uses it, with what is left of it.
+- **Your first race says what to press**, with the keys, the buttons or the stick you have in your hands. Each
+  goes when you have done it once, and none of it comes back. The tips between races name your keys too.
+- **No more little freezes.** Everything on a river is made ready before the ring opens, right down to the podium,
+  and not at the first sight of it in the middle of a race.
+- Tricks come down faster, so they are worth doing in Dinosaur Valley too, where they used to gain you nothing.
+- On an upright phone somebody floating between you and the camera could hide you. It goes up and looks over them now.
+- Fixed: grab somebody during a race and the picture of the winners at the end could go black.
+
+## v27 — 2026-12-27
+
+- **The end of a race is worth staying for.** The results stand beside the podium, or under it on an upright
+  phone, and no longer on top of it. The podium is a pool ring with a deck and three numbered tubs, whoever is
+  still floating keeps out of the picture, and the sun comes out for the winners whatever the weather was.
+- **Everybody has a face and a name.** The computers go by who they are (Mustache, Dad Bod, Aqua Fit) and not
+  CPU 2, and one of them may be known for something: Dunk machine, Cat reflexes, Sore loser, Never got wet.
+- It tells you how YOU did, how far behind you were, and the river record is the quickest anybody on the couch
+  has been down it. A computer cannot set one any more.
+- Two buttons you can walk between with a stick or the arrows. On a phone nothing names a key, and a thumb on
+  the picture no longer leaves the race.
+- **The first race anybody plays is stop one of the tour**, Kalja Kellunta, with eight in it.
+- How to play says what a trick is.
+
+## v26 — 2026-12-26
+
+- **Tricks.** Hop just as a wave, a drop or a ramp throws you up and it is a trick: a quick pop, tube
+  spinning, both arms in the air, and back down where the river is. Come down flat and you shoot off
+  the way you are pushing, steady again whatever you were before. One after another they count up
+  (NICE! SMOOTH! TUBULAR! LEGEND!) and each is worth more, and a plain hop breaks the run. So hopping
+  all the time is worth nothing, and hopping in rhythm gets you about a tenth further on most rivers.
+  The first few waves tell you when.
+- **The tube answers sooner.** The first stroke across the river bites, and so does paddling against your
+  own slide: a fifth further in the first half second, and turned round in two thirds of the time. Only
+  across: nobody is faster in a straight line.
+- A hop pressed a moment early waits for its wave, and one a moment late still counts.
+- Washed up on the bank on a tour river? You are fetched after four seconds, not six.
+- CPUs on the tour do tricks too, and more of them when somebody is getting away.
+- Kalja Kellunta is lighter to draw when all eight of you come out of the party together.
+- **The logo is seven pool toys now**, with somebody waving out of the second O.
+- The Daily Rush, Original River and Dam Break ride exactly as they did. Best times in the
+  canyon and on the tour are easier to beat than they were.
+
+## v25 — 2026-12-25
+
+- **The world is the menu.** The beach ball with every river on it is there from the
+  title until the race starts, and you choose in front of it, one thing at a time:
+  what to play, who you are, where you go. The eight of them sit in the water in a
+  row and cheer when you are ready. Pressing the big button over and over gets you
+  into a race, and Back is always one step back.
+- Where you go, the ball turns to each place, close up, with your best times on the
+  three speeds of water. `G`, `Y` or two fingers together shows the whole ball. Swipe
+  it, or tap a place.
+- **A swim ring closes round the place you picked** and opens again on the river, with
+  one thing worth knowing while you wait.
+- **A new logo**: TOOBERZ going over the falls, with swim rings for the two Os.
+- Sitting down is per person: everybody says who they are and that they are ready.
+  A second player no longer has to give up their seat for the Daily Rush: they are
+  back for the next race.
+  A pad that goes flat in the menus gives up its seat, so nobody waits for it.
+- **A new river: Vang Vieng, Laos**, the fourth stop of the tour, which has seven now.
+  Tubing the way it is done there: a slow misty start between limestone towers,
+  a stretch where the river is one long street of bamboo bars, then jungle, a
+  cloudburst, a bank that has given up, and out into the high street, which is
+  under water. Two buffalo are using it too. The finish is inside the saloon.
+- **Bamboo springboards.** Ride over one and it throws you: on to the next, or up
+  on a platform. Hop as you touch it to go higher.
+- **Swinging platforms.** Land on one and it swings out over everybody's heads and
+  throws you off at the top, tube and all. Three can ride at once.
+- **Saloon doors.** They are as heavy as they look, and they swing back at
+  whoever is right behind you.
+- Vang Vieng has a tune of its own: one melody the whole way down, on bamboo pipes
+  at sunrise, danced at the bars, half speed in the rain, whistled down the high
+  street and played on a bad piano in the saloon.
+- **A party on every river.** Each of the other six has a wide pool now with a crowd
+  on both banks, springboards, boats full of guests, crates, and a giant inflatable
+  across the middle of it: a pike, a long-neck that is trying to sleep, a crocodile,
+  a hot dog, a lantern dragon and a practice waterfall. Ride up its back and it
+  spits you out of its mouth. Put somebody in the water in front of the crowd and
+  they throw you a present. After that they roar for every good one, and the CPUs
+  come to a party looking for a fight. In the water by the giant's tail? It gives you a lift.
+- **Eight in a race** on the seven tour rivers, and two new people to be: **Aqua
+  Fit**, who has seen better rivers, and **Birthday**, who is having such a nice
+  day. The canyon, Original River and Dam Break still take six and race exactly as
+  they did. A phone starts with six; the CPU button takes it to eight.
+- **Four new toys, on the tour rivers only.** A **Fizz Rocket**: shake the biggest
+  can there is, point it backwards and hold on. A **Big Brolly**: three things
+  bounce off it before it turns inside out. A **Sticky Bun**: you and whoever it
+  hits are stuck together, faster if you paddle the same way, and the first to
+  hop gets the kick. And in Finland a **Birch Whisk**, which does everybody near
+  it good.
+- CPU tubers no longer get stuck behind a rock, on a bank or in an eddy, and losing
+  your tube on the way to something that swings no longer stops the game.
+- The whole crew is drawn in one go now instead of piece by piece, so phones have
+  much less to do when everybody is in the picture.
+
 ## v24 — 2026-12-25
 
 World Tour.

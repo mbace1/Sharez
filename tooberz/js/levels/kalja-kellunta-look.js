@@ -4,15 +4,15 @@
 // Three batches do nearly all of it: what stands or moves, what floats, what grows. Each thing in them is culled by itself
 // and turns into its cheap self far off, and a whole batch is one draw.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=24';
-import { KIND, clamp, mix, PI } from '../look-kit.js?v=24';
-import { heading } from '../parts.js?v=24';
-import { daylight } from '../daylight.js?v=24';
-import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=24';
-import * as A from './kalja-kellunta-afloat.js?v=24';
-import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=24';
-import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=24';
-import { feud } from './kalja-kellunta-siege.js?v=24';
+import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=29';
+import { KIND, clamp, mix, PI } from '../look-kit.js?v=29';
+import { heading } from '../parts.js?v=29';
+import { daylight } from '../daylight.js?v=29';
+import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=29';
+import * as A from './kalja-kellunta-afloat.js?v=29';
+import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=29';
+import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=29';
+import { feud } from './kalja-kellunta-siege.js?v=29';
 
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), I0 = new THREE.Matrix4();
 const BRIDGE = 482, SINK = .13;                // a raft's body sits this far above its own waterline
@@ -141,7 +141,7 @@ function stoneBridge(b, rnd, hw, K) {
 }
 
 export function build(view, add, R, kit) {
-  const { phone, sim } = view, shade = !phone, time = view.fallTime, away = phone ? 130 : 185, near = phone ? -70 : -46, W = sim.water;
+  const { phone, sim } = view, shade = !phone, time = view.fallTime, away = phone ? 122 : 185, near = phone ? -70 : -46, W = sim.water;
   kit.signs(SIGNS); const K = kit.keep('all', () => shape(kit, R, phone)), pieces = Object.fromEntries(sim.pieces.list.map(p => [p.id, p])); for (const f of K.feet) kit.foot(f);
   const extra = (fill, g = new THREE.Group()) => { fill(Object.assign(Object.create(kit), { add: o => (g.add(o), o) })); return g; };
 

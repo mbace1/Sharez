@@ -186,10 +186,10 @@ export class Kit {
     for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const r = R * j / rings, a = TAU * i / seg + (j % 2) * PI / seg, e = j && j < rings && i && i < seg ? jit : 0, x = Math.sin(a) * r + (this.rnd() - .5) * e, z = Math.cos(a) * r + (this.rnd() - .5) * e, y = h(x, z); this.col(c(x, z, y)); this.v(x, y, z, 0, 1, 0, K.FLAT); }
     for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = at + j * (seg + 1) + i, b = a + seg + 1; this.i.push(a, b, b + 1, a, b + 1, a + 1); }
   }
-  // the water of a place: a flat disc that knows which way it runs. cx: middle of the river at z, w: half its width
-  water(R, y, cx, w, color, rings = 9, seg = 36) {
+  // the water of a place: a flat disc that knows which way it runs. run(x, z): how far down the river that is, and how far across it (-1..1)
+  water(R, y, run, color, rings = 9, seg = 36) {
     const at = this.n; this.col(color);
-    for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const r = R * j / rings, a = TAU * i / seg, x = Math.sin(a) * r, z = Math.cos(a) * r; this.v(x, y, z, 0, 1, 0, K.WATER, z, (x - cx(z)) / w(z)); }
+    for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const r = R * j / rings, a = TAU * i / seg, x = Math.sin(a) * r, z = Math.cos(a) * r; this.v(x, y, z, 0, 1, 0, K.WATER, ...run(x, z)); }
     for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = at + j * (seg + 1) + i, b = a + seg + 1; this.i.push(a, b, b + 1, a, b + 1, a + 1); }
   }
   geo() {
