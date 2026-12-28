@@ -593,7 +593,8 @@ function drain() {
       input.rumble(devOf[e.id], 95 + (e.slam*65|0), .40+.40*e.slam);
     }
     else if (e.t === 'bump') { if (e.hard && (devOf[e.id] || devOf[e.by])) hitStop(0.05); if (devOf[e.id]) input.rumble(devOf[e.id], e.hard ? 160 : 60, e.hard ? 0.8 : 0.35); }
-    else if (e.t === 'finish' && e.place === 1) { if (by(e) < 30) slow = 1.3; big(devOf[e.id] && seats.length === 1 ? 'YOU WIN!' : nameOf(sim.tubers[e.id]).toUpperCase() + ' WINS!', sim.tubers.some(t => devOf[t.id] && !t.finished && !t.out));      // somebody here is still racing: say it, and keep out of the way $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
+    // somebody else's win while anybody here is still racing is said small and high, out of the way
+    else if (e.t === 'finish' && e.place === 1) { if (by(e) < 30) slow = 1.3; big(devOf[e.id] && seats.length === 1 ? 'YOU WIN!' : nameOf(sim.tubers[e.id]).toUpperCase() + ' WINS!', sim.tubers.some(t => devOf[t.id] && !t.finished && !t.out)); $('big').style.color = COLORS[sim.tubers[e.id].color % COLORS.length]; }
     if (e.t === 'trick') {
       const me = devOf[e.id];
       if (me && e.what === 'land') { pop(e.clean ? ['NICE!', 'SMOOTH! x2', 'TUBULAR! x3', 'LEGEND! x4'][e.n - 1] : 'WOBBLY!', { ...e, y: e.y + .6 }, e.clean ? 'gold' : ''); input.rumble(me, 70 + 25 * e.n, .3 + .12 * e.n); }
