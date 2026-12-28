@@ -62,17 +62,19 @@ export class Stroke {
           float dry = .36 + .72 * u - .42 * w * w, wet = smoothstep(dry - .07, dry + .13, hair) * smoothstep(1., .55, u), far = pow(w, 1.25) * smoothstep(1., .965, w);      // never a solid sheet: hairs, and fewer of them towards the hand
           wet = max(wet, smoothstep(.60, .80, w + .16 * (hair - .5)) * smoothstep(.66 + .3 * (hair - .5), .20, u) * .92);      // but the brush was full where the point went, and just now
           float rim = smoothstep(.90, .955, w) * smoothstep(1., .975, w) * smoothstep(.75, .1, u) * smoothstep(.34, .56, bN(vec2(w * 90. + seed, u * 7.))); vec3 c = mix(ink, edge, rim);
-          gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
+          gl_FragColor = vec4(c, smoothstep(0., .3, v.z * 1.3 - .95 * bN(vec2(w * 24. + seed, u * 3.))) * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
     this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;
   }
   // null: his own ink again
   tint(hue) { if (this.hue === hue) return; this.hue = hue; const u = this.m.material.uniforms; this.own ||= [u.ink.value.clone(), u.edge.value.clone(), u.body.value]; const [i, e, b] = this.own; if (!hue) { u.ink.value.copy(i); u.edge.value.copy(e); u.body.value = b; return; } u.ink.value.copy(hue).multiplyScalar(1.7); u.edge.value.copy(hue).multiplyScalar(1.2).addScalar(1.5); u.body.value = 1; }
   step(dt, base, tip, want, cx, cz) {
     this.on += (want - this.on) * (1 - Math.exp(-(want ? 70 : 13) * dt)); if (this.on < .01 && !want) { this.m.visible = false; this.fresh = true; return; }
-    const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
+    const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; this.at = null; this.way = 0; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
     if (dt > 0) {
       // the stroke is as long as the time it took, not as many pictures: when the steel stops in somebody, the ink stays in the air
-      this.due = (this.due || 0) + dt; const p = this.due >= .0125 ? h.pop() : h.shift(); if (this.due >= .0125) this.due = Math.min(.0125, this.due - .0125); this.n = want ? (this.n || 0) + dt : 0; const wide = Math.min(1, this.n / .055); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.n / .035); h.unshift(p); }
+      this.due = (this.due || 0) + dt; const p = this.due >= .0125 ? h.pop() : h.shift(); if (this.due >= .0125) this.due = Math.min(.0125, this.due - .0125); 
+      // a brush lands on its point and widens with the pull. By the way it has gone, never by the clock: steel held still above his head paints nothing
+      const way = this.at ? this.at.distanceTo(tip) : 0; (this.at ||= new V3()).copy(tip); this.way = !want || this.way === undefined ? 0 : way > 4 * dt ? this.way + way : this.way; const wide = Math.min(1, this.way / 1.5); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.way / .7); h.unshift(p); }
     // round him: angle, distance, height, and the angle never jumps the long way about
     const Q = [], turns = [0, 0]; for (let i = 0; i < HIST; i++) { const q = []; ['a', 'b'].forEach((k, j) => { const s = h[i][k], x = s.x - cx, z = s.z - cz; let an = Math.atan2(x, z); if (i) { const was = turns[j]; while (an - was > Math.PI) an -= Math.PI * 2; while (an - was < -Math.PI) an += Math.PI * 2; } turns[j] = an; q.push(an, Math.hypot(x, z), s.y); }); Q.push(q); }
     const P = this.P, A = this.A, v6 = [0, 0, 0, 0, 0, 0];
