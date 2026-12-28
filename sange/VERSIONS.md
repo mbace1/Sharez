@@ -21,8 +21,9 @@ What you leave behind comes back.
   him then), and the hand to his bare face.
 - **The oni has a second half.** The ground runs out from his club in a ring. Jump out
   of it with a dodge.
-- **So has the dragon.** The storm comes down with it, lightning in a circle, and it
-  dives twice.
+- **So has the dragon.** The storm comes down with it: lightning where you stand, and
+  every second dive she turns and comes straight back. You get two petals for having
+  got that far.
 - **Two swords in one body.** With somebody beside you, strike the same one at the same
   moment. It is over for him, whoever stood near is thrown back, and both of you have
   breath for it. Two kiai in one breath reach further and give each of you a petal.
@@ -37,6 +38,8 @@ What you leave behind comes back.
   yourself goes thin. At night the moon finds the edge of him. In the last fight both
   of you are in the picture.
 - At most three written characters at once, one to a body.
+- Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs
+  on the spot any more.
 - `test/wrath.cjs`, `test/pair.cjs` and `test/score.cjs` hold it to this.
 
 ## v15 — 2026-12-25

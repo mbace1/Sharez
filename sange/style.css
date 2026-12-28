@@ -330,7 +330,7 @@ body.touch.playing #pauseBtn{opacity:.6}
 @media(max-height:560px){#card{top:9vh}#card .n{font-size:60px}#card .t{margin-top:7px}}
 @media(prefers-reduced-motion:reduce){#card.on .n,#card.on :is(.t,.h){animation:none}}
 /* at dawn the air is lighter than white paint: there it is written in ink */
-body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90}body[data-act="3"] #card .h{color:#3a251b;text-shadow:0 0 12px #ffeccca0}
+body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90}body[data-act="3"] #card :is(.t,.h){color:#1c0e08;font-weight:600;text-shadow:0 0 2px #ffe6bc,0 0 7px #ffe6bce0,0 0 18px #ffeccc}
 
 /* ---- what the shrine gives, and the roads: slips of paper hung from its rope ---- */
 @keyframes sway{from{rotate:-.75deg}to{rotate:.75deg}}

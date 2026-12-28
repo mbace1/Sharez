@@ -89,12 +89,13 @@ async function night(seed, skill, assist, limit = 240000) {
     await p.keyboard.press('Enter');
     if (skill === 'endings') return { ...await endings(p), errors };
     await p.evaluate(`window.act = (${bot})(${JSON.stringify(skill)}, ${assist})`);
-    const t0 = Date.now(); let at = -1, from = 0, line = '', r;
+    const t0 = Date.now(); let at = -1, from = 0, line = '', still = 0, time = -1, r;
     for (;;) {
-      r = await p.evaluate(() => { play(40, act); const s = __sange.s, q = s.players[0], r = s.run; return { mode: s.mode, won: s.won, stage: r.stage, type: r.road.type, host: r.road.host, hp: q ? q.hp : 0, time: r.time, kills: s.kills, panel: s.panel ? s.panel.kind : '', held: Object.keys(s.held).length, foes: s.enemies.length, phase: r.phase, hung: window.hung, panels }; });
+      r = await p.evaluate(() => { play(40, act); const s = __sange.s, q = s.players[0], r = s.run; return { mode: s.mode, won: s.won, stage: r.stage, type: r.road.type, host: r.road.host, hp: q ? q.hp : 0, time: r.time, kills: s.kills, panel: s.panel ? s.panel.kind : '', held: Object.keys(s.held).length, foes: s.enemies.length, phase: r.phase, hung: window.hung, panels, where: q && JSON.stringify({ at: [q.pos.x, q.pos.z, q.yaw].map(v => +v.toFixed(2)), hp: q.hp, ki: q.ki | 0, t: +r.t.toFixed(1), cards: s.panel && [s.panel.lock, s.panel.moves, ...s.panel.cards.map(c => c.name)], off: s.offers.all.map(o => [o.i, +o.x.toFixed(1), +o.z.toFixed(1)]), down: s.offers.down, foes: s.enemies.map(e => [e.kind, e.state, e.dead]).slice(0, 4) }) }; });
+      still = r.time === time ? still + 1 : 0; time = r.time;
       if (r.stage !== at) { if (line) log.push(line); at = r.stage; from = r.time; }
       line = `${r.stage + 1} ${r.type}${r.host ? '/' + r.host : ''} ${Math.round(r.time - from)}s`;
-      if (r.mode !== 'play' || errors.length || Date.now() - t0 > limit) break;
+      if (r.mode !== 'play' || errors.length || still > 45 || Date.now() - t0 > limit) break;          // a minute of the game in which nothing goes on: he is stuck
     }
     log.push(line);
     return { seed, ...r, errors, log, over: r.mode === 'play' ? '' : await p.locator('#over').innerText(), saved: await p.evaluate(() => JSON.parse(localStorage.getItem('sange-night') || '{}')) };
@@ -105,7 +106,7 @@ async function night(seed, skill, assist, limit = 240000) {
   const m = process.argv.indexOf('--measure');
   if (m > 0) {
     const count = +process.argv[m + 1] || 8, skill = process.argv[m + 2] || 'good', left = Array.from({ length: count }, (_, i) => 'M' + (i + 1)), got = [];
-    await Promise.all(Array.from({ length: +process.env.LANES || 4 }).map(async () => { while (left.length) { const r = await night(left.shift(), skill, false); got.push(r); console.log(`${r.seed} ${r.won ? 'DAWN' : 'fell'} · ${Math.round(r.time)}s · ${r.kills} felled · ${r.log.join(', ')}`); } }));
+    await Promise.all(Array.from({ length: +process.env.LANES || 4 }).map(async () => { while (left.length) { const r = await night(left.shift(), skill, false); got.push(r); console.log(`${r.seed} ${r.won ? 'DAWN' : r.mode === 'play' ? `STUCK (${r.phase}, ${r.foes} foes, panel "${r.panel}", ${r.where})` : 'fell'} · ${Math.round(r.time)}s · ${r.kills} felled · ${r.log.join(', ')}`); } }));
     const far = got.map(r => r.won ? 13 : r.stage + 1).sort((a, b) => a - b);
     return console.log(`${skill}: ${got.filter(r => r.won).length} of ${count} saw dawn · stages reached ${far.join(' ')}`);
   }

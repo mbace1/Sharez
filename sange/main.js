@@ -268,7 +268,7 @@ class Fighter {
   // hard this one can lean on the ground, in metres a second, a second
   pace(vx, vz, dt) {
     const w = this.wv, on = Math.hypot(w.x, w.z), most = (this.K.push || 8) * (Math.hypot(vx, vz) < on ? 1.7 : 1) * dt; let dx = vx - w.x, dz = vz - w.z; const l = Math.hypot(dx, dz); if (l > most) { dx *= most / l; dz *= most / l; }
-    this.move((w.x + dx / 2) * dt, (w.z + dz / 2) * dt); w.x += dx; w.z += dz; this.speedNow = Math.hypot(w.x, w.z);
+    const got = this.walk((w.x + dx / 2) * dt, (w.z + dz / 2) * dt); w.x += dx; w.z += dz; this.speedNow = Math.hypot(w.x, w.z) * got;
   }
   // what is left of a run when he does something else
   coast(dt, k = 14) { const w = this.wv; if (w.x * w.x + w.z * w.z < 1e-4) { w.x = w.z = 0; return; } const e = (1 - Math.exp(-k * dt)) / k; this.move(w.x * e, w.z * e); const q = Math.exp(-k * dt); w.x *= q; w.z *= q; }
@@ -279,6 +279,18 @@ class Fighter {
       if (d < m && d > 1e-4) { this.pos.x = c.x + ox / d * m; this.pos.z = c.z + oz / d * m; }
     }
     if (this.bound) { const r = Math.hypot(this.pos.x, this.pos.z); if (r > RING) { this.pos.x *= RING / r; this.pos.z *= RING / r; } }
+  }
+  // Walking, not thrown. Whoever walks straight into a stone goes round it, by the side he is on already, and keeps to that side until his way
+  // is clear, so two stones close together do not hold him. Nobody treads air: what comes back is how much of the step he got
+  walk(dx, dz) {
+    const l = Math.hypot(dx, dz), P = this.pos, x = P.x, z = P.z; if (l < 1e-5) return 1; const hx = dx / l, hz = dz / l;
+    const step = (a, b) => { P.set(x, P.y, z); this.move(a, b); return Math.min(1, Math.hypot(P.x - x, P.z - z) / l); }, near = k => COLS.filter(c => Math.hypot(x - c.x, z - c.z) < c.r + 0.3 + k), touch = Math.max(0.05, l), on = near(this.bend ? 0.9 : touch);
+    const way = on.some(c => (c.x - x) * hx + (c.z - z) * hz > 0 && Math.abs((c.x - x) * hz - (c.z - z) * hx) < c.r + 0.29), went = step(dx, dz), left = ((P.x - x) * hz - (P.z - z) * hx) / l; if (!way) { this.bend = 0; return went; }
+    if (!this.bend && ((P.x - x) * hx + (P.z - z) * hz) / l > 0.35) return went; const s = this.bend ||= left < 0 ? -1 : 1; if (left * s > 0.35) return went;
+    const out = near(touch).map(c => { const d = Math.hypot(x - c.x, z - c.z) || 1; return [(x - c.x) / d, (z - c.z) / d, c]; }), rim = Math.hypot(x, z), all = this.bound && rim > RING - 0.05 ? [...out, [-x / rim, -z / rim]] : out;
+    let best = null, most = -2; for (const n of out) { const tx = -s * n[1], tz = s * n[0], k = tx * hx + tz * hz; if (k > most && all.every(o => tx * o[0] + tz * o[1] > -0.05)) { most = k; best = [tx, tz, n[2]]; } }
+    if (!out.length) return went; if (!best) { this.bend = -s; P.set(x, P.y, z); return 0; }
+    const got = step(best[0] * l * 0.85, best[1] * l * 0.85), c = best[2], d = Math.hypot(P.x - c.x, P.z - c.z), m = c.r + 0.305; if (d > m && d < m + 0.03) { P.x = c.x + (P.x - c.x) / d * m; P.z = c.z + (P.z - c.z) / d * m; this.move(0, 0); } return got;
   }
   tick(dt) {
     if (this.kv.lengthSq() > 1e-3) { this.move(this.kv.x * dt, this.kv.z * dt); this.kv.multiplyScalar(Math.exp(-7 * dt)); }
@@ -1192,7 +1204,7 @@ function bossUpdate(dt) {
   // company: it keeps the kiai and the blessings fed, and punishes staring at one thing
   const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : wrath.e ? wrath.i >= wrath.ids.length : b.hp < b.maxHp * 0.55;
   // half-way: it gets faster, and the wood gives a petal back
-  if (low && !run.half) { run.half = true; for (const p of players) if (!p.down) heal(p, 1); if (act.boss === 'dragon') { dragon.storm = true; setWeather({ rain: 1.4, fall: 1.5 }); SFX.roar(1); shake = 0.3; say('嵐', 'The storm is hers'); } else if (act.boss === 'oni') say('震', 'The ground shakes. Go through it'); }
+  if (low && !run.half) { run.half = true; for (const p of players) if (!p.down) heal(p, act.boss === 'dragon' ? 2 : 1); if (act.boss === 'dragon') { dragon.storm = true; setWeather({ rain: 1.4, fall: 1.5 }); SFX.roar(1); shake = 0.3; say('嵐', 'The storm is hers'); } else if (act.boss === 'oni') say('震', 'The ground shakes. Go through it'); }
   if (b && low && !b.woke) { b.woke = true; b.quick = 1.22; SFX.roar(1); shake = 0.3; wave(b.pos.x, b.pos.z, 6, 0xff5a40); }
   run.adds -= dt;
   if (run.adds <= 0) { run.adds = low ? 9 : 13; const kind = act.boss === 'master' && low ? 'bandit' : 'zombie', n = (low && act.boss !== 'master' ? 3 : 2) + players.length; if (enemies.length < 7 + players.length) for (let i = 0; i < n; i++) after(i * 0.2, () => { if (run.phase === 'fight' && !bossGone()) SPAWN[kind](); }); }
@@ -1586,14 +1598,14 @@ class Dragon {
     if (this.state === 'arrive') { T = this.far(9, 0, 5.2); speed = 13; if (hp.distanceTo(T) < 5) { this.setState('circle'); SFX.roar(); } }
     else if (this.state === 'circle') {
       this.ang += dt * 0.8; T = this.far(7.5 + Math.cos(this.ang * 1.7) * 2.2, Math.sin(this.ang) * 7, 4.4 + Math.sin(t * 0.9) * 0.9);
-      if (this.storm && this.stT < dt * 1.5) for (let i = 0; i < 3 + players.length; i++) after(0.3 + i * 0.36, () => { const q = this.pickTarget(); if (q && !this.dead) { const a = rand(0, 6.283), r = i % 2 ? rand(1.4, 3) : 0; omen('tiger', this, q.pos.x + Math.sin(a) * r, q.pos.z + Math.cos(a) * r); } });
+      if (this.storm && this.stT < dt * 1.5) for (let i = 0; i < 1 + players.length; i++) after(0.4 + i * 0.7, () => { const q = this.pickTarget(); if (q && !this.dead) { const a = rand(0, 6.283), r = i % 2 ? rand(1.4, 3) : 0; omen('tiger', this, q.pos.x + Math.sin(a) * r, q.pos.z + Math.cos(a) * r); } });
       if (this.stT > this.wait + (this.storm ? 1.6 : 0)) { this.target = this.pickTarget(); if (this.target) { this.cycle++; this.setState(this.cycle % 2 ? 'breathe' : 'swoop'); this.hitSet = new Set(); SFX.roar(); } else this.stT = 0; }
     } else if (this.state === 'swoop') {
       const tp = this.target;
       if (!this.aim) { const dir = new V3(tp.pos.x - hp.x, 0, tp.pos.z - hp.z).normalize(); this.aim = tp.pos.clone().setY(1.15); this.exit = tp.pos.clone().addScaledVector(dir, 13).setY(6); this.leg = 0; }
       T = this.leg === 0 ? this.aim : this.exit; speed = 12.5;
       if (this.leg === 0 && (hp.distanceTo(this.aim) < 1.6 || this.stT > 4)) this.leg = 1;
-      if (this.leg === 1 && (hp.distanceTo(this.exit) < 2 || this.stT > 7)) { this.aim = null; const q = this.storm && !this.again && this.pickTarget(); this.again = !!q; if (q) { this.target = q; this.stT = 0; this.hitSet = new Set(); SFX.roar(0.6); } else this.setState('circle'); }          // in the storm she comes back down the way she went
+      if (this.leg === 1 && (hp.distanceTo(this.exit) < 2 || this.stT > 7)) { this.aim = null; const q = this.storm && !this.again && this.cycle % 4 === 2 && this.pickTarget(); this.again = !!q; if (q) { this.target = q; this.stT = 0; this.hitSet = new Set(); SFX.roar(0.6); } else this.setState('circle'); }          // in the storm she comes back down the way she went
       // contact
       for (const p of players) {
         if (!alive(p) || this.hitSet.has(p)) continue;
@@ -1816,7 +1828,7 @@ function playerControl(p, dt) {
   p.guarding = p.hold && hold && !still && p.guardT > -0.8 && p.guardP > 0.02;
   const top = p.guarding ? 1.7 : TUNE.run * (1 + 0.08 * lvl('wind')), k = 1 - Math.exp(-(still ? 26 : len > 0.05 ? 11 : 13) * dt);
   p.vx = (p.vx || 0) + ((still ? 0 : p.go.x * top) - (p.vx || 0)) * k; p.vz = (p.vz || 0) + ((still ? 0 : p.go.z * top) - (p.vz || 0)) * k;
-  p.move(p.vx * dt, p.vz * dt); const sp = Math.hypot(p.vx, p.vz); if (p.evT <= 0) p.speedNow = sp;
+  const sp = Math.hypot(p.vx, p.vz) * p.walk(p.vx * dt, p.vz * dt); if (p.evT <= 0) p.speedNow = sp;
   p.running = !still && !p.guarding && sp > 2.8;
   const e = foeOf(p), near = e && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6 ? Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z) : null;
   if (p.atk) { const a = p.atk; if (a.aim !== null && a.phase !== 'r') { const u = a.phase === 'w' ? clamp((a.t + dt) / (a.dw * 0.85), 0, 1) : 1; p.yaw = a.yaw0 + angDiff(a.aim, a.yaw0) * u * u * (3 - 2 * u); } }          // he comes round with the blade

@@ -70,6 +70,8 @@ Hero jog `16_35`, run `09_06`; the dead's brisk walk and the giants' tread `136_
 `moves.py` holds every move that is not a capture as a list of keys: a pose from `solve.py` (GUARD, SLUMP, PIKE, SAI, GAKI, HULK …)
 and what differs from it at that second. `python moves.py Points Cracks` solves those two and packs all of them into `moves.bin`.
 `beat=[…]` in a clip's options is when it makes a sound: the game calls `told.beat` in `main.js` at that moment.
+The last swordsman's four are `Calls` (a mask answers him), `Frost` (blade into the ground), `Drinks` (the deer gives it back) and `Unmask`. A hat 34 cm
+wide means a hand at the face has to stay under the brim: keep the head up in those.
 `fall.py` drops a jointed body in MuJoCo and writes down what happened (`hits` when he meets the ground and how hard, `end` where he lies).
 MuJoCo is only for making the file: nothing of it ships.
 In `puppet.js`: `FALLS` and `fallOf` choose the fall, `Dropped` is the thing that left his hand, `STANDS`, `SHOWS` and `SMALL` are the habits,
