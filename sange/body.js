@@ -260,7 +260,10 @@ function digitsOf(B, s) {
   const { W, at, rest } = B.model, P = n => W[at[n]].p, wrist = P('hand' + s), hd = P(`f${s}00`).clone().add(P(`f${s}30`)).multiplyScalar(.5).sub(wrist).normalize(), g = P(`f${s}00`).clone().sub(P(`f${s}30`)).normalize(); g.addScaledVector(hd, -g.dot(hd)).normalize(); const n = g.clone().cross(hd), v = new THREE.Vector3();
   const wayOf = (ax, from, to) => v.crossVectors(ax, from).dot(to) > 0 ? 1 : -1, one = (name, ax, way) => { const j = at[name]; return { b: B.bones[j], q: new THREE.Quaternion().fromArray(rest.q, j * 4), ax: ax.clone().multiplyScalar(way).applyQuaternion(W[j].q.clone().invert()) }; };
   const open = wayOf(g, P(`f${s}01`).clone().sub(P(`f${s}00`)), hd), out = wayOf(n, hd, g);
-  return { was: new Float32Array(5).fill(1), now: new Float32Array(5).fill(1), to: new Float32Array(5).fill(1), side: s === 'L' ? 0 : 1, f: [0, 1, 2, 3].map(k => ({ j: [0, 1, 2].map(i => one(`f${s}${k}${i}`, g, open)), side: one(`f${s}${k}0`, n, out).ax })), t: [0, 1].map(i => one(`th${s}${i}`, n, out)) };
+  const pn = n.clone().multiplyScalar(n.dot(P(`f${s}12`).clone().sub(P(`f${s}10`))) > 0 ? 1 : -1), base = (a, b) => { const c = a.clone().cross(b).normalize(); return new THREE.Matrix4().makeBasis(a, c.clone().cross(a), c); };
+  // the palm up, and the fingers the way he is looking
+  const palm = new THREE.Quaternion().setFromRotationMatrix(base(new THREE.Vector3(s === 'L' ? .3 : -.3, .16, .94).normalize(), new THREE.Vector3(0, 1, -.1)).multiply(base(hd, pn).transpose())).multiply(W[at['hand' + s]].q);
+  return { palm, was: new Float32Array(5).fill(1), now: new Float32Array(5).fill(1), to: new Float32Array(5).fill(1), side: s === 'L' ? 0 : 1, f: [0, 1, 2, 3].map(k => ({ j: [0, 1, 2].map(i => one(`f${s}${k}${i}`, g, open)), side: one(`f${s}${k}0`, n, out).ax })), t: [0, 1].map(i => one(`th${s}${i}`, n, out)) };
 }
 // ---------- one figure ----------
 const NOBODY = new Float32Array(16);
@@ -379,6 +382,11 @@ export class Body {
     const to = _g[3].p.copy(G.p).applyMatrix4(sword.matrixWorld), sh = _v[11].setFromMatrixPosition(G.arm.thigh.matrixWorld), el = _v[2].setFromMatrixPosition(G.arm.shin.matrixWorld), short = (to.distanceTo(sh) - (sh.distanceTo(el) + el.distanceTo(at)) * .995) * G.w;
     if (on && short > 0 && this.blade) { const A = this.blade.arm, R = _v[9].copy(sh).sub(to).setLength(Math.min(short, .12)); to.add(R); R.add(_v[8].setFromMatrixPosition(A.foot.matrixWorld)); this.plant(A, R, A.foot.getWorldQuaternion(this.turnR ||= new THREE.Quaternion())); at.setFromMatrixPosition(hand.matrixWorld); }
     const tq = sq.multiply(G.q); if (G.w < 1) { to.lerpVectors(at, to, G.w); tq.slerpQuaternions(turn, tq, G.w); } this.plant(G.arm, to, tq);
+  }
+  // his left hand held out, palm up: `w` how far it is there, `up` how it moves on his breath
+  offer(w, up) {
+    const A = (this.held ||= { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), arm: { thigh: this.bone('armL'), shin: this.bone('foreL'), foot: this.bone('handL') } }).arm, D = this.digits[0], F = this.root.getWorldQuaternion(_g[0].q); for (const k of ['thigh', 'shin', 'foot']) A[k].updateWorldMatrix(true, false);
+    const S = this.root.scale.x, sh = _v[11].setFromMatrixPosition(A.thigh.matrixWorld), to = _v[10].set(.17, -.27 + up, .40).multiplyScalar(S).applyQuaternion(F).add(sh), was = _v[9].setFromMatrixPosition(A.foot.matrixWorld), q0 = A.foot.getWorldQuaternion(_g[1].q), q1 = _g[2].q.copy(F).multiply(D.palm); this.plant(A, was.lerp(to, w), q0.slerp(q1, w));
   }
   // `to` in each of `digits`: how far shut every finger is wanted, the thumb last. 1 is round a hilt, 0 is flat and spread. `quick`: how fast they get there
   hands(dt, quick) {

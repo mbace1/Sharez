@@ -29,7 +29,10 @@ async function open(b, { w = 640, h = 360, query = '', phone = false, tablet = f
     Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }, seed);
   await p.goto('http://localhost/Sharez/sange/index.html' + query);
-  await p.waitForFunction(() => window.__sange && window.paint && document.querySelector('.sange-boot')?.hidden !== false, null, { polling: 50, timeout: 60000 });
+  const ready = p.waitForFunction(() => window.__sange && window.paint && document.querySelector('.sange-boot')?.hidden !== false, null, { polling: 50, timeout: 60000 }); let watch;
+  // a page that has thrown on its way up is not going to come up: say what it said, and soon
+  const broken = new Promise((_, no) => { let n = 0; watch = setInterval(() => { if (p.errors.length && ++n > 40) no(new Error('it did not start: ' + p.errors.join(' | '))); }, 200); }); ready.catch(() => {}); broken.catch(() => {});
+  try { await Promise.race([ready, broken]); } finally { clearInterval(watch); }
   return p;
 }
 module.exports = { root, launch, open };

@@ -79,17 +79,29 @@ export const crows = {
 // ---------- what leaves them ----------
 // A small cold light, let go of slowly. It goes up, and toward whatever is hanging in the sky.
 const COLD = [[1.3, 1.1, .8], [2.6, .95, .62], [.55, 1.35, 2.5], [2.5, 1.7, .8]], soft = new Motes(light3D ? 90 : 260, { size: .07, color: [1, 1, 1], add: true, grav: -.35, drag: 2.2, life: .75, grow: -.55, alpha: .34 }), kept = [];
+const blush = new Motes(light3D ? 40 : 90, { size: .07, color: [2.6, .62, 1.0], add: true, grav: -.35, drag: 2.2, life: .75, grow: -.55, alpha: .4 }), HANGS = 6;
 export const souls = {
   hue(hour) { soft.u.col.value.set(...COLD[hour]); },
-  leave(x, z, s = 1) { if (kept.length < (light3D ? 5 : 12)) kept.push({ x, z, y: .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0 }); },
-  update(dt) {
+  // `ki` and `pink`: what it is worth to whoever gets it. One that is worth something hangs there for a while; the rest only go. False: there are too many
+  leave(x, z, s = 1, ki = 0, pink = 0) { if (kept.length >= (light3D ? 8 : 20)) return false; kept.push({ x, z, y: ground(x, z) + .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0, ki, pink, hang: ki || pink ? HANGS + rand(0, 1) : 0, by: null, v: 0 }); return true; },
+  // `palms`: the hands that are open, how far each reaches, and what to tell them
+  update(dt, palms = []) {
     for (let i = kept.length - 1; i >= 0; i--) {
-      const k = kept[i]; if ((k.t += dt) < 0) continue; const T = k.t / 3.4; if (T >= 1 || T > .5 && fires.on && fires.keep(k)) { kept.splice(i, 1); continue; }
-      const rise = .35 + 1.5 * Math.min(1, k.t * .8); k.y += rise * dt; k.w += dt * 2.6; k.x += (Math.sin(k.yaw) * .7 * T + Math.cos(k.w) * .34) * dt; k.z += (Math.cos(k.yaw) * .7 * T + Math.sin(k.w * .8) * .34) * dt;
-      for (k.n += dt * (phone || light3D ? 26 : 44) * (1 - T * .6); k.n > 1; k.n--) soft.throw(k.x + rand(-.02, .02), k.y, k.z + rand(-.02, .02), rand(-.1, .1), rand(-.1, .25), rand(-.1, .1), rand(.45, .9), .085 * k.s * (1 - T) * rand(.6, 1.2));
+      const k = kept[i]; if ((k.t += dt) < 0) continue; const T = Math.max(0, k.t - k.hang) / 3.4; if (T >= 1 || !k.hang && T > .5 && fires.on && fires.keep(k)) { kept.splice(i, 1); continue; }
+      let to = null; if (k.hang && k.t > .35) { let near = 1e9; for (const p of palms) { const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < (k.v > 0 ? p.r + 3 : p.r) && d < near) { near = d; to = p; } } }
+      if (to) {          // it comes round, not straight, and faster the nearer it is
+        k.v = Math.min(11, k.v + (5 + k.v * 2.2) * dt); const dx = to.at.x - k.x, dy = to.at.y - k.y, dz = to.at.z - k.z, d = Math.hypot(dx, dy, dz) || 1, go = Math.min(d, k.v * dt), side = Math.min(.8, d * .35) * (k.w > 3 ? 1 : -1), c = Math.sin(k.t * 5) * .4; to.on(d);
+        if (d < .13 + k.v * dt) { to.take(k.ki, k.pink); (k.pink ? blush : soft).throw(k.x, k.y, k.z, 0, .3, 0, .4, .16 * k.s); kept.splice(i, 1); continue; }
+        k.x += (dx / d - dz / d * side) * go; k.y += (dy / d + c * side) * go; k.z += (dz / d + dx / d * side) * go;
+      } else {
+        k.v = Math.max(0, k.v - 6 * dt); const hang = k.hang && !T, rise = hang ? (ground(k.x, k.z) + 1.05 + .12 * Math.sin(k.t * 1.7 + k.w) - k.y) * 1.8 : .35 + 1.5 * Math.min(1, (k.hang ? T * 3 : k.t * .8)); k.y += rise * dt; k.w += dt * 2.6; const wide = hang ? .16 : .34;
+        k.x += (Math.sin(k.yaw) * .7 * T + Math.cos(k.w) * wide) * dt; k.z += (Math.cos(k.yaw) * .7 * T + Math.sin(k.w * .8) * wide) * dt;
+      }
+      for (k.n += dt * (phone || light3D ? 22 : 38) * (1 - T * .6) * (to ? 1.8 : 1); k.n > 1; k.n--) (k.pink ? blush : soft).throw(k.x + rand(-.02, .02), k.y + rand(-.02, .02), k.z + rand(-.02, .02), rand(-.1, .1), rand(-.1, .25), rand(-.1, .1), to ? rand(.25, .5) : rand(.45, .9), .085 * k.s * (1 - T) * rand(.6, 1.2) * (k.hang ? 1.15 : 1));
     }
   },
   clear() { kept.length = 0; },
+  get all() { return kept; },
 };
 
 // ---------- the fires over the grass ----------

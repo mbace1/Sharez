@@ -108,6 +108,19 @@ export class Needles {
 
 // ---------- steel on steel ----------
 // Two hot lines crossing where the blades met, and one turn of the brush thrown off them
+// ---------- somebody is open ----------
+// A crack in him, and light in the crack. It closes from both ends, and when it is shut it is too late
+export class Seams {
+  constructor(scene, n = 4) {
+    const g = new THREE.PlaneGeometry(2, 2); this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, ...GLOWS, uniforms: { k: { value: 0 }, t: { value: 0 }, big: { value: 1 } },
+      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += vec2(q.x * .62, q.y) * big; gl_Position = projectionMatrix * c; }',
+      fragmentShader: `uniform float k, t; varying vec2 q; void main(){ float a = .30, c = cos(a), s = sin(a); vec2 p = vec2(q.x * .62 * c - q.y * s, q.x * .62 * s + q.y * c); p.x += .035 * sin(p.y * 13. + 1.) + .02 * sin(p.y * 31.); float L = .82 * k + .02, y = abs(p.y) / L, w = .042 * (1. - y * y) * (.8 + .2 * sin(t * 26.));
+        float line = y < 1. ? smoothstep(w, w * .15, abs(p.x)) : 0., halo = exp(-abs(p.x) * 11.) * smoothstep(1.15, .1, y) * .42 + exp(-dot(p, p) * 9.) * .22; gl_FragColor = vec4((vec3(2.6, 2.1, 1.3) * line + vec3(1.2, .46, .16) * halo * .7) * smoothstep(0., .12, k), 1.); }` })); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m); return m; }); this.i = 0;
+  }
+  begin() { this.i = 0; }
+  put(p, k, big, t) { const m = this.all[this.i++]; if (!m) return; m.visible = true; m.position.copy(p); const u = m.material.uniforms; u.k.value = k; u.t.value = t; u.big.value = big; }
+  end() { for (let i = this.i; i < this.all.length; i++) this.all[i].visible = false; }
+}
 export class Flares {
   constructor(scene, n = 5) {
     const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
