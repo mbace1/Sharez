@@ -13,9 +13,9 @@ const DT = 1 / 60, G = 14;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export const TOYS = {
-  life: { paddle: 7, noodle: 8, plunger: 5, squirt: 14 },   // hits, or cups that stuck, or s of water, in all
+  life: { paddle: 7, noodle: 8, plunger: 5, squirt: 14, brolly: 3 },   // hits, or cups that stuck, or s of water, in all
   goes: { balloon: 3 },                                     // the other bangs have what the crate always gave
-  rest: { paddle: .9, noodle: 1, plunger: 1.2 },            // s after a swing, or after the cup is back, before the next
+  rest: { paddle: .9, noodle: 1, plunger: 1.2, brolly: .8 },            // s after a swing, or after the cup is back, before the next
   spin: 30, stumble: .35,                                    // a paddle that hits nobody: how far round it takes your tube, and you with it
   tank: 1.4, refill: 3.5,                                   // s of water in the gun, and s to fill it from empty
   mend: 1 / 3, worn: .5,                                    // what a crate takes off the wear, and how much there has to be

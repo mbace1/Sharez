@@ -344,7 +344,8 @@ function flow(x, z, out, t = 0) {
   // a rapid boils: the current pulses along the river and shoulders sideways
   const boil = rp > 0.05 ? 1 + 0.14 * rp * Math.sin(s * 0.4 - t * 1.1 + x * 0.5) : 1;
   const dt = (u - thal(s)) / (0.42 * hw);
-  const sp = speed(s) * (0.5 + 0.85 * Math.exp(-dt * dt)) * Math.max(0.2, 1 - 0.6 * k * k) * featFlow * boil;
+  const ev = K.even ? K.even(s) : 0;                 // a pool runs nearly as fast at its sides
+  const sp = speed(s) * (0.5 + .3 * ev + (0.85 - .3 * ev) * Math.exp(-dt * dt)) * Math.max(0.2, 1 - (0.6 - .35 * ev) * k * k) * featFlow * boil;
   const tx = dcx(s), il = 1 / Math.hypot(tx, 1);
   out.x = tx * il * sp - Math.sign(u) * (1.2 + 1.4 * rp) * smooth(0.6, 1, k) + 1.3 * rp * Math.sin(s * 0.55 + t * 1.3) * Math.sin(x * 0.7 - t * 0.9);
   out.z = -il * sp;
@@ -455,13 +456,14 @@ function populate(seed = 1) {
   const rocks = [], mines = [], floats = [], crates = [];
   // a level's own fixed stones and islands come first, and the loose ones keep out of its places
   if (K.isles) for (const k of K.isles) { const u = k.u ?? k.uf * halfW(k.s); rocks.push({ spin: k.s % 6, ...k, u, x: cx(k.s) + u, z: -k.s, y: surfY(k.s) + (k.y ?? -.3 * k.r) }); }
+  const pool = K.pool && (s => s > K.pool.s - 3 && s < K.pool.to + 1);          // a party pool puts its own things out
   for (let s = 40; s < LENGTH - 15; s += 3.2) {
     const r = rapid(s);
-    if (nearDrop(s) || K.bare?.(s)) continue;
+    if (nearDrop(s) || pool && pool(s) || K.bare?.(s)) continue;
     for (let n = 0; n < 2; n++) if (rnd() < K.rocky * (0.10 + 0.4 * r)) {
       const big = rnd() < 0.26;                     // a boulder: a pillow in front, a pool behind
       const rad = big ? 1.7 + rnd() * 1.1 : 0.6 + rnd() * 0.9;
-      const hw = halfW(s), u = (rnd() * 2 - 1) * (hw - 1.2 - rad * 0.5);
+      const hw = halfW(s), v = (rnd() * 2 - 1) * (hw - 1.2 - rad * 0.5), gap = hw - Math.abs(v) - rad, u = K.level && gap < 2.4 ? Math.sign(v) * (hw + .1 - rad * .3) : v;      // on the tour a stone a tube cannot get behind belongs to the bank: that gap is a trap
       // leave a lane: no two rocks side by side closing the river
       if (rocks.some(k => Math.abs(k.s - s) < 4 + rad + k.r && Math.abs(k.u - u) < 2.4 + rad + k.r)) continue;
       if (LEDGES.some(f => s > f.s - 7 && s < f.s + 9)) continue;
@@ -476,6 +478,7 @@ function populate(seed = 1) {
   for (let s = 30; s < LENGTH - 25; s += 40) {
     let ss = s + rnd() * 8;
     while (nearDrop(ss)) ss += 5;
+    if (pool && pool(ss)) continue;
     const n = s === 30 ? 3 : 2 + (rnd() < 0.5 ? 1 : 0), hw = halfW(ss);
     const mid = (rnd() * 2 - 1) * Math.max(0, hw - 2 - n * 1.2);
     for (let i = 0; i < n; i++) {
@@ -483,7 +486,8 @@ function populate(seed = 1) {
       if (clear(sj, u, 0.8)) crates.push({ s: sj, u });
     }
   }
-  const free = (s, u) => clear(s, u) && !crates.some(c => Math.abs(c.s - s) < 5 && Math.abs(c.u - u) < 2.5);
+  if (K.pool) for (const [s, u] of K.pool.treats || []) crates.push({ s, u });
+  const free = (s, u) => !(pool && pool(s)) && clear(s, u) && !crates.some(c => Math.abs(c.s - s) < 5 && Math.abs(c.u - u) < 2.5);
   // wild ducks are rare, and they are mines
   for (let s = 55; s < LENGTH - 20; s += 21) {
     const ss = s + rnd() * 14, u = (rnd() * 2 - 1) * (halfW(ss) - 1.8);
@@ -503,7 +507,7 @@ function populate(seed = 1) {
     const ss = s + rnd() * 8;
     if (nearDrop(ss)) continue;
     const u = (rnd() * 2 - 1) * (halfW(ss) - 2);
-    if (clear(ss, u)) floats.push({ s: ss, u, kind: 'ball', yaw: rnd() * 6 });
+    if (clear(ss, u) && !(pool && pool(ss))) floats.push({ s: ss, u, kind: 'ball', yaw: rnd() * 6 });
   }
   const lines = [];
   for (const [s, uf] of K.lines) {

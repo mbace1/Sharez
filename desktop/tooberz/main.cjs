@@ -22,7 +22,7 @@ app.whenReady().then(async () => {
       const headers = new Headers(resource.headers);
       if (file.endsWith('.mjs') || file.endsWith('.js')) headers.set('Content-Type', 'text/javascript');
       if (file.endsWith('.html')) headers.set('Content-Type', 'text/html');
-      headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'");
+      headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'");
       return new Response(resource.body, {status: resource.status, headers});
     } catch {
       return new Response(null, {status: 404});

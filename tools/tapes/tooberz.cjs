@@ -9,24 +9,36 @@
 // tape's clock, hit-stop and all.
 
 const SHOTS = [
-  { frames: 38, course: 'kalja-kellunta', seed: 205, at: 4050 },   // Finland: the birds take the castle on
-  { frames: 38, course: 'dinosaur-valley', seed: 205, at: 2110 },  // the flyer comes down over the herd
-  { frames: 38, course: 'the-nile', seed: 202, at: 1990 },         // the Sphinx puts a paw in
-  { frames: 38, course: 'west-coast', seed: 206, at: 4134 },       // a ride on the whale
-  { frames: 38, course: 'flooded-town', seed: 202, at: 5160 },     // the town has gone neon
-  { frames: 38, course: 'the-big-falls', seed: 205, at: 4470 },    // over the big one
+  { frames: 26, title: true },                                              // the world is the menu
+  { frames: 32, course: 'kalja-kellunta', seed: 205, at: 3990 },            // Finland: the birds take the castle on
+  { frames: 32, course: 'dinosaur-valley', seed: 202, at: 870, who: 7 },    // under the long necks
+  { frames: 32, course: 'the-nile', seed: 202, at: 1610 },                  // the Sphinx puts a paw in
+  { frames: 32, course: 'vang-vieng', seed: 203, at: 1130 },                // off a springboard, between the bars
+  { frames: 32, course: 'west-coast', seed: 203, at: 3430 },                // the big trees and the whale
+  { frames: 32, course: 'flooded-town', seed: 206, at: 4500, who: 3 },      // the town has gone neon
+  { frames: 32, course: 'the-big-falls', seed: 205, at: 4200 },             // over the big one
 ];
 const LEAD = 40;                              // pictures run unfilmed first, so spray and camera settle
 
 // everything but the river, and the words the game shouts over a hit
 const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .wob, .panel';
 
+// the title: the ball, and the logo in front of it
+async function title(p) {
+  await p.page.goto(new URL('?seed=7', p.page.url()).href, { waitUntil: 'load' });
+  await p.page.waitForFunction(() => window.__tz?.front?.ball?.shown > 3, null, { timeout: 120000 });
+  await p.hide('.arcade-home, #f-press'); await p.hold(); await p.run(600);
+}
+
 async function load(p, s) {
+  if (s.title) return title(p);
   const url = new URL(`?seed=${s.seed}&post=1&course=${s.course}`, p.page.url()).href;
+  await p.eval((who) => localStorage.setItem('tooberz:who', JSON.stringify({ last: who })), s.who || 0);      // who is in seat one decides who the others are
   for (let k = 0; k < 6; k++) {
     await p.page.goto(url, { waitUntil: 'load' });
     await p.page.waitForFunction(() => window.__tz && __tz.mode === 'lobby', null, { timeout: 120000 });
-    await p.page.waitForFunction(() => !__tz.view.lookReady || __tz.view.lookReady(__tz.R), null, { timeout: 60000 }).catch(() => {});      // a river's real drawing comes in its own file
+    await p.eval(() => __tz.front.host.fetch());                    // a river's real drawing comes in its own file
+    await p.page.waitForFunction(() => !__tz.view.lookReady || __tz.view.lookReady(__tz.R), null, { timeout: 60000 }).catch(() => {});
     if (await p.eval(() => !!__tz.view.post)) break;    // a loaded machine can boot without the finishing pass
   }
   await p.hide(HIDE);
@@ -41,7 +53,7 @@ function stage({ at, lead }) {
   const v = __tz.view, r = v.renderer, draw = r.render.bind(r), post = v.post && v.post.render.bind(v.post);
   window.__show = (on) => { r.render = on ? draw : () => {}; if (v.post) v.post.render = on ? post : () => {}; };
   __show(false);
-  __tz.debug.start(['kb1'], 5);
+  __tz.debug.start(['kb1'], 7);
   const sim = __tz.sim, step = sim.step.bind(sim), h = { cool: 1, hold: 0, lane: 0, laneT: 1, ax: 0, az: -1 };
   function hands(t, n) {
     if (sim.phase !== 'run' || t.finished || !t.seated) return;

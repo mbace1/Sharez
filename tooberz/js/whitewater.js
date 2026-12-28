@@ -16,7 +16,7 @@ import * as THREE from '../vendor/three.module.min.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const COLS = [53, 31], STEP = [.35, .6];                       // [desktop, phone]
 const BANDS = [[[86, 1], [54, 2], [26, 4]], [[52, 1], [34, 2], [12, 4]]];   // rows x step, near to far
-const CAP = 512, RINGS = 4, TUBES = 6;
+const CAP = 512, RINGS = 4, TUBES = 8;
 const _f = { x: 0, z: 0 }, _c = new THREE.Color();
 
 // ── the foam ───────────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ function airTexture() {
 }
 
 const PARS = /* glsl */`
-uniform sampler2D tFoam; uniform float uTime; uniform vec3 uShallow, uDeep, uSky, uGround, uHaze, uSunDir;
+uniform sampler2D tFoam; uniform float uTime, uOwn; uniform vec3 uShallow, uDeep, uSky, uGround, uHaze, uSunDir;
 uniform vec4 uRing[${RINGS}], uTube[${TUBES}], uWake[${TUBES}];
 varying vec4 vState; varying vec2 vFlow; varying vec3 vWp, vNw;
 vec4 carried(vec2 uv, vec2 dx, vec2 dy, vec2 fx, vec2 fy, float p, float z) {        // the picture, pushed along by the current
@@ -173,11 +173,13 @@ const SHADE = /* glsl */`
   float up = smoothstep(.12, .95, crest);
   float green = clamp(.16 + .5 * up + (1. - depth) * .3 + .22 * (wide.g - .5) + .12 * smoothstep(3., 11., speed), 0., 1.);
   vec3 body = mix(uDeep * .9, uShallow * .84, green) * (1. - .4 * smoothstep(0., -.5, crest));
-  body *= sun * (.3 + .6 * max(dot(N, uSunDir), 0.)) + sky * 1.05;
-  body = mix(body, uShallow * (sun * .42 + sky * .75), .5 * milk);
+  // blue water under an orange lamp is brown, and brown water is mud: where a level says so the light on it is only light
+  vec3 sunW = mix(sun, vec3(dot(sun, vec3(.3, .55, .15))), uOwn);
+  body *= sunW * (.3 + .6 * max(dot(N, uSunDir), 0.)) + sky * 1.05;
+  body = mix(body, uShallow * (sunW * .42 + sky * .75), .5 * milk);
   // light through the top of a wave, where it is thin
   float through = .3 + .7 * pow(clamp(dot(-toEye, uSunDir) * .5 + .5, 0., 1.), 3.);
-  body += uShallow * sun * up * through * (.35 + .65 * smoothstep(.98, .75, N.y)) * .75;
+  body += uShallow * sunW * up * through * (.35 + .65 * smoothstep(.98, .75, N.y)) * .75;
   body *= mix(.45, 1., depth) * shade;                      // it blackens against wet rock and under a tube
   vec3 water = body * (1. - .75 * mirror) + mirrored * mirror;
   float glint = pow(max(dot(Nw, normalize(uSunDir + toEye)), 0.), mix(190., 40., blurred));
@@ -201,7 +203,7 @@ export class Whitewater {
     this.v = view; this.lite = view.phone ? 1 : 0;
     const light = () => ({ value: new THREE.Color() });
     this.U = {
-      tFoam: { value: foamTexture() }, uTime: { value: 0 }, uShallow: { value: view.cShallow }, uDeep: { value: view.cDeep },
+      tFoam: { value: foamTexture() }, uTime: { value: 0 }, uOwn: { value: 0 }, uShallow: { value: view.cShallow }, uDeep: { value: view.cDeep },
       uSky: light(), uGround: light(), uHaze: { value: view.scene.fog.color }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uRing: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, 0, 0)) },
       uWake: { value: Array.from({ length: TUBES }, () => new THREE.Vector4(0, 999, 0, 0)) },
@@ -299,7 +301,7 @@ export class Whitewater {
   update(t, dt) {
     const { v, U, sim } = this;
     U.uTime.value = t;
-    U.uSky.value.copy(v.hemi.color).multiplyScalar(v.hemi.intensity); U.uGround.value.copy(v.hemi.groundColor).multiplyScalar(v.hemi.intensity);
+    U.uOwn.value = v.ownWater || 0; U.uSky.value.copy(v.hemi.color).multiplyScalar(v.hemi.intensity); U.uGround.value.copy(v.hemi.groundColor).multiplyScalar(v.hemi.intensity);
     U.uSunDir.value.copy(v.sun.position).sub(v.sun.target.position).normalize();
     this._surface();
     this.rings.forEach((r, i) => {

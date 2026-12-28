@@ -1,49 +1,39 @@
-// TOOBERZ's cover: 160×100, CGA palette 1 only. A river running away from
-// you between dithered banks, a white standing wave across it, and two tubers
-// racing down it: magenta in front, cyan behind, a pebble in the air between.
+// TOOBERZ's cover: 160×100, CGA palette 1 only. The logo (js/logo.js) in pixels: seven pool toys in a
+// row, two of them swim rings with somebody in one, and two tubers on the water under it.
+const LETTERS = {        // the line down the middle of each bent tube
+  T: [[[0, 0], [54, 0]], [[27, 0], [27, 84]]], E: [[[42, 0], [0, 0], [0, 84], [42, 84]], [[0, 42], [35, 42]]], Z: [[[0, 0], [48, 0], [0, 84], [48, 84]]],
+  B: [[[24, 0], [0, 0], [0, 84], [28, 84], [42, 78], [50, 62], [42, 46], [28, 40], [0, 40]], [[24, 0], [38, 6], [44, 20], [38, 34], [28, 40]]],
+  R: [[[0, 84], [0, 0], [25, 0], [40, 6], [46, 21], [40, 37], [25, 43], [0, 43]], [[21, 43], [46, 84]]],
+};
 export default function cover(g, { W, H, CGA }) {
-  const px = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+  const px = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+  const disc = (x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r) px(i, j, c); };
+  const S = .214, X = 6, Y = 14, at = (x, y) => [X + x * S, Y + y * S];        // the logo's own numbers, a fifth of the size
   px(0, 0, CGA.k, W, H);
-  // the river narrows into the distance; banks are dithered cyan
-  const edge = y => { const t = (y - 18) / (H - 18); return [80 - 10 - t * 64 + Math.sin(y * 0.15) * 3, 80 + 10 + t * 64 + Math.sin(y * 0.15) * 3]; };
-  for (let y = 18; y < H; y++) {
-    const [l, r] = edge(y);
-    for (let x = 0; x < W; x++) {
-      if (x < l || x > r) { if ((x + y) % 2 === 0 && (x * 7 + y * 3) % 5) px(x, y, CGA.c); }
-      else if ((x * 3 + y * 5) % 9 === 0) px(x, y, CGA.c);           // current streaks
-    }
-    px(l, y, CGA.w); px(r, y, CGA.w);
-  }
-  // far hills and a sky line
-  for (let x = 0; x < W; x++) { const h = 5 + Math.round(Math.sin(x * 0.07) * 3 + Math.sin(x * 0.19) * 2); for (let y = 0; y < h; y++) if ((x + y) & 1) px(x, 17 - y, CGA.m); }
-  // standing wave: a white crest with foam dithered behind it
-  for (const [y, a] of [[40, 0.9], [58, 1]]) {
-    const [l, r] = edge(y);
-    for (let x = l + 2; x < r - 2; x++) {
-      const k = y + Math.round(Math.sin(x * 0.4) * 1.5);
-      px(x, k, CGA.w); if ((x & 1) === 0) px(x, k - 1, CGA.w); if ((x + k) % 3 === 0) px(x, k + 2, CGA.c);
-    }
-  }
-  // a tuber: tube ring seen from behind and above, rider, white swim cap
-  const tuber = (x, y, s, c) => {
-    for (let a = 0; a < 64; a++) {
-      const t = a / 64 * Math.PI * 2;
-      for (let d = 0; d < 3 * s; d++) px(x + Math.cos(t) * (9 * s - d * 0.6), y + Math.sin(t) * (4.5 * s - d * 0.3), c);
-    }
-    px(x - 3 * s, y - 8 * s, CGA.k, 6 * s, 9 * s);                     // body against the ring
-    px(x - 2 * s, y - 7 * s, c, 4 * s, 7 * s);
-    px(x - 2 * s, y - 11 * s, CGA.w, 4 * s, 3 * s);                    // cap
-    px(x - 6 * s, y - 4 * s, CGA.w, 2 * s, 1 * s); px(x + 4 * s, y - 6 * s, CGA.w, 2 * s, 1 * s); // arms
-    for (let i = 0; i < 12 * s; i++) if (i & 1) px(x - 9 * s + i * 1.5, y + 6 * s, CGA.w); // splash
+  // the sky: magenta, thicker toward the water
+  for (let y = 0; y < 76; y++) for (let x = 0; x < W; x++) if (y > 30 ? (x + y * 2) % 4 === 0 && (y > 52 || y % 2) : (x * 5 + y * 3) % 31 === 0) px(x, y, CGA.m);
+  // the pool at the bottom of it
+  for (let y = 72; y < H; y++) for (let x = 0; x < W; x++) { const wave = y - 74 - Math.sin(x * .16) * 1.4; if (wave < 0) continue; px(x, y, wave < 1.2 ? CGA.w : (x + y) % 2 ? CGA.c : (x * 3 + y * 7) % 23 === 0 ? CGA.w : CGA.k); }
+  // the letters: ink first, all of them, then the vinyl with the light on it
+  const word = [['T', 30, 52, -9, CGA.c], ['B', 328, 41, -3, CGA.c], ['E', 415, 44, 4, CGA.w], ['R', 493, 44, 3, CGA.m], ['Z', 581, 52, 10, CGA.m]];
+  const tube = ([ch, lx, ly, rot, c], r, col, dx = 0, dy = 0) => { const a = rot * Math.PI / 180, ca = Math.cos(a) * 1.1, sa = Math.sin(a) * 1.1;
+    for (const line of LETTERS[ch]) for (let i = 1; i < line.length; i++) for (let k = 0; k <= 20; k++) { const u = line[i - 1][0] + (line[i][0] - line[i - 1][0]) * k / 20, v = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * k / 20, [x, y] = at(lx + u * ca - v * sa, ly + u * sa + v * ca); disc(x + dx, y + dy, r, col || c); } };
+  const rings = [[148, 96, 9.4, CGA.m], [254, 90, 9.4, CGA.c]].map(([x, y, ...q]) => [...at(x, y).map(Math.round), ...q]), [hx, hy] = rings[1];
+  const arm = (d) => { for (let k = 0; k <= 9; k++) disc(hx + d * (9 + k * .3), hy - 7 - k, k > 7 ? 3.4 : 2.6, CGA.k); };
+  arm(-1); arm(1); word.forEach((l) => tube(l, 5, CGA.k, 0, 1)); rings.forEach(([x, y, r]) => disc(x, y + 1, r + 4.6, CGA.k));
+  for (const d of [-1, 1]) for (let k = 0; k <= 9; k++) disc(hx + d * (9 + k * .3), hy - 7 - k, k > 7 ? 2.3 : 1.5, CGA.m);
+  word.forEach((l) => { tube(l, 2.9); tube(l, .5, l[4] === CGA.w ? CGA.c : CGA.w, -1, -1); });
+  for (const [x, y, r, c] of rings) for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) { const d = Math.hypot(i, j); if (d <= r + 2.5 && d > r - 3) px(x + i, y + j, Math.floor((Math.atan2(j, i) / Math.PI + 1.1) * 4) % 2 ? CGA.w : c); }
+  // whoever is in the second one: a hat, two eyes and a big mouth
+  disc(hx, hy - 1, 7.4, CGA.k); disc(hx, hy - 1, 6.4, CGA.m); px(hx - 7, hy - 7, CGA.k, 15, 3); px(hx - 6, hy - 6, CGA.w, 13, 1); px(hx - 4, hy - 11, CGA.k, 9, 5); px(hx - 3, hy - 10, CGA.w, 7, 3); px(hx - 3, hy - 8, CGA.c, 7, 1);
+  for (const [k, r] of [[-3, 2.2], [3, 2.6]]) { disc(hx + k, hy - 2, r, CGA.w); px(hx + k, hy - 2, CGA.k, 2, 2); } px(hx - 2, hy + 2, CGA.k, 5, 3); px(hx - 1, hy + 4, CGA.w, 3, 1);
+  // a tuber: the ring, a body, two eyes and a can held up
+  const tuber = (x, y, s, c, hat) => {
+    const el = (a, b, col) => { a = Math.round(a); b = Math.round(b); for (let j = -b; j <= b; j++) for (let i = -a; i <= a; i++) if ((i / a) ** 2 + (j / b) ** 2 <= 1.02) px(x + i, y + j, col); };
+    el(12 * s + 2, 5 * s + 2, CGA.k); el(12 * s, 5 * s, c); for (let k = -1; k <= 1; k += 2) px(x + k * 8 * s - 1, y - 2 * s, CGA.w, 3, 4 * s);
+    disc(x, y - 5 * s, 5.4 * s + 1, CGA.k); disc(x, y - 5 * s, 5.4 * s, hat);
+    for (const k of [-1, 1]) { disc(x + k * 2.2 * s, y - 7 * s, 1.7 * s, CGA.w); px(x + k * 2.2 * s, y - 7 * s, CGA.k, 2, 2); }
+    px(x - 2, y - 3 * s, CGA.k, 5, 1); px(x + 9 * s - 1, y - 11 * s - 1, CGA.k, 5 * s + 2, 7 * s + 2); px(x + 9 * s, y - 11 * s, c === CGA.m ? CGA.c : CGA.m, 5 * s, 7 * s); px(x + 9 * s, y - 11 * s, CGA.w, 5 * s, 1);
   };
-  tuber(92, 50, 1, CGA.m);
-  tuber(64, 78, 1.6, CGA.c);
-  // the pebble's arc
-  for (let i = 0; i < 18; i += 2) px(70 + i * 1.1, 62 - i * 0.9 + (i * i) * 0.03, CGA.w);
-  px(89, 47, CGA.w, 2, 2);
-  // title in a 3×5 block font, doubled
-  const F = { T: ['111', '010', '010', '010', '010'], O: ['111', '101', '101', '101', '111'], B: ['110', '101', '110', '101', '110'], E: ['111', '100', '111', '100', '111'], R: ['110', '101', '110', '101', '101'], Z: ['111', '001', '010', '100', '111'] };
-  const word = 'TOOBERZ', sc = 2, w = word.length * 4 * sc - sc, x0 = (W - w) >> 1, y0 = 2;
-  px(x0 - 3, y0 - 1, CGA.k, w + 6, 5 * sc + 3);
-  [...word].forEach((ch, i) => F[ch].forEach((row, r) => [...row].forEach((b, c) => { if (b === '1') px(x0 + (i * 4 + c) * sc, y0 + r * sc, CGA.w, sc, sc); })));
+  tuber(124, 86, 1, CGA.w, CGA.c); tuber(34, 88, 1.2, CGA.m, CGA.m);
 }

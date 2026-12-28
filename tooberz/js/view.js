@@ -10,27 +10,30 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
+import { ceiling, keep } from './ceilings.js?v=29';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=24';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=24';
-import { createPost } from './post.js?v=24';
-import { Face, faceSeen, REST } from './face.js?v=24';
-import { gorgeGround, buildGorge } from './gorge.js?v=24';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=24';
-import { Weather } from './weather.js?v=24';
-import { Whitewater } from './whitewater.js?v=24';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=24';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=24';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=24';
-import { Toybox } from './toybox.js?v=24';
-import { Eye, EYE, Panes } from './panes.js?v=24';
+import { CLASSIC } from './river.js?v=29';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=29';
+import { createPost } from './post.js?v=29';
+import { Face, faceSeen, REST } from './face.js?v=29';
+import { gorgeGround, buildGorge } from './gorge.js?v=29';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=29';
+import { Weather } from './weather.js?v=29';
+import { Whitewater } from './whitewater.js?v=29';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=29';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=29';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=29';
+import { Toybox } from './toybox.js?v=29';
+import { OneDraw } from './one-draw.js?v=29';
+import { TourBox } from './tour-box.js?v=29';
+import { Eye, EYE, Panes } from './panes.js?v=29';
 
-import { COLORS, CREW } from './palette.js?v=24';
+import { COLORS, CREW } from './palette.js?v=29';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0), tmpScale = new THREE.Vector3();
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 
 // merge a few primitives into one vertex-coloured geometry (one draw call)
 function merge(parts) {
@@ -138,6 +141,8 @@ function eveningSky(sky) {
 // an arc a few centimetres wide that runs out to nothing at both ends
 function streak() { const g = new THREE.RingGeometry(.985, 1, 30, 1, 0, 1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); if (r < .99) { const k = 1 - .045 * Math.sin(Math.PI * Math.atan2(p.getY(i), p.getX(i)) / 1.3); p.setXY(i, p.getX(i) / r * k, p.getY(i) / r * k); } } g.rotateX(-Math.PI / 2); return g; }
 
+const OVER = 1.7;                          // m the lens goes up to see over somebody
+const WHOLE = { x: 1, y: 1 };                // nothing in front of the picture
 export class View {
   constructor(host) {
     this.host = host;
@@ -208,11 +213,13 @@ export class View {
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = .1;      // under .1 the sun drew stripes down everything round that it only just grazed
     this.scene.add(sun, sun.target);
 
     this.weather = new Weather(this);
     this.course = new THREE.Group();     // rebuilt per sim
+    // what the podium's numbers are painted with is here from the start, out of sight, so that its shader is too
+    this.podiumInk = new THREE.MeshBasicMaterial({ transparent: true, map: new THREE.DataTexture(new Uint8Array(4), 1, 1) }); const ink = new THREE.Mesh(new THREE.PlaneGeometry(), this.podiumInk); ink.visible = false; this.scene.add(ink);
     this.scene.add(this.course);
     this.sprayScale = { value: 1 };
     this._water();
@@ -227,14 +234,26 @@ export class View {
     if (this.podium) return this.podium;
     const R = sim.river, W = sim.water, win = sim.standings()[0].rider.translation();   // the rider: a winner can finish swimming, with no tube
     const z = Math.min(win.z, -R.LENGTH) - 4, x = R.cx(-z), y = W.height(x, z) + .1;
-    const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 });
-    const raft = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .35, 28), mat('#c98d5a')); raft.position.y = .1; g.add(raft);
-    const steps = [[0, 1.35, '#ffd24a'], [1.75, .95, '#e9eef4'], [-1.75, .65, '#e59a62']], spots = [];     // seen from downstream, +x is on the left: second left, third right
+    const g = new THREE.Group(), L = [], put = (geo, c, px = 0, py = 0, pz = 0) => L.push([geo.translate(px, py, pz), c]);
+    // a pool ring as big as a boat, a deck across it, and three tubs to stand on
+    for (let i = 0; i < 16; i++) put(new THREE.TorusGeometry(3.45, .46, 8, 3, Math.PI / 8).rotateZ(i * Math.PI / 8).rotateX(Math.PI / 2), i % 2 ? '#fff8ec' : '#ff5fa2', 0, .16);
+    for (let i = -5; i < 5; i++) { const at = (i + .5) * .62, half = Math.sqrt(3.3 * 3.3 - at * at); put(new THREE.BoxGeometry(half * 2, .16, .56), i % 2 ? '#e9bd83' : '#dba868', 0, .24, at); }
+    const steps = [[0, 1.35, '#ffd24a', '#ff9d2e'], [1.75, .95, '#e9f1f8', '#7f93ad'], [-1.75, .65, '#f0a873', '#b9602f']], spots = [], digits = [];     // seen from downstream, +x is on the left: second left, third right
     for (const [sx, h, c] of steps) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(.82, .9, h, 24), mat(c)); m.position.set(sx, .28 + h / 2, 0); m.castShadow = m.receiveShadow = true; g.add(m);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(.84, .07, 8, 28), mat('#ffffff')); rim.rotation.x = Math.PI / 2; rim.position.set(sx, .28 + h, 0); g.add(rim);
+      put(new THREE.CylinderGeometry(.82, .9, h, 24), c, sx, .3 + h / 2); put(new THREE.TorusGeometry(.84, .1, 8, 24).rotateX(Math.PI / 2), '#ffffff', sx, .3 + h); put(new THREE.TorusGeometry(.92, .07, 6, 24).rotateX(Math.PI / 2), '#ffffff', sx, .36);
       spots.push(new THREE.Vector3(x + sx, y + .28 + h + .55, z));
     }
+    const all = new THREE.Mesh(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42 })); all.castShadow = all.receiveShadow = true; g.add(all);
+    // the numbers, painted on the front of each: one sheet for the three
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 128; const p = cv.getContext('2d'); p.font = '900 108px Fredoka, ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.lineJoin = 'round';
+    steps.forEach(([sx, h, , dark], k) => {
+      p.lineWidth = 22; p.strokeStyle = '#1b1440'; p.strokeText(k + 1, 64 + 128 * k, 70); p.fillStyle = '#fff'; p.fillText(k + 1, 64 + 128 * k, 70);
+      const n = Math.min(.8, h * .92), geo = new THREE.CylinderGeometry(.875, .895, n, 10, 1, true, Math.PI - n * .56, n * 1.12), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (k + uv.getX(i)) / 3);
+      digits.push(geo.translate(sx, .34 + h * .5, 0));
+    });
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    for (const d of digits) g.add(new THREE.Mesh(d, this.podiumInk));
+    this.podiumInk.map?.dispose(); this.podiumInk.map = tx; this.podiumInk.needsUpdate = true;
     g.position.set(x, y, z); this.scene.add(g);
     const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // a rider's front is downstream: the camera is there
     return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
@@ -700,7 +719,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const R = sim.river;
     this.levelLook?.free(); this.levelLook = null;
     this.sim = sim;
-    this.panes?.begin(sim); this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
+    this.panes?.begin(sim); this.cold = true; this.warming = false; this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -1332,11 +1351,15 @@ void main(){
     }
 
     // tubes and the beans in them
+    this.tourBox = sim.scuffle?.extra ? new TourBox(this, add, merge, at) : null;
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
+    // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
+    add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
+    add(this.ringDraw = new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(...this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
-    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
+    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; } this.roomX = this.roomY = this.cheer = 0;
     this.spread = undefined;
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
@@ -1346,14 +1369,14 @@ void main(){
     const g = add(new THREE.Group());
     // Vinyl sidewall, contrasting safety panels, dark piping and twin
     // grab handles share a draw. Keep the outside diameter of the collider.
-    const ink = '#343136', parts = [
+    const many = this.phone && this.sim.tubers?.length > 6, ink = '#343136', parts = [
       [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
-      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, 5, 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
+      [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, many ? 4 : 5, many ? 28 : 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
     ];
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + .47;
       for (const [offset, arc, paint] of [[0, .39, '#fff8dc'], [.46, .095, ink]]) {
-        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, 12, 4, arc);
+        const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, many ? 3 : 4, arc);
         parts.push([panel.rotateZ(a + offset).rotateX(Math.PI / 2), paint]);
       }
     }
@@ -1397,7 +1420,7 @@ void main(){
     })));
     wake.frustumCulled = false;
     wake.renderOrder = rip.renderOrder = 1;
-    return { g, rip, wake };
+    return { g, ring, rip, wake };
   }
 
   _wake(wake, w, t) {
@@ -1430,12 +1453,13 @@ void main(){
     const skin = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: .63 });
     const ink='#332832', cotton='#fff2d6', {hair, shorts}=profile;
     // Spend the triangles on heads and shoulders, not on eye glints.
-    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, this.phone ? 10 : r>.34 ? 20 : r<.16 ? 8 : 13,
-      this.phone ? 9 : r>.34 ? 12 : r<.16 ? 5 : 8),col,at(x,y,z,sx,sy,sz)];
+    const small = r => this.phone ? r < .2 && this.sim.tubers?.length > 6 : r < .16;      // seven and eight on a phone: ears, noses and shins as coarse as a desktop's ears
+    const oval=(r,x,y,z,sx,sy,sz,col)=>[new THREE.SphereGeometry(r, small(r) ? 8 : this.phone ? 10 : r>.34 ? 20 : 13,
+      small(r) ? 5 : this.phone ? 9 : r>.34 ? 12 : 8),col,at(x,y,z,sx,sy,sz)];
     const flat=(x,y,z,w,h,d,col)=>[new THREE.BoxGeometry(w,h,d),col,at(x,y,z)];
     const disk=(r1,r2,h,x,y,z,col,rz=0)=>[new THREE.CylinderGeometry(r1,r2,h,12),col,at(x,y,z,1,1,1,0,rz)];
     const actor = [
-      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.skin),
+      oval(.442,0,-.17,0,profile.build,1.08,.82,profile.suit || profile.skin),
       oval(.37,0,-.36,0,profile.build*.97,.58,.84,shorts),
       oval(.389,0,.33,0,1.01,1.05,.94,profile.skin),
       oval(.157,0,.14,.275,1,.75,.70,profile.skin),
@@ -1457,6 +1481,15 @@ void main(){
       hatParts.push(disk(.388,.39,.076,0,.55,0,color),oval(.32,0,.553,.32,1,.134,.61,ink));
     } else if(profile.hat==='bandana') {
       hatParts.push(disk(.382,.394,.11,0,.49,0,'#913f55'),oval(.10,0,.47,-.39,1,1,1,color));
+    } else if(profile.hat==='perm') {
+      // a cloud, and wider than her shoulders. It lifts off like any hat: it is a wig, and nobody says so
+      hatParts.push(oval(.37,0,.74,-.03,1.12,.9,1.02,hair));
+      for (let k = 0; k < (this.phone ? 6 : 9); k++) { const a = k / (this.phone ? 6 : 9) * 6.283; hatParts.push(oval(.19, Math.sin(a) * .36, .62 + .1 * (k & 1), -.05 + Math.cos(a) * (Math.cos(a) > .2 ? .22 : .33), 1, .95, 1, hair)); }
+      if (!this.phone) hatParts.push(oval(.21,-.15,.98,-.03,1,.8,1,hair),oval(.21,.16,.95,.03,1,.8,1,hair));
+    } else if(profile.hat==='cone') {
+      // a paper hat on elastic: the tallest thing on the water
+      hatParts.push(disk(.035,.27,.68,0,.9,-.02,cotton), oval(.105,0,1.27,-.02,1,1,1,'#ff5f9e'));
+      for (const [y, r] of [[.64,.262],[.83,.184],[1.02,.108]]) hatParts.push(disk(r-.028,r+.012,.075,0,y,-.02,color));
     } else if(profile.hat==='braid') {
       hatParts.push(oval(.145,0,.14,-.33,1,1.9,1,hair),oval(.09,0,-.07,-.38,.68,1.6,.6,hair));
     } else {
@@ -1595,17 +1628,23 @@ void main(){
       return a;
     });
     arms[1].add(armHeld);
-    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld);
+    const limbs = this.sim.scuffle && [0, 1].map(() => limb(THREE, add, profile.skin, color)), toys = this.box?.arm(armHeld), tour = this.tourBox?.hand(armHeld);
     // aim arrow on the water, in the player's colour
     const sh = new THREE.Shape();
     sh.moveTo(-0.14, 0); sh.lineTo(0.14, 0); sh.lineTo(0.14, 1); sh.lineTo(0.34, 1); sh.lineTo(0, 1.5); sh.lineTo(-0.34, 1); sh.lineTo(-0.14, 1); sh.closePath();
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
-    return { limb: limbs && limbs[0], limbs, toys, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children]), ...(tour?.all || [])];
+    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
+  /** one lens behind one person: it only shakes for what happens near them (panes.js does the same for a couch) */
   event(e) {
+    const s = this.shake, k = this.kick; this._event(e); if (e.x === undefined || !this.chasing || this.panes?.on) return;
+    const f = clamp(1.35 - Math.hypot(e.x - this.focus.x, e.z - this.focus.z) / 14, 0, 1); this.shake = Math.max(s, this.shake * f); this.kick = Math.max(k, this.kick * f);
+  }
+  _event(e) {
     const W = this.sim.water, col = id => COLORS[(this.sim.tubers[id]?.color ?? 0) % COLORS.length];
     const jolt = (id, k) => { const tu = this.sim.tubers[id]; if (!tu) return; this.riders[id].squash = Math.max(this.riders[id].squash, k); if (tu.tube) this.tubes[tu.tube.id].sq = k; };
     switch (e.t) {
@@ -1622,6 +1661,7 @@ void main(){
           for (let i = 0; i <= 7; i++) { const f = i / 7, lift = 4 * f * (1 - f) * .9; this.burst(e.fx + (e.x - e.fx) * f, e.fy + (e.y + .5 - e.fy) * f + lift, e.fz + (e.z - e.fz) * f, 4 + i, 1 + 2.6 * f, .13); }
           this._crown(e.x, e.z, .5); this.puff(e.x, e.y + .3, e.z, 4, 1.1, 1.3, .4); if (e.who >= 0) jolt(e.who, 1);
         } break;
+      case 'party': this.levelLook?.pool?.event(e); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
       case 'dunk': this.burst(e.x, e.y + .5, e.z, 7, 3.2, .095, '#ffbe46'); this.kick = Math.max(this.kick, 0.6); this.burst(e.x, e.y, e.z, 30, 5.5, 0.2); this.puff(e.x, e.y, e.z, 5, 1.2, 1.6, 0.45); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 2.6); this.shake = Math.max(this.shake, 0.5); break;
@@ -1659,6 +1699,13 @@ void main(){
       case 'beer': this.burst(e.x,e.y,e.z,9,4.2,.085,this.riders[e.id].fizz); this.burst(e.x,e.y+.08,e.z,10,3.4,.10,'#ffffff'); break;
       case 'bonk': this.burst(e.x, e.y + 0.4, e.z, 8, 3, 0.1, '#fff27a'); if (this.riders[e.id]) this.riders[e.id].squash = 1; break;
       case 'mount': this.burst(e.x, e.y, e.z, 12, 3, 0.14); break;
+      case 'trick': {
+        const me = !this.sim.tubers[e.id].bot, alone = me && this.sim.tubers.filter(t => !t.bot).length === 1; if (e.what === 'lip') break;
+        if (e.what === 'up') { this.burst(e.x, e.y - .2, e.z, 16, 4.2, .12, '#ffffff'); this.burst(e.x, e.y, e.z, 6 + 3 * e.n, 3.6, .1, col(e.id)); jolt(e.id, 1); }
+        else { this._crown(e.x, e.z, .34 + .12 * e.n); this.burst(e.x, e.y, e.z, 10 + 5 * e.n, 4.6, .12, e.clean ? '#ffe14d' : '#ffffff'); jolt(e.id, .9); }
+        if (alone) this.kick = Math.max(this.kick, e.what === 'up' ? .45 : e.clean ? .5 + .12 * e.n : .2);
+        break;
+      }
       case 'hop': this.burst(e.x, e.y - 0.4, e.z, 10, 3, 0.12); break;
       case 'finish': this.burst(e.x, e.y + 1, e.z, 50, 7, 0.16, col(e.id)); this.burst(e.x, e.y + 1, e.z, 30, 5, 0.14, '#ffffff'); if (e.place === 1) this.punch = 1; break;
       case 'pickup': this.burst(e.x, e.y, e.z, 14, 3.5, 0.12, '#e2a85e'); this.burst(e.x, e.y + 0.6, e.z, 12, 3, 0.1, '#ffe14d'); if (this.riders[e.id]) this.riders[e.id].squash = 0.7; break;
@@ -1704,10 +1751,13 @@ void main(){
     this.yaw = Math.atan2(this.head.x, -this.head.z);
     this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
     const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5 + (two ? two.back : 0), up = (tall === 1 ? 3 : 2.15 + .85 * tall) + (two ? two.up : 0), sx = two ? two.x : 0, sz = two ? two.z : 0;
+    // somebody floating between you and the lens: it goes up and looks over them, and comes back down when they have gone
+    let over = 0; if (!(two?.k > .5)) for (const o of this.sim.tubers) if (o !== tu && !o.out) { const q = o.rider.translation(), bx = p.x - q.x, bz = p.z - q.z, far = bx * this.head.x + bz * this.head.z, off = Math.abs(bx * this.head.z - bz * this.head.x); over = Math.max(over, smooth(.5, 1.5, far) * (1 - smooth(back + .3, back + 1.6, far)) * (1 - smooth(1, 2.1, off))); }
+    this.eye.over = first ? 0 : (this.eye.over || 0) + (over - (this.eye.over || 0)) * e(over > (this.eye.over || 0) ? 5 : 1.6);
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
-    const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up, floor);
+    const hw = R.halfW(-z) - keep(R.id, -z, tall), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
+    const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z)), floor);
     this.camera.position.x = x; this.camera.position.z = z;
     this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
     this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -1823,6 +1873,7 @@ void main(){
       const kind = tu.item ? tu.item.kind : '';
       for (const k of WEAPON_IDS) v.held[k].visible = k === kind && !v.toys?.[k] && !(tu.charging && k === 'balloon' && tu.charge > 0.98 && false);
       if (v.toys) this.box.hold(v, tu, dt, t);
+      if (v.tour) this.tourBox.hold(v, tu, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
       v.stream.visible = tu.squirting;
@@ -1864,7 +1915,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t); this.lastView?.update();
+    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update();
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -1970,7 +2021,7 @@ void main(){
         }
         if (k === 0 && (this.podConf = (this.podConf || 0) - dt) < 0) {
           this.podConf = .22;
-          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * 6 | 0], .4);
+          this.burst(s.x + (Math.random() - .5) * 4, s.y + 2.5 + Math.random() * 1.5, s.z + (Math.random() - .5) * 2, 8, 2.6, .11, COLORS[Math.random() * COLORS.length | 0], .4);
         }
       });
     }
@@ -1984,14 +2035,19 @@ void main(){
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
          ck = this.cut ? 1 : 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
-      const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
+      // far enough for three of them side by side in what is free of the screen: the results stand beside them, or under them (main.js: view.beside)
+      this.cheer = Math.min(1, (this.cheer || 0) + (podium ? dt / 1.4 : 0));            // the sun comes out for them (weather.js)
+      const free = this.beside || WHOLE, tan = Math.tan(this.camera.fov * Math.PI / 360), wide = tan * this.camera.aspect;
+      this.roomX = (this.roomX || 0) + ((free.x - 1) - (this.roomX || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5)); this.roomY = (this.roomY || 0) + ((1 - free.y) - (this.roomY || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5));
+      const rr = podium ? Math.min(13, Math.max(7.6, 3 / (wide * free.x), 2.5 / (tan * free.y))) : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
       this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
       this.camera.position.y += (p.y + (podium ? 1.2 : 2.8) - this.camera.position.y) * ck;
       this.camera.position.z += (p.z + Math.cos(aa) * rr - this.camera.position.z) * ck;
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
+      this.camera.rotateY(Math.atan(this.roomX * wide)); this.camera.rotateX(-Math.atan(this.roomY * tan));      // a free left half: look to the right of them
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
-        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * 6 | 0], 0.4);
+        this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * COLORS.length | 0], 0.4);
         this.riders[win.id].squash = Math.max(this.riders[win.id].squash, 0.45);
       }
     } else if (couch) this.panes.follow(dt, t);
@@ -2059,7 +2115,7 @@ void main(){
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);
     this._sun(this.focus);
-    this._hide(); this._cull();
+    this._hide(); this._cull(); this._shade(true);
     this._updateWater(t, dt);
     this._updateParticles(dt);
     this._updateFx(dt, t);
@@ -2078,21 +2134,64 @@ void main(){
     if (this.phone && !this.sim.river.canyon) this.sun.position.set(at.x + 21, at.y + 30, at.z - 7);
     else this.sun.position.copy(at).addScaledVector(this.sunDir, 38);
   }
+  // whoever is still floating about does not float across the picture of the winners
+  _clear(sim) {
+    const { look } = this.podium, up = new Set(sim.standings().filter(t => t.finished).slice(0, 3)), front = b => { const p = b.translation(); return p.z < look.z + 1.5; };
+    sim.tubers.forEach((t, i) => { const v = this.riders[i], on = v.g.visible = up.has(t) || !front(t.rider); v.arms.forEach(a => { a.visible = on; }); if (v.limbs) for (const l of v.limbs) if (!on) l.arm.visible = l.hand.visible = false; if (v.cup) v.cup.visible = v.cupOn && on && !up.has(t); });
+    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !front(tb.body); });
+  }
   // nobody else sits between you and your own lens
   _hide() {
-    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine;
+    const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine; this.tourBox?.lens(mine);
+    if (this.podium && this.cheer) return this._clear(sim);
     sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }
   _cull() {
     for (const { m, s, near = -64, far = this.phone ? 140 : 190 } of this.banks) {
       const dz = (s + this.camera.position.z) * (this.eye.turned ? -1 : 1);
-      if (this.panes.thin && m.isInstancedMesh && dz > (m.castShadow ? 100 : 58)) { m.visible = false; continue; }
+      if (this.panes.thin && m.isInstancedMesh && dz > ((m.userData.cast ??= m.castShadow) ? 100 : 58)) { m.visible = false; continue; }
       m.visible = dz > near && dz < far;
     }
     for (const {m,s} of this.shacks) m.visible = s + this.camera.position.z > -22 && s + this.camera.position.z < 135;
   }
+  // a bank is long and wide, and the ball three puts round it reaches the shadow map from fifty metres off. Ask its box instead:
+  // is it in the light's own box, and (one lens) is it outside the picture on a side its shadow falls away from? The sun is low
+  // and ahead on most rivers, so whatever the lens has passed throws nothing anybody sees.
+  _shade(lens) {
+    if (!this.renderer.shadowMap.enabled) return; const S = this._lit ||= { x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), b: new THREE.Box3(), c: new THREE.Vector3(), h: new THREE.Vector3(), f: new THREE.Frustum(), m: new THREE.Matrix4() }, { x, y, z, b, c, h, f, m: M } = S, cam = this.sun.shadow.camera, eye = this.camera, o = this.sun.position;
+    z.copy(o).sub(this.sun.target.position).normalize(); x.set(0, 1, 0).cross(z).normalize(); y.copy(z).cross(x);
+    if (lens) { eye.updateMatrixWorld(); f.setFromProjectionMatrix(M.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); }
+    const size = a => Math.abs(a.x) * h.x + Math.abs(a.y) * h.y + Math.abs(a.z) * h.z, out = (a, lo, hi) => { const d = c.dot(a) - o.dot(a), r = size(a); return d + r < lo || d - r > hi; };
+    for (const { m } of this.banks) {
+      if (!m.isMesh || !m.visible || !(m.userData.cast ??= m.castShadow)) continue; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      m.updateWorldMatrix(false, false); b.copy(g.boundingBox).applyMatrix4(m.matrixWorld).expandByScalar(1.5); b.getCenter(c); b.getSize(h).multiplyScalar(.5);
+      m.castShadow = !(out(x, cam.left, cam.right) || out(y, cam.bottom, cam.top) || out(z, -cam.far, -cam.near) || lens && f.planes.some(p => p.distanceToPoint(c) + size(p.normal) < 0 && p.normal.dot(z) >= 0));
+    }
+  }
+  // Everything on this river gets its shader now, behind the ring, and not at the first sight of it in the middle of a race:
+  // that is a freeze of a tenth of a second or more on a real machine. `warming` until the machine has them all.
+  warm() {
+    const r = this.renderer, was = r.getRenderTarget(), n = this.warmth = (this.warmth || 0) + 1; this.cold = false; this.warming = true;
+    r.setRenderTarget(this.post?.target || null); const left = r.compile(this.scene, this.camera); r.setRenderTarget(was);
+    // compileAsync() falls over when somebody leaves while it waits: what it asks about has been thrown away by then
+    const wait = () => { if (this.warmth !== n) return; for (const m of left) if (r.properties.get(m).currentProgram?.isReady() ?? true) left.delete(m); if (left.size) setTimeout(wait, 10); else this.warming = false; };
+    setTimeout(wait, 10); return this._shades();
+  }
+  // compile() knows nothing about shadows: one of each kind of thing that throws one goes into this picture, wherever it is. Returns how to put them back.
+  _shades() {
+    const undo = [], had = new Set(), set = (o, k, v) => { if (o[k] !== v) { const was = o[k]; undo.push(() => { o[k] = was; }); o[k] = v; } };
+    if (this.renderer.shadowMap.enabled) this.scene.traverse(o => {
+      const m = o.material; if (!o.isMesh || !(o.userData.cast ?? o.castShadow) || Array.isArray(m)) return;
+      const kind = [o.isSkinnedMesh, o.isInstancedMesh && !!o.count, !!o.instanceColor, !!o.morphTargetInfluences, m.side, m.shadowSide, m.alphaTest > 0, !!m.map && m.alphaTest > 0, !!m.alphaMap, o.customDepthMaterial?.uuid].join(); if (had.has(kind)) return; had.add(kind);
+      for (let p = o; p; p = p.parent) set(p, 'visible', true); set(o, 'castShadow', true); set(o, 'frustumCulled', false);
+    });
+    return () => { for (const f of undo.reverse()) f(); };
+  }
   _picture(dt, post, vig = 1) {
+    const back = this.cold && this.warm();
+    const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
+    const n = this.riders.length; this.crewDraw.only(i => i < n ? seen(this.riders[i].g) : seen(this.riders[i - n].g) && this.riders[i - n].tour.all.some(m => m.visible)); this.ringDraw.only(i => seen(this.tubes[i].g));
     if (post && this.post && this.post.on) {
       const U = post.U;
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
@@ -2100,6 +2199,7 @@ void main(){
       U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1; U.uVig.value = vig;
       post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);
+    if (back) back();
   }
   nearLens(p) { return (this.panes?.lenses ? this.panes.near(p) : this.camera).position; }
 }
