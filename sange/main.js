@@ -1853,9 +1853,12 @@ function setFov(f) { if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatri
 function snapCamera() { camFollow(0, true); }
 function camFollow(dt, snap) {
   if (run.phase === 'travel' && run.next && !snap) return;                 // let him go
-  const live = players.filter(p => !p.dead), g = live.length ? live : players, c = centroid(); if (!g.length) return;
-  let R = 0; for (const p of g) R = Math.max(R, Math.hypot(p.pos.x - c.x, p.pos.z - c.z));
-  const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 62 : 42; const shown = offers.all.length ? 1 : 0; setFov(fov); slid += ((shown ? 0.225 : 0.15) - slid) * (snap ? 1 : 1 - Math.exp(-3 * dt)); slideUp(tall && document.body.classList.contains('touch') ? +slid.toFixed(3) : 0);
+  const live = players.filter(p => !p.dead), g = live.length ? live : players; if (!g.length) return;
+  const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 62 : 42, wide = Math.tan(fov * Math.PI / 360) * cam.aspect;
+  // the middle of all of you as the picture has it, side to side and front to back, and no further off than it takes to have each of you in it
+  let s0 = 1e9, s1 = -1e9, o0 = 1e9, o1 = -1e9; for (const p of g) { const s = p.pos.x * fz - p.pos.z * fx, o = p.pos.x * fx + p.pos.z * fz; s0 = Math.min(s0, s); s1 = Math.max(s1, s); o0 = Math.min(o0, o); o1 = Math.max(o1, o); }
+  const sm = (s0 + s1) / 2, om = (o0 + o1) / 2, R = (o1 - o0) / 2, c = g.length > 1 ? _c.set(sm * fz + om * fx, 0, om * fz - sm * fx) : _c.set(g[0].pos.x, 0, g[0].pos.z);
+  const shown = offers.all.length ? 1 : 0; setFov(fov); slid += ((shown ? 0.225 : 0.15) - slid) * (snap ? 1 : 1 - Math.exp(-3 * dt)); slideUp(tall && document.body.classList.contains('touch') ? +slid.toFixed(3) : 0);
   // lean a little toward whatever is close, and give ground as they close in
   let lx = 0, lz = 0, n = 0, behind = 0; for (const e of enemies) { if (e.dead) continue; const dx = e.pos.x - c.x, dz = e.pos.z - c.z, d = Math.hypot(dx, dz); if (d < 7) { lx += dx; lz += dz; n++; if (dx * fx + dz * fz < -0.5) behind++; } }
   if (n) { const m = tall ? 0.7 : 1.4; lx = clamp(lx / n * 0.3, -m, m); lz = clamp(lz / n * 0.3, -1.4, 1.4); }
@@ -1866,8 +1869,10 @@ function camFollow(dt, snap) {
   // something is hanging there: stand back, look up at it, and never have your own hat in the way
   let back = 0; if (shown) { offers.mid(_mid); const k = offers.kind === 'road' ? (tall ? 0.24 : 0.20) : tall ? 0.30 : 0.42; back = Math.max(0, 1.6 - (_mid.x - c.x) * fx - (_mid.z - c.z) * fz) * (offers.kind === 'road' ? 1.5 : 0.8); lx = clamp((_mid.x - c.x) * k, -2, 2); lz = clamp((_mid.z - c.z) * k, -2, 2); }
   if (tall) { const on = lx * fx + lz * fz, over = on - clamp(on, -1.2, wyrm ? 1.1 : 0.35); lx -= fx * over; lz -= fz * over; }      // the thumbs have the bottom of the glass: never lean so far ahead that your feet go under them
-  const half = (tall ? 2.9 : 3.4) + R, wide = Math.tan(fov * Math.PI / 360) * cam.aspect, near = Math.min(1.5, n * 0.14 + behind * 0.22);
-  const dist = Math.max((tall ? 6.4 : 5.9) + near + shown * (tall ? 0.6 : offers.kind === 'road' ? 1.9 : 1.1) + back + two + R * 1.2 + big * 1.6 + wyrm * 3.6 + high * 1.6, half * (tall ? 0.92 : 1) / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16 + shown * (tall ? 0.02 : 0.15);
+  const near = Math.min(1.5, n * 0.14 + behind * 0.22), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16 + shown * (tall ? 0.02 : 0.15);
+  // more than one: each of you a step inside the edge, and whoever is nearest with his feet on the glass
+  let all = 0; if (g.length > 1) { const ls = sm + lx * fz - lz * fx, lo = om + lx * fx + lz * fz + 1; for (const p of g) all = Math.max(all, lo - p.pos.x * fx - p.pos.z * fz + (Math.abs(p.pos.x * fz - p.pos.z * fx - ls) + (tall ? 0.9 : 1.5)) / wide); if (!tall) all = Math.max(all, (lo - o0 + 2.5) / 0.7); }
+  const dist = Math.max((tall ? 6.4 : 5.9) + near + shown * (tall ? 0.6 : offers.kind === 'road' ? 1.9 : 1.1) + back + two + R * (tall ? 1.2 : 0.9) + big * 1.6 + wyrm * 3.6 + high * 1.6, (tall ? 2.67 : 3.4) / wide, all) * (1 - (g.length > 1 ? 0.12 : 0.24) * punch);
   look.set(c.x + lx + fx * 1.0, (tall ? 1.42 : 1.14 - (shown && innerHeight > 500 ? 0.42 : 0)) + big * 0.3 + high * 1.3 + ground(c.x, c.z), c.z + lz + fz * 1.0);
   if (snap) camLook.copy(look); else { const near = (camLook.x - look.x) * fx + (camLook.z - look.z) * fz; camLook.lerp(look, 1 - Math.exp(-((tall ? 8 : 5.5) + clamp(near, 0, 1) * 9) * dt)); }
   camDist += (dist - camDist) * (snap ? 1 : 1 - Math.exp(-(punch > 0.1 ? 9 : 2.6) * dt));
@@ -1876,7 +1881,7 @@ function camFollow(dt, snap) {
   for (let i = 0; i < 4; i++) { const p = players[i], on = p && alive(p) ? 1 : 0; WHO[i * 4 + 3] = on; if (on) { WHO[i * 4] = p.pos.x; WHO[i * 4 + 1] = ground(p.pos.x, p.pos.z) + 1; WHO[i * 4 + 2] = p.pos.z; } }
   cut.x = camDist * Math.cos(0.2) - 2.2 - R;         // scenery nearer than this is cut away: a tree may not stand between you and yourself
 }
-let camDist = 7, crane = 0, slid = 0.15; const _mid = { x: 0, z: 0 };
+let camDist = 7, crane = 0, slid = 0.15; const _mid = { x: 0, z: 0 }, _c = new V3();
 const camPos = new V3(0, 2.5, 9), camLook = new V3(0, 1.2, 0), look = new V3();
 
 // ---------- what is on the screen: as little as will do ----------

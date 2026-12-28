@@ -32,6 +32,8 @@ What you leave behind comes back.
 - **A friend is no longer an easy night.** With two of you nobody ever fell. Now more of
   them come at you at once for each of you, and a boss has a life more for each.
 - Neither a mask nor a gate comes down on top of anybody.
+- The camera frames all of you: as close as it can be with everyone's feet and hat in the
+  picture, which is a good deal closer than it was.
 - **There is music, and it was written for this.** Strings, drums, a flute, a bell and
   a horn, all made by the game as it runs. Each act has its tune and so does each
   boss. It is thin when nobody is near and full when they all are, and it stops for
