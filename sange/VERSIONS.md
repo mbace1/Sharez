@@ -32,7 +32,7 @@ What you leave behind comes back.
   boss. It is thin when nobody is near and full when they all are, and it stops for
   the last blow.
 - **The wood answers.** Every sound comes back from the trees.
-- **Look.** Flames are flames and snow is snow, and neither is a ball in front of the
+- **Look.** Lightning has corners and branches. Flames are flames and snow is snow, and neither is a ball in front of the
   lens. The petals on the ground lie as a carpet further off instead of flickering.
   What he leaves behind in a dodge is ink, not glass. Whoever stands between you and
   yourself goes thin. At night the moon finds the edge of him. In the last fight both
