@@ -10,7 +10,11 @@
 - **The computers put up a fight.** Holding forward used to beat all seven. As long as you are in front they now
   paddle as hard as you can, except on a lazy river.
 - The camera goes under a banner, a bridge or a branch, and never through it. On a phone you could lose sight of yourself behind one.
+- In the Flooded Town and the tomb it keeps off the walls, so a shop sign or a parasol no longer covers half the
+  picture when you ride along the houses.
+- Somebody else's win is said small and high while you are still racing, and not across the middle of the river.
 - The water in the tomb on the Nile is blue, not brown, and the water slides have lost their stripes.
+- Fixed: a hard crash could now and then fire you down the river at twice the speed of everybody else.
 - Fixed: HANDS on a phone could stay pressed after you let go. Leaving a race while it was still getting ready no longer upsets it.
 
 ## v28 — 2026-12-27
