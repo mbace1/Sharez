@@ -3,6 +3,7 @@
 //   NODE_PATH=$(npm root -g) node sange/test/rules.cjs
 const { launch, open } = require('./kit.cjs'), assert = require('node:assert');
 const SEAM = `
+window.novice = yes => { if (yes) { known.delete('dodge'); patience = 3; } else known.add('dodge'); }; novice(false);          // no first night here, where the first blow is slow: read.cjs looks at that one
 window.R = { SPAWN, run, V3, arrows, loose, clear() { for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const a of arrows) a.m.removeFromParent(); arrows.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; } };
 // him in the middle facing up the clearing, and these around him, standing where they are put
 window.scene1 = foes => { R.clear(); const q = players[0]; q.pos.set(0, 0, 0); q.vx = q.vz = 0; q.atk = null; q.chainT = 9; q.riposteT = 0; q.guardP = 1; q.stagger = 0; q.hp = 5; q.mercy = 0; q.buffer = null; q.want = 0; tick(20, 1000 / 60); q.pos.set(0, 0, 0); q.yaw = 0; q.kv.set(0, 0, 0);
@@ -30,6 +31,8 @@ window.until = (f, n = 240) => { for (let i = 0; i < n; i++) { if (f(i)) return 
     // 6. cut a man while his arms are up, and it is the hands you cut
     { const [r] = scene1([['ronin', 0, 1.4]]); r.attack('cut'); until(() => r.atk && r.atk.t > r.atk.dw * .5); q.acts.push('cut'); until(i => i > 40); out.hands = { bare: !!r.bare, fell: (r.pup.dropped || []).length, hp: r.hp }; until(i => i > 200); const d = r.pup.dropped && r.pup.dropped[0]; out.hands.lies = d ? +(d.mesh.position.y).toFixed(2) : 9; r.stagger = 0; r.ai = Object.getPrototypeOf(r).ai; q.mercy = 9; let how = ''; until(() => { q.mercy = 9; if (r.atk) how = r.atk.type; return how; }, 900); out.hands.then = how;
       const [s] = scene1([['ronin', 0, 1.4]]); q.acts.push('cut'); until(i => i > 60); out.hands.standing = !!s.bare; }
+    // and it is the same rule on a first night, only slower
+    { novice(true); const [r] = scene1([['ronin', 0, 1.4]]); r.attack('cut'); until(() => r.atk && r.atk.t > r.atk.dw * .5); q.acts.push('cut'); const n = until(() => r.bare, 400); out.novice = { bare: !!r.bare, hp: r.hp, frames: n }; novice(false); }
     // 7. a guard asked for a moment too soon still comes, and is as good as one on time
     { scene1([['bandit', 0, 1.4]]); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', key: 'j', bubbles: true })); until(() => q.atk && q.atk.phase === 'a'); dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); const n = until(() => q.guarding, 60); out.guard = { ms: Math.round(n * 1000 / 120), parry: +q.parryT.toFixed(2) }; for (const code of ['KeyJ', 'Space']) dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); }
     // 8. what goes past close enough to feel is felt; the mindless do not mind
@@ -47,7 +50,7 @@ window.until = (f, n = 240) => { for (let i = 0; i < n; i++) { if (f(i)) return 
     assert(o.shoved.first < 9 && o.shoved.second === 9 && o.shoved.stagger > .3 && o.shoved.moved > .1, 'whoever is behind goes back too');
     assert(o.club.dead, 'a club lands on whoever is there');
     assert(!o.arrow.you && o.arrow.stagger > .3 && !o.arrow.flying && o.arrow.clear === 1, 'an arrow stops in the first back in its way, and is an arrow if there is none');
-    assert(o.hands.bare && o.hands.fell && o.hands.hp > 0 && o.hands.lies < .4 && o.hands.then === 'claw' && !o.hands.standing, 'a sword held high can be cut out of a hand');
+    assert(o.hands.bare && o.hands.fell && o.hands.hp > 0 && o.hands.lies < .4 && o.hands.then === 'claw' && !o.hands.standing, 'a sword held high can be cut out of a hand'); assert(o.novice.bare && o.novice.hp > 0 && o.novice.frames > 40, 'on a first night too: ' + JSON.stringify(o.novice));
     assert(o.guard.ms >= 0 && o.guard.ms < 220 && o.guard.parry < .05, 'a guard asked for during a blow still comes');
     assert(o.past.bandit > .12 && Math.abs(o.past.zombie) < .03 && o.past.hp === 9, 'what goes past is felt');
     assert(o.held.back && o.held.hp === 5 && o.held.slid > .1, 'your guard stops his blade, and it pushes you');
