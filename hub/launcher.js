@@ -170,7 +170,7 @@ function renderList() {
     li.setAttribute('role', 'presentation');
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'item'; b.id = `item-${g.id}`; b.tabIndex = -1;
-    b.setAttribute('role', 'option'); b.setAttribute('aria-label', label(g)); b.setAttribute('aria-describedby', 'blurb');
+    b.setAttribute('role', 'option'); b.setAttribute('aria-label', label(g)); b.setAttribute('aria-description', g.line || short(g.blurb, 150));       // its own words: every cover used to be read with the chosen game's
     b.innerHTML = `<canvas></canvas><span class="item-name">${esc(stem(g))}</span><span class="mark">${marks[g.id] || ''}</span>`;
     const c = b.querySelector('canvas'); c.dataset.dir = g.dir; drawCover(c, g.dir);
     b.addEventListener('click', () => { if (i === sel) run(); else select(i); });        // the first tap tunes, the second one plays
