@@ -4,7 +4,7 @@
 // Eleven draw calls at most. Every solid thing is one merged geometry whose ink
 // outline is folded in as a second, inside-out copy, so an outline costs no call.
 import * as THREE from 'three';
-import { LANES, LANE_W, PLAYER_DEPTH, K, place, heightAt, bendAt, zOf, depthOf, waveOf, big } from './space.js?v=1';
+import { LANES, LANE_W, PLAYER_DEPTH, K, place, heightAt, bendAt, zOf, depthOf, waveOf, big } from './space.js?v=2';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
@@ -13,7 +13,7 @@ const lin = h => new THREE.Color(h);
 
 // ── geometry kit ─────────────────────────────────────────────────────────────
 // type: 0 plain, 1 striped suit, 2 foam, 3 tinted by the wave's grime, 4 flat ink/eye
-class Kit {
+export class Kit {
   constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.m = []; this.i = []; }
   add(geo, { color = '#fff', at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], bone = 0, bone2 = bone, w = null, type = 0, gloss = 0, hull = 1 }) {
     geo = geo.clone().applyMatrix4(new THREE.Matrix4().compose(new V3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new V3(...scale)));
@@ -43,7 +43,7 @@ const cyl = (a, b, h, s = 16, hs = 1, open = false) => new THREE.CylinderGeometr
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // A box with every edge rolled over: a soap bar.
-function soapGeo(hx, hy, hz, e = 0.5, seg = 26) {
+export function soapGeo(hx, hy, hz, e = 0.5, seg = 26) {
   const g = new THREE.SphereGeometry(1, seg, 16), P = g.attributes.position, N = g.attributes.normal;
   const s = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
   for (let i = 0; i < P.count; i++) {
@@ -384,7 +384,7 @@ export function createCast({ scene, quality = 'high' }) {
   const solids = { crawler: solid(crawlerGeo()), spike: solid(spikeGeo()), dart: solid(dartGeo()), boost: solid(duckGeo()) };
   const crest = solid(crestGeo()), wall = solid(wallGeo());
 
-  const BCAP = 34, bubG = keep(new THREE.SphereGeometry(1, 28, 20)), bubP = new THREE.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  const BCAP = 90, bubG = keep(new THREE.SphereGeometry(1, 28, 20)), bubP = new THREE.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
   bubG.setAttribute('iP', bubP);
   const pre = { transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
   const bub = new THREE.InstancedMesh(bubG, shader(BUB_V, BUB_F, pre), BCAP); bub.frustumCulled = false; bub.renderOrder = 6; bub.count = 0; group.add(bub);
@@ -582,11 +582,12 @@ export function createCast({ scene, quality = 'high' }) {
           for (let i = 0, m = cap(30); i < m; i++) { const r = rnd(0.45), an = rnd(TAU); puff(i % 3 ? 2 : 0, x + Math.cos(an) * r, y + 0.1, 0.25 + Math.sin(an) * r, Math.cos(an) * 1.1, rnd(13, 4), Math.sin(an) * 1.1, i % 3 ? rnd(0.3, 0.16) : 0.1, 0.12, i % 3 ? WHITE : U.uFoam.value, rnd(0.9, 0.5), 15); }
           spray(5, 6, x, y + 0.6, z, 2, 7, 0.26, U.uRim.value, 0.7, 8); ring(x, 0.2, 2.8, 0.6); break;
         case 'land': land(ev.big ? 1.4 : 1); J.peak = false; break;
-        case 'collect': case 'lit': cause('orb', lane, dep, 'pop', ev.type === 'lit' ? 'lit' : 'orb', x, y + 0.7, z); kick('foam', 1.6); break;
+        case 'collect': case 'lit': cause('orb', lane, dep, 'pop', ev.type === 'lit' ? 'lit' : 'orb', x, y + 0.7 + (ev.up || 0), z); kick('foam', 1.6); break;
         case 'boost': cause('boost', lane, dep, 'duck', 'boost', x, y + 0.3, z); kick('sq', 4); break;
         case 'stomp': cause('crawler', lane, dep, 'splat', 'crawler', x, y, z); kick('sq', -3); break;
         case 'miss': cause('orb', lane, dep, 'grey', '', x, y, z); break;
         case 'hurt': case 'over': if (J.tHurt > 0.3) { J.tHurt = 0; cause(ev.kind || '', lane, dep, 'smash', ev.kind || 'spike', x, y + 0.4, z); const hy = J.wy + 1.4; jump('foam', 0.3); spray(2, 20, J.x, hy, 0, 3.6, 4.4, 0.21, WHITE, 0.85, 7); spray(1, 6, J.x, hy, 0, 2, 2.6, 0.15, U.uBub.value, 1.1, -1); splash(J.x, J.y, 12); } break;
+        case 'cheer': J.tWash = 0; ring(x, 0, 3.4, 0.5); spray(5, 10, x, y + 1.2 + (ev.up || 0), 0, 3, 5, 0.3, GOLD, 0.9, 4); spray(2, 12, x, y + 0.2, 0, 5, 3, 0.24, WHITE, 0.6, 8); kick('hipY', 4); break;   // a drink: never a wall, it would hide the road
         case 'wash': J.tWash = 0; washT = 0; front = PLAYER_DEPTH; ring(x, 0, 6, 0.7); ring(x, 0, 3.4, 0.5); spray(2, 26, x, y + 0.2, 0, 7, 4, 0.3, WHITE, 0.8, 8); spray(5, 10, x, y + 1.2, 0, 3, 5, 0.3, GOLD, 0.9, 4); kick('hipY', 4); break;
         case 'wave': spray(5, 8, J.x, J.wy + 1.6, 0, 2.4, 3.6, 0.22, U.uRim.value, 0.8, 4); break;
         case 'near': spray(5, 3, J.x, J.wy + 1, 0, 2.2, 2, 0.16, WHITE, 0.35, 0); break;
@@ -617,7 +618,7 @@ export function createCast({ scene, quality = 'high' }) {
     for (const t of S.things) {
       let r = null; for (const k of recs) if (k.id === t.id && !k.dead) { r = k; break; }
       if (!r) { r = rec(); r.id = t.id; r.kind = t.kind; r.lane = t.lane; r.age = 0; r.how = ''; r.dead = false; r.grey = 0; r.lit = t.lit ? 1 : 0; r.wy = heightAt(S.rows, t.lane, t.depth); r.grow = 0; r.sway = 0; r.vel.set(0, 0, 0); r.tossed = false; r.ph = t.phase || 0; recs.push(r); }
-      r.seen = true; r.vl = (t.lane - r.lane) / Math.max(dt, 0.001); r.lane += (t.lane - r.lane) * ease(18, dt); r.depth = t.depth; r.ph = t.phase ?? r.ph + dt * 6; r.want = t.lit ? 1 : 0; r.up = t.up || 0;
+      r.seen = true; r.vl = (t.lane - r.lane) / Math.max(dt, 0.001); r.lane += (t.lane - r.lane) * ease(18, dt); r.depth = t.depth; r.ph = t.phase ?? r.ph + dt * 6; r.want = t.lit ? 1 : 0; r.up = t.up || 0; r.size = t.size || 1;
       r.pos.x = place(wp, r.lane, r.depth).x; r.pos.y = wp.y; r.pos.z = wp.z;
     }
     // his foam ducks what flies at his head
@@ -638,9 +639,9 @@ export function createCast({ scene, quality = 'high' }) {
       const h = heightAt(S.rows, r.lane, r.depth); r.wy += (h - r.wy) * ease(25, dt); r.grow += (1 - r.grow) * ease(5, dt); r.lit += ((r.want || 0) - r.lit) * ease(8, dt);
       const f = r.how === 'fade' ? Math.max(0, 1 - r.age / 0.12) : 1, g = r.grow * f, x = r.pos.x, z = r.pos.z, wy = r.pos.y + r.wy, T = clock, ph = r.ph;
       if (r.kind === 'orb') {
-        const hi = r.up > 0.6 ? r.up * big.up : r.up; let R = lerp(0.6, 0.76, r.lit) * g * (1 + clamp((-z - 9) / 40, 0, 1) * 0.6), y = wy + 0.72 + hi + Math.sin(T * 2.4 + r.id) * 0.08, sy = 1;
+        const hi = r.up > 0.6 ? r.up * big.up : r.up; let R = lerp(0.6, 0.76, r.lit) * r.size * g * (1 + clamp((-z - 9) / 40, 0, 1) * 0.6), y = wy + 0.72 + hi + Math.sin(T * 2.4 + r.id) * 0.08, sy = 1;
         if (r.how === 'grey') { r.grey += (1 - r.grey) * ease(14, dt); y -= r.age * r.age * 5; sy = 1 - Math.min(0.4, r.age * 0.6); if (y < wy - 0.3) { if (!r.plop) { r.plop = true; ring(x, z, 1.2, 0.5); } continue; } } else r.plop = false;
-        putBub(x, y, z, R, r.id * 1.7 % 7, r.lit, r.grey, clamp((3.4 - z) / 2.2, 0, 1), sy); putDec(S, 0, x, wy, z, (r.up > 0.6 ? 0.34 : 0.68) * g, r.up > 0.6 ? 0.4 : 0.85, 0, r.id * 0.37 % 1, U.uFoam.value);
+        putBub(x, y, z, R, r.id * 1.7 % 7, r.lit, r.grey, clamp((3.4 - z) / 2.2, 0, 1), sy); putDec(S, 0, x, wy, z, (r.up > 0.6 ? 0.34 : 0.68) * r.size * g, r.up > 0.6 ? 0.4 : r.size < .6 ? 0 : 0.85, 0, r.id * 0.37 % 1, U.uFoam.value);
         if (r.lit > 0.05 && xn + 2 < PX) { const far = clamp(-z / 50, 0, 1), k = r.lit * f * clamp(1.5 - z / 2, 0, 1); putExtra(7, x, r.up > 0.6 ? y - 0.4 : wy, z, 0.5 + far * 0.45, GOLD, 0.9 * k, 0, 7 + far * 5); putExtra(8, x, y, z, (1.45 + far * 1.3 + Math.sin(T * 5) * 0.08) , GOLD, 0.85 * k, T * 0.5, 0); }
         continue;
       }
@@ -648,14 +649,14 @@ export function createCast({ scene, quality = 'high' }) {
       // drawn larger the further off it is, true to size by the time it can touch you
       const far = clamp((-z - 9) / 40, 0, 1), bad = r.kind !== 'boost' && !r.how; if (!r.tossed) r.big = 1 + far * (bad ? 1.25 : 0.7);
       if (bad && far > 0.02 && xn < PX) putExtra(9, x, wy + (r.kind === 'dart' ? 1.72 : 0.42) * r.big, z - 1.1, (0.95 + far * 0.2) * r.big * g, HOT, Math.min(1, far * 5) * f, 0.17, 0);
-      let rx = 0, ry = 0, rz = 0, sx = g * r.big, sy = g * r.big, y = wy, px = x, pz = z, shadow = 1;
+      let rx = 0, ry = 0, rz = 0, sx = g * r.big * r.size, sy = g * r.big * r.size, y = wy, px = x, pz = z, shadow = 1;
       if (r.how === 'toss') { // the wash throws it up as the ring goes by
         if (!r.tossed && r.depth > PLAYER_DEPTH + 0.02) { r.depth = 9; continue; } // behind him: gone, not in the lens
         if (!r.tossed && front < r.depth) { r.tossed = true; r.age = 0; r.vel.set(rnd(5, -5), rnd(13, 8), rnd(-2, -9)); spray(2, 7, x, wy + 0.3, z, 3, 5, 0.35, WHITE, 0.6, 9); spray(4, 5, x, wy + 0.3, z, 3, 6, 0.18, grimeC, 0.7, 14); }
         if (r.tossed) { r.vel.y -= 22 * dt; r.pos.addScaledVector(r.vel, dt); px = r.pos.x; y = r.pos.y + r.wy; pz = r.pos.z; rx = r.age * 9; rz = r.age * 7; shadow = 0; const s = clamp(1.5 - r.age * 1.1, 0, 1); sx = sy = s; }
       }
-      if (r.kind === 'crawler') { const w = Math.sin(ph); if (r.how === 'splat') { const u = r.age / 0.42; sx = 1.25 + u * 0.75; sy = 0.16 * (1 - u); } else { rz += w * 0.13; ry += Math.sin(ph) * 0.18; sy *= 1 + Math.abs(Math.cos(ph)) * 0.14 - 0.06; sx *= 1.02 - Math.abs(Math.cos(ph)) * 0.05; px += w * 0.05; } if (shadow) putDec(S, 0, x, wy, z, 1.02 * g, 0.9, 0, r.id * 0.37 % 1, U.uFoam.value); }
-      else if (r.kind === 'spike') { rz += Math.sin(T * 1.7 + r.id) * 0.09; rx += Math.sin(T * 1.3 + r.id) * 0.05; ry += Math.sin(T * 0.6 + r.id) * 0.35; y += Math.sin(T * 2.1 + r.id) * 0.04 - 0.04; if (shadow) putDec(S, 0, x, wy, z, 0.98 * g, 0.9, 0, r.id * 0.37 % 1, U.uFoam.value); }
+      if (r.kind === 'crawler') { const w = Math.sin(ph); if (r.how === 'splat') { const u = r.age / 0.42; sx = 1.25 + u * 0.75; sy = 0.16 * (1 - u); } else { rz += w * 0.13; ry += Math.sin(ph) * 0.18; sy *= 1 + Math.abs(Math.cos(ph)) * 0.14 - 0.06; sx *= 1.02 - Math.abs(Math.cos(ph)) * 0.05; px += w * 0.05; } if (shadow) putDec(S, 0, x, wy, z, 1.02 * r.size * g, 0.9, 0, r.id * 0.37 % 1, U.uFoam.value); }
+      else if (r.kind === 'spike') { rz += Math.sin(T * 1.7 + r.id) * 0.09; rx += Math.sin(T * 1.3 + r.id) * 0.05; ry += Math.sin(T * 0.6 + r.id) * 0.35; y += Math.sin(T * 2.1 + r.id) * 0.04 - 0.04; if (shadow) putDec(S, 0, x, wy, z, 0.98 * r.size * g, 0.9, 0, r.id * 0.37 % 1, U.uFoam.value); }
       else if (r.kind === 'dart') { if (!r.tossed) { y += 1.72 + Math.sin(T * 6 + r.id) * 0.06; px += Math.sin(T * 4 + r.id) * 0.05; rx += -0.32; rz += Math.sin(T * 3 + r.id) * 0.16; } if (shadow) putDec(S, 3, x, wy, z, 0.72 * g, 0.9, 0, r.id * 0.37 % 1, RUST); sx *= 1.15; sy *= 1.15; }
       else { rz += Math.sin(T * 3 + r.id) * 0.1; rx += Math.sin(T * 2.3 + r.id) * 0.08; ry += Math.sin(T * 1.1 + r.id) * 0.4; y += Math.sin(T * 3.4 + r.id) * 0.05 - 0.02; if (r.how === 'duck') { ry += r.age * 26; y += Math.sin(Math.min(1, r.age / 0.7) * Math.PI) * 1.3; const u = clamp((0.7 - r.age) / 0.2, 0, 1); sx *= u; sy *= u * (1 + Math.sin(r.age * 40) * 0.2); } if (shadow) putDec(S, 0, x, wy, z, 0.92 * g, 0.9, 0, r.id * 0.37 % 1, U.uFoam.value); }
       putSolid(m, n, px, y, pz, rx, ry, rz, sx, sy, sx, ph);
@@ -677,6 +678,7 @@ export function createCast({ scene, quality = 'high' }) {
       J.wall = true;
     } else { wall.count = 0; wall.visible = false; if (J.wall) { J.wall = false; for (let i = cap(46); i--;) puff(i % 3 ? 2 : 0, J.x + rnd(6, -6), J.y + rnd(1), rnd(0, -3), rnd(3, -3), rnd(15, 4), rnd(-2, -9), rnd(0.55, 0.15), 0, WHITE, rnd(1.2, 0.6), 14); } }
 
+    if (S.marks) for (const m of S.marks) putDec(S, m.type, m.x, m.y, m.z, m.size, m.al, m.age || 0, 0.4, m.col || U.uFoam.value, false);
     // his own shadow, and two loose bubbles that never quite keep up with his hair
     const upH = Math.max(0, J.wy - J.y); putDec(S, upH > 0.25 ? 3 : 0, J.x, J.y, 0.02, upH > 0.25 ? 0.7 + upH * 0.08 : 1.02, 0.85, 0, 0.3, upH > 0.25 ? U.uRim.value : U.uFoam.value);
     const fs = get('foam');
@@ -718,5 +720,5 @@ export function createCast({ scene, quality = 'high' }) {
     things(S, dt); events(S); poseJack(S, dt); stepScarf(S, dt); stepWake(S, dt); xn = 0; draw(S, dt); particles(S, dt);
   }
   palette(1);
-  return { update, group, setQuality(v) { q = v; }, dispose() { scene.remove(group); for (const t of trash) t.dispose(); }, debug: { pose: J } };
+  return { update, group, solid, U, burst, puff, spray, ring, glow: putExtra, jack: J, room: () => PX - xn, setQuality(v) { q = v; }, dispose() { scene.remove(group); for (const t of trash) t.dispose(); }, debug: { pose: J } };
 }
