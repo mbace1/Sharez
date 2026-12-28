@@ -25,6 +25,7 @@ const weary = slate && (() => { try { return localStorage.getItem(tired) === '1'
 export const phone = touch && !light3D && !slate, few = light3D || phone || weary;
 // the fog that flows wants floating point pictures and a second look at the depth. Without them, the old flat layer
 const probe = document.createElement('canvas').getContext('webgl2'), thick = !light3D && !!probe && !!probe.getExtension('EXT_color_buffer_float'); if (probe) probe.getExtension('WEBGL_lose_context')?.loseContext();
+export const airSoft = { value: thick ? 1 : 0 };          // whether a dot has samples to share out, see THIN
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const RING = 13.4;                                   // the edge of the clearing you may stand on
 
@@ -165,7 +166,7 @@ export function crawling(ms) {
   else if (!forgiven) { brisk = ms < 50 ? brisk + 1 : 0; if (brisk > 90) { forgiven = true; roughen(false); } }
 }
 function roughen(on) {
-  coarse = on ? .36 : 1; main.samples = on || light3D ? 0 : 4; main.dispose();
+  coarse = on ? .36 : 1; main.samples = on || light3D ? 0 : 4; airSoft.value = thick && main.samples ? 1 : 0; main.dispose();
   sun.shadow.mapSize.setScalar(on ? 512 : few ? 1024 : 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize();
 }
 export function resize() {
@@ -256,19 +257,24 @@ export const cut = AIR.cut;
 // and nothing that grows may stand between the lens and a living man: where each of them is, and whether there is one
 export const WHO = new Float32Array(16);
 const DITHER = 'fract(dot(floor(mod(gl_FragCoord.xy, 4.)), vec2(.25, .5625)) + .03)';
+// To see past something: `thin(k)` takes the share k of it away. Where a dot has four samples it is some of those, and what is
+// left is a veil, a quarter of him at its thinnest; where it has one there is nothing for it but to leave out whole dots, in a pattern
+export const THIN = `uniform float airSoft; float airThin = 1.; void thin(float k){ float o = ${DITHER}; if (airSoft > .5) { if (k > .95) discard; airThin = min(airThin, k <= 0. ? 1. : max(1. - k, .31) + (o - .5) * .1); } else if (o < k) discard; }\n`;
+export function thinned(m, sh) { sh.uniforms.airSoft = airSoft; sh.fragmentShader = (thick ? '#define SNIPPED\n' : '') + THIN + (thick ? sh.fragmentShader.replace('#include <opaque_fragment>', `gl_FragColor = vec4(outgoingLight, ${m.alphaTest ? 'diffuseColor.a * ' : ''}airThin);`) : sh.fragmentShader); }
+export const veiled = m => { m.alphaToCoverage = thick; return m; };
 // A leaf cut out of a picture is there or it is not, and at the edge that is a staircase. Here the edge is one dot
 // wide, whatever the distance, and the four samples each dot has are shared out over it
-const SNIP = '{ float a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), .0001) + .5, 0., 1.); if (a < .03) discard; diffuseColor.a = a; }', sheer = sh => { if (!thick) return; sh.fragmentShader = '#define SNIPPED\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', SNIP).replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);'); };
-export function snipped(m) { m.alphaToCoverage = thick; m.onBeforeCompile = sheer; m.customProgramCacheKey = () => 'snipped'; return m; }
+const SNIP = '{ float a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), .0001) + .5, 0., 1.); if (a < .03) discard; diffuseColor.a = a; }', sheer = sh => { if (thick) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', SNIP); };
+export function snipped(m) { m.alphaToCoverage = thick; m.onBeforeCompile = sh => { sheer(sh); thinned(m, sh); }; m.customProgramCacheKey = () => 'snipped'; return m; }
 function ofPlace(m, more) {
-  if (m.alphaTest) m.alphaToCoverage = thick;
+  if (!m.transparent) veiled(m);
   m.onBeforeCompile = sh => {
     sh.uniforms.airWho = { value: WHO }; sh.fragmentShader = 'uniform vec4 airWho[4];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (${more && more.whole ? 'false' : 'vFogW.y > land(vFogW.xz) + .25'} && airCut.x > 0.) { vec2 g = mod(gl_FragCoord.xy, 4.); if (vFogDepth < airCut.x + 1.1 * fract(dot(floor(g), vec2(.25, .5625)) + .03)) discard; }
-      ${more && more.whole ? '' : `if (vFogW.y > land(vFogW.xz) + .22) for (int i = 0; i < 4; i++) { if (airWho[i].w < .5) continue; vec3 to = airWho[i].xyz - cameraPosition, me = vFogW - cameraPosition; float L = length(to), al = dot(me, to) / L; if (al < L + .1 && length((me - to * al / L) * vec3(1., .82, 1.)) < .46 + .62 * ${DITHER}) discard; }`}`)
+      if (${more && more.whole ? 'false' : 'vFogW.y > land(vFogW.xz) + .25'} && airCut.x > 0.) thin(clamp((airCut.x + 1.1 - vFogDepth) / 1.1, 0., 1.));
+      ${more && more.whole ? '' : `if (vFogW.y > land(vFogW.xz) + .22) for (int i = 0; i < 4; i++) { if (airWho[i].w < .5) continue; vec3 to = airWho[i].xyz - cameraPosition, me = vFogW - cameraPosition; float L = length(to), al = dot(me, to) / L; if (al < L + .1) thin(clamp((1.08 - length((me - to * al / L) * vec3(1., .82, 1.))) / .62, 0., 1.)); }`}`)
       .replace('#include <roughnessmap_fragment>', m.normalMap ? 'vec4 nr = texture2D(normalMap, vNormalMapUv); float roughnessFactor = roughness * nr.z;' : 'float roughnessFactor = roughness;')
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', '').replace('#include <normal_fragment_maps>', m.normalMap ? 'vec3 mapN = vec3(nr.xy * 2. - 1., 0.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);' : '');
-    if (more) more(sh); if (m.alphaTest) sheer(sh);
+    if (more) more(sh); if (m.alphaTest) sheer(sh); thinned(m, sh);
     if (LOOK.snow && !(more && more.whole)) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `{ float un = (vec4(normal, 0.) * viewMatrix).y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .70, .78), smoothstep(.42, .72, un + (aN(vFogW * 5.) - .5) * .5) * .94); }\n#include <lights_physical_fragment>`);
   }; m.customProgramCacheKey = () => (m.normalMap ? 'place-n' : 'place') + (m.alphaTest ? '-cut' : '') + (more ? more.key : ''); return m;
 }

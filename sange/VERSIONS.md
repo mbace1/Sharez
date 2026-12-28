@@ -20,6 +20,8 @@ What you leave behind comes back.
 - **Whole petals on the ground, and none that glitter.** Each is one colour with a soft
   edge. Puddles have a shore instead of a staircase, and so have the blossom, the needles
   and the masks, wherever the machine keeps the distance of what it draws.
+- **Whoever stands in front of you is a veil, not a sieve.** You always could see yourself
+  through him, but in a pattern of dots. Now he is like smoked glass, and so is the dragon.
 - **No more menus between fights.** The masks hang in the clearing. Whatever you
   strike one with is the move that takes it: cut it and it is on your cut, sweep it
   and it is on your sweep. The others watch you go.

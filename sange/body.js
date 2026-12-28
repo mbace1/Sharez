@@ -12,6 +12,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
+import { thinned, veiled } from './place.js?v=16';
 
 const MAXL = 40;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
@@ -186,7 +187,7 @@ const CLOTH = { coat: 1, hakama: .9, kimono: .6, scarf: .8, collar: .2, wrap: .2
 const HIDE = `
   uniform vec3 uDye[${MAXL}]; attribute float layer; varying float vLayer;`;
 function dress(mat, u, solid) {
-  mat.customProgramCacheKey = () => solid ? 'body' : 'body-shadow';
+  if (solid) veiled(mat); mat.customProgramCacheKey = () => solid ? 'body' : 'body-shadow';
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = HIDE + (solid ? 'attribute float shade; varying float vShade; varying vec2 vU; varying vec3 vRest;\n' : '\n') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -202,7 +203,7 @@ function dress(mat, u, solid) {
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
         // whoever stands between you and yourself is thin, just there, and only for as long as he stands there
         for (int i = 0; i < 4; i++) { if (uWho[i].w < .5) continue; vec3 ry = vFogW - cameraPosition, to = uWho[i].xyz - cameraPosition; float rl = length(ry), al = dot(to, ry / rl); if (rl > al - .55) continue; vec3 off = cameraPosition + ry / rl * al - uWho[i].xyz; float el = length(vec2(length(off.xz) / .62, off.y / 1.25));
-          if (el < 1.) { vec2 g = floor(mod(gl_FragCoord.xy, 4.)); if (fract(dot(g, vec2(.25, .5625)) + .03) < .78 * smoothstep(1., .55, el)) discard; } }
+          if (el < 1.) thin(.78 * smoothstep(1., .55, el)); }
         float lay = floor(vLayer + .5), eaten = 0.;
         if (uOld.y > 0. && uCloth[int(lay)] > 0.) {                                         // hems and cuffs hang in strips
           float hem = max(smoothstep(1.12, .42, vRest.y), smoothstep(.40, .60, abs(vRest.x))) * step(.3, uCloth[int(lay)]) + .16;
@@ -231,6 +232,7 @@ function dress(mat, u, solid) {
         halo += diffuseColor.rgb * (fogColor * 1.15 + airGlow * .22) * (.35 + .65 * high) * (.3 + .7 * vShade);                  // and what light the fog has, it gives him
         totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * (edge * .5 + line) * uRim.a * (.4 + .6 * vShade) + halo + uGlow.rgb * uGlow.a * (.09 + .5 * edge + 1.5 * line);
         if (uGone > 0.) totalEmissiveRadiance += uAsh * smoothstep(uGone + .05, uGone, eaten);`);
+    thinned(mat, sh);
   };
   return mat;
 }
