@@ -16,12 +16,12 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=30';
-import { Water } from './water.js?v=30';
-import { Scuffle, HOLD } from './scuffle.js?v=30';
-import { Last } from './last.js?v=30';
-import { Tricks } from './tricks.js?v=30';
-import { Pieces } from './pieces.js?v=30';
+import { CLASSIC } from './river.js?v=31';
+import { Water } from './water.js?v=31';
+import { Scuffle, HOLD } from './scuffle.js?v=31';
+import { Last } from './last.js?v=31';
+import { Tricks } from './tricks.js?v=31';
+import { Pieces } from './pieces.js?v=31';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -91,7 +91,7 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=30';
+import { MORE } from './tour-toys.js?v=31';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -296,6 +296,7 @@ export class Sim {
   _ride(x, z, heave) {
     const S = this.water.surge, e = 0.3, h0 = S.height(x, z);
     const gx = (S.height(x + e, z) - h0) / e, gz = (S.height(x, z + e) - h0) / e;
+    const R = this.river; if (R.SEA) heave += R.seaAt(x - R.cx(-z), -z, this.water.t).up * TUNE.heave;      // a wave off the sea is on its way up whatever the river does
     return clamp(heave - (_f.x * gx + _f.z * gz) * TUNE.heave, -4, 4) + clamp(S.climb(x, z), -3, 3);
   }
 

@@ -1,6 +1,6 @@
 // Who lives on the West Coast, and what they are made of: trunks, folk, sea lions, a whale, boats. Used by west-coast-look.js.
-import { KIND } from '../look-kit.js?v=30';
-import { WHALE as W } from './west-coast.js?v=30';
+import { KIND } from '../look-kit.js?v=31';
+import { WHALE as W } from './west-coast.js?v=31';
 const { TRIM, BOARD, PLANK, WOOD, CLOTH, CLAY, PAINT, NEON, RUBBER } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin;
 export const st = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
 
@@ -47,6 +47,7 @@ export function folk(b, rnd, o = {}) {
   if (o.do === 'broom' || o.do === 'mop') {
     b.sway({ dir: [.16, 0, .1], from: [0, 1.3, .3], to: [.25, 0, .75], hz: .8, ph }, () => { b.pole([-.12, 1.5, .26], [.24, .18, .74], .025, .025, '#c89a5a', WOOD, 5); if (o.do === 'broom') b.chunk(.26, .12, .77, .2, .14, .07, '#e0b04a', CLOTH, .4, 7, 4); else b.oval(.26, .1, .77, .2, .1, .17, '#eef0ea', CLOTH, 7, 4); });
     arm(-1, [[-.42, .95, .14], [-.05, 1.22, .34]]); arm(1, [[.42, .82, .16], [.08, .82, .5]]);
+  } else if (o.do === 'surf') { arm(1, [[.55, 1.14, .04], [.98, 1.3, .1]]); arm(-1, [[-.55, 1.1, .04], [-.98, 1.16, .1]]);
   } else if (o.do === 'wave') { arm(1, [[.5, 1.35, .05], [.56, 1.78, .08]], [.22, 0, .04]); arm(-1, [[-.42, .84, .08], [-.3, .62, .16]]); }
   else { arm(1, [[.46, 1.42, .05], [.4, 1.86, .06]], [.08, .1, 0]); arm(-1, [[-.46, 1.42, .05], [-.4, 1.86, .06]], [-.08, .1, 0]); }
   return b;
@@ -110,4 +111,26 @@ export function fluke(b) {
   const half = [[0, 1.1], [.9, 1.25], [2.2, 1.75], [3.4, 2.7], [4.05, 3.7], [3.2, 3.3], [2.2, 3.05], [1.1, 2.95], [.35, 2.55]], pts = [...half, [0, 2.3], ...half.slice(1).reverse().map(([x, y]) => [-x, y])];
   b.slab(pts, .17, .06, NAVY, CLAY, y => 1.5 - .33 * y); for (const z of [-1, 1]) { b.move(0, .95, .15 * z, 0, 0, 0, [.74, .64, 1]); b.slab(pts, .09, 0, LIGHT, CLAY); b.pop(); }
   b.foot(0, 0, 1.1);
+}
+/** somebody on a surfboard, side on, hands out: 0 in a striped suit, 1 a sea lion in dark glasses, 2 sixty years of this */
+export function surfer(b, rnd, i) {
+  const [c, stripe] = [['#f2b92e', '#e2574c'], ['#e2574c', '#fbf1dc'], ['#5fb8a8', '#f2b92e']][i];
+  b.gloss = .5; b.oval(0, .02, 0, .38, .075, 1.42, c, PAINT, 16, 7); b.oval(0, .055, 0, .07, .05, 1.36, stripe, PAINT, 8, 5); b.oval(0, .05, .85, .3, .045, .16, stripe, PAINT, 10, 5); b.beam([0, -.05, -1.1], [0, -.34, -1.25], .05, stripe, TRIM, .2);
+  if (i === 1) { lion(b, 0, .1, 0, '#7a5034', .66, 0); b.move(0, .02, .1, 0, 0, 0, .66); b.box(-.25, 1.5, .84, .25, 1.545, 1.0, '#15151c', PAINT); for (const s of [-1, 1]) { b.oval(s * .125, 1.585, .93, .105, .08, .05, '#15151c', PAINT, 9, 6); b.pole([s * .2, 1.6, .9], [s * .3, 1.62, .55], .02, .02, '#15151c', TRIM, 4); } b.pop(); return b; }
+  b.move(0, .06, 0, i ? .95 : -.95);
+  if (i) { folk(b, rnd, { do: 'surf', shirt: '#e98ab0', legs: '#c98a5a', boots: '#c98a5a', hat: 'hair', hatC: '#ffffff' }); b.chunk(0, 1.22, .2, .2, .26, .13, '#f6f2ea', CLOTH, .5, 9, 7); b.oval(0, 1.6, -.03, .3, .16, .29, '#f6f2ea', CLOTH, 10, 6); for (let k = 0; k < 6; k++) b.oval(.24 * sin(k * 1.05), .86 + .2 * cos(k * 2), .25 * cos(k * 1.05), .06, .06, .04, '#f2c14e', CLOTH, 6, 4); }
+  else { folk(b, rnd, { do: 'surf', shirt: '#2f5f8a', legs: '#2f5f8a', boots: '#2f5f8a', hat: 'hair' }); for (const y of [.72, .95]) b.cyl(0, y, 0, .33, y + .08, .32, 12, '#fbf1dc', CLAY); b.oval(0, 1.62, -.04, .33, .2, .32, '#f0d060', CLOTH, 10, 6); }
+  b.pop(); return b;
+}
+/** a beaver, who has work to do. o.do: 'point' shouts and points, 'run' is what is on top of a log */
+export function beaver(b, o = {}) {
+  const F = '#8a5632', D = '#6a3f24', y = 1.2; b.gloss = .12;
+  b.chunk(0, .52, 0, .36, .46, .34, F, CLAY, .8, 11, 8); b.oval(0, .5, .2, .24, .34, .18, '#c89664', CLAY, 9, 7); for (const s of [-1, 1]) b.oval(s * .18, .07, .12, .13, .08, .22, D, CLAY, 7, 5);
+  b.oval(0, y, .06, .32, .29, .31, F, CLAY, 12, 9); b.oval(0, y - .09, .3, .17, .13, .13, '#c89664', CLAY, 9, 7); b.oval(0, y - .02, .41, .08, .06, .06, '#2a1a14', CLAY, 7, 5); b.box(-.075, y - .27, .33, .075, y - .13, .39, '#fff8e8', TRIM); b.box(-.006, y - .27, .392, .006, y - .13, .396, '#b8a888', TRIM);
+  for (const s of [-1, 1]) { b.oval(s * .13, y + .09, .3, .065, .075, .05, '#ffffff', TRIM, 7, 5); b.oval(s * .12, y + .085, .34, .032, .04, .02, '#171216', TRIM, 5, 4); b.oval(s * .28, y + .12, .0, .07, .08, .05, D, CLAY, 6, 5); }
+  b.oval(0, y + .2, .03, .33, .17, .32, '#f2b92e', PAINT, 12, 7); b.cyl(0, y + .15, .05, .39, y + .19, .38, 14, '#f2b92e', PAINT);
+  b.loft([[.14, -.28, .12], [.12, -.5, .2], [.1, -.8, .26], [.1, -1.05, .2]].map(([h, z, w]) => Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 2 * PI; return [w * cos(a), h + .05 * sin(a), z]; })), '#4a2f22', RUBBER);
+  const arm = (s, p, e) => { b.tube([[s * .3, .82, .05], p, e], [.09, .08, .07], F, CLAY, 6); b.oval(...e, .08, .08, .08, D, CLAY, 6, 5); };
+  if (o.do === 'point') { arm(1, [.55, 1, .25], [.78, 1.1, .5]); arm(-1, [-.5, .95, .3], [-.24, 1.08, .52]); } else { arm(1, [.6, .95, .05], [.85, 1.12, .08]); arm(-1, [-.6, .95, .05], [-.85, 1.05, .08]); }
+  return b;
 }

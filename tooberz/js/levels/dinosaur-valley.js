@@ -1,9 +1,10 @@
 // DINOSAUR VALLEY — a swamp that keeps dividing, steaming pools with a herd wading through them,
 // a chute down the side of a volcano. The one about choosing a side.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=30';
-import { partyPool, withPool } from '../pool.js?v=30';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=31';
+import { partyPool, withPool } from '../pool.js?v=31';
+import { lifters } from '../lifters.js?v=31';
 const POOL = partyPool({ name: 'THE WATERING HOLE', wear: 'longneck', s: 42, to: 100, hw: 15, pour: .02, pads: [[56, -8.5], [64.5, -6.5], [73, -4]], giant: 81.5, train: 53, treats: [[58, 7.5], [58, 9.9], [96, 7], [96, 9.4]], boats: [[64, 10.5, .2], [88, 10.5, -.2]] });
-import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=30';
+import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=31';
 
 export const HERD = 223, TAIL = 498, BITE = 566;
 const lava = s => between(s, 306, 436, 20), pools = s => between(s, 178, 300, 16);
@@ -98,6 +99,9 @@ const shove = (t, x, y, z, keep) => { for (const b of [t.tube?.body, t.rider]) i
 // ── the herd: long-necks wade over in single file and a small one hurries after, a foot at a time ──
 export const T = 54, STRIDE = 3.4, LIFT = 2.7, SPEED = 1.32, FROM = -38, FEET = [[2.5, 1.25], [2.5, -1.25], [-2.5, 1.25], [-2.5, -1.25]];
 /** each: metres down the river, seconds behind the clock, how big. The third is the small one */
+// where the hot water comes out of the river bed: among the herd, and at the top of every hot step, so that one throws you off it
+const VENTS = [[190, 1], [201, 5], [213, 1.5], [226, 5], [240, -1], [253, -3], [267, 1.5], [281, -2]];
+const jet = [cyl(0, 0, 0, .75, 2.6, .75, '#dff6f4', { top: .8 }), ball(0, 2.7, 0, 1.25, .9, 1.25, '#ffffff'), ball(.7, 2.2, .3, .7, .6, .7, '#f2fbf8'), ball(-.7, 2.3, -.2, .7, .6, .7, '#f2fbf8')];
 export const HERDS = [[210, -8.5, 1], [224, -13.4, 1.08], [217, -13.5, .6], [237, -3.6, .94], [230.5, -31, 1.02]];
 const BEAT = [0, .5, .25, .75], F = {};
 export const clock = (H, t) => ((t + H[1]) % T + T) % T;
@@ -164,7 +168,7 @@ function comesDown(R, id, s) {
 export const STAND = [[128, 1.2], [178, -5.4]];
 
 export default {
-  look: () => import('./dinosaur-valley-look.js?v=30'),
+  look: () => import('./dinosaur-valley-look.js?v=31'),
   id: 'dinosaur-valley', ropes: [{ s: 78, u: 5.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }, { s: 160, u: 1.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }], noArch: [POOL.shut], name: 'Dinosaur Valley', short: 'Dinosaurs', place: 'Somewhere older', sign: 'DINO VALLEY', bank: '#7ac74f',
   brief: 'Channels that split and join, a herd in the hot pools, and a chute beside the lava.',
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#6d6a5e', isle: '#6f7a3e', isleMoss: 1.2, moss: .9,
@@ -232,6 +236,7 @@ export default {
           for (const t of sim.tubers) { if (!t.seated || t.finished || t.safeT > 0 || felt.has(t.id)) continue; const o = t.rider.translation(), dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz) || 1; if (d < 4.4 && Math.hypot(o.x - px, o.z - pz) > 11) { felt.add(t.id); shove(t, dx / d * 1.4 - 2, .9, dz / d * 1.2, 1); sim.events.push({ t: 'splash', slam: .4, x: x + dx / 2, y: R.surfY(-z), z: z + dz / 2 }); } }
         }
       } },
+      lifters(R, { id: 'geyser', at: VENTS, parts: jet, warn: 1.25, hold: .95, again: 3.2, up: 8, on: 1.6, r: 2.1, reach: 2.6, deep: -3.4, high: 1.7 }),
       comesDown(R, 'flyer', 186), comesDown(R, 'ptero', 456),
       { id: 'bite', s: BITE, wait: B, wake: 24, until: 14, bodies: red, act(tau, before, sim, p) {
         comes(B, sim, p, tau, before, 4.4, SNAP - .1, 5); const q = local(B, tau); if (B.t0 === Infinity || q < SNAP || q - 1 / 60 >= SNAP) return;

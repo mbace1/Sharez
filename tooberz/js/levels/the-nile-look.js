@@ -1,11 +1,11 @@
 // What the Nile looks like up close. Manual: LOOKS.md. Who is in it: the-nile-cast.js. The gate and the tomb: the-nile-tomb.js.
 // This file puts them where the level says they are, and moves what moves by the race's own clocks.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, palm, reeds, pads, tuft, boulder, Buf, limb as bufLimb, clamp, mix } from '../look-kit.js?v=30';
-import { heading, smooth } from '../parts.js?v=30';
-import { IN, OUT, HALL, HIGH, SPHINX, ROWERS, TORCHES, inHall, roofOver } from './the-nile.js?v=30';
-import { SAND, SHADE, BLUE, GOLD, INK, CREAM, RED, GREEN, WHO, head, sphinxHead, sphinxBody, sphinxLeg, sphinxArm, sphinxPaw, rower, rowerEyes, oar, folk, camel, mudhouse, jar, hull, felucca } from './the-nile-cast.js?v=30';
-import { signs, tiled, pyramid, gate, tomb, lit, lamp, fires, daylightAt, glareAt, doorSeen, gloomAt, HOLES } from './the-nile-tomb.js?v=30';
+import { KIND, palm, reeds, pads, tuft, boulder, Buf, limb as bufLimb, clamp, mix } from '../look-kit.js?v=31';
+import { heading, smooth } from '../parts.js?v=31';
+import { IN, OUT, HALL, HIGH, SPHINX, ROWERS, TORCHES, inHall, roofOver } from './the-nile.js?v=31';
+import { SAND, SHADE, BLUE, GOLD, INK, CREAM, RED, GREEN, WHO, head, sphinxHead, sphinxBody, sphinxLeg, sphinxArm, sphinxPaw, rower, rowerEyes, oar, hippo, folk, camel, mudhouse, jar, hull, felucca } from './the-nile-cast.js?v=31';
+import { signs, tiled, pyramid, gate, tomb, lit, lamp, fires, daylightAt, glareAt, doorSeen, gloomAt, HOLES } from './the-nile-tomb.js?v=31';
 const { TRIM, CLAY, WOOD, PLANK, CLOTH, GOLD: SHINY, PAINT, LOG, STONE } = KIND, PI = Math.PI, { sin, cos } = Math;
 const STONES = '#dcae6c', PINK = '#cf8a68', PINK2 = '#b87058';
 
@@ -94,6 +94,8 @@ function sphinx(i, kit) {
 }
 export function piece(id, i, body, kit) {
   if (id === 'sphinx') return i < 2 ? sphinx(i, kit) : false;
+  if (id === 'hippo') { const g = new THREE.Group(), m = kit.mesh(kit.keep('hippo' + i % 3, () => kit.build(b => hippo(b, i, kit.phone), { at: 'float' }))); g.add(m); g.userData.wet = [{ x: 0, y: 0, z: .1, L: 1.9, H: 1.1, dx: 0, dz: 1 }];
+    g.userData.tick = (t, dt, p, body) => { const up = body.at.y - kit.R.surfY(-body.at.z); g.visible = g.visible && up > -2.45; m.rotation.set(.12 * clamp(-up, 0, 1.4), .05 * sin(t * 2 + i), .03 * sin(t * 3 + i)); }; return g; }
   if (id === 'colossus') { if (i > 4) return false; const m = kit.mesh(lift(kit.keep('oar', () => kit.build(oar, { at: 'land' }))), { cast: false }); m.userData.wet = [{ x: 8.9, y: 0, z: 0, L: 1.6, H: 1, dx: 1, dz: 0 }]; const g = new THREE.Group(); g.userData.wet = m.userData.wet; m.userData.wet = null; g.add(m); g.userData.tick = () => { m.visible = -kit.view.camera.position.z > IN - 46; }; return g; }      // behind the dark door nobody sees them
 }
 // torchlit things that move cannot be lit corner by corner: they are simply a little warmer
