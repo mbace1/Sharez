@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=16';
-import { Fog } from './fog.js?v=16';
+import { LOOK } from './looks.js?v=17';
+import { Fog } from './fog.js?v=17';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -401,7 +401,7 @@ function lantern(x, z, s = 1, lit = true, yaw = R(-.15, .15)) {
   at(new THREE.CylinderGeometry(.34, .42, .30, 6), .03); at(new THREE.CylinderGeometry(.24, .33, .12, 6), .22); at(pole(.125, .105, .72, 10, 1), .26); at(new THREE.CylinderGeometry(.27, .15, .14, 6), 1.04);
   for (let i = 0; i < 6; i++) { const a = yaw + (i + .5) * Math.PI / 3; place(stone, slab(.055, .27, .055), x + Math.sin(a) * .185 * s, 1.24 * s, z + Math.cos(a) * .185 * s, 0, a, 0, new V3(s, s, s)); }
   const roof = new THREE.CylinderGeometry(.07, .40, .26, 6, 3), p = roof.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / .26 + .5, k = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, p.getY(i) + (k > .3 ? .05 : 0)); const f = 1 - .22 * Math.sin(y * Math.PI); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); } roof.computeVertexNormals(); at(roof, 1.52); at(new THREE.SphereGeometry(.075, 8, 6).scale(1, 1.35, 1), 1.71);
-  if (lit) { place(flame, new THREE.CylinderGeometry(.075, .085, .17, 7), x, 1.24 * s, z, 0, 0, 0, new V3(s, s, s)); homes.push(new V3(x, lift + 1.26 * s, z)); }
+  if (lit) homes.push(Object.assign(new V3(x, lift + 1.26 * s, z), { s }));
   COLS.push({ x, z, r: .36 * s });
 }
 for (const [x, z, s, lit] of [[-3.3, -10.9, 1.06, 1], [3.3, -10.9, 1.06, 1], [-2.7, -17.6, 1.1, 1], [2.9, -21.4, 1.1, 1], [-2.7, 12.3, 1.12, 1], [2.7, 12.3, 1.12, 1], [11.0, 6.9, .95, 1], [12.6, 2.6, .9, 0], [-10.4, -6.6, 1, 1], [-12.6, 6.6, .95, 0]]) lantern(x, z, s, !!lit);
@@ -453,6 +453,12 @@ function sakura(x, z, s, weep = 0, lean = .5, rise = 2.5) {
 for (const t of [[5.9, -9.2, 1.25, 0, .25, 2.9], [-9.8, -2.6, 1.12, 1, .5, 2.6], [10.2, -.2, 1.15, 0, .3, 2.8], [-5.4, 9.3, 1.25, 0, .25, 2.9], [-10.6, 5.8, .95, 1, .5, 2.6]]) sakura(...t);
 
 // ---- many of one thing
+// The flames. There are eight of them, and each can be put out: first the far ones on the path, last the two at the gate
+let halos; const flames = many(new THREE.CylinderGeometry(.075, .085, .17, 7), flame, homes.length, (d, i) => { d.position.copy(homes[i]); d.position.y -= .02 * homes[i].s; d.scale.setScalar(homes[i].s); }, false), SNUFF = [3, 2, 6, 7, 5, 4, 1, 0];
+export function snuff(n) {
+  const d = new THREE.Object3D(); homes.forEach((h, i) => { h.out = SNUFF.indexOf(i) < n; d.position.copy(h); d.position.y -= .02 * h.s; d.scale.setScalar(h.out ? 0 : h.s); d.updateMatrix(); flames.setMatrixAt(i, d.matrix); halos.geometry.attributes.a.setY(i, h.y - (h.out ? 60 : 0)); });
+  homes.v = (homes.v || 0) + 1; flames.instanceMatrix.needsUpdate = halos.geometry.attributes.a.needsUpdate = true;
+}
 function many(g, m, n, put, cast = true) { const mesh = new THREE.InstancedMesh(g, m, n), d = new THREE.Object3D(); let k = 0; for (let i = 0; i < n; i++) { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0, 'YXZ'); d.scale.setScalar(1); if (put(d, i, mesh, k) === false) continue; d.updateMatrix(); mesh.setMatrixAt(k++, d.matrix); } mesh.count = k; mesh.castShadow = cast; mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); return mesh; }
 const sway = { value: 0 };
 // the same, all the way round the wood, in slices: what is behind you is not drawn
@@ -642,7 +648,7 @@ const rain = (() => { const n = few ? 700 : 1700, g = new THREE.InstancedBufferG
 const drips = (() => { const n = few ? 130 : 340, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = rnd(); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 3));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...GLOWS, uniforms: rain.material.uniforms, vertexShader: LIE + 'attribute vec3 a; uniform vec3 at; uniform float t; varying vec2 q; varying float u; float hh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 9871.3); } void main(){ q = position.xz; float s = t * (2.2 + a.z) + a.x * 7., n = floor(s); u = s - n; vec2 p = at.xz + (vec2(hh(a.xy + n), hh(a.yz + n * 1.7)) - .5) * 15.; vec4 w = lie(vec4(p.x + q.x * .16, 0., p.y + q.y * .16, 1.), .035); u += step(-.22, -w.y) * 0.; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec2 q; varying float u; uniform vec3 lit; uniform float hard; void main(){ float d = length(q), r = .12 + .8 * u, w = .05 + .08 * u; float k = smoothstep(w, 0., abs(d - r)) * (1. - u) + smoothstep(.22, .0, d) * smoothstep(.22, .0, u); gl_FragColor = vec4(lit * .8, k * .42 * hard); }' })); m.frustumCulled = false; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
 // ---- the glow round a flame, seen through fog
-const halos = (() => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = homes.length; g.setAttribute('a', new THREE.InstancedBufferAttribute(new Float32Array(homes.flatMap(h => [h.x, h.y, h.z])), 3));
+halos = (() => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = homes.length; g.setAttribute('a', new THREE.InstancedBufferAttribute(new Float32Array(homes.flatMap(h => [h.x, h.y, h.z])), 3));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...GLOWS, uniforms: { k: { value: 1 }, t: { value: 0 }, airCut: { value: AIR.cut }, airDisc: { value: AIR.disc }, airOrb: { value: AIR.orb } }, vertexShader: 'attribute vec3 a; uniform vec3 airCut; varying vec2 q; varying float f; void main(){ q = position.xy; vec4 mv = viewMatrix * vec4(a, 1.); float l = -mv.z; f = exp(-l * .055) * smoothstep(airCut.x, airCut.x + 1.5, l); mv.z += .35; mv.xy += q * (1.5 + l * .06); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec2 q; varying float f; uniform float k, t; void main(){ float d = length(q); if (d > 1.) discard; float g = pow(1. - d, 2.6) * .55 + pow(1. - d, 9.) * 1.4; gl_FragColor = vec4(vec3(1.35, .55, .19) * g * f * k * (.92 + .05 * sin(t * 9.) + .03 * sin(t * 23.)), 1.); }' })); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; })();
 
 // ---------- every frame ----------
@@ -667,7 +673,7 @@ export function breathe(rdt, dt, t, at, far, title) {
   F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; if (pall.k > 0) { const q = 1 - (1 - pall.k) ** 2; F.near += (.6 - F.near) * q; F.far += (far + .8 - F.far) * q; } AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); if (banks) { banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78; }
   lit.set(F.color.r + sun.color.r * .5, F.color.g + sun.color.g * .5, F.color.b + sun.color.b * .5).multiplyScalar(1.15);
   const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar((.5 + burn * .045) * (1 - .75 * gutter.k));
-  const near = homes.map(h => [h, h.distanceToSquared(at)]).sort((x, y) => x[1] - y[1]); gutter.k = Math.max(0, gutter.k - dt * .8); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = burn * (1 - .8 * gutter.k) * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
+  const near = homes.map(h => [h, h.distanceToSquared(at) + (h.out ? 1e6 : 0)]).sort((x, y) => x[1] - y[1]); gutter.k = Math.max(0, gutter.k - dt * .8); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = near[i][0].out ? 0 : burn * (1 - .8 * gutter.k) * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
   const wk = 1 - Math.exp(-.5 * dt); sky2.rain += (sky2.wantRain - sky2.rain) * wk; sky2.fall += (sky2.wantFall - sky2.fall) * wk; SOAK.value = sky2.rain; rain.visible = drips.visible = sky2.rain > .02; if (rain.visible) { rain.material.uniforms.at.value.copy(at); rain.material.uniforms.t.value = air; rain.material.uniforms.hard.value = Math.min(1, sky2.rain); rain.geometry.instanceCount = Math.ceil((few ? 700 : 1700) * Math.min(1, .25 + sky2.rain)); }
   sky2.bolt += dt; { const b = sky2.bolt, L = b < 1.6 && !reduceMotion.matches ? Math.max(Math.exp(-b * 8) * .62, b > .20 ? Math.exp(-(b - .20) * 3.2) : 0) : 0; AIR.cut.z = L > .01 ? L : 0; if (L > .01) { rim.intensity += 7 * L; hemi.intensity += .5 * L; } }
   if (fog) fog.update(dt, { wind: _w2.set(Math.sin(t * .043) * .34, 0, Math.cos(t * .031) * .30), gale: gale.value, pall: pall.k, calm: reduceMotion.matches ? .45 : 1 });

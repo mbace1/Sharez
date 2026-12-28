@@ -3,13 +3,13 @@
 // you, and how dark you want it. Pure data and arithmetic, as run.js is: no screen, no clock. What a thing does when it is
 // in force is main.js; this only says what there is, what it takes to have it, and how much of it there is.
 // A seed that somebody typed is the same night for everybody, so none of this is in force there.
-import { MASKS, SWORDS, maskOf } from './run.js?v=16';
+import { MASKS, SWORDS, maskOf } from './run.js?v=17';
 
 // ---- the stones ----
 // What the dead leave in your hand you may carry back and give to the tree. Six stones stand round it and each has two sides.
 // Which side is up can be changed for nothing: what you gave went into the stone, not into a side of it. `is` is how much
 // that side does when the stone is one, two or three deep
-export const COST = [60, 160, 340];
+export const COST = [50, 180, 450];
 export const ROOTS = [
   { id: 'life', k: '命', sides: [
     { id: 'bloom', name: 'Another petal', is: [1, 2, 3], says: (n) => `${n > 1 ? `${n} petals` : 'One petal'} more, every night` },

@@ -357,7 +357,7 @@ body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90
 #over .go{margin-top:14px;font:500 13px/1.4 system-ui,sans-serif;color:var(--dim);animation:none}
 @media(max-width:700px){
   #over{padding-bottom:max(9vh,calc(env(safe-area-inset-bottom) + 40px))}
-  #over::before{background:linear-gradient(0deg,rgba(var(--wash),.97),rgba(var(--wash),.88) 32%,rgba(var(--wash),0) 58%)}
+  #over::before{background:linear-gradient(0deg,rgba(var(--wash),.97),rgba(var(--wash),.90) 50%,rgba(var(--wash),0) 76%)}
   #over h1,#over.won h1{top:calc(max(10px,env(safe-area-inset-top)) + 12px);right:18px;font-size:clamp(76px,24vw,108px)}
   #over .ask{max-width:min(420px,86vw)}
 }
@@ -520,4 +520,5 @@ body.pad:not(.playing) #title .go{display:block!important;order:0;animation:none
 #boonList small i{display:block;font-style:normal;color:#6d5b4c;margin-top:2px}
 #boonList span s{text-decoration:none;font-size:.62em;letter-spacing:.12em;color:#a8622a;margin-left:9px;vertical-align:.16em}
 #goal .souls{color:#bfe3e6}
-#over .home{margin:10px 0 0}#over .home b{color:#7fc4c9}
+#over .lent{flex-wrap:wrap}#over .lent .home{flex:1 0 100%;color:var(--ink)}#over .home b{color:#1f6f78;font:500 21px/1 Yuji,serif;margin-right:4px}
+#held .charm{color:#ffd9a0}#held .unlit{color:#9fb2bb}

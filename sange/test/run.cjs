@@ -5,7 +5,8 @@
 // stuck; and somebody who hardly ever dodges must still get past stage one.
 //
 // The ruler: `node sange/test/run.cjs --measure 8 good` plays 8 nights with no
-// help and prints how far each one got. Skills: new, ok, good. SWORD=long and OATH=cup in front of it give it those.
+// help and prints how far each one got. Skills: new, ok, good. SWORD=long and OATH=cup in front of it give it those,
+// and KEEP='{"roots":{"life":[3,0]},"dark":2}' what it would have brought from the nights before.
 const assert = require('node:assert/strict');
 const { launch, open } = require('./kit.cjs');
 
@@ -85,12 +86,13 @@ async function night(seed, skill, assist, limit = 240000) {
   const b = await launch();
   try {
     const log = [], p = await open(b, { w: 480, h: 270, seed, query: `?seed=${seed}&graphics=compatible`, seam: `
-      window.panels = { bless: 0, road: 0 }; window.T = { enterStage, die, V3, run, timers, wield };
+      window.panels = { bless: 0, road: 0 }; window.T = { enterStage, die, V3, run, timers, wield, keep(o) { Object.assign(NIGHT, o); Object.assign(run, { typed: false, dark: o.dark || 0, charm: o.charm || '' }); for (const q of players) { q.hp = petalsMax(); if (o.sword) wield(q, o.sword); } } };
       window.play = (n, act) => { for (let i = 0; i < n && __sange.s.mode === 'play'; i++) { tick(1, 1000 / 30, act); const k = __sange.s.panel; if (k && k !== window.seenPanel) panels[k.kind]++; window.seenPanel = k; } };` }), errors = p.errors;
     await p.keyboard.press('Enter');
     if (skill === 'endings') return { ...await endings(p), errors };
     await p.evaluate(`window.act = (${bot})(${JSON.stringify(skill)}, ${assist})`);
     if (process.env.SWORD || process.env.OATH) await p.evaluate(([s, o]) => { if (s) T.wield(__sange.s.players[0], s); if (o) T.run.oath = o; }, [process.env.SWORD, process.env.OATH]);
+    if (process.env.KEEP) await p.evaluate(o => T.keep(o), JSON.parse(process.env.KEEP));
     const t0 = Date.now(); let at = -1, from = 0, line = '', still = 0, time = -1, r;
     for (;;) {
       r = await p.evaluate(() => { play(40, act); const s = __sange.s, q = s.players[0], r = s.run; return { mode: s.mode, won: s.won, stage: r.stage, type: r.road.type, host: r.road.host, hp: q ? q.hp : 0, time: r.time, kills: s.kills, panel: s.panel ? s.panel.kind : '', held: Object.keys(s.held).length, foes: s.enemies.length, phase: r.phase, hung: window.hung, panels, where: q && JSON.stringify({ at: [q.pos.x, q.pos.z, q.yaw].map(v => +v.toFixed(2)), hp: q.hp, ki: q.ki | 0, t: +r.t.toFixed(1), cards: s.panel && [s.panel.lock, s.panel.moves, ...s.panel.cards.map(c => c.name)], off: s.offers.all.map(o => [o.i, +o.x.toFixed(1), +o.z.toFixed(1)]), down: s.offers.down, foes: s.enemies.map(e => [e.kind, e.state, e.dead]).slice(0, 4) }) }; });
@@ -108,9 +110,9 @@ async function night(seed, skill, assist, limit = 240000) {
   const m = process.argv.indexOf('--measure');
   if (m > 0) {
     const count = +process.argv[m + 1] || 8, skill = process.argv[m + 2] || 'good', left = Array.from({ length: count }, (_, i) => 'M' + (i + 1)), got = [];
-    await Promise.all(Array.from({ length: +process.env.LANES || 4 }).map(async () => { while (left.length) { const r = await night(left.shift(), skill, false); got.push(r); console.log(`${r.seed} ${r.won ? 'DAWN' : r.mode === 'play' ? `STUCK (${r.phase}, ${r.foes} foes, panel "${r.panel}", ${r.where})` : 'fell'} · ${Math.round(r.time)}s · ${r.kills} felled · ${r.log.join(', ')}`); } }));
+    await Promise.all(Array.from({ length: +process.env.LANES || 4 }).map(async () => { while (left.length) { const r = await night(left.shift(), skill, false); got.push(r); console.log(`${r.seed} ${r.won ? 'DAWN' : r.mode === 'play' ? `STUCK (${r.phase}, ${r.foes} foes, panel "${r.panel}", ${r.where})` : 'fell'} · ${Math.round(r.time)}s · ${r.kills} felled · ${r.saved.souls || 0} home · ${r.log.join(', ')}`); } }));
     const far = got.map(r => r.won ? 13 : r.stage + 1).sort((a, b) => a - b);
-    return console.log(`${skill}: ${got.filter(r => r.won).length} of ${count} saw dawn · stages reached ${far.join(' ')}`);
+    return console.log(`${skill}: ${got.filter(r => r.won).length} of ${count} saw dawn · stages reached ${far.join(' ')} · brought home ${Math.round(got.reduce((a, r) => a + (r.saved.souls || 0), 0) / got.length)} a night`);
   }
   const [end, a, b, c, fresh] = await Promise.all([night('ENDS', 'endings'), night('DUSK1', 'good', true), night('NIGHT2', 'ok', true), night('DAWN3', 'good', true), night('FIRST', 'new', false)]);
   for (const r of [a, b, c]) {

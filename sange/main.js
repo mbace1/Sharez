@@ -1,22 +1,22 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { ACROSS, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=16';
-import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=16';
-import { HUE, Spirits } from './spirits.js?v=16';
-import { faceOf } from './faces.js?v=16';
-import { Offers } from './offers.js?v=16';
-import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=16';
-import { Wrath } from './wrath.js?v=16';
+import { ACROSS, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=17';
+import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=17';
+import { HUE, Spirits } from './spirits.js?v=17';
+import { faceOf } from './faces.js?v=17';
+import { Offers } from './offers.js?v=17';
+import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=17';
+import { Wrath } from './wrath.js?v=17';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { drawing, family, glyph as padSign } from './pads.js?v=16';
-import { crows, fires, souls } from './wood.js?v=16';
-import { GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=16';
-import { litter, reap, smallThings } from './small.js?v=16';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=16';
-import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=16';
-import { Score, grove } from './score.js?v=16';
-import { Voices } from './voices.js?v=16';
-import { buildRyu } from './ryu.js?v=16';
+import { drawing, family, glyph as padSign } from './pads.js?v=17';
+import { crows, fires, souls } from './wood.js?v=17';
+import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=17';
+import { litter, reap, smallThings } from './small.js?v=17';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=17';
+import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=17';
+import { Score, grove } from './score.js?v=17';
+import { Voices } from './voices.js?v=17';
+import { buildRyu } from './ryu.js?v=17';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
@@ -268,7 +268,7 @@ class Fighter {
     a.iai = me && !rip && !ch && this.sheathed && this.outT < 0.1 && (type === 'cut' || type === 'sweep') && !a.dash; a.back = ch === 1 || a.iai || rip && type === 'cut'; if (me) this.sheathed = false; if (a.back && ch !== 1) this.chain = 1;          // that leaves it high on his right: what follows is the one from above
     if (me && basic) ending(this, a);
     if (me && type === 'kiai') this.mercy = Math.max(this.mercy, 0.8);                  // once the breath is drawn nothing stops it
-    this.hue = me ? spirits.hue(type) || this.sword.hue || null : this.hue0 || null;
+    this.hue = me ? spirits.hue(type) || null : this.hue0 || null;
     if (rip) { this.riposteT = 0; sparks.emit(_w[0].set(this.pos.x, 1.2, this.pos.z), 10, 1.6, null, 0.8); }
     if (a.dash) petals.stir(this.pos.x, this.pos.z, 14, Math.sin(this.yaw) * 6, Math.cos(this.yaw) * 6);
     if (me && a.lunge > 0.5) this.vx = this.vz = 0;          // it is in the step now
@@ -725,7 +725,7 @@ function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (def.hp <= 0) return die(def, att, mid, dirv, a);
   SFX.cut(); SFX.bone(); def.stagSide = Math.random() < 0.5 ? 1 : -1;
   // the big ones shrug a cut off until their balance goes, and then not again for a while
-  const sw = att && att.isPlayer && a ? att.sword : SWORDS[0]; if (def.K.poise) { if (!worn(def, n * (sw.wear || 1) * (sw === SWORDS[0] && !(att && att.isPlayer) ? 1 : root('weigh') || 1))) return; }
+  const sw = att && att.isPlayer && a ? att.sword : SWORDS[0]; if (def.K.poise) { if (!worn(def, n * (sw.wear || 1) * (att && att.isPlayer && root('weigh') || 1))) return; }
   else if (sw.opens) { opened(def, 1.1); def.hitX = def.hitZ = 0; } else def.stagger = Math.max(def.stagger, 0.45);
   if (def.ringT > 0) { def.ringT = 0; def.cd = Math.max(def.cd, 1.6); }
   if (HELD.has(def.kind) && !def.bare && att && att.isPlayer && a && a.type !== 'thrust' && def.atk && def.atk.phase === 'w' && def.atk.t > def.atk.dw * 0.4) disarm(def, dirv);
@@ -1179,7 +1179,8 @@ function enterCamp(first) {
 // where everything has its place. The young tree is on the left and the stones are round the near side of it, the swords on the right, and the oaths hang on the old one
 const SPOT = [[3.5, -0.9], [5.0, -1.5], [6.5, -2.1], [8.0, -2.7]], BOUGH = [[4.7, -7.1], [6.2, -6.2], [7.5, -4.9]], YOUNG = [-3.9, -4.4], POST = [-6.7, -0.7], HERS = [-7.7, 0.5], ROPE = [3.15, -8.7], ROUND = [2, 3, 1, 4, 0, 5];
 const faceUp = s => { const f = formOf(s); return f && NIGHT.face?.[s.id] && knows(NIGHT.deeds, f) ? f : s; }, called = run => maskOf(waitsFor(run.charm)) && mine() ? { ...run.first, mask: waitsFor(run.charm) } : run.first;
-const keepIt = () => store('sange-night', NIGHT);
+const keepIt = () => store('sange-night', NIGHT), bank = () => { const n = Math.round(run.souls || 0); run.souls = 0; NIGHT.souls = (NIGHT.souls || 0) + n; keepIt(); return n; };          // however a night ends, and also when it does not
+const unlit = d => d === DARK.length ? 'Every lantern' : `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][d]} lantern${d === 1 ? '' : 's'}`;
 function openCamp() {
   const n = nights(), all = found(), oaths = n > 1 ? oathsFor(n) : [], has = p => p.sword.of || p.sword.id, cards = [], list = [], alone = s => players.length === 1 && has(player) === s.id;
   // `stand` makes the thing itself, new, as it is now; `again` puts that in the place of the old one
@@ -1202,8 +1203,8 @@ function openCamp() {
   const mineAll = charmsOf(NIGHT).map(c => ({ ...c, hue: maskOf(c.mask)?.hex || { straw: '#c8a860', wick: '#ffb45a', cord: '#c22f2c' }[c.id] })); if (mineAll.length) { let at = Math.max(0, mineAll.findIndex(c => c.id === run.charm)); const w = () => mineAll[at], c = add({ charm: true, get k() { return w().k; }, get name() { return w().name; }, get desc() { return w().desc; }, get hue() { return w().hue; }, get mine() { return run.charm === w().id && 'You are wearing it'; }, get note() { return `From ${w().from.toLowerCase()}`; }, get acts() { return [['cut', this.mine ? 'Take it off' : 'Wear it tonight'], ['sweep', mineAll.length > 1 ? 'Another' : '']]; },
       go: p => { run.charm = NIGHT.charm = run.charm === w().id ? '' : w().id; keepIt(); if (run.charm) SFX.boon(); else SFX.sigh(); word(p, w().k); c.again(); gate.again(); full(); }, turn: () => { if (mineAll.length < 2) return; at = (at + 1) % mineAll.length; SFX.knock(1.2); c.again(); drawCamp(); } }, i => post(mineAll, at, run.charm === w().id, { x: POST[0], z: POST[1], i, yaw: 0.35 })); }
   // and once you have seen a dawn: how dark
-  if (NIGHT.wins) { const c = add({ k: '暗', get name() { const d = run.dark; return d ? `${d === DARK.length ? 'Every lantern' : d > 1 ? `${d} lanterns` : 'One lantern'} out` : 'All the lanterns lit'; }, get desc() { return run.dark ? `${DARK[run.dark - 1].name}. ${DARK[run.dark - 1].desc}` : 'The night as it was. Put one out, and it gets worse, and they leave more'; }, get note() { return run.dark ? `${run.dark > 1 ? 'And all that came before it. ' : ''}They leave ${Math.round(run.dark * PER * 100)}% more` : ''; }, get acts() { const d = run.dark; return [['cut', d < DARK.length ? 'Put one out' : '', d >= mayGo(NIGHT)], ['sweep', d ? 'Light one' : '']]; },
-      go: p => { if (run.dark >= mayGo(NIGHT)) { SFX.knock(0.6); return say('暗', 'See a dawn from under this one first'); } set(p, 1); }, turn: p => run.dark ? set(p, -1) : SFX.knock(0.6) }, i => lights(run.dark, DARK.length, { x: ROPE[0], z: ROPE[1], i, yaw: -0.12 })); const set = (p, d) => { run.dark = NIGHT.dark = run.dark + d; keepIt(); if (d > 0) { SFX.sigh(); SFX.toll(); } else SFX.bell(); word(p, d > 0 ? '暗' : '灯'); c.again(); full(); }; }
+  if (NIGHT.wins) { const c = add({ k: '暗', get name() { const d = run.dark; return d ? `${unlit(d)} out` : 'All the lanterns lit'; }, get desc() { return run.dark ? `${DARK[run.dark - 1].name}. ${DARK[run.dark - 1].desc}` : 'The night as it was. Put one out, and it gets worse, and they leave more'; }, get note() { return run.dark ? `${run.dark > 1 ? 'And all that came before it. ' : ''}They leave ${Math.round(run.dark * PER * 100)}% more` : ''; }, get acts() { const d = run.dark; return [['cut', d < DARK.length ? 'Put one out' : '', d >= mayGo(NIGHT)], ['sweep', d ? 'Light one' : '']]; },
+      go: p => { if (run.dark >= mayGo(NIGHT)) { SFX.knock(0.6); return say('暗', 'See a dawn from under this one first'); } set(p, 1); }, turn: p => run.dark ? set(p, -1) : SFX.knock(0.6) }, i => lights(run.dark, DARK.length, { x: ROPE[0], z: ROPE[1], i, yaw: -0.12 })); const set = (p, d) => { run.dark = NIGHT.dark = run.dark + d; keepIt(); snuff(run.dark); if (d > 0) { SFX.sigh(); SFX.toll(); } else SFX.bell(); word(p, d > 0 ? '暗' : '灯'); c.again(); full(); }; }
   hideCard(); offers.place(list, VIEW.yaw); panel = { kind: 'camp', cards, i: -1, lock: 0.4, moves: false }; $('boons').dataset.kind = 'camp'; $('boonHead').innerHTML = ''; drawCamp(); $('boons').classList.remove('hide'); renderHeld(); legend();
 }
 // only what you are standing at says what it is. A cut takes it, a sweep turns it over, and that is all there is to know
@@ -1519,7 +1520,7 @@ function renderHeld() {
   // under the thumb too: a button is the colour of what is on its move. The parry is the guard's
   for (const b of document.querySelectorAll('#btns button')) { const c = spirits.on(b.dataset.a === 'guard' ? 'parry' : b.dataset.a); b.classList.toggle('gift', !!c); b.style.setProperty('--hue', c ? maskOf(c.id).hex : ''); }
   const O = OATHS.find(o => o.id === run.oath), W = player && player.sword.id !== 'first' ? player.sword : null;
-  $('held').innerHTML = (O ? `<span class="oath" title="${O.name}: ${O.price}">${O.k}</span>` : '') + (W ? `<span class="steel" title="${W.name}">${W.k}</span>` : '') + gifts + BLESSINGS.filter(b => lvl(b.id)).map(b => `<span class="${b.rare ? 'rare' : ''}" title="${b.name}">${b.k}${lvl(b.id) > 1 ? `<i>${lvl(b.id)}</i>` : ''}</span>`).join(''); legend();
+  const C = mine() && charmOf(run.charm), D = mine() && run.dark; $('held').innerHTML = (D ? `<span class="unlit" title="${unlit(D)} out">暗<i>${D}</i></span>` : '') + (C ? `<span class="charm" title="${C.name}: ${C.desc}">${C.k}</span>` : '') + (O ? `<span class="oath" title="${O.name}: ${O.price}">${O.k}</span>` : '') + (W ? `<span class="steel" title="${W.name}">${W.k}</span>` : '') + gifts + BLESSINGS.filter(b => lvl(b.id)).map(b => `<span class="${b.rare ? 'rare' : ''}" title="${b.name}">${b.k}${lvl(b.id) > 1 ? `<i>${lvl(b.id)}</i>` : ''}</span>`).join(''); legend();
 }
 function clearHeld() { for (const k in held) delete held[k]; closePanel(); offers.clear(); renderHeld(); }
 
@@ -1570,7 +1571,7 @@ function joinPlayer(input) {
   if (players.length >= 4 || roster.some(r => r.kind === input.kind && r.index === input.index)) return;
   const slot = [0, 1, 2, 3].find(i => !players.some(p => p.slot === i)), c = centroid();
   roster.push(input);
-  const p = makePlayer(slot, input, c.x + rand(-1.2, 1.2), c.z + rand(0.5, 1.5)); p.mercy = 1.5; p.mail = watchRun ? 1 : lvl('mail'); players.push(p);
+  const p = makePlayer(slot, input, c.x + rand(-1.2, 1.2), c.z + rand(0.5, 1.5)); p.mercy = 1.5; p.mail = watchRun ? 1 : lvl('mail'); if (mine() && nights()) wield(p, (NIGHT.swords || [])[players.length]); players.push(p); if (panel && panel.kind === 'camp') { for (const c of panel.cards) if (c.sword) c.again(); drawCamp(); }
   SFX.bell(); say(PNAMES[slot], 'joins', PCOLS[slot]);
 }
 function reviveFallen() {
@@ -1579,7 +1580,7 @@ function reviveFallen() {
   players.forEach((p, i) => {
     if (!p.dead) return;
     const host = live[i % live.length], np = makePlayer(p.slot, p.input, host.pos.x + rand(-1, 1), host.pos.z + rand(-1, 1));
-    np.killsN = p.killsN; np.ki = p.ki * 0.5; np.mercy = 2; np.hp = Math.min(2, petalsMax()); np.mail = p.mail;
+    np.killsN = p.killsN; np.ki = p.ki * 0.5; np.mercy = 2; np.hp = Math.min(2, petalsMax()); np.mail = p.mail; np.risen = p.risen; np.sword = p.sword; np.pup.arm(p.sword);
     p.remove(); players[i] = np; word(np, '起');
   });
   player = players[0];
@@ -1655,6 +1656,7 @@ function clearField() {
   timers.length = 0; clearHeld(); drawMarks();
 }
 function start(input, gm) {
+  if (run.souls) bank();
   if (titleF) titleF.done();
   if (gm) gameMode = gm;
   runId++; clearField(); setPause(false);
@@ -1663,7 +1665,7 @@ function start(input, gm) {
   if (input) roster = [input]; if (!roster.length) roster = [{ kind: 'kb' }];
   // one petal for every night you fell since you last saw dawn. A seed that was typed in is the same night for everybody
   Object.assign(run, { phase: '', queue: [], marked: null, fade: 0, stage: 0, took: [], lent: gameMode === 'horde' && !askedSeed ? Math.min(LENT, NIGHT.lost || 0) : 0, typed: !!askedSeed, camp: false, souls: 0, ends: 0, dark: Math.min(NIGHT.dark || 0, mayGo(NIGHT)), charm: charmsOf(NIGHT).some(c => c.id === NIGHT.charm) ? NIGHT.charm : '' });
-  kills = felled = combo = comboT = comboBest = watchN = 0; hitStop = slowT = punch = overT = 0; won = false; setPhase(gameMode === 'horde' ? 1 : 0, true); setView(0);
+  snuff(mine() ? run.dark : 0); kills = felled = combo = comboT = comboBest = watchN = 0; hitStop = slowT = punch = overT = 0; won = false; setPhase(gameMode === 'horde' ? 1 : 0, true); setView(0);
   roster.forEach((inp, i) => { const p = makePlayer(i, inp, (i - (roster.length - 1) / 2) * 1.5, 3); if (gameMode === 'horde' && !askedSeed && nights()) wield(p, (NIGHT.swords || [])[i]); players.push(p); });
   player = players[0]; mode = 'play'; patience = 3; spawnT = gameMode === 'duel' ? 1 : 0;
   if (gameMode === 'horde') beginRun(askedSeed);
@@ -1680,8 +1682,8 @@ function gameOver() {
   } else {
     const s = run.stage + 1, fast = won && (!NIGHT.best || run.time < NIGHT.best), far = s > NIGHT.far;
     NIGHT = { ...NIGHT, far: Math.max(NIGHT.far, s), wins: NIGHT.wins + (won ? 1 : 0), best: fast ? run.time : NIGHT.best, seed: run.seed, lost: askedSeed ? NIGHT.lost : won ? 0 : (NIGHT.lost || 0) + 1, ...!askedSeed && { nights: nights() + 1, by: won ? '' : player && player.lastBy || '', saw: won, kept: won && run.oath ? [...new Set([...NIGHT.kept || [], run.oath])] : NIGHT.kept || [], ...won && player ? { dawns: { ...NIGHT.dawns, [player.sword.of || player.sword.id]: Math.max(NIGHT.dawns?.[player.sword.of || player.sword.id] ?? 0, run.dark || 0) } } : {} } };
-    const home = Math.round(run.souls || 0); NIGHT.souls = (NIGHT.souls || 0) + home; run.souls = 0; store('sange-night', NIGHT);
-    $('overStat').textContent = won ? `Dawn. The night is over.${run.dark ? ` ${run.dark > 1 ? `${run.dark} lanterns` : 'One lantern'} unlit.` : ''}` : `${co ? 'All fell' : 'You fell'} at ${run.road.type === 'boss' ? actOf(run.stage).bossName : ROADS[run.road.type].name}, stage ${s} of ${LENGTH}.`;
+    const home = bank();
+    $('overStat').textContent = won ? `Dawn. The night is over.${run.dark ? ` ${unlit(run.dark)} unlit.` : ''}` : `${co ? 'All fell' : 'You fell'} at ${run.road.type === 'boss' ? actOf(run.stage).bossName : ROADS[run.road.type].name}, stage ${s} of ${LENGTH}.`;
     $('overStat2').textContent = `${kills} felled · longest chain ${comboBest} · ${minutes(run.time)}${fast ? ' · your fastest' : far && !won ? ' · further than before' : ''}`;
     if (!won && !askedSeed) { const n = Math.min(LENT, NIGHT.lost); $('overLent').innerHTML = `<span class="petals" aria-hidden="true">${'<i></i>'.repeat(n)}</span><p>${n > (run.lent || 0) ? 'The tree lends you one petal more next night' : `You begin next night with ${PETALS + n} petals`}</p>`; }
     if (home) $('overLent').innerHTML += `<p class="home"><b>魂</b> ${home} lights carried back${NIGHT.souls > home ? ` · ${NIGHT.souls} in all` : ''}</p>`;
@@ -1928,9 +1930,10 @@ function renderBook() {
     + (pairs.size ? `<li class="pairs"><span>Two in one body · ${pairs.size} of ${Object.keys(PAIRS).length}</span>${Object.entries(PAIRS).map(([k, [g, n]]) => pairs.has(k) ? `<b title="${n}: ${k.split('+').map(m => maskOf(m).name.toLowerCase()).join(' and ')}">${g}</b>` : '<b>·</b>').join('')}</li>` : '');
 }
 function toTitle() {
-  setPause(false); runId++; mode = 'title'; document.body.classList.remove('playing'); setPhase(1, true); setView(0); setWeather({}, true); clearField(); watchRun = null; roster = []; hideCard(); $('msg').classList.remove('pop'); renderBest(); $('fade').style.opacity = 0;
+  if (run.souls) bank(); snuff(0); setPause(false); runId++; mode = 'title'; document.body.classList.remove('playing'); setPhase(1, true); setView(0); setWeather({}, true); clearField(); watchRun = null; roster = []; hideCard(); $('msg').classList.remove('pop'); renderBest(); $('fade').style.opacity = 0;
   $('title').classList.remove('hide'); $('over').classList.add('hide'); $('hud').classList.remove('on'); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
 }
+addEventListener('pagehide', () => { if (run.souls) bank(); });
 $('resumeBtn').addEventListener('click', () => setPause(false));
 $('restartBtn').addEventListener('click', () => start(null, gameMode));
 $('titleBtn').addEventListener('click', toTitle);

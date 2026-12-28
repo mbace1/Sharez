@@ -117,7 +117,34 @@ that the place you come back to is where the story lives. Nothing else of either
 - **Everything good has a price**, said on the board in red before you swear.
 - **He never says who you are.** The one who sweeps knows how you fell and nothing about why.
 
-`node sange/test/ending.cjs` and `node sange/test/camp.cjs` hold it to this.
+Then: *"Hades gameplay and metagame?"* What outlives a night is all in `keep.js`, and it follows
+five rules.
+
+- **Two verbs and no menu.** A cut takes the thing, a sweep turns it over. That holds for a
+  stone, a sword, a charm, an oath and the lanterns, so whoever has learned one knows them all.
+- **Nothing is only more.** Every stone has two sides and one is face down. What was given is in
+  the stone and not in the side, so trying the other costs nothing and nobody is punished for
+  having chosen.
+- **You see it.** No bar fills. The tree is taller, there are more blossoms on it, and small
+  flames stand at the foot of a stone.
+- **A sword is earned by using it**, and each second form changes what a move does.
+- **Harder is offered, never imposed.** One step at a time after the first dawn, each step the
+  same for everybody, and paid for in what they leave.
+
+A typed seed knows nothing of any of it: it is the same night for everybody.
+
+| lanterns out | what gets worse |
+| --- | --- |
+| 1 | one more of them may strike at once |
+| 2 | the strong stand better |
+| 3 | their blows come a tenth sooner |
+| 4 | no petal back after a road |
+| 5 | every marked man wears iron or brings his brother |
+| 6 | the three at the ends begin the way they used to finish |
+| 7 | the last of them has three masks, whatever you took |
+| 8 | two petals fewer |
+
+`node sange/test/ending.cjs`, `node sange/test/camp.cjs` and `node sange/test/keep.cjs` hold it to this.
 
 ## What v8 taught
 

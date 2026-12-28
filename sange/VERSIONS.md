@@ -35,6 +35,21 @@ The hands, the sword, and a place to come back to.
   her over before it goes out. 井 The well has nobody to fight and gives nothing away: it takes
   a petal for good, or one of your masks, for something deeper. And the marked man may now
   wear iron, which no edge goes through until his balance is gone, or have a brother.
+- **What they leave you carry home.** However a night ends, the lights you caught are yours,
+  and by the path there is a young tree that wants them. Six stones stand round it. Cut, and a
+  stone takes what you brought; sweep, and it turns over, because each has two sides and only
+  one can be up: another petal, or getting up once when you fall; a sooner dodge, or a harder
+  blow after one. What you gave is never lost. The tree starts as a stick and ends in blossom.
+- **A sword learns.** Do what it asks for, and it can be turned over too: a first sword that
+  goes home by itself when you stand still, a long one that sweeps all the way round, a short
+  one that sends every turned blow back, a blunt one that shakes the ground.
+- **People remember you.** See the lamp bearer across, and she is there the next time, with
+  something to say. She, the one who sweeps, the masks you have worn often and the man you were
+  last night each give you a small thing, and one of them can be worn for a night.
+- **After a dawn it can be darker.** Eight lanterns hang on a rope by the gate. Put one out and
+  something gets worse, always in the same order, and they leave more. You can go one step past
+  the darkest night you have seen the end of.
+- The last page can be read now, on a phone most of all.
 - The last man you meet carries the sword you fell with.
 
 ## v16 — 2026-12-28

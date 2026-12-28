@@ -40,7 +40,8 @@ On a phone: the left thumb is a stick wherever it lands; the right one has the c
 | `spirits.js` | what the masks put into people, and what happens when two of them are put into one |
 | `faces.js` | the six masks, drawn |
 | `offers.js` | what hangs in the wood between two fights: masks to strike, gates to walk through |
-| `camp.js` | what stands between two nights and on two of the roads: swords in the ground, a broom, a lamp, a well |
+| `camp.js` | what stands between two nights and on two of the roads: swords in the ground, the young tree and its stones, a broom, a lamp, a well |
+| `keep.js` | what is left when a night is over, as pure data: the stones, the second forms of the swords, the charms, the darker nights |
 | `wrath.js` | the masks you left, on the face of the last swordsman |
 | `score.js` | the music, as notes, and the instruments that play it |
 | `small.js` | what nobody is told about: needles, eyes in the hollows, moths, fish, frogs |
@@ -76,6 +77,7 @@ node sange/test/offers.cjs
 node sange/test/wrath.cjs
 node sange/test/ending.cjs
 node sange/test/camp.cjs
+node sange/test/keep.cjs
 node sange/test/pair.cjs
 node sange/test/frame.cjs
 node sange/test/score.cjs
