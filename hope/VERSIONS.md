@@ -1,5 +1,14 @@
 # HOPE — versions
 
+## v0.10 — 2026-12-28
+
+- Your lamp throws shadows now. Hold it on the printer and its frame climbs the wall.
+- Things darken what they stand on, down to a chair leg or a gap between books.
+- Cleaner lamp light: concrete is grey again, and orange stands out.
+- Concrete, oak, the workshop floor, cloth and rust are made from real photo scans
+  (Poly Haven, public domain).
+- Options, Picture: Fast has the new surfaces but not the new shadows.
+
 ## v0.9 — 2026-12-28
 
 - The Library behind the Atrium's glass is a real room now, with shelves of separate
