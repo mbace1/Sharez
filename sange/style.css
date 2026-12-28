@@ -477,3 +477,6 @@ body.touch #boonList{left:176px;right:252px;width:auto;bottom:max(8px,env(safe-a
 #boss i{position:relative}#bossCuts s{position:absolute;top:-4px;width:2px;height:11px;margin-left:-1px;background:#f4e6d6;box-shadow:0 0 4px #000}
 #bossCuts b{position:absolute;top:8px;transform:translateX(-50%);font:500 19px/1 Yuji,serif;font-style:normal;color:color-mix(in srgb,var(--hue) 55%,#fff);opacity:.62;text-shadow:0 0 3px #000,0 1px 5px #000}
 #bossCuts .on{opacity:1;font-size:25px;top:6px;text-shadow:0 0 3px #000,0 0 14px var(--hue)}#bossCuts .off{opacity:.28;text-decoration:line-through}
+/* the one button that is right just now, in words, where your eyes and your thumbs already are */
+#prompt,body.touch #prompt{font-size:17px;top:auto;bottom:max(16px,env(safe-area-inset-bottom));white-space:nowrap}#prompt b{font-size:15px;padding:6px 9px;margin-right:7px}body.touch #prompt b{font:700 18px/1 Yuji,serif;padding:5px 8px}
+@media(max-aspect-ratio:4/5){#prompt,body.touch #prompt{top:calc(57% + 70px);bottom:auto;left:0;right:0;width:auto;transform:none;padding:0 82px 0 20px;font-size:16px;white-space:normal;text-align:center}}

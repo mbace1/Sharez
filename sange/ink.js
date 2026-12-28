@@ -14,9 +14,11 @@ const flat = o => ({ transparent: true, depthWrite: false, side: THREE.DoubleSid
 // runs out from whoever is striking, and when it reaches the line, that is the moment.
 const fans = {}, fan = arc => fans[arc.toFixed(2)] ||= new THREE.RingGeometry(0, 1, 28, 8, Math.PI / 2 - arc, arc * 2).rotateX(-Math.PI / 2).scale(1, 1, -1);
 const strip = new THREE.PlaneGeometry(1, 1, 2, 18).rotateX(-Math.PI / 2).translate(0, 0, .5);
+// for somebody who has never yet stepped out of one, it is red from the first moment and has a whole line round it
+export const LOUD = { value: 0 };
 const MARK = {
   vertexShader: LIE + 'uniform vec2 size; varying vec2 p; void main(){ p = position.xz * size; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .045); }',
-  fragmentShader: `uniform vec2 size; uniform float arc, t, now; varying vec2 p; ${BRUSH}
+  fragmentShader: `uniform vec2 size; uniform float arc, t, now, loud; varying vec2 p; ${BRUSH}
     void main(){
       float r = length(p), run, e;                                       // how far along the blow, and how far inside its edge, in metres
       if (arc < 0.) { run = p.y / size.y; e = min(size.x * .5 - abs(p.x), min(p.y + .02, size.y - p.y)); }
@@ -28,14 +30,14 @@ const MARK = {
       float lead = t + (hair - .5) * (.20 * (1. - t)) , d = (lead - run) * (arc < 0. ? size.y : size.x);          // metres behind the front of the red
       float red = smoothstep(0., .05, d) * (.42 + .58 * smoothstep(.95, 0., d)) * (.45 + .55 * hair);
       float thick = .012 + .034 * bN(p * 1.7 + 9.), line = smoothstep(.004, .014, e) * smoothstep(thick + .012, thick, e) * smoothstep(.16, .42, bN(vec2(across * 7., along * 7.)) + .25 * t);
-      float near = smoothstep(.55, 1., t);
+      line = max(line, loud * smoothstep(.004, .014, e) * smoothstep(.062, .050, e)); float near = max(smoothstep(.55, 1., t), loud * .7);
       float a = soak * (mix(.30, .46, t) + pool); vec3 c = vec3(.014, .008, .012);
-      float w = soak * clamp(red * (.34 + .40 * t) + now * .30, 0., 1.); c = mix(c, vec3(.52, .018, .014) * (1. + .5 * near + .5 * now), w); a = max(a, w);
+      float w = soak * clamp(red * (.34 + .40 * t) + now * .30 + loud * .40, 0., 1.); c = mix(c, vec3(.52, .018, .014) * (1. + .5 * near + .5 * now), w); a = max(a, w);
       float l = line * mix(.55, 1., near); c = mix(c, vec3(.80, .035, .025) * (1. + .35 * near + .4 * now), l); a = max(a, l);
       gl_FragColor = vec4(c, a * smoothstep(0., .08, t + now)); }`,
 };
 export class Marks {
-  constructor(scene, n = 20) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 } } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
+  constructor(scene, n = 20) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 }, loud: LOUD } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
   begin() { this.i = 0; }
   // a fan `arc` either side of `yaw` and `r` long; or, with no arc, a lane `wide` across
   put(x, z, yaw, r, arc, t, now = 0, wide = .85) {

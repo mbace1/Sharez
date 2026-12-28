@@ -52,6 +52,8 @@ What you leave behind comes back.
   between you and yourself goes thin. At night the moon finds the edge of him. In
   the last fight both of you are in the picture.
 - At most three written characters at once, one to a body.
+- **Your very first night.** The first blow that ever comes at you comes slowly, red from
+  the first moment, with the button in words by your thumbs. Step out of one and it is over.
 - What the game says to you can be read now: larger, never on top of you, and for as long as
   the sentence takes. It used to be gone in a second.
 - Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs

@@ -10,7 +10,7 @@ import { crows, fires, souls } from './wood.js?v=16';
 import { GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=16';
 import { litter, reap, smallThings } from './small.js?v=16';
 import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=16';
-import { Flares, Marks, Quakes, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=16';
+import { Flares, LOUD, Marks, Quakes, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=16';
 import { Score, grove } from './score.js?v=16';
 import { Voices } from './voices.js?v=16';
 import { buildRyu } from './ryu.js?v=16';
@@ -1466,7 +1466,7 @@ function start(input, gm) {
   Object.assign(run, { phase: '', queue: [], marked: null, fade: 0, stage: 0, took: [], lent: gameMode === 'horde' && !askedSeed ? Math.min(LENT, NIGHT.lost || 0) : 0 });
   kills = felled = combo = comboT = comboBest = watchN = 0; hitStop = slowT = punch = overT = 0; won = false; setPhase(gameMode === 'horde' ? 1 : 0, true); setView(0);
   roster.forEach((inp, i) => players.push(makePlayer(i, inp, (i - (roster.length - 1) / 2) * 1.5, 3)));
-  player = players[0]; mode = 'play'; spawnT = gameMode === 'duel' ? 1 : 0;
+  player = players[0]; mode = 'play'; patience = 3; spawnT = gameMode === 'duel' ? 1 : 0;
   if (gameMode === 'horde') beginRun(askedSeed);
   if (watchRun) prepareWatch();
   $('title').classList.add('hide'); $('over').classList.add('hide'); $('hud').classList.add('on'); $('touch').classList.remove('title-hide'); document.body.classList.add('playing'); for (const k in hush) hush[k].sig = null; keepAwake(); snapCamera(); crane = gameMode === 'horde' && !reduceMotion.matches ? 1 : 0;
@@ -1782,7 +1782,7 @@ function pollPads() {
   }
 }
 // ---- what each button is for, said once, when it would help
-const LESSON = { cut: ['J', 'X', '斬', 'cut'], sweep: ['K', 'Y', '薙', 'sweep, through a guard'], thrust: ['L', 'B', '突', 'thrust, across the gap'], dodge: ['Shift', 'A', '避', 'dodge off the ink'], guard: ['Space', 'LB', '受', 'as it lands, to turn it'], kiai: ['G', 'RB', '気', 'kiai: clears everything around you'] };
+const LESSON = { cut: ['J', 'X', '斬', 'cut'], sweep: ['K', 'Y', '薙', 'sweep, through a guard'], thrust: ['L', 'B', '突', 'thrust, across the gap'], dodge: ['Shift', 'A', '避', 'dodge out of the red'], guard: ['Space', 'LB', '受', 'guard as it lands, to turn it aside'], kiai: ['G', 'RB', '気', 'kiai: clears everything around you'] };
 const known = new Set(store('sange-known') || []);
 function taught(a) { if (!known.has(a)) { known.add(a); store('sange-known', [...known]); } }
 
@@ -1913,7 +1913,7 @@ function updateHud() {
   $('boss').classList.toggle('on', !!b); if (b) $('bossBar').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; put('bossCuts', wrath.e && b === wrath.e ? wrath.ids.map((id, i) => { const n = wrath.ids.length + 1, M = maskOf(id); return `<b style="left:${100 - i / n * 100 - 50 / n}%;--hue:${M.hex}" class="${i < wrath.i || i === wrath.i && !wrath.now ? 'off' : i === wrath.i ? 'on' : ''}">${M.k}</b><s style="left:${100 - (i + 1) / n * 100}%"></s>`; }).join('') : '');
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0, down = players.find(p => p.down); let hint = '', want = null;
   if (down && players.some(alive)) hint = `Stand beside <span style="color:${PCOLS[down.slot]}">${PNAMES[down.slot]}</span> to raise them`;
-  else { want = lesson(); if (want && device !== 'touch') hint = `<b>${LESSON[want][device === 'pad' ? 1 : 0]}</b> ${LESSON[want][3]}`; else if (want) hint = LESSON[want][3]; }
+  else { want = lesson(); if (want) hint = `<b>${LESSON[want][device === 'touch' ? 2 : device === 'pad' ? 1 : 0]}</b> ${LESSON[want][3]}`; }
   if (!hint && players.length < 4 && mode === 'play' && !panel && (pads > players.filter(q => q.input.kind === 'pad').length || !kbPlayer())) hint = kbPlayer() ? '<b>A</b> to join' : '<b>A</b> or <b>Enter</b> to join';
   if (panel || cardT > 0) hint = ''; put('prompt', hint); point(hint ? want : null);
 }
@@ -1926,7 +1926,7 @@ function lesson() {
   if (close < 4 && !known.has('cut')) return 'cut'; if ((guarding || run.stage) && close < 3.4 && !known.has('sweep')) return 'sweep'; if (known.has('cut') && far && close > 2.6 && !known.has('thrust')) return 'thrust';
   return null;
 }
-let pointed = null;
+let pointed = null, patience = 3;          // the first blow that ever comes at you takes its time, until you have stepped out of one; three seconds of that in a night
 function point(a) { if (a === pointed) return; pointed = a; for (const b of document.querySelectorAll('#btns button')) b.classList.toggle('want', b.dataset.a === a); }
 
 let last = performance.now();
@@ -1937,7 +1937,8 @@ function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { crawling
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
   if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; if (still < 1 || !idle) aside(still); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
-  let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; }
+  let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; } else if (pointed === 'dodge' && patience > 0 && players.length === 1 && mode === 'play') { patience -= rdt; ts = 0.35; }
+  LOUD.value += ((pointed === 'dodge' ? 1 : 0) - LOUD.value) * (1 - Math.exp(-9 * rdt));
   const dt = rdt * ts; time += dt; drums(); wood(rdt);
   pollPads();
   if (mode === 'title') { cut.x = 0; slideUp(0); setFov(innerWidth > 730 ? 40 : 56); opening(dt); }
