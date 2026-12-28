@@ -17,7 +17,12 @@ let seed = 41; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.im
 const asked = new URLSearchParams(location.search).get('graphics'); export const light3D = asked === 'compatible';          // `?graphics=full`: sharp whatever it costs, for filming on a slow machine
 // a phone keeps the standard look (the bloom, the smooth edges, the full crowd) and pays for it
 // with what a small glass cannot show: half the grass, a smaller shadow map, fewer pixels
-export const phone = touch && !light3D, few = light3D || phone;
+// An iPad is not a phone. It has the glass and the graphics of a laptop, and gets what a laptop gets: every
+// blade of grass, the big shadows, and one drawn dot for each dot of the glass. (It says it is a Mac.) If one
+// of them turns out not to manage that, it is remembered, and next time that one starts lighter
+export const slate = touch && !light3D && Math.min(screen.width, screen.height) >= 700 && /iPad|Mac/.test(navigator.platform + navigator.userAgent), tired = 'sange-slate-tired';
+const weary = slate && (() => { try { return localStorage.getItem(tired) === '1'; } catch { return false; } })();
+export const phone = touch && !light3D && !slate, few = light3D || phone || weary;
 // the fog that flows wants floating point pictures and a second look at the depth. Without them, the old flat layer
 const probe = document.createElement('canvas').getContext('webgl2'), thick = !light3D && !!probe && !!probe.getExtension('EXT_color_buffer_float'); if (probe) probe.getExtension('WEBGL_lose_context')?.loseContext();
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -76,8 +81,8 @@ C.fog_fragment = `#ifdef USE_FOG
     // under the trees there is less of everything to see by
     gl_FragColor.rgb *= 1. - .62 * smoothstep(12.2, 19., length(vFogW.xz));
     float mist = 1. - (1. - wall) * (1. - low); gl_FragColor.rgb = mix(gl_FragColor.rgb, shine(airColor(fogColor, fd), fd, .92 * wall * wall * wall), mist);
-    #ifdef OPAQUE
-    gl_FragColor.a = mist;                              // read back by the lens: shafts of light stand in the mist, not on whoever is near
+    #if defined(OPAQUE) && !defined(SNIPPED)
+    gl_FragColor.a = mist;                              // read back by a lens that has no depth to go by: shafts of light stand in the mist, not on whoever is near
     #endif
   }
 #endif`;
@@ -106,7 +111,7 @@ const main = target({ depthBuffer: true, samples: light3D ? 0 : 4, ...(thick ? {
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), flatS = new THREE.Scene(); quad.frustumCulled = false; flatS.add(quad);
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', pass = (fs, un) => new THREE.ShaderMaterial({ uniforms: un, vertexShader: VS, fragmentShader: 'varying vec2 u;\n' + fs, depthTest: false, depthWrite: false });
 const downM = pass(`uniform sampler2D t, vol; uniform vec2 px; uniform float first; void main(){ vec3 s = vec3(0.); float w = 0.;
-  for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec2 at = u + (vec2(x, y) * 2. - 1.) * px; vec3 c = min(texture2D(t, at).rgb, 24.); ${thick ? 'if (first > .5) { vec4 f = texture2D(vol, at); c = c * f.a + f.rgb; }' : ''} float k = first > .5 ? 1. / (1. + max(c.r, max(c.g, c.b))) : 1.; s += c * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 }, vol: { value: null } });
+  for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec2 at = u + (vec2(x, y) * 2. - 1.) * px; vec3 c = clamp(texture2D(t, at).rgb, 0., 24.); ${thick ? 'if (first > .5) { vec4 f = texture2D(vol, at); c = c * f.a + f.rgb; }' : ''} float k = first > .5 ? 1. / (1. + max(c.r, max(c.g, c.b))) : 1.; s += c * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 }, vol: { value: null } });
 const upM = pass(`uniform sampler2D t, o; uniform vec2 px; void main(){ vec3 s = texture2D(t, u).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 d = i < 2 ? vec2(i == 0 ? 1. : -1., 0.) : vec2(0., i == 2 ? 1. : -1.); s += texture2D(t, u + d * px).rgb * 2.; }
   s += texture2D(t, u + px).rgb + texture2D(t, u - px).rgb + texture2D(t, u + px * vec2(1., -1.)).rgb + texture2D(t, u + px * vec2(-1., 1.)).rgb; gl_FragColor = vec4(mix(texture2D(o, u).rgb, s / 16., .62), 1.); }`, { t: { value: null }, o: { value: null }, px: { value: new THREE.Vector2() } });
 // light coming through the mist between things: the bright part of the picture, drawn out
@@ -118,7 +123,9 @@ export const lens = { flash: 0, drama: 0, bars: 0, paper: 0, from: { x: .5, y: .
 const lensM = pass(`uniform sampler2D t, b, y; ${thick ? `uniform sampler2D vol, Z; uniform vec2 vr; uniform vec3 zp;
   float zl(vec2 p){ return zp.x / (zp.y - texture2D(Z, p).r * zp.z); }
   // the fog is drawn small. It is put back edge by edge, so that it lies behind a shoulder and not on it
-  vec4 fogAt(vec2 p){ vec2 g = p * vr - .5, i = floor(g), f = g - i; float z = zl(p), w = 0.; vec4 s = vec4(0.); for (int k = 0; k < 4; k++) { vec2 o = vec2(k & 1, k >> 1), q = (i + o + .5) / vr; float e = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) + .02; e /= .02 + abs(zl(q) - z) / z; s += texture2D(vol, q) * e; w += e; } return s / w; }` : ''} uniform float rays, time, drama, flash, bars, bloom, exposure, paper, air; uniform vec3 tint, orb; uniform vec2 res, from;
+  vec4 fogAt(vec2 p){ vec2 g = p * vr - .5, i = floor(g), f = g - i; float z = zl(p), w = 0.; vec4 s = vec4(0.); for (int k = 0; k < 4; k++) { vec2 o = vec2(k & 1, k >> 1), q = (i + o + .5) / vr; float e = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) + .02; e /= .02 + abs(zl(q) - z) / z; s += texture2D(vol, q) * e; w += e; } return s / w; }
+  // how much of what is in this dot is the wood's own mist: the same sum as in the wood, from how far away it is
+  uniform vec4 mz; float mistAt(vec2 p){ float l = zl(p) * length(vec3((p * 2. - 1.) * mz.zw, 1.)); return 1. - exp(-pow(max(l - mz.x, 0.) / (mz.y - mz.x) * 2.05, 1.5)); }` : 'float mistAt(vec2 p){ return clamp(texture2D(t, p).a, 0., 1.); }'} uniform float rays, time, drama, flash, bars, bloom, exposure, paper, air; uniform vec3 tint, orb; uniform vec2 res, from;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float hn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
   vec3 aces(vec3 v){ v = mat3(.59719,.076,.0284, .35458,.90834,.13383, .04823,.01566,.83777) * v; vec3 a = v * (v + .0245786) - .000090537, c = v * (.983729 * v + .432951) + .238081; return clamp(mat3(1.60475,-.10208,-.00327, -.53108,1.10813,-.07276, -.07367,-.00605,1.07602) * (a / c), 0., 1.); }
@@ -126,7 +133,7 @@ const lensM = pass(`uniform sampler2D t, b, y; ${thick ? `uniform sampler2D vol,
     vec2 d = u - .5; float ca = drama * .006; vec3 c = drama > .02 ? vec3(texture2D(t, u + d * ca).r, texture2D(t, u).g, texture2D(t, u - d * ca).b) : texture2D(t, u).rgb;
     ${thick ? '{ vec4 f = fogAt(u); c = c * f.a + f.rgb; }' : ''}
     if (bloom > 0.) c = mix(c, texture2D(b, u).rgb, bloom);
-    if (rays > 0.) { vec3 s = vec3(0.); for (int i = 0; i < 4; i++) s += texture2D(y, u + (vec2(i & 1, i >> 1) - .5) * 5. / res).rgb; c += s * .25 * rays * mix(.16, 1., clamp(texture2D(t, u).a, 0., 1.)); }
+    if (rays > 0.) { vec3 s = vec3(0.); for (int i = 0; i < 4; i++) s += texture2D(y, u + (vec2(i & 1, i >> 1) - .5) * 5. / res).rgb; c += s * .25 * rays * mix(.16, 1., mistAt(u)); }
     c = aces(c * exposure * tint); float l = dot(c, vec3(.2126, .7152, .0722));
     float red = clamp((c.r - max(c.g, c.b)) * 4., 0., 1.); c = mix(vec3(l), c, mix(.90, 1.12, red) * (1. - drama * .7 * (1. - red)));                       // red survives everything
     c = mix(c, c * c * (3. - 2. * c), .30 + drama * .3); c *= mix(vec3(.90, .97, 1.07), vec3(1.), smoothstep(0., .5, l));
@@ -140,14 +147,14 @@ const lensM = pass(`uniform sampler2D t, b, y; ${thick ? `uniform sampler2D vol,
       float dry = (hn(q * vec2(70., 9.)) - .5) * .11 * air, v = smoothstep(air * .13, air * .72, l + dry);
       if (bloom > 0.) { float lb = dot(aces(texture2D(b, u).rgb * exposure * tint), vec3(.2126, .7152, .0722)); v = smoothstep(air * .045, air * .30, l + dry * .45) * mix(.10, 1., smoothstep(.42, .94, (l + dry * .7) / max(lb, .01))) * mix(.80, 1., smoothstep(air * .2, air * .9, lb)); v = max(v, (.40 + .16 * hn(q * vec2(5., 34.))) * smoothstep(air * .026, air * .085, l + dry * .12) * smoothstep(.45, .95, l / max(lb, .004))); }
       else v = max(v, .40 * smoothstep(air * .03, air * .10, l + dry * .12));
-      float rk = smoothstep(.46, .26, c.g / max(c.r, .001)) * smoothstep(.10, .24, c.r); rk = max(rk * (bloom > 0. ? .85 : 1.), smoothstep(orb.z, orb.z * .97, length((u - orb.xy) * vec2(res.x / res.y, 1.))) * smoothstep(.72, .96, texture2D(t, u).a)); vec3 k = mix(mix(vec3(.010, .009, .013), vec3(.72, .665, .575) * (.93 + .07 * hn(q * 240.)), v), vec3(.62, .022, .014), rk); c = mix(c, k, m); }
+      float rk = smoothstep(.46, .26, c.g / max(c.r, .001)) * smoothstep(.10, .24, c.r); rk = max(rk * (bloom > 0. ? .85 : 1.), smoothstep(orb.z, orb.z * .97, length((u - orb.xy) * vec2(res.x / res.y, 1.))) * smoothstep(.72, .96, mistAt(u))); vec3 k = mix(mix(vec3(.010, .009, .013), vec3(.72, .665, .575) * (.93 + .07 * hn(q * 240.)), v), vec3(.62, .022, .014), rk); c = mix(c, k, m); }
     c *= 1. - (.42 + drama * .3) * (1. - .7 * paper) * smoothstep(.30, .92, length(d * vec2(1.05, .92)));
     c = mix(c, vec3(1., .95, .92), flash); c = mix(c * 12.92, 1.055 * pow(max(c, .0031308), vec3(1. / 2.4)) - .055, step(.0031308, c));
     c += (h(gl_FragCoord.xy + fract(time) * 91.7) - .5) * .020 * (1.2 - l); if (u.y < bars || u.y > 1. - bars) c = vec3(.012);
-    gl_FragColor = vec4(c, 1.); }`, { vol: { value: null }, Z: { value: thick ? main.depthTexture : null }, vr: { value: new THREE.Vector2(1, 1) }, zp: { value: new V3() }, t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, y: { value: ray ? ray.texture : null }, rays: { value: 0 }, time: { value: 0 }, drama: { value: 0 }, paper: { value: 0 }, air: { value: .4 }, orb: { value: new V3() }, from: { value: new THREE.Vector2(.5, .5) }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
+    gl_FragColor = vec4(c, 1.); }`, { vol: { value: null }, Z: { value: thick ? main.depthTexture : null }, vr: { value: new THREE.Vector2(1, 1) }, zp: { value: new V3() }, mz: { value: new THREE.Vector4(6, 20, 1, 1) }, t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, y: { value: ray ? ray.texture : null }, rays: { value: 0 }, time: { value: 0 }, drama: { value: 0 }, paper: { value: 0 }, air: { value: .4 }, orb: { value: new V3() }, from: { value: new THREE.Vector2(.5, .5) }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
 // how fine the picture is. It starts sharp and gives ground if the machine cannot keep up;
 // on a phone it is also held to a steady 60, whatever the glass can do
-export const pacer = createPacer({ name: 'sange', onScale: () => resize() });
+export const pacer = createPacer({ name: slate ? weary ? 'sange-weary' : 'sange-slate' : 'sange', prove: true, ...(slate && !weary ? { min: .62 } : {}), onScale: s => { if (slate && !weary) try { if (s <= .62) localStorage.setItem(tired, '1'); else localStorage.removeItem(tired); } catch { /* private mode */ } resize(); } });
 // A machine with no graphics card draws this in seconds, not milliseconds, and the pacer takes a
 // gap that long for a tab coming back. Three of them running and the picture goes coarse at once.
 // If it was only the start that was slow, it gets its sharpness back, once
@@ -162,7 +169,7 @@ function roughen(on) {
   sun.shadow.mapSize.setScalar(on ? 512 : few ? 1024 : 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize();
 }
 export function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale * coarse;
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : weary ? 2.2e6 : slate ? 5.7e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale * coarse;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);
   down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); if (ray) ray.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
   if (fog) fog.size(W, H); cam.aspect = w / h; slideUp(raised, true, aside);
@@ -181,7 +188,7 @@ function reflect() {
 }
 export function shoot(now) {
   if (mirror) reflect();
-  const u = lensM.uniforms; u.time.value = now; u.drama.value = lens.drama; u.flash.value = lens.flash; u.bars.value = lens.bars; u.paper.value = lens.paper; u.from.value.set(lens.from.x, lens.from.y); _p.set(AIR.sun.x, AIR.sun.y, AIR.sun.z).multiplyScalar(50).add(cam.position).project(cam); u.orb.value.set(_p.x * .5 + .5, _p.y * .5 + .5, _p.z < 1 ? AIR.orb.x * .5 / Math.tan(cam.fov * Math.PI / 360) : 0); u.air.value = [.5, .40, .075, .62][hour];
+  const u = lensM.uniforms, tall = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); u.mz.value.set(scene.fog.near, scene.fog.far, tall * cam.aspect, tall); u.time.value = now; u.drama.value = lens.drama; u.flash.value = lens.flash; u.bars.value = lens.bars; u.paper.value = lens.paper; u.from.value.set(lens.from.x, lens.from.y); _p.set(AIR.sun.x, AIR.sun.y, AIR.sun.z).multiplyScalar(50).add(cam.position).project(cam); u.orb.value.set(_p.x * .5 + .5, _p.y * .5 + .5, _p.z < 1 ? AIR.orb.x * .5 / Math.tan(cam.fov * Math.PI / 360) : 0); u.air.value = [.5, .40, .075, .62][hour];
   renderer.setRenderTarget(main); renderer.render(scene, cam); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
   if (fog) { const v = fog.draw(cam, main.depthTexture, { near: scene.fog.near, far: scene.fog.far, sunC: _s.setRGB(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * .085), sunD: _v3.copy(sun.position).sub(sun.target.position).normalize(), lamps }), n = cam.near, f = cam.far; downM.uniforms.vol.value = u.vol.value = v; u.vr.value.set(fog.rt.width, fog.rt.height); u.zp.value.set(n * f, f, f - n); }
   if (down.length) {
@@ -199,7 +206,8 @@ export async function warm(say = () => {}) {
   const kinds = new Map(), dot = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), px = new Uint8Array(4), breath = () => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 250); });
   renderer.setRenderTarget(dot); renderer.clear();          // it has to exist before it can be read
   // one plain full-size pass, timed: no graphics card, no sense in starting sharp
-  let ms = 1e9; downM.uniforms.t.value = down.length ? down[0].texture : null; for (let i = 0; i < 3; i++) { const t = performance.now(); blit(downM, main); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); ms = Math.min(ms, performance.now() - t); } warm.ms = ms; if (ms > 20 && asked !== 'full') roughen(true); await breath();
+  let ms = 1e9; downM.uniforms.t.value = down.length ? down[0].texture : null; for (let i = 0; i < 3; i++) { const t = performance.now(); blit(downM, main); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); ms = Math.min(ms, performance.now() - t); } warm.ms = ms; if (ms > (slate ? 90 : 20) && asked !== 'full') roughen(true);          // (an iPad's graphics are still waking up at this point, and look slower than they are)
+  await breath();
   scene.traverse(o => { if (!o.material || !o.geometry) return; const k = [].concat(o.material)[0].uuid + (o.isInstancedMesh ? 'i' : o.isSkinnedMesh ? 's' : '') + o.castShadow; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push([o, o.layers.mask, o.frustumCulled, o.visible]); });
   const every = [...kinds.values()]; for (const k of every) for (const [o] of k) { o.layers.mask = 0; o.frustumCulled = false; }
   main.viewport.set(0, 0, 8, 8); let t = performance.now(), n = 0;
@@ -225,7 +233,7 @@ const SURF = {
     vec4 v = V(q * 30., 30.); float pa = v.w + v.z * 40., p = smoothstep(.40, .27, v.x * (1. + .45 * abs(sin(pa)) + .22 * sin(pa * 3. + v.z * 9.)) / (.45 + .75 * fract(v.z * 17.))) * step(.70, v.z); c = mix(c, vec3(.075, .072, .066) * (.4 + v.z * .8) * (.6 + g), p); h += p * .13; r = mix(r, .66, p); c = leaves(q * 58., 58., .45 + .4 * smoothstep(.62, .40, f), c, h, r); return vec4(c, h); }`,
   flag: `vec4 S(vec2 q, out float r){ vec2 w = q + (vec2(N(q * 8., 8.), N(q * 8. + 31., 8.)) - .5) * .035; vec4 v = V(w * 7., 7.); float e = smoothstep(.02, .10, v.y), g = F(q * 26., 26.), f = F(q * 7. + 3., 7.); vec3 s = mix(vec3(.060, .061, .064), vec3(.118, .116, .112), v.z) * (.45 + 1.0 * g); s = mix(s, vec3(.045, .058, .028), smoothstep(.54, .72, f) * .8);
     vec3 c = mix(mix(vec3(.022, .020, .015), vec3(.035, .046, .020), f) * (.5 + g), s, e); float h = e * (.55 + .16 * v.z) + g * .16; r = mix(.95, .60 + .2 * g, e); c = leaves(q * 52., 52., .62 + .5 * smoothstep(.60, .42, f), c, h, r); return vec4(c, h); }`,
-  petals: `vec4 S(vec2 q, out float r){ vec3 c = vec3(0.); float h = 0.; r = .7; for (int k = 0; k < 4; k++) { float per = 46. + float(k) * 9.; vec4 v = V(q * per + float(k) * 7.37, per); float an = v.w - v.z * 40., s = sin(an), co = cos(an); vec2 e = vec2(co, s) * v.x; e.x += .06; float d = length(e * vec2(1., 1.75)) + .10 * smoothstep(.12, .26, e.x) * step(abs(e.y), .05); float l = smoothstep(.36, .32, d); if (l > .5) { float w = fract(v.z * 13.); c = mix(vec3(.62, .36, .41), vec3(.80, .60, .62), w) * (.72 + .5 * fract(v.z * 31.)) * (.75 + .6 * d); c = mix(c, vec3(.34, .15, .15), step(.88, fract(v.z * 7.7))); h = .5 + .5 * fract(v.z * 53.) + .10 * (1. - d); } } return vec4(c, h); }`,
+  petals: `vec4 S(vec2 q, out float r){ vec3 c = vec3(0.); float h = 0.; r = .7; for (int k = 0; k < 4; k++) { float per = 46. + float(k) * 9.; vec4 v = V(q * per + float(k) * 7.37, per); float an = v.w - v.z * 40., s = sin(an), co = cos(an); vec2 e = vec2(co, s) * v.x; e.x += .06; float d = length(e * vec2(1., 1.75)) + .10 * smoothstep(.12, .26, e.x) * step(abs(e.y), .05); float l = smoothstep(.36, .32, d); if (l > .5) { float w = fract(v.z * 13.); c = mix(vec3(.62, .36, .41), vec3(.80, .60, .62), w) * (.72 + .5 * fract(v.z * 31.)) * (.75 + .6 * d); c = mix(c, vec3(.34, .15, .15), step(.88, fract(v.z * 7.7))); h = .5 + .5 * fract(v.z * 53.) + .10 * (1. - d); r = .06 + .94 * fract(v.z * 89.); } } if (h == 0.) r = 0.; return vec4(c, h); }`,          // which petal it is, for whoever wants only some of them
   // ropes of it, grown apart and together again, with the dark a hand deep between them
   redbark: `vec4 S(vec2 q, out float r){ float w = N2(q * vec2(4., 3.), vec2(4., 3.)) - .5, w2 = N2(q * vec2(9., 8.) + 3., vec2(9., 8.)) - .5; float a = abs(fract(q.x * 7. + w * 1.9 + w2 * .55) * 2. - 1.), b = abs(fract(q.x * 5. - w * 2.3 + w2 * .7 + .3) * 2. - 1.), f = N2(vec2(q.x * 90. + w * 14., q.y * 9.), vec2(90., 9.)), g = N2(vec2(q.x * 34. + w * 6., q.y * 22.), vec2(34., 22.));
     float rope = min(smoothstep(.02, .50, a), smoothstep(.0, .42, b) * .55 + .45), h = clamp(rope * (.72 + .28 * f) - .16 * smoothstep(.62, .9, g), 0., 1.); vec3 c = mix(vec3(.013, .006, .005), mix(vec3(.135, .042, .025), vec3(.215, .078, .046), f), smoothstep(.12, .85, h)); float old = smoothstep(.50, .72, F(q * 4. + 9., 4.)); c = mix(c, vec3(.112, .088, .078) * (.35 + .8 * h * f), old * .55); r = .96; return vec4(c, h); }`,
@@ -233,11 +241,13 @@ const SURF = {
   stone: `vec4 S(vec2 q, out float r){ float f = F(q * 5., 5.), g = F(q * 28., 28.), s = H(floor(q * 300.)); vec3 c = mix(vec3(.070, .072, .074), vec3(.165, .160, .150), g) * (.8 + .35 * s); vec4 v = V(q * 9., 9.); float l = smoothstep(.42, .30, v.x + (g - .5) * .5) * step(.6, v.z); c = mix(c, vec3(.17, .175, .13), l * .6); c = mix(c, vec3(.028, .038, .018), smoothstep(.50, .70, f)); c *= .55 + .7 * N2(q * vec2(30., 2.), vec2(30., 2.)); r = .86; return vec4(c, g * .45 + l * .12 + f * .2); }`,
   wood: `vec4 S(vec2 q, out float r){ float w = N(q * 3., 3.) * .6; float a = N2(vec2(q.x * 22. + w, q.y * 2.), vec2(22., 2.)), b = N2(vec2(q.x * 70. + w * 3., q.y * 5.), vec2(70., 5.)); float k = pow(1. - abs(a * 2. - 1.), 9.); vec3 c = mix(vec3(.040, .032, .027), vec3(.105, .088, .074), b * .6 + a * .4) * (1. - .75 * k); r = .88; return vec4(c, b * .35 + .5 - k * .5); }`,
 };
+// which petal this is, off the four dots round about: at its edge half of them are nobody
+const WHOSE = 'float whose(sampler2D t, vec2 p){ ivec2 n = textureSize(t, 0) - 1, i = ivec2(floor(p * vec2(n + 1) - .5)); return max(max(texelFetch(t, i & n, 0).b, texelFetch(t, i + ivec2(1, 0) & n, 0).b), max(texelFetch(t, i + ivec2(0, 1) & n, 0).b, texelFetch(t, i + 1 & n, 0).b)); }\n';
 const made = {};
 function surface(name, bump) {
   if (made[name]) return made[name]; const n = light3D ? 512 : 1024, out = [1, 0].map(col => {
     const t = new THREE.WebGLRenderTarget(n, n, { type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); t.texture.wrapS = t.texture.wrapT = THREE.RepeatWrapping; t.texture.anisotropy = light3D ? 2 : 8; if (col) t.texture.colorSpace = THREE.SRGBColorSpace;
-    const m = pass(`${GL}\n${SURF[name]}\n void main(){ float r, z; vec4 s = S(u, r); ${col ? 'gl_FragColor = vec4(s.rgb, 1.);' : `float e = 1. / ${n}.; float x = S(u + vec2(e, 0.), z).a - S(u - vec2(e, 0.), z).a, y = S(u + vec2(0., e), z).a - S(u - vec2(0., e), z).a; vec3 k = normalize(vec3(-x * ${bump.toFixed(1)}, -y * ${bump.toFixed(1)}, 1.)); gl_FragColor = vec4(k.xy * .5 + .5, r, s.a);`} }`, {}); blit(m, t); m.dispose(); return t.texture;
+    const m = pass(`${GL}\n${SURF[name]}\n void main(){ float r, z; vec4 s = S(u, r); ${col ? 'gl_FragColor = vec4(s.rgb, 1.);' : `float e = 1. / ${n}.; float x = S(u + vec2(e, 0.), z).a - S(u - vec2(e, 0.), z).a, y = S(u + vec2(0., e), z).a - S(u - vec2(0., e), z).a; vec3 k = normalize(vec3(-x * ${bump.toFixed(1)}, -y * ${bump.toFixed(1)}, 1.)); gl_FragColor = vec4(k.xy * .5 + .5, r, ${name === 'petals' ? 'step(.25, s.a)' : 's.a'});`} }`, {}); blit(m, t); m.dispose(); return t.texture;
   }); renderer.setRenderTarget(null); return made[name] = out;
 }
 // Whatever stands around the clearing is cut away, in a fine dither, when it comes
@@ -246,16 +256,21 @@ export const cut = AIR.cut;
 // and nothing that grows may stand between the lens and a living man: where each of them is, and whether there is one
 export const WHO = new Float32Array(16);
 const DITHER = 'fract(dot(floor(mod(gl_FragCoord.xy, 4.)), vec2(.25, .5625)) + .03)';
+// A leaf cut out of a picture is there or it is not, and at the edge that is a staircase. Here the edge is one dot
+// wide, whatever the distance, and the four samples each dot has are shared out over it
+const SNIP = '{ float a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), .0001) + .5, 0., 1.); if (a < .03) discard; diffuseColor.a = a; }', sheer = sh => { if (!thick) return; sh.fragmentShader = '#define SNIPPED\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', SNIP).replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);'); };
+export function snipped(m) { m.alphaToCoverage = thick; m.onBeforeCompile = sheer; m.customProgramCacheKey = () => 'snipped'; return m; }
 function ofPlace(m, more) {
+  if (m.alphaTest) m.alphaToCoverage = thick;
   m.onBeforeCompile = sh => {
     sh.uniforms.airWho = { value: WHO }; sh.fragmentShader = 'uniform vec4 airWho[4];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       if (${more && more.whole ? 'false' : 'vFogW.y > land(vFogW.xz) + .25'} && airCut.x > 0.) { vec2 g = mod(gl_FragCoord.xy, 4.); if (vFogDepth < airCut.x + 1.1 * fract(dot(floor(g), vec2(.25, .5625)) + .03)) discard; }
       ${more && more.whole ? '' : `if (vFogW.y > land(vFogW.xz) + .22) for (int i = 0; i < 4; i++) { if (airWho[i].w < .5) continue; vec3 to = airWho[i].xyz - cameraPosition, me = vFogW - cameraPosition; float L = length(to), al = dot(me, to) / L; if (al < L + .1 && length((me - to * al / L) * vec3(1., .82, 1.)) < .46 + .62 * ${DITHER}) discard; }`}`)
       .replace('#include <roughnessmap_fragment>', m.normalMap ? 'vec4 nr = texture2D(normalMap, vNormalMapUv); float roughnessFactor = roughness * nr.z;' : 'float roughnessFactor = roughness;')
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', '').replace('#include <normal_fragment_maps>', m.normalMap ? 'vec3 mapN = vec3(nr.xy * 2. - 1., 0.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);' : '');
-    if (more) more(sh);
+    if (more) more(sh); if (m.alphaTest) sheer(sh);
     if (LOOK.snow && !(more && more.whole)) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `{ float un = (vec4(normal, 0.) * viewMatrix).y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .70, .78), smoothstep(.42, .72, un + (aN(vFogW * 5.) - .5) * .5) * .94); }\n#include <lights_physical_fragment>`);
-  }; m.customProgramCacheKey = () => (m.normalMap ? 'place-n' : 'place') + (more ? more.key : ''); return m;
+  }; m.customProgramCacheKey = () => (m.normalMap ? 'place-n' : 'place') + (m.alphaTest ? '-cut' : '') + (more ? more.key : ''); return m;
 }
 const mat = (name, bump, o = {}, more) => { const [map, normalMap] = surface(name, bump); return ofPlace(new THREE.MeshStandardMaterial({ map, normalMap, roughness: 1, metalness: 0, ...o }), more); };
 const plain = (o, more) => ofPlace(new THREE.MeshStandardMaterial({ roughness: .9, ...o }), more);
@@ -328,29 +343,33 @@ const stone = mat('stone', 26), wood = mat('wood', 20), old = mat('wood', 20, { 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); { const N = g.attributes.normal; if (N.getY(5000) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); } }
   const [petC, petN] = surface('petals', 14), wet = sh => {
     Object.assign(sh.uniforms, { petC: { value: petC }, petN: { value: petN }, soak: SOAK, grove: { value: GROVE } });
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D petC, petN; uniform vec3 grove[8]; uniform float soak; float gWet; vec4 gNr;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `${WHOSE} uniform sampler2D petC, petN; uniform vec3 grove[8]; uniform float soak; float gWet, gPool; vec4 gNr;
       void main() { vec2 gw = vFogW.xz; float gy = vFogW.y, gr = length(gw), lane = 1. - smoothstep(1.3, 2.9, abs(gw.x + sin(gw.y * .16) * .7));`)
-      .replace('#include <map_fragment>', `vec4 eC = texture2D(map, vMapUv), eN = texture2D(normalMap, vNormalMapUv); vec2 pu = vMapUv * 1.31 + .37; vec4 pC = texture2D(petC, pu), pN = texture2D(petN, pu); vec4 qC = texture2D(petC, vMapUv.yx * .83 + .11);
+      .replace('#include <map_fragment>', `vec4 eC = texture2D(map, vMapUv), eN = texture2D(normalMap, vNormalMapUv); vec2 pu = vMapUv * 1.31 + .37; vec4 pC = texture2D(petC, pu), pN = texture2D(petN, pu); vec4 qC = texture2D(petC, vMapUv.yx * .83 + .11); float who = whose(petN, pu), qm = smoothstep(.0, .15, qC.r);
         float big = aN(vec3(gw * .21, 7.)), mid = aN(vec3(gw * .62, 2.)), fine = aN(vec3(gw * 2.3, 4.));
         // moss off the path, bare earth on it
         float moss = smoothstep(.40, .62, mid * .55 + big * .45 + .16 * smoothstep(10., 15., gr) - lane * .30); diffuseColor.rgb *= mix(eC.rgb * (.75 + .5 * big), vec3(.030, .046, .014) * (.55 + 1.3 * fine) * (.6 + 8. * eC.g), moss * .82); gNr = eN; gNr.z = mix(gNr.z, .96, moss);
         // rain stands in the hollows
-        gWet = smoothstep(-.02, -.17, gy + (fine - .5) * .05) * (1. - moss * .5) * smoothstep(-.29, -.24, gy); float pool = smoothstep(.16, .0, eN.a - gWet * .62); diffuseColor.rgb *= 1. - .5 * gWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .013, .013), pool); float shore = smoothstep(.10, -.10, gy + .16); diffuseColor.rgb *= 1. - .45 * shore * smoothstep(12., 13., gr);
+        gWet = smoothstep(-.02, -.17, gy + (fine - .5) * .05) * (1. - moss * .5) * smoothstep(-.29, -.24, gy); // water lies level: its edge follows the lie of the ground and not every grain of it, and is never finer than the picture
+        float bed = texture2D(normalMap, vNormalMapUv, 3.).a - gWet * .62, brim = fwidth(bed) * 1.6; float pool = smoothstep(.13 + brim, .03 - brim, bed); diffuseColor.rgb *= 1. - .5 * gWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .013, .013), pool); float shore = smoothstep(.10, -.10, gy + .16); diffuseColor.rgb *= 1. - .45 * shore * smoothstep(12., 13., gr);
         // petals lie where the wind leaves them: in long drifts, thick under the trees, trodden thin on the path
         float drift = aN(vec3(gw.x * .34 + gw.y * .12, gw.y * .75 - gw.x * .2, 3.)) * .6 + mid * .25 + fine * .15 + .14 * smoothstep(8., 14., gr) - .13 * lane + .10 * smoothstep(.0, -.12, gy); float under = 0.; for (int i = 0; i < 8; i++) under = max(under, step(.1, grove[i].z) * (1. - smoothstep(.25, 1.1, distance(gw, grove[i].xy) / max(grove[i].z, .1) + (mid - .5) * .5))); drift += .24 * under; float dust = smoothstep(.40, .72, drift), few = smoothstep(.20, .60, drift);
         ${LOOK.snow ? 'float sn = smoothstep(.22, .46, drift + .22 - .10 * lane + (fine - .5) * .3) * (1. - pool); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60, .65, .74) * (.82 + .30 * fine), sn); gNr.xy = mix(gNr.xy, vec2(.5) + (vec2(aN(vec3(gw * 6., 1.)), aN(vec3(gw * 6., 9.))) - .5) * .12, sn); gNr.z = mix(gNr.z, .80, sn); few *= .55; dust *= smoothstep(.50, .70, drift);' : ''}
         ${LOOK.ink ? 'diffuseColor.rgb = mix(vec3(.50), diffuseColor.rgb, .10 + .35 * smoothstep(.55, .75, big)); pool *= .6;' : ''}
         if (soak > .01) { pool = max(pool, smoothstep(.42, .16, eN.a) * .8 * soak); gWet = max(gWet, .55 * soak); diffuseColor.rgb *= 1. - .38 * soak; }
-        float pet = max(pC.r > .002 ? step(1. - few * .75, fract(pN.a * 7.13)) * step(.5, pN.a) : 0., dust * smoothstep(.28, .52, pN.a * .7 + dust * .55)); vec3 pk = mix(pC.rgb, qC.rgb + pC.rgb * .3, dust * .45); pet *= step(.004, pk.r);
+        // a petal is there or it is not, all of it, and its edge is as fine as the picture. (A random number read off a blurred picture is a different one at every dot of the edge: that was the glitter)
+        float shows = smoothstep(-.02, .02, few * .75 - 1. + who), lies = max(pN.a, qm * smoothstep(.02, .25, dust)), pet = max(pN.a * shows, lies * dust * smoothstep(.28, .52, pN.a * (.35 + .35 * who) + dust * .55)); vec3 pk = mix(pC.rgb, qC.rgb + pC.rgb * .3, dust * .45) / max(lies, .22);
         // further off they are too small to count: there it is a colour, and not a thousand dots of it
-        vec2 pfx = dFdx(pu), pfy = dFdy(pu); float many = smoothstep(.20, .85, sqrt(max(dot(pfx, pfx), dot(pfy, pfy))) * 62.); pet = mix(pet, clamp(.86 * dust + .30 * few, 0., .92) * (.72 + .5 * fine), many); pk = mix(pk, vec3(.50, .31, .35) * (.72 + .55 * mid), many * .9);${LOOK.fallen ? ` pk = dot(pk, vec3(.42)) * ${f3(LOOK.fallen)} * (.6 + .8 * fract(pN.a * 9.7)) * mix(vec3(1.), vec3(1.05, 1.9, 1.2), step(.72, fract(pN.a * 3.3)) * ${LOOK.leaf ? '1.' : '0.'});` : ''}
-        diffuseColor.rgb = mix(diffuseColor.rgb, pk * (1. - .35 * gWet) * (.7 + .5 * big), pet * .94); gNr.xy = mix(gNr.xy, mix(pN.xy, vec2(.5), many * .85), pet * .8); gNr.z = mix(gNr.z, .70, pet); gWet = max(gWet * .4, pool) * (1. - pet);`)
-      .replace('vec4 nr = texture2D(normalMap, vNormalMapUv); float roughnessFactor = roughness * nr.z;', 'vec4 nr = gNr; nr.xy = mix(nr.xy, vec2(.5), smoothstep(.35, .9, gWet)); float roughnessFactor = mix(nr.z, .06, smoothstep(.2, .85, gWet));');
+        vec2 pfx = dFdx(pu), pfy = dFdy(pu); float many = smoothstep(.20, .85, sqrt(max(dot(pfx, pfx), dot(pfy, pfy))) * 62.); pet = mix(pet, clamp(.86 * dust + .30 * few, 0., .92) * (.72 + .5 * fine), many); pk = mix(pk, vec3(.50, .31, .35) * (.72 + .55 * mid), many * .9);${LOOK.fallen ? ` pk = dot(pk, vec3(.42)) * ${f3(LOOK.fallen)} * (.6 + .8 * fract(who * 9.7)) * mix(vec3(1.), vec3(1.05, 1.9, 1.2), step(.72, fract(who * 3.3)) * ${LOOK.leaf ? '1.' : '0.'});` : ''}
+        diffuseColor.rgb = mix(diffuseColor.rgb, pk * (1. - .35 * gWet) * (.7 + .5 * big), pet * .94); gNr.xy = mix(gNr.xy, mix(pN.xy, vec2(.5), many * .85), pet * .8); gNr.z = mix(gNr.z, .70, pet); gPool = pool * (1. - pet); gWet = max(gWet * .4, pool) * (1. - pet);`)
+      .replace('vec4 nr = texture2D(normalMap, vNormalMapUv); float roughnessFactor = roughness * nr.z;', 'vec4 nr = gNr; nr.xy = mix(nr.xy, vec2(.5), max(smoothstep(.35, .9, gWet), smoothstep(0., .2, gPool))); float roughnessFactor = mix(nr.z, .06, max(smoothstep(.2, .85, gWet), smoothstep(0., .2, gPool)));')
+      // what the water shows is as bright as there is water in the dot
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float k = mix(1., gPool, smoothstep(0., .02, gPool)); reflectedLight.directSpecular *= k; reflectedLight.indirectSpecular *= k; }');
   }; wet.key = 'wet'; wet.whole = true;
   const m = new THREE.Mesh(g, mat('earth', 22, {}, wet)); m.receiveShadow = true; scene.add(m);
   // ---- the pond: still, black, and paler with every petal that lands on it
   const pond = new THREE.Mesh(LOOK.flood === null ? new THREE.CircleGeometry(8.5, 48).rotateX(-Math.PI / 2).translate(-13.4, WATER, -12.7) : new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2).translate(0, LOOK.flood, 0), ofPlace(new THREE.MeshStandardMaterial({ color: 0x0b0e0e, roughness: .05, metalness: 0, envMapIntensity: 1.6 }), Object.assign(sh => { sh.uniforms.petC = { value: petC }; sh.uniforms.petN = { value: petN };
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D petC, petN; float raft;\nvoid main() { vec2 gw = vFogW.xz; ').replace('#include <map_fragment>', `vec2 fl = gw + vec2(aN(vec3(gw * .3, airLow.z * .02)), aN(vec3(gw * .3 + 9., airLow.z * .02))) * 1.6; vec2 pu = fl * .30; vec4 pC = texture2D(petC, pu), pN = texture2D(petN, pu); float dr = aN(vec3(fl * vec2(.42, .75), airLow.z * .012)) * .75 + aN(vec3(fl * 1.7, 1.)) * .25 + ${LOOK.flood === null ? '.22 * smoothstep(3.6, 6.2, length(gw + vec2(13.4, 12.7)))' : '.06 * smoothstep(7., 13., length(gw)) - .15'}; raft = step(.004, pC.r) * step(.5, pN.a) * step(1. - smoothstep(.30, .66, dr), fract(pN.a * 7.13) + .02); diffuseColor.rgb = mix(diffuseColor.rgb, ${LOOK.fallen ? `dot(pC.rgb, vec3(.42)) * ${f3(LOOK.fallen)}` : 'pC.rgb * 1.1'}, raft);`)
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', WHOSE + 'uniform sampler2D petC, petN; float raft;\nvoid main() { vec2 gw = vFogW.xz; ').replace('#include <map_fragment>', `vec2 fl = gw + vec2(aN(vec3(gw * .3, airLow.z * .02)), aN(vec3(gw * .3 + 9., airLow.z * .02))) * 1.6; vec2 pu = fl * .30; vec4 pC = texture2D(petC, pu), pN = texture2D(petN, pu); float who = whose(petN, pu); pC.rgb /= max(pN.a, .22); float dr = aN(vec3(fl * vec2(.42, .75), airLow.z * .012)) * .75 + aN(vec3(fl * 1.7, 1.)) * .25 + ${LOOK.flood === null ? '.22 * smoothstep(3.6, 6.2, length(gw + vec2(13.4, 12.7)))' : '.06 * smoothstep(7., 13., length(gw)) - .15'}; raft = smoothstep(.2, .8, pN.a) * smoothstep(-.02, .02, smoothstep(.30, .66, dr) - 1. + who + .02); diffuseColor.rgb = mix(diffuseColor.rgb, ${LOOK.fallen ? `dot(pC.rgb, vec3(.42)) * ${f3(LOOK.fallen)}` : 'pC.rgb * 1.1'}, raft);`)
       .replace('float roughnessFactor = roughness;', 'float roughnessFactor = mix(roughness, .7, raft);').replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * vec3(aN(vec3(gw * 2.1, airLow.z * .35)) - .5, 0., aN(vec3(gw * 2.1 + 7., airLow.z * .35)) - .5) * .05 * (1. - raft));');
     if (mirror) { Object.assign(sh.uniforms, mirror.u); sh.fragmentShader = 'uniform sampler2D seen; uniform mat4 seenM;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', 'vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz), sv = normalize(cameraPosition - vFogW); vec4 sp = seenM * vec4(vFogW, 1.); vec3 im = texture2D(seen, sp.xy / sp.w * .5 + .5 + wn.xz * .55).rgb; totalEmissiveRadiance += im * mix(.42, .95, pow(1. - max(sv.y, 0.), 3.)) * (1. - raft); diffuseColor.rgb *= mix(.25, 1., raft);'); }
   }, { key: 'pond', whole: true }))); pond.receiveShadow = true; scene.add(pond); if (mirror) mirror.of = pond;

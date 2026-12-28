@@ -6,6 +6,7 @@ import { faceOf } from './faces.js?v=16';
 import { Offers } from './offers.js?v=16';
 import { Wrath } from './wrath.js?v=16';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
+import { drawing, family, glyph as padSign } from './pads.js?v=16';
 import { crows, fires, souls } from './wood.js?v=16';
 import { GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=16';
 import { litter, reap, smallThings } from './small.js?v=16';
@@ -1280,22 +1281,22 @@ function chooseRoad() {
 // ---- what is on offer. It hangs in the wood (offers.js) and you go and take it: strike the mask, walk
 // through the gate. The slips at the edge of the glass only say what each of them is, and can be pressed as well
 let panel = null, panel0 = null; const offers = new Offers();
-const KEYOF = m => LESSON[m === 'parry' ? 'guard' : m];
 function openPanel(kind, title, cards) {
   hideCard();
   const one = kind === 'bless' && cards.length && cards[0].move && cards.every(c => c.mask === cards[0].mask);          // one mask, and the question is which move
   panel = { kind, cards, i: -1, lock: 0.7, moves: one }; if (kind === 'bless') run.phase = 'bless';
   for (const p of players) p.stood = { x: p.pos.x, z: p.pos.z }; const c = centroid(); offers.hang(kind === 'road' ? 'road' : one ? 'moves' : 'row', cards, c, VIEW.yaw, cam.aspect < 0.8, players.filter(alive).map(p => p.pos)); SFX.lower();
   $('boonHead').innerHTML = title + `<u>${kind === 'road' ? 'Walk through a gate' : one ? 'It goes on the move you strike the mask with' : 'Strike the one you want'}</u>`; $('boons').dataset.kind = kind;
-  $('boonList').innerHTML = cards.map((c, i) => `<button data-i="${i}" class="${c.rare ? 'rare' : ''}${c.mask ? ' gift' : ''}"${c.hue ? ` style="--hue:${c.hue}"` : ''}><b>${one || c.stamp ? c.stamp : c.k}</b><span>${one && device !== 'touch' ? `<kbd>${KEYOF(c.move)[device === 'pad' ? 1 : 0]}</kbd>` : ''}${!one && c.stamp ? `${maskOf(c.mask).name}: ${c.name.toLowerCase()}` : c.name}</span><small>${c.desc}</small>${c.foot ? `<em>${c.foot}</em>` : ''}</button>`).join('');
+  $('boonList').innerHTML = cards.map((c, i) => `<button data-i="${i}" class="${c.rare ? 'rare' : ''}${c.mask ? ' gift' : ''}"${c.hue ? ` style="--hue:${c.hue}"` : ''}><b>${one || c.stamp ? c.stamp : c.k}</b><span>${one && device !== 'touch' ? `<kbd data-key="${c.move === 'parry' ? 'guard' : c.move}">${keyFor(c.move === 'parry' ? 'guard' : c.move)}</kbd>` : ''}${!one && c.stamp ? `${maskOf(c.mask).name}: ${c.name.toLowerCase()}` : c.name}</span><small>${c.desc}</small>${c.foot ? `<em>${c.foot}</em>` : ''}</button>`).join('');
   $('boons').classList.remove('hide'); for (const b of document.querySelectorAll('#btns button')) { const c = one && cards.find(c => (c.move === 'parry' ? 'guard' : c.move) === b.dataset.a); b.classList.toggle('ask', !!c); if (c) b.style.setProperty('--ask', c.hue); }
+  legend();
 }
 function pointCard(i) { if (!panel || i === panel.i) return; panel.i = i; [...$('boonList').children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); }); }
 function takeCard(i = panel && panel.i, by = null) {
   if (!panel || panel.lock > 0 || !panel.cards[i]) return false;
   const c = panel.cards[i]; panel0 = panel; const o = offers.all.find(o => o.i === i) || offers.all[0], p = by || players.find(alive); offers.take(o, panel.kind === 'road' ? null : p); closePanel(); c.go(!o || !p ? null : by ? o.yaw : Math.atan2(o.x - p.pos.x, o.z - p.pos.z)); panel0 = null; return true;
 }
-function closePanel() { panel = null; $('boons').classList.add('hide'); for (const b of document.querySelectorAll('#btns .ask')) b.classList.remove('ask'); }
+function closePanel() { panel = null; $('boons').classList.add('hide'); for (const b of document.querySelectorAll('#btns .ask')) b.classList.remove('ask'); legend(); }
 // somebody struck what is hanging there, with this. Is that what it came for?
 function ask(p, how, o) {
   if (!panel || panel.kind !== 'bless' || !offers.down) return; const i = panel.moves ? panel.cards.findIndex(c => c.move === how) : o.i, dx = o.x - p.pos.x, dz = o.z - p.pos.z, l = Math.hypot(dx, dz) || 1;
@@ -1320,7 +1321,7 @@ function renderHeld() {
   const gifts = MOVES.map(v => { const g = spirits.on(v.id); if (!g) return ''; const M = maskOf(g.id); return `<span class="gift" style="--hue:${M.hex}" title="${M.name}: ${v.name.toLowerCase()}">${v.k}${g.lv > 1 ? `<i>${g.lv}</i>` : ''}</span>`; }).join('');
   // under the thumb too: a button is the colour of what is on its move. The parry is the guard's
   for (const b of document.querySelectorAll('#btns button')) { const c = spirits.on(b.dataset.a === 'guard' ? 'parry' : b.dataset.a); b.classList.toggle('gift', !!c); b.style.setProperty('--hue', c ? maskOf(c.id).hex : ''); }
-  $('held').innerHTML = gifts + BLESSINGS.filter(b => lvl(b.id)).map(b => `<span class="${b.rare ? 'rare' : ''}" title="${b.name}">${b.k}${lvl(b.id) > 1 ? `<i>${lvl(b.id)}</i>` : ''}</span>`).join('');
+  $('held').innerHTML = gifts + BLESSINGS.filter(b => lvl(b.id)).map(b => `<span class="${b.rare ? 'rare' : ''}" title="${b.name}">${b.k}${lvl(b.id) > 1 ? `<i>${lvl(b.id)}</i>` : ''}</span>`).join(''); legend();
 }
 function clearHeld() { for (const k in held) delete held[k]; closePanel(); offers.clear(); renderHeld(); }
 
@@ -1666,9 +1667,46 @@ const keys = new Set(), inp = { tx: 0, tz: 0, guard: false, mouse: false };
 const KEYMAP = { KeyJ: 'cut', KeyK: 'sweep', KeyL: 'thrust', KeyZ: 'cut', KeyX: 'sweep', KeyC: 'thrust', Space: 'guard', KeyV: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyG: 'kiai', KeyE: 'kiai' };
 const kbPlayer = () => players.find(p => p.input.kind === 'kb');
 const actions = { push(a) { const p = kbPlayer(); if (p) p.acts.push(a); } };
-let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb';
+// What is in your hands. The glass shows that and nothing else: thumbs get a stick and six buttons, a pad gets
+// its own signs and a clean picture, and whichever you pick up next takes over by itself
+let device = '', fam = 'ps', fingers = 0, fingerT = -9e9;
+const padsOn = () => navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected !== false) : [];
+const PADOF = { cut: 2, sweep: 3, thrust: 1, dodge: 0, guard: 4, kiai: 5 };
+function keyFor(move) { return device === 'pad' ? padSign(fam, PADOF[move]) : LESSON[move][device === 'touch' ? 2 : 0]; }
+function hold(d, id) {
+  const f = id === undefined ? fam : family(id); if (d === device && f === fam) return; device = d; fam = f;
+  const B = document.body.classList; B.toggle('touch', d === 'touch'); B.toggle('pad', d === 'pad'); B.remove('tapped');
+  const g = i => padSign(fam, i), say = { begin: ['Enter to begin', '', `${g(0)} to begin`], pause: ['Esc resumes', '', `${g(0)} or ${g(9)} resumes · ${g(1)} title · hold ${g(9)} to leave for SHAREZ`], over: ['Enter to replay · Esc for title', '', `${g(0)} to play again · ${g(1)} for title`] };
+  for (const e of document.querySelectorAll('[data-go]')) e.innerHTML = say[e.dataset.go][d === 'touch' ? 1 : d === 'pad' ? 2 : 0];
+  for (const e of document.querySelectorAll('#boonList [data-key]')) e.innerHTML = keyFor(e.dataset.key);
+  padcards(); legend();
+}
+const DOES = () => ({ 4: ['受', 'guard', hueOn('guard')], stick: ['', 'move'], 5: ['気', 'kiai', hueOn('kiai')], 3: ['薙', 'sweep', hueOn('sweep')], 1: ['突', 'thrust', hueOn('thrust')], 2: ['斬', 'cut', hueOn('cut')], 0: ['避', 'dodge', hueOn('dodge')], 9: ['', 'pause'] });
+const hueOn = m => { const g = mode === 'play' && spirits.on(m === 'guard' ? 'parry' : m); return g ? maskOf(g.id).hex : ''; };
+function padcards() { for (const e of document.querySelectorAll('.padcard')) e.innerHTML = device === 'pad' ? drawing(fam, DOES()) : ''; }
+// the same in small, in the corner: at dusk, when a move is new to you, and when a mask asks which move it goes on
+function legend() {
+  if (device !== 'pad') return; const one = panel && panel.moves;
+  $('padkey').innerHTML = ['guard', 'kiai', 'sweep', 'cut', 'thrust', 'dodge'].map(m => { const c = one && panel.cards.find(c => (c.move === 'parry' ? 'guard' : c.move) === m), h = c ? c.hue : hueOn(m); return `<li data-m="${m}" class="${c ? 'ask' : one ? 'no' : ''}"${h ? ` style="--hue:${h}"` : ''}>${padSign(fam, PADOF[m])}<b>${LESSON[m][2]}</b></li>`; }).join('');
+}
+// a finger on the glass while a pad is in use: the way out and the pause show themselves for a moment, nothing more
+let tapT = 0;
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return; if (device !== 'pad' || !padsOn().length) { hold('touch'); return; }
+  if (mode !== 'play') return; document.body.classList.add('tapped'); clearTimeout(tapT); tapT = setTimeout(() => document.body.classList.remove('tapped'), 4000);
+}, true);
+// whoever began the night with a tap and then picks the pad up is one person, not two. Unless a thumb is on the glass
+function pickUp(gp) {
+  const p = players[0]; if (device !== 'touch' || players.length !== 1 || p.input.kind !== 'kb' || fingers > 0 || performance.now() - fingerT < 1500) return null;
+  p.input = { kind: 'pad', index: gp.index }; roster = [p.input]; inp.tx = inp.tz = 0; inp.guard = false; hold('pad', gp.id); return p;
+}
+addEventListener('gamepaddisconnected', e => {
+  const i = e.gamepad.index, p = players.find(q => q.input.kind === 'pad' && q.input.index === i); padPrev[i] = [];
+  if (p) { p.pad.x = p.pad.z = 0; p.pad.guard = false; if (touch && players.length === 1) { p.input = { kind: 'kb' }; roster = [p.input]; } if (mode === 'play' && !paused) setPause(true); }
+  if (device === 'pad' && !padsOn().length) hold(touch ? 'touch' : 'kb');
+});
 function anyStart(input, gm) {
-  initAudio();
+  initAudio(); if (input && input.kind === 'kb' && device === 'pad' && touch && padsOn().length) input = { kind: 'pad', index: padsOn()[0].index };          // tapped on the glass, with a pad in the lap
   if (mode === 'title') start(input || { kind: 'kb' }, gm || selMode);
   else if (mode === 'over' && overT > 1.2) start(null, gm);
 }
@@ -1676,7 +1714,7 @@ let selMode = 'horde';
 function setPause(on) {
   if (on && mode !== 'play') return;
   if (!on && document.activeElement?.closest('button')) document.activeElement.blur();
-  if (on) renderBook(); document.body.classList.toggle('playing', !on && mode === 'play'); paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second`;
+  if (on) { renderBook(); padcards(); } document.body.classList.toggle('playing', !on && mode === 'play'); paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second · ${canvas.width} × ${canvas.height}`;
   document.body.classList.toggle('still', on); if (on) { still = 0; const p = players.find(alive) || players[0]; if (p) spreadFrom(p.pos); } else if (still > 0.3) paper = 0.17;
   if (on) { $('pauseSeed').textContent = gameMode === 'horde' ? `seed ${run.seed}` : ''; keys.clear(); inp.tx = inp.tz = 0; inp.guard = inp.mouse = false; $('knob').style.transform = ''; }
   $('touch').classList.toggle('title-hide', on || mode !== 'play');
@@ -1711,7 +1749,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (!e.target?.closest?.('button, summary') && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.code === 'KeyM') { setSound(!soundOn); return; }
-  keys.add(e.code); device = 'kb';
+  keys.add(e.code); hold('kb');
   if (mode === 'over' && e.code === 'Escape') { toTitle(); return; }
   if (e.code === 'Escape' || (e.code === 'KeyP' && mode === 'play')) { if (mode === 'play') setPause(!paused); return; }
   if (paused) { if (e.code === 'Enter') setPause(false); return; }
@@ -1736,13 +1774,12 @@ document.querySelectorAll('.modeBtn').forEach(b => {
   b.addEventListener('pointerdown', e => e.stopPropagation());
   b.addEventListener('click', e => { e.stopPropagation(); pickMode(b.dataset.m); anyStart({ kind: 'kb' }, b.dataset.m); });
 });
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 { // touch: a stick that starts wherever the left thumb lands, six buttons under the right
   const st = $('stick'), kb = $('knob'), zone = $('stickZone'); let id = null, cx = 0, cy = 0;
   const mv = e => { if (e.pointerId !== id) return; let x = (e.clientX - cx) / 46, y = (e.clientY - cy) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } inp.tx = x; inp.tz = -y; kb.style.transform = `translate(${x * 38}px,${y * 38}px)`; };
-  zone.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; zone.setPointerCapture(id); device = 'touch'; const r = zone.getBoundingClientRect(); cx = clamp(e.clientX, r.left + 60, r.right - 40); cy = clamp(e.clientY, r.top + 60, r.bottom - 60); st.style.left = cx - r.left + 'px'; st.style.top = cy - r.top + 'px'; mv(e); initAudio(); });
+  zone.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; zone.setPointerCapture(id); fingers++; const r = zone.getBoundingClientRect(); cx = clamp(e.clientX, r.left + 60, r.right - 40); cy = clamp(e.clientY, r.top + 60, r.bottom - 60); st.style.left = cx - r.left + 'px'; st.style.top = cy - r.top + 'px'; mv(e); initAudio(); });
   zone.addEventListener('pointermove', mv);
-  const up = e => { if (e.pointerId !== id) return; id = null; inp.tx = inp.tz = 0; kb.style.transform = ''; };
+  const up = e => { if (e.pointerId !== id) return; id = null; fingers--; fingerT = performance.now(); inp.tx = inp.tz = 0; kb.style.transform = ''; };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   // each finger holds one button, and takes the next when it slides onto it: cut, roll the thumb up, sweep
   const arc = [...document.querySelectorAll('#btns button')], held = new Map();
@@ -1750,11 +1787,11 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   const let_go = (id, to) => { const b = held.get(id); held.delete(id); if (to) held.set(id, to); if (b && ![...held.values()].includes(b)) { b.classList.remove('on'); if (b.dataset.a === 'guard') inp.guard = false; } };
   const over = e => arc.find(b => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .55; });
   for (const b of arc) {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); device = 'touch'; b.setPointerCapture(e.pointerId); held.set(e.pointerId, b); press(b); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); b.setPointerCapture(e.pointerId); if (!held.has(e.pointerId)) fingers++; held.set(e.pointerId, b); press(b); });
     b.addEventListener('pointermove', e => { const was = held.get(e.pointerId); if (!was) return; const n = over(e); if (n && n !== was) { let_go(e.pointerId, n); press(n); } });
-    const off = e => let_go(e.pointerId); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+    const off = e => { if (held.has(e.pointerId)) { fingers--; fingerT = performance.now(); } let_go(e.pointerId); }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
   }
-  $('pauseBtn').addEventListener('pointerdown', e => { e.preventDefault(); device = 'touch'; setPause(!paused); });
+  $('pauseBtn').addEventListener('pointerdown', e => { e.preventDefault(); setPause(!paused); });
   // a browser gives the whole glass only to a finished tap
   if (touch) addEventListener('pointerup', () => goFull());
 }
@@ -1763,11 +1800,11 @@ function pollPads() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   for (const gp of pads) {
     if (!gp) continue;
-    const prev = padPrev[gp.index] || (padPrev[gp.index] = []), me = players.find(p => p.input.kind === 'pad' && p.input.index === gp.index);
+    const prev = padPrev[gp.index] || (padPrev[gp.index] = []); let me = players.find(p => p.input.kind === 'pad' && p.input.index === gp.index);
     let x = gp.axes[0] || 0, z = -(gp.axes[1] || 0); const l = Math.hypot(x, z); if (l < 0.2) x = z = 0;
     gp.buttons.forEach((b, i) => {
       const down = b.pressed && !prev[i]; prev[i] = b.pressed; if (!down) return;
-      initAudio(); device = 'pad';
+      initAudio(); if (mode === 'play' && !me) me = pickUp(gp); if (mode !== 'play' || me || device === 'pad') hold('pad', gp.id);
       if (mode === 'title') { if (i === 8 || i === 9) return; if (i === 3) pickMode('horde'); else if (i === 2) pickMode('duel'); else if (i === 1) pickMode('watches'); else if (i === 14 || i === 15) { const m = ['horde', 'duel', 'watches']; pickMode(m[(m.indexOf(selMode) + (i === 15 ? 1 : 2)) % 3]); } else anyStart({ kind: 'pad', index: gp.index }); return; }
       if (mode === 'over') { if (i === 1) toTitle(); else if (i !== 8 && i !== 9) anyStart(); return; }
       if (mode !== 'play') return;
@@ -1778,7 +1815,8 @@ function pollPads() {
       if (!me) { if (i === 0) joinPlayer({ kind: 'pad', index: gp.index }); return; }
       if (PADMAP[i]) me.acts.push(PADMAP[i]);
     });
-    if (me) { me.pad.x = x; me.pad.z = z; me.pad.guard = !!(gp.buttons[4]?.pressed || gp.buttons[6]?.pressed); if (l > 0.3) device = 'pad'; }
+    if (me) { me.pad.x = x; me.pad.z = z; me.pad.guard = !!(gp.buttons[4]?.pressed || gp.buttons[6]?.pressed); if (l > 0.3) hold('pad', gp.id); }
+    else if (l > 0.5 && mode === 'play' && !paused) pickUp(gp);
   }
 }
 // ---- what each button is for, said once, when it would help
@@ -1893,6 +1931,7 @@ const camPos = new V3(0, 2.5, 9), camLook = new V3(0, 1.2, 0), look = new V3();
 const was = {}, put = (id, v) => { if (was[id] !== v) { was[id] = v; $(id).innerHTML = v; } };
 const hush = {}, quiet = (id, sig, hold, always) => { const h = hush[id] ||= { sig: null, till: 0, on: null }; if (h.sig !== sig) { h.sig = sig; h.till = clock9 + hold; } const on = !!always || clock9 < h.till; if (on !== h.on) { h.on = on; $(id).classList.toggle('quiet', !on); } };
 let clock9 = 0;
+const joiner = () => { const g = padsOn().find(g => !players.some(p => p.input.kind === 'pad' && p.input.index === g.index)); return g ? family(g.id) : fam; };          // the sign on the pad of whoever is not in yet
 const petalRow = p => '<i class="on"></i>'.repeat(Math.max(0, p.hp)) + '<i></i>'.repeat(Math.max(0, petalsMax() - p.hp));
 // at night he is dark on dark: the moon is behind him, and it finds the edge of him
 function edge(dt) { const a = document.body.dataset.act, k = a === '2' ? 0.78 : a === '3' ? 0.42 : 0.36; for (const p of players) { const u = p.pup.body && p.pup.body.u.uRim.value; if (u) u.w += (k - u.w) * (1 - Math.exp(-2 * dt)); } }
@@ -1913,9 +1952,10 @@ function updateHud() {
   $('boss').classList.toggle('on', !!b); if (b) $('bossBar').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; put('bossCuts', wrath.e && b === wrath.e ? wrath.ids.map((id, i) => { const n = wrath.ids.length + 1, M = maskOf(id); return `<b style="left:${100 - i / n * 100 - 50 / n}%;--hue:${M.hex}" class="${i < wrath.i || i === wrath.i && !wrath.now ? 'off' : i === wrath.i ? 'on' : ''}">${M.k}</b><s style="left:${100 - (i + 1) / n * 100}%"></s>`; }).join('') : '');
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0, down = players.find(p => p.down); let hint = '', want = null;
   if (down && players.some(alive)) hint = `Stand beside <span style="color:${PCOLS[down.slot]}">${PNAMES[down.slot]}</span> to raise them`;
-  else { want = lesson(); if (want) hint = `<b>${LESSON[want][device === 'touch' ? 2 : device === 'pad' ? 1 : 0]}</b> ${LESSON[want][3]}`; }
-  if (!hint && players.length < 4 && mode === 'play' && !panel && (pads > players.filter(q => q.input.kind === 'pad').length || !kbPlayer())) hint = kbPlayer() ? '<b>A</b> to join' : '<b>A</b> or <b>Enter</b> to join';
+  else { want = lesson(); if (want) hint = `<b>${keyFor(want)}</b> ${LESSON[want][3]}`; }
+  if (!hint && players.length < 4 && mode === 'play' && !panel && (pads > players.filter(q => q.input.kind === 'pad').length || !kbPlayer() && !touch)) hint = device === 'touch' ? '' : `<b>${padSign(joiner(), 0)}</b>${kbPlayer() || touch ? '' : ' or <b>Enter</b>'} to join`;
   if (panel || cardT > 0) hint = ''; put('prompt', hint); point(hint ? want : null);
+  if (device === 'pad') quiet('padkey', `${run.stage > 0}/${mode}`, 14, !!(panel && panel.moves) || !!want);
 }
 // One button at a time, at the moment it is the right one, until it has been used
 function lesson() {
@@ -1926,8 +1966,9 @@ function lesson() {
   if (close < 4 && !known.has('cut')) return 'cut'; if ((guarding || run.stage) && close < 3.4 && !known.has('sweep')) return 'sweep'; if (known.has('cut') && far && close > 2.6 && !known.has('thrust')) return 'thrust';
   return null;
 }
+hold(touch ? 'touch' : 'kb');
 let pointed = null, patience = 3;          // the first blow that ever comes at you takes its time, until you have stepped out of one; three seconds of that in a night
-function point(a) { if (a === pointed) return; pointed = a; for (const b of document.querySelectorAll('#btns button')) b.classList.toggle('want', b.dataset.a === a); }
+function point(a) { if (a === pointed) return; pointed = a; for (const b of document.querySelectorAll('#btns button')) b.classList.toggle('want', b.dataset.a === a); for (const b of $('padkey').children) b.classList.toggle('want', b.dataset.m === a); }
 
 let last = performance.now();
 let idle = 0, still = 0;

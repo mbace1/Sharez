@@ -12,8 +12,8 @@ window.tick = (n, ms = 1000 / 30, act) => { blind = true; const fog = __place.fo
 window.paint = () => { const i = __place.renderer.info; i.autoReset = false; i.reset(); frame(last + 1); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r; };
 `;
 const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_BINARY, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, seam = '', seed = '' } = {}) {
-  const p = await b.newPage(phone ? { viewport: { width: w < 500 || h < 500 ? w : 410, height: w < 500 || h < 500 ? h : 914 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } }); p.errors = [];
+async function open(b, { w = 640, h = 360, query = '', phone = false, tablet = false, dpr = 1, seam = '', seed = '' } = {}) {
+  const p = await b.newPage(tablet ? { viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true } : phone ? { viewport: { width: w < 500 || h < 500 ? w : 410, height: w < 500 || h < 500 ? h : 914 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } }); p.errors = [];
   p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) p.errors.push(m.text()); });
   await p.route('**/*', route => {
     const url = new URL(route.request().url()), file = path.resolve(root, url.pathname.slice('/Sharez/'.length));
@@ -22,6 +22,7 @@ async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, s
     if (file !== path.join(root, 'sange/main.js')) return route.fulfill({ path: file, contentType });
     return route.fulfill({ contentType, body: fs.readFileSync(file, 'utf8').replace('await warm();', '') + SEAM + seam });          // held still, there is nothing to warm up for; the launcher's own tests load the page as it is
   });
+  if (tablet) await p.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' }));          // what an iPad says it is
   await p.addInitScript(seed => {
     const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => cb.name === 'loop' ? 1 : raf(cb); if (!seed) return;
     let a = [...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;      // the same dice every time

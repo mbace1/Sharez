@@ -480,3 +480,30 @@ body.touch #boonList{left:176px;right:252px;width:auto;bottom:max(8px,env(safe-a
 /* the one button that is right just now, in words, where your eyes and your thumbs already are */
 #prompt,body.touch #prompt{font-size:17px;top:auto;bottom:max(16px,env(safe-area-inset-bottom));white-space:nowrap}#prompt b{font-size:15px;padding:6px 9px;margin-right:7px}body.touch #prompt b{font:700 18px/1 Yuji,serif;padding:5px 8px}
 @media(max-aspect-ratio:4/5){#prompt,body.touch #prompt{top:calc(57% + 70px);bottom:auto;left:0;right:0;width:auto;transform:none;padding:0 82px 0 20px;font-size:16px;white-space:normal;text-align:center}}
+
+/* ---------- a pad in the hands: its own signs, and nothing on the glass that is meant for a thumb ---------- */
+.pg{width:1.6em;height:1.6em;vertical-align:-.42em;overflow:visible}.pg text,.pad text{font-family:system-ui,-apple-system,sans-serif;font-weight:700}
+body.pad #prompt b,#boonList kbd:has(.pg){border:0;background:none;padding:0;box-shadow:none}body.pad #prompt .pg{width:32px;height:32px;vertical-align:-10px}#boonList kbd .pg{width:24px;height:24px;vertical-align:-6px}
+.go .pg{width:24px;height:24px;vertical-align:-7px;margin:0 2px}.go:empty,.padcard:empty{display:none}
+body.pad .ctl{display:none!important}
+body.pad.playing:not(.tapped) .arcade-home{opacity:0;pointer-events:none;transition:opacity .5s}
+body.pad.tapped #touch{display:block}body.pad #stickZone,body.pad #btns{display:none}
+#padkey{display:none;list-style:none;margin:0;padding:0}
+body.pad #padkey{--g:30px;position:fixed;right:max(26px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:calc(var(--g)*4.9);height:calc(var(--g)*4.6);display:block;opacity:0;transition:opacity .6s;pointer-events:none}
+body.pad #padkey:not(.quiet){opacity:.92}
+#padkey li{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);transition:opacity .3s}#padkey .pg{width:var(--g);height:var(--g);vertical-align:0}
+#padkey b{font:400 15px/1.15 Yuji,serif;color:var(--hue,#efe6dc);text-shadow:0 1px 4px #000,0 0 10px #000a}
+#padkey [data-m=guard]{left:22%;top:12%}#padkey [data-m=kiai]{left:78%;top:12%}#padkey [data-m=sweep]{left:50%;top:38%}#padkey [data-m=cut]{left:22%;top:64%}#padkey [data-m=thrust]{left:78%;top:64%}#padkey [data-m=dodge]{left:50%;top:90%}
+#padkey li.no{opacity:.28}#padkey li:is(.want,.ask) .pg{filter:drop-shadow(0 0 7px var(--hue,#fff));animation:want9 1.1s ease-in-out infinite}
+@keyframes want9{50%{transform:scale(1.16)}}
+.padcard{width:min(620px,88vw)}.pad{display:block;width:100%;height:auto}.pad .shell{fill:none;stroke:#efe6dc;stroke-opacity:.5;stroke-width:1.5}.pad .body{fill:#efe6dc14}.pad .mid{fill:#0004}.pad .cap{fill:#efe6dc18}
+.pad .lead{fill:none;stroke:var(--hue,#e7aebd);stroke-opacity:.65;stroke-width:1.1}.pad .k{font:400 23px Yuji,serif;fill:var(--hue,#fff)}.pad .w{font:500 14.5px system-ui,-apple-system,sans-serif;fill:#d9d0c6}
+@media(max-width:700px){body.pad #padkey{--g:24px;right:14px}}
+@media(prefers-reduced-motion:reduce){#padkey li .pg{animation:none!important}}
+body.pad:not(.playing) #title .go{display:block!important;order:0;animation:none;color:#efe6dc;font-size:16px;margin:14px 0 0}
+/* on the paper of the pause it is drawn in ink */
+#pause .pad .shell{stroke:#1a1512;stroke-opacity:.62}#pause .pad .body{fill:#1a151210}#pause .pad .mid{fill:#1a15121c}#pause .pad .cap{fill:#1a15121c}#pause .pad .lead{stroke:color-mix(in srgb,var(--hue,#8d1f16) 60%,#1a1512);stroke-opacity:.8}#pause .pad .k{fill:color-mix(in srgb,var(--hue,#1a1512) 45%,#1a1512)}#pause .pad .w{fill:#2b2420}
+@media(max-aspect-ratio:4/5){body.pad #prompt{top:auto;bottom:max(34px,env(safe-area-inset-bottom));padding:0 20px}body.pad #msg{top:24%}}
+@media(max-aspect-ratio:4/5) and (max-width:700px){body.pad #prompt{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 136px)}}
+/* How to play, open, on a wide glass: the pad first, and all of it on the screen */
+@media(min-aspect-ratio:1/1){body.pad #title:has(.titleControls[open]) :is(.sub,.eyebrow,#best,.go){display:none!important}#title .padcard{width:min(620px,88vw,88vh)}}

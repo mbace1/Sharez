@@ -4,7 +4,7 @@
 // with a lantern in it, and you take it by walking through. This file only knows what hangs
 // where, and how it swings; what a thing is worth is run.js, what taking it does is main.js.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, GLOWS, RING, ground, reduceMotion, scene } from './place.js?v=16';
+import { COLS, GLOWS, RING, ground, reduceMotion, scene, snipped } from './place.js?v=16';
 import { faceOf } from './faces.js?v=16';
 import { MASKS, maskOf } from './run.js?v=16';
 
@@ -36,7 +36,7 @@ const bent = (w, h, deep) => { const g = new THREE.PlaneGeometry(w, h, 10, 8), p
 const GEO = { face: bent(.92, 1.01, .20), slip: bent(.30, .64, .015).translate(0, -.32, 0), board: bent(.84, .84, .01), cord: new THREE.CylinderGeometry(.011, .011, 1, 5).translate(0, .5, 0), post: new THREE.CylinderGeometry(.085, .11, 1, 9).translate(0, .5, 0), beam: new THREE.BoxGeometry(1, .13, .17), cap: new THREE.CylinderGeometry(.13, .13, .07, 14),
   lamp: new THREE.LatheGeometry(Array.from({ length: 11 }, (_, i) => { const u = i / 10; return new THREE.Vector2(.13 + .17 * Math.pow(Math.sin(Math.PI * (.06 + u * .88)), .55), (u - .5) * .74); }), 22) };
 const WOOD = new THREE.MeshStandardMaterial({ color: 0x4a1c14, roughness: .85 }), DARK = new THREE.MeshStandardMaterial({ color: 0x16110f, roughness: .9 }), HEMP = new THREE.MeshStandardMaterial({ color: 0x8d7448, roughness: 1, emissive: 0x3a2c16, emissiveIntensity: .5 });
-const print = (map, glow = .3) => keep('mat' + map.uuid, () => new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: glow, roughness: .8, alphaTest: .5, side: THREE.DoubleSide }));
+const print = (map, glow = .3) => keep('mat' + map.uuid, () => snipped(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: glow, roughness: .8, alphaTest: .5, side: THREE.DoubleSide })));
 const mesh = (g, m, shade = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shade; o.receiveShadow = true; return o; };
 const glow = (hex, size, k) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: new THREE.Color(hex), opacity: k, transparent: true, depthWrite: false, ...GLOWS })); s.scale.setScalar(size); s.k = k; return s; };
 
