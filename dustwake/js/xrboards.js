@@ -35,7 +35,7 @@ export function createBoards({ G }) {
     else { P.head = text(o.querySelector('h2')); for (const e of o.querySelectorAll('small, p')) if (text(e) && e.id !== 'hint') P.lines.push(text(e)); }
     for (const r of o.querySelectorAll('.opt')) if (shown(r)) P.rows.push({ opt: true, big: text(r.querySelector('span')), low: text(r.querySelector('i')), go: (u) => r._step(u < 0.72 ? -1 : 1) });
     const dt = [...o.querySelectorAll('dt')], dd = [...o.querySelectorAll('dd')]; dt.forEach((e, i) => P.pairs.push([text(e), text(dd[i])]));
-    for (const b of o.querySelectorAll('.row > button, .col > button')) if (shown(b) && !b.classList.contains('vr')) P.rows.push({ big: text(b), main: b.classList.contains('main'), go: () => b._go() });
+    for (const b of o.querySelectorAll('.row > button, .col > button, #gear > button')) if (shown(b) && !b.classList.contains('vr')) P.rows.push({ big: b.dataset.name || text(b), main: b.classList.contains('main'), go: () => b._go() });
     if (id !== 'options') P.rows.push({ big: 'LEAVE VR', go: () => G.xr && G.xr.leave() }); return P;
   }
   function paint(P) {

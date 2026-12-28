@@ -20,6 +20,7 @@
     <div id="ear"><canvas id="seis" width="360" height="60"></canvas><i id="earWord">QUIET</i></div>
     <div id="kit"><div id="tnt"></div><div id="ammo"></div><div id="tool"></div></div>
     <div id="wave" class="hide"></div>
+    <div id="grip" class="hide"><b>HOLD ON</b><u><i></i></u></div>
     <div id="cross"><i></i></div><div id="mark"></div>
     <div id="threat"><i></i></div>
     <div id="prompt"></div>
@@ -32,7 +33,7 @@
   <div id="touch" class="hide">
     <div id="look"></div>
     <div id="stickZone"><div id="stick"><i id="knob"></i></div></div>
-    <button id="bView" class="tb small" aria-label="Change view"></button>
+    <button id="bView" class="tb small" aria-label="Change view"><span>VIEW</span></button>
     <button id="bUse" class="tb use hide">GRAB</button>
     <button id="bSneak" class="tb mid">SNEAK</button>
     <button id="bTnt" class="tb mid hide">TNT</button>
@@ -58,7 +59,7 @@
   <div id="pause" class="ov hide">
     <div class="panel"><h2>Paused</h2><p id="pauseObj"></p>
       <div class="col"><button id="resumeBtn" class="main">RESUME</button><button id="retryBtn">BACK TO THE LAST ROCK</button><button id="restartBtn">START THE CHAPTER OVER</button><button id="vr2Btn" class="vr hide">PLAY IN VR</button><button id="opt2Btn">OPTIONS</button><button id="titleBtn">LEAVE</button></div>
-      <p id="keys"></p></div>
+      <p id="worn"></p><p id="keys"></p></div>
   </div>
 
   <div id="options" class="ov hide">
@@ -69,6 +70,7 @@
 
   <div id="end" class="ov hide">
     <div class="panel"><small id="endK"></small><h2 id="endH"></h2><p id="endS"></p><dl id="endD"></dl>
+      <p id="gearHead" class="hide"></p><div id="gear" class="hide"></div>
       <div class="row"><button id="nextBtn" class="main">NEXT</button><button id="againBtn">AGAIN</button><button id="homeBtn">CHAPTERS</button></div></div>
   </div>
 

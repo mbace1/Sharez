@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { RAPIER, GROUPS, GRAVITY } from './physics.js';
+import { has } from './gear.js';
 import { clamp, rnd } from './util.js';
 
 const FUSE = 2.7, ANGLE = 0.62, MIN = 5, MAX = 30;
@@ -17,7 +18,7 @@ export function createWeapons({ G, scene, models, physics, land }) {
   bead.frustumCulled = ring.frustumCulled = wide.frustumCulled = false; bead.renderOrder = ring.renderOrder = wide.renderOrder = 15; bead.visible = ring.visible = wide.visible = false; scene.add(bead, ring, wide);
 
   const W = {
-    live, range: 14, sticks: 0, maxSticks: 6, ammo: 0, maxAmmo: 8, spare: 0, rifle: false, cool: 0, kick: 0, reload: 0,
+    live, range: 14, sticks: 0, maxSticks: has('belt') ? 8 : 6, ammo: 0, maxAmmo: 8, spare: 0, rifle: false, cool: 0, kick: 0, reload: 0,
     /** where a throw leaves from and how fast, for this much range */
     launch(out, vel, yaw, pitch, fp, thrown) {
       if (G.xr) return G.xr.launch(out, vel, thrown);
@@ -44,7 +45,7 @@ export function createWeapons({ G, scene, models, physics, land }) {
       if (this.cool > 0 || !this.rifle) return false; if (this.ammo <= 0) { this.cool = 0.35; G.sfx.dry(); if (this.spare > 0) this.load(); return false; } this.ammo--; this.cool = 0.62; this.kick = 1; G.sfx.shot(); G.stats.shots++;
       const d = t.set(0, 0, -1).applyQuaternion(cam.quaternion).clone(), o = cam.position.clone(); if (!G.fp) o.addScaledVector(d, G.camBack); G.muzzle(d); G.vibe(G.player.x, G.player.z, G.player.onSand ? 1.6 : 0.5, 'step');
       const h = physics.cast(o.x, o.y, o.z, d.x, d.y, d.z, 220, GROUPS.R_SHOT, G.player.held); G.tracer(h ? new THREE.Vector3(h.x, h.y, h.z) : o.clone().addScaledVector(d, 160)); for (const q of [...G.tethers.list]) if (q.shootable && G.lineHits(o, d, q)) { q.cut(); G.sfx.ping(0); G.hitMark(false); } if (!h) return true; const w = h.who;
-      if (w.kind === 'worm') { const wm = w.worm, m = wm.mouth(new THREE.Vector3()), near = m.distanceTo(t.set(h.x, h.y, h.z)) < 2.4 * wm.size; if (wm.kind === 'pup') { wm.hurt(1, 'shot'); G.fx.gore(h.x, h.y, h.z, 0.7, h.nx * 3, 2, h.nz * 3); G.hitMark(true); } else if (near && wm.open > 0.35 && wm.above) { wm.hurt(1, 'shot'); G.fx.gore(h.x, h.y, h.z, 0.9, h.nx * 4, 3, h.nz * 4); G.sfx.shriek(G.earAt(h.x, h.z), wm.size); G.hitMark(true); if (wm.act && !wm.act.bit && wm.hp > 0) { wm.act.show = true; } } else { wm.hurt(0.12, 'shot'); G.fx.chip(h.x, h.y, h.z, h.nx, h.ny, h.nz, 'metal'); G.sfx.ping(G.earAt(h.x, h.z)); G.hitMark(false); } return true; }
+      if (w.kind === 'worm') { const wm = w.worm, m = wm.mouth(new THREE.Vector3()), near = m.distanceTo(t.set(h.x, h.y, h.z)) < 2.4 * wm.size; if (wm.kind === 'pup') { wm.hurt(1, 'shot'); G.fx.gore(h.x, h.y, h.z, 0.7, h.nx * 3, 2, h.nz * 3); G.hitMark(true); } else if (near && wm.open > 0.35 && wm.above) { wm.hurt(1, 'shot'); G.fx.gore(h.x, h.y, h.z, 0.9, h.nx * 4, 3, h.nz * 4); G.sfx.shriek(G.earAt(h.x, h.z), wm.size); G.hitMark(true); if (wm.act && !wm.act.bit && wm.hp > 0) { wm.act.show = true; } } else { const i = wm.plateAt(h.x, h.y, h.z), raw = i >= 0 && wm.plates[i] <= 0; if (raw) { wm.hurt(1, 'shot'); G.fx.gore(h.x, h.y, h.z, 0.9, h.nx * 4, 3, h.nz * 4); G.hitMark(true); } else { wm.hurt(0.12, 'shot'); const off = wm.crack(i, has('slugs') ? 2 : 1); G.fx.chip(h.x, h.y, h.z, h.nx, h.ny, h.nz, 'metal'); G.sfx.ping(G.earAt(h.x, h.z)); G.hitMark(off); } } return true; }
       G.fx.chip(h.x, h.y, h.z, h.nx, h.ny, h.nz, w.surface || 'sand'); G.sfx.hit(w.surface || 'sand', G.earAt(h.x, h.z)); if (w.onShot) w.onShot(h, d);
       const T = w.thing; if (T) { if (T.kind === 'piece') { T.crushed += 1; if (T.crushed >= 3) G.build.free(T, d.x * 60, 40, d.z * 60, { x: h.x, y: h.y, z: h.z }); } else { T.push(d.x * Math.min(70, T.mass * 3.4), d.y * 50 + Math.min(30, T.mass), d.z * Math.min(70, T.mass * 3.4), { x: h.x, y: h.y, z: h.z }); if (T.def) G.things.hit(T, 30, 'shot'); if (T.onShot) T.onShot(T, h, d); G.hitMark(false); if (T.p.y - T.h - land.height(T.p.x, T.p.z) < 0.5) G.vibe(T.p.x, T.p.z, 1.2 * (T.def ? T.def.loud : 1), 'thing', T); } }
       else if (w.kind === 'ground' && land.rockAt(h.x, h.z) < 0.5) G.vibe(h.x, h.z, 1.1, 'thing');
@@ -57,7 +58,7 @@ export function createWeapons({ G, scene, models, physics, land }) {
         if (T.lit.fuse <= 0) { const p = { ...T.p }, ate = T.swallowed && !T.spat; T.remove(); if (!ate) G.boom(p.x, p.y, p.z, 1, T); } }
     },
     clear() { for (const T of [...live]) T.remove(); bead.visible = ring.visible = wide.visible = false; },
-    dispose() { this.clear(); scene.remove(bead, ring, wide); },
+    dispose() { this.clear(); for (const m of [bead, ring, wide]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } bead.dispose(); },
   };
   return W;
 }

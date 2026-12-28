@@ -64,6 +64,7 @@ export function createPrints({ renderer, size = 1024, span = 48 }) {
       renderer.setRenderTarget(rt0); renderer.autoClear = auto; U.uPrint.value.set(x, z, span, 1);
     },
     wipe() { cx = null; n = 0; },
+    dispose() { rt.dispose(); for (const s of [scene, fadeScene]) s.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); },
   };
   return api;
 }

@@ -39,7 +39,7 @@ export function createHook({ G, scene, physics, land }) {
   /** which way he has it turned: with his head, or with the thing in his hand */
   const facing = () => (G.xr ? G.xr.aimYaw : G.cam.yaw);
   const K = {
-    T: null, reach: 4, turn: 0, yaw: 0, over: null, strain: 0, k: 0, pull: 0, cool: 0, tip,
+    aim, T: null, reach: 4, turn: 0, yaw: 0, over: null, strain: 0, k: 0, pull: 0, cool: 0, tip,
     /** where the lens is and which way it looks, in either view */
     line() { if (G.xr) { aim.copy(G.xr.dir); return eye.copy(G.xr.aim.position); } const P = G.player, c = G.cam, ph = c.handPitch ?? c.pitch, h = Math.cos(ph); if (G.fp) P.eye(eye); else eye.set(P.x, P.y + 1.55, P.z); aim.set(Math.sin(c.yaw) * h, -Math.sin(ph), Math.cos(c.yaw) * h); return eye; },
     /** the loose thing you are looking at, or nearly */
