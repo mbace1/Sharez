@@ -76,7 +76,7 @@ const server=http.createServer((req,res)=>{
 
     const gone = await browser.newPage(phone);
     await gone.route('**/vendor/rapier.mjs', route => route.abort());
-    await gone.goto(base, {waitUntil:'domcontentloaded'});
+    await gone.goto(base + '?course=canyon', {waitUntil:'domcontentloaded'});
     await gone.waitForFunction(() => document.querySelector('#boot-title').textContent === 'Could not load the river');
     assert(await gone.locator('#boot-retry').isVisible() && await gone.locator('#front').count() === 0);
     await gone.close();
@@ -85,18 +85,18 @@ const server=http.createServer((req,res)=>{
     const lite = await browser.newPage(phone);
     let touches3D = false;
     await lite.route('**/js/view.js?*', route => { touches3D = true; return route.abort(); });
-    await lite.goto(base + '?graphics=compatible', {waitUntil:'domcontentloaded'});
+    await lite.goto(base + '?graphics=compatible&course=canyon', {waitUntil:'domcontentloaded'});
     await lite.waitForFunction(() => window.__tz?.mode==='lobby' && __tz.view.compatible);
     assert(!touches3D);
     assert(await lite.evaluate(() => __tz.view.ctx.getContextAttributes().willReadFrequently));
-    await lite.goto(base + '?lite=1', {waitUntil:'domcontentloaded'});
+    await lite.goto(base + '?lite=1&course=canyon', {waitUntil:'domcontentloaded'});
     await lite.waitForFunction(() => window.__tz?.mode==='lobby' && __tz.view.compatible);
     assert(!touches3D, 'old light graphics links still get Compatible 3D');
     await lite.close();
     console.log('Compatible 3D URL boots without requesting WebGL renderer code.');
 
     const loss = await browser.newPage(phone);
-    await loss.goto(base, {waitUntil:'domcontentloaded'});
+    await loss.goto(base + '?course=canyon', {waitUntil:'domcontentloaded'});
     await loss.waitForFunction(() => window.__tz?.view?.renderer && __tz.mode==='lobby');
     const initial = await loss.evaluate(() => {
       __tz.debug.start();

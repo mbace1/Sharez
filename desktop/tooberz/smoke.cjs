@@ -30,10 +30,12 @@ const {_electron} = require('playwright');
     if (forceCompatible) assert(await p.evaluate(() => __tz.view.compatible));
     assert.equal(await p.evaluate(() => typeof require), 'undefined');
     assert.equal(await p.evaluate(async () => (await fetch('/does-not-exist.js')).status), 404);
-    assert.equal(await p.evaluate(() => __tz.R.id), 'canyon');   // the river the couch gets unless it asks
+    assert.equal(await p.evaluate(() => __tz.R.id), 'kalja-kellunta');   // the river the couch gets unless it asks
     const menu = require('../../tooberz/test/_menu.cjs')(p);
-    await menu.game(); await menu.ready(); await menu.hit('f:next'); await menu.hit('f:next');
-    await p.waitForFunction(() => __tz.R.id === 'dam-break');
+    await menu.game(); await menu.ready();
+    // by name and not by how many away it is: new rivers come in between
+    for (let k = 0; k < 16 && await p.evaluate(() => __tz.R.id) !== 'dam-break'; k++) await menu.hit('f:prev');
+    assert.equal(await p.evaluate(() => __tz.R.id), 'dam-break');
     await p.keyboard.press('Space'); await menu.mode('play');
     const before = await p.evaluate(() => { __tz.debug.advance(200); return __tz.sim.tubers[0].s; });
     await p.keyboard.down('w');

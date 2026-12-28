@@ -32,7 +32,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       window.__pads = [null, null, null, null]; navigator.getGamepads = () => window.__pads;
       window.__plug = i => { window.__pads[i] = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; };
     });
-    await p.goto(base + url);
+    await p.goto(base + url + (/course=/.test(url) ? '' : (/\?/.test(url) ? '&' : '?') + 'course=canyon'));
     await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000, polling: 100 });
     // draw one frame in ten; the canvas is only looked at where a check says so
     await p.evaluate(() => { const v = __tz.view; if (!v.renderer) return; const r = v.renderer.render.bind(v.renderer); let k = 0; v.renderer.render = (a, c) => { if (window.__draw || ++k % 10 === 0) r(a, c); }; });

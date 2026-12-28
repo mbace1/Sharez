@@ -19,7 +19,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
     window.__pump = k => { while (k--) { now += 1000 / __hz; const c = cbs; cbs = []; for (const f of c) f(now); } };
     window.__pads = [null, null, null, null]; navigator.getGamepads = () => __pads;
   });
-  await p.goto('http://localhost/Sharez/tooberz/index.html?seed=3&graphics=compatible');
+  await p.goto('http://localhost/Sharez/tooberz/index.html?seed=3&course=canyon&graphics=compatible');
   await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { polling: 100, timeout: 60000 });
   const pump = k => p.evaluate(k => __pump(k), k), cdp = await p.context().newCDPSession(p);
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });

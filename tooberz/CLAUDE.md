@@ -66,6 +66,22 @@ keep clear of the writing at every window size, and the test looks.
 `__tz.busy` is true until it is gone, and nobody presses anything through it. The logo is drawn (`logo.js`), the faces on the cards too (`portrait.js`).
 Tests walk the menus with `test/_menu.cjs`.
 
+**The end of a race** (v27: `js/results.js` writes the card, `showResults`/`showCup`/`makeRoom` in `main.js`, `test/results.mjs` and `test/results.cjs`):
+the card never covers the podium. `view.beside` says how much of the screen it leaves free (the left of it, or the top on an upright phone) and the lens
+puts the three of them in that, from far enough away. `view.cheer` runs 0 to 1 once they are up there: the weather blends to `won()` (`daylight.js`), which is
+sun from the lens's side, or they are three dark shapes against the storm. A name in `FAMOUS` has to be true: the most of anybody in the race.
+`#results` measures itself in `--q`, one line of the table, so eight riders fit a 360 px phone and a sideways one.
+
+**The race display** (v28: `hud()` in `main.js`, the ONE PLAYER block in `style.css`, `icons.js`, `coach.js`, `test/hud.cjs`): one player has no card, a couch still does (`couch-hud.js`).
+Sizes hang off `--h`, the height of the place. A new weapon needs a drawing in `icons.js` (64 x 64, the menus' line). A new hint is a word in `words.js`: urgent ones are pink, and those in `SOFT` are only news.
+**Nothing is made ready in a race** (`warm()` and `_shades()` in `view.js`, `test/warm.cjs`): every material that can turn up on a river has to be in the scene when it starts, hidden is fine. One built later is a
+freeze on a real machine. `toRace` keeps the ring shut while `view.warming`.
+
+**Only what is near you is felt** (v29: `by()`, `loudness()`, `sideOf()` in `main.js`, `View.event`, `test/near.cjs`): with eight on the river most of what happens is none of yours. A new event stops the
+picture, shakes it or lights it by how far it is from the nearest PERSON, and is as loud as it is near. Give it `x`, `y`, `z` and `id`/`by`, or it counts as yours. Words that go up off the water make room for one another in `pop()`.
+**The lens goes under things** (`ceilings.js`): what hangs low over each river is MEASURED off what is drawn. Move or hang anything over a river and run `node test/ceilings.cjs --write`; without `--write` it is a test.
+**How hard the computers are**: `_behind()` in `sim.js` has them paddle as hard as a person for as long as one is in front, on tour rivers and not on a lazy one. Holding forward should finish about third, playing well about second. **How far a lens keeps from the bank is `keep(id, s)` in `js/ceilings.js`** (.8 m on an open river, more where houses or walls stand in the water): use it for any new lens. A racer thrown out of a tube on a tour river leaves at 16 m/s at most (`_unseat`); the test for it is 'nobody over 25 m/s' in `tour.mjs`. **Check syntax as a module** (`node --input-type=module --check < file`): plain `node --check` passed a `main.js` that no browser could start.
+
 **No build step.** Vanilla ES modules; three.js r185 and Rapier are vendored
 under `vendor/` (Rapier with its wasm inlined). Module imports carry a `?v=N`
 cache token — use ONE token per module everywhere it is imported, or the
@@ -186,6 +202,10 @@ node test/pool.mjs [level] [--seeds 6]           # the party pools
 NODE_PATH=$(npm root -g) node test/smoke.cjs
 NODE_PATH=$(npm root -g) node test/menu.cjs     # the menus and the options, keyboard and pad
 NODE_PATH=$(npm root -g) node test/globe.cjs    # the ball behind them, what it costs, and the tour's hops
+node test/results.mjs                            # what the end of a race says
+NODE_PATH=$(npm root -g) node test/results.cjs  # and that the card and the podium are both seen, on five sizes of screen
+NODE_PATH=$(npm root -g) node test/hud.cjs      # what one player reads while racing, on the same five
+NODE_PATH=$(npm root -g) node test/warm.cjs     # every shader there before the start, on every river
 NODE_PATH=$(npm root -g) node test/budget.cjs   # what a phone has to draw on every tour river (name one to do only that)
 ```
 

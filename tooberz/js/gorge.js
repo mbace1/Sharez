@@ -11,7 +11,7 @@
 // staircase, an open pool under a big fall, a dark forest bend, and a last gorge of basalt.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight } from './daylight.js?v=26';
+import { daylight } from './daylight.js?v=29';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), E = new THREE.Euler();
@@ -41,7 +41,7 @@ const U = { uSunC: v3(), uSkyC: v3(), uGndC: v3(), uFogC: v3(), uSunV: v3(), uWe
 export function gorgeLight(view, L, flash = 0, at = 0) {
   const phone = view.phone, set = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k), { sun, hemi } = view, fog = view.scene.fog;
   fog.color.setRGB(...L.fog).multiplyScalar(1 + flash * .7); fog.near = L.fn; fog.far = L.ff;
-  view.cShallow.setRGB(...L.w1); view.cDeep.setRGB(...L.w2);
+  view.cShallow.setRGB(...L.w1); view.cDeep.setRGB(...L.w2); view.ownWater = L.own || 0;
   sun.color.setRGB(...L.sun); sun.intensity = L.si * (phone ? .72 : 1);
   hemi.color.setRGB(...L.h1); hemi.groundColor.setRGB(...L.h2); hemi.intensity = L.hi + flash * 1.6;
   if (phone) { hemi.groundColor.lerp(C.set('#ffe6cc'), .4); hemi.intensity *= 1.75; }             // no reflections there to light the crew's faces

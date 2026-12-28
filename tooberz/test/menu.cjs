@@ -21,7 +21,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
     window.__pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     navigator.getGamepads = () => [window.__pad];
   });
-  const url = `http://localhost:${server.address().port}/tooberz/?seed=3`;
+  const url = `http://localhost:${server.address().port}/tooberz/?seed=3&course=canyon`;
   const until = f => p.waitForFunction(f, null, { timeout: 60000 }).then(() => true, () => false);
   const boot = async () => { await p.goto(url); await until(() => window.__tz?.mode === 'lobby'); };
   const frames = k => p.evaluate(k => new Promise(r => { const f = () => k-- ? requestAnimationFrame(f) : r(); f(); }), k);
@@ -68,6 +68,8 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   await pad(9); await pad(13); await pad(13); await pad(0); ok(await mode() === 'options', 'the options open from the pause');
   await pad(1); ok(await mode() === 'pause', '...and go back to it');
   await pad(0); ok(await mode() === 'play' && await p.evaluate(() => !document.activeElement.classList.contains('item')), 'A resumes, and no line is left holding the keyboard');
+  await p.goto(url.replace('&course=canyon', '')); await until(() => window.__tz?.mode === 'lobby');
+  ok(await p.evaluate(() => __tz.R.id + ' ' + __tz.front.host.bots) === 'kalja-kellunta 7', 'nobody asked for a river: the first race is stop one of the tour, with eight in it');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); server.close();
   console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} menu checks passed`); process.exit(bad ? 1 : 0);

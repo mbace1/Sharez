@@ -5,8 +5,8 @@
 //   view.thunder   { n, near } n goes up by one each time thunder should be heard
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight } from './daylight.js?v=26';
-import { gorgeLight } from './gorge.js?v=26';
+import { daylight, won } from './daylight.js?v=29';
+import { gorgeLight } from './gorge.js?v=29';
 
 const BOX = [30, 17, 34], POCK_T = .42;
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
@@ -75,7 +75,7 @@ void main(){ float a = 0.; vec2 p = vec2(q.x - q.y * .3, q.y);
     if (!this.on) return;
     const v = this.view, s = -v.focus.z;
     this.at = this.at === null ? s : this.at + (s - this.at) * (1 - Math.exp(-dt * 2.5));
-    const L = daylight(this.at, v.sim.river), storm = v.storm = Math.max(0, Math.min(1, L.rain));
+    const L = won(daylight(this.at, v.sim.river), v.cheer, v.sim.river), storm = v.storm = Math.max(0, Math.min(1, L.rain));
     // lightning: one slow swell and a long fade, seconds apart, and never for anyone who asked for calm
     this.flashT += dt;
     if (storm > .55 && (this.next -= dt) < 0) { this.next = 9 + Math.random() * 9; this.flashT = 0; v.thunder.near = .4 + Math.random() * .6; this.rumble = .5 + 1.6 * (1 - v.thunder.near); }
