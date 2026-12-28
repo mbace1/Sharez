@@ -3,7 +3,8 @@
 // player, the next drop in the last 25 metres, and an arrow for anybody the one lens left out.
 // Goes with panes.js. A colour here always belongs to the person, never to the tube they sit in.
 
-import { urgent, idle, bankWord, inDanger, toArch } from './words.js?v=29';
+import { shouts } from './shouts.js?v=30';
+import { urgent, idle, bankWord, inDanger, toArch } from './words.js?v=30';
 
 const out = { x: 0, y: 0, on: false, depth: 0, side: 0 };
 const el = (cls, to) => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
@@ -110,7 +111,7 @@ export class CouchHud {
       if (P.shown[pane].e.drawn?.[t.id] === false) continue;
       const c = crown(t, S); P.project(pane, c.x, c.y + .1, c.z, out);
       if (!out.on || out.depth < 1) { const b = t.rider.translation(); P.project(pane, b.x, b.y + .6, b.z, out); if (!out.on || out.depth < 1) continue; }      // the head hangs out of the picture: over the body, then
-      const d = this._get(pane + 'wob' + t.id, 'wob', host, t.id); d.textContent = 'TIPPY!'; d.hidden = false; const w = d.offsetWidth, h = d.offsetHeight;
+      const d = this._get(pane + 'wob' + t.id, 'wob', host, t.id); d.textContent = shouts.hold(t.id, 'tippy', t.tippyAt); d.hidden = false; const w = d.offsetWidth, h = d.offsetHeight;
       if (first && Math.abs(first.x - out.x) < w && Math.abs(first.y - out.y) < h * 1.6) { d.hidden = true; continue; }       // two on one spot are one word
       this.set.push({ d, x: out.x, y: out.y, z: first ? -1.5 : -2 }); if (first) break; first = { x: out.x, y: out.y };
     }

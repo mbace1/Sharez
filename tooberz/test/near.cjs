@@ -29,6 +29,14 @@ let bad = 0; const ok = (on, what) => { console.log((on ? '  ok   ' : '  FAIL ')
     return [...document.querySelectorAll('.pop')].map(e => ({ top: parseFloat(e.style.top), left: parseFloat(e.style.left), h: e.offsetHeight, w: e.offsetWidth, says: e.textContent })); });
   const on = words.flatMap((a, i) => words.slice(i + 1).filter(b => Math.abs(a.top - b.top) < (a.h + b.h) * .4 && Math.abs(a.left - b.left) < (a.w + b.w) / 2).map(b => a.says + ' on ' + b.says));
   ok(words.length >= 4 && !on.length, `${words.length} words at one place, one over the other (${on.join(', ') || words.map(w => w.says).join(' ')})`);
+  // two of them going over: a word each, a different one, and what pops up where one of those is goes over it
+  const over = await p.evaluate(async () => { const { sim } = __tz, [a, b] = sim.tubers, S = sim.scuffle, was = S.ready; S.ready = t => t === a || t === b; const p = b.rider.translation(), q = a.rider.translation(); b.rider.setTranslation({ x: q.x + 2.6, y: q.y, z: q.z - 2 }, true); b.s = a.s + 2; b.tube?.body.setTranslation({ x: q.x + 2.6, y: q.y - .4, z: q.z - 2 }, true);
+    const see = () => [...document.querySelectorAll('.wob:not([hidden]):not(.last)')]; for (let k = 0; k < 12 && see().length < 2; k++) await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+    const says = see().map(e => e.textContent), R = e => { const x = parseFloat(e.style.left), y = parseFloat(e.style.top), w = e.offsetWidth, h = e.offsetHeight, up = e.classList.contains('wob') ? 1 : .5; return { l: x - w / 2, r: x + w / 2, t: y - h * up, b: y + h * (1 - up), says: e.textContent }; };
+    document.querySelectorAll('.pop').forEach(e => e.remove()); const w = see()[0], at = R(w), v = __tz.view, had = v.toScreen; v.toScreen = (x, y, z, o) => { o.x = (at.l + at.r) / 2; o.y = (at.t + at.b) / 2; o.on = true; return o; }; sim.events.push({ t: 'grab', id: 0, by: 3, x: 0, y: 0, z: 0 }); __tz.debug.advance(1); v.toScreen = had; const pop = document.querySelector('.pop'), o = pop && R(pop); S.ready = was;
+    return { says, pop: o?.says, clear: !!o && o.b < at.t + (at.b - at.t) * .35 }; });
+  ok(over.says.length === 2 && over.says[0] !== over.says[1], 'two people going over have a word each: ' + over.says.join(' '));
+  ok(over.clear, `and ${over.pop} goes over it, not on it`);
   ok(!wrong.length, 'no page errors ' + wrong.join(' | '));
   await p.context().close(); await browser.close(); server.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message.slice(0, 400)); process.exit(1); });

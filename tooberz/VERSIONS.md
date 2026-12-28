@@ -1,5 +1,16 @@
 # TOOBERZ
 
+## v30 — 2026-12-28
+
+- **More to shout about.** Every time somebody wobbled it said TIPPY!, and every grab was GRABBED!. Now everything
+  that happens has a handful of words for it, never the same one twice running: WOBBLY! UH-OH! NEARLY IN! NOODLE
+  ARMS! KERSPLASH!
+- **Every river has words of its own.** Kalja Kellunta shouts in Finnish, the dinosaurs have a TIPASAURUS!, and the
+  Flooded Town would like you to MIND THE GAP!
+- The words that tell you what to press (LET GO! HOP TO BREAK! PULL AWAY!) are the same as ever. A pink word over
+  somebody, whatever it says, still means a shove will put them in.
+- A word over somebody at the side of the screen is no longer cut off, and nothing prints over it.
+
 ## v29 — 2026-12-27
 
 - **What happens round the bend is no longer in your face.** With eight on the river the picture used to stop, shake,
