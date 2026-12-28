@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { grudges, passBy, weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=16';
+import { grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=16';
 import { HUE, Spirits } from './spirits.js?v=16';
 import { faceOf } from './faces.js?v=16';
 import { Offers } from './offers.js?v=16';
@@ -454,7 +454,7 @@ class Fighter {
   }
   // the last swordsman crosses the clearing in one step; the line on the ground says where
   lungeAt(d) { const e = this; e.attack('thrust'); if (!e.atk) return; e.atk.lunge = d + 0.6; e.atk.dw *= 1.35; e.atk.long = d + 2.2; e.cd = rand(1.2, 1.9); }
-  get rush() { return 1 / this.quick; }
+  get rush() { return (CO.rest[players.length] ?? 1) / this.quick; }
   // the shinobi strikes once and is then behind somebody else
   slip(p, d) {
     const e = this;
@@ -1094,7 +1094,7 @@ const spawnGaki = (x, z) => enlist({ ...at(x, z, 7.5, 11), kind: 'gaki', S: rand
 const spawnHeadless = (x, z) => enlist({ ...at(x, z), kind: 'headless', S: 1.16, name: 'a man without his head' }, { quick: 1 + (quickness() - 1) * 0.5 });
 const spawnMonk = (x, z) => enlist({ ...at(x, z, 9, 12), kind: 'monk', S: 1.04, name: 'a begging monk' }, { quick: quickness(), cd: rand(0.8, 1.8) });
 function spawnGhost(x, z) { const e = enlist({ ...at(x, z, 6, 9), kind: 'ghost', name: 'a drowned woman' }, { quick: quickness(), riseT: rand(0.4, 1.2) }); SFX.sigh(); return e; }
-function spawnTroll(x, z) { const e = enlist({ ...at(x, z, 10, 12.5), kind: 'troll', S: 1.85, name: 'the old man of the mountain' }, { cd: 1.2, riseT: 0.3 }); e.hp = e.maxHp = Math.round(e.hp * (1 + 0.4 * (players.length - 1))); SFX.roar(0.8); shake = Math.max(shake, 0.25); return e; }
+function spawnTroll(x, z) { const e = enlist({ ...at(x, z, 10, 12.5), kind: 'troll', S: 1.85, name: 'the old man of the mountain' }, { cd: 1.2, riseT: 0.3 }); e.hp = e.maxHp = Math.round(e.hp * (1 + CO.big * (players.length - 1))); SFX.roar(0.8); shake = Math.max(shake, 0.25); return e; }
 const DROP = 8.5;      // from how high up a shadow comes
 function spawnShinobi(x, z) {
   const down = x === undefined && Math.random() < 0.65, e = enlist({ ...at(x, z, ...down ? [4.5, 8] : [7, 10]), kind: 'shinobi', S: 0.94, name: 'a shadow' }, { quick: quickness(), riseT: rand(0.2, 0.6), ...down && { state: 'drop', riseT: rand(0.8, 1.4), dropT: 0, landT: 0.8, alt: DROP, fade: 1, bound: true } });
@@ -1103,11 +1103,11 @@ function spawnShinobi(x, z) {
 const signOver = (e, k = '仇', col = '#ff6a52') => { e.sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyph(k, col), transparent: true, depthTest: false, depthWrite: false, fog: false })); e.sign.scale.setScalar(0.5); e.sign.renderOrder = 6; scene.add(e.sign); return e; };
 const spawnMarked = (name, hp) => signOver(enlist({ ...at(), kind: 'marked', S: 1.08, blade: 1.12, name }, { quick: quickness(), hp }));
 // the last of them is whoever was the last to see dawn. If that was you, he has what you had
-const spawnMaster = () => { const d = run.typed ? null : PAST.dawn; return enlist({ ...at(undefined, undefined, 9, 10), kind: 'master', S: 1.14, blade: 1.4, name: d ? 'You, who saw dawn' : 'The Last Swordsman' }, { hp: Math.round(KIND.master.hp * (1 + 0.55 * (players.length - 1))), cd: 1.4, gifts: d || null, hue0: d && d[0] ? HUE[d[0].split(':')[0]] : null }); };
+const spawnMaster = () => { const d = run.typed ? null : PAST.dawn; return enlist({ ...at(undefined, undefined, 9, 10), kind: 'master', S: 1.14, blade: 1.4, name: d ? 'You, who saw dawn' : 'The Last Swordsman' }, { hp: Math.round(KIND.master.hp * (1 + CO.boss * (players.length - 1))), cd: 1.4, gifts: d || null, hue0: d && d[0] ? HUE[d[0].split(':')[0]] : null }); };
 // you, from last night: he stands where you fell, and has what you had
-const spawnPast = (gifts = []) => { const e = enlist({ ...at(), kind: 'past', name: 'You, last night' }, { quick: quickness(), hp: Math.round((KIND.past.hp + run.stage) * (1 + 0.5 * (players.length - 1))), gifts, hue0: gifts[0] ? HUE[gifts[0].split(':')[0]] : null }); signOver(e, '己', '#ffe9dc'); run.past = e; SFX.sigh(); SFX.bell(); return e; };
+const spawnPast = (gifts = []) => { const e = enlist({ ...at(), kind: 'past', name: 'You, last night' }, { quick: quickness(), hp: Math.round((KIND.past.hp + run.stage) * (1 + CO.big * (players.length - 1))), gifts, hue0: gifts[0] ? HUE[gifts[0].split(':')[0]] : null }); signOver(e, '己', '#ffe9dc'); run.past = e; SFX.sigh(); SFX.bell(); return e; };
 function spawnOni(x, z, boss) {
-  const co = 1 + (boss ? 0.55 : 0.3) * (players.length - 1);
+  const co = 1 + (boss ? CO.boss : 0.3) * (players.length - 1);
   const e = enlist({ ...at(x, z, 9, boss ? 10 : 12), kind: boss ? 'lord' : 'oni', S: boss ? 2.15 : 1.5, name: boss ? 'The Gate Oni' : 'an oni' }, { hp: Math.round(KIND[boss ? 'lord' : 'oni'].hp * co), cd: boss ? 2 : 1 });
   SFX.roar(boss ? 1 : 0.5); shake = Math.max(shake, 0.2); return e;
 }
@@ -1169,7 +1169,7 @@ function runUpdate(dt) {
   run.time += dt; run.t += dt; if (run.t > 0.7) for (const p of players) p.sheath = false;
   const type = run.road.type, cap = crowdCap(run.stage, players.length, light3D);
   if (type === 'boss') return bossUpdate(dt);
-  if (type === 'hunt' && !run.marked && run.t > 5) { run.marked = spawnMarked(run.name, Math.round((KIND.marked.hp + run.stage) * (1 + 0.5 * (players.length - 1)))); SFX.roar(0.25); }
+  if (type === 'hunt' && !run.marked && run.t > 5) { run.marked = spawnMarked(run.name, Math.round((KIND.marked.hp + run.stage) * (1 + CO.big * (players.length - 1)))); SFX.roar(0.25); }
   if (type === 'bell') {
     const was = Math.ceil(run.bell / 6); run.bell -= dt; if (Math.ceil(run.bell / 6) !== was) SFX.toll();
     if (run.bell <= 0) { run.bell = 0; run.queue.length = 0; scatter(); }
@@ -1284,7 +1284,7 @@ function openPanel(kind, title, cards) {
   hideCard();
   const one = kind === 'bless' && cards.length && cards[0].move && cards.every(c => c.mask === cards[0].mask);          // one mask, and the question is which move
   panel = { kind, cards, i: -1, lock: 0.7, moves: one }; if (kind === 'bless') run.phase = 'bless';
-  for (const p of players) p.stood = { x: p.pos.x, z: p.pos.z }; const c = centroid(); offers.hang(kind === 'road' ? 'road' : one ? 'moves' : 'row', cards, c, VIEW.yaw, cam.aspect < 0.8); SFX.lower();
+  for (const p of players) p.stood = { x: p.pos.x, z: p.pos.z }; const c = centroid(); offers.hang(kind === 'road' ? 'road' : one ? 'moves' : 'row', cards, c, VIEW.yaw, cam.aspect < 0.8, players.filter(alive).map(p => p.pos)); SFX.lower();
   $('boonHead').innerHTML = title + `<u>${kind === 'road' ? 'Walk through a gate' : one ? 'It goes on the move you strike the mask with' : 'Strike the one you want'}</u>`; $('boons').dataset.kind = kind;
   $('boonList').innerHTML = cards.map((c, i) => `<button data-i="${i}" class="${c.rare ? 'rare' : ''}${c.mask ? ' gift' : ''}"${c.hue ? ` style="--hue:${c.hue}"` : ''}><b>${one || c.stamp ? c.stamp : c.k}</b><span>${one && device !== 'touch' ? `<kbd>${KEYOF(c.move)[device === 'pad' ? 1 : 0]}</kbd>` : ''}${!one && c.stamp ? `${maskOf(c.mask).name}: ${c.name.toLowerCase()}` : c.name}</span><small>${c.desc}</small>${c.foot ? `<em>${c.foot}</em>` : ''}</button>`).join('');
   $('boons').classList.remove('hide'); for (const b of document.querySelectorAll('#btns button')) { const c = one && cards.find(c => (c.move === 'parry' ? 'guard' : c.move) === b.dataset.a); b.classList.toggle('ask', !!c); if (c) b.style.setProperty('--ask', c.hue); }
@@ -1553,7 +1553,7 @@ function updateArrows(dt) {
 class Dragon {
   constructor() {
     const N = this.N = 28; this.hist = []; this.radii = Array.from({ length: N }, (_, i) => 0.58 * (1 - i / (N - 1) * 0.84) * DS);
-    this.hp = this.maxHp = Math.round(104 * (1 + 0.55 * (players.length - 1)));
+    this.hp = this.maxHp = Math.round(104 * (1 + CO.boss * (players.length - 1)));
     const y = this.look = buildRyu({ N, L: 1.65, radius: i => this.radii[i], light: light3D }); this.group = y.group; scene.add(y.group); this.segs = y.bones; this.eyeM = y.eyeM; this.jaw = y.jaw; const h = this.head = y.head; h.scale.setScalar(DS);
     this.hp0 = this.far(30, 8, 13); this.vel = new V3(0, 0, 8); this.state = 'arrive'; this.stT = 0; this.ang = 0; this.cycle = 0; this.dead = false; this.deadT = 0;
     for (let i = 0; i < N * 11 + 8; i++) this.hist.push(this.far(30 + i * 0.15, 8, 13));

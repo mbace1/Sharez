@@ -44,13 +44,13 @@ export const faceMesh = id => mesh(GEO.face, print(faceTex(id), .62)), halo = gl
 export class Offers {
   constructor() { this.all = []; this.gone = []; this.kind = ''; for (const m of MASKS) faceTex(m.id); }
   // Where things hang: in front of whoever is standing there, up the screen, and on open ground. Somebody who has his back
-  // to the trees gets them beside him, or on this side of him; nothing comes down inside a tree, a stone or the old gate, or behind one
-  hang(kind, cards, c, yaw, tall) {
+  // to the trees gets them beside him, or on this side of him; nothing comes down inside a tree, a stone or the old gate, or behind one, or on top of any of `who` is there
+  hang(kind, cards, c, yaw, tall, who = [c]) {
     for (const q of this.all) { q.end = 0; this.gone.push(q); } this.all = []; this.kind = kind; const fx = Math.sin(yaw), fz = Math.cos(yaw), road = kind === 'road', n = kind === 'moves' ? 1 : cards.length;
     const gap = road ? (tall ? 3.05 : 5.4) : tall ? 1.5 : 1.95, want = road ? (tall ? 6.1 : 6.6) : kind === 'moves' ? 3.1 : 3.3, need = road ? 1.45 : .75, far = RING - (road ? 1.8 : 2.4), least = road ? 2.5 : 1.6;
     const spots = (f, side) => Array.from({ length: n }, (_, i) => { const s = (i - (n - 1) / 2) * gap, d = f - (road ? 0 : Math.abs(s) * .22), q = s + side; return [c.x + fx * d - fz * q, c.z + fz * d + fx * q]; });
     let best = null, bs = 1e9; for (let f = want; f > -4.6; f -= .4) for (let k = 0; k < 17; k++) { const side = Math.ceil(k / 2) * (k % 2 ? .5 : -.5), at = spots(f, side); let v = (want - f) + Math.abs(side) * .8; if (v >= bs) continue;
-      for (const [x, z] of at) { v += Math.max(0, Math.hypot(x, z) - far) * 9 + Math.max(0, least - Math.hypot(x - c.x, z - c.z)) * 9; for (const o of COLS) { v += Math.max(0, o.r + need - Math.hypot(o.x - x, o.z - z)) * 14; const dx = x - c.x, dz = z - c.z, u = clamp(((o.x - c.x) * dx + (o.z - c.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(c.x + dx * u - o.x, c.z + dz * u - o.z) < o.r + .4) v += 4; } } if (v < bs) { bs = v; best = at; } }
+      for (const [x, z] of at) { v += Math.max(0, Math.hypot(x, z) - far) * 9; for (const p of who) v += Math.max(0, least - Math.hypot(x - p.x, z - p.z)) * 9; for (const o of COLS) { v += Math.max(0, o.r + need - Math.hypot(o.x - x, o.z - z)) * 14; const dx = x - c.x, dz = z - c.z, u = clamp(((o.x - c.x) * dx + (o.z - c.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(c.x + dx * u - o.x, c.z + dz * u - o.z) < o.r + .4) v += 4; } } if (v < bs) { bs = v; best = at; } }
     if (kind === 'moves') { const [x, z] = best[0]; this.all.push(this.hung({ x, z, yaw, mask: cards[0].mask, slips: cards.map(q => [q.stamp, maskOf(q.mask).hex]), i: -1 })); }
     else cards.forEach((q, i) => { const [x, z] = best[i]; this.all.push(road ? this.gate({ x, z, yaw: yaw + clamp(wrap(Math.atan2(x - c.x, z - c.z) - yaw), -.4, .4), k: q.k, mask: q.mask, i }) : this.hung({ x, z, yaw, mask: q.mask, board: q.mask ? '' : q.k, slips: q.mask ? [[q.stamp, maskOf(q.mask).hex]] : [], i, late: i * .13 })); });
     for (const o of this.all) { o.age = 0; scene.add(o.g); } this.pose(0, []);

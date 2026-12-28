@@ -69,8 +69,13 @@ export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], sh
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
 // How many may be striking at once. This, more than the head count, is the difficulty.
 // It climbs faster from the second act on, when somebody has four gifts and two of them have met
-export const strikers = (stage, players = 1) => Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0) + Math.floor((players - 1) * 1.2));
-export const alive = (stage, players = 1, light = false) => Math.min(light ? 11 : 15, 8 + Math.floor(stage * 0.6) + (players - 1) * 2);
+export const strikers = (stage, players = 1) => Math.min(9 + 2 * players, Math.round(Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0)) * (1 + CO.strike * (players - 1))));
+export const alive = (stage, players = 1, light = false) => Math.min(light ? 10 + players : 13 + 2 * players, Math.round((8 + Math.floor(stage * 0.6)) * (1 + CO.crowd * (players - 1))));
+// What each friend beside you adds: two of you are better than twice one, so it is more than it looks like.
+// `boss` and `big` are life, `crowd` how many more stand there and `strike` how many more may come at once. Measured with two and with four (test/run.cjs --measure)
+// and `rest`, by how many of you there are, is how much of his breather each of them takes: there is only room for so many on the screen,
+// so two of you would meet half as many each. What you get to see before a blow lands is never shorter
+export const CO = { boss: 1.5, strike: 0.9, crowd: 0.4, big: 0.6, rest: [1, 1, 0.5, 0.65, 0.8] };
 
 function draw(rng, w) {
   const e = Object.entries(w); let r = rng() * e.reduce((s, [, n]) => s + n, 0);
