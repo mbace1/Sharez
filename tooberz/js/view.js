@@ -10,25 +10,25 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { ceiling, keep } from './ceilings.js?v=29';
+import { ceiling, keep } from './ceilings.js?v=30';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=29';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=29';
-import { createPost } from './post.js?v=29';
-import { Face, faceSeen, REST } from './face.js?v=29';
-import { gorgeGround, buildGorge } from './gorge.js?v=29';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=29';
-import { Weather } from './weather.js?v=29';
-import { Whitewater } from './whitewater.js?v=29';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=29';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=29';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=29';
-import { Toybox } from './toybox.js?v=29';
-import { OneDraw } from './one-draw.js?v=29';
-import { TourBox } from './tour-box.js?v=29';
-import { Eye, EYE, Panes } from './panes.js?v=29';
+import { CLASSIC } from './river.js?v=30';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=30';
+import { createPost } from './post.js?v=30';
+import { Face, faceSeen, REST } from './face.js?v=30';
+import { gorgeGround, buildGorge } from './gorge.js?v=30';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=30';
+import { Weather } from './weather.js?v=30';
+import { Whitewater } from './whitewater.js?v=30';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=30';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=30';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=30';
+import { Toybox } from './toybox.js?v=30';
+import { OneDraw } from './one-draw.js?v=30';
+import { TourBox } from './tour-box.js?v=30';
+import { Eye, EYE, Panes } from './panes.js?v=30';
 
-import { COLORS, CREW } from './palette.js?v=29';
+import { COLORS, CREW } from './palette.js?v=30';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();

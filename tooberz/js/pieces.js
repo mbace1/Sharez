@@ -22,11 +22,11 @@
 // Parts marked `hard` in the level's marks (piers, posts, a hollow trunk) are fixed, and solid too.
 // Every clock here is the sim's own, so a seed always gives the same race.
 
-import { placed, quat, qmul, turn, heading, clamp } from './parts.js?v=29';
-import { folk } from './folk.js?v=29';
-import { Swings } from './swings.js?v=29';
-import { Party } from './party.js?v=29';
-import { Pool } from './pool.js?v=29';
+import { placed, quat, qmul, turn, heading, clamp } from './parts.js?v=30';
+import { folk } from './folk.js?v=30';
+import { Swings } from './swings.js?v=30';
+import { Party } from './party.js?v=30';
+import { Pool } from './pool.js?v=30';
 
 const DT = 1 / 60;
 const rest = () => ({ x: 0, y: -50, z: 0, yaw: 0, pitch: 0, roll: 0 });

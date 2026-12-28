@@ -1,6 +1,6 @@
 // WHAT IS IN YOUR HAND, AS A PICTURE: one drawing for everything a crate can hold, in the menus' line.
 // Text says it too (main.js), so nobody has to know a drawing to play.
-import { INK } from './logo.js?v=29';
+import { INK } from './logo.js?v=30';
 
 const svg = s => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
 const duck = (body, more = '') => `<path d="M8 40q3 16 24 16t25-17q-7 4-14-1q4-4 3-11a12 12 0 0 0-24 0q0 6 4 10q-9 5-18 3z" fill="${body}"/><path d="M22 24L10 27q2 7 12 5z" fill="#ff8a2e"/><path d="M32 22v.2" stroke-width="7"/>${more}`;
