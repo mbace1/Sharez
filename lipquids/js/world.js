@@ -6,7 +6,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LANES, MID, LANE_W, K, RISE, PLAYER_DEPTH, WAVES, river, big, heightAt } from './space.js?v=2';
+import { paint, lathe, at, ball, tube, GLASS, SOLID, TINT, LIT, NEON, FLOW, KINDS as MORE, SETS, SIGNS, gateGeo, nameTexture } from './places.js?v=1';
+import { LANES, MID, LANE_W, K, RISE, PLAYER_DEPTH, WAVES, river, big, heightAt } from './space.js?v=3';
 
 const MAXROWS = 40, BINS = 16, BIN = 8.5, Z_NEAR = 18, Z_FAR = -118, TILE = 12;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -64,20 +65,6 @@ function noiseTexture() {
 }
 
 // ---------------------------------------------------------------- the bar, in geometry
-// Every piece carries its own colour and what it is made of, so one shader and
-// one draw call does a whole bottle: m = (own light, glass, takes the tint, running liquid)
-function paint(g, col, m) {
-  if (g.index) g = g.toNonIndexed();
-  const n = g.attributes.position.count, c = new THREE.Color(col), a = new Float32Array(n * 3), b = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; b.set(m, i * 4); }
-  g.setAttribute('aCol', new THREE.BufferAttribute(a, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(b, 4));
-  g.deleteAttribute('uv'); return g;
-}
-const GLASS = [0, 1, 1, 0], SOLID = [0, 0, 0, 0], TINT = [.12, 0, 1, 0], LIT = [.55, 0, 0, 0], NEON = [3, 0, 1, 0], FLOW = [.5, .5, 0, 1];
-const lathe = (pts, col, m, seg = 20) => paint(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), col, m);
-const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); return g.translate(x, y, z); };
-const ball = (r, x, y, z, col, m, d = 8) => paint(new THREE.SphereGeometry(r, d + 2, d).translate(x, y, z), col, m);
-const tube = (pts, r, col, m, closed = false, n = 26) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] || 0)), closed, 'centripetal'), n, r, 6, closed), col, m);
 const ring = (r, x, y, w, col = '#fff', m = NEON) => paint(new THREE.TorusGeometry(r, w, 6, 26).translate(x, y, 0), col, m);
 
 function bottleA() {        // long neck
@@ -166,9 +153,7 @@ function bulbs() {          // a string right across the river, always above you
 
 // kind: [make, halo height, halo size, halo strength]
 const KINDS = { bottleA: [bottleA, 7, 9, .16], bottleB: [bottleB, 6, 8, .16], pint: [pint, 6, 9, .5], cocktail: [cocktail, 7.4, 7, .5], tap: [tap, 5, 6, .22], cap: [cap, 0, 0, 0],
-  suds: [signSuds, 9.4, 11, .75], glass: [signGlass, 12, 8, .6], arrows: [signArrows, 10, 7, .6], bulbs: [bulbs, 0, 0, 0] };
-const NEAR = ['pint', 'bottleA', 'tap', 'cap', 'suds', 'cocktail', 'bottleB', 'cap', 'arrows', 'pint', 'tap', 'bottleA', 'cap', 'glass', 'cocktail'];
-const BACK = ['bottleA', 'bottleB', 'pint', 'bottleA', 'bottleB', 'cocktail'];
+  suds: [signSuds, 9.4, 11, .75], glass: [signGlass, 12, 8, .6], arrows: [signArrows, 10, 7, .6], bulbs: [bulbs, 0, 0, 0], ...MORE };
 const GLASSES = ['#12b886', '#1f8fff', '#ff5a36', '#9b5cff', '#ff9f1c', '#19c9d6', '#e0315e'], AMBER = '#ffa62b';
 
 // ----------------------------------------------------------------
@@ -190,7 +175,7 @@ export function createWorld({ canvas, quality = 'high' }) {
     uMoon: { value: new THREE.Vector3(.2, .15, -1).normalize() }, uBend: { value: new THREE.Vector2() },
     uT: { value: 0 }, uScroll: { value: 0 }, uNoise: { value: noise }, uRows: { value: rowTex }, uRow: { value: new THREE.Vector3(0, .036, 31) },
     uJack: { value: new THREE.Vector4(0, 0, 1, 4) }, uWave: { value: new THREE.Vector2(99, 0) }, uWash: { value: new THREE.Vector3(0, 0, 0) },
-    uBank: { value: Array.from({ length: BINS * 2 }, () => new THREE.Vector3()) }, uPx: { value: 1 }, uHalo: { value: 1 }, uBoost: { value: 0 },
+    uBank: { value: Array.from({ length: BINS * 2 }, () => new THREE.Vector3()) }, uPx: { value: 1 }, uHalo: { value: 1 }, uBoost: { value: 0 }, uPl: { value: new THREE.Vector3(0, 0, -999) },      // uPl: the place you are in, the one beyond the gate, where the gate is
   };
   const COLS = [['uSky0', w => w.sky[0]], ['uSky1', w => w.sky[1]], ['uSky2', w => w.sky[2]], ['uDeep', w => w.water[0]], ['uWater', w => w.water[1]], ['uFoam', w => w.foam], ['uLine', w => w.line], ['uGlow', w => w.glow], ['uBubble', w => w.bubble]]
     .map(([k, f]) => ({ v: U[k].value, by: WAVES.map(w => new THREE.Color(f(w))) }));
@@ -228,7 +213,7 @@ export function createWorld({ canvas, quality = 'high' }) {
   const bAttr = new THREE.InstancedBufferAttribute(bPos, 4).setUsage(THREE.DynamicDrawUsage); bub.setAttribute('iP', bAttr); bub.setAttribute('iS', new THREE.InstancedBufferAttribute(bSeed, 2)); bub.instanceCount = NB;
   const bubbles = add(new THREE.Mesh(bub, mat(`attribute vec4 iP; attribute vec2 iS; varying vec2 vP, vS; varying float vF; uniform float uT; ${SKY}
     void main(){ vP = position.xy; vS = iS; float wob = 1.+.03*sin(uT*2.+iS.x*5.)*(1.-iS.y); vec4 m = viewMatrix*vec4(iP.xyz,1.); vF = mix(hazeAt(length(m.xyz)), 0., iS.y); m.xy += position.xy*iP.w*vec2(wob,2.-wob); gl_Position = projectionMatrix*m; }`,
-    `varying vec2 vP, vS; varying float vF; uniform sampler2D uNoise; uniform float uT; uniform vec3 uBubble, uGlow, uLine, uFoam, uSky2;
+    `varying vec2 vP, vS; varying float vF; uniform sampler2D uNoise; uniform float uT; uniform vec3 uBubble, uGlow, uLine, uFoam, uSky2, uPl;
     void main(){ float r = length(vP); if (r > 1.) discard; float z = sqrt(1.-r*r), aa = 1.-smoothstep(.985,1.,r), rim = pow(r,4.5);
       vec2 q = vP/(1.+z); float n = texture2D(uNoise, q*.42+vec2(uT*.006, uT*.011+vS.x)).r;
       float ph = n*7.5 + r*r*4.2 + vP.y*1.6 + uT*.12 + vS.x;
@@ -237,7 +222,10 @@ export function createWorld({ canvas, quality = 'high' }) {
       float hl = smoothstep(.17,.1,abs(length(vP-vec2(.08,-.06))-.78))*smoothstep(.35,.75,dot(normalize(vP+1e-4),normalize(vec2(-.75,.8))));
       float dot2 = smoothstep(.13,.07,length((vP-vec2(.5,-.52))*vec2(1.,1.2)));
       if (vS.y > .5) { // the moon: a pale body, brightest at the skin
-        float bands = smoothstep(.35,.75,n); c = mix(uBubble*.8+.12, film, .5+.2*bands) * (.72+.55*rim); c = mix(c, uSky2, (1.-smoothstep(-1.,-.1,vP.y))*.5); a = .55+.42*rim+.1*bands; hl *= .8; dot2 *= .6; }
+        float bands = smoothstep(.35,.75,n); c = mix(uBubble*.8+.12, film, .5+.2*bands) * (.72+.55*rim); c = mix(c, uSky2, (1.-smoothstep(-1.,-.1,vP.y))*.5); a = .55+.42*rim+.1*bands; hl *= .8; dot2 *= .6;
+        if (uPl.x == 2.) { // over the dance floor it is a mirror ball
+          float la = asin(clamp(vP.y,-1.,1.)), lo = atan(vP.x, z)+uT*.12; vec2 ce = vec2(floor(lo*7.), floor(la*7.)); vec2 fr2 = abs(fract(vec2(lo,la)*7.)-.5); float hh = fract(sin(dot(ce,vec2(12.99,78.23)))*43758.5);
+          float tw = pow(.5+.5*sin(uT*(1.+hh*2.)+hh*40.), 6.); c = mix(mix(uSky2*.35, uBubble*.8, hh*.8+.1*z), vec3(1.6), tw*.8)*(1.-.75*step(.42,max(fr2.x,fr2.y)))*(.45+.6*z); a = 1.; hl = dot2 = 0.; } }
       c += (hl+dot2)*1.1*uFoam; a = clamp(a+hl+dot2,0.,1.)*aa*(1.-vF);
       gl_FragColor = vec4(c, a); ${OUT} }`, { transparent: true, depthWrite: false })), -5);
   bubbles.renderOrder = -5;
@@ -331,13 +319,18 @@ export function createWorld({ canvas, quality = 'high' }) {
     const n = xs.length; for (let s = 0; s < 2; s++) for (let j = 0; j < 26; j++) for (let i = 0; i < n - 1; i++) { const a = s * n * 27 + j * n + i; ix.push(a, a + n, a + 1, a + n, a + n + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
     add(new THREE.Mesh(g, mat(`${BEND} varying vec3 vW; varying vec2 vQ; void main(){ vQ = position.xz; vec2 b = bendAt(position.z); vW = vec3(position.x+b.x, .16+b.y, position.z); gl_Position = projectionMatrix*viewMatrix*vec4(vW,1.); }`,
-      `${SKY} varying vec3 vW; varying vec2 vQ; uniform sampler2D uNoise; uniform float uScroll; uniform vec3 uDeep, uGlow, uFoam; uniform vec3 uBank[${BINS * 2}];
+      `${SKY} varying vec3 vW; varying vec2 vQ; uniform sampler2D uNoise; uniform float uScroll, uT; uniform vec3 uDeep, uGlow, uFoam, uLine, uWater, uPl; uniform vec3 uBank[${BINS * 2}];
       void main(){ vec3 V = cameraPosition-vW; float dist = length(V); V /= dist; float wz = vQ.y-uScroll, ax = abs(vQ.x);
         float pl = floor((ax+.6)/2.4), g = texture2D(uNoise, vec2(ax*.11, wz/${TILE * 4}.+pl*.37)).r, seam = smoothstep(.0,.03+dist*.0015,abs(fract((ax+.6)/2.4)-.5)*-1.+.5);
         vec3 wood = mix(uSky0*.7+vec3(.05,.012,.02), uSky1*.32+vec3(.10,.03,.03), g*.8)*(.35+.65*seam);
+        float kind = vQ.y < uPl.z ? uPl.y : uPl.x, shine = .5; vec4 nz = texture2D(uNoise, vec2(ax*.09, wz/24.));
+        if (kind == 1.) { float cr = smoothstep(.10,.02,texture2D(uNoise, vec2(ax*.05, wz/36.)).b); wood = mix(uWater*.75, uFoam*.86, .35+.6*nz.r) - vec3(.16,.08,0.)*cr; shine = .8; }                                  // ice, with cracks in it
+        else if (kind == 2.) { vec2 q = vec2(ax-4.5, wz)/2.4, id = floor(q), f = abs(fract(q)-.5); float hh = fract(sin(dot(id,vec2(41.3,17.7)))*4375.85), on = pow(.5+.5*sin(uT*3.1+hh*31.), 3.); vec3 tc = hh<.34 ? uGlow : hh<.67 ? uLine : vec3(.45,.2,1.); wood = tc*(.07+.95*on)*smoothstep(.49,.45,max(f.x,f.y)) + .015; shine = .7; }   // lit tiles
+        else if (kind == 3.) { float rp = sin((ax*1.4+nz.r*5.+wz*.5))*.5+.5; wood = mix(vec3(.62,.34,.16), vec3(1.,.72,.40), .25+.5*nz.r+.25*rp)*.85; shine = .08; }                            // sand
+        else if (kind == 4.) { vec2 q = vec2(ax-4.5, wz)/3., id = floor(q), f = abs(fract(q)-.5); wood = mix(vec3(.10,.42,.42), vec3(.92,.90,.80), mod(id.x+id.y,2.))*(.82+.25*nz.r)*(.55+.45*smoothstep(.49,.47,max(f.x,f.y))); shine = .55; }   // tiles
         float fr = pow(1.-max(V.y,0.), 4.); vec3 R = normalize(vec3(-V.x+(g-.5)*.12, V.y, -V.z));
         float i = clamp((${Z_NEAR}.-vQ.y)/${BIN}, 0., ${BINS - 1}.); int a = int(i), o = vQ.x>0. ? ${BINS} : 0; vec3 nb = mix(uBank[o+a], uBank[o+min(a+1,${BINS - 1})], smoothstep(0.,1.,fract(i)));
-        vec3 c = wood + skyCol(R)*fr*.5 + nb*(.55*exp(-abs(ax-7.9)*.16))*(.6+.6*g);
+        vec3 c = wood + skyCol(R)*fr*shine + nb*(.55*exp(-abs(ax-7.9)*.16))*(.6+.6*g);
         float sud = texture2D(uNoise, vec2(ax, wz)/${TILE}.).g; c = mix(c, uFoam*.8, smoothstep(.09,.0,sud-.34*smoothstep(7.3,4.5,ax)+.04)*.8*smoothstep(7.9,5.9,ax));
         c = mix(c, skyCol(normalize(-V*vec3(1.,0.,1.)+vec3(0.,.055,0.))), hazeAt(dist)*.96);
         gl_FragColor = vec4(c,1.); ${OUT} }`, { side: THREE.DoubleSide })));
@@ -375,25 +368,28 @@ export function createWorld({ canvas, quality = 'high' }) {
 
   // a slot is one thing standing on the bar; when it has gone past it comes back as something else
   const slots = [], tmpC = new THREE.Color();
-  let deal = [0, 7];
+  let deal = [0, 7], far = 0, fresh_ = true;
   function dress(s) {
-    const r = Math.random;
-    if (s.row === 0) { const i = s.side > 0 ? 1 : 0; s.kind = NEAR[(deal[i]++) % NEAR.length]; }
-    else if (s.row < 3) s.kind = BACK[(r() * BACK.length) | 0]; else s.kind = 'bulbs';
+    const r = Math.random, set = SETS[far % SETS.length]; s.place = far;
+    if (s.row === 0) { const i = s.side > 0 ? 1 : 0; s.kind = set.near[(deal[i]++) % set.near.length]; }
+    else if (s.row < 3) s.kind = set.back[(r() * set.back.length) | 0]; else s.kind = set.over[0];
     s.rot = r() * 6.28; s.y = .1; s.tilt = 0;
-    const neon = s.kind === 'suds' || s.kind === 'glass' || s.kind === 'arrows';
+    const neon = SIGNS.has(s.kind);
     if (s.row === 0) {
       s.size = .8 + r() * .35; s.x = s.side * (10.4 + r() * 1.2);
       if (s.kind === 'cap') { s.size = .85 + r() * .3; s.x = s.side * (9.5 + r()); s.tilt = -s.side * (.25 + r() * .5); s.y = .95; }
       if (s.kind === 'tap') { s.size = 1; s.x = s.side * 10.5; s.rot = s.side > 0 ? 0 : Math.PI; }
       if (s.kind === 'cocktail') s.size = .95 + r() * .25;
-      if (neon) { s.size = s.kind === 'suds' ? 1.05 : .95; s.x = s.side * (s.kind === 'suds' ? 13.4 : 10.8); s.rot = -s.side * .36; }
+      if (neon) { s.size = s.kind === 'suds' ? 1.05 : .95; s.x = s.side * (s.kind === 'suds' ? 13.4 : s.kind === 'ice' ? 12.4 : 11.2); s.rot = -s.side * .36; }
+      if (s.kind === 'speaker' || s.kind === 'levels' || s.kind === 'idol' || s.kind === 'dice') { s.rot = -s.side * (.3 + r() * .25); s.size = .85 + r() * .2; s.x = s.side * 11.6; }
+      if (s.kind === 'palm') { s.size = .8 + r() * .3; s.x = s.side * 12; } if (s.kind === 'torch') { s.size = .9; s.x = s.side * 9.4; } if (s.kind === 'cutlery') s.rot = -s.side * .3;
       if (s.kind === 'pint') s.rot = s.side > 0 ? -.6 : Math.PI + .6;
     } else if (s.row === 1) { s.size = 1.05 + r() * .5; s.x = s.side * (18 + r() * 5); }
     else if (s.row === 2) { s.size = 1.7 + r() * 1.3; s.x = s.side * (32 + r() * 26); }
     else { s.size = 1; s.x = 0; s.rot = 0; }
+    if (s.row === 1 && (s.kind === 'speaker' || s.kind === 'levels' || s.kind === 'idol')) s.rot = -s.side * .4;
     if ((s.kind === 'bottleA' || s.kind === 'bottleB') && s.row < 2) s.rot = -s.side * (.25 + r() * .4);
-    tmpC.set(GLASSES[(r() * GLASSES.length) | 0]); if (s.kind === 'pint') tmpC.set(AMBER); s.neon = neon ? 1 + ((r() * 2) | 0) : s.kind === 'bulbs' ? 1 : 0;
+    tmpC.set(GLASSES[(r() * GLASSES.length) | 0]); if (s.kind === 'pint') tmpC.set(AMBER); s.neon = neon ? 1 + ((r() * 2) | 0) : s.row === 3 ? 1 : 0;
     const k = s.row === 1 ? .62 : s.row === 2 ? .14 : 1; s.r = tmpC.r * k; s.g = tmpC.g * k; s.b = tmpC.b * k;
   }
   function buildSlots() {
@@ -419,6 +415,15 @@ export function createWorld({ canvas, quality = 'high' }) {
     }
     for (const k of names) { meshes[k].instanceMatrix.needsUpdate = true; meshes[k].instanceColor.needsUpdate = true; meshes[k].visible = meshes[k].count > 0; }
     haloG.instanceCount = h; hPA.needsUpdate = hCA.needsUpdate = true;
+  }
+
+  // ---- the gate into the next place
+  const gate = add(new THREE.InstancedMesh(gateGeo(), propMat, 1), 1), names_ = {}, plate = add(new THREE.Mesh(new THREE.PlaneGeometry(14.4, 3.75), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false })), 6);
+  gate.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3).setUsage(THREE.DynamicDrawUsage); gate.visible = plate.visible = false; const gm = new THREE.Matrix4();
+  function placeGate(S) {
+    const g = S.gate; gate.visible = plate.visible = !!g && g.z > -112; if (!gate.visible) return; const b = bends(g.z), k = camera.aspect < 1 ? 1.12 : 1, x = river.bend * 15 * b, y = river.rise * 7 * b, i = g.place % 5, c = U.uGlow.value;
+    gate.setMatrixAt(0, gm.makeScale(k, k, k).setPosition(x, y, g.z)); gate.instanceMatrix.needsUpdate = true; gate.instanceColor.setXYZ(0, c.r, c.g, c.b); gate.instanceColor.needsUpdate = true;
+    if (plate.material.map !== (names_[i] ||= nameTexture(i))) { plate.material.map = names_[i]; plate.material.needsUpdate = true; } plate.position.set(x, y + 14.4 * k, g.z + .12); plate.scale.setScalar(k); plate.material.opacity = clamp((g.z + 112) / 25, 0, 1);
   }
 
   // ---- lights, for whatever in the cast wants them
@@ -460,7 +465,9 @@ export function createWorld({ canvas, quality = 'high' }) {
     U.uBend.value.set(river.bend, river.rise);
     flashZ += dt * 78; flash = Math.max(0, flash - dt * .75); U.uWave.value.set(flashZ, flash > 0 ? 1 : 0);
     washR += dt * 46; washA = Math.max(0, washA - dt * .85); U.uWash.value.set(washR, washA, 0);
-    fillProps(move, dt, t);
+    const near = S.place || 0, beyond = S.beyond ?? near, gz = S.gate ? S.gate.z : -999; U.uPl.value.set(near % 5, beyond % 5, gz);
+    if (S.fresh !== fresh_) { fresh_ = S.fresh; far = beyond; for (const s of slots) if (s.place !== far) dress(s); } far = beyond;
+    fillProps(move, dt, t); placeGate(S);
     // Jack, as far as the water knows
     const px = (p.lane - MID) * LANE_W, gy = heightAt(S.rows, p.lane, PLAYER_DEPTH); ground += (gy - ground) * ease(7, dt);
     U.uJack.value.set(px, 0, p.up > .15 ? 0 : 1, p.lane); U.uBoost.value += ((p.boosting ? 1 : 0) - U.uBoost.value) * ease(5, dt);
