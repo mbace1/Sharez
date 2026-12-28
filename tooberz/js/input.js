@@ -154,6 +154,7 @@ export class Input {
   /** the three things there are to press, for a seat card */
   keys(dev) { return dev === 'kb1' ? 'WASD · SPACE · Q' : dev === 'kb2' ? 'ARROWS · ENTER · .' : dev === 'touch' ? 'Tap who you want to be' : this.label(dev) + ' · RT · A'; }
   /** what the item button is called on what you are holding; on glass it says so itself */
+  hopName(dev) { return dev === 'kb1' ? 'Q' : dev === 'kb2' ? '.' : 'A'; }
   name(dev, hands) { return dev === 'kb1' ? 'SPACE' : dev === 'kb2' ? 'ENTER' : dev === 'touch' ? hands ? 'HANDS' : 'USE' : 'RT'; }
   // menu-level edges: 'join' | 'back' | 'bot' | 'pause'
   pressed(dev, what) {

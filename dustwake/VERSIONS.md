@@ -1,5 +1,21 @@
 # DUSTWAKE — versions
 
+## v12 — 2026-12-28
+
+**2.6.** You can take them apart.
+
+- **Ride one.** Fire the skyhook at a dredger as it goes by and you are up on its back. Steer it, make it leap, break things to
+  hold on for longer, and be off it before it meets a rock.
+- **Three plates on its back, and they come off.** Three heaves with your hands while you ride, two rifle rounds in the same
+  plate, or a blast. A round into what is under there hurts, and dynamite hurts more for every plate that is gone.
+- **Dot makes you one thing for every chapter you finish.** You pick from three: felt soles, a hide coat, a blasting belt, a
+  dowsing rod, spurs, hot slugs. You keep it.
+- **How far it is.** The next safe place has its name and its distance at the top of the screen.
+- **Better on a phone.** The first scene is framed for an upright screen, the buttons stay out of the picture while a scene
+  plays, the camera stands further back, chapter names fit, the eye says VIEW, and there is no throw button before there
+  is something to throw.
+- Starting a chapter again no longer leaves pictures and shapes behind in memory.
+
 ## v11 — 2026-12-25
 
 **2.5.** You meet Dot.

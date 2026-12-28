@@ -1,55 +1,39 @@
-# Lipquids v7: the river along the bar
+# Lipquids: the run along the bar
 
-**One picture.** A giant bar at night. A river of soapy water runs down the
-counter between bottles, pint glasses and beer taps the size of towers. Jack, a
-little guy who is mostly foam, surfs it on a bar of soap. Huge shining bubbles
-come down the river; so does the grime.
+**The question, every second: which lane and which height gets the fruit I still
+need?** Three lanes; under the liquid, on it, on top of a bottle, or in the air.
 
-It is still the owner's Horizon Mesh: nine lanes, you move left and right and
-jump, everything arrives from the horizon, waves, chains, three lives. The rules
-live in `game.js` and need no picture (`test/core.mjs` runs them in bare Node).
-The picture is `js/`, in WebGL. No WebGL: `game.js` still draws its old lines.
+**What pays.** Three in the glass is a drink. Three alike or one of each is a
+power and raises the multiplier; anything else is a shot, worth little. Good
+riding without mixing pays much less, and doing nothing is over in seconds.
+`node test/run.mjs --bots` prints what each habit is worth.
 
-**The colour law** (from the earlier build, and it holds): what you want is
-cold, round and glows. What hurts is warm, angular or drippy, and never glows.
+**The bouncer is the only health there is.** Three steps behind you at the most.
+A knock is a step, a bump is half, and he gains slowly all the time, faster as
+the night goes on. Drinks, and in a small way everything you pick up, push him
+back.
 
-**One bubble is lit.** Taking the lit one raises the chain; the others only pay.
-Miss it and the chain is gone.
-
-**The suds.** Chained bubbles fill the SUDS meter. Full: the next landing is a
-WASH, a ring of foam that cleans every bit of grime off the river.
+**The colour law.** What you want glows, is round and bobs. What hurts is brown
+or red with a hard edge, and says what to do about it: a skull (jump it), an
+arrow down (dive), a cross face (not this end). Blue chevrons are a way up.
+Nothing that is only for show may cover the road ahead.
 
 ## Files
 
-| file | is | owns |
-|---|---|---|
-| `game.js` | the rules, input, HUD, states | everything that can be tested |
-| `js/space.js` | (lane, depth, up) to world, and the wave palettes | read it first |
-| `js/world.js` | river, banks, sky, camera, bloom | `createWorld` |
-| `js/cast.js` | Jack, bubbles, grime, what flies when they burst | `createCast` |
-| `js/sound.js` | music and effects, synthesised | `createSound` |
-| `js/view.js` | joins them to the rules, once a frame | |
+| file | is |
+|---|---|
+| `js/run.js` | the rules and the course. No DOM, no clock; `step(R, dt, input)` |
+| `js/main.js` | the loop, keys, thumb, pad, the glass on screen, the pages |
+| `js/course.js` | bottles, ramps, towels, fruit and the bouncer |
+| `js/cast.js` | the rider, bubbles, grime, broken glass, what flies when they burst |
+| `js/world.js` | river, bar, sky, camera, bloom |
+| `js/sound.js` | music and effects, all synthesised |
+| `js/space.js` | where things are, and the palettes; the Xmas level shares it |
+| `test/run.mjs` | the rules, a way through every phrase, and bots with habits |
+| `test/touch.cjs` | real swipes on a phone screen |
 
-## The state every part is handed each frame (never changed by them)
+**A new stretch of course** is one line in `PHRASES`. The test finds a clean way
+through it, or fails.
 
-```js
-S = {
-  mode,                 // 'title' | 'play' | 'over'
-  t, dt,                // seconds
-  wave,                 // 1..
-  speed,                // depth per second, 0.12 .. 0.35
-  travel,               // total depth travelled, so a texture can scroll with the water
-  rows,                 // [{ depth, heights[9], peak[9] }] far to near, 31 of them, moving at speed
-  things,               // [{ id, kind, lane, depth, up, phase, lit }]  alive ones only
-                        // up = world units above the water there: 0 riding on it, 1.5 to 3 for
-                        // bubbles hung in the air over a jump (an arc of them), about 1.3 for a dart
-                        // kind: 'orb' | 'boost' | 'crawler' | 'spike' | 'dart'
-  player,               // { lane, up, vz, onGround, floating, input (-1..1), invuln, boosting }
-                        // up = world units above the water under Jack
-  mult, chain, suds,    // 1..8, count, 0..1
-  events,               // this frame's: [{ type, lane, depth, up, kind, points, big }]
-                        // type: 'jump' 'peakjump' 'land' 'collect' 'lit' 'miss' 'boost' 'stomp'
-                        //       'hurt' 'over' 'wave' 'wash' 'start' 'near'
-  quality,              // 'low' | 'high'
-}
-```
+`main.js` hands `world`, `cast`, `course` and `sound` one object `S` a frame and
+they never change it. Distances in `run.js` are in the world's own units.

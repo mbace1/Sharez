@@ -8,11 +8,12 @@
 // The world is brought up to date once a frame. What depends on WHERE YOU LOOK FROM lives in an
 // Eye, and the view reads whichever Eye it has been handed.
 
+import { keep, ceiling } from './ceilings.js?v=30';
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=26';
-import { COLORS } from './palette.js?v=26';
-import { tied } from './holding.js?v=26';
-import { ashore, bankSeat } from './last-view.js?v=26';
+import { createPost } from './post.js?v=30';
+import { COLORS } from './palette.js?v=30';
+import { tied } from './holding.js?v=30';
+import { ashore, bankSeat } from './last-view.js?v=30';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -266,8 +267,8 @@ export class Panes {
       if (score > top) { top = score; best = [u, l]; }
     }
     e.was = !!him; [o.du, o.dh] = best; o.u += (o.du - o.u) * s(6); o.h += (o.dh - o.h) * s(5);
-    let x = bx - h.z * o.u, z = bz + h.x * o.u; const hw = R.halfW(-z) - .8, cx = R.cx(-z); x = clamp(x, cx - hw, cx + hw);
-    c.position.set(x, Math.max(y + o.h, W.height(x, z) + .6), z); c.rotateX(-Math.atan2(o.h, 8));
+    let x = bx - h.z * o.u, z = bz + h.x * o.u; const hw = R.halfW(-z) - keep(R.id, -z), cx = R.cx(-z); x = clamp(x, cx - hw, cx + hw);
+    c.position.set(x, Math.max(Math.min(y + o.h, R.surfY(-z) + ceiling(R.id, -z)), W.height(x, z) + .6), z); c.rotateX(-Math.atan2(o.h, 8));
     // looking half way back at them keeps the slide from pushing them out to the side; never in a grip
     if (!e.hold || first) o.a += (Math.atan2(o.u * .6, 6.5) - o.a) * s(2.5);
     c.rotateOnWorldAxis(UP, o.a);
@@ -314,7 +315,7 @@ export class Panes {
     E.focus.x += (x - E.focus.x) * e(6); E.focus.y += (y - E.focus.y) * e(6); E.focus.z += (z - E.focus.z) * e(6);
     // out in front and low, looking back up the river at their faces
     const s = -E.focus.z, hx = R.dcx(s), n = 1 / Math.hypot(hx, 1), D = 4.4 + gap * .7, S = u.side * (1.6 + gap * .1);
-    let cx = E.focus.x + hx * n * D + n * S, cz = E.focus.z - n * D + hx * n * S; const hw = R.halfW(-cz) - .8, c = R.cx(-cz); cx = clamp(cx, c - hw, c + hw);
+    let cx = E.focus.x + hx * n * D + n * S, cz = E.focus.z - n * D + hx * n * S; const hw = R.halfW(-cz) - keep(R.id, -cz), c = R.cx(-cz); cx = clamp(cx, c - hw, c + hw);
     const cy = Math.max(W.height(cx, cz) + .75, E.focus.y + .75), C = E.camera; C.position.set(cx, first ? cy : C.position.y + (cy - C.position.y) * e(6), cz);
     C.lookAt(E.focus.x, E.focus.y + .3, E.focus.z); E.head.set(E.focus.x - cx, 0, E.focus.z - cz).normalize(); E.yaw = 0; E.sheet = cz + 30;
     if (C.fov !== 50) { C.fov = 50; C.updateProjectionMatrix(); }
@@ -358,8 +359,8 @@ export class Panes {
     const fx = best.p.x - h.z * mid, fz = best.p.z + h.x * mid;
     const dx = fx - E.focus.x, dz = fz - E.focus.z, D = Math.hypot(dx, dz), m = first || D > REACH + 8 ? 1 : Math.min(e(4), 13 * dt / (D || 1));      // a rescue is a cut, anything less a slide
     E.focus.x += dx * m; E.focus.z += dz * m; E.focus.y += (best.p.y - E.focus.y) * e(4.5);
-    let x = E.focus.x - h.x * E.back, z = E.focus.z - h.z * E.back; const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const up = 2.3 + .6 * E.tall + (E.back - 5) * .33 + E.span * .085, floor = W.height(x, z) + .95, want = Math.max(E.focus.y + up, floor), y0 = E.camera.position.y;
+    let x = E.focus.x - h.x * E.back, z = E.focus.z - h.z * E.back; const hw = R.halfW(-z) - keep(R.id, -z), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
+    const up = 2.3 + .6 * E.tall + (E.back - 5) * .33 + E.span * .085, floor = W.height(x, z) + .95, want = Math.max(Math.min(E.focus.y + up, R.surfY(-z) + ceiling(R.id, -z)), floor), y0 = E.camera.position.y;
     E.camera.position.set(x, Math.max(floor - .35, first ? want : y0 + (want - y0) * e(want > y0 ? 7 : 4)), z);
     E.shake = Math.max(0, E.shake - dt * 1.6);
     const q = v.shakeOn ? E.shake * E.shake * .5 : 0, a = 7 + E.span * .3, ly = R.surfY(s0 + a) + .9 + (E.focus.y - R.surfY(s0)) * .35;

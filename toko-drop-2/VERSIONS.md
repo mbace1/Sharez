@@ -19,6 +19,37 @@
     Never `--no-verify`.
 -->
 
+## v202 — 2026-12-28
+**The floor and the nests: four new campaign rooms, 46 in all, and two new goals**
+- **DEMOLISH** (`sim/nests.js`): bodies that never move and pour out others until they are broken. They are carved like any big jelly. The ring under one fills toward its next pour; a grey ring is one still asleep, and it can be shot already.
+  - **HIVE** (THE VEIN, after PULSE): four nests that wake one after another across the cistern, under the sweeping lines.
+  - **STOKERS** (THE KILN, after BELLOWS): three furnaces in iron shutters, and BURST for everyone. Shut, nothing gets in, a dash neither. Nearly broken, one beats quicker; the last sticks open at half its health.
+- **LURE** (`sim/traps.js`): only what the floor takes counts.
+  - **PLUGHOLE** (THE WELL, before WEIR): a drain in the river swallows bodies and every bullet over it, yours too. It draws you to its lip and never hurts. Lead 28 across it.
+  - **PRESSURE** (THE KILN, after FORGE): five steam grates. One goes amber from its middle out for 1.2 s, then blows, and it hurts you too. Lead 10 onto them.
+- **FORGE** is a hunt for its six DRAPER now, with most of its shooters gone (surviving it was 8% for a rough player, now 38%). **BELLOWS** has fewer shooters (4% → 17%).
+- The bots learned both goals; days and weeks to come that hold FORGE or BELLOWS were measured again. ARCADE, saved grades and controls are unchanged.
+- Tests: `test/challenge.mjs` 84 checks (nests, shutters, the drain and the grate, both ways up).
+- Cache tokens `?v=201` → `?v=202`; HUD label → `2.0 · v202`
+
+---
+
+## v201 — 2026-12-28
+**One weapon each: three new campaign rooms, 42 in all**
+- Some rooms now hand everyone the same weapon (`mods.weapon`). It is in hand from the first step; a hit cannot take it and a pod cannot change it, so a room's lines compare like with like. The card says which one.
+- **SPRINKLER** (THE SURFACE, before KERB): SPREAD. Hold the middle ring 24 of 36 s while the circles close in, each thicker than the last.
+- **POINT BLANK** (THE VOID, after ORBIT): SHOTGUN on a small floor, 120 down in 45 s, under COLD GUN: a shot that reaches nobody costs heat.
+- **HIGH TIDE** (THE CORE's row, before THE CORE): RAPID against THE TIDE (`arena.tide`). The walls creep in all the time and everything put down pushes them back, a big body further. The score line shows how much floor is left.
+- **ANVIL** is a LASER room now: three big STEAMA in a line, elites round them, clear the floor. It was a count of 14 with whatever weapon came.
+- **CRUCIBLE** speeds up less with each step (0.24 → 0.18) and three of its six FANNER are YELA CUBE. No rough bot ever got through it; about one in twelve does now.
+- The days and weeks to come that hold ANVIL or CRUCIBLE were measured again; two days changed their twist, because ANVIL has a rule of its own now.
+- THE CORE's row on the grid holds two rooms. The bots learned to walk up to a SHOTGUN's reach and hold fire until then. ARCADE, saved grades and controls are unchanged.
+- On a phone held sideways a room's card shows its six lines in two rows, so its name and START are in view together.
+- Tests: `test/challenge.mjs` 61 checks (the weapon and the tide, both ways up).
+- Cache tokens `?v=200` → `?v=201`; HUD label → `2.0 · v201`
+
+---
+
 ## v200 — 2026-12-25
 **OMEGA by name on the score line**
 - With OMEGA down in THE CORE, the line under the menu button said GAUNTLET 7/6. It counts the six stages out of six and then says OMEGA. The room's card and its result name it too (GAUNTLET → OMEGA). Seen in the clip of v199; `test/itch.cjs` now reads that line.

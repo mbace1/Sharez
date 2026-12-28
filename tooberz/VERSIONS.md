@@ -1,5 +1,61 @@
 # TOOBERZ
 
+## v30 — 2026-12-28
+
+- **More to shout about.** Every time somebody wobbled it said TIPPY!, and every grab was GRABBED!. Now everything
+  that happens has a handful of words for it, never the same one twice running: WOBBLY! UH-OH! NEARLY IN! NOODLE
+  ARMS! KERSPLASH!
+- **Every river has words of its own.** Kalja Kellunta shouts in Finnish, the dinosaurs have a TIPASAURUS!, and the
+  Flooded Town would like you to MIND THE GAP!
+- The words that tell you what to press (LET GO! HOP TO BREAK! PULL AWAY!) are the same as ever. A pink word over
+  somebody, whatever it says, still means a shove will put them in.
+- A word over somebody at the side of the screen is no longer cut off, and nothing prints over it.
+
+## v29 — 2026-12-27
+
+- **What happens round the bend is no longer in your face.** With eight on the river the picture used to stop, shake,
+  flash white and shout for every shove and every bang anywhere. Now it only does for what is near you: the picture
+  stops a third as often, a blast lights the edge of the screen and does not white it out, and what is far off is
+  quiet. What is over to the left is heard on the left.
+- Words that go up off the water stack neatly. They no longer print over each other.
+- **The computers put up a fight.** Holding forward used to beat all seven. As long as you are in front they now
+  paddle as hard as you can, except on a lazy river.
+- The camera goes under a banner, a bridge or a branch, and never through it. On a phone you could lose sight of yourself behind one.
+- In the Flooded Town and the tomb it keeps off the walls, so a shop sign or a parasol no longer covers half the
+  picture when you ride along the houses.
+- Somebody else's win is said small and high while you are still racing, and not across the middle of the river.
+- The water in the tomb on the Nile is blue, not brown, and the water slides have lost their stripes.
+- Fixed: a hard crash could now and then fire you down the river at twice the speed of everybody else.
+- Fixed: HANDS on a phone could stay pressed after you let go. Leaving a race while it was still getting ready no longer upsets it.
+
+## v28 — 2026-12-27
+
+- **You can read the race.** On your own the white card is gone: your place is up in big numbers (gold when you are
+  first) and jumps when it changes, what is in your hand is a picture, and the one thing to do now (PULL AWAY!
+  LET GO! PADDLE TOGETHER!) stands in the middle, where you are looking.
+- On a phone what you are holding is on the button that uses it, with what is left of it.
+- **Your first race says what to press**, with the keys, the buttons or the stick you have in your hands. Each
+  goes when you have done it once, and none of it comes back. The tips between races name your keys too.
+- **No more little freezes.** Everything on a river is made ready before the ring opens, right down to the podium,
+  and not at the first sight of it in the middle of a race.
+- Tricks come down faster, so they are worth doing in Dinosaur Valley too, where they used to gain you nothing.
+- On an upright phone somebody floating between you and the camera could hide you. It goes up and looks over them now.
+- Fixed: grab somebody during a race and the picture of the winners at the end could go black.
+
+## v27 — 2026-12-27
+
+- **The end of a race is worth staying for.** The results stand beside the podium, or under it on an upright
+  phone, and no longer on top of it. The podium is a pool ring with a deck and three numbered tubs, whoever is
+  still floating keeps out of the picture, and the sun comes out for the winners whatever the weather was.
+- **Everybody has a face and a name.** The computers go by who they are (Mustache, Dad Bod, Aqua Fit) and not
+  CPU 2, and one of them may be known for something: Dunk machine, Cat reflexes, Sore loser, Never got wet.
+- It tells you how YOU did, how far behind you were, and the river record is the quickest anybody on the couch
+  has been down it. A computer cannot set one any more.
+- Two buttons you can walk between with a stick or the arrows. On a phone nothing names a key, and a thumb on
+  the picture no longer leaves the race.
+- **The first race anybody plays is stop one of the tour**, Kalja Kellunta, with eight in it.
+- How to play says what a trick is.
+
 ## v26 — 2026-12-26
 
 - **Tricks.** Hop just as a wave, a drop or a ramp throws you up and it is a trick: a quick pop, tube

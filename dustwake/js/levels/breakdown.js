@@ -20,7 +20,7 @@ export default {
   height: (x, z) => { const d = past(x, z), k = calm(x, z), s = 1 - smooth(-6, 2, d); return ((2.7 * dunes(x, z, { a: 54, b: 19 }) + back(x, z, 30, 2.6, 9, 1) + back(x, z, 77, 3.8, 11, 4) + back(x, z, 126, 4.6, 12, 7)) * (1 - k) + 0.55 * k) * s + wall(d, x, z, 21, 1); },
   rock: (x, z) => smooth(-1.4, 0.8, past(x, z)), quick: (x, z) => QUICK.reduce((m, q) => Math.max(m, ell(x, z, ...q)), 0),
   // The first picture: low on the open sand, the truck small on its rock, and a line of old fence that goes down post by post toward the lens
-  intro: (G) => { const y = G.land.height(0, 0), h = G.land.height(-13.5, 35); return [{ p: [-14.4, h + 0.8, 36.5], l: [-11.5, y + 1.9, 4] }, { p: [-14.2, h + 0.8, 35.5], l: [-11.8, y + 1.9, 4] }, { p: [-14, h + 1.1, 34.5], l: [-12.5, y + 1.6, 6] }, { p: [-13, y + 7, 17], l: [-2, y + 1, 1] }]; }, introLen: 6,
+  intro: (G) => { const y = G.land.height(0, 0), h = G.land.height(-13.5, 35); if (G.camera.aspect < 1) return [{ p: [-15, h + 1.1, 40], l: [-8, y + 1.6, 4] }, { p: [-14.6, h + 1.1, 38.6], l: [-7.6, y + 1.6, 4] }, { p: [-14, h + 1.6, 35], l: [-6, y + 1.4, 5] }, { p: [-11, y + 7, 18], l: [0, y + 0.6, 0] }]; return [{ p: [-14.4, h + 0.8, 36.5], l: [-11.5, y + 1.9, 4] }, { p: [-14.2, h + 0.8, 35.5], l: [-11.8, y + 1.9, 4] }, { p: [-14, h + 1.1, 34.5], l: [-12.5, y + 1.6, 6] }, { p: [-13, y + 7, 17], l: [-2, y + 1, 1] }]; }, introLen: 6, aim: { x: 0, z: 240, name: 'KELSO WELLS' },
 
   build(G, W) {
     W.limit = { x0: -60, x1: 60, z0: -26, z1: 262 };

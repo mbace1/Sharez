@@ -10,29 +10,30 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
+import { ceiling, keep } from './ceilings.js?v=30';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=26';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=26';
-import { createPost } from './post.js?v=26';
-import { Face, faceSeen, REST } from './face.js?v=26';
-import { gorgeGround, buildGorge } from './gorge.js?v=26';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=26';
-import { Weather } from './weather.js?v=26';
-import { Whitewater } from './whitewater.js?v=26';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=26';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=26';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=26';
-import { Toybox } from './toybox.js?v=26';
-import { OneDraw } from './one-draw.js?v=26';
-import { TourBox } from './tour-box.js?v=26';
-import { Eye, EYE, Panes } from './panes.js?v=26';
+import { CLASSIC } from './river.js?v=30';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=30';
+import { createPost } from './post.js?v=30';
+import { Face, faceSeen, REST } from './face.js?v=30';
+import { gorgeGround, buildGorge } from './gorge.js?v=30';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=30';
+import { Weather } from './weather.js?v=30';
+import { Whitewater } from './whitewater.js?v=30';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=30';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=30';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=30';
+import { Toybox } from './toybox.js?v=30';
+import { OneDraw } from './one-draw.js?v=30';
+import { TourBox } from './tour-box.js?v=30';
+import { Eye, EYE, Panes } from './panes.js?v=30';
 
-import { COLORS, CREW } from './palette.js?v=26';
+import { COLORS, CREW } from './palette.js?v=30';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0), tmpScale = new THREE.Vector3();
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 
 // merge a few primitives into one vertex-coloured geometry (one draw call)
 function merge(parts) {
@@ -140,6 +141,8 @@ function eveningSky(sky) {
 // an arc a few centimetres wide that runs out to nothing at both ends
 function streak() { const g = new THREE.RingGeometry(.985, 1, 30, 1, 0, 1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); if (r < .99) { const k = 1 - .045 * Math.sin(Math.PI * Math.atan2(p.getY(i), p.getX(i)) / 1.3); p.setXY(i, p.getX(i) / r * k, p.getY(i) / r * k); } } g.rotateX(-Math.PI / 2); return g; }
 
+const OVER = 1.7;                          // m the lens goes up to see over somebody
+const WHOLE = { x: 1, y: 1 };                // nothing in front of the picture
 export class View {
   constructor(host) {
     this.host = host;
@@ -210,11 +213,13 @@ export class View {
     sun.castShadow = true;
     sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = .1;      // under .1 the sun drew stripes down everything round that it only just grazed
     this.scene.add(sun, sun.target);
 
     this.weather = new Weather(this);
     this.course = new THREE.Group();     // rebuilt per sim
+    // what the podium's numbers are painted with is here from the start, out of sight, so that its shader is too
+    this.podiumInk = new THREE.MeshBasicMaterial({ transparent: true, map: new THREE.DataTexture(new Uint8Array(4), 1, 1) }); const ink = new THREE.Mesh(new THREE.PlaneGeometry(), this.podiumInk); ink.visible = false; this.scene.add(ink);
     this.scene.add(this.course);
     this.sprayScale = { value: 1 };
     this._water();
@@ -229,14 +234,26 @@ export class View {
     if (this.podium) return this.podium;
     const R = sim.river, W = sim.water, win = sim.standings()[0].rider.translation();   // the rider: a winner can finish swimming, with no tube
     const z = Math.min(win.z, -R.LENGTH) - 4, x = R.cx(-z), y = W.height(x, z) + .1;
-    const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 });
-    const raft = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .35, 28), mat('#c98d5a')); raft.position.y = .1; g.add(raft);
-    const steps = [[0, 1.35, '#ffd24a'], [1.75, .95, '#e9eef4'], [-1.75, .65, '#e59a62']], spots = [];     // seen from downstream, +x is on the left: second left, third right
+    const g = new THREE.Group(), L = [], put = (geo, c, px = 0, py = 0, pz = 0) => L.push([geo.translate(px, py, pz), c]);
+    // a pool ring as big as a boat, a deck across it, and three tubs to stand on
+    for (let i = 0; i < 16; i++) put(new THREE.TorusGeometry(3.45, .46, 8, 3, Math.PI / 8).rotateZ(i * Math.PI / 8).rotateX(Math.PI / 2), i % 2 ? '#fff8ec' : '#ff5fa2', 0, .16);
+    for (let i = -5; i < 5; i++) { const at = (i + .5) * .62, half = Math.sqrt(3.3 * 3.3 - at * at); put(new THREE.BoxGeometry(half * 2, .16, .56), i % 2 ? '#e9bd83' : '#dba868', 0, .24, at); }
+    const steps = [[0, 1.35, '#ffd24a', '#ff9d2e'], [1.75, .95, '#e9f1f8', '#7f93ad'], [-1.75, .65, '#f0a873', '#b9602f']], spots = [], digits = [];     // seen from downstream, +x is on the left: second left, third right
     for (const [sx, h, c] of steps) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(.82, .9, h, 24), mat(c)); m.position.set(sx, .28 + h / 2, 0); m.castShadow = m.receiveShadow = true; g.add(m);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(.84, .07, 8, 28), mat('#ffffff')); rim.rotation.x = Math.PI / 2; rim.position.set(sx, .28 + h, 0); g.add(rim);
+      put(new THREE.CylinderGeometry(.82, .9, h, 24), c, sx, .3 + h / 2); put(new THREE.TorusGeometry(.84, .1, 8, 24).rotateX(Math.PI / 2), '#ffffff', sx, .3 + h); put(new THREE.TorusGeometry(.92, .07, 6, 24).rotateX(Math.PI / 2), '#ffffff', sx, .36);
       spots.push(new THREE.Vector3(x + sx, y + .28 + h + .55, z));
     }
+    const all = new THREE.Mesh(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42 })); all.castShadow = all.receiveShadow = true; g.add(all);
+    // the numbers, painted on the front of each: one sheet for the three
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 128; const p = cv.getContext('2d'); p.font = '900 108px Fredoka, ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.lineJoin = 'round';
+    steps.forEach(([sx, h, , dark], k) => {
+      p.lineWidth = 22; p.strokeStyle = '#1b1440'; p.strokeText(k + 1, 64 + 128 * k, 70); p.fillStyle = '#fff'; p.fillText(k + 1, 64 + 128 * k, 70);
+      const n = Math.min(.8, h * .92), geo = new THREE.CylinderGeometry(.875, .895, n, 10, 1, true, Math.PI - n * .56, n * 1.12), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (k + uv.getX(i)) / 3);
+      digits.push(geo.translate(sx, .34 + h * .5, 0));
+    });
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    for (const d of digits) g.add(new THREE.Mesh(d, this.podiumInk));
+    this.podiumInk.map?.dispose(); this.podiumInk.map = tx; this.podiumInk.needsUpdate = true;
     g.position.set(x, y, z); this.scene.add(g);
     const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // a rider's front is downstream: the camera is there
     return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
@@ -702,7 +719,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const R = sim.river;
     this.levelLook?.free(); this.levelLook = null;
     this.sim = sim;
-    this.panes?.begin(sim); this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
+    this.panes?.begin(sim); this.cold = true; this.warming = false; this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -1342,7 +1359,7 @@ void main(){
     add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
     add(this.ringDraw = new OneDraw(THREE, this.tubes[0].ring.material, { receive: true }).take(...this.tubes.map(v => v.ring)).mesh());
     this.winT = 0;
-    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; }
+    if (this.podium) { this.scene.remove(this.podium.g); this.podium = null; } this.roomX = this.roomY = this.cheer = 0;
     this.spread = undefined;
     this.focus.set(R.cx(R.START_S), R.surfY(R.START_S), -R.START_S);
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
@@ -1622,7 +1639,12 @@ void main(){
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
+  /** one lens behind one person: it only shakes for what happens near them (panes.js does the same for a couch) */
   event(e) {
+    const s = this.shake, k = this.kick; this._event(e); if (e.x === undefined || !this.chasing || this.panes?.on) return;
+    const f = clamp(1.35 - Math.hypot(e.x - this.focus.x, e.z - this.focus.z) / 14, 0, 1); this.shake = Math.max(s, this.shake * f); this.kick = Math.max(k, this.kick * f);
+  }
+  _event(e) {
     const W = this.sim.water, col = id => COLORS[(this.sim.tubers[id]?.color ?? 0) % COLORS.length];
     const jolt = (id, k) => { const tu = this.sim.tubers[id]; if (!tu) return; this.riders[id].squash = Math.max(this.riders[id].squash, k); if (tu.tube) this.tubes[tu.tube.id].sq = k; };
     switch (e.t) {
@@ -1729,10 +1751,13 @@ void main(){
     this.yaw = Math.atan2(this.head.x, -this.head.z);
     this.rush = (this.rush || 0) + (clamp((sp - 5) / 7, 0, 1) - (this.rush || 0)) * e(2);
     const tall = this.tall ?? (this.camera.aspect < 1 ? 1 : 0), back = (tall === 1 ? 6.4 : 4.7 + 1.7 * tall) + this.rush * .5 + (two ? two.back : 0), up = (tall === 1 ? 3 : 2.15 + .85 * tall) + (two ? two.up : 0), sx = two ? two.x : 0, sz = two ? two.z : 0;
+    // somebody floating between you and the lens: it goes up and looks over them, and comes back down when they have gone
+    let over = 0; if (!(two?.k > .5)) for (const o of this.sim.tubers) if (o !== tu && !o.out) { const q = o.rider.translation(), bx = p.x - q.x, bz = p.z - q.z, far = bx * this.head.x + bz * this.head.z, off = Math.abs(bx * this.head.z - bz * this.head.x); over = Math.max(over, smooth(.5, 1.5, far) * (1 - smooth(back + .3, back + 1.6, far)) * (1 - smooth(1, 2.1, off))); }
+    this.eye.over = first ? 0 : (this.eye.over || 0) + (over - (this.eye.over || 0)) * e(over > (this.eye.over || 0) ? 5 : 1.6);
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
-    const hw = R.halfW(-z) - .8, c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(this.focus.y + up, floor);
+    const hw = R.halfW(-z) - keep(R.id, -z, tall), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
+    const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z)), floor);
     this.camera.position.x = x; this.camera.position.z = z;
     this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
     this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -2010,11 +2035,16 @@ void main(){
       const p = podium ? podium.look : win.rider.translation(), a = Math.PI + Math.sin(this.winT * 0.6) * 0.8,   // stay over the water, looking back up at their face
          ck = this.cut ? 1 : 1 - Math.exp(-dt * 3);
       this.focus.x += (p.x - this.focus.x) * ck; this.focus.y += (p.y - this.focus.y) * ck; this.focus.z += (p.z - this.focus.z) * ck;
-      const rr = podium ? 8.5 : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
+      // far enough for three of them side by side in what is free of the screen: the results stand beside them, or under them (main.js: view.beside)
+      this.cheer = Math.min(1, (this.cheer || 0) + (podium ? dt / 1.4 : 0));            // the sun comes out for them (weather.js)
+      const free = this.beside || WHOLE, tan = Math.tan(this.camera.fov * Math.PI / 360), wide = tan * this.camera.aspect;
+      this.roomX = (this.roomX || 0) + ((free.x - 1) - (this.roomX || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5)); this.roomY = (this.roomY || 0) + ((1 - free.y) - (this.roomY || 0)) * (this.cut || calm() ? 1 : 1 - Math.exp(-dt * 5));
+      const rr = podium ? Math.min(13, Math.max(7.6, 3 / (wide * free.x), 2.5 / (tan * free.y))) : 5.2, aa = podium ? Math.PI + Math.sin(this.winT * .4) * .35 : a;
       this.camera.position.x += (p.x + Math.sin(aa) * rr - this.camera.position.x) * ck;
       this.camera.position.y += (p.y + (podium ? 1.2 : 2.8) - this.camera.position.y) * ck;
       this.camera.position.z += (p.z + Math.cos(aa) * rr - this.camera.position.z) * ck;
       this.camera.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z);
+      this.camera.rotateY(Math.atan(this.roomX * wide)); this.camera.rotateX(-Math.atan(this.roomY * tan));      // a free left half: look to the right of them
       if ((this.confT -= dt) < 0) {
         this.confT = 0.16;
         this.burst(p.x + (Math.random() - 0.5) * 5, p.y + 3 + Math.random() * 2, p.z + (Math.random() - 0.5) * 5, 7, 2.5, 0.11, COLORS[Math.random() * COLORS.length | 0], 0.4);
@@ -2104,9 +2134,16 @@ void main(){
     if (this.phone && !this.sim.river.canyon) this.sun.position.set(at.x + 21, at.y + 30, at.z - 7);
     else this.sun.position.copy(at).addScaledVector(this.sunDir, 38);
   }
+  // whoever is still floating about does not float across the picture of the winners
+  _clear(sim) {
+    const { look } = this.podium, up = new Set(sim.standings().filter(t => t.finished).slice(0, 3)), front = b => { const p = b.translation(); return p.z < look.z + 1.5; };
+    sim.tubers.forEach((t, i) => { const v = this.riders[i], on = v.g.visible = up.has(t) || !front(t.rider); v.arms.forEach(a => { a.visible = on; }); if (v.limbs) for (const l of v.limbs) if (!on) l.arm.visible = l.hand.visible = false; if (v.cup) v.cup.visible = v.cupOn && on && !up.has(t); });
+    sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !front(tb.body); });
+  }
   // nobody else sits between you and your own lens
   _hide() {
     const { sim, mine } = this, other = tu => mine < 0 ? tu.bot : tu.id !== mine; this.tourBox?.lens(mine);
+    if (this.podium && this.cheer) return this._clear(sim);
     sim.tubers.forEach((tu, i) => { const v = this.riders[i], on = v.g.visible = !(this.chasing && other(tu) && this._inLens(tu.rider)); const held = !v.limbs ? 0 : tu.rim ? 2 : tu.grip || tu.grippedBy ? 1 : 0; v.arms.forEach((a, k) => { a.visible = on && k >= held; }); for (let k = 0; k < held; k++) v.limbs[k].arm.visible = v.limbs[k].hand.visible = on; v.cup.visible = v.cupOn && on; });
     sim.tubes.forEach((tb, i) => { this.tubes[i].g.visible = !(this.chasing && (!tb.rider || other(tb.rider)) && this._inLens(tb.body)); });
   }
@@ -2132,7 +2169,27 @@ void main(){
       m.castShadow = !(out(x, cam.left, cam.right) || out(y, cam.bottom, cam.top) || out(z, -cam.far, -cam.near) || lens && f.planes.some(p => p.distanceToPoint(c) + size(p.normal) < 0 && p.normal.dot(z) >= 0));
     }
   }
+  // Everything on this river gets its shader now, behind the ring, and not at the first sight of it in the middle of a race:
+  // that is a freeze of a tenth of a second or more on a real machine. `warming` until the machine has them all.
+  warm() {
+    const r = this.renderer, was = r.getRenderTarget(), n = this.warmth = (this.warmth || 0) + 1; this.cold = false; this.warming = true;
+    r.setRenderTarget(this.post?.target || null); const left = r.compile(this.scene, this.camera); r.setRenderTarget(was);
+    // compileAsync() falls over when somebody leaves while it waits: what it asks about has been thrown away by then
+    const wait = () => { if (this.warmth !== n) return; for (const m of left) if (r.properties.get(m).currentProgram?.isReady() ?? true) left.delete(m); if (left.size) setTimeout(wait, 10); else this.warming = false; };
+    setTimeout(wait, 10); return this._shades();
+  }
+  // compile() knows nothing about shadows: one of each kind of thing that throws one goes into this picture, wherever it is. Returns how to put them back.
+  _shades() {
+    const undo = [], had = new Set(), set = (o, k, v) => { if (o[k] !== v) { const was = o[k]; undo.push(() => { o[k] = was; }); o[k] = v; } };
+    if (this.renderer.shadowMap.enabled) this.scene.traverse(o => {
+      const m = o.material; if (!o.isMesh || !(o.userData.cast ?? o.castShadow) || Array.isArray(m)) return;
+      const kind = [o.isSkinnedMesh, o.isInstancedMesh && !!o.count, !!o.instanceColor, !!o.morphTargetInfluences, m.side, m.shadowSide, m.alphaTest > 0, !!m.map && m.alphaTest > 0, !!m.alphaMap, o.customDepthMaterial?.uuid].join(); if (had.has(kind)) return; had.add(kind);
+      for (let p = o; p; p = p.parent) set(p, 'visible', true); set(o, 'castShadow', true); set(o, 'frustumCulled', false);
+    });
+    return () => { for (const f of undo.reverse()) f(); };
+  }
   _picture(dt, post, vig = 1) {
+    const back = this.cold && this.warm();
     const c = this.camera.position, d = this.camera.getWorldDirection(this._look ||= new THREE.Vector3()), seen = g => { const p = g.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return g.visible && x * d.x + y * d.y + z * d.z > -4 && x * x + z * z < 1e4; };
     const n = this.riders.length; this.crewDraw.only(i => i < n ? seen(this.riders[i].g) : seen(this.riders[i - n].g) && this.riders[i - n].tour.all.some(m => m.visible)); this.ringDraw.only(i => seen(this.tubes[i].g));
     if (post && this.post && this.post.on) {
@@ -2142,6 +2199,7 @@ void main(){
       U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1; U.uVig.value = vig;
       post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
     } else this.renderer.render(this.scene, this.camera);
+    if (back) back();
   }
   nearLens(p) { return (this.panes?.lenses ? this.panes.near(p) : this.camera).position; }
 }

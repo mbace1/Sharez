@@ -49,3 +49,14 @@ export function daylight(s, river = null) {
   out.rim = own ? 0 : ease(352, 395, s) * (1 - ease(446, 478, s));
   return out;
 }
+
+/** The light on the podium: whatever the weather was, the sun comes out, and it comes from where you are
+ *  standing, so it is on their faces. The canyon has its golden hour back; a tour river keeps its own colours. */
+const FACES = [13, 19, -22];
+export function won(L, k, river = null) {
+  if (!(k > 0)) return L;
+  const warm = canyon.find(h => h[1].si === GOLD.si)[1], to = river?.level ? { si: Math.max(L.si, 3.3), hi: Math.max(L.hi, 1.2), sun: mix(L.sun, warm.sun, .25), rain: L.rain * .2 } : { ...warm, fog: mix(warm.fog, L.fog, .35) }, out = { ...L }, e = k * k * (3 - 2 * k);
+  for (const key in to) if (key in L) out[key] = mix(L[key], to[key], e);
+  out.dir = mix(L.dir, FACES, e); if ('rim' in L) out.rim = L.rim * (1 - e);
+  return out;
+}

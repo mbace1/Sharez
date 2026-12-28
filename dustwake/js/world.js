@@ -78,7 +78,7 @@ export function createWorld({ G, scene, models, physics, land, flock, env }) {
       for (const f of this.ticks) f(dt);
       for (const l of this.lamps) { l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * 14); const f = l.flicker && Math.random() < l.flicker ? 0.3 : 1; l.s.material.opacity = 0.75 * l.k * f; if (l.k > 0.05 && l.power) env.lampAt(l.x, l.y, l.z, l.color, l.power * l.k * f * env.look.lamps, G.player.alive ? P.set(P0.x, P0.y + 1, P0.z) : G.camera.position, l.far); }
     },
-    dispose() { scene.remove(root); root.traverse((o) => { if (o.isLineSegments) o.geometry.dispose(); }); },
+    dispose() { scene.remove(root); root.traverse((o) => { if (o.isLine) o.geometry.dispose(); }); },
   };
   return W;
 }

@@ -475,6 +475,7 @@ export function createSound({ context = null, log = null, solo = '' } = {}) {
     },
     miss(e, t) { lastPop = 0; const a = hz(rung(1, 60)), b = hz(rung(0, 52)); glide('triangle', [0, a, 0.09, a * 0.94, 0.3, b], t, 0.3, 0.01, 0.4); glide('sine', [0, a * 2, 0.35, b], t, 0.12, 0.01, 0.3); },
     jump(e, t) { const r = hz(rung(0, 60)), p = panOf(e); glide('triangle', [0, r, 0.16, r * 2, 0.24, r * 1.9], t, 0.36, 0.01, 0.26, p); glide('sine', [0, r * 2, 0.16, r * 4], t, 0.08, 0.01, 0.18, p); hiss('bandpass', [0, 700, 0.18, 2600], 1.2, t, 0.24, 0.02, 0.18, p); },
+    dive(e, t) { const p = panOf(e); hiss('lowpass', [0, 3200, 0.12, 900, 0.5, 240], 1.2, t, 0.5, 0.01, 0.5, p); for (let i = 0; i < 4; i++) glide('sine', [0, 420 - i * 40, 0.06, 620 - i * 60], t + 0.08 + i * 0.07, 0.14, 0.004, 0.08, p); },
     peakjump(e, t) {
       const r = hz(rung(0, 60)), p = panOf(e);
       glide('triangle', [0, r, 0.3, r * 4, 0.42, r * 3.8], t, 0.28, 0.01, 0.5, p).connect(sfxVerb);

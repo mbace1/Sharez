@@ -3,16 +3,16 @@
   "exe": "LIPQUIDS.EXE",
   "author": "Toko Midori Games",
   "year": 2026,
-  "genre": "SOAP SURF",
+  "genre": "BAR RUN",
   "players": "1",
-  "line": "Surf a bar of soap down the bar. Chase the lit bubble, mind the grime.",
-  "blurb": "A river of suds runs along a giant bar at night, and you ride it on a bar of soap. The lit bubble builds the chain, a full tank washes the river clean, and every wave ends with a wall of foam that throws you over the bar. A run takes a minute or two. In December, look beside PLAY.",
+  "line": "Surf the bar, mix as you ride, and don't meet the man with the mop.",
+  "blurb": "A river of suds runs along a giant bar at night. Ride it at three heights: under the liquid, on it, or over the bottles. Lime, cherry and ice fill your glass, and three alike or one of each is a drink with a power. Every mistake brings a very large bouncer a step nearer. In December, look beside PLAY.",
   "keys": [
-    "arrows or A D steer · SPACE jumps · P pauses · M mutes",
-    "pad: left stick steers · A jumps",
-    "touch: drag to steer, flick up to jump"
+    "arrows or WASD: lanes, jump, dive · P pauses · M mutes",
+    "pad: stick or d-pad moves · A jumps · B dives",
+    "touch: swipe sideways, up to jump, down to dive"
   ],
   "log": "VERSIONS.md",
-  "from": "mbace1/Suds-Jack sudz/ (v7)",
+  "from": "mbace1/Suds-Jack sudz/ (v7), a run since v9",
   "license": "All rights reserved"
 }

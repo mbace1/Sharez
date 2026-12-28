@@ -1,6 +1,6 @@
 // PIKKUJOULUT, the rules. One level of about two and a half minutes, pure: no
 // DOM, no clock, the same from the same seed. The river, the jump, the lit one
-// and the wall of foam are Lipquids' own (../game.js); what is new is that it
+// and the wall of foam are Lipquids' own (the game of v8 and before); what is new is that it
 // ends, nobody dies, and every round there is more to drink.
 
 export const LANES = 9, MID = 4, PLAYER_DEPTH = 0.88, JUMP_UNITS = 0.62;

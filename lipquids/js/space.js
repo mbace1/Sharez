@@ -1,20 +1,26 @@
 // Where things are. The one place that turns the game's (lane, depth, height)
 // into the world, so the river, Jack and everything on the water agree.
 //
-//   lane   0..8, a float while something moves between two
+//   lane   0..8 across the water, a float; the run's three lanes are 1, 4 and 7 or so (laneOf)
 //   depth  0 at the horizon, PLAYER_DEPTH where Jack rides, about 1.05 gone past
 //   up     world units above the water's own level
 //
 // World: Jack rides at z = 0 looking down -z. Right is +x, up is +y. A lane is
 // one unit and a bit wide; the horizon is 62 units away.
 
-export const LANES = 9, MID = 4, LANE_W = 1.25, PLAYER_DEPTH = 0.88, FAR_Z = -62;
+export const LANES = 9, MID = 4, PLAYER_DEPTH = 0.88, FAR_Z = -62;
 export const K = -FAR_Z / PLAYER_DEPTH;          // world units per unit of depth
 export const RISE = 2.4;                         // terrain height 0..0.64 → 0..1.5 units
 export const JUMP = 0.62;                        // the rules' jump height → world units
 
+export const laneOf = x => MID + x / LANE_W;       // the run counts in world units, js/run.js
 export const zOf = depth => (depth - PLAYER_DEPTH) * K;
 export const depthOf = z => z / K + PLAYER_DEPTH;
+
+// how wide a ninth of the water is: the Xmas level rides the broad river, the run a narrower
+// one, and says so before it builds anything
+export let LANE_W = 1.25;
+export const narrow = w => { LANE_W = w; };
 
 // The river bends, and never where you ride: nothing within 8 units of Jack moves
 // sideways, so what you see beside you is exactly what you can touch.

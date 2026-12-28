@@ -21,7 +21,7 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
       return route.fulfill({ path: file });
     });
     const webgl = process.argv.includes('--webgl');
-    await p.goto('http://localhost/Sharez/tooberz/index.html?seed=11' + (webgl ? '' : '&graphics=compatible'));
+    await p.goto('http://localhost/Sharez/tooberz/index.html?seed=11&course=canyon' + (webgl ? '' : '&graphics=compatible'));
     const mode = m => p.waitForFunction(m => window.__tz?.mode === m && !__tz.busy, m);
     const press = async key => { await p.keyboard.press(key); await p.evaluate(() => new Promise(requestAnimationFrame)); };
     const heat = async (round, river, scores) => {

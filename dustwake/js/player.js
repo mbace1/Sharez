@@ -5,6 +5,7 @@
 //
 // The numbers that set the feel are the first lines.
 
+import { has } from './gear.js';
 import * as THREE from 'three';
 import { RAPIER, GROUPS, GRAVITY, NOBODY } from './physics.js';
 import { clamp, damp, turnTo, wrapAngle } from './util.js';
@@ -31,7 +32,7 @@ export function createPlayer({ G, physics, land, rig }) {
     feet: (o) => o.set(P.x, P.y, P.z), eye(o, a = 1) { return o.set(P.px + (P.x - P.px) * a, P.py + (P.y - P.py) * a + P.sag + 1.62 - 0.55 * rig.st.crouch * 0.8 - P.sink * 0.9 + P.spring, P.pz + (P.z - P.pz) * a); },
 
     // ── harm ──
-    hurt(n, kx = 0, ky = 0, kz = 0, why = 'hit') { if (!this.alive || this.god && n < 1e3) { if (this.alive && ky > 3) this.knock(kx, ky, kz, 0); return; } this.hp -= n; this.hurtT = 0; if (n > 1 && !rig.ragged) rig.act('hit', { k: clamp(0.5 + n / 30, 0.6, 1) }); G.hurtFlash(n); G.sfx.hurt(); if (this.hp <= 0) { this.die(why, { x: kx, y: ky, z: kz }); return; } if (Math.hypot(kx, ky, kz) > 4.5) this.knock(kx, ky, kz, 0); },
+    hurt(n, kx = 0, ky = 0, kz = 0, why = 'hit') { if (!this.alive || this.god && n < 1e3) { if (this.alive && ky > 3) this.knock(kx, ky, kz, 0); return; } if (n < 1e3 && has('coat')) n *= 0.5; this.hp -= n; this.hurtT = 0; if (n > 1 && !rig.ragged) rig.act('hit', { k: clamp(0.5 + n / 30, 0.6, 1) }); G.hurtFlash(n); G.sfx.hurt(); if (this.hp <= 0) { this.die(why, { x: kx, y: ky, z: kz }); return; } if (Math.hypot(kx, ky, kz) > 4.5) this.knock(kx, ky, kz, 0); },
     /** off your feet: the body goes to the physics for a moment */
     knock(kx, ky, kz, n = 0) { if (!this.alive || this.down > 0 || this.ride) return; if (n) { this.hurt(n); if (!this.alive) return; } this.let(); this.mantle = null; this.vaulting = 0; this.down = 0.01; rig.drop({ x: vel.x * 0.5 + kx, y: ky, z: vel.z * 0.5 + kz }, 7); col.setEnabled(false); },
     die(why, v = { x: 0, y: 2, z: 0 }) { if (!this.alive || (this.god && why !== 'fall')) return; this.alive = false; this.cause = why; this.let(); this.mantle = null; if (!rig.ragged && why !== 'sand' && why !== 'worm') rig.drop({ x: vel.x + v.x, y: vel.y + v.y, z: vel.z + v.z }, 9); col.setEnabled(false); G.onDeath(why); },
@@ -64,7 +65,7 @@ export function createPlayer({ G, physics, land, rig }) {
       // what he wants
       const cy = inp.camYaw, sx = Math.sin(cy), cz = Math.cos(cy); let dx = sx * inp.my - cz * inp.mx, dz = cz * inp.my + sx * inp.mx, mag = Math.min(1, Math.hypot(inp.mx, inp.my)); if (mag > 0.01) { const L = Math.hypot(dx, dz); dx /= L; dz /= L; }
       const quick = this.ground && this.onSand ? land.quickAt(this.x, this.z) : 0, heavy = this.held ? clamp(1 - this.held.mass / 130, 0.72, 1) : 1; this.sneaking = !!inp.sneak && this.ground;
-      let want = mag < 0.06 ? 0 : this.sneaking ? SNEAK * Math.min(1, mag * 1.4) : mag < 0.62 ? WALK * mag / 0.62 : RUN * heavy; if (this.aim > 0.3 || (this.gun && inp.aim)) want = Math.min(want, WALK);
+      let want = mag < 0.06 ? 0 : this.sneaking ? SNEAK * (has('soles') ? 1.75 : 1) * Math.min(1, mag * 1.4) : mag < 0.62 ? WALK * mag / 0.62 : RUN * heavy; if (this.aim > 0.3 || (this.gun && inp.aim)) want = Math.min(want, WALK);
       if (quick > 0.5) { want *= 0.30; this.sink += dt * (mag > 0.1 ? (this.sneaking ? 0.06 : 0.28) : 0.11); if (inp.jump) { this.sink = Math.max(0, this.sink - 0.10); G.sfx.step('quick', 1); G.vibe(this.x, this.z, 0.5, 'step'); } if (this.sink > 1.25) { this.sink = 1.25; if (!this.god) { this.cause = 'sand'; this.alive = false; col.setEnabled(false); G.sfx.gulp(0); G.onDeath('sand'); return; } } } else this.sink = Math.max(0, this.sink - dt * 1.3);
       const hv = Math.hypot(vel.x, vel.z), tx = dx * want, tz = dz * want;
       if (this.ground) {       // along his way he has weight, across it he has none
