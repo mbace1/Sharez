@@ -50,6 +50,17 @@ const seam = { w: 320, h: 200, seed: 'LOOK', seam: SEAM };
         const draw = (font, ch) => { g.clearRect(0, 0, 48, 48); g.font = font; g.fillText(ch, 4, 40); return g.getImageData(0, 0, 48, 48).data.join(); }; return chars.filter(ch => draw('40px Yuji, monospace', ch) === draw('40px monospace', ch)); }, chars);
       assert.deepEqual(missing, [], 'not in the font: run font.py again'); assert.deepEqual(p.errors, []); said.push(`paper, pause and crows · ${chars.length} characters, all in the brush`);
     })(),
+    // ---- whoever hangs between the lens and you has a window in them, right there: the dragon's head, a loop of her, and the biggest of the dead
+    (async () => {
+      const p = await open(b, { ...seam, w: 412, h: 760, phone: true, seam: SEAM + 'window.wyrm = () => dragon;' }), r = await p.evaluate(() => {
+        alone(); const R = {}, S = __sange.s, cam = __sange.camera.cam, gl = document.querySelector('#c'), c = document.createElement('canvas'), at = u => new V3(cam.position.x + (P.pos.x - cam.position.x) * u, cam.position.y + (P.pos.y + 1 - cam.position.y) * u, cam.position.z + (P.pos.z - cam.position.z) * u); c.width = 60; c.height = 110; const g = c.getContext('2d', { willReadFrequently: true });
+        const look = () => { const v = new V3(P.pos.x, P.pos.y + 1, P.pos.z).project(cam), k = gl.width / innerWidth; paint(); g.drawImage(gl, ((v.x + 1) / 2 * innerWidth - 30) * k, ((1 - v.y) / 2 * innerHeight - 55) * k, 60 * k, 110 * k, 0, 0, 60, 110); return g.getImageData(0, 0, 60, 110).data; };
+        // how much of him comes through: what changes in that patch when he is not drawn
+        const seen = () => { paint(); const a = look(); P.pup.body.root.visible = false; const b = look(); P.pup.body.root.visible = true; let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) n++; return n; };
+        tick(60, 16, calm); R.free = seen(); const t = __sange.spawn.troll(0, 0); t.state = 'fight'; t.riseT = 0; t.fade = 0; t.ai = () => 0; const near = at(.62); t.pos.set(near.x, 0, near.z); tick(1, 16, calm); t.pos.set(near.x, 0, near.z); R.troll = seen(); t.remove(); S.enemies.length = 0;
+        S.run.stage = 7; enterStage({ type: 'boss', host: 'dragon', view: 0 }); tick(200, 16, () => { P.mercy = 9; }); const D = wyrm(); D.update = () => 0; for (const [k, o] of [['head', D.head], ['loop', D.look.bones[6]]]) { D.look.group.position.set(0, 0, 0); D.look.group.updateMatrixWorld(true); D.look.group.position.copy(at(.55).sub(o.getWorldPosition(new V3()))); D.look.group.updateMatrixWorld(true); R[k] = seen(); } return R; });
+      if (process.env.SHOW) console.log(r); for (const k of ['troll', 'head', 'loop']) assert.ok(r[k] > r.free * .3, `he cannot see himself behind the ${k}: ` + JSON.stringify(r)); assert.deepEqual(p.errors, []); said.push('a window in whoever stands in the way');
+    })(),
   ]);
   await b.close(); for (const s of said) console.log(s);
 })().catch(e => { console.error(e); process.exit(1); });
