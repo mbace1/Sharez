@@ -144,9 +144,11 @@ export class Shades {
             vec4 mv = modelViewMatrix * vec4(transformed, 1.); vN = transformedNormal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
         fragmentShader: `uniform float t, k; uniform vec3 ink, edge; varying vec3 vN, vV, vR; ${BRUSH}
           void main(){ float e = pow(1. - abs(dot(normalize(vN), normalize(vV))), 1.7), hair = bN(vec2(vR.y * 34., vR.x * 5. + vR.z * 4.)) * .6 + bN(vR.xy * 15. + vR.z * 9.) * .4;
-            float a = (.13 + .62 * e) * smoothstep(t * 1.15 - .18, t * 1.15 + .10, hair) * (1. - t) * k; if (a < .01) discard; gl_FragColor = vec4(mix(ink, edge, e * e), a); }` }));
-      const sk = new THREE.Skeleton(src.skeleton.bones, src.skeleton.boneInverses); sk.update = () => {}; m.bind(sk, src.bindMatrix); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; this.scene.add(m); return m; }) }; this.sets.set(key, s); }
-    const m = s.all[s.i++ % s.all.length], u = m.material.uniforms; m.geometry = src.geometry; src.skeleton.update(); m.skeleton.boneMatrices.set(src.skeleton.boneMatrices.subarray(0, m.skeleton.boneMatrices.length)); if (m.skeleton.boneTexture) m.skeleton.boneTexture.needsUpdate = true;
+            float a = (.20 + .58 * e) * smoothstep(t * 1.15 - .18, t * 1.15 + .10, hair) * (1. - t) * k; if (a < .01) discard; gl_FragColor = vec4(mix(ink, edge, e * e * .7), a); }` }));
+      const sk = new THREE.Skeleton(src.skeleton.bones, src.skeleton.boneInverses); sk.update = () => {}; m.bind(sk, src.bindMatrix); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; this.scene.add(m);
+      // only the side of him that faces you: first where he is, then what is left of him. Without it you see through every sleeve, and it is glass
+      const pre = m.pre = new THREE.SkinnedMesh(src.geometry, m.material.clone()); pre.material.uniforms = m.material.uniforms; pre.material.colorWrite = false; pre.material.depthWrite = true; pre.bind(sk, src.bindMatrix); pre.frustumCulled = false; pre.renderOrder = 1.5; m.add(pre); return m; }) }; this.sets.set(key, s); }
+    const m = s.all[s.i++ % s.all.length], u = m.material.uniforms; m.geometry = m.pre.geometry = src.geometry; src.skeleton.update(); m.skeleton.boneMatrices.set(src.skeleton.boneMatrices.subarray(0, m.skeleton.boneMatrices.length)); if (m.skeleton.boneTexture) m.skeleton.boneTexture.needsUpdate = true;
     u.uDye.value = body.u.uDye.value; u.t.value = 0; u.k.value = k; u.away.value.set(vx, 0, vz); m.visible = true;
   }
   update(dt) { for (const s of this.sets.values()) for (const m of s.all) if (m.visible && (m.material.uniforms.t.value += dt / .42) > 1) m.visible = false; }

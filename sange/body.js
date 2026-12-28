@@ -193,13 +193,16 @@ function dress(mat, u, solid) {
       vLayer = layer; ${solid ? 'vShade = shade; vU = uv; vRest = position;' : ''}
       if (uDye[int(layer + .5)].x < 0.) transformed = vec3(0., .9, 0.);`);
     if (!solid) { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', ''); return; }
-    sh.fragmentShader = `uniform vec3 uDye[${MAXL}], uLit[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow, uRim, uOld; uniform float uGone, uHem; uniform vec3 uAsh; uniform float uCloth[${MAXL}];
+    sh.fragmentShader = `uniform vec3 uDye[${MAXL}], uLit[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow, uRim, uOld; uniform float uGone, uHem; uniform vec3 uAsh; uniform vec4 uWho[4]; uniform float uCloth[${MAXL}];
       varying float vLayer, vShade; varying vec2 vU; varying vec3 vRest; vec4 bCol, bNrm;
       float bh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float bn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(mix(bh(i), bh(i+vec3(1,0,0)), f.x), mix(bh(i+vec3(0,1,0)), bh(i+vec3(1,1,0)), f.x), f.y),
           mix(mix(bh(i+vec3(0,0,1)), bh(i+vec3(1,0,1)), f.x), mix(bh(i+vec3(0,1,1)), bh(i+vec3(1,1,1)), f.x), f.y), f.z); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
+        // whoever stands between you and yourself is thin, just there, and only for as long as he stands there
+        for (int i = 0; i < 4; i++) { if (uWho[i].w < .5) continue; vec3 ry = vFogW - cameraPosition, to = uWho[i].xyz - cameraPosition; float rl = length(ry), al = dot(to, ry / rl); if (rl > al - .55) continue; vec3 off = cameraPosition + ry / rl * al - uWho[i].xyz; float el = length(vec2(length(off.xz) / .62, off.y / 1.25));
+          if (el < 1.) { vec2 g = floor(mod(gl_FragCoord.xy, 4.)); if (fract(dot(g, vec2(.25, .5625)) + .03) < .78 * smoothstep(1., .55, el)) discard; } }
         float lay = floor(vLayer + .5), eaten = 0.;
         if (uOld.y > 0. && uCloth[int(lay)] > 0.) {                                         // hems and cuffs hang in strips
           float hem = max(smoothstep(1.12, .42, vRest.y), smoothstep(.40, .60, abs(vRest.x))) * step(.3, uCloth[int(lay)]) + .16;
@@ -247,11 +250,12 @@ const LEFT = ['clavL', 'armL', 'foreL', 'handL'], RIGHT = ['clavR', 'armR', 'for
 const _g = Array.from({ length: 4 }, () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }));
 
 // ---------- one figure ----------
+const NOBODY = new Float32Array(16);
 export class Body {
   constructor(model, { dye = {}, off = [], wear = null, old = [0, 0, 0, 0], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
     this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; }); this.wear = wear || Object.keys(model.parts); if (wear) this.mesh.geometry = outfit(model, wear);
     this.bones = this.mesh.skeleton.bones; this.B = this.bones.length;
-    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uLit: { value: model.lit }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 }, uHem: { value: 0 }, uAsh: { value: new THREE.Vector3(1.5, .40, .13) }, uOld: { value: new THREE.Vector4(...old) }, uCloth: { value: Array.from({ length: MAXL }, (_, i) => CLOTH[model.layers[i]] || 0) } };
+    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uLit: { value: model.lit }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 }, uHem: { value: 0 }, uWho: { value: NOBODY }, uAsh: { value: new THREE.Vector3(1.5, .40, .13) }, uOld: { value: new THREE.Vector4(...old) }, uCloth: { value: Array.from({ length: MAXL }, (_, i) => CLOTH[model.layers[i]] || 0) } };
     this.dye(dye); for (const n of off) this.layer(n, null);
     this.mesh.material = dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), u, true);
     this.mesh.customDepthMaterial = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), u, false);

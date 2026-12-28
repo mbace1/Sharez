@@ -38,7 +38,7 @@ class Blooms {
   constructor(scene, n) {
     const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
     this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: new V3() }, b: { value: new V3() }, t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, calm: { value: 0 } },
-      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += q * big; gl_Position = projectionMatrix * c; }',
+      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += q * big * min(1., -c.z / 7.6); gl_Position = projectionMatrix * c; }',
       fragmentShader: `uniform vec3 a, b; uniform float t, seed, calm; varying vec2 q; ${BRUSH}
         void main(){ float r = length(q); if (r > 1.) discard; float an = atan(q.y, q.x), go = 1. - exp(-t * 6.), turn = an + seed + 2.6 * r - t * 1.8, side = smoothstep(-.18, .18, sin(turn) + .5 * (bN(vec2(an * 3. + seed, r * 6.)) - .5));
           float hair = bN(vec2(an * 13. + seed * 9., r * 3.2 - t * 2.)) * .62 + bN(vec2(an * 37. + seed, r * 9.)) * .38, q1 = fract(an / 6.2831853 + seed * .37), R = (.16 + .76 * go) * (1. + .07 * (bN(vec2(an * 2.2 + 9., seed)) - .5) + .05 * q1), strand = bN(vec2(an * 5. + seed, r * 34.)) * .6 + bN(vec2(an * 11., r * 80. + seed)) * .4;
@@ -52,9 +52,9 @@ class Blooms {
 
 // what hangs in the air round somebody who has one of them in him
 const AIR = {
-  fox: () => new Motes(110, { size: .15, color: [3.6, 1.25, .25], add: true, grav: -1.8, drag: 2, life: .65, grow: 1.1, alpha: .55 }),
+  fox: () => new Motes(150, { size: .040, color: [5.2, 2.5, .55], to: [2.0, .22, .03], add: true, grav: -3.4, drag: 2.4, life: .62, streak: .085, alpha: .95 }),
   tiger: () => new Motes(110, { size: .012, color: [3.4, 4.6, 11], add: true, grav: 1, drag: 5, life: .28, streak: .06 }),
-  crane: () => new Motes(110, { size: .030, color: [1.5, 2.1, 2.5], grav: .35, drag: 3, life: 1.3, soft: 1, alpha: .9 }),
+  crane: () => new Motes(110, { size: .034, color: [1.25, 1.8, 2.2], grav: .5, drag: 3, life: 1.5, flake: 1, alpha: .95 }),
   hare: () => new Motes(110, { size: .055, color: [2.4, 2.1, 1.2], add: true, grav: -.25, drag: 3, life: 1, alpha: .6 }),
   crow: () => new Motes(110, { size: .062, color: [.075, .03, .12], grav: 1.4, drag: 2.6, life: 1.5, leaf: 1, soft: 0, wide: .30 }),
   deer: () => new Motes(110, { size: .036, color: [1.5, .42, .75], grav: 1.1, drag: 2.4, life: 1.7, leaf: 1, soft: 0 }),

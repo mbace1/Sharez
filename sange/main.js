@@ -939,7 +939,8 @@ function glyph(k, col = '#fff', halo = '#0b070c') {
     g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(0,0,0,${rand(0.15, 0.6)})`; g.lineWidth = rand(0.6, 2.2); const y = rand(0, n), x = rand(0, n * 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(20, 80), y - rand(4, 18)); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 }
-function word(f, k) { const w = words.next(); w.f = f; w.t = 0; w.m.material.map = glyph(k, ...document.body.dataset.act === '3' ? [f.isPlayer ? '#1d100c' : '#7c1409', '#ffe9c6'] : [f.isPlayer ? '#fff4ee' : '#ffcf9a']); w.m.material.needsUpdate = true; w.m.visible = true; }
+// one word to a body, and never more than three in the air: the oldest of them has been read
+function word(f, k) { let w = words.all.find(w => w.m.visible && w.f === f); if (!w) { const up = words.all.filter(w => w.m.visible).sort((a, b) => b.t - a.t); w = up.length > 2 ? up.find(w => !w.f.isPlayer) || up[0] : words.all.find(w => !w.m.visible) || words.next(); } w.f = f; w.t = 0; w.m.material.map = glyph(k, ...document.body.dataset.act === '3' ? [f.isPlayer ? '#1d100c' : '#7c1409', '#ffe9c6'] : [f.isPlayer ? '#fff4ee' : '#ffcf9a']); w.m.material.needsUpdate = true; w.m.visible = true; }
 const bolts = fresh(6, () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(10 * 3), 3)); const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xe8f2ff, transparent: true, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 1 }; });
 function bolt(at) {
   const b = bolts.next(), p = b.m.geometry.attributes.position; b.t = 0; b.m.visible = true;
@@ -1833,11 +1834,13 @@ function camFollow(dt, snap) {
   if (n) { const m = tall ? 0.7 : 1.4; lx = clamp(lx / n * 0.3, -m, m); lz = clamp(lz / n * 0.3, -1.4, 1.4); }
   const big = run.marked && !run.marked.dead && run.marked.K.club && gameMode === 'horde' ? 1 : 0, wyrm = dragon && !dragon.dead && dragon.state !== 'arrive' ? 1 : 0, high = wyrm ? clamp((dragon.head.position.y - 1.5) / 4, 0, 1) : 0;
   if (wyrm) { const h = dragon.head.position; lx = clamp((h.x - c.x) * 0.34, -3, 3); lz = clamp((h.z - c.z) * 0.34, -3, 3); }
+  // one man against one man: both of them are the picture. He is never half of it, wherever he goes
+  let two = 0; const him = run.marked; if (him && !him.dead && him.kind === 'master' && !shown) { const dx = him.pos.x - c.x, dz = him.pos.z - c.z, d = Math.hypot(dx, dz), on = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (d < 11) { const m = tall ? 1.2 : 2.6; lx = clamp(dx * 0.45, -m, m); lz = clamp(dz * 0.45, -m, m); two = Math.max(0, -on) * 0.55 + side * (tall ? 0.30 : 0.16); } }
   // something is hanging there: stand back, look up at it, and never have your own hat in the way
   let back = 0; if (shown) { offers.mid(_mid); const k = offers.kind === 'road' ? (tall ? 0.24 : 0.20) : tall ? 0.30 : 0.42; back = Math.max(0, 1.6 - (_mid.x - c.x) * fx - (_mid.z - c.z) * fz) * (offers.kind === 'road' ? 1.5 : 0.8); lx = clamp((_mid.x - c.x) * k, -2, 2); lz = clamp((_mid.z - c.z) * k, -2, 2); }
   if (tall) { const on = lx * fx + lz * fz, over = on - clamp(on, -1.2, wyrm ? 1.1 : 0.35); lx -= fx * over; lz -= fz * over; }      // the thumbs have the bottom of the glass: never lean so far ahead that your feet go under them
   const half = (tall ? 2.9 : 3.4) + R, wide = Math.tan(fov * Math.PI / 360) * cam.aspect, near = Math.min(1.5, n * 0.14 + behind * 0.22);
-  const dist = Math.max((tall ? 6.4 : 5.9) + near + shown * (tall ? 0.6 : offers.kind === 'road' ? 1.9 : 1.1) + back + R * 1.2 + big * 1.6 + wyrm * 3.6 + high * 1.6, half * (tall ? 0.92 : 1) / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16 + shown * (tall ? 0.02 : 0.15);
+  const dist = Math.max((tall ? 6.4 : 5.9) + near + shown * (tall ? 0.6 : offers.kind === 'road' ? 1.9 : 1.1) + back + two + R * 1.2 + big * 1.6 + wyrm * 3.6 + high * 1.6, half * (tall ? 0.92 : 1) / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16 + shown * (tall ? 0.02 : 0.15);
   look.set(c.x + lx + fx * 1.0, (tall ? 1.42 : 1.14 - (shown && innerHeight > 500 ? 0.42 : 0)) + big * 0.3 + high * 1.3 + ground(c.x, c.z), c.z + lz + fz * 1.0);
   if (snap) camLook.copy(look); else { const near = (camLook.x - look.x) * fx + (camLook.z - look.z) * fz; camLook.lerp(look, 1 - Math.exp(-((tall ? 8 : 5.5) + clamp(near, 0, 1) * 9) * dt)); }
   camDist += (dist - camDist) * (snap ? 1 : 1 - Math.exp(-(punch > 0.1 ? 9 : 2.6) * dt));
@@ -1856,6 +1859,8 @@ const was = {}, put = (id, v) => { if (was[id] !== v) { was[id] = v; $(id).inner
 const hush = {}, quiet = (id, sig, hold, always) => { const h = hush[id] ||= { sig: null, till: 0, on: null }; if (h.sig !== sig) { h.sig = sig; h.till = clock9 + hold; } const on = !!always || clock9 < h.till; if (on !== h.on) { h.on = on; $(id).classList.toggle('quiet', !on); } };
 let clock9 = 0;
 const petalRow = p => '<i class="on"></i>'.repeat(Math.max(0, p.hp)) + '<i></i>'.repeat(Math.max(0, petalsMax() - p.hp));
+// at night he is dark on dark: the moon is behind him, and it finds the edge of him
+function edge(dt) { const a = document.body.dataset.act, k = a === '2' ? 0.78 : a === '3' ? 0.42 : 0.36; for (const p of players) { const u = p.pup.body && p.pup.body.u.uRim.value; if (u) u.w += (k - u.w) * (1 - Math.exp(-2 * dt)); } }
 function updateHud() {
   const near = panel || run.phase === 'road';
   put('party', players.map(p => `<div class="who${p.down ? ' down' : p.dead ? ' gone' : ''}${p.ki >= 100 ? ' full' : ''}" style="--c:${PCOLS[p.slot]}">${players.length > 1 ? `<b>${PNAMES[p.slot]}</b>` : ''}<span class="petals">${p.down ? `<em>伏 ${Math.ceil(p.downT)}</em>` : petalRow(p)}</span>${p.mail > 0 ? '<u>鎧</u>' : ''}</div>`).join(''));
@@ -1928,7 +1933,7 @@ function frame(now) {
       else if (watchRun) watchUpdate(dt, rdt);
       else runUpdate(dt);
     }
-    offering(dt); drawMarks(); drawEdges(); camFollow(dt); updateMarks(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
+    offering(dt); drawMarks(); drawEdges(); camFollow(dt); updateMarks(dt); edge(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
   }
   shake *= Math.exp(-9 * rdt); flash *= Math.exp(-7 * rdt); punch *= Math.exp(-(slowT > 0 ? 0.8 : 3) * rdt);
   drama += ((slowT > 0 || (players.length && players.every(p => p.dead)) ? 1 : 0) - drama) * (1 - Math.exp(-4 * rdt));
