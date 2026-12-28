@@ -43,6 +43,10 @@ function bot(skill, assist) {
       if (a.by || along <= 0 || along >= 4 || Math.abs(hx * a.v.z - hz * a.v.x) > .7 || seen.has(a)) continue;
       if (notices(a)) return roll(-a.v.z, a.v.x);
     }
+    // what is drawn on the ground: out of a ring that is filling, aside from a lane, through the one that runs
+    for (const o of s.omens) { const x = p.pos.x - o.x, z = p.pos.z - o.z, along = o.yaw === undefined ? 0 : x * Math.sin(o.yaw) + z * Math.cos(o.yaw), off = o.yaw === undefined ? Math.hypot(x, z) - o.r : Math.abs(x * Math.cos(o.yaw) - z * Math.sin(o.yaw)) - 1.1; if (o.t / o.T < S.late * .7 || off > .2 || along < 0 || !notices(o)) continue; return o.yaw === undefined ? walk(x || 1, z) : walk(Math.cos(o.yaw), -Math.sin(o.yaw)); }
+    for (const q of s.quakes.list) { const x = p.pos.x - q.x, z = p.pos.z - q.z, gap = Math.hypot(x, z) - q.r; if (gap > 0 && gap < .9 && notices(q)) return roll(-x, -z); }
+    for (const c of s.crescents) { if (c.mine) continue; const x = p.pos.x - c.m.position.x, z = p.pos.z - c.m.position.z, along = x * Math.sin(c.yaw) + z * Math.cos(c.yaw); if (along > 0 && along < 2.2 && Math.abs(x * Math.cos(c.yaw) - z * Math.sin(c.yaw)) < 1.2 && notices(c)) return roll(Math.cos(c.yaw), -Math.sin(c.yaw)); }
     for (const r of s.rocks) if (r.at && !seen.has(r) && Math.hypot(r.at.x - p.pos.x, r.at.z - p.pos.z) < 2.3 && notices(r)) return walk(p.pos.x - r.at.x || 1, p.pos.z - r.at.z);
     for (const o of foes) { // a red shape on the ground that covers it, late in its wind-up
       const a = o.e.atk; if (!a || a.phase === 'r' || !a.dw || (a.phase === 'w' && a.t / a.dw < S.late) || !notices(a)) continue;

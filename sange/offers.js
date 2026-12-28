@@ -40,6 +40,7 @@ const print = (map, glow = .3) => keep('mat' + map.uuid, () => new THREE.MeshSta
 const mesh = (g, m, shade = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shade; o.receiveShadow = true; return o; };
 const glow = (hex, size, k) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: new THREE.Color(hex), opacity: k, transparent: true, depthWrite: false, ...GLOWS })); s.scale.setScalar(size); s.k = k; return s; };
 
+export const faceMesh = id => mesh(GEO.face, print(faceTex(id), .62)), halo = glow;
 export class Offers {
   constructor() { this.all = []; this.gone = []; this.kind = ''; for (const m of MASKS) faceTex(m.id); }
   // Where things hang: in front of whoever is standing there, up the screen, and on open ground. Somebody who has his back

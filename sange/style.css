@@ -470,3 +470,7 @@ body.touch:has(#boons:not(.hide)) #held{opacity:0}
 @media(max-height:500px){#boons{gap:6px}#boonList button{min-height:52px;padding:6px 10px 6px 12px}#boonList b{font-size:32px;min-width:34px}#boonList span{font-size:14.5px}#boonList small{font-size:12px;line-height:1.25}#boonList em{font-size:11.5px;line-height:1.25}#boonHead q{font-size:16px}#boonHead i,#boonHead u{font-size:12px}
 body.touch #boonList{left:176px;right:252px;width:auto;bottom:max(8px,env(safe-area-inset-bottom));gap:7px}body.touch #boonList button{flex:1 1 0;display:block;align-self:flex-end;padding:7px 7px 7px 12px}body.touch #boonList :is(span,small,em){display:block}body.touch #boonList b{display:none}body.touch #boonHead{top:max(34px,env(safe-area-inset-top))}body.touch #boons::before{height:120px}}
 @media(prefers-reduced-motion:reduce){#boonList button,#boons{transition:none}#btns .ask{animation:none}}
+/* a share of his life for each mask he picked up */
+#boss i{position:relative}#bossCuts s{position:absolute;top:-4px;width:2px;height:11px;margin-left:-1px;background:#f4e6d6;box-shadow:0 0 4px #000}
+#bossCuts b{position:absolute;top:8px;transform:translateX(-50%);font:500 19px/1 Yuji,serif;font-style:normal;color:color-mix(in srgb,var(--hue) 55%,#fff);opacity:.62;text-shadow:0 0 3px #000,0 1px 5px #000}
+#bossCuts .on{opacity:1;font-size:25px;top:6px;text-shadow:0 0 3px #000,0 0 14px var(--hue)}#bossCuts .off{opacity:.28;text-decoration:line-through}

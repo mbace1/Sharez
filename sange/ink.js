@@ -35,7 +35,7 @@ const MARK = {
       gl_FragColor = vec4(c, a * smoothstep(0., .08, t + now)); }`,
 };
 export class Marks {
-  constructor(scene, n = 12) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 } } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
+  constructor(scene, n = 20) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 } } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
   begin() { this.i = 0; }
   // a fan `arc` either side of `yaw` and `r` long; or, with no arc, a lane `wide` across
   put(x, z, yaw, r, arc, t, now = 0, wide = .85) {
@@ -218,6 +218,33 @@ export class Splash {
 // ---------- a bell, a shout, a stone coming down ----------
 // One turn of a loaded brush, thrown wide: wet where it starts, split into hairs by the time it comes round
 const hoop = new THREE.RingGeometry(.5, 1, 72, 3).rotateX(-Math.PI / 2);
+// ---------- a cut that leaves the blade ----------
+// The sickle of a moon, lying flat and going away: thin and white along the front, and behind it only what the brush had left
+export const sickleG = new THREE.PlaneGeometry(3.0, 2.2, 1, 1).rotateX(-Math.PI / 2);
+export const sickle = mine => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, body: { value: mine ? new THREE.Color(1.5, 1.15, 1.25) : new THREE.Color(1.15, .13, .06) }, edge: { value: mine ? new THREE.Color(3, 2.7, 2.8) : new THREE.Color(3.4, 1.35, .75) } },
+  vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform float t; uniform vec3 body, edge; varying vec2 p; ${BRUSH}
+    void main(){ float o = 1.34 - length(p - vec2(0., -.42)), i = length(p - vec2(0., -.98)) - 1.30; if (o < 0. || i < 0.) discard;
+      float a = atan(p.x, p.y + .42), w = i / (i + o), h = bN(vec2(w * 13. + t * 5., a * 3.)) * .6 + bN(vec2(w * 34., a * 9. + 7.)) * .4, tip = smoothstep(0., .22, i + o), lip = smoothstep(.085, .02, o) * tip, hair = smoothstep(.60 - .62 * w, .86 - .50 * w, h);
+      gl_FragColor = vec4(mix(body, edge, lip), clamp(hair * .80 + lip, 0., 1.) * tip * smoothstep(0., .12, t)); }` });
+
+// ---------- the ground itself ----------
+// Something too heavy came down, and what it did to the earth is on its way to you. A ring as wide as an
+// arm, running outwards: you go through it, you do not outrun it
+const ringG = (() => { const n = 120, p = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j < 4; j++) p.push(i / n * Math.PI * 2, j / 3, 0); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j; ix.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; })();
+export class Quakes {
+  constructor(scene, n = 4) { this.list = []; this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(ringG, new THREE.ShaderMaterial(flat({ side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Vector2() }, r: { value: 1 }, k: { value: 1 }, seed: { value: 0 } },
+    vertexShader: LIE + 'uniform vec2 c; uniform float r; varying vec2 v; void main(){ float a = position.x, R = r - .95 + 1.05 * position.y; v = vec2(a, position.y); vec4 w = vec4(c.x + sin(a) * max(0., R), 0., c.y + cos(a) * max(0., R), 1.); gl_Position = projectionMatrix * viewMatrix * lie(w, .07); }',
+    fragmentShader: `uniform float k, seed, r; varying vec2 v; ${BRUSH}
+      void main(){ float u = v.x * r, h = bN(vec2(v.y * 9. + seed, u * .9)) * .6 + bN(vec2(v.y * 26., u * 3.1 + seed)) * .4, front = smoothstep(1., .93, v.y), body = smoothstep(.30 + .5 * (1. - v.y), .75, h + v.y * .42), lip = smoothstep(.74, .90, v.y) * front;
+        gl_FragColor = vec4(mix(vec3(.42, .022, .012), vec3(1.5, .30, .12), lip * (.55 + .45 * h)), clamp(body * front * .85 + lip * .9, 0., 1.) * k); }` }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; }); }
+  put(x, z, r, R, sp, by) { this.list.push({ x, z, r, R, sp, by, done: new Set(), seed: Math.random() * 40 }); if (this.list.length > this.all.length) this.list.shift(); }
+  clear() { this.list.length = 0; for (const m of this.all) m.visible = false; }
+  update(dt, cross) {
+    for (let i = this.list.length - 1; i >= 0; i--) { const q = this.list[i]; q.r += q.sp * dt; if (q.r > q.R || q.by.dead) { this.list.splice(i, 1); continue; } cross(q); }
+    this.all.forEach((m, i) => { const q = this.list[i]; m.visible = !!q; if (!q) return; const u = m.material.uniforms; u.c.value.set(q.x, q.z); u.r.value = q.r; u.k.value = Math.min(1, (q.R - q.r) / 1.4); u.seed.value = q.seed; });
+  }
+}
 export class Ripples {
   constructor(scene, n = 8) { this.i = 0; this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(hoop, new THREE.ShaderMaterial(flat({ uniforms: { t: { value: 1 }, seed: { value: 0 }, wide: { value: .2 }, color: { value: new THREE.Color() } },
     vertexShader: LIE + 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .055); }',

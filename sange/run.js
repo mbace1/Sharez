@@ -123,6 +123,10 @@ export const MASKS = [
     says: ['What they do not need, you may have.', 'Things grow here because of what is under them.', 'Eat something. Even now.'], fell: ['You are in the ground already. Good. Grow.', 'Every petal I gave you came back to me.'] },
 ];
 export const maskOf = (id) => MASKS.find((m) => m.id === id);
+// The ones you walked past, and how often. Whoever you take something from again has forgotten it.
+// The last swordsman comes with the three who mind the most; who was passed first minds more
+export const passBy = (left, id) => { if (maskOf(id)) left[id] = (left[id] || 0) + 1; return left; };
+export const grudges = (left, n = 3) => Object.entries(left).sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => id);
 // What a gift can be given to. `k` is stamped on the slip
 export const MOVES = [
   { id: 'cut', k: '斬', name: 'The cut' }, { id: 'sweep', k: '薙', name: 'The sweep' }, { id: 'thrust', k: '突', name: 'The thrust' },

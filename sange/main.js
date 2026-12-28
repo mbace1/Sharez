@@ -1,15 +1,17 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=16';
+import { grudges, passBy, weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=16';
 import { HUE, Spirits } from './spirits.js?v=16';
 import { faceOf } from './faces.js?v=16';
 import { Offers } from './offers.js?v=16';
+import { Wrath } from './wrath.js?v=16';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
 import { crows, fires, souls } from './wood.js?v=16';
 import { GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=16';
 import { litter, reap, smallThings } from './small.js?v=16';
 import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=16';
-import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=16';
+import { Flares, Marks, Quakes, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=16';
+import { Score, grove } from './score.js?v=16';
 import { Voices } from './voices.js?v=16';
 import { buildRyu } from './ryu.js?v=16';
 
@@ -27,7 +29,7 @@ const _w = Array.from({ length: 6 }, () => new V3());
 const HOURS = ['昼', '夕', '夜', '暁'];
 
 // ---------- audio ----------
-let AC = null, master = null, NOISE = null, soundOn = true;
+let AC = null, master = null, bus = null, room = null, score = null, NOISE = null, soundOn = true;
 try { soundOn = localStorage.getItem('sange-sound') !== 'off'; } catch (e) {}
 function setSound(on) {
   soundOn = on; try { localStorage.setItem('sange-sound', on ? 'on' : 'off'); } catch (e) {}
@@ -44,20 +46,22 @@ function initAudio() {
   const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
   const wg = AC.createGain(); wg.gain.value = 0.07; src.connect(lp).connect(wg).connect(master); src.start();
   const lfo = AC.createOscillator(); lfo.frequency.value = 0.07; const lg = AC.createGain(); lg.gain.value = 230; lfo.connect(lg).connect(lp.frequency); lfo.start();
-  voices = new Voices(AC, master, NOISE);
+  // everything that is struck in here is heard twice: once, and then from the trees
+  room = grove(AC, master); bus = AC.createGain(); bus.connect(master); const send = AC.createGain(); send.gain.value = 0.22; bus.connect(send).connect(room); const away = AC.createGain(); away.connect(master); const far = AC.createGain(); far.gain.value = 0.5; away.connect(far).connect(room);
+  voices = new Voices(AC, away, NOISE); score = new Score(AC, master, room, NOISE);
 }
 function nz(dur, type, f0, f1, q, vol, delay = 0) {
   if (!AC || !soundOn) return; const t = AC.currentTime + delay;
   const s = AC.createBufferSource(); s.buffer = NOISE; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  s.connect(f).connect(g).connect(bus); s.start(t, Math.random()); s.stop(t + dur + 0.05);
 }
 function tone(f, dur, vol, type = 'sine', delay = 0, f1) {
   if (!AC || !soundOn) return; const t = AC.currentTime + delay;
   const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
 const SFX = {
   swing: (v = 1) => { nz(0.2, 'bandpass', 700, 3200, 1.3, 0.3 * v); nz(0.12, 'highpass', 2400, 5200, 0.8, 0.07 * v, 0.03); },
@@ -81,7 +85,6 @@ const SFX = {
   kill: () => { SFX.cut(); tone(55, 1.8, 0.25, 'sine', 0.05, 33); nz(1.6, 'lowpass', 900, 110, 0.5, 0.18, 0.1); },
   bell: () => { tone(392, 3.4, 0.07); tone(588.5, 2.8, 0.045); tone(790, 2.0, 0.025); },
   toll: () => { tone(131, 4.2, 0.16); tone(262, 3.2, 0.07); tone(349, 2.6, 0.04); nz(0.1, 'lowpass', 900, 200, 0.7, 0.25); },
-  win: () => { taiko(0.5, 78); taiko(0.6, 62, 0.18); [294, 440, 587].forEach((f, i) => tone(f, 1.6, 0.05, 'triangle', 0.3 + i * 0.11)); },
   step: () => { nz(0.3, 'lowpass', 700, 200, 0.6, 0.16); tone(98, 0.8, 0.1, 'sine', 0, 60); },
   moon: () => { nz(0.4, 'bandpass', 1400, 4200, 2, 0.24); tone(880, 0.4, 0.05, 'triangle', 0, 1760); },
   thunder: () => { nz(0.16, 'highpass', 5000, 1200, 0.6, 0.5); nz(1.1, 'lowpass', 1200, 70, 0.5, 0.5, 0.04); },
@@ -106,36 +109,27 @@ const SFX = {
   bone: () => { nz(0.05, 'bandpass', 2300, 900, 3, 0.5); tone(rand(300, 420), 0.09, 0.14, 'triangle', 0.01, 170); SFX.rattle(); },
   foot: (v = 1) => { nz(0.075, 'lowpass', rand(420, 560), 150, 0.7, 0.085 * v); nz(0.05, 'bandpass', rand(1500, 2100), 900, 0.9, 0.022 * v, 0.012); },
   thud: (v = 1) => { nz(0.16, 'lowpass', 320, 60, 0.7, 0.35 * v); tone(58, 0.22, 0.22 * v, 'sine', 0, 32); },
-  // one plucked string, and everything else a little further away
+  // the ground, going away from you and towards you
+  quake: () => { nz(1.5, 'lowpass', 160, 60, 0.7, 0.9); nz(1.3, 'bandpass', 420, 130, 1.4, 0.28, 0.05); tone(44, 1.4, 0.4, 'sine', 0, 30); },
   // hemp under a weight, and small bells on the end of it
   lower: () => { for (let i = 0; i < 6; i++) nz(0.06, 'bandpass', rand(300, 520), rand(240, 380), 12, 0.20, i * rand(0.09, 0.15)); [1568, 2093, 2637].forEach((f, i) => tone(f * rand(0.99, 1.01), 1.5, 0.022, 'sine', 0.72 + i * 0.09)); },
+  // one plucked string, and everything else a little further away
   read: () => { tone(587, 2.4, 0.13, 'triangle'); tone(1174, 1.4, 0.04, 'sine', 0.01); tone(293, 2.8, 0.07, 'sine', 0.02); nz(0.05, 'highpass', 4200, 6800, 0.8, 0.22); },
   raise: () => { tone(294, 1.6, 0.07); tone(440, 1.8, 0.06, 'sine', 0.15); tone(587, 2.0, 0.05, 'sine', 0.3); },
 };
-// ---- drums: the fight plays them. Sixteenths, scheduled a tenth of a second ahead;
-// what sounds on each depends on how much is going on, so a quiet clearing is a few
-// plucked notes and a full one is a wall
-function taiko(v, f, delay = 0) { tone(f, 0.42, v, 'sine', delay, f * 0.52); nz(0.05, 'bandpass', 900, 300, 0.8, v * 0.35, delay); }
-const KOTO = [220, 233.1, 293.7, 329.6, 349.2, 440, 466.2, 587.3];
-let beatAt = 0, beatN = 0, heat = 0;
+let heat = 0;
 let voices = null, boltT = 6;
 function wood(dt) {
   if (raining() > 0.8 && mode === 'play' && !paused && (boltT -= dt) <= 0) { boltT = rand(7, 16); sheet(); if (soundOn && AC) { const far = rand(0.5, 1.7); nz(2.6, 'lowpass', 420, 60, 0.6, 0.5 / (0.6 + far), far); nz(1.4, 'lowpass', 900, 90, 0.5, 0.22 / (0.6 + far), far + 0.1); } }
   if (voices) voices.update(dt, { act: mode === 'title' ? 1 : +document.body.dataset.act || 1, calm: mode !== 'play' || !!panel || run.phase !== 'fight' || enemies.length < 2, rain: raining(), on: soundOn && !paused });
 }
+// ---- what is going on, for whoever plays along with it
+const cue = what => { if (score && soundOn) score.cue(what, AC.currentTime); };
 function drums() {
-  if (!AC || !soundOn || mode !== 'play' || paused) { beatAt = 0; return; }
-  const calm = !!panel || (gameMode === 'horde' && run.phase !== 'fight'), boss = dragon && !dragon.dead || run.marked && !run.marked.dead;
-  heat += ((calm ? 0 : clamp(0.18 + enemies.length / 11 + (boss ? 0.3 : 0), 0, 1)) - heat) * 0.03;
-  const now = AC.currentTime; if (beatAt < now - 0.3) beatAt = now + 0.06;
-  while (beatAt < now + 0.13) {
-    const s = beatN++ % 32, k = s % 16, d = beatAt - now;
-    if (heat > 0.12 && (k === 0 || k === 10 || (s === 22 && heat > 0.3))) taiko(0.3 + heat * 0.28, k ? 68 : 58, d);
-    if (heat > 0.38 && [3, 6, 12, 14].includes(k)) taiko(0.1 + heat * 0.16, k === 6 ? 112 : 96, d);
-    if (heat > 0.66 && k % 2 && Math.random() < heat) tone(620, 0.05, 0.035 * heat, 'square', d, 300);
-    if (heat < 0.45 && k % 4 === 0 && Math.random() < 0.34) { const f = pick(KOTO); tone(f, 1.3, 0.055, 'triangle', d); tone(f * 2, 0.5, 0.018, 'sine', d); }
-    beatAt += 60 / (90 + heat * 34) / 4;
-  }
+  if (!score || !soundOn || paused) return;
+  const calm = mode !== 'play' || !!panel || (gameMode === 'horde' && run.phase !== 'fight'), who = dragon && !dragon.dead ? 'dragon' : run.marked && !run.marked.dead ? { lord: 'oni', master: 'master' }[run.marked.kind] || '' : '';
+  heat += ((calm ? 0 : clamp(0.18 + enemies.length / 11 + (who ? 0.3 : 0), 0, 1)) - heat) * 0.03;
+  score.update(AC.currentTime, { act: mode === 'title' ? 1 : +document.body.dataset.act || 1, heat, boss: who, half: who && (dragon && !dragon.dead ? dragon.storm : run.marked.woke) ? 1 : 0, calm, dim: slowT > 0.12 || player && player.down });
 }
 
 // ---------- live tuning, and who the foes are ----------
@@ -371,6 +365,7 @@ class Fighter {
     const p = foeOf(e);
     if (!p) return e.stray(dt);
     const dx = p.pos.x - e.pos.x, dz = p.pos.z - e.pos.z, d = Math.max(0.01, Math.hypot(dx, dz)), fx = dx / d, fz = dz / d, face = Math.atan2(dx, dz);
+    if (e.hid > 0) { e.hid -= dt; e.fade = 1; e.wv.set(0, 0, 0); e.speedNow = 0; e.tok = e.guarding = false; return; }          // the crow has him
     if (e.dashT > 0) { // a shinobi between two places
       e.dashT -= dt; e.move(e.dv.x * dt, e.dv.z * dt); e.wv.copy(e.dv).multiplyScalar(0.25); e.speedNow = 5; e.yaw = turn(e.yaw, Math.atan2(e.dv.x, e.dv.z), 14 * dt);
       if (e.dashT <= 0) dust.emit(_w[0].set(e.pos.x, 0.6, e.pos.z), 9, 0.9, null, 0.4); return;
@@ -443,7 +438,7 @@ class Fighter {
     if (K.club) SFX.roar(0.3); else if (e.kind === 'gaki') SFX.rattle(); else if (e.kind === 'ghost') SFX.wail();
     e.attack(t);
     e.cd = e.plan.length ? 0 : rand(...K.rest) * e.rush;
-    if (e.atk && t === 'sweep' && (e.kind === 'master' && e.hp < e.maxHp * 0.55 || giftIn(e) === 'hare')) e.atk.moon = true; if (e.gifts && e.atk) { haunt(e, foeOf(e)); if (Math.random() < 0.5) e.nth = (e.nth || 0) + 1; }
+    if (e.atk && t === 'sweep' && (e.kind === 'master' && e.woke || giftIn(e) === 'hare')) e.atk.moon = true; if (e.gifts && e.atk) { haunt(e, foeOf(e)); if (Math.random() < 0.5) e.nth = (e.nth || 0) + 1; }
   }
   // the last swordsman crosses the clearing in one step; the line on the ground says where
   lungeAt(d) { const e = this; e.attack('thrust'); if (!e.atk) return; e.atk.lunge = d + 0.6; e.atk.dw *= 1.35; e.atk.long = d + 2.2; e.cd = rand(1.2, 1.9); }
@@ -704,15 +699,14 @@ function shadeCut(p) {
   }
 }
 // ---- crescents: a cut that leaves the blade. Yours pass through foes, theirs can be parried
-const crescents = [], moonGeo = new THREE.RingGeometry(0.85, 1.25, 18, 1, -1.05, 2.1).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);
-const moonMats = [0xffe6ee, 0xff4a36].map(color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, ...GLOWS, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+const crescents = [], moonMats = [true, false].map(sickle);
 function throwCrescent(by, yaw, n, mine) {
-  const m = new THREE.Mesh(moonGeo, moonMats[mine ? 0 : 1]); m.position.set(by.pos.x + Math.sin(yaw) * 0.8, 0.95, by.pos.z + Math.cos(yaw) * 0.8); m.rotation.y = yaw; scene.add(m);
+  const m = new THREE.Mesh(sickleG, moonMats[mine ? 0 : 1]); m.position.set(by.pos.x + Math.sin(yaw) * 0.8, 0.95, by.pos.z + Math.cos(yaw) * 0.8); m.rotation.y = yaw; scene.add(m);
   crescents.push({ m, by, yaw, n, mine, t: 0, sp: mine ? 15 : 7.5, life: mine ? 0.6 : 1.7, done: new Set() }); SFX.moon();
 }
 function updateCrescents(dt) {
   for (let i = crescents.length - 1; i >= 0; i--) {
-    const c = crescents[i], q = c.m.position; c.t += dt; q.x += Math.sin(c.yaw) * c.sp * dt; q.z += Math.cos(c.yaw) * c.sp * dt; c.m.scale.setScalar(0.7 + Math.min(0.5, c.t * 2)); c.m.rotation.y = c.yaw;
+    const c = crescents[i], q = c.m.position; c.t += dt; q.x += Math.sin(c.yaw) * c.sp * dt; q.z += Math.cos(c.yaw) * c.sp * dt; c.m.scale.setScalar(0.7 + Math.min(0.5, c.t * 2)); c.m.rotation.y = c.yaw; c.m.material.uniforms.t.value = c.t;
     for (const f of c.mine ? [...enemies] : players) {
       if (f.dead || f.down || c.done.has(f) || Math.hypot(f.pos.x - q.x, f.pos.z - q.z) > 1.1) continue;
       c.done.add(f);
@@ -753,30 +747,41 @@ function blow(att, a, p) {
   if (turned(p, att.pos, att)) return;
   // two strikes at once: yours is the one that counts
   if (p.atk && p.atk.phase === 'a' && a.type !== 'swipe' && !a.spec.heavy) { const at = new V3((att.pos.x + p.pos.x) / 2, 1.2, (att.pos.z + p.pos.z) / 2); flare(at, 1.25); sparks.emit(at, 26, 2.4, null, 1.1); SFX.clash(); att.atk = null; att.tok = false; att.stagger = Math.max(att.stagger, 0.35); return; }
-  if (harm(p, a.type, att.pos, a.spec.hurt, att.kind) && att.gifts) haunted(att, p);
+  if (harm(p, a.type, att.pos, a.spec.hurt, att.kind) && (att.gifts || att.mask)) haunted(att, p);
 }
 // ---- somebody who has what you had ----
 // Yours did it to them; his does it to you. The two that come from outside are drawn on the ground first
-const omens = [], OMEN_R = 1.5, OMEN_T = 1.0, giftIn = e => e.gifts && e.gifts.length ? e.gifts[(e.nth || 0) % e.gifts.length].split(':')[0] : '';
+const omens = [], OMEN_R = 1.5, OMEN_T = 1.0, giftIn = e => e.mask || (e.gifts && e.gifts.length ? e.gifts[(e.nth || 0) % e.gifts.length].split(':')[0] : '');
+const omen = (id, by, x, z, o = {}) => omens.push({ id, by, x, z, t: 0, T: OMEN_T, r: OMEN_R, ...o });          // with a `yaw` it is a lane, and what comes down it is a crescent
 // as he swings: what will be where you are standing now in a second
-function haunt(e, p) { const id = giftIn(e); if (p && (id === 'fox' || id === 'tiger')) omens.push({ id, by: e, x: p.pos.x, z: p.pos.z, t: 0 }); }
+function haunt(e, p) { const id = giftIn(e); if (p && !e.mask && (id === 'fox' || id === 'tiger')) omen(id, e, p.pos.x, p.pos.z); }
+const chill = (p, k = 0.6, t = 2.2) => { p.cold = k; after(t, () => { p.cold = 1; }); };
 // as he lands one
 function haunted(e, p) {
-  const id = giftIn(e); e.nth = (e.nth || 0) + 1; spirits.puff(id, p.pos.x, 1.2, p.pos.z, 20, 2.2); VOICE[id](0.8);
-  if (id === 'crane') { p.cold = 0.6; after(2.2, () => { p.cold = 1; }); } else if (id === 'crow') p.ki = 0; else if (id === 'deer') { e.hp = Math.min(e.maxHp, e.hp + 3); spirits.puff('deer', e.pos.x, 1.3, e.pos.z, 24, 1.4); }
+  const id = giftIn(e); if (!id) return; e.nth = (e.nth || 0) + 1; spirits.puff(id, p.pos.x, 1.2, p.pos.z, 20, 2.2); VOICE[id](0.8);
+  if (id === 'crane') chill(p); else if (id === 'crow') p.ki = 0; else if (id === 'deer') { e.hp = Math.min(e.maxHp, e.hp + 3); spirits.puff('deer', e.pos.x, 1.3, e.pos.z, 24, 1.4); }
 }
 function updateOmens(dt) {
   for (let i = omens.length - 1; i >= 0; i--) {
-    const o = omens[i]; if (o.by.dead) { omens.splice(i, 1); continue; } if (Math.random() < 20 * dt) spirits.puff(o.id, o.x, 0.4, o.z, 1, 0.6, 0.9); if ((o.t += dt) < OMEN_T) continue; omens.splice(i, 1);
-    const at = new V3(o.x, 0.2, o.z); if (o.id === 'tiger') spirits.bolt(o.x, o.z); else VOICE.fox(1); spirits.puff(o.id, o.x, 0.8, o.z, 34, 3, 0.8); wave(o.x, o.z, OMEN_R + 0.4, HUE[o.id]); shake = Math.max(shake, 0.18);
-    for (const p of players) if (alive(p) && p.evT <= 0 && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < OMEN_R) harm(p, o.id, at, 1, o.by.kind);
-    for (const e of [...enemies]) if (!e.dead && e !== o.by && Math.hypot(e.pos.x - o.x, e.pos.z - o.z) < OMEN_R) wound(e, 2, null, { mid: new V3(e.pos.x, 1, e.pos.z), dirv: new V3(), push: 0 });
+    const o = omens[i]; if (o.by.dead) { omens.splice(i, 1); continue; } if ((o.t += dt) < 0) continue;
+    if (o.yaw === undefined && Math.random() < 20 * o.r / OMEN_R * dt) { const a = rand(0, 6.283), q = o.r > 2 ? o.r * Math.sqrt(Math.random()) : 0; spirits.puff(o.id, o.x + Math.sin(a) * q, 0.4, o.z + Math.cos(a) * q, 1, 0.6, 0.9); }
+    if (o.t < o.T) continue; omens.splice(i, 1); if (o.yaw !== undefined) { throwCrescent(o.by, o.yaw, 1, false); continue; }
+    const at = new V3(o.x, 0.2, o.z), cold = o.id === 'crane'; if (o.id === 'tiger') spirits.bolt(o.x, o.z); else VOICE[o.id](1); spirits.puff(o.id, o.x, 0.8, o.z, cold ? 90 : 34, cold ? 5 : 3, 0.8); wave(o.x, o.z, o.r + 0.4, HUE[o.id]); if (!cold) shake = Math.max(shake, 0.18); if (o.then) o.then();
+    for (const p of players) if (alive(p) && p.evT <= 0 && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < o.r) { if (cold) { if (p.mercy <= 0) { chill(p, 0.55, 2.6); word(p, '霜'); } } else if (harm(p, o.id, at, 1, o.by.kind || 'dragon') && o.id === 'crow') p.ki = 0; }
+    if (!cold) for (const e of [...enemies]) if (!e.dead && e !== o.by && Math.hypot(e.pos.x - o.x, e.pos.z - o.z) < o.r) wound(e, 2, null, { mid: new V3(e.pos.x, 1, e.pos.z), dirv: new V3(), push: 0 });
   }
+}
+// ---- the ground on its way to you, out of the place where the club fell. Go through it; or turn it, in the instant it is there
+const quakes = new Quakes(scene);
+function shaken(q) {
+  if (Math.random() < 0.5) { const a = rand(0, 6.283); dust.emit(_w[0].set(q.x + Math.sin(a) * q.r, 0.1, q.z + Math.cos(a) * q.r), 2, 0.7, null, 0.5); chips.emit(_w[0], 1, 0.8, null, 1.5); }
+  for (const p of players) { if (!alive(p) || q.done.has(p) || Math.abs(Math.hypot(p.pos.x - q.x, p.pos.z - q.z) - q.r) > 0.4) continue; q.done.add(p); if (p.evT > 0) { gainKi(p, 5); continue; }
+    const from = new V3(q.x, 0, q.z), was = p.guarding; p.guarding = false; const met = turned(p, from, q.by); p.guarding = was; if (!met) harm(p, 'quake', from, 1, q.by.kind); }
 }
 // the club lands on a place, not a person: get out of the place, or turn it with a parry
 function smash(att, a) {
   a.hit = true;
-  const [ox, r] = smashSpot(att), ip = new V3(att.pos.x + Math.sin(att.yaw) * ox, 0.1, att.pos.z + Math.cos(att.yaw) * ox);
+  const [ox, r] = smashSpot(att), ip = new V3(att.pos.x + Math.sin(att.yaw) * ox, 0.1, att.pos.z + Math.cos(att.yaw) * ox); if (att.woke && att.kind === 'lord') { quakes.put(ip.x, ip.z, r * 0.8, 10.5, 5.6, att); SFX.quake(); }
   dust.emit(ip, 22, 1.8, null, 0.4); chips.emit(ip, 24, 2.6, null, 2.2); SFX.slam(); mist.part(ip.x, ip.z, r * 1.25, 1); for (let i = 0; i < 10; i++) { const u = i / 10 * 6.283; petals.stir(ip.x + Math.sin(u) * r * 0.6, ip.z + Math.cos(u) * r * 0.6, 4, Math.sin(u) * 10, Math.cos(u) * 10); }  shake = Math.max(shake, 0.32); hitStop = Math.max(hitStop, 0.05); wave(ip.x, ip.z, r + 0.5, 0xd8c8b0); litter.shake(ip.x, ip.z, 0.7);
   for (const p of players) {
     if (!alive(p) || p.evT > 0 || Math.hypot(p.pos.x - ip.x, p.pos.z - ip.z) > r) continue;
@@ -790,7 +795,7 @@ const smashSpot = att => [1.9 * (0.5 + att.S * 0.4), 1.7 * (0.55 + att.S * 0.35)
 // kiai: one drawn-out cut that goes all the way round
 function kiaiBurst(att, a) {
   feel(att, 'kiai'); a.hit = true; att.ki = 0; att.mercy = Math.max(att.mercy, 0.6);
-  petals.burst(att.pos.x, 1.2, att.pos.z, 160); sparks.emit(new V3(att.pos.x, 1.1, att.pos.z), 40, 4, null, 1); SFX.kiai(); mist.part(att.pos.x, att.pos.z, 4.2, 1); crows.startle(att.pos.x, att.pos.z, 14); shake = 0.4; hitStop = 0.1; slowT = Math.max(slowT, 0.35); wave(att.pos.x, att.pos.z, 5.6, 0xffd2de); punch = 1;
+  petals.burst(att.pos.x, 1.2, att.pos.z, 160); sparks.emit(new V3(att.pos.x, 1.1, att.pos.z), 40, 4, null, 1); SFX.kiai(); cue('kiai'); mist.part(att.pos.x, att.pos.z, 4.2, 1); crows.startle(att.pos.x, att.pos.z, 14); shake = 0.4; hitStop = 0.1; slowT = Math.max(slowT, 0.35); wave(att.pos.x, att.pos.z, 5.6, 0xffd2de); punch = 1;
   if (dragon && !dragon.dead && dragon.head.position.y < 3 && dragon.head.position.distanceTo(att.pos) < 6) dragon.hurt(6, att);
   for (const e of [...enemies]) {
     if (e.dead) continue; const dx = e.pos.x - att.pos.x, dz = e.pos.z - att.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 5.4) continue;
@@ -947,6 +952,10 @@ const VOICE = {
   crane: v => { [2637, 3136, 3951].forEach((f, i) => tone(f, 0.5 - i * 0.1, 0.022 * v, 'sine', i * 0.04)); nz(0.3, 'highpass', 6000, 8000, 0.7, 0.05 * v); }, hare: v => { tone(880, 0.5, 0.05 * v, 'triangle', 0, 1320); tone(1760, 0.4, 0.018 * v, 'sine', 0.05); },
   crow: v => { nz(0.22, 'bandpass', 1300, 800, 5, 0.22 * v); tone(rand(520, 600), 0.16, 0.03 * v, 'sawtooth', 0, 380); }, deer: v => { tone(659, 0.7, 0.04 * v); tone(988, 0.8, 0.028 * v, 'sine', 0.07); } };
 let voiced = -9; const pairs = new Set(store('sange-pairs') || []);
+const wrath = new Wrath({ omen: (id, x, z, o) => omen(id, wrath.e, x, z, o), after: (t, f) => after(t, f), foe: e => foeOf(e), puff: (...a) => spirits.puff(...a), voice: (id, v) => VOICE[id](v), knock: v => SFX.knock(Math.min(1.2, v)),
+  cast: (e, t) => { const w = showOf('marked'); if (!w) return; e.show = w.n; e.showT = t; e.shows = (e.shows || 0) + 1; e.tok = e.running = e.guarding = false; }, thirst: e => { word(e, '命'); SFX.sigh(); }, spilt: e => { word(e, '崩'); SFX.clash(); },
+  worn: (e, id, i) => { const M = maskOf(id); VOICE[id](1); SFX.boon(); spirits.puff(id, e.pos.x, 1.9, e.pos.z, 60, 2.6, 0.6); wave(e.pos.x, e.pos.z, 5, HUE[id]); e.hue0 = HUE[id]; say(M.k, `${M.name}. ${i ? 'You left this one too' : 'You walked past it'}`); },
+  broken: (e, id, at) => { const p = at.clone(); cue('break'); SFX.crack(); SFX.kill(); VOICE[id](1); slash(p, 1.3, null, HUE[id]); chips.emit(p, 40, 3, null, 2); spirits.puff(id, p.x, p.y, p.z, 90, 4, 0.4); wave(e.pos.x, e.pos.z, 6, HUE[id]); hitStop = Math.max(hitStop, 0.13); slowT = Math.max(slowT, 0.5); punch = 1; shake = Math.max(shake, 0.25); e.hue0 = null; word(e, '割'); for (const q of players) if (alive(q)) gainKi(q, 25); for (let i = omens.length - 1; i >= 0; i--) if (omens[i].by === e) omens.splice(i, 1); } });
 const spirits = new Spirits(scene, { held, foes: () => enemies, after: (t, f) => after(t, f), wound: (...a) => wound(...a), gainKi: (p, n) => gainKi(p, n), slash: (at, S, hue) => slash(at, S, null, hue),
   mend: n => { for (const p of players) if (alive(p)) heal(p, n); }, wave: (x, z, r, hue) => wave(x, z, r, hue),
   sound: (id, v) => { if (clock9 - voiced < 0.05) return; voiced = clock9; VOICE[id](v); },
@@ -967,7 +976,7 @@ function drawMarks() {
     else if (a.type === 'pike' || a.type === 'thrust' || a.spec.lane) marks.put(e.pos.x, e.pos.z, e.yaw, a.long || reach, undefined, u, now);
     else marks.put(e.pos.x, e.pos.z, e.yaw, reach, a.arc, u, now);
   }
-  for (const o of omens) marks.put(o.x, o.z, 0, OMEN_R, Math.PI, clamp(o.t / OMEN_T, 0, 1));
+  for (const o of omens) if (o.t >= 0) { const u = clamp(o.t / o.T, 0, 1); o.yaw === undefined ? marks.put(o.x, o.z, 0, o.r, Math.PI, u) : marks.put(o.x, o.z, o.yaw, o.r, undefined, u, 0, 1.5); }
   for (const r of rocks) marks.put(r.to.x, r.to.z, 0, ROCK_R, Math.PI, clamp(r.t / r.T, 0, 1));
   if (dragon && !dragon.dead && dragon.state === 'swoop' && dragon.aim && dragon.leg === 0) { // the dive comes down this road
     const h = dragon.head.position, dx = dragon.exit.x - h.x, dz = dragon.exit.z - h.z, l = Math.hypot(dx, dz) || 1; marks.put(h.x, h.z, Math.atan2(dx, dz), l, undefined, clamp(1 - h.distanceTo(dragon.aim) / 14, 0, 1), 0, 2.7);
@@ -1086,9 +1095,9 @@ const SPAWN = { zombie: spawnZombie, bandit: spawnBandit, ronin: spawnRonin, spe
 
 // ---------- the run: twelve stages from dusk to dawn ----------
 // phase: travel (between places) → fight → won (a breath) → bless → road → travel …
-const run = { seed: '', stage: 0, road: null, phase: '', t: 0, queue: [], pulse: 0, quota: 0, time: 0, marked: null, adds: 0, fade: 0, next: null, took: [], from: null, told: false, still: 0 };
+const run = { seed: '', stage: 0, road: null, phase: '', t: 0, queue: [], pulse: 0, quota: 0, time: 0, marked: null, adds: 0, fade: 0, next: null, took: [], left: {}, from: null, told: false, still: 0 };
 function beginRun(seed) {
-  Object.assign(run, { seed: seed || newSeed(), typed: !!seed, stage: 0, road: null, queue: [], time: 0, marked: null, fade: 0, next: null, took: [], past: null, ghost: null, waits: '', spoke: {}, warned: false, met: 0 }); spirits.sap = 0;
+  Object.assign(run, { seed: seed || newSeed(), typed: !!seed, stage: 0, road: null, queue: [], time: 0, marked: null, fade: 0, next: null, took: [], past: null, ghost: null, waits: '', spoke: {}, warned: false, met: 0, left: {}, seen: false }); spirits.sap = 0;
   // a night nobody chose begins where the last one ended: the mask you wore most is the first to find you, and
   // you are still standing where you fell. A seed that was typed in is the same night for everybody
   const first = roadsFor(run.seed, 0)[0]; if (!seed) { if (maskOf(PAST.waits)) { run.waits = PAST.waits; first.mask = PAST.waits; } if (PAST.fell && PAST.fell.gifts.length) run.ghost = PAST.fell; }
@@ -1099,7 +1108,7 @@ function enterStage(road) {
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
   run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear(); fires.settle(act.phase === 2);
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = []; splash.clear(); shades.clear(); waves.clear(); spirits.clear(); offers.clear(); reap.grow();
-  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
+  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; quakes.clear(); wrath.clear(); for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
     const u = i - (players.length - 1) / 2; p.pos.set(-Math.sin(VIEW.yaw) * 3 + Math.cos(VIEW.yaw) * u * 1.5, 0, -Math.cos(VIEW.yaw) * 3 - Math.sin(VIEW.yaw) * u * 1.5);
     p.yaw = VIEW.yaw; p.kv.set(0, 0, 0); p.mail = lvl('mail'); p.mercy = Math.max(p.mercy, 1.2); p.atk = null; p.evT = 0; p.stagger = 0; p.sheath = p.sheathed = true;
@@ -1107,7 +1116,7 @@ function enterStage(road) {
   snapCamera();
   if (road.type === 'boss') {
     SFX.bell(); showCard(act.k, act.bossName, act.bossHint); run.pulse = 9;
-    if (act.boss === 'oni') run.marked = spawnOni(undefined, undefined, true); else if (act.boss === 'dragon') spawnDragon(); else run.marked = spawnMaster();
+    if (act.boss === 'oni') run.marked = spawnOni(undefined, undefined, true); else if (act.boss === 'dragon') spawnDragon(); else { run.marked = spawnMaster(); const g = grudges(run.left); if (g.length) { wrath.wear(run.marked, g); after(3.2, () => { if (run.phase === 'fight' && !bossGone()) showCard('面', run.marked.name, 'He is wearing what you left behind'); }); } }
     return;
   }
   if (road.type === 'shrine') { run.phase = 'won'; run.t = 1.4; SFX.bell(); showCard(R.k, R.name, 'The wood is quiet here'); return; }
@@ -1165,9 +1174,9 @@ function bossUpdate(dt) {
   const act = actOf(run.stage), b = run.marked;
   if (bossGone()) { scatter(); if (!enemies.some(e => !e.dead)) clearStage(3.6); return; }
   // company: it keeps the kiai and the blessings fed, and punishes staring at one thing
-  const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : b.hp < b.maxHp * 0.55;
+  const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : wrath.e ? wrath.i >= wrath.ids.length : b.hp < b.maxHp * 0.55;
   // half-way: it gets faster, and the wood gives a petal back
-  if (low && !run.half) { run.half = true; for (const p of players) if (!p.down) heal(p, 1); }
+  if (low && !run.half) { run.half = true; for (const p of players) if (!p.down) heal(p, 1); if (act.boss === 'dragon') { dragon.storm = true; setWeather({ rain: 1.4, fall: 1.5 }); SFX.roar(1); shake = 0.3; say('嵐', 'The storm is hers'); } else if (act.boss === 'oni') say('震', 'The ground shakes. Go through it'); }
   if (b && low && !b.woke) { b.woke = true; b.quick = 1.22; SFX.roar(1); shake = 0.3; wave(b.pos.x, b.pos.z, 6, 0xff5a40); }
   run.adds -= dt;
   if (run.adds <= 0) { run.adds = low ? 9 : 13; const kind = act.boss === 'master' && low ? 'bandit' : 'zombie', n = (low && act.boss !== 'master' ? 3 : 2) + players.length; if (enemies.length < 7 + players.length) for (let i = 0; i < n; i++) after(i * 0.2, () => { if (run.phase === 'fight' && !bossGone()) SPAWN[kind](); }); }
@@ -1176,7 +1185,7 @@ function bossUpdate(dt) {
 function scatter() { run.queue.length = 0; for (const e of [...enemies]) if (!e.dead && !e.leaving) { e.leaving = true; after(rand(0.05, 0.6), () => { if (!e.dead) die(e, null, new V3(e.pos.x, 1.1, e.pos.z), new V3(0, 0, 1), { type: 'strings' }); }); } }
 function clearStage(t = 3) {
   if (run.phase !== 'fight') return;
-  run.phase = 'won'; run.t = t; SFX.win(); reviveFallen();
+  run.phase = 'won'; run.t = t; cue('won'); reviveFallen();
   for (const p of players) heal(p, run.road.type === 'bell' ? 2 : 1);
   if (run.road.type === 'boss') for (const p of players) heal(p, 99);
   for (const p of players) if (alive(p) && !p.atk && p.state === 'fight' && p.stagger <= 0) { busy(p, 1.05, null, true); p.sheath = true; p.sheathed = false; p.notoT = 0; }
@@ -1208,7 +1217,7 @@ function headOf(from, gifts) {
   if (from === 'past') return '<b>己</b><q>That was mine. I will have it back.</q><i>What you carried last night</i>';
   if (from === 'all') return '<b>主</b><q>Three of us came to look at you.</q><i>One gift, twice as deep</i>';
   const M = maskOf(from), seen = run.spoke ||= {}, n = seen[from] = (seen[from] || 0) + 1, others = MASKS.filter(m => m.id !== from && MOVES.some(v => lvl(`${m.id}:${v.id}`)));
-  const line = run.waits === from && n === 1 ? 'I waited for you.' : others.length === 1 && !run.warned ? (run.warned = true, `You carry ${others[0].name.toLowerCase()}. Two of us cannot share one body.`) : M.says[(n - 1 + run.seed.length + run.seed.charCodeAt(0)) % M.says.length];
+  const line = run.waits === from && n === 1 ? 'I waited for you.' : run.left[from] ? ['So you came after all.', 'You walked past me. I had stopped counting.'][Math.min(1, run.left[from] - 1)] : others.length === 1 && !run.warned ? (run.warned = true, `You carry ${others[0].name.toLowerCase()}. Two of us cannot share one body.`) : M.says[(n - 1 + run.seed.length + run.seed.charCodeAt(0)) % M.says.length];
   return `${faceOf(from)}<q>${line}</q><i style="color:${M.hex}">${M.name} · ${M.gift}</i>`;
 }
 // the small print of a gift: what it takes the place of, what is special about it here, or whom it would meet
@@ -1224,24 +1233,24 @@ function bestow(b) {
 }
 // a gift goes on its move, and whoever was there before is let go
 function take(g) {
-  for (const m of MASKS) if (m.id !== g.mask) delete held[`${m.id}:${g.move}`]; held[g.id] = g.to; run.took.push(g.id); SFX.boon(); VOICE[g.mask](0.8); renderHeld();
+  for (const m of MASKS) if (m.id !== g.mask) delete held[`${m.id}:${g.move}`]; if (panel0 && panel0.kind === 'bless') for (const c of panel0.cards) if (c.mask && c.mask !== g.mask) passBy(run.left, c.mask); delete run.left[g.mask]; held[g.id] = g.to; run.took.push(g.id); SFX.boon(); VOICE[g.mask](0.8); renderHeld();
   for (const p of players) if (alive(p)) { spirits.puff(g.mask, p.pos.x, 1.3, p.pos.z, 40, 1.8, 0.4); wave(p.pos.x, p.pos.z, 2.6, HUE[g.mask]); }
 }
 const onward = () => after(0.75, () => { if (run.phase === 'bless' && !panel) chooseRoad(); });          // a moment with it in your hand
 function chooseRoad() {
   const roads = roadsFor(run.seed, run.stage + 1), act = actOf(run.stage + 1);
-  const go = (r, way = null) => { run.next = r; run.way = way; run.phase = 'travel'; run.t = 0; run.after = 'fight'; SFX.step(); };
+  const go = (r, way = null) => { for (const o of roads) if (o !== r && maskOf(o.mask) && o.mask !== r.mask) { passBy(run.left, o.mask); if (!run.seen) { run.seen = true; const M = maskOf(o.mask); say(M.k, `${M.name} saw which way you went`); } VOICE[o.mask](0.35); } run.next = r; run.way = way; run.phase = 'travel'; run.t = 0; run.after = 'fight'; SFX.step(); };
   if (roads.length === 1) return go(roads[0]);
   run.phase = 'road';
   openPanel('road', `${act.k} ${act.name} · choose the road`, roads.map(r => {
     const R = ROADS[r.type], host = HOSTS.find(h => h.id === r.host);
-    const M = maskOf(r.mask), who = M ? `${M.name} waits there` : r.mask === 'smith' ? 'The smith waits there' : '';
+    const M = maskOf(r.mask), who = M ? `${M.name} waits there${run.left[M.id] ? ' and remembers you' : ''}` : r.mask === 'smith' ? 'The smith waits there' : '';
     return { k: R.k, mask: M ? M.id : '', road: r, face: M ? faceOf(M.id) : '', small: true, hue: M && M.hex, name: R.name, desc: host ? `${R.goal}. Ahead: ${host.name}` : R.goal, foot: [who, R.pays && (who ? `gives ${R.pays}` : `pays ${R.pays}`)].filter(Boolean).join(', '), rare: r.type === 'hunt', go: way => go(r, way) };
   }));
 }
 // ---- what is on offer. It hangs in the wood (offers.js) and you go and take it: strike the mask, walk
 // through the gate. The slips at the edge of the glass only say what each of them is, and can be pressed as well
-let panel = null; const offers = new Offers();
+let panel = null, panel0 = null; const offers = new Offers();
 const KEYOF = m => LESSON[m === 'parry' ? 'guard' : m];
 function openPanel(kind, title, cards) {
   hideCard();
@@ -1255,7 +1264,7 @@ function openPanel(kind, title, cards) {
 function pointCard(i) { if (!panel || i === panel.i) return; panel.i = i; [...$('boonList').children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); }); }
 function takeCard(i = panel && panel.i, by = null) {
   if (!panel || panel.lock > 0 || !panel.cards[i]) return false;
-  const c = panel.cards[i], o = offers.all.find(o => o.i === i) || offers.all[0], p = by || players.find(alive); offers.take(o, panel.kind === 'road' ? null : p); closePanel(); c.go(!o || !p ? null : by ? o.yaw : Math.atan2(o.x - p.pos.x, o.z - p.pos.z)); return true;
+  const c = panel.cards[i]; panel0 = panel; const o = offers.all.find(o => o.i === i) || offers.all[0], p = by || players.find(alive); offers.take(o, panel.kind === 'road' ? null : p); closePanel(); c.go(!o || !p ? null : by ? o.yaw : Math.atan2(o.x - p.pos.x, o.z - p.pos.z)); panel0 = null; return true;
 }
 function closePanel() { panel = null; $('boons').classList.add('hide'); for (const b of document.querySelectorAll('#btns .ask')) b.classList.remove('ask'); }
 // somebody struck what is hanging there, with this. Is that what it came for?
@@ -1414,7 +1423,7 @@ function renderBest() {
 function clearField() {
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; pall.k = run.fade = 0; $('fade').style.opacity = 0; if (run.phase === 'travel') run.phase = '';
   if (dragon) { dragon.remove(); dragon = null; }
-  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
+  for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; quakes.clear(); wrath.clear(); for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   timers.length = 0; clearHeld(); drawMarks();
 }
 function start(input, gm) {
@@ -1561,13 +1570,14 @@ class Dragon {
     if (this.state === 'arrive') { T = this.far(9, 0, 5.2); speed = 13; if (hp.distanceTo(T) < 5) { this.setState('circle'); SFX.roar(); } }
     else if (this.state === 'circle') {
       this.ang += dt * 0.8; T = this.far(7.5 + Math.cos(this.ang * 1.7) * 2.2, Math.sin(this.ang) * 7, 4.4 + Math.sin(t * 0.9) * 0.9);
-      if (this.stT > this.wait) { this.target = this.pickTarget(); if (this.target) { this.cycle++; this.setState(this.cycle % 2 ? 'breathe' : 'swoop'); this.hitSet = new Set(); SFX.roar(); } else this.stT = 0; }
+      if (this.storm && this.stT < dt * 1.5) for (let i = 0; i < 3 + players.length; i++) after(0.3 + i * 0.36, () => { const q = this.pickTarget(); if (q && !this.dead) { const a = rand(0, 6.283), r = i % 2 ? rand(1.4, 3) : 0; omen('tiger', this, q.pos.x + Math.sin(a) * r, q.pos.z + Math.cos(a) * r); } });
+      if (this.stT > this.wait + (this.storm ? 1.6 : 0)) { this.target = this.pickTarget(); if (this.target) { this.cycle++; this.setState(this.cycle % 2 ? 'breathe' : 'swoop'); this.hitSet = new Set(); SFX.roar(); } else this.stT = 0; }
     } else if (this.state === 'swoop') {
       const tp = this.target;
       if (!this.aim) { const dir = new V3(tp.pos.x - hp.x, 0, tp.pos.z - hp.z).normalize(); this.aim = tp.pos.clone().setY(1.15); this.exit = tp.pos.clone().addScaledVector(dir, 13).setY(6); this.leg = 0; }
       T = this.leg === 0 ? this.aim : this.exit; speed = 12.5;
       if (this.leg === 0 && (hp.distanceTo(this.aim) < 1.6 || this.stT > 4)) this.leg = 1;
-      if (this.leg === 1 && (hp.distanceTo(this.exit) < 2 || this.stT > 7)) { this.aim = null; this.setState('circle'); }
+      if (this.leg === 1 && (hp.distanceTo(this.exit) < 2 || this.stT > 7)) { this.aim = null; const q = this.storm && !this.again && this.pickTarget(); this.again = !!q; if (q) { this.target = q; this.stT = 0; this.hitSet = new Set(); SFX.roar(0.6); } else this.setState('circle'); }          // in the storm she comes back down the way she went
       // contact
       for (const p of players) {
         if (!alive(p) || this.hitSet.has(p)) continue;
@@ -1860,7 +1870,7 @@ function updateHud() {
   put('track', gameMode === 'horde' ? Array.from({ length: LENGTH }, (_, i) => `<i class="${i < run.stage ? 'done' : i === run.stage ? 'here' : ''}${isBoss(i) ? ' boss' : ''}"></i>`).join('') : ''); quiet('track', run.stage, 5, near);
   $('chain').classList.toggle('on', combo >= 10); if (combo >= 10) put('chainN', String(combo));
   const b = dragon && !dragon.dead ? { hp: dragon.hp, maxHp: dragon.maxHp } : run.marked && !run.marked.dead ? run.marked : null;
-  $('boss').classList.toggle('on', !!b); if (b) $('bossBar').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  $('boss').classList.toggle('on', !!b); if (b) $('bossBar').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; put('bossCuts', wrath.e && b === wrath.e ? wrath.ids.map((id, i) => { const n = wrath.ids.length + 1, M = maskOf(id); return `<b style="left:${100 - i / n * 100 - 50 / n}%;--hue:${M.hex}" class="${i < wrath.i || i === wrath.i && !wrath.now ? 'off' : i === wrath.i ? 'on' : ''}">${M.k}</b><s style="left:${100 - (i + 1) / n * 100}%"></s>`; }).join('') : '');
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0, down = players.find(p => p.down); let hint = '', want = null;
   if (down && players.some(alive)) hint = `Stand beside ${PNAMES[down.slot]} to raise them`;
   else { want = lesson(); if (want && device !== 'touch') hint = `<b>${LESSON[want][device === 'pad' ? 1 : 0]}</b> ${LESSON[want][3]}`; else if (want) hint = LESSON[want][3]; }
@@ -1900,7 +1910,7 @@ function frame(now) {
     if (gameMode !== 'horde' || run.phase !== 'travel') for (const e of [...enemies]) e.ai(e.dtN ?? dt);          // whoever is waiting for you waits until you are there
     for (const f of [...players, ...enemies]) f.tick(f.dtN ?? dt);
     if (dragon) dragon.update(dt);
-    updateArrows(dt); updateRocks(dt); updateOmens(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
+    updateArrows(dt); updateRocks(dt); updateOmens(dt); quakes.update(dt, shaken); wrath.update(dt, time); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
     raising(dt); separate(); for (const p of players) p.quiet = mode === 'play' && !p.lifting && !(dragon && !dragon.dead) && !enemies.some(e => !e.dead && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6.5);
     for (const f of [...players, ...enemies]) f.visual(f.dtN ?? dt);
     updateCorpses(dt); souls.update(dt); fires.update(dt, players); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
@@ -1938,4 +1948,4 @@ renderBest(); setSound(soundOn);
 setFov(innerWidth > 730 ? 40 : 56); opening(0); cam.position.copy(camPos); cam.lookAt(camLook); cam.updateMatrixWorld(); await warm(); last = performance.now();
 requestAnimationFrame(loop);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
-window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, offers, held, watchRun, kills, combo, won, arrows, crescents, dragon, spirits, view: VIEW }; }, start, take, giftOf, spawnPast, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };
+window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, offers, held, watchRun, kills, combo, won, arrows, crescents, omens, quakes, wrath, dragon, spirits, view: VIEW }; }, start, take, giftOf, spawnPast, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };
