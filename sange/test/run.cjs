@@ -19,19 +19,21 @@ function bot(skill, assist) {
   const notices = key => { if (!seen.has(key)) seen.set(key, Math.random() >= S.miss); return seen.get(key); };
   return () => {
     const s = __sange.s, p = s.players[0]; n++;
-    if (s.panel) { // take the rest when it is needed, else the first card
-      drop(); if (s.panel.lock > 0 || n % 12) return;
-      const want = s.panel.kind === 'road' ? p.hp <= 2 && 'The shrine' : p.hp <= 3 && 'Rest';
-      return tap('Digit' + (1 + Math.max(0, s.panel.cards.findIndex(c => c.name === want))));
-    }
     if (!p || p.dead || s.mode !== 'play') return drop();
+    const fx = Math.sin(s.view.yaw), fz = Math.cos(s.view.yaw), walk = (x, z, k = 1) => { const l = Math.hypot(x, z) || 1, up = (x * fx + z * fz) / l * k, right = (z * fx - x * fz) / l * k; hold('KeyW', up > .38); hold('KeyS', up < -.38); hold('KeyD', right > .38); hold('KeyA', right < -.38); };
+    if (s.panel) { // go and take it: the rest when it is needed, else the first of them. A mask is struck, a gate is walked through
+      if (s.panel.lock > 0) return drop(); const P = s.panel, want = P.kind === 'road' ? p.hp <= 2 && 'The shrine' : p.hp <= 3 && 'Rest', i = Math.max(0, P.cards.findIndex(c => c.name === want));
+      const o = s.offers.all.find(o => o.i === i) || s.offers.all[0], round = p.speedNow < .5 && P.shown > 20 ? n % 60 < 30 ? 1.2 : -1.2 : 0, ax = o.x - p.pos.x, az = o.z - p.pos.z, d = Math.hypot(ax, az), dx = ax + az * round, dz = az - ax * round, how = P.moves ? P.cards[i].move : 'cut'; window.hung = Math.max(window.hung || 0, P.shown = (P.shown || 0) + 1);
+      if (P.kind === 'road') return walk(dx + Math.sin(o.yaw) * .8, dz + Math.cos(o.yaw) * .8);
+      if (d > (how === 'dodge' ? 1.8 : 1.5)) return walk(dx, dz); if (!s.offers.down || n % 10) return; if (how === 'dodge') { walk(dx, dz); return tap('KeyV'); } drop();
+      return tap({ cut: 'KeyJ', sweep: 'KeyK', thrust: 'KeyL', parry: 'Space', kiai: 'KeyG' }[how]);
+    }
     if (assist) { p.hp = Math.max(p.hp, 4); }
     const near = (o, x, z, less = 0) => ({ e: o, x, z, d: Math.hypot(x - p.pos.x, z - p.pos.z) - less });
     const foes = s.enemies.filter(e => !e.dead && !(e.state === 'rise' && e.riseT > .5)).map(e => near(e, e.pos.x, e.pos.z));
     const D = s.dragon && !s.dragon.dead ? s.dragon : null, head = D && D.head.position; if (D && head.y < 3) foes.push(near(D, head.x, head.z, .8));
     foes.sort((a, b) => a.d - b.d);
-    const fx = Math.sin(s.view.yaw), fz = Math.cos(s.view.yaw), first = foes[0];
-    const walk = (x, z, k = 1) => { const l = Math.hypot(x, z) || 1, up = (x * fx + z * fz) / l * k, right = (z * fx - x * fz) / l * k; hold('KeyW', up > .38); hold('KeyS', up < -.38); hold('KeyD', right > .38); hold('KeyA', right < -.38); };
+    const first = foes[0];
     const roll = (x, z) => { walk(x, z); if (p.evCD <= 0) tap('KeyV'); };
     // the dragon: out of the ring, across the dive
     if (D && D.state === 'breathe' && D.spot && D.phase !== 'fly' && Math.hypot(D.spot.x - p.pos.x, D.spot.z - p.pos.z) < 2.7) return walk(p.pos.x - D.spot.x || 1, p.pos.z - D.spot.z);
@@ -85,7 +87,7 @@ async function night(seed, skill, assist, limit = 240000) {
     await p.evaluate(`window.act = (${bot})(${JSON.stringify(skill)}, ${assist})`);
     const t0 = Date.now(); let at = -1, from = 0, line = '', r;
     for (;;) {
-      r = await p.evaluate(() => { play(40, act); const s = __sange.s, q = s.players[0], r = s.run; return { mode: s.mode, won: s.won, stage: r.stage, type: r.road.type, host: r.road.host, hp: q ? q.hp : 0, time: r.time, kills: s.kills, panel: s.panel ? s.panel.kind : '', held: Object.keys(s.held).length, foes: s.enemies.length, phase: r.phase, panels }; });
+      r = await p.evaluate(() => { play(40, act); const s = __sange.s, q = s.players[0], r = s.run; return { mode: s.mode, won: s.won, stage: r.stage, type: r.road.type, host: r.road.host, hp: q ? q.hp : 0, time: r.time, kills: s.kills, panel: s.panel ? s.panel.kind : '', held: Object.keys(s.held).length, foes: s.enemies.length, phase: r.phase, hung: window.hung, panels }; });
       if (r.stage !== at) { if (line) log.push(line); at = r.stage; from = r.time; }
       line = `${r.stage + 1} ${r.type}${r.host ? '/' + r.host : ''} ${Math.round(r.time - from)}s`;
       if (r.mode !== 'play' || errors.length || Date.now() - t0 > limit) break;
@@ -111,7 +113,7 @@ async function night(seed, skill, assist, limit = 240000) {
     for (const [i, boss] of [[3, 'oni'], [7, 'dragon'], [11, 'master']]) assert.match(r.log[i], new RegExp('boss/' + boss), r.log[i]);
     assert.equal(r.panels.bless, 11, 'a blessing or a shrine after every stage but the last');
     assert.ok(r.panels.road >= 8, 'a fork before every stage that is not a boss: ' + r.panels.road);
-    assert.ok(r.held >= 5, 'the blessings add up');
+    assert.ok(r.held >= 5, 'the blessings add up'); assert.ok(r.hung < 30 * 20, `nothing hangs there that a key cannot take: ${r.hung} frames`);
     assert.ok(r.time > 180 && r.time < 900, 'a night is minutes, not an hour: ' + Math.round(r.time));
     assert.equal(r.saved.wins, 1); assert.equal(r.saved.far, 12); assert.match(r.over, new RegExp(r.seed, 'i'), 'the results name the seed');
   }

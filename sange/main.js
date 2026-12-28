@@ -1,16 +1,17 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=15';
-import { HUE, Spirits } from './spirits.js?v=15';
-import { faceOf } from './faces.js?v=15';
+import { weatherOf, ACTS, BLESSINGS, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=16';
+import { HUE, Spirits } from './spirits.js?v=16';
+import { faceOf } from './faces.js?v=16';
+import { Offers } from './offers.js?v=16';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { crows, fires, souls } from './wood.js?v=15';
-import { GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=15';
-import { litter, reap, smallThings } from './small.js?v=15';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=15';
-import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=15';
-import { Voices } from './voices.js?v=15';
-import { buildRyu } from './ryu.js?v=15';
+import { crows, fires, souls } from './wood.js?v=16';
+import { GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=16';
+import { litter, reap, smallThings } from './small.js?v=16';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=16';
+import { Flares, Marks, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=16';
+import { Voices } from './voices.js?v=16';
+import { buildRyu } from './ryu.js?v=16';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
@@ -106,6 +107,8 @@ const SFX = {
   foot: (v = 1) => { nz(0.075, 'lowpass', rand(420, 560), 150, 0.7, 0.085 * v); nz(0.05, 'bandpass', rand(1500, 2100), 900, 0.9, 0.022 * v, 0.012); },
   thud: (v = 1) => { nz(0.16, 'lowpass', 320, 60, 0.7, 0.35 * v); tone(58, 0.22, 0.22 * v, 'sine', 0, 32); },
   // one plucked string, and everything else a little further away
+  // hemp under a weight, and small bells on the end of it
+  lower: () => { for (let i = 0; i < 6; i++) nz(0.06, 'bandpass', rand(300, 520), rand(240, 380), 12, 0.20, i * rand(0.09, 0.15)); [1568, 2093, 2637].forEach((f, i) => tone(f * rand(0.99, 1.01), 1.5, 0.022, 'sine', 0.72 + i * 0.09)); },
   read: () => { tone(587, 2.4, 0.13, 'triangle'); tone(1174, 1.4, 0.04, 'sine', 0.01); tone(293, 2.8, 0.07, 'sine', 0.02); nz(0.05, 'highpass', 4200, 6800, 0.8, 0.22); },
   raise: () => { tone(294, 1.6, 0.07); tone(440, 1.8, 0.06, 'sine', 0.15); tone(587, 2.0, 0.05, 'sine', 0.3); },
 };
@@ -122,7 +125,7 @@ function wood(dt) {
 }
 function drums() {
   if (!AC || !soundOn || mode !== 'play' || paused) { beatAt = 0; return; }
-  const calm = panel || (gameMode === 'horde' && run.phase !== 'fight'), boss = dragon && !dragon.dead || run.marked && !run.marked.dead;
+  const calm = !!panel || (gameMode === 'horde' && run.phase !== 'fight'), boss = dragon && !dragon.dead || run.marked && !run.marked.dead;
   heat += ((calm ? 0 : clamp(0.18 + enemies.length / 11 + (boss ? 0.3 : 0), 0, 1)) - heat) * 0.03;
   const now = AC.currentTime; if (beatAt < now - 0.3) beatAt = now + 0.06;
   while (beatAt < now + 0.13) {
@@ -526,6 +529,7 @@ function aimFor(p, type) {
   };
   for (const e of enemies) if (!e.dead && e.fade < 0.5 && !(e.state === 'rise' && e.riseT > 0.6) && !(e.alt > 1.4)) see(e.pos.x, e.pos.z, (e.S - 1) * 0.6, e);
   if (dragon && !dragon.dead && dragon.head.position.y < 3) see(dragon.head.position.x, dragon.head.position.z, 0.7, dragon);
+  if (p.isPlayer && panel && panel.kind === 'bless') for (const o of offers.all) see(o.x, o.z, 0, o);
   if (!best) return { yaw: want, step: ATK[type].lunge + (push ? (type === 'thrust' ? 2.2 : 0.35) : 0) };
   // a thrust goes through; the others stop at arm's length
   const step = type === 'thrust' ? Math.min(most * more, Math.max(1.1, best.d + 0.5)) : clamp(best.d - 1.3, 0.05, most * more);
@@ -585,9 +589,10 @@ function met(att, a, def, d) {
 }
 function checkHit(att, a) {
   if (a.type === 'smash') { if (!a.hit && a.t >= a.da * 0.6) smash(att, a); return; }
-  if (a.type === 'kiai') { if (!a.hit && a.t >= a.da * 0.3) kiaiBurst(att, a); return; }
+  if (a.type === 'kiai') { if (!a.hit && a.t >= a.da * 0.3) { kiaiBurst(att, a); const q = panel && offers.near(att.pos.x, att.pos.z, 4.2); if (q) ask(att, 'kiai', q.o); } return; }
   const me = att.isPlayer, reach = (a.spec.reach + a.reachB + (att.S - 1) * 0.6 + Math.max(0, me ? 0 : att.blade - 1) * 0.6) * TUNE.reach * (me ? 1 + 0.12 * lvl('reach') : 1);
   if (me && dragon && !dragon.dead && !a.dragonHit) dragon.tryHit(att, a, reach);
+  if (me && panel && a.phase === 'a' && !a.offered) { const q = offers.near(att.pos.x, att.pos.z, reach + 0.45); if (q && (q.d < 0.8 || Math.abs(angDiff(Math.atan2(q.o.x - att.pos.x, q.o.z - att.pos.z), att.yaw)) < a.arc + 0.35)) { a.offered = true; ask(att, a.type, q.o); } }
   for (const def of me ? [...enemies] : [...players]) {
     if (def.dead || def.down || a.done.has(def) || def.fade > 0.5 || (def.state === 'rise' && def.riseT > 0.6) || def.alt > 1.4) continue;
     const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, d = Math.hypot(dx, dz);
@@ -1093,7 +1098,7 @@ function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, queue: road.type === 'boss' || road.type === 'shrine' ? [] : muster(run.seed, s, road, players.length), bell: 0 });
   run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear(); fires.settle(act.phase === 2);
-  if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = []; splash.clear(); shades.clear(); waves.clear(); spirits.clear(); reap.grow();
+  if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = []; splash.clear(); shades.clear(); waves.clear(); spirits.clear(); offers.clear(); reap.grow();
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
     const u = i - (players.length - 1) / 2; p.pos.set(-Math.sin(VIEW.yaw) * 3 + Math.cos(VIEW.yaw) * u * 1.5, 0, -Math.cos(VIEW.yaw) * 3 - Math.sin(VIEW.yaw) * u * 1.5);
@@ -1116,8 +1121,8 @@ function runUpdate(dt) {
   if (run.phase === 'travel') {
     const out = !!run.next, sm = (a, b) => { const u = clamp((run.t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; run.t += dt / (out ? 1.15 : 1.45);
     pall.k = out ? sm(0, 0.85) : 1 - sm(1.05, 1.95); run.fade = out ? sm(0.55, 0.98) : 1 - sm(1, 1.45);
-    const w = 1.9 * (out ? sm(-0.1, 0.25) : 1 - sm(1.62, 1.98)), fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw);
-    for (const p of players) if (alive(p)) { p.yaw += angDiff(VIEW.yaw, p.yaw) * (1 - Math.exp(-6 * dt)); p.running = false; p.vx = p.vz = 0; p.speedNow = w; p.move(fx * w * dt, fz * w * dt); }
+    const way = out && run.way !== null && run.way !== undefined ? run.way : VIEW.yaw, w = 1.9 * (out ? sm(-0.1, 0.25) : 1 - sm(1.62, 1.98)), fx = Math.sin(way), fz = Math.cos(way);
+    for (const p of players) if (alive(p)) { p.yaw += angDiff(way, p.yaw) * (1 - Math.exp(-6 * dt)); p.running = false; p.vx = p.vz = 0; p.speedNow = w; p.move(fx * w * dt, fz * w * dt); }
     if (out && run.t >= 1) { const r = run.next; run.next = null; run.stage++; enterStage(r); run.phase = 'travel'; run.t = 1; run.after = r.type === 'shrine' ? 'won' : 'fight'; for (const p of players) { p.pos.x -= Math.sin(VIEW.yaw) * 1.7; p.pos.z -= Math.cos(VIEW.yaw) * 1.7; } snapCamera(); camDist += 1.5; }
     if (run.t >= 2) { for (const p of players) p.mercy = Math.max(p.mercy, 1); run.fade = pall.k = 0; run.phase = run.after; run.t = run.phase === 'won' ? 1.4 : 0; }
     return;
@@ -1180,10 +1185,10 @@ function clearStage(t = 3) {
 function reward() {
   const s = run.stage, type = run.road.type;
   if (s === LENGTH - 1) { won = true; run.phase = 'over'; gameOver(); return; }
-  const coop = players.length > 1, bless = b => ({ k: b.k, name: b.name + (lvl(b.id) ? ' ' + '+'.repeat(lvl(b.id)) : ''), desc: b.desc, rare: b.rare, go: () => { bestow(b); chooseRoad(); } });
+  const coop = players.length > 1, bless = b => ({ k: b.k, name: b.name + (lvl(b.id) ? ' ' + '+'.repeat(lvl(b.id)) : ''), desc: b.desc, rare: b.rare, go: () => { bestow(b); onward(); } });
   if (type === 'shrine') {
     const more = BLESSINGS.find(b => b.id === 'petal'), one = offerFor(run.seed, s, held, { coop }).find(b => b.id !== 'petal');
-    const cards = [{ ...PETAL_REST, go: () => { for (const p of players) heal(p, 99); SFX.boon(); chooseRoad(); } }];
+    const cards = [{ ...PETAL_REST, go: () => { for (const p of players) heal(p, 99); SFX.boon(); onward(); } }];
     if (lvl('petal') < more.max) cards.push(bless(more));
     if (one) cards.push(bless(one));
     openPanel('bless', 'The shrine gives one thing', cards); return;
@@ -1194,7 +1199,7 @@ function reward() {
   if (run.past && run.past.dead && run.past.gifts.length) { gifts = run.past.gifts.map(id => giftOf(...id.split(':'), held, 1)).slice(0, 3); from = 'past'; run.past = null; }
   else if (type === 'boss') { const all = rngFrom(`${run.seed}/three/${s}`).shuffle(MASKS); gifts = all.map(m => giftsFrom(run.seed, s, m.id, held, { rare: true })[0]).filter(Boolean).slice(0, 3); from = 'all'; }
   else if (maskOf(from)) gifts = giftsFrom(run.seed, s, from, held, { rare: deep || run.waits === from && !run.took.length });
-  if (gifts && gifts.length) return openPanel('bless', headOf(from, gifts), gifts.map(g => ({ k: g.k, face: faceOf(g.mask), hue: maskOf(g.mask).hex, name: g.name + (g.was ? ' ' + '+'.repeat(g.to - 1) : ''), desc: g.desc, foot: footOf(g), rare: g.to > g.was + 1, go: () => { take(g); chooseRoad(); } })));
+  if (gifts && gifts.length) return openPanel('bless', headOf(from, gifts), gifts.map(g => ({ k: g.k, mask: g.mask, move: g.move, stamp: g.stamp, face: faceOf(g.mask), hue: maskOf(g.mask).hex, name: g.name + (g.was ? ' ' + '+'.repeat(g.to - 1) : ''), desc: g.desc, foot: footOf(g), rare: g.to > g.was + 1, go: () => { take(g); onward(); } })));
   const cards = offerFor(run.seed, s, held, { coop }).map(bless);
   if (cards.length) openPanel('bless', '<b>鍛</b><q>Hold it out. Let me see the edge.</q><i>The smith</i>', cards); else chooseRoad();
 }
@@ -1222,33 +1227,56 @@ function take(g) {
   for (const m of MASKS) if (m.id !== g.mask) delete held[`${m.id}:${g.move}`]; held[g.id] = g.to; run.took.push(g.id); SFX.boon(); VOICE[g.mask](0.8); renderHeld();
   for (const p of players) if (alive(p)) { spirits.puff(g.mask, p.pos.x, 1.3, p.pos.z, 40, 1.8, 0.4); wave(p.pos.x, p.pos.z, 2.6, HUE[g.mask]); }
 }
+const onward = () => after(0.75, () => { if (run.phase === 'bless' && !panel) chooseRoad(); });          // a moment with it in your hand
 function chooseRoad() {
   const roads = roadsFor(run.seed, run.stage + 1), act = actOf(run.stage + 1);
-  const go = r => { run.next = r; run.phase = 'travel'; run.t = 0; run.after = 'fight'; SFX.step(); };
+  const go = (r, way = null) => { run.next = r; run.way = way; run.phase = 'travel'; run.t = 0; run.after = 'fight'; SFX.step(); };
   if (roads.length === 1) return go(roads[0]);
   run.phase = 'road';
   openPanel('road', `${act.k} ${act.name} · choose the road`, roads.map(r => {
     const R = ROADS[r.type], host = HOSTS.find(h => h.id === r.host);
     const M = maskOf(r.mask), who = M ? `${M.name} waits there` : r.mask === 'smith' ? 'The smith waits there' : '';
-    return { k: R.k, face: M ? faceOf(M.id) : '', small: true, hue: M && M.hex, name: R.name, desc: host ? `${R.goal}. Ahead: ${host.name}` : R.goal, foot: [who, R.pays && (who ? `gives ${R.pays}` : `pays ${R.pays}`)].filter(Boolean).join('<br>'), rare: r.type === 'hunt', go: () => go(r) };
+    return { k: R.k, mask: M ? M.id : '', road: r, face: M ? faceOf(M.id) : '', small: true, hue: M && M.hex, name: R.name, desc: host ? `${R.goal}. Ahead: ${host.name}` : R.goal, foot: [who, R.pays && (who ? `gives ${R.pays}` : `pays ${R.pays}`)].filter(Boolean).join(', '), rare: r.type === 'hunt', go: way => go(r, way) };
   }));
 }
-// ---- the panel: blessings and roads are the same three cards ----
-let panel = null;
+// ---- what is on offer. It hangs in the wood (offers.js) and you go and take it: strike the mask, walk
+// through the gate. The slips at the edge of the glass only say what each of them is, and can be pressed as well
+let panel = null; const offers = new Offers();
+const KEYOF = m => LESSON[m === 'parry' ? 'guard' : m];
 function openPanel(kind, title, cards) {
   hideCard();
-  panel = { kind, cards, i: 0, lock: 0.7 }; if (kind === 'bless') run.phase = 'bless';
-  $('boonHead').innerHTML = title; $('boons').dataset.kind = kind;
-  $('boonList').innerHTML = cards.map((c, i) => `<button data-i="${i}" class="${c.rare ? 'rare' : ''}${c.face ? c.small ? ' road' : ' gift' : ''}"${c.hue ? ` style="--hue:${c.hue}"` : ''}>${c.face && !c.small ? c.face : `<b>${c.k}</b>`}${c.face && c.small ? c.face : ''}<span>${c.name}</span><small>${c.desc}</small>${c.foot ? `<em>${c.foot}</em>` : ''}</button>`).join('');
-  $('boons').classList.remove('hide'); pointCard(0);
+  const one = kind === 'bless' && cards.length && cards[0].move && cards.every(c => c.mask === cards[0].mask);          // one mask, and the question is which move
+  panel = { kind, cards, i: -1, lock: 0.7, moves: one }; if (kind === 'bless') run.phase = 'bless';
+  for (const p of players) p.stood = { x: p.pos.x, z: p.pos.z }; const c = centroid(); offers.hang(kind === 'road' ? 'road' : one ? 'moves' : 'row', cards, c, VIEW.yaw, cam.aspect < 0.8); SFX.lower();
+  $('boonHead').innerHTML = title + `<u>${kind === 'road' ? 'Walk through a gate' : one ? 'It goes on the move you strike the mask with' : 'Strike the one you want'}</u>`; $('boons').dataset.kind = kind;
+  $('boonList').innerHTML = cards.map((c, i) => `<button data-i="${i}" class="${c.rare ? 'rare' : ''}${c.mask ? ' gift' : ''}"${c.hue ? ` style="--hue:${c.hue}"` : ''}><b>${one || c.stamp ? c.stamp : c.k}</b><span>${one && device !== 'touch' ? `<kbd>${KEYOF(c.move)[device === 'pad' ? 1 : 0]}</kbd>` : ''}${!one && c.stamp ? `${maskOf(c.mask).name}: ${c.name.toLowerCase()}` : c.name}</span><small>${c.desc}</small>${c.foot ? `<em>${c.foot}</em>` : ''}</button>`).join('');
+  $('boons').classList.remove('hide'); for (const b of document.querySelectorAll('#btns button')) { const c = one && cards.find(c => (c.move === 'parry' ? 'guard' : c.move) === b.dataset.a); b.classList.toggle('ask', !!c); if (c) b.style.setProperty('--ask', c.hue); }
 }
-function pointCard(i) { if (!panel) return; panel.i = (i + panel.cards.length) % panel.cards.length; [...$('boonList').children].forEach((b, j) => { b.classList.toggle('on', j === panel.i); b.setAttribute('aria-pressed', j === panel.i); }); }
-function takeCard(i = panel && panel.i) {
+function pointCard(i) { if (!panel || i === panel.i) return; panel.i = i; [...$('boonList').children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); }); }
+function takeCard(i = panel && panel.i, by = null) {
   if (!panel || panel.lock > 0 || !panel.cards[i]) return false;
-  const c = panel.cards[i]; closePanel(); c.go(); return true;
+  const c = panel.cards[i], o = offers.all.find(o => o.i === i) || offers.all[0], p = by || players.find(alive); offers.take(o, panel.kind === 'road' ? null : p); closePanel(); c.go(!o || !p ? null : by ? o.yaw : Math.atan2(o.x - p.pos.x, o.z - p.pos.z)); return true;
 }
-function closePanel() { panel = null; $('boons').classList.add('hide'); }
-$('boonList').addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse') pointCard(+b.dataset.i); });
+function closePanel() { panel = null; $('boons').classList.add('hide'); for (const b of document.querySelectorAll('#btns .ask')) b.classList.remove('ask'); }
+// somebody struck what is hanging there, with this. Is that what it came for?
+function ask(p, how, o) {
+  if (!panel || panel.kind !== 'bless' || !offers.down) return; const i = panel.moves ? panel.cards.findIndex(c => c.move === how) : o.i, dx = o.x - p.pos.x, dz = o.z - p.pos.z, l = Math.hypot(dx, dz) || 1;
+  offers.strike(o, dx / l, dz / l, how === 'kiai' ? 1.5 : 1); const at = new V3(o.x, 1.35 + ground(o.x, o.z), o.z);
+  if (i < 0) { SFX.knock(0.8); if (panel.moves) { say('否', `${maskOf(panel.cards[0].mask).name} does not want ${MOVES.find(v => v.id === how).name.toLowerCase()} tonight`); $('boonList').animate?.([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 160 }); } return; }
+  panel.lock = 0; if (takeCard(i, p)) { slash(at, 0.8); chips.emit(at, 14, 2.4, null, 1); hitStop = Math.max(hitStop, 0.05); shake = Math.max(shake, 0.08); SFX.crack(); feel(p, 'cut'); }
+}
+// going through one with a dodge, turning it on a raised blade, or walking in under a lantern
+function offering(dt) {
+  offers.update(dt, players.filter(alive)); if (!panel || panel.lock > 0) return; let on = -1;
+  for (const p of players) { if (!alive(p)) continue;
+    if (panel.kind === 'road') { const q = offers.near(p.pos.x, p.pos.z, 3.4); if (!q) continue; on = q.o.i; if (offers.through(q.o, p.pos.x, p.pos.z) && (!p.stood || Math.hypot(p.pos.x - p.stood.x, p.pos.z - p.stood.z) > 0.7)) {          // walked, and not merely standing there when it came up
+      takeCard(on, p); return; } continue; }
+    const q = offers.near(p.pos.x, p.pos.z, 3.0); if (!q) continue; if (!panel.moves && on < 0) on = q.o.i; if (!panel.moves || !offers.down) continue;
+    if (p.evT > 0) { if (q.d < 1.15 && !p.triedE) { p.triedE = true; ask(p, 'dodge', q.o); if (!panel) return; } } else p.triedE = false;
+    if ((p.guarding || p.parryT < 0.2) && q.d < 2.3 && !p.triedG) { p.triedG = true; ask(p, 'parry', q.o); if (!panel) { SFX.clash(); return; } } else if (!p.guarding && p.parryT > 0.2) p.triedG = false;
+  }
+  for (const o of offers.all) o.lit = panel.moves || o.i === on; pointCard(on);
+}
 $('boonList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); takeCard(+b.dataset.i); } });
 function renderHeld() {
   const gifts = MOVES.map(v => { const g = spirits.on(v.id); if (!g) return ''; const M = maskOf(g.id); return `<span class="gift" style="--hue:${M.hex}" title="${M.name}: ${v.name.toLowerCase()}">${v.k}${g.lv > 1 ? `<i>${g.lv}</i>` : ''}</span>`; }).join('');
@@ -1256,7 +1284,7 @@ function renderHeld() {
   for (const b of document.querySelectorAll('#btns button')) { const c = spirits.on(b.dataset.a === 'guard' ? 'parry' : b.dataset.a); b.classList.toggle('gift', !!c); b.style.setProperty('--hue', c ? maskOf(c.id).hex : ''); }
   $('held').innerHTML = gifts + BLESSINGS.filter(b => lvl(b.id)).map(b => `<span class="${b.rare ? 'rare' : ''}" title="${b.name}">${b.k}${lvl(b.id) > 1 ? `<i>${lvl(b.id)}</i>` : ''}</span>`).join('');
 }
-function clearHeld() { for (const k in held) delete held[k]; closePanel(); renderHeld(); }
+function clearHeld() { for (const k in held) delete held[k]; closePanel(); offers.clear(); renderHeld(); }
 
 // ---------- duel: one swordsman at a time, for as long as you last ----------
 function spawnDuel() {
@@ -1302,7 +1330,7 @@ function makePlayer(slot, input, x, z) {
 }
 function joinPlayer(input) {
   if (watchRun && (watchRun.splits.length === WATCHES.length || !players.some(alive))) return;
-  if (panel || players.length >= 4 || roster.some(r => r.kind === input.kind && r.index === input.index)) return;
+  if (players.length >= 4 || roster.some(r => r.kind === input.kind && r.index === input.index)) return;
   const slot = [0, 1, 2, 3].find(i => !players.some(p => p.slot === i)), c = centroid();
   roster.push(input);
   const p = makePlayer(slot, input, c.x + rand(-1.2, 1.2), c.z + rand(0.5, 1.5)); p.mercy = 1.5; p.mail = watchRun ? 1 : lvl('mail'); players.push(p);
@@ -1649,11 +1677,7 @@ addEventListener('keydown', e => {
   if (mode === 'title') { if (e.target?.closest?.('button, summary') && (e.code==='Enter'||e.code==='Space')) return; if (e.code === 'KeyH') { pickMode('horde'); return; } if (e.code === 'KeyU') { pickMode('duel'); return; } if (e.code === 'KeyW') { pickMode('watches'); return; } if (e.code === 'Backquote' || e.key.length > 1 && !['Enter', ' ', 'Spacebar'].includes(e.key)) return; anyStart({ kind: 'kb' }); return; }
   if (mode !== 'play') { anyStart(); return; }
   initAudio();
-  if (panel) {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') pointCard(panel.i - 1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') pointCard(panel.i + 1);
-    else if (['Enter', 'Space', 'KeyJ'].includes(e.code)) { e.preventDefault(); takeCard(); } else if (/^Digit[123]$/.test(e.code)) takeCard(+e.code[5] - 1);
-    return;
-  }
+  if (panel && /^Digit[123]$/.test(e.code)) { takeCard(+e.code[5] - 1); return; }          // for whoever would rather not walk
   if (!kbPlayer()) { if (e.code === 'Enter' || e.code === 'Space') joinPlayer({ kind: 'kb' }); return; }
   if (KEYMAP[e.code]) actions.push(KEYMAP[e.code]);
 });
@@ -1662,7 +1686,7 @@ addEventListener('blur', () => { keys.clear(); inp.mouse = false; });
 for (const id of ['title', 'over']) $(id).addEventListener('pointerdown', e => { if (!e.target.closest('button, details, a')) anyStart({ kind: 'kb' }); });
 canvas.addEventListener('pointerdown', e => {
   if (mode !== 'play') return anyStart({ kind: 'kb' });
-  if (e.pointerType !== 'mouse' || paused || panel) return;
+  if (e.pointerType !== 'mouse' || paused) return;
   if (e.button === 0) actions.push('cut'); else if (e.button === 2) { actions.push('guard'); inp.mouse = true; } else if (e.button === 1) actions.push('sweep');
 });
 addEventListener('pointerup', e => { if (e.button === 2) inp.mouse = false; });
@@ -1700,8 +1724,6 @@ function pollPads() {
     if (!gp) continue;
     const prev = padPrev[gp.index] || (padPrev[gp.index] = []), me = players.find(p => p.input.kind === 'pad' && p.input.index === gp.index);
     let x = gp.axes[0] || 0, z = -(gp.axes[1] || 0); const l = Math.hypot(x, z); if (l < 0.2) x = z = 0;
-    const flick = Math.abs(x) > 0.6 ? Math.sign(x) : 0, was = prev.flick || 0; prev.flick = flick;
-    if (panel && !paused && flick && flick !== was) pointCard(panel.i + flick);
     gp.buttons.forEach((b, i) => {
       const down = b.pressed && !prev[i]; prev[i] = b.pressed; if (!down) return;
       initAudio(); device = 'pad';
@@ -1712,7 +1734,6 @@ function pollPads() {
       if (i === 9) { setPause(!paused); return; }
       if (paused) { if (i === 0) setPause(false); else if (i === 1) toTitle(); return; }
       if (i === 8) return;
-      if (panel) { if (i === 14 || i === 15) pointCard(panel.i + (i === 15 ? 1 : -1)); else if (i === 0 || i === 2) takeCard(); return; }
       if (!me) { if (i === 0) joinPlayer({ kind: 'pad', index: gp.index }); return; }
       if (PADMAP[i]) me.acts.push(PADMAP[i]);
     });
@@ -1748,7 +1769,7 @@ function playerControl(p, dt) {
     hold = keys.has('Space') || inp.guard || inp.mouse;
   } else { mx = p.pad.x; mz = p.pad.z; hold = p.pad.guard; }
   if (run.phase === 'travel' && alive(p)) { p.acts.length = 0; p.guarding = false; return; }
-  if (p.dead || p.down || panel || run.phase === 'travel') { p.acts.length = 0; p.running = p.guarding = false; p.speedNow = 0; p.go.set(0, 0, 0); return; }
+  if (p.dead || p.down || run.phase === 'travel') { p.acts.length = 0; p.running = p.guarding = false; p.speedNow = 0; p.go.set(0, 0, 0); return; }
   const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
   // up the screen is up the screen: the camera's heading, and nothing else
   const fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw); p.go.set(fx * mz - fz * mx, 0, fz * mz + fx * mx);
@@ -1757,7 +1778,7 @@ function playerControl(p, dt) {
   for (const a of p.acts) {
     if (a === 'dodge') p.evWait = 0.24;
     else if (a === 'guard') { p.want = 0.3; p.buffer = null; }
-    else if (a === 'kiai') { if (p.ki >= 100) p.attack('kiai'); }
+    else if (a === 'kiai') { if (p.ki >= 100 || panel && panel.moves && panel.cards.some(c => c.move === 'kiai') && offers.near(p.pos.x, p.pos.z, 4)) p.attack('kiai'); }
     else { if (p.state === 'busy' && !p.onDone) p.state = 'fight'; p.attack(a, p.atk || p.evT > 0.06 ? undefined : aimFor(p, a)); taught(a); }
   }
   p.acts.length = 0;
@@ -1796,16 +1817,18 @@ function camFollow(dt, snap) {
   if (run.phase === 'travel' && run.next && !snap) return;                 // let him go
   const live = players.filter(p => !p.dead), g = live.length ? live : players, c = centroid(); if (!g.length) return;
   let R = 0; for (const p of g) R = Math.max(R, Math.hypot(p.pos.x - c.x, p.pos.z - c.z));
-  const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 62 : 42; setFov(fov); slideUp(tall && document.body.classList.contains('touch') ? 0.15 : 0);
+  const tall = cam.aspect < 0.8, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), fov = tall ? 62 : 42; const shown = offers.all.length ? 1 : 0; setFov(fov); slid += ((shown ? 0.225 : 0.15) - slid) * (snap ? 1 : 1 - Math.exp(-3 * dt)); slideUp(tall && document.body.classList.contains('touch') ? +slid.toFixed(3) : 0);
   // lean a little toward whatever is close, and give ground as they close in
   let lx = 0, lz = 0, n = 0, behind = 0; for (const e of enemies) { if (e.dead) continue; const dx = e.pos.x - c.x, dz = e.pos.z - c.z, d = Math.hypot(dx, dz); if (d < 7) { lx += dx; lz += dz; n++; if (dx * fx + dz * fz < -0.5) behind++; } }
   if (n) { const m = tall ? 0.7 : 1.4; lx = clamp(lx / n * 0.3, -m, m); lz = clamp(lz / n * 0.3, -1.4, 1.4); }
   const big = run.marked && !run.marked.dead && run.marked.K.club && gameMode === 'horde' ? 1 : 0, wyrm = dragon && !dragon.dead && dragon.state !== 'arrive' ? 1 : 0, high = wyrm ? clamp((dragon.head.position.y - 1.5) / 4, 0, 1) : 0;
   if (wyrm) { const h = dragon.head.position; lx = clamp((h.x - c.x) * 0.34, -3, 3); lz = clamp((h.z - c.z) * 0.34, -3, 3); }
+  // something is hanging there: stand back, look up at it, and never have your own hat in the way
+  let back = 0; if (shown) { offers.mid(_mid); const k = offers.kind === 'road' ? (tall ? 0.24 : 0.20) : tall ? 0.30 : 0.42; back = Math.max(0, 1.6 - (_mid.x - c.x) * fx - (_mid.z - c.z) * fz) * (offers.kind === 'road' ? 1.5 : 0.8); lx = clamp((_mid.x - c.x) * k, -2, 2); lz = clamp((_mid.z - c.z) * k, -2, 2); }
   if (tall) { const on = lx * fx + lz * fz, over = on - clamp(on, -1.2, wyrm ? 1.1 : 0.35); lx -= fx * over; lz -= fz * over; }      // the thumbs have the bottom of the glass: never lean so far ahead that your feet go under them
   const half = (tall ? 2.9 : 3.4) + R, wide = Math.tan(fov * Math.PI / 360) * cam.aspect, near = Math.min(1.5, n * 0.14 + behind * 0.22);
-  const dist = Math.max((tall ? 6.4 : 5.9) + near + R * 1.2 + big * 1.6 + wyrm * 3.6 + high * 1.6, half * (tall ? 0.92 : 1) / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16;
-  look.set(c.x + lx + fx * 1.0, (tall ? 1.42 : 1.14) + big * 0.3 + high * 1.3 + ground(c.x, c.z), c.z + lz + fz * 1.0);
+  const dist = Math.max((tall ? 6.4 : 5.9) + near + shown * (tall ? 0.6 : offers.kind === 'road' ? 1.9 : 1.1) + back + R * 1.2 + big * 1.6 + wyrm * 3.6 + high * 1.6, half * (tall ? 0.92 : 1) / wide) * (1 - 0.24 * punch), pitch = (tall ? 0.36 : 0.185) + near * 0.03 + big * 0.05 - high * 0.16 + shown * (tall ? 0.02 : 0.15);
+  look.set(c.x + lx + fx * 1.0, (tall ? 1.42 : 1.14 - (shown && innerHeight > 500 ? 0.42 : 0)) + big * 0.3 + high * 1.3 + ground(c.x, c.z), c.z + lz + fz * 1.0);
   if (snap) camLook.copy(look); else { const near = (camLook.x - look.x) * fx + (camLook.z - look.z) * fz; camLook.lerp(look, 1 - Math.exp(-((tall ? 8 : 5.5) + clamp(near, 0, 1) * 9) * dt)); }
   camDist += (dist - camDist) * (snap ? 1 : 1 - Math.exp(-(punch > 0.1 ? 9 : 2.6) * dt));
   camPos.set(camLook.x - fx * Math.cos(pitch) * camDist, camLook.y + Math.sin(pitch) * camDist, camLook.z - fz * Math.cos(pitch) * camDist);
@@ -1813,7 +1836,7 @@ function camFollow(dt, snap) {
   for (let i = 0; i < 4; i++) { const p = players[i], on = p && alive(p) ? 1 : 0; WHO[i * 4 + 3] = on; if (on) { WHO[i * 4] = p.pos.x; WHO[i * 4 + 1] = ground(p.pos.x, p.pos.z) + 1; WHO[i * 4 + 2] = p.pos.z; } }
   cut.x = camDist * Math.cos(0.2) - 2.2 - R;         // scenery nearer than this is cut away: a tree may not stand between you and yourself
 }
-let camDist = 7, crane = 0;
+let camDist = 7, crane = 0, slid = 0.15; const _mid = { x: 0, z: 0 };
 const camPos = new V3(0, 2.5, 9), camLook = new V3(0, 1.2, 0), look = new V3();
 
 // ---------- what is on the screen: as little as will do ----------
@@ -1878,7 +1901,7 @@ function frame(now) {
     for (const f of [...players, ...enemies]) f.tick(f.dtN ?? dt);
     if (dragon) dragon.update(dt);
     updateArrows(dt); updateRocks(dt); updateOmens(dt); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
-    raising(dt); separate(); for (const p of players) p.quiet = mode === 'play' && !panel && !p.lifting && !(dragon && !dragon.dead) && !enemies.some(e => !e.dead && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6.5);
+    raising(dt); separate(); for (const p of players) p.quiet = mode === 'play' && !p.lifting && !(dragon && !dragon.dead) && !enemies.some(e => !e.dead && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6.5);
     for (const f of [...players, ...enemies]) f.visual(f.dtN ?? dt);
     updateCorpses(dt); souls.update(dt); fires.update(dt, players); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
     for (const p of players) {
@@ -1895,7 +1918,7 @@ function frame(now) {
       else if (watchRun) watchUpdate(dt, rdt);
       else runUpdate(dt);
     }
-    drawMarks(); drawEdges(); camFollow(dt); updateMarks(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
+    offering(dt); drawMarks(); drawEdges(); camFollow(dt); updateMarks(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
   }
   shake *= Math.exp(-9 * rdt); flash *= Math.exp(-7 * rdt); punch *= Math.exp(-(slowT > 0 ? 0.8 : 3) * rdt);
   drama += ((slowT > 0 || (players.length && players.every(p => p.dead)) ? 1 : 0) - drama) * (1 - Math.exp(-4 * rdt));
@@ -1915,4 +1938,4 @@ renderBest(); setSound(soundOn);
 setFov(innerWidth > 730 ? 40 : 56); opening(0); cam.position.copy(camPos); cam.lookAt(camLook); cam.updateMatrixWorld(); await warm(); last = performance.now();
 requestAnimationFrame(loop);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
-window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, held, watchRun, kills, combo, won, arrows, crescents, dragon, spirits, view: VIEW }; }, start, take, giftOf, spawnPast, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };
+window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, offers, held, watchRun, kills, combo, won, arrows, crescents, dragon, spirits, view: VIEW }; }, start, take, giftOf, spawnPast, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };

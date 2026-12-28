@@ -6,14 +6,14 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const SEAM = `
-window.__place = await import('./place.js?v=15');
+window.__place = await import('./place.js?v=16');
 { const R = __place.renderer, real = R.render.bind(R); window.blind = false; window.airy = false; R.render = (s, c) => { if (!blind || s !== __place.scene && !c.isOrthographicCamera || airy && __place.fogOf() && s === __place.fogOf().scene && __place.fogOf().quad.material !== __place.fogOf().look) real(s, c); }; }          // airy: the fog goes on flowing while nothing is drawn
 window.tick = (n, ms = 1000 / 30, act) => { blind = true; const fog = __place.fogOf(); if (fog) fog.hold = !airy; try { for (let i = 0; i < n; i++) { if (act) act(); frame(last + ms); } } finally { blind = false; if (fog) fog.hold = false; } };
 window.paint = () => { const i = __place.renderer.info; i.autoReset = false; i.reset(); frame(last + 1); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r; };
 `;
 const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_BINARY, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function open(b, { w = 640, h = 360, query = '', phone = false, dpr = 1, seam = '', seed = '' } = {}) {
-  const p = await b.newPage(phone ? { viewport: { width: w < 500 ? w : 410, height: w < 500 ? h : 914 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } }); p.errors = [];
+  const p = await b.newPage(phone ? { viewport: { width: w < 500 || h < 500 ? w : 410, height: w < 500 || h < 500 ? h : 914 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } }); p.errors = [];
   p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) p.errors.push(m.text()); });
   await p.route('**/*', route => {
     const url = new URL(route.request().url()), file = path.resolve(root, url.pathname.slice('/Sharez/'.length));

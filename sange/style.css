@@ -129,42 +129,42 @@ body.touch #over .go{display:none}
 }
 
 /* The title is staged like a shot, not a rules sheet over the fighter. */
-#title {overflow:auto; overscroll-behavior:contain; padding-top:clamp(28px,6vh,72px); padding-bottom:40px;
+#title{overflow:auto; overscroll-behavior:contain; padding-top:clamp(28px,6vh,72px); padding-bottom:40px;
   background:linear-gradient(90deg,rgba(8,13,22,.94),rgba(8,13,22,.74) 31%,rgba(7,12,21,.11) 63%,transparent 80%)}
-#title h1 {font-size:clamp(64px,12vw,124px); letter-spacing:.11em}
-#title .eyebrow {color:#b4babd; font:600 10px/1.5 system-ui,sans-serif; letter-spacing:.32em; order:-1; margin:0 0 .45rem}
-#title .sub {letter-spacing:.36em; text-transform:uppercase; font-style:normal; color:#eddfce; font-size:clamp(14px,2vw,20px)}
-#title .openingLine {font:400 clamp(15px,2.1vw,22px)/1.5 Yuji,Georgia,serif; color:#e4d7c6; margin:1rem 0 1.65rem}
-#title .modes {width:min(450px,100%); order:1}
-#title .go {order:2; margin-top:12px}
-#title .titleControls {order:3; max-width:min(620px,96%); margin-top:12px; color:#c6bbac}
-#title .titleControls summary {cursor:pointer; width:fit-content; letter-spacing:.07em; font-size:13px; padding:6px 0}
-#title:has(details[open]) {justify-content:flex-start}
-#title .titleControls .ctl,#title .titleControls .rule {display:block; text-align:left; margin:8px 0 0}
-#title .titleControls .ctl {display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 12px}
-#title .titleControls .ctl b {text-align:left}
-#title .titleControls .rule {font-size:13px; color:#c6bbac}
-#title .titleControls:not([open]) .ctl,#title .titleControls:not([open]) .rule {display:none}
+#title h1{font-size:clamp(64px,12vw,124px); letter-spacing:.11em}
+#title .eyebrow{color:#b4babd; font:600 10px/1.5 system-ui,sans-serif; letter-spacing:.32em; order:-1; margin:0 0 .45rem}
+#title .sub{letter-spacing:.36em; text-transform:uppercase; font-style:normal; color:#eddfce; font-size:clamp(14px,2vw,20px)}
+#title .openingLine{font:400 clamp(15px,2.1vw,22px)/1.5 Yuji,Georgia,serif; color:#e4d7c6; margin:1rem 0 1.65rem}
+#title .modes{width:min(450px,100%); order:1}
+#title .go{order:2; margin-top:12px}
+#title .titleControls{order:3; max-width:min(620px,96%); margin-top:12px; color:#c6bbac}
+#title .titleControls summary{cursor:pointer; width:fit-content; letter-spacing:.07em; font-size:13px; padding:6px 0}
+#title:has(details[open]){justify-content:flex-start}
+#title .titleControls .ctl,#title .titleControls .rule{display:block; text-align:left; margin:8px 0 0}
+#title .titleControls .ctl{display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 12px}
+#title .titleControls .ctl b{text-align:left}
+#title .titleControls .rule{font-size:13px; color:#c6bbac}
+#title .titleControls:not([open]) .ctl,#title .titleControls:not([open]) .rule{display:none}
 @media (max-width:730px) and (orientation:portrait) {
-  #title {justify-content:flex-end; padding:24px max(16px,5vw) max(25px,env(safe-area-inset-bottom)); background:linear-gradient(0deg,#080d16 3%,rgba(8,13,22,.93) 25%,rgba(8,13,22,.13) 53%,transparent 70%)}
-  #title h1 {font-size:clamp(52px,15vw,80px)}
-  #title .openingLine {margin:.75rem 0 1rem}
-  #title:has(details[open]) {justify-content:flex-start; background:rgba(8,13,22,.95)}
+  #title{justify-content:flex-end; padding:24px max(16px,5vw) max(25px,env(safe-area-inset-bottom)); background:linear-gradient(0deg,#080d16 3%,rgba(8,13,22,.93) 25%,rgba(8,13,22,.13) 53%,transparent 70%)}
+  #title h1{font-size:clamp(52px,15vw,80px)}
+  #title .openingLine{margin:.75rem 0 1rem}
+  #title:has(details[open]){justify-content:flex-start; background:rgba(8,13,22,.95)}
 }
 @media (max-height:590px) and (orientation:landscape) {
-  #title {padding-top:18px; padding-bottom:18px}
-  #title .openingLine {margin:.55rem 0 .85rem}
+  #title{padding-top:18px; padding-bottom:18px}
+  #title .openingLine{margin:.55rem 0 .85rem}
 }
 @media (min-width:731px) {
-  #title {align-items:flex-start;text-align:left;padding-left:max(6vw,32px)}
-  #title .modes {max-width:435px}
+  #title{align-items:flex-start;text-align:left;padding-left:max(6vw,32px)}
+  #title .modes{max-width:435px}
 }
-#title .go {color:#b4a79b}
-body.touch #title .go {display:none}
+#title .go{color:#b4a79b}
+body.touch #title .go{display:none}
 @media (min-width:731px) and (max-height:620px) {
-  #title {padding-top:63px; padding-bottom:22px}
-  #title h1 {font-size:clamp(54px,18vh,104px)}
-  #title .modes {margin-top:0}
+  #title{padding-top:63px; padding-bottom:22px}
+  #title h1{font-size:clamp(54px,18vh,104px)}
+  #title .modes{margin-top:0}
 }
 
 /* ---- in play: petals top left, the goal top centre, the chain at the right, one line of help at the foot ---- */
@@ -214,18 +214,6 @@ body[data-act="2"] #fade{background:#48566b}body[data-act="3"] #fade{background:
 #card .h{font:500 15px/1.4 system-ui,sans-serif;color:#eac5cf;margin-top:6px;text-shadow:0 1px 5px #000}
 
 /* ---- blessings and roads: the same cards ---- */
-#boons{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:70px 14px 20px;z-index:6;transition:opacity .25s;background:radial-gradient(ellipse at 50% 50%,#08090dc4,#08090d70 70%)}
-#boons.hide{opacity:0;pointer-events:none}
-#boonHead{font-size:clamp(19px,2.6vw,27px);font-weight:700;text-shadow:0 1px 8px #000}
-#boonList{display:flex;gap:14px;justify-content:center;width:100%}
-#boonList button{width:min(212px,31vw);min-height:206px;padding:18px 12px 14px;background:#101117f0;border:1px solid #ebe5dd44;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;touch-action:manipulation;transition:transform .12s,border-color .12s}
-#boonList button.on{border-color:var(--saku);box-shadow:0 0 0 2px var(--saku);transform:translateY(-6px)}
-#boonList b{font-size:58px;line-height:1;color:var(--saku)}
-#boonList .rare b{color:#ffd37e}
-#boonList span{font-size:18px;font-weight:700}
-#boonList small{font:500 14px/1.4 system-ui,sans-serif;color:#cbc4bb}
-#boonList em{font:600 12px/1.3 system-ui,sans-serif;color:#eac5cf;margin-top:auto}
-#boonList .rare em{color:#ffd37e}
 
 /* ---- touch: the stick starts wherever the thumb lands ---- */
 #hud.title-hide,#touch.title-hide{display:none}
@@ -258,14 +246,8 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
   body.touch #held{top:calc(max(10px,env(safe-area-inset-top)) + 158px)}
   body.touch #prompt,#prompt{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 156px);font-size:13px;white-space:normal;width:94%;text-align:center}
   #chain{top:26vh}#chain b{font-size:40px}
-  #boonList{flex-direction:column;align-items:center;gap:10px}
-  #boonList button{width:min(420px,100%);min-height:88px;display:grid;grid-template-columns:62px 1fr;text-align:left;gap:2px 10px;padding:12px;align-items:center;justify-items:start}
-  #boonList b{grid-row:1/4;font-size:44px;justify-self:center}
-  #boonList button.on{transform:none}
 }
 @media(max-height:500px){
-  #boons{padding:52px 14px 8px;gap:10px}
-  #boonList button{min-height:150px;padding:10px 8px;gap:4px}#boonList b{font-size:38px}#boonList small{font-size:12.5px}
   #chain{top:24vh}#chain b{font-size:34px}
 }
 @media(prefers-reduced-motion:reduce){.who.full .ki s{animation:none}}
@@ -277,13 +259,13 @@ body.touch #held span{font-size:14px;line-height:21px;width:21px}
 #pause{background:rgba(9,10,12,.72)}
 
 /* one way in: a single wide button */
-#title .modes.solo {display:block; width:min(300px,100%)}
-#title .modes.solo .modeBtn {width:100%; display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; min-height:64px; padding:10px 18px}
-#title .modes.solo .modeBtn[hidden], .modeBtn[hidden] {display:none !important}
-#title .modes.solo .modeBtn small {grid-column:2; font-size:16px; margin:0; align-self:end}
-#title .modes.solo .modeBtn span {grid-column:2; font-size:13px; align-self:start}
-#title .titleControls[open] .rule {display:block !important}
-@media (min-width:731px) {#title:has(details[open]) {padding-top:76px}}
+#title .modes.solo{display:block; width:min(300px,100%)}
+#title .modes.solo .modeBtn{width:100%; display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; min-height:64px; padding:10px 18px}
+#title .modes.solo .modeBtn[hidden],.modeBtn[hidden]{display:none !important}
+#title .modes.solo .modeBtn small{grid-column:2; font-size:16px; margin:0; align-self:end}
+#title .modes.solo .modeBtn span{grid-column:2; font-size:13px; align-self:start}
+#title .titleControls[open] .rule{display:block !important}
+@media (min-width:731px) {#title:has(details[open]){padding-top:76px}}
 
 /* ---- an upright phone: one row for the way home, the stages and pause, clear of the camera hole; the words above the thumbs ---- */
 @media (max-width:530px) and (orientation:portrait) {
@@ -351,26 +333,7 @@ body.touch.playing #pauseBtn{opacity:.6}
 body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90}body[data-act="3"] #card .h{color:#3a251b;text-shadow:0 0 12px #ffeccca0}
 
 /* ---- what the shrine gives, and the roads: slips of paper hung from its rope ---- */
-#boons{gap:0;background:linear-gradient(#07080b8c,#07080b4d 45%,#07080b8c)}
-#boonHead{position:relative;z-index:2;font-size:clamp(17px,2vw,22px);font-weight:500;letter-spacing:.08em;margin-bottom:30px}
-#boonList{position:relative;gap:clamp(8px,2vw,22px);align-items:flex-start;justify-content:center;flex-direction:row}
-#boonList::before{content:'';position:absolute;z-index:2;left:-22vw;right:-22vw;top:-22px;height:44px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 46' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Cpath d='M0 6Q500 50 1000 6' stroke='%231d160b' stroke-width='13'/%3E%3Cpath d='M0 6Q500 50 1000 6' stroke='%23a58a55' stroke-width='10'/%3E%3Cpath d='M0 6Q500 50 1000 6' stroke='%235a4624' stroke-width='10' stroke-dasharray='2.5 7'/%3E%3Cpath d='M0 4Q500 48 1000 4' stroke='%23d8bf86' stroke-opacity='.5' stroke-width='2' stroke-dasharray='5 4.5'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 5px #0009)}
-#boonList button{--paper:#dacfb8;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;text-align:center;justify-items:unset;grid-template-columns:none;width:min(188px,30.5vw);min-height:clamp(286px,48vh,350px);--h:34px;--d:0px;margin-top:var(--h);padding:26px 14px 20px;gap:9px;background:none;border:0;color:#1b1512;transform-origin:50% -34px;transition:translate .25s cubic-bezier(.3,1.5,.5,1),scale .25s,filter .2s;filter:brightness(.70);animation:sway 4.6s ease-in-out infinite alternate}
-#boonList button:nth-child(2){--h:44px;animation-duration:5.7s;animation-delay:-2.1s}#boonList button:nth-child(3){--h:30px;animation-duration:5.1s;animation-delay:-3.7s}
-#boonList button::before{content:'';position:absolute;z-index:-1;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .11' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .95 -.42'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(100deg,#00000012,#fff3 30%,#0000 62%,#0000001f),var(--paper);filter:url(#torn) drop-shadow(0 12px 14px #000a)}
-#boonList button::after{content:'';position:absolute;z-index:-2;left:50%;top:calc(3px - var(--h) - var(--d));width:2px;height:calc(var(--h) + var(--d) + 8px);margin-left:-1px;background:linear-gradient(90deg,#d9cba4,#6d5a33)}
-#boonList button.on{filter:none;border:0;box-shadow:none;transform:none;--d:9px;translate:0 9px;scale:1.045;z-index:1}
-#boonList button.on::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg transform='rotate(-5 15 15)'%3E%3Crect x='3' y='3' width='24' height='24' rx='2.5' fill='%23b3201c'/%3E%3Cpath d='M8 9h14M15 6.500v17M9 14h12M8 23c4-1 6-4 7-9 1 5 3 8 7 9' stroke='%23e6dac2' stroke-width='1.9' fill='none'/%3E%3C/g%3E%3C/svg%3E") right 11px top 12px/27px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .11' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .95 -.42'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(100deg,#00000012,#fff3 30%,#0000 62%,#0000001f),var(--paper)}
-#boonList button:focus-visible{outline:none}#boonList button:focus-visible span{text-decoration:underline;text-underline-offset:4px}
-#boonList b{font-size:clamp(66px,8vw,92px);font-weight:500;line-height:1.05;margin:8px 0 6px;color:#17110e}
-#boonList span{font-size:17px;font-weight:700;letter-spacing:.02em}
-#boonList small{font:500 14px/1.42 system-ui,sans-serif;color:#3a3029}
-#boonList em{margin-top:auto;font:600 12.5px/1.35 system-ui,sans-serif;color:#7e1916}
-#boonList .rare{--paper:#e2c98d}#boonList .rare b{color:#8d1a16}#boonList .rare em{color:#7e1916}
 @keyframes sway{from{rotate:-.75deg}to{rotate:.75deg}}
-@media(max-width:700px){#boons{padding:60px 10px 90px}#boonList button{min-height:296px;padding:22px 9px 16px;gap:7px}#boonList b{font-size:62px;justify-self:auto}#boonList span{font-size:16px;line-height:1.2}#boonList small{font-size:13.5px;line-height:1.36}}
-@media(max-height:500px){#boonHead{margin-bottom:22px}#boonList button{min-height:206px;padding:12px 12px 12px;gap:4px;--h:26px}#boonList button:nth-child(2){--h:32px}#boonList button:nth-child(3){--h:24px}#boonList b{font-size:50px;margin:2px 0}#boonList small{font-size:13px}}
-@media(prefers-reduced-motion:reduce){#boonList button{animation:none;transition:none}}
 
 /* ---- the end is a picture with something written on it: ink on paper if you fell, the sun if you did not ---- */
 #over{--ink:#17110e;--dim:#54483d;--saku:#9c1a18;--wash:214,205,190;color:var(--ink);background:none;align-items:flex-start;justify-content:flex-end;text-align:left;padding:max(24px,env(safe-area-inset-top)) max(6.5vw,22px) max(7vh,calc(env(safe-area-inset-bottom) + 18px))}
@@ -395,10 +358,9 @@ body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90
   #over h1,#over.won h1{top:calc(max(10px,env(safe-area-inset-top)) + 12px);right:18px;font-size:clamp(76px,24vw,108px)}
   #over .ask{max-width:min(420px,86vw)}
 }
-@media(prefers-reduced-motion:reduce){#over:not(.hide){transition:opacity .3s}}
-body:has(#boons:not(.hide)) #touch{opacity:0;pointer-events:none}#touch{transition:opacity .25s}
+@media(prefers-reduced-motion:reduce){#over:not(.hide){transition:opacity .3s}}#touch{transition:opacity .25s}
 /* the brush sets its Latin wide apart; words want to be words */
-#over .stat,#over .ask,#over .btnRow button,#boonHead,#boonList span,#card .t,#title .openingLine,#title .sub,.modeBtn{letter-spacing:-.015em;word-spacing:.06em}
+#over .stat,#over .ask,#over .btnRow button,#card .t,#title .openingLine,#title .sub,.modeBtn{letter-spacing:-.015em;word-spacing:.06em}
 #over .stat{text-wrap:balance}
 #over .ask i{font-style:normal;color:#6a2a20}
 /* one thing to press: the seal, and what it says */
@@ -414,7 +376,7 @@ body:has(#boons:not(.hide)) #touch{opacity:0;pointer-events:none}#touch{transiti
 #title .titleControls summary{letter-spacing:-.01em;font-size:15px}
 #card .n{font-size:clamp(78px,11vw,156px)}
 @media(max-height:500px){#card .n{font-size:64px}}
-#over .stat,#over .ask,#over .btnRow button,#boonHead,#boonList span,#card .t,#title .openingLine,#title .sub{letter-spacing:-.035em}
+#over .stat,#over .ask,#over .btnRow button,#card .t,#title .openingLine,#title .sub{letter-spacing:-.035em}
 @media(prefers-reduced-motion:reduce){#title .modes.solo .modeBtn{transition:none}}
 
 /* ---------- the pause: the same paper, and what you know written on it ---------- */
@@ -455,27 +417,15 @@ body.still #hud,body.still #card,body.still #tune{opacity:0;transition:opacity .
 @media(prefers-reduced-motion:reduce){#pause:not(.hide){transition:opacity .2s}}
 
 /* ---- the masks: whoever is giving hangs over the slips and says one thing, and the slips are what is given ---- */
-#boonHead:has(q){display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:0 18px;margin-bottom:22px;text-align:left}
-#boonHead .face,#boonHead>b{grid-row:1/3;width:clamp(74px,11vh,112px);filter:drop-shadow(0 6px 12px #000a);animation:sway 5.2s ease-in-out infinite alternate;transform-origin:50% -20px}
-#boonHead>b{width:auto;font-size:clamp(54px,9vh,84px);font-weight:500;line-height:1}
-#boonHead q{align-self:end;font-size:clamp(19px,2.3vw,27px);line-height:1.22;max-width:min(560px,66vw);text-wrap:balance;text-shadow:0 1px 10px #000}
-#boonHead i{align-self:start;margin-top:5px;font:600 13px/1.4 system-ui,sans-serif;letter-spacing:.02em;color:#e6d9c8;text-shadow:0 1px 6px #000}
 q{quotes:none}
-#boonList .gift::before{filter:url(#torn) drop-shadow(0 12px 14px #000a) drop-shadow(0 0 12px color-mix(in srgb,var(--hue) 42%,#0000))}
-#boonList .gift .face{width:clamp(74px,8.6vw,104px);margin:2px 0 0}
-#boonList .gift span{font-size:clamp(19px,1.7vw,23px);margin-top:-2px}
-#boonList .road .face{order:3;width:66px;margin:auto 0 -4px;filter:drop-shadow(0 3px 4px #0005)}
-#boonList .road em{order:4;margin-top:0;line-height:1.45}
-#boonList .road b{font-size:clamp(52px,6vw,70px);margin:2px 0 0}
 #held .gift{color:var(--hue);border-color:color-mix(in srgb,var(--hue) 55%,#0000)}
 #over .tally .gift{color:color-mix(in srgb,var(--hue) 45%,#2a1711)}
 #over .mask{display:flex;align-items:center;gap:14px;margin-top:18px;max-width:min(430px,44vw)}#over .mask:empty{display:none}
 #over .mask .face{width:66px;flex:none;filter:drop-shadow(0 3px 5px #0004)}
 #over .mask q{font-size:18px;line-height:1.3;letter-spacing:-.02em}#over .mask i{display:block;margin-top:3px;font:500 13px/1.4 system-ui,sans-serif;color:var(--dim)}
 #bookList .pairs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 9px;margin-top:6px;border-top:1px solid #ebe5dd2e;padding-top:10px}#bookList .pairs span{width:100%}#bookList .pairs b{font-size:22px;color:var(--saku)}
-@media(max-width:700px){#boonHead:has(q){gap:0 12px;margin-bottom:16px}#boonHead .face{width:70px}#boonHead q{font-size:18px}#boonList .gift .face{width:72px}#over .mask{max-width:86vw}#boonList .road .face{width:58px}}
-@media(max-height:500px){#boonHead:has(q){margin-bottom:14px}#boonHead .face,#boonHead>b{width:52px;font-size:44px}#boonHead q{font-size:17px}#boonList .gift .face{width:56px}#boonList .road b{font-size:34px}#boonList .road .face{width:38px}#over .mask .face{width:44px}#over .mask{margin-top:10px}}
-@media(prefers-reduced-motion:reduce){#boonHead .face,#boonHead>b{animation:none}}
+@media(max-width:700px){#over .mask{max-width:86vw}}
+@media(max-height:500px){#over .mask .face{width:44px}#over .mask{margin-top:10px}}
 
 /* what is on which move: on the buttons of a phone, and on the page where the night waits */
 #btns .gift{color:color-mix(in srgb,var(--hue) 70%,#fff);border-color:color-mix(in srgb,var(--hue) 75%,#0000);box-shadow:0 0 14px color-mix(in srgb,var(--hue) 34%,#0000),inset 0 0 14px color-mix(in srgb,var(--hue) 22%,#0000)}
@@ -486,3 +436,37 @@ q{quotes:none}
 #pause:has(#carry li) .ctl{display:none}
 @media(max-aspect-ratio:4/5){#carry{width:100%}#pause:has(#carry li) #bookList{max-height:20vh}#pause:has(#carry li)::before{background:linear-gradient(0deg,rgba(var(--wash),.97),rgba(var(--wash),.93) 66%,rgba(var(--wash),0) 82%)}}
 @media(max-height:560px){#carry{grid-template-columns:1fr 1fr;width:min(620px,60vw);margin-top:8px}#carry li{min-height:22px}#pause:has(#carry li) #bookList{max-height:16vh}}
+
+/* ---- what is on offer hangs in the wood. These slips only say what each of them is ---- */
+#boons{position:fixed;z-index:6;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 14px;pointer-events:none;transition:opacity .3s,translate .3s}
+#boons::before{content:'';position:absolute;z-index:-1;inset:-60px 0 -40px;background:linear-gradient(#0000,#07080b9c 42%,#07080bc4)}
+#boons.hide{opacity:0;translate:0 14px;visibility:hidden;transition:opacity .22s,translate .22s,visibility 0s .22s}
+#boonHead{display:grid;justify-items:center;gap:3px;text-align:center;text-shadow:0 1px 8px #000,0 0 2px #000}
+#boonHead .face,#boonHead b{display:none}
+#boonHead q{font-size:clamp(18px,1.9vw,25px);line-height:1.22;max-width:min(640px,88vw);text-wrap:balance;letter-spacing:-.02em}
+#boonHead i,#boonHead u{font:600 13px/1.4 system-ui,sans-serif;font-style:normal;text-decoration:none;color:#efe4d6}
+#boonHead i{order:-1;filter:brightness(1.25)}
+#boonList{display:flex;justify-content:center;align-items:stretch;gap:12px;width:100%}
+#boonList button{--paper:#dacfb8;--hue:#c99b52;position:relative;isolation:isolate;pointer-events:auto;flex:0 1 330px;min-height:74px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;gap:1px 12px;align-content:center;padding:11px 16px 11px 13px;background:none;border:0;color:#1b1512;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;transition:translate .2s cubic-bezier(.2,.9,.3,1.2)}
+#boonList button::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,var(--hue) 0 5px,#0000 5px),var(--paper);filter:url(#torn) drop-shadow(0 6px 10px #0009)}
+#boonList button.on{translate:0 -7px}
+#boonList button.on::before{--paper:#efe6d2;filter:url(#torn) drop-shadow(0 6px 10px #0009) drop-shadow(0 0 12px var(--hue))}
+#boonList button:focus-visible{outline:none}#boonList button:focus-visible span{text-decoration:underline;text-underline-offset:4px}
+#boonList b{grid-row:1/4;align-self:center;font-size:46px;font-weight:500;line-height:1;color:#17110e;min-width:46px;text-align:center}
+#boonList span{font-size:17px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
+#boonList kbd{display:inline-block;font:700 12px/1 system-ui,sans-serif;padding:4px 7px 5px;margin-right:7px;border-radius:4px;background:#231a15;color:#f4ead9;vertical-align:2px}
+#boonList small{font:500 13.5px/1.35 system-ui,sans-serif;color:#3a3029}
+#boonList em{font:600 12.5px/1.35 system-ui,sans-serif;font-style:normal;color:#7e1916}
+#boonList .rare{--paper:#e2c98d}#boonList .rare b{color:#8d1a16}
+#btns .ask{color:#fff;border-color:var(--ask);background:color-mix(in srgb,var(--ask) 34%,#0e0f1366);box-shadow:0 0 0 3px color-mix(in srgb,var(--ask) 50%,#0000),0 0 22px color-mix(in srgb,var(--ask) 60%,#0000);animation:want 1.1s ease-in-out infinite}
+body.touch #boons,body:has(#boons:not(.hide)) #prompt{transition:opacity .2s}body:has(#boons:not(.hide)) #prompt{opacity:0}
+/* with thumbs on the glass the words go to the top and the slips lie between his feet and the thumbs: what hangs there is never covered */
+body.touch #boons{inset:0;display:block;padding:0}
+body.touch #boons::before{inset:0 0 auto;height:calc(max(12px,env(safe-area-inset-top)) + 200px);background:linear-gradient(#07080bb8 45%,#0000)}
+body.touch #boonHead{position:absolute;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 62px)}
+body.touch #boonList{position:absolute;left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px + clamp(56px,16.5vmin,72px)*4)}
+body.touch:has(#boons:not(.hide)) #held{opacity:0}
+@media(max-width:700px){#boons{gap:9px;padding:0 12px}#boonList{flex-direction:column;align-items:center;gap:5px}#boonList button{flex:none;width:min(400px,calc(100% - 20px));min-height:46px;padding:5px 12px 5px 14px;gap:0 10px}#boonList b{font-size:30px;min-width:32px}#boonList span{font-size:15.5px}#boonList small{font-size:12.5px;line-height:1.25}#boonList em{font-size:12px;line-height:1.25}#boonHead q{font-size:18px}#boonList em br{display:none}}
+@media(max-height:500px){#boons{gap:6px}#boonList button{min-height:52px;padding:6px 10px 6px 12px}#boonList b{font-size:32px;min-width:34px}#boonList span{font-size:14.5px}#boonList small{font-size:12px;line-height:1.25}#boonList em{font-size:11.5px;line-height:1.25}#boonHead q{font-size:16px}#boonHead i,#boonHead u{font-size:12px}
+body.touch #boonList{left:176px;right:252px;width:auto;bottom:max(8px,env(safe-area-inset-bottom));gap:7px}body.touch #boonList button{flex:1 1 0;display:block;align-self:flex-end;padding:7px 7px 7px 12px}body.touch #boonList :is(span,small,em){display:block}body.touch #boonList b{display:none}body.touch #boonHead{top:max(34px,env(safe-area-inset-top))}body.touch #boons::before{height:120px}}
+@media(prefers-reduced-motion:reduce){#boonList button,#boons{transition:none}#btns .ask{animation:none}}
