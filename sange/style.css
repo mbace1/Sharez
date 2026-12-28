@@ -345,6 +345,7 @@ body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90
 #over.won h1{color:#7d1713}
 #over .stat,#over.won .stat{max-width:15em;font-size:clamp(24px,2.7vw,34px);line-height:1.22;margin:0;color:var(--ink)}
 #over .stat2{margin-top:10px;font:500 14px/1.5 system-ui,sans-serif;color:var(--dim)}
+#over .lent{display:flex;align-items:center;gap:12px;margin-top:14px;font:500 14px/1.4 system-ui,sans-serif}#over .lent:empty{display:none}#over .lent p{margin:0;color:var(--saku)}#over .petals i{width:17px;height:21px;background:var(--saku);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 17'%3E%3Cpath d='M7 16.500C4.400 13.600 2.300 10.400 2.300 6.700 2.300 3.700 3.900 1.500 6 1L7 2.200 8 1C10.100 1.500 11.700 3.700 11.700 6.700 11.700 10.400 9.600 13.600 7 16.500Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 17'%3E%3Cpath d='M7 16.500C4.400 13.600 2.300 10.400 2.300 6.700 2.300 3.700 3.900 1.500 6 1L7 2.200 8 1C10.100 1.500 11.700 3.700 11.700 6.700 11.700 10.400 9.600 13.600 7 16.500Z'/%3E%3C/svg%3E") center/contain no-repeat;filter:none;animation:lend 1.1s 1.9s backwards}#over .petals i:last-child{animation-delay:2.4s}@keyframes lend{0%{opacity:0;transform:translate(9px,-26px) rotate(-70deg)}}
 #over .ask{margin-top:16px;max-width:min(400px,40vw);color:#2a211b;font-size:16px}
 #over .tally{margin-top:14px}#over .tally span{font-size:22px;margin-right:3px}#over .tally small{display:block;margin-top:7px}
 #over .btnRow{margin-top:24px;gap:26px;justify-content:flex-start}
@@ -358,7 +359,7 @@ body[data-act="3"] #card :is(.n,.t){color:#24150f;text-shadow:0 0 22px #ffeccc90
   #over h1,#over.won h1{top:calc(max(10px,env(safe-area-inset-top)) + 12px);right:18px;font-size:clamp(76px,24vw,108px)}
   #over .ask{max-width:min(420px,86vw)}
 }
-@media(prefers-reduced-motion:reduce){#over:not(.hide){transition:opacity .3s}}#touch{transition:opacity .25s}
+@media(prefers-reduced-motion:reduce){#over:not(.hide){transition:opacity .3s}#over .petals i{animation:none!important}}#touch{transition:opacity .25s}
 /* the brush sets its Latin wide apart; words want to be words */
 #over .stat,#over .ask,#over .btnRow button,#card .t,#title .openingLine,#title .sub,.modeBtn{letter-spacing:-.015em;word-spacing:.06em}
 #over .stat{text-wrap:balance}

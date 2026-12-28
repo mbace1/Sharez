@@ -173,7 +173,7 @@ export class Twig {
           float y = p.y - .012 * sin(q.x * 7.) - .008 * sin(q.x * 17.), w = mix(.0045, .010, bN(vec2(q.x * 9., 1.)));
           float bark = smoothstep(w + .004, w, abs(y)) * smoothstep(1., .93, abs(q.x)) * smoothstep(.12, .4, bN(vec2(q.x * 26., q.y * 5.)) + .25);
           float lit = step(q.x * .5 + .5, ki); vec3 c = mix(vec3(.035, .025, .025), tint * (1. + 1.8 * full), lit); float al = bark * mix(.55, .95, lit);
-          for (float i = 0.; i < 9.; i++) { if (i >= most) break;
+          for (float i = 0.; i < 12.; i++) { if (i >= most) break;
             float on = step(i, n - .5), x = ((i + .5) / most * 2. - 1.) * .80, s = .062; if (abs(i - n) < .5) s *= mix(1., 1.9, clamp(gone * 2.2, 0., 1.)); if (on > .5 && abs(i - n + 1.) < .5) s *= 1. + .5 * exp(-back * 5.) ;
             vec2 d = p - vec2(x, (mod(i, 2.) - .5) * .045); float an = i * 1.7; d = mat2(cos(an), -sin(an), sin(an), cos(an)) * d;
             float f = five(d, s), eye = smoothstep(.014, .006, length(d)), going = abs(i - n) < .5 ? clamp(1. - gone * 2.2, 0., 1.) : 0., k = max(on, going);

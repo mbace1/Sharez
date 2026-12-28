@@ -35,6 +35,9 @@ What you leave behind comes back.
 - Neither a mask nor a gate comes down on top of anybody.
 - The camera frames all of you: as close as it can be with everyone's feet and hat in the
   picture, which is a good deal closer than it was.
+- **A night you lose is not for nothing.** The tree lends you a petal for it: you begin the
+  next one with one more, up to three. Dawn takes them back, and a seed you typed in never
+  has them.
 - **There is music, and it was written for this.** Strings, drums, a flute, a bell and
   a horn, all made by the game as it runs. Each act has its tune and so does each
   boss. It is thin when nobody is near and full when they all are, and it stops for

@@ -142,7 +142,7 @@ const TUNE = Object.fromEntries(TUNE_DEF.map(d => [d[0], d[5]]));
 try { Object.assign(TUNE, JSON.parse(localStorage.getItem('sange-tune-9') || '{}')); } catch (e) {}
 // how far a player's strike may step to find somebody, and how far it looks
 const STEP = { cut: [2.1, 3.7], sweep: [1.5, 3.4], thrust: [3.6, 5.4] };
-const PETALS = 5;                                     // a life
+const PETALS = 5, LENT = 3;                           // a life, and how much more of it the tree will lend you
 // Who they are. All of them are dead. `ring` is where they wait, `reach` where they
 // strike from. `run` is how they walk, which is slowly; `rush` is what they do the
 // moment they are let go, and it is not slow. `push` is how hard they lean on the ground to
@@ -856,7 +856,7 @@ function harm(p, kind, from, n = 1, by = null) {
   return true;
 }
 function heal(p, n) { if (p.dead) return; const was = p.hp; p.hp = Math.min(petalsMax(), p.hp + n); if (p.hp > was) { petals.burst(p.pos.x, 1.6, p.pos.z, 24); word(p, '花'); } }
-const petalsMax = () => PETALS + lvl('petal');
+const petalsMax = () => PETALS + lvl('petal') + (run.lent || 0);
 
 const DOWN_T = 20;
 const alive = p => !!p && !p.dead && !p.down;
@@ -1130,6 +1130,7 @@ function beginRun(seed) {
   // you are still standing where you fell. A seed that was typed in is the same night for everybody
   const first = roadsFor(run.seed, 0)[0]; if (!seed) { if (maskOf(PAST.waits)) { run.waits = PAST.waits; first.mask = PAST.waits; } if (PAST.fell && PAST.fell.gifts.length) run.ghost = PAST.fell; }
   enterStage(first);
+  if (run.lent) after(3.4, () => { if (run.stage || run.phase !== 'fight') return; for (const p of players) if (alive(p)) petals.burst(p.pos.x, 1.6, p.pos.z, 24); say('花', run.lent > 1 ? `${['Two', 'Three'][run.lent - 2]} petals more, for the nights you fell` : 'One petal more, for the night you fell'); });
 }
 function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
@@ -1461,7 +1462,8 @@ function start(input, gm) {
   watchRun = gameMode === 'watches' ? { elapsed: 0, wait: 0, splits: [] } : null;
   $('watchSplits').hidden = !watchRun; $('msg').classList.remove('pop'); hideCard();
   if (input) roster = [input]; if (!roster.length) roster = [{ kind: 'kb' }];
-  Object.assign(run, { phase: '', queue: [], marked: null, fade: 0, stage: 0, took: [] });
+  // one petal for every night you fell since you last saw dawn. A seed that was typed in is the same night for everybody
+  Object.assign(run, { phase: '', queue: [], marked: null, fade: 0, stage: 0, took: [], lent: gameMode === 'horde' && !askedSeed ? Math.min(LENT, NIGHT.lost || 0) : 0 });
   kills = felled = combo = comboT = comboBest = watchN = 0; hitStop = slowT = punch = overT = 0; won = false; setPhase(gameMode === 'horde' ? 1 : 0, true); setView(0);
   roster.forEach((inp, i) => players.push(makePlayer(i, inp, (i - (roster.length - 1) / 2) * 1.5, 3)));
   player = players[0]; mode = 'play'; spawnT = gameMode === 'duel' ? 1 : 0;
@@ -1471,16 +1473,17 @@ function start(input, gm) {
 }
 function gameOver() {
   mode = 'over'; overT = 0; $('overMark').innerHTML = won || watchRun && watchRun.splits.length === WATCHES.length ? '暁' : '散<span>華</span>'; if (player) { spreadFrom(player.pos); if (!won) crows.land(player.pos.x, player.pos.z); } document.body.classList.remove('playing'); setPause(false); closePanel(); hideCard(); $('touch').classList.add('title-hide'); $('tune').classList.add('hide');
-  const co = players.length > 1; let line = '', waiting = '';
+  const co = players.length > 1; let line = '', waiting = ''; $('overLent').innerHTML = '';
   if (watchRun) watchResults();
   else if (gameMode === 'duel') {
     const nb = kills > BEST.kills; if (nb) { BEST = { ...BEST, kills }; store('sange-best', BEST); }
     $('overStat').textContent = `${co ? 'All fell' : 'You fell'} to the ${ordinal(kills + 1)} who came.`; $('overStat2').textContent = `${kills} fell before ${co ? 'your band' : 'you'}${nb && kills ? ' · a new best' : ''}`;
   } else {
     const s = run.stage + 1, fast = won && (!NIGHT.best || run.time < NIGHT.best), far = s > NIGHT.far;
-    NIGHT = { ...NIGHT, far: Math.max(NIGHT.far, s), wins: NIGHT.wins + (won ? 1 : 0), best: fast ? run.time : NIGHT.best, seed: run.seed }; store('sange-night', NIGHT);
+    NIGHT = { ...NIGHT, far: Math.max(NIGHT.far, s), wins: NIGHT.wins + (won ? 1 : 0), best: fast ? run.time : NIGHT.best, seed: run.seed, lost: askedSeed ? NIGHT.lost : won ? 0 : (NIGHT.lost || 0) + 1 }; store('sange-night', NIGHT);
     $('overStat').textContent = won ? 'Dawn. The night is over.' : `${co ? 'All fell' : 'You fell'} at ${run.road.type === 'boss' ? actOf(run.stage).bossName : ROADS[run.road.type].name}, stage ${s} of ${LENGTH}.`;
     $('overStat2').textContent = `${kills} felled · longest chain ${comboBest} · ${minutes(run.time)}${fast ? ' · your fastest' : far && !won ? ' · further than before' : ''}`;
+    if (!won && !askedSeed) { const n = Math.min(LENT, NIGHT.lost); $('overLent').innerHTML = `<span class="petals" aria-hidden="true">${'<i></i>'.repeat(n)}</span><p>${n > (run.lent || 0) ? 'The tree lends you one petal more next night' : `You begin next night with ${PETALS + n} petals`}</p>`; }
     const gifts = Object.keys(held).filter(k => k.includes(':')).sort((a, b) => held[b] - held[a]), deepest = {}; for (const g of gifts) deepest[g.split(':')[0]] = (deepest[g.split(':')[0]] || 0) + held[g]; const waits = Object.keys(deepest).sort((a, b) => deepest[b] - deepest[a])[0] || '';
     PAST = { fell: won || !gifts.length ? null : { at: Math.max(1, isBoss(run.stage) ? run.stage - 1 : run.stage), gifts }, dawn: won && gifts.length ? gifts : PAST.dawn, waits: waits || PAST.waits }; store('sange-past', PAST); waiting = waits;
     line = Object.keys(held).map(id => { const [m, v] = id.split(':'), M = v && maskOf(m), b = M ? { name: `${M.name}: ${MOVES.find(q => q.id === v).name.toLowerCase()}`, k: MOVES.find(q => q.id === v).k } : BLESSINGS.find(b => b.id === id); return `<span${M ? ` class="gift" style="--hue:${M.hex}"` : ''} title="${b.name}">${b.k}</span>`; }).join(' ') + `<small>seed ${run.seed}</small>`;

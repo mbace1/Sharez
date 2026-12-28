@@ -95,6 +95,10 @@ stops the night; a mask on a string does not. Two things follow from it:
 - **A choice has another side.** What you leave is not gone. It is on the face of the
   last man you meet, so walking past the same mask three times is a decision too.
 
+A beginner alone fell at the first boss in eleven nights of sixteen, so most people never
+saw the rest. The boss stays as he is: instead each lost night lends a petal to the next,
+and dawn takes them back.
+
 `node sange/test/offers.cjs` and `node sange/test/wrath.cjs` hold it to this. The
 music in `score.js` is written as notes and made as it plays, so nothing is loaded;
 `node sange/test/score.cjs` checks that it is in tune, never too loud and never late.
