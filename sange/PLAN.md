@@ -31,6 +31,8 @@ What they have said since, 22 December, in order:
   animations, atmosphere."*
 - 25 December, on v14: *"Looks great but can look better. Gameplay is good but can be
   better with innovation. Hades as a reference on many sides come to mind."*
+- 28 December, on v16: *"Can we start adding better gameplay feel, like new onimusha, and
+  content like Hades?"* and *"The hand and sword animations need a big push."*
 
 **In one line: faceless swordsmen, side by side, against the dead, in falling
 blossom and mist.**
@@ -103,6 +105,20 @@ and dawn takes them back.
 music in `score.js` is written as notes and made as it plays, so nothing is loaded;
 `node sange/test/score.cjs` checks that it is in tune, never too loud and never late.
 
+**v17 is the hand, the sword and the hour between two nights.** Three things were asked for
+and they turned out to be one: a stroke that has weight, a fight that is decided and not
+worn away, and a reason to begin again. From reading about the new *Onimusha* came one idea,
+that a strong man is beaten twice, first off his feet and then for good; from *Hades* another,
+that the place you come back to is where the story lives. Nothing else of either is in here.
+
+- **The end is a choice.** Which button ends him decides what happens to the ones beside him.
+- **A sword is a way of playing, not a number.** Each is better at one thing and worse at
+  another, and the same hands hold all four.
+- **Everything good has a price**, said on the board in red before you swear.
+- **He never says who you are.** The one who sweeps knows how you fell and nothing about why.
+
+`node sange/test/ending.cjs` and `node sange/test/camp.cjs` hold it to this.
+
 ## What v8 taught
 
 1. **A filter was hiding the figures.** At 360 lines only the hat read. At full
@@ -174,7 +190,9 @@ fighting (measured with the bot in `test/run.cjs`) and it *ends*.
 | 戦 rout | cut down everyone | a blessing |
 | 鐘 the bell | hold out until it stops ringing | a blessing, a petal back |
 | 仇 the marked one | the dead keep coming until the named swordsman falls | a rare blessing |
+| 灯 the lamp bearer | see her across before her light goes out | a deep blessing, or a plain one if it did |
 | 社 the shrine | nobody to fight | all petals back, or one more for good |
+| 井 the well | nobody to fight | something deeper, for a petal or a mask you have |
 
 **Blessings** hang in the clearing, three of them, and you strike the one you want. Common ones move a number; rare ones
 change what a button does (the third cut throws a crescent, a parry rings, a

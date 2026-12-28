@@ -507,3 +507,11 @@ body.pad:not(.playing) #title .go{display:block!important;order:0;animation:none
 @media(max-aspect-ratio:4/5) and (max-width:700px){body.pad #prompt{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 136px)}}
 /* How to play, open, on a wide glass: the pad first, and all of it on the screen */
 @media(min-aspect-ratio:1/1){body.pad #title:has(.titleControls[open]) :is(.sub,.eyebrow,#best,.go){display:none!important}#title .padcard{width:min(620px,88vw,88vh)}}
+/* ---- between two nights: only what you are standing at says what it is ---- */
+#boons[data-kind=camp] button:not(.on){display:none}
+#boons[data-kind=camp]:not(:has(button.on)):not(:has(q))::before{opacity:0}
+#boons[data-kind=camp] em u{color:#1b1512}
+#held .oath{color:#fff1e6;background:#8d1a16;border-radius:3px;padding:0 .16em}#held .steel{color:#dfe8ee}
+#goal .lamps{color:#ffc070;font-size:.95em;letter-spacing:-.04em}#goal .lamps s{text-decoration:none;opacity:.28}
+#edges i.lit{background:#ffc070;box-shadow:0 0 14px #ffb45a}
+#boons[data-kind=camp]:has(button.on) #boonHead:has(q){margin-bottom:6px}

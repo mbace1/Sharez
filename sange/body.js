@@ -125,6 +125,17 @@ function off(m, parts, bone = 'head') {
     return { g, mid: mid.sub(h.p).applyQuaternion(q) };
   })();
 }
+// the same man with another sword: the blade drawn out or cut down from the guard, and the scabbard it goes home in with it. Everything else is shared
+export function forged(m, id, long, wide) {
+  if (long === 1 && wide === 1 || !m.parts.blade) return m; return (m.swords ||= {})[id] ||= (() => {
+    const A = m.geo.attributes, P = A.position.array.slice(), all = m.geo.index.array, w = m.W[m.at.sword], u = m.edge.blade.clone().applyQuaternion(w.q), far = u.length(), v = new THREE.Vector3(); u.divideScalar(far);
+    const pull = (ids, o, d, from) => { for (const i of ids) { v.fromArray(P, i * 3).sub(o); const on = v.dot(d); if (on < from) continue; v.addScaledVector(d, -on).multiplyScalar(wide).addScaledVector(d, from + (on - from) * long).add(o).toArray(P, i * 3); } };
+    const of = part => [...new Set(all.subarray(m.parts[part][0], m.parts[part][0] + m.parts[part][1]))].sort((a, b) => a - b); pull(of('blade'), w.p, u, far * .078);
+    if (m.parts.saya) {          // two of them at his hip, and the long one is the first
+      const S = of('saya'), mine = S.slice(0, S.length / 2), end = n => { const c = new THREE.Vector3(), l = n > 0 ? mine.slice(0, n) : mine.slice(n); for (const i of l) c.add(v.fromArray(P, i * 3)); return c.divideScalar(l.length); }, a = end(14), b = end(-14), d = b.sub(a).normalize(), w0 = wide; wide = 1 + (wide - 1) * .5; pull(mine, a, d, 0); wide = w0; }
+    const geo = new THREE.BufferGeometry(); for (const k in A) geo.setAttribute(k, k === 'position' ? new THREE.BufferAttribute(P, 3) : A[k]); geo.setIndex(m.geo.index); const out = { ...m, geo, cuts: {}, swords: null }; out.edge = edgeOf(out, P); return out;
+  })();
+}
 // where a blade starts and ends, measured in the sword bone
 function edgeOf(m, P) {
   const w = m.W[m.at.sword], q = w.q.clone().invert(), out = {};
@@ -286,6 +297,8 @@ export class Body {
     this.low = new Set(['hips', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'].map(n => this.i[n]));
   }
   bone(n) { return this.bones[this.i[n]]; }
+  // give him another sword: the same man off another model
+  arm(m) { if (this.model !== m) { this.model = m; this.mesh.geometry = outfit(m, this.wear); } return this; }
   // take these off him, and hand them back as a thing of its own. It wears the same dirt, and goes when he goes
   shed(parts, bone = 'head') {
     const mine = parts.map(p => this.wear.find(w => w.split('-')[0] === p)).filter(p => p && this.model.parts[p.split('-')[0]]); if (!mine.length) return null; const cut = off(this.model, mine, bone); if (!cut) return null;

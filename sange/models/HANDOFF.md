@@ -88,6 +88,17 @@ right arm on it, `grip()` puts the left palm back on the hilt at the very end, w
 In `puppet.js`: `CARRY` says which walks carry the sword how; legs mix from a walk to a run by degrees, arms go over all at once.
 Measure it with `node sange/test/steel.cjs`. Measure the palm, not the wrist: the wrist is 9 cm away from what it holds.
 
+## His strikes, and his fingers (v17)
+`strikes.py` holds everything the hero does with the sword; `moves.py` only packs it. `feet()` rows are the step under a blow, `lay()` puts
+the hands on top of it as seen from where he stands, `end()` is where one leaves him, so that the next of a chain starts there.
+Look at one with `moves.cjs` before you believe it, from the player's own camera too: behind him, a blow that stays in front of his chest cannot be seen.
+`CONTACT` in `puppet.js` is the second at which each lands. Change a clip and measure it again: `test/rules.cjs` fails if the steel and the number disagree.
+Fingers are not in the clips. `puppet.js` closes and opens them from what he is doing (gripping, letting go, holding a hand out).
+`f.poise` is how much balance is left, `f.K.poise` how much there was; only the big ones have any. `ending()` in `main.js` is the last stroke, one for each button.
+`forged()` in `body.js` is the same man with a longer or a wider blade and the scabbard to go with it, made once for each sword and kept.
+`camp.js` has the things that stand about: `planted()` a sword in the ground, `buildWell()`, `broomOn()`, `Lamp`.
+Two people who are not dead, `keeper` and `bearer`, are the same body in pale cloth. Their dyes are large numbers because the cloth they dye is nearly black.
+
 Known faults:
 - `warp`, `blend`, `inplace` and `mirror` are written but have never been run.
 - Raw `02_07` wind-up puts the blade through the big hat. Move the hands aside with `arm()` and check with `hat_check`.

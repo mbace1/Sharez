@@ -5,7 +5,7 @@
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
 import { COLS, LIE, STAINS, WHO, few, ground, pall } from './place.js?v=16';
-import { loadWardrobe, loadMoves, teach, Body } from './body.js?v=16';
+import { forged, loadWardrobe, loadMoves, teach, Body } from './body.js?v=16';
 import { Stroke } from './ink.js?v=16';
 import { HUE } from './spirits.js?v=16';
 
@@ -20,7 +20,7 @@ export async function loadPuppets(base, light) {
   Object.assign(moves.clips.Hurl, { load: 1.24, live: [1.33, 1.42] }); Object.assign(moves.clips.DieBack, { hits: [[.52, 1]], end: [0, -.8] }); Object.assign(moves.clips.Wail, { hits: [], end: [0, 0] });
   for (const n in CONTACT) moves.clips[n].hit = CONTACT[n];
   for (const n of FALLS) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, end: [-c.end[0], c.end[1]] }; }
-  moves.clips.Scrape.beat = [.80, .88, .96, 1.04, 1.12];
+  moves.clips.Broom.beat = [.16]; moves.clips.Scrape.beat = [.80, .88, .96, 1.04, 1.12];
   for (const n of BOTH) { const c = moves.clips[n]; moves.clips[n + '~'] = { ...c, flip: true, ...c.down && { down: [c.down[1], c.down[0]] } }; }
   for (const m of [ronin, crowd, troll]) teach(m, moves); return stuff = { ronin, crowd, troll, moves };
 }
@@ -28,7 +28,7 @@ export async function loadPuppets(base, light) {
 // ---------- what they wear ----------
 // Red belongs to the living. The dead are bone, rust, indigo gone grey.
 const RIBS = ['bone', 'bonein', 'sinew'], BONES = [...RIBS, 'ember', 'void', 'skull', 'jaw'], SWORD = ['blade', 'ito'], HAT = ['straw', 'strawin'], HELM = ['helm', 'neckguard'], ARMOUR = ['lame', 'iron', 'leather'];
-const RUST = { blade: [.42, .34, .28] }, GREY = () => { const g = rand(.5, .95); return [g, g * .97, g * .88]; };
+const IRON = { lame: [.34, .38, .44], iron: [.40, .44, .50], helm: [.36, .40, .46], neckguard: [.34, .38, .44], leather: [.30, .32, .36], coat: [.26, .29, .34] }, RUST = { blade: [.42, .34, .28] }, GREY = () => { const g = rand(.5, .95); return [g, g * .97, g * .88]; };
 const BIG = ['hide', 'bone', 'void', 'ember', 'tusk', 'skirt', 'rope'];
 const DEAD = {
   zombie: () => ({ wear: [...BONES, 'hakama', ...some(.5) ? ['sash'] : [], ...some(.3) ? ['kimono'] : [], ...some(.4) ? ['wrap'] : []], torn: rand(.62, .86) }),
@@ -40,12 +40,14 @@ const DEAD = {
   glaive: () => ({ wear: [...BONES, 'haft', 'glaive', 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', 'helm', ...some(.5) ? ['lame', 'leather', 'iron'] : []], torn: rand(.35, .55) }),
   monk: () => ({ wear: [...RIBS, 'skull', 'jaw', 'basket', 'basketin', 'staff', 'rings', 'beads', 'coat', 'kimono', 'hakama', 'sash', 'wrap', 'zori'], torn: rand(.35, .5), dark: .7 }),
   headless: () => ({ wear: [...RIBS, 'nodachi', 'longito', 'tsuba', 'trophy', 'trophyeye', 'trophyvoid', 'trophyhair', 'wisp', 'hakama', 'kimono', 'sash', 'wrap', 'tabi', ...ARMOUR], torn: rand(.35, .5), dye: { lame: [.75, .22, .16] } }),
+  keeper: () => ({ wear: [...RIBS, 'skull', 'jaw', ...HAT, 'staff', 'coat', 'collar', 'kimono', 'hakama', 'sash', 'wrap', 'zori'], torn: .16, eyes: .5, dye: { hakama: [3.4, 3.0, 2.5], kimono: [13, 9.5, 4.6], coat: [8.5, 7.2, 4.4], sash: [1.6, .9, .8], collar: [7, 6, 4], straw: [.62, .60, .58], strawin: [.5, .48, .45] } }),
+  bearer: () => ({ wear: [...RIBS, 'skull', 'jaw', ...HAT, 'staff', 'beads', 'coat', 'collar', 'kimono', 'hakama', 'sash', 'wrap', 'zori'], torn: .30, eyes: .5, dye: { hakama: [6.4, 6.0, 5.4], kimono: [22, 17, 9], coat: [20, 17, 10.5], sash: [2.2, .7, .6], collar: [12, 11, 8], straw: [1.0, .95, .84], strawin: [.8, .76, .68], wrap: [1.4, 1.35, 1.25] } }),
   gaki: () => ({ wear: [...BONES, 'gskin', ...some(.7) ? ['sash'] : []], torn: rand(.5, .8), dye: { hide: [[.95, .9, .8], [.72, .78, .70], [.85, .72, .66]][Math.random() * 3 | 0] } }),
   ghost: () => ({ wear: [...RIBS, 'skull', 'shroud', 'shroudbelt', 'longhair'], torn: .4, dye: { sash: [1.25, 1.32, 1.4], collar: [.7, .75, .8], hair: [.55, .6, .7] } }),
   troll: () => ({ of: 'troll', wear: [...BIG, 'moss', 'twig', 'bloom', 'stuck', 'log'], torn: 0, dye: { hide: [.86, .9, .86] } }),
   oni: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip'], torn: 0, dye: { hide: some(.5) ? [.92, .40, .32] : [.42, .52, .74] } }),
   lord: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip', 'stuck'], torn: 0, dye: { hide: [.98, .30, .22] } }),
-  marked: () => ({ wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...HELM, 'crest'], torn: .3, eyes: 3 }),
+  marked: f => ({ ...f && f.iron && { dark: .5, dye: IRON }, wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...HELM, 'crest'], torn: .3, eyes: 3 }),
 };
 // the players: the same man in four hats. You look for yourself by the hat, the scarf and the petals at your feet, and all three say the same
 const LIVE = [
@@ -66,7 +68,7 @@ const DMOVE = { cut: ['DCut', 'DSweep', 'DClaw'], sweep: ['DSweep', 'DCut', 'DSw
 const OWN = {
   shinobi: { stand: 'SaiIdle', go: ['SaiWalk', 'SaiRun'], block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
   headless: { stand: 'NodIdle', nodsweep: ['NodSweep'], nodcut: ['NodCut'], edge: 'nodachi' }, glaive: { stand: 'PikeIdle', reap: ['PikeSweep'], pike: ['DPike'], edge: 'glaive' },
-  monk: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', float: true, wail: ['Wail'], fell: 'Wail', edge: 'blade' },
+  monk: { stand: 'MonkIdle', edge: 'staff' }, keeper: { stand: 'Broom', edge: 'staff' }, bearer: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', float: true, wail: ['Wail'], fell: 'Wail', edge: 'blade' },
   gaki: { stand: 'CrawlIdle', go: ['Crawl'], four: true, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'Heap', edge: 'blade' },
   ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', go: ['Tread'], smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
 };
@@ -104,7 +106,7 @@ function gaitAt(C, set, v, was, dt) {
   const beat = b ? (1 - w) / a.T + w / b.T : 1 / a.T, own = b ? (a.speed * a.T * (1 - w) + b.speed * b.T * w) * beat : a.speed, q = v / own; return { a, b: w > 0 ? b : null, w, m, k: clamp(Math.sqrt(q), .55, 1.36), rate: beat * clamp(q / clamp(Math.sqrt(q), .55, 1.36), .3, 1.7) };
 }
 const CARRY = { Jog: 1, Run: 1, Lope: 1, SaiRun: 1, Reach: 2 };        // how a sword goes along: in front of him; 1 behind him, in one hand; 2 held out
-const LONG = new Set(['spear', 'glaive', 'archer', 'monk']);       // what is long is carried in both hands, also at a run
+const LONG = new Set(['spear', 'glaive', 'archer', 'monk', 'keeper', 'bearer']);       // what is long is carried in both hands, also at a run
 const ENDS = { cut: 'Fell', sweep: 'Pass', thrust: 'Home' };
 const HERO = ['Walk', 'Jog', 'Run'], DOWN = [[[0, .6]], [[.5, 1.1]]], onOf = c => (c.down || DOWN)[0][0][0], bears = (c, ph, side) => (c.down || DOWN)[side].some(([on, off]) => wrap(ph + onOf(c) - on) < off - on);
 // ---------- how they fall ----------
@@ -217,6 +219,8 @@ class Dropped {
 }
 
 // one drawn once, too small to see, so that the first real one does not stop the picture
+// one of the swords by itself, for standing in the ground. `u` is which way its point is
+export function lone({ id, long }) { const b = new Body(forged(stuff.ronin, id, ...long), { dye: LIVE[0] }), m = b.shed(['blade', 'ito', 'iron', 'gold'], 'sword'); m.castShadow = true; return m; }
 export function rehearse(scene) { const b = new Body(stuff.crowd, { wear: ['basket', 'basketin'] }), m = b.shed(['basket', 'basketin']); if (!m) return; m.scale.setScalar(1e-4); m.position.set(0, 1, 0); m.frustumCulled = false; scene.add(m); setTimeout(() => scene.remove(m), 4000); }
 
 // ---------- one puppet ----------
@@ -226,7 +230,7 @@ export class Puppet {
   constructor(scene, f) {
     this.f = f; this.scene = scene; const kind = f.isPlayer || f.display ? 'live' : f.kind; const man = kind === 'live' || kind === 'master' || kind === 'past'; this.hero = man || kind === 'marked';
     if (man) this.body = new Body(stuff.ronin, { dye: kind === 'master' ? PALE : kind === 'past' ? GONE : LIVE[f.slot || 0], old: kind === 'live' ? [0, 0, 0, 0] : kind === 'past' ? [.7, .22, .35, .5] : [.4, .32, .55, .35], rim: kind === 'master' ? [1, .3, .2, .5] : kind === 'past' ? [.75, .85, 1, .55] : [.62, .7, .92, .30] });
-    else { const d = (DEAD[kind] || DEAD.bandit)(), k = d.dark || 1, g = GREY(); this.body = new Body(stuff[d.of || 'crowd'], { wear: d.wear, old: [Math.random(), d.torn, rand(.55, .9), rand(.1, .4)], rim: [.5, .58, .75, .4], dye: { ...RUST, hakama: g.map(v => v * k), kimono: GREY().map(v => v * k), coat: GREY().map(v => v * .85), wrap: [.62 * k, .58 * k, .5 * k], straw: [.62, .56, .5], strawin: [.6, .55, .5], bone: [.86, .8, .7], lame: [.8, .72, .7], ...d.dye } }); this.eyes = d.eyes || 1; }
+    else { const d = (DEAD[kind] || DEAD.bandit)(f), k = d.dark || 1, g = GREY(); this.body = new Body(stuff[d.of || 'crowd'], { wear: d.wear, old: [Math.random(), d.torn, rand(.55, .9), rand(.1, .4)], rim: [.5, .58, .75, .4], dye: { ...RUST, hakama: g.map(v => v * k), kimono: GREY().map(v => v * k), coat: GREY().map(v => v * .85), wrap: [.62 * k, .58 * k, .5 * k], straw: [.62, .56, .5], strawin: [.6, .55, .5], bone: [.86, .8, .7], lame: [.8, .72, .7], ...d.dye } }); this.eyes = d.eyes || 1; }
     if (kind !== 'live') this.body.u.uWho.value = WHO;
     this.eye = kind === 'live' ? 0 : ({ oni: 2.2, lord: 3.6, marked: 2.6, master: 2, past: 1.6 })[kind] || 1; if (this.eye) this.body.u.uLit.value = (this.lit = this.body.model.lit).map(v => v.clone().multiplyScalar(this.eye)); this.veil = f.state === 'lurk' ? 1 : 0; if (this.veil) this.body.u.uAsh.value.set(0, 0, 0);
     const b = this.body, own = this.own = man ? {} : OWN[kind] || {}, w = this.weapon = kind === 'spear' ? 'spear' : own.edge || 'blade'; this.kind = kind; b.root.scale.setScalar(f.S); scene.add(b.root);
@@ -234,12 +238,14 @@ export class Puppet {
     this.high = new Set([...Array(b.B).keys()].filter(j => !b.low.has(j)));
     this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
     if (kind === 'ghost') { this.body.limp = true; this.body.u.uHem.value = .92; for (const n of ['shinL', 'shinR']) this.bone(n).scale.setScalar(.02); }      // the drowned have no feet, and there is less of them the further down you look
-    this.trail = ['zombie', 'archer', 'monk', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
+    this.trail = ['zombie', 'archer', 'monk', 'keeper', 'bearer', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
     this.stand0 = STANDS[kind] ? pick(STANDS[kind]) : null; this.gaits = [kind === 'zombie' ? either(pick(WALKS)) : pick(WALKS), 'Stride', 'Lope']; this.wait = 0; this.wait1 = rand(3, 6); this.acts = 0; this.beat = 0; this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
     if (kind === 'archer') this.string = this.strung(); this.nerves = new Nerves(this);
   }
   strung() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xb8ae9a, transparent: true, opacity: .8 })); l.frustumCulled = false; this.scene.add(l); return l; }
   bone(n) { return this.body.bone(n); }
+  // another sword in his hand
+  arm({ id, long }) { if (this.armed === id || !this.hero || this.kind === 'marked') return; this.armed = id; const m = forged(stuff.ronin, id, ...long); this.body.arm(m); this.tip.copy(m.edge.blade); this.base.copy(m.edge.blade).multiplyScalar(.36); }
   // the clip, the moment in it, and how long to take getting there
   // steel does not go into the ground: a club too long for the arm that carries it trails along on top
   above(sword) {
@@ -313,7 +319,7 @@ export class Puppet {
     if (f.evT > this.evT + .05) { this.evA = 0; this.evN = (this.evN || 0) + 1; } else this.evA += dt; this.evT = f.evT;
     if (f.stagger > this.stag + .08) { this.hits = (this.hits || 0) + 1; this.stagN = f.stagger; this.hitC = hitOf(f, this.own, this.hero, f.stagger); } this.stag = f.stagger;
     const p = this.choose(dt), quick = 1 - Math.exp(-10 * dt); let top = null; const beats = b.model.clips[p.clip].beat;
-    if (beats && !f.hush) { const from = this.key === this.beatK ? this.beatT : -1; for (let i = 0; i < beats.length; i++) if (from < beats[i] && p.t >= beats[i]) told.beat(p.clip, i, f, this); this.beatK = this.key; this.beatT = p.t; }
+    if (beats && !f.hush) { p.t %= b.model.clips[p.clip].T + 1e-3; const from = this.key === this.beatK && p.t >= this.beatT ? this.beatT : -1; for (let i = 0; i < beats.length; i++) if (from < beats[i] && p.t >= beats[i]) told.beat(p.clip, i, f, this); this.beatK = this.key; this.beatT = p.t; }
     b.read(p.clip, p.t); const G = p.gait, B = G && G.b;
     // half in both hands and half trailing from one is no way to carry a sword: the legs go over from a walk to a run by degrees, the arms all at once
     const cA = G && CARRY[G.a.name] || 0, cB = B && CARRY[B.name] || 0;

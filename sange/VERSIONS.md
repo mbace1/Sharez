@@ -1,5 +1,42 @@
 # SANGE — versions
 
+## v17 — 2026-12-28
+
+The hands, the sword, and a place to come back to.
+
+- **Every stroke is new.** Eleven of them, one after another: he goes back as far as he
+  can, the hips turn first, then the shoulders, then the hands, and the steel comes last
+  and fastest. It runs on past what it cut, gives a little, and rolls back into his guard.
+  A blow that needs only one hand is made with one, and the other comes back and takes hold.
+- **Hands with fingers.** Fourteen joints in each. They close round the hilt when it
+  matters, loosen between two blows, and open when something is given to him.
+- **The draw is a blow.** The sword stays in its scabbard until you need it, and the first
+  cut out of it comes up from below, all in one. When nobody is left it goes back.
+- **Everybody big stands on something.** Blows wear his balance down, a turned blow most of
+  all. When it is gone, light shows in him, and one stroke ends it.
+- **Three ways to end it.** The cut comes straight down. The sweep goes past him and throws
+  back whoever stood near. The thrust goes home, and whoever stands behind him has it too.
+  The bosses do not die of it, but each of them loses something.
+- **Turn a blow behind your guard.** Strike while your guard is up and his blow is landing:
+  his is turned and yours is the answer, in one movement.
+- **What they leave comes to your open left hand.**
+- **You wake under the cherry tree.** After your first night there is a place between two of
+  them, and nothing in it begins until you walk out by the gate. Somebody sweeps the petals
+  there. He knows how you fell, and he has one thing more to say each time.
+- **Four swords stand in the ground there**, one more for each night until you have them all.
+  The first knows your hand. The long one reaches much further, and every blow takes longer.
+  The short one is quick, turns blows easily, and you have to stand close. The blunt one opens
+  a guard and wears their balance down twice as fast. Cut the ground beside one and it is yours, until you
+  change it.
+- **Swear something.** From the third night boards hang in the tree, three at a time. Each
+  gives you something for the whole night and takes something: no marks on the ground, more
+  of the dead at once, a guard that only holds in its first instant.
+- **Three new roads.** 灯 The lamp bearer crosses the wood, and the dead want her light: see
+  her over before it goes out. 井 The well has nobody to fight and gives nothing away: it takes
+  a petal for good, or one of your masks, for something deeper. And the marked man may now
+  wear iron, which no edge goes through until his balance is gone, or have a brother.
+- The last man you meet carries the sword you fell with.
+
 ## v16 — 2026-12-28
 
 What you leave behind comes back.

@@ -55,6 +55,9 @@ export class Offers {
     else cards.forEach((q, i) => { const [x, z] = best[i]; this.all.push(road ? this.gate({ x, z, yaw: yaw + clamp(wrap(Math.atan2(x - c.x, z - c.z) - yaw), -.4, .4), k: q.k, mask: q.mask, i }) : this.hung({ x, z, yaw, mask: q.mask, board: q.mask ? '' : q.k, slips: q.mask ? [[q.stamp, maskOf(q.mask).hex]] : [], i, late: i * .13 })); });
     for (const o of this.all) { o.age = 0; scene.add(o.g); } this.pose(0, []);
   }
+  // things that have a place of their own: they stand where they are put. `swap` changes one of them for another
+  place(list, yaw) { this.clear(); this.kind = 'camp'; this.yaw = yaw; for (const o of list) { o.age = 0; this.all.push(o); scene.add(o.g); } this.pose(0, []); }
+  swap(o) { const j = this.all.findIndex(q => q.i === o.i), was = this.all[j]; scene.remove(was.g); was.halo.material.dispose(); o.age = 9; this.all[j] = o; scene.add(o.g); this.pose(0, []); }
   hung({ x, z, yaw, mask, board, slips, i, late = 0 }) {
     const g = new THREE.Group(), turn = new THREE.Group(), hex = mask ? maskOf(mask).hex : '#ffd08a', o = { g, turn, x, z, i, mask, yaw, r: .5, sx: 0, sz: 0, vx: 0, vz: 0, tw: 0, vt: 0, face: yaw + Math.PI, late, high: mask ? 1.74 : 1.6, slips: [], halo: glow(hex, 2.5, .34), up: 1 };
     const body = mask ? mesh(GEO.face, print(faceTex(mask), .62)) : mesh(GEO.board, print(boardTex(board), .40)); body.position.y = -.5; turn.add(body, o.halo); o.halo.position.set(0, -.5, -.16); o.body = body;
@@ -76,6 +79,8 @@ export class Offers {
   mid(out) { let x = 0, z = 0; for (const o of this.all) { x += o.x; z += o.z; } out.x = x / this.all.length; out.z = z / this.all.length; return out; }
   // which of them somebody at x, z is close enough to touch
   near(x, z, far) { let b = null, d = far; for (const o of this.all) { const q = Math.hypot(o.x - x, o.z - z); if (q < d) { d = q; b = o; } } return b && { o: b, d }; }
+  // and which of them he means, where several stand close together: the one he is looking at
+  meant(x, z, yaw, far) { let b = null, s = 9, d = 0; for (const o of this.all) { const q = Math.hypot(o.x - x, o.z - z), k = q + .8 * Math.abs(wrap(Math.atan2(o.x - x, o.z - z) - yaw)); if (!o.gate && !o.taken && q < far && k < s) { s = k; b = o; d = q; } } return b && { o: b, d }; }
   get down() { return !!this.all.length && this.all[0].age > .85; }                  // it is hanging still enough to be struck
   // under the lantern
   through(o, x, z) { const s = Math.sin(o.yaw), c = Math.cos(o.yaw), dx = x - o.x, dz = z - o.z, along = dx * s + dz * c; return o.age > .7 && along > -.35 && along < 1.1 && Math.abs(dx * c - dz * s) < 1.12; }
@@ -86,6 +91,7 @@ export class Offers {
   pose(dt, players) {
     const calm = reduceMotion.matches;
     for (const o of [...this.all, ...this.gone]) { const T = o.age += dt;
+      if (o.still) { o.halo.material.opacity = o.halo.k * (o.lit ? 2 : 1) * (.9 + .1 * Math.sin(T * 1.7 + o.i)); continue; }
       const u = clamp((T - o.late) / (o.gate ? .75 : .95), 0, 1), y0 = ground(o.x, o.z), leave = o.end === undefined ? 0 : (o.end += dt / (o.gate ? 1.6 : o.to ? .34 : .8));
       if (o.gate) { o.g.position.y = y0 - 3.7 * (1 - ease(u)); const s = calm ? 0 : Math.sin(T * 1.3 + o.i * 2) * .05; for (const p of players) if (Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < .7) o.vx += (Math.min(2.4, p.speedNow || 0) - o.vx) * 6 * dt; o.vx += (-o.sx * 14 - o.vx * 1.1) * dt; o.sx += o.vx * dt; o.lamp.rotation.set(-o.sx, 0, s); if (o.body) o.body.rotation.set(o.sx * .8, Math.PI, -s * 1.4); o.halo.material.opacity = o.halo.k * (.92 + .08 * Math.sin(T * 9 + o.i)) * u; if (leave >= 1) { scene.remove(o.g); o.halo.material.dispose(); o.end = 2; } continue; }
       // on a cord: pushed, it comes back; and it turns to whoever is nearest

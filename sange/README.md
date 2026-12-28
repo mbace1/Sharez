@@ -3,6 +3,7 @@
 A 3D samurai horde for one to four people on one screen, in the Sharez launcher: the living against the dead in a misty cherry wood. Keyboard, mouse, standard gamepads and an upright phone all work.
 
 - **The night**: twelve stages from dusk to dawn, three bosses, and a choice after each stage. Masks hang in the clearing: strike one and its spirit is on the move you struck it with. Then walk out by one of the gates. Two spirits cannot share a body, and the last swordsman wears the masks you left.
+- **Between two nights**: a cherry tree, somebody who sweeps under it, four swords to choose from and an oath to swear. Your first night starts without it, and so does a seed you typed in.
 - **Together**: up to four of you, straw, red, green and violet. Strike one body at the same moment and it is over for him; stand beside a fallen friend to raise them.
 - **A night**: Six or seven minutes of fighting. `?seed=ASH7` on the address plays a given night.
 - **Resting**: Duel and Four Watches still work behind `?modes=all`.
@@ -39,6 +40,7 @@ On a phone: the left thumb is a stick wherever it lands; the right one has the c
 | `spirits.js` | what the masks put into people, and what happens when two of them are put into one |
 | `faces.js` | the six masks, drawn |
 | `offers.js` | what hangs in the wood between two fights: masks to strike, gates to walk through |
+| `camp.js` | what stands between two nights and on two of the roads: swords in the ground, a broom, a lamp, a well |
 | `wrath.js` | the masks you left, on the face of the last swordsman |
 | `score.js` | the music, as notes, and the instruments that play it |
 | `small.js` | what nobody is told about: needles, eyes in the hollows, moths, fish, frogs |
@@ -54,11 +56,11 @@ From the repository root, run `node tools/serve.mjs 8000`, then open `http://loc
 
 ```sh
 npm install --no-save --no-package-lock esbuild@0.27.0 playwright@1.58.2
-ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v16.html
+ESBUILD_BINARY="$PWD/node_modules/.bin/esbuild" node sange/pack.mjs Sange-v17.html
 npx playwright install chromium
 node sange/test/run.mjs
 node sange/test/run.cjs
-node sange/test/boot.cjs Sange-v16.html
+node sange/test/boot.cjs Sange-v17.html
 node sange/test/watches.cjs
 node sange/test/cast.cjs
 node sange/test/motion.cjs
@@ -72,6 +74,8 @@ node sange/test/read.cjs
 node sange/test/look.cjs
 node sange/test/offers.cjs
 node sange/test/wrath.cjs
+node sange/test/ending.cjs
+node sange/test/camp.cjs
 node sange/test/pair.cjs
 node sange/test/frame.cjs
 node sange/test/score.cjs
