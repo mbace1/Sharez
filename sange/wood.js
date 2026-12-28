@@ -83,7 +83,7 @@ const blush = new Motes(light3D ? 40 : 90, { size: .07, color: [2.6, .62, 1.0], 
 export const souls = {
   hue(hour) { soft.u.col.value.set(...COLD[hour]); },
   // `ki` and `pink`: what it is worth to whoever gets it. One that is worth something hangs there for a while; the rest only go. False: there are too many
-  leave(x, z, s = 1, ki = 0, pink = 0) { if (kept.length >= (light3D ? 8 : 20)) return false; kept.push({ x, z, y: ground(x, z) + .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0, ki, pink, hang: ki || pink ? HANGS + rand(0, 1) : 0, by: null, v: 0 }); return true; },
+  leave(x, z, s = 1, ki = 0, pink = 0, many = ki ? 1 : 0) { if (kept.length >= (light3D ? 8 : 20)) return false; kept.push({ x, z, y: ground(x, z) + .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0, ki, pink, many, hang: ki || pink ? HANGS + rand(0, 1) : 0, by: null, v: 0 }); return true; },
   // `palms`: the hands that are open, how far each reaches, and what to tell them
   update(dt, palms = []) {
     for (let i = kept.length - 1; i >= 0; i--) {
@@ -91,7 +91,7 @@ export const souls = {
       let to = null; if (k.hang && k.t > .35) { let near = 1e9; for (const p of palms) { const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < (k.v > 0 ? p.r + 3 : p.r) && d < near) { near = d; to = p; } } }
       if (to) {          // it comes round, not straight, and faster the nearer it is
         k.v = Math.min(11, k.v + (5 + k.v * 2.2) * dt); const dx = to.at.x - k.x, dy = to.at.y - k.y, dz = to.at.z - k.z, d = Math.hypot(dx, dy, dz) || 1, go = Math.min(d, k.v * dt), side = Math.min(.8, d * .35) * (k.w > 3 ? 1 : -1), c = Math.sin(k.t * 5) * .4; to.on(d);
-        if (d < .13 + k.v * dt) { to.take(k.ki, k.pink); (k.pink ? blush : soft).throw(k.x, k.y, k.z, 0, .3, 0, .4, .16 * k.s); kept.splice(i, 1); continue; }
+        if (d < .13 + k.v * dt) { to.take(k.ki, k.pink, k.many); (k.pink ? blush : soft).throw(k.x, k.y, k.z, 0, .3, 0, .4, .16 * k.s); kept.splice(i, 1); continue; }
         k.x += (dx / d - dz / d * side) * go; k.y += (dy / d + c * side) * go; k.z += (dz / d + dx / d * side) * go;
       } else {
         k.v = Math.max(0, k.v - 6 * dt); const hang = k.hang && !T, rise = hang ? (ground(k.x, k.z) + 1.05 + .12 * Math.sin(k.t * 1.7 + k.w) - k.y) * 1.8 : .35 + 1.5 * Math.min(1, (k.hang ? T * 3 : k.t * .8)); k.y += rise * dt; k.w += dt * 2.6; const wide = hang ? .16 : .34;

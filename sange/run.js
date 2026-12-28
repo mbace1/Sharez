@@ -217,7 +217,6 @@ export const SWORDS = [
   { id: 'short', k: '短', name: 'The short sword', desc: 'A quarter faster, and it turns blows no other sword would be in time for', price: 'You have to go in close', long: [.70, .96], tempo: .76, reach: .87, turn: 1.6, quick: .55 },
   { id: 'blunt', k: '鈍', name: 'The blunt sword', desc: 'Never sharpened. Whoever it does not kill is left open, and balance goes twice as fast', price: 'Slower, and shorter', long: [.96, 1.7], tempo: 1.14, reach: .95, wear: 2, opens: 1 },
 ];
-export const swordOf = (id) => SWORDS.find((s) => s.id === id) || SWORDS[0];
 
 // ---- the oaths ----
 // Hung on the tree. One may be sworn for a night: it takes something from the first step to the last, and gives for as long
@@ -266,6 +265,24 @@ export const STORY = [
   'I have not been up to look at it myself. Somebody has to do this side.',
 ];
 export const AFTER_DAWN = ['So. What colour was it? No, do not tell me. I can see it on the sword.', 'You came back. He never thought of that.', 'Somebody will stand at the end tonight with your hat on. Be polite. Then be quick.', 'Again? You will wear a path in it.'];
+// what the young tree has made of it, the first time he sees it that size
+export const TREE = [[1, 'You fed it. I water it every day and it has never once looked at me like that.'], [5, 'It has company now. It leans toward you. I have seen it.'], [10, 'It is taller than you. Do not take it badly. It is also the hat.'], [15, 'Petals. Its own. I shall have to sweep twice.'], [18, 'That is all it wants. It was a stick when you came. So were you.']];
+export const PLANT = 'That one is young. Give it what they leave in your hand. Cut, and a stone takes it. Sweep, and the stone turns over.';
+// ---- the one with the lamp ----
+// Once she has been seen across she knows the way to the tree. She says one thing a night, and how it went the last time first
+export const ACROSS = 'We were over before it had burned a finger’s width. I noticed.', WENT_OUT = 'It went out. It does that. I was not angry. I was only dark.';
+export const LAMPLIT = [
+  'It was you beside me. I took you for the wind, keeping its distance.',
+  'I am bringing this across. Somebody asked me to. I expect they are still waiting.',
+  'He says it is from there to there. It has never once been that short.',
+  'Tie this to you, if you like. It is only the end of a wick. It still knows how to burn.',
+  'There used to be forty bowls to carry. I counted them out. Now I count them in.',
+  'Your hat is very large. That is good. I can follow it from behind.',
+  'I have lit the same lamp every night since. The oil never goes down. I try not to look.',
+  'I saw the light at the end once. It was nobody’s. I did not care for it.',
+  'He planted a tree on one of us and will not say which. I think it is the one who was going to meet me.',
+  'If I ever get there, do not tell me. I would have to put it down.',
+];
 export const REMARKS = {
   zombie: 'The slow ones had you. They are only slow until you look away.', bandit: 'A hanged man. He was in a hurry the first time, too.', ronin: 'His armour is older than he was. Do not cut at it. Wait for him.', spear: 'A spear is all at one end. You were standing at that end.',
   archer: 'Arrows. Stand behind one of the others. They are past minding.', shinobi: 'You were looking at the ground. That one came from up there.', oni: 'It sat down on you. It does that.', lord: 'The oni at the gate. It never liked guests, not even while it was a gate.', glaive: 'That blade goes all the way round. So did you, nearly.',

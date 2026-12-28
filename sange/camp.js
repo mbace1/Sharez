@@ -3,8 +3,8 @@
 // boards nailed to nothing, the well, a broom and a lamp. Only how they look and where they are;
 // what a sword does is run.js, what picking it up does is main.js.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, GLOWS, ground, scene } from './place.js?v=16';
-import { halo } from './offers.js?v=16';
+import { BARK, COLS, GLOWS, crown, few, ground, limb, scene } from './place.js?v=16';
+import { halo, written } from './offers.js?v=16';
 import { lone } from './puppet.js?v=16';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), rnd = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -57,4 +57,49 @@ export class Lamp {
     this.g.position.copy(this.at).add(new V3(this.s.x * .32, -.32, this.s.z * .32)); this.g.rotation.set(this.s.z, 0, -this.s.x); this.k += (want - this.k) * (1 - Math.exp(-6 * dt)); const f = this.k * (.94 + .06 * Math.sin(t * 13) * Math.sin(t * 7.3)); this.m.emissiveIntensity = 1.7 * f; this.halo.material.opacity = .55 * f; this.halo.scale.setScalar(1.6 + 2.2 * f);
   }
   free() { scene.remove(this.g, this.arm); this.m.dispose(); this.halo.material.dispose(); }
+}
+
+// ---------- the young tree ----------
+// `g` is how much it has been given, from nothing to one. It is always the same tree: what was there is there again, longer and
+// thicker, and there is a little more of it. At nothing it is a stick with one flower on it
+export class Sapling {
+  constructor(x, z, g) { this.x = x; this.z = z; this.col = { x, z, r: .22 }; COLS.push(this.col); this.g = new THREE.Group(); this.g.position.set(x, ground(x, z) - .04, z); scene.add(this.g); this.k = 1; this.t = 0; this.grow(g, true); }
+  grow(g, now) {
+    this.wipe(); const H = .72 + 2.35 * g, r = .016 + .092 * g, buds = [], P = [], rad = [], at = new V3(), crownAt = new V3(0, H * .72, 0), wood = (p, q, n) => this.g.add(mesh(limb(p, q, n), BARK));
+    for (let i = 0; i <= 7; i++) { const u = i / 7; P.push(new V3((Math.sin(u * 2.6 + .3) - .3) * .20 * H * u, H * u * .86, Math.sin(u * 3.9) * .07 * H * u)); rad.push(r * (1 - .66 * u)); } wood(P, rad, 8);
+    const spot = u => { const f = Math.min(6.999, u * 7), i = f | 0; return at.lerpVectors(P[i], P[i + 1], f - i).clone(); }, puff = (p, n, w, j) => { for (let i = 0; i < n; i++) { const a = rnd(j * 31 + i) * 6.283, h = rnd(j * 17 + i * 3) * 2 - 1, k = w * rnd(j * 7 + i * 5) ** .55, e = Math.sqrt(1 - h * h), x = p.x + Math.sin(a) * e * k, y = p.y + h * k * .8, z = p.z + Math.cos(a) * e * k; buds.push([x, y, z, .10 + .09 * rnd(i + j) + .05 * g, p.x * .5, crownAt.y - .3, p.z * .5]); } };
+    const arms = 1 + Math.round(g * 9);
+    for (let j = 0; j < arms; j++) { const u = .96 - .56 * (j * .618 % 1), a = j * 2.4 + .6, l = (.16 + 1.15 * g) * (.7 + .5 * rnd(j + 11)) * (1.25 - u * .45), o = spot(u), p = [o], q = [r * (1 - .66 * u) * .72], up = .75 - .35 * g;
+      for (let i = 1; i <= 4; i++) { const v = i / 4, b = a + Math.sin(v * 2.2 + j) * .35; p.push(new V3(o.x + Math.sin(b) * l * v, o.y + l * (up * v - .28 * g * v * v), o.z + Math.cos(b) * l * v)); q.push(q[0] * (1 - .74 * v)); } wood(p, q, 5);
+      const n = g < .02 ? (j ? 0 : 1) : Math.round((few ? .6 : 1) * (2 + 17 * g)); if (n) { puff(p[4], n, .05 + .26 * g, j * 3 + 1); if (g > .12) puff(p[3], Math.round(n * .8), .05 + .24 * g, j * 3 + 2); if (g > .4) puff(p[2], Math.round(n * .5), .20 * g, j * 3 + 3); } }
+    if (g > .1) puff(P[7], Math.round((few ? .6 : 1) * (4 + 16 * g)), .08 + .26 * g, 99);
+    if (buds.length) { this.b = crown(buds); this.g.add(this.b); } this.top = H; this.much = g; if (!now) this.k = 0;
+  }
+  // it goes up like something that has been waiting
+  update(dt) { this.t += dt; if (this.k < 1) { this.k = Math.min(1, this.k + dt / 1.1); const u = this.k, s = 1 - .16 * Math.exp(-5 * u) * Math.cos(u * 13); this.g.scale.set(2 - s, s, 2 - s); } }
+  wipe() { for (const m of [...this.g.children]) { this.g.remove(m); m.geometry.dispose(); } this.b = null; }
+  free() { this.wipe(); scene.remove(this.g); const i = COLS.indexOf(this.col); if (i >= 0) COLS.splice(i, 1); }
+}
+// one of the stones round it: what it is for is cut into it, and what has been given to it burns at its foot
+const slabs = [0, 1, 2].map(n => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .9 + .16 * rnd(Math.round((x * 3 + y * 5 + z * 7) * 40) + n * 9); p.setXYZ(i, x * k * .27, y * k * (.40 + .04 * n) + .30, z * k * .14); } g.computeVertexNormals(); return g; }), wick = new THREE.SphereGeometry(.022, 7, 6), SLAB = mat(0x8c8a84, { flatShading: true }), cold = mat(0x3a3836), hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 2.1, .8), fog: false });
+export function stone(k, { x, z, i, yaw, lv, most }) {
+  const g = new THREE.Group(), o = { g, x, z, i, yaw, still: true, r: .35, halo: halo('#ffcf8a', 1.0 + .35 * lv, .10 + .13 * lv), age: 0 }, s = mesh(slabs[i % 3], SLAB); s.rotation.set(-.10, (rnd(i) - .5) * .5, (rnd(i + 4) - .5) * .16); g.add(s);
+  const w = written(k, lv ? '#ffd9a0' : '#e6e0d6', lv ? .5 + .35 * lv : .42); w.position.set(0, .38, .175); w.rotation.set(-.12, 0, 0); w.scale.setScalar(.40); g.add(w);
+  for (let j = 0; j < most; j++) { const c = mesh(wick, j < lv ? hot : cold, false); c.position.set((j - (most - 1) / 2) * .14, .045, .26); c.scale.set(1.25, j < lv ? 2.1 : 1, 1.25); g.add(c); }
+  o.halo.position.set(0, .16, .16); g.add(o.halo); g.position.set(x, ground(x, z) - .02, z); g.rotation.y = yaw; return o;
+}
+// ---- a leaning post with whatever people have given you tied to it; the one that is nearest your hand is the one you would take
+const POUCH = new THREE.LatheGeometry([[.0, 0], [.055, .005], [.075, .05], [.072, .12], [.045, .155], [.052, .185]].map(([a, b]) => new THREE.Vector2(a, b - .185)), 12);
+export function post(list, on, worn, { x, z, i, yaw }) {
+  const g = new THREE.Group(), o = { g, x, z, i, yaw, still: true, r: .35, halo: halo(list[on]?.hue || '#ffd08a', 1.5, .30), age: 0 }, p = mesh(new THREE.CylinderGeometry(.035, .05, 1.65, 8).translate(0, .82, 0), WOOD), b = mesh(new THREE.CylinderGeometry(.024, .03, 1.15, 7).rotateZ(Math.PI / 2 - .05).translate(.0, 1.52, 0), WOOD); g.add(p, b);
+  list.slice(0, 9).forEach((c, j) => { const here = j === on, n = Math.min(9, list.length), a = here ? 0 : ((j - on + n) % n), X = here ? 0 : (a % 2 ? 1 : -1) * (.10 + .10 * Math.ceil(a / 2)), y = here ? 1.12 : 1.36 - .05 * (a % 3), h = 1.52 - y, m = mesh(POUCH, new THREE.MeshStandardMaterial({ color: new THREE.Color(c.hue || '#a8322c').multiplyScalar(.62), roughness: 1 })), cd = mesh(new THREE.CylinderGeometry(.005, .005, h, 4).translate(0, h / 2, 0), HEMP, false); m.position.set(X, y, here ? .10 : .03); m.scale.setScalar(here ? 1.5 : .85); cd.position.set(X, y, here ? .10 : .03); g.add(m, cd);
+    if (here) { const w = written(c.k, worn ? '#ffe9b8' : '#f3e7d2', .55); w.scale.setScalar(.15); w.position.set(X, y - .15, .225); g.add(w); } });
+  o.halo.position.set(0, 1.05, .1); g.add(o.halo); g.position.set(x, ground(x, z) - .05, z); g.rotation.set(0, yaw, -.05); return o;
+}
+// ---- how dark: as many small lanterns on a rope as there are steps, and one is out for every step you take
+export function lights(n, most, { x, z, i, yaw }) {
+  const g = new THREE.Group(), o = { g, x, z, i, yaw, still: true, r: .4, halo: halo('#ffb45a', 2.4, .10 + .34 * (1 - n / most)), age: 0 }, W = 1.7; for (const s of [-1, 1]) { const p = mesh(new THREE.CylinderGeometry(.03, .045, 1.75, 7).translate(0, .87, 0), WOOD); p.position.x = s * W / 2; p.rotation.z = -s * .05; g.add(p); }
+  const line = u => new V3((u - .5) * W * .97, 1.68 - .26 * Math.sin(Math.PI * u), 0), P = Array.from({ length: 9 }, (_, j) => line(j / 8)); g.add(mesh(limb(P, P.map(() => .008), 4), HEMP, false));
+  const on = new THREE.MeshStandardMaterial({ color: 0xf0dcb4, emissive: 0xffa84e, emissiveIntensity: 1.5, roughness: .9 }), off = mat(0x4a4038); for (let j = 0; j < most; j++) { const a = line((j + .5) / most), m = mesh(paper, j < n ? off : on, false); m.position.set(a.x, a.y - .10, 0); m.scale.set(.50, .56, .50); g.add(m); }
+  o.halo.position.set(0, 1.35, .05); g.add(o.halo); g.position.set(x, ground(x, z) - .04, z); g.rotation.y = yaw; return o;
 }

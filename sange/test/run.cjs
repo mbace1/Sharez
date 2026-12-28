@@ -72,7 +72,8 @@ async function endings(p) {
     const fell = e => T.die(e, s.players[0], e.pos.clone(), new T.V3(0, 0, 1));
     T.run.stage = 5; T.enterStage({ type: 'hunt', host: 'war', view: 0 });
     for (let i = 0; i < 60 && !T.run.marked; i++) play(10, still);
-    play(20, still); out.others = s.enemies.filter(e => !e.dead).length - 1; fell(T.run.marked); play(75, still);
+    play(20, still); out.others = s.enemies.filter(e => !e.dead).length - 1; const one = T.run.marked; fell(one); play(8, still); if (T.run.marked !== one && !T.run.marked.dead) fell(T.run.marked); play(75, still);          // he may have brought his brother: then it is over with the second of them
+   
     out.hunt = [T.run.phase, s.enemies.filter(e => !e.dead).length, T.run.queue.length];
     T.run.stage = 3; T.enterStage({ type: 'boss', view: 0 }); T.run.adds = 0; play(4, still); out.due = T.timers.length;   // one helper is here, the rest are due
     for (const e of [...s.enemies]) if (!e.dead) fell(e);

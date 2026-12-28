@@ -22,7 +22,7 @@ const SEAM = `window.C = { V3, get run(){ return run; }, get enemies(){ return e
       const spot = k => p.evaluate(k => { const i = C.panel.cards.findIndex(c => c.k === k), o = C.offers.all.find(o => o.i === i), q = C.players[0]; q.pos.set(o.x, 0, o.z + 1.4); q.yaw = Math.PI; q.vx = q.vz = 0; tick(20); return C.card(); }, k);
       const key = async (c, n = 60) => { await p.keyboard.down(c); await p.evaluate(() => tick(3)); await p.keyboard.up(c); await p.evaluate(n => tick(n), n); };
       out.card = await spot('長'); await key('KeyJ');
-      out.took = await p.evaluate(() => { const q = C.players[0]; return { id: q.sword.id, armed: q.pup.armed, tip: +q.pup.tip.length().toFixed(2), kept: C.night.swords[0], saved: JSON.parse(localStorage.getItem('sange-night')).swords[0], stands: C.offers.all.filter(o => o.sword).length, all: C.offers.all.filter(o => o.still).length, held: document.querySelector('#held .steel')?.textContent }; });
+      out.took = await p.evaluate(() => { const q = C.players[0]; return { id: q.sword.id, armed: q.pup.armed, tip: +q.pup.tip.length().toFixed(2), kept: C.night.swords[0], saved: JSON.parse(localStorage.getItem('sange-night')).swords[0], stands: C.offers.all.filter(o => o.sword).length, all: C.panel.cards.filter(c => c.sword).length, held: document.querySelector('#held .steel')?.textContent }; });
       // and an oath, sworn, taken back, and sworn again
       const oath = await p.evaluate(() => C.panel.cards.find(c => c.oath).k); out.oathCard = await spot(oath); await p.evaluate(() => tick(60)); await key('KeyJ'); const on = await p.evaluate(() => C.run.oath); await key('KeyJ'); const off = await p.evaluate(() => C.run.oath); await key('KeyJ'); out.oath = { on, off, again: await p.evaluate(() => C.run.oath), held: await p.evaluate(() => document.querySelector('#held .oath')?.textContent) };
       // through the gate, on foot
@@ -62,7 +62,7 @@ const SEAM = `window.C = { V3, get run(){ return run; }, get enemies(){ return e
     if (all.length === 1) return;
     assert.deepEqual(out.first, { phase: 'fight', folk: 0, sword: 'first' }, 'the first night starts in the fight'); assert.deepEqual(out.typed, { phase: 'fight', sword: 'first' }, 'a typed seed is the same night for everybody');
     assert(out.second.camp && out.second.swords === 2 && !out.second.oaths, 'the second night: one more sword'); assert(out.later.swords === 4 && out.later.oaths === 3 && out.later.stage === 0); assert.equal(out.still, 'camp0', 'nothing begins until you go');
-    assert(/one end/.test(out.talk.said[0]), 'he knows what it was'); assert.equal(out.talk.said.length, 3); assert.equal(out.talk.told, 3); assert(!out.talk.after && out.talk.looks);
+    assert(/one end/.test(out.talk.said[0]), 'he knows what it was'); assert.equal(out.talk.said.length, 4); assert.equal(out.talk.told, 3); assert(!out.talk.after && out.talk.looks);
     assert(/The long sword/i.test(out.card) && out.took.id === 'long' && out.took.armed === 'long' && out.took.tip > 1.05 && out.took.saved === 'long' && out.took.stands === 3 && out.took.all === 4 && out.took.held === '長', 'he has it');
     assert(out.oath.on && !out.oath.off && out.oath.again === out.oath.on && out.oath.held); assert(/Into the night/i.test(out.gate));
     assert(out.off.was === 'travel' && out.off.phase === 'fight' && out.off.stage === 0 && !out.off.folk && !out.off.hung && out.off.oath === out.oath.on && out.off.sword === 'long' && out.off.foes > 5, 'the night, with what you chose');

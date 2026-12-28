@@ -515,3 +515,9 @@ body.pad:not(.playing) #title .go{display:block!important;order:0;animation:none
 #goal .lamps{color:#ffc070;font-size:.95em;letter-spacing:-.04em}#goal .lamps s{text-decoration:none;opacity:.28}
 #edges i.lit{background:#ffc070;box-shadow:0 0 14px #ffb45a}
 #boons[data-kind=camp]:has(button.on) #boonHead:has(q){margin-bottom:6px}
+#boonList .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;padding-top:6px;border-top:1px solid #2a1d1430}
+#boonList .acts span{font:600 13px/1.5 system-ui,sans-serif;letter-spacing:0;color:#2a1f18}#boonList .acts .no{opacity:.45}
+#boonList small i{display:block;font-style:normal;color:#6d5b4c;margin-top:2px}
+#boonList span s{text-decoration:none;font-size:.62em;letter-spacing:.12em;color:#a8622a;margin-left:9px;vertical-align:.16em}
+#goal .souls{color:#bfe3e6}
+#over .home{margin:10px 0 0}#over .home b{color:#7fc4c9}

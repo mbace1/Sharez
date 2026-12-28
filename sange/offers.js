@@ -40,6 +40,9 @@ const print = (map, glow = .3) => keep('mat' + map.uuid, () => snipped(new THREE
 const mesh = (g, m, shade = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shade; o.receiveShadow = true; return o; };
 const glow = (hex, size, k) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: new THREE.Color(hex), opacity: k, transparent: true, depthWrite: false, ...GLOWS })); s.scale.setScalar(size); s.k = k; return s; };
 
+// one character standing by itself, in light: cut into a stone, sewn on a bag
+const inkTex = (k, c) => keep('ink' + k + c, () => canvas(160, 160, (g, w, h) => ink(g, k, w / 2, h * .54, 138, c)));
+export const written = (k, c = '#f3e7d2', lit = .5) => { const t = inkTex(k, c), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .95, color: new THREE.Color().setScalar(.55 + lit) })); m.renderOrder = 2; return m; };
 export const faceMesh = id => mesh(GEO.face, print(faceTex(id), .62)), halo = glow;
 export class Offers {
   constructor() { this.all = []; this.gone = []; this.kind = ''; for (const m of MASKS) faceTex(m.id); }
@@ -80,7 +83,7 @@ export class Offers {
   // which of them somebody at x, z is close enough to touch
   near(x, z, far) { let b = null, d = far; for (const o of this.all) { const q = Math.hypot(o.x - x, o.z - z); if (q < d) { d = q; b = o; } } return b && { o: b, d }; }
   // and which of them he means, where several stand close together: the one he is looking at
-  meant(x, z, yaw, far) { let b = null, s = 9, d = 0; for (const o of this.all) { const q = Math.hypot(o.x - x, o.z - z), k = q + .8 * Math.abs(wrap(Math.atan2(o.x - x, o.z - z) - yaw)); if (!o.gate && !o.taken && q < far && k < s) { s = k; b = o; d = q; } } return b && { o: b, d }; }
+  meant(x, z, yaw, far) { let b = null, s = 9, d = 0; for (const o of this.all) { const q = Math.hypot(o.x - x, o.z - z), k = q + .8 * Math.abs(wrap(Math.atan2(o.x - x, o.z - z) - yaw)) + (o.taken ? .9 : 0); if (!o.gate && q < far && k < s) { s = k; b = o; d = q; } } return b && { o: b, d }; }
   get down() { return !!this.all.length && this.all[0].age > .85; }                  // it is hanging still enough to be struck
   // under the lantern
   through(o, x, z) { const s = Math.sin(o.yaw), c = Math.cos(o.yaw), dx = x - o.x, dz = z - o.z, along = dx * s + dz * c; return o.age > .7 && along > -.35 && along < 1.1 && Math.abs(dx * c - dz * s) < 1.12; }

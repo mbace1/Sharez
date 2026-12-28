@@ -1,7 +1,8 @@
 // node sange/test/run.mjs — the run's rules, in bare node.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { QUIET, TRAITS, SWORDS, OATHS, STORY, REMARKS, traitOf, swordOf, oathsFor, tradesFor, remarkFor, LENGTH, STEPS, HOSTS, ROADS, BLESSINGS, MASKS, MOVES, HOME, PAIRS, DEEP, maskOf, pairOf, giftOf, giftsFrom, rngFrom, newSeed, cleanSeed, roadsFor, muster, offerFor, isBoss, actOf, strikers, alive, CO } from '../run.js';
+import { QUIET, TRAITS, SWORDS, OATHS, STORY, REMARKS, traitOf, oathsFor, tradesFor, remarkFor, LENGTH, STEPS, HOSTS, ROADS, BLESSINGS, MASKS, MOVES, HOME, PAIRS, DEEP, maskOf, pairOf, giftOf, giftsFrom, rngFrom, newSeed, cleanSeed, roadsFor, muster, offerFor, isBoss, actOf, strikers, alive, CO } from '../run.js';
+import { CHARMS, COST, DARK, DEPTH, FORMS, FULL, ROOTS, charmsOf, costOf, dark, deepest, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from '../keep.js';
 
 assert(!/Math\.random\(\)/.test(readFileSync(new URL('../run.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')), 'the run is drawn from the seed alone');
 const seeds = Array.from({ length: 400 }, (_, i) => newSeed(rngFrom(i)));
@@ -69,6 +70,17 @@ const distinct = new Set(seeds.map((s) => JSON.stringify(Array.from({ length: LE
 assert(distinct.size > 395, 'two seeds are two different nights');
 // ---- somebody you are sent after is of a kind, and not in the first act
 { const kinds = new Set(); for (const seed of seeds) for (let stage = 0; stage < LENGTH; stage++) { const t = traitOf(seed, stage); assert(!t || TRAITS[t]); if (stage < STEPS - 1) assert.equal(t, ''); kinds.add(t); } assert.equal(kinds.size, 1 + Object.keys(TRAITS).length); }
+// ---- what outlives a night. A stone takes what it takes and no more, and turning it over loses nothing
+{ let kept = {}, souls = 1e4; assert.equal(ROOTS.length * DEPTH, FULL); assert.equal(new Set(ROOTS.flatMap((r) => r.sides.map((s) => s.id))).size, 12); assert.equal(feed(kept, 'life', COST[0] - 1), null);
+  for (const r of ROOTS) { for (let i = 0; i < DEPTH; i++) { assert.equal(costOf(kept, r.id), COST[i]); const f = feed(kept, r.id, souls); assert.equal(souls - f.souls, COST[i]); assert.equal(grown(f.kept), grown(kept) + 1); ({ kept, souls } = f); assert.equal(gives(kept, r.sides[0].id), r.sides[0].is[i]); assert.equal(gives(kept, r.sides[1].id), 0); } assert.equal(feed(kept, r.id, 1e9), null, 'full is full');
+    const t = over(kept, r.id); assert.equal(gives(t, r.sides[1].id), r.sides[1].is[DEPTH - 1]); assert.equal(gives(t, r.sides[0].id), 0); assert.deepEqual(over(t, r.id), kept); for (const s of r.sides) { assert.equal(s.is.length, DEPTH); assert.equal(new Set(s.is.map(s.says)).size, DEPTH, 'each depth says something else'); assert(s.is.every((n) => !/undefined|NaN/.test(s.says(n)))); } }
+  assert.equal(grown(kept), FULL); assert.deepEqual(stoneOf(undefined, 'x'), { lv: 0, side: 0 }); }
+// what a sword learns is still that sword, and it is asked for in words
+{ assert.equal(FORMS.length, SWORDS.length); for (const s of SWORDS) { const f = formOf(s); assert(f.of === s.id && f.price && f.name !== s.name && f.k !== s.k && f.need > 0 && f.ask(3)); assert.equal(swordOf(f.id), f); assert.equal(formOf(f), f); assert.deepEqual(f.long, s.long); assert(!knows({}, f) && !knows({ [f.id]: f.need - 1 }, f) && knows({ [f.id]: f.need }, f)); } }
+// the charms: none to begin with, each of them from somebody, and a mask gives one only after you have worn it
+{ assert.deepEqual(charmsOf({}), []); assert.deepEqual(charmsOf({ nights: 5, across: 1, self: 1 }).map((c) => c.id), ['straw', 'wick', 'cord']); assert.deepEqual(charmsOf({ worn: { fox: 4, hare: 3 } }).map((c) => c.id), ['by-fox']); assert.equal(CHARMS.length, 3 + MASKS.length); for (const m of MASKS) assert.equal(waitsFor('by-' + m.id), m.id); assert.equal(waitsFor('straw'), ''); assert.equal(waitsFor(''), ''); }
+// and how dark: nothing before the first dawn, and never more than one step past the darkest you have seen the end of
+{ assert.equal(mayGo({}), 0); assert.equal(mayGo({ wins: 1 }), 1); assert.equal(mayGo({ wins: 3, dawns: { first: 2, long: 4 } }), 5); assert.equal(deepest({}), -1); assert.equal(mayGo({ wins: 9, dawns: { long: DARK.length } }), DARK.length); assert(dark(3, DARK[2].id) && !dark(2, DARK[2].id)); assert.equal(worth(10), 10); assert.equal(worth(10, 4), 20); assert.equal(worth(2, 0, 1.5), 3); }
 // ---- swords: each gives up something for what it has, and nobody is left without one
 assert.equal(swordOf('nothing').id, 'first'); assert.equal(new Set(SWORDS.map((s) => s.k)).size, 4); for (const s of SWORDS.slice(1)) assert(s.price && s.desc, s.id);
 // ---- oaths: three a night, and all of them in the end
