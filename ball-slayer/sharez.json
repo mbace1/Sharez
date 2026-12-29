@@ -1,0 +1,17 @@
+{
+  "title": "BALL SLAYER",
+  "exe": "SLAYER.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "PINBALL ROGUELIKE",
+  "players": "1",
+  "line": "Pinball, pachinko and a three-eyed skull. Pay the door or the floor opens.",
+  "blurb": "You are locked in a vault with a hungry machine. Shoot a fistful of steel balls through the nails, keep them alive with two flippers, knock on the skull's teeth and spin its three eyes. Every third round a debt falls due. Buy charms that work together, take a deal over the phone, and get through five doors. Miss a payment and the floor opens.",
+  "keys": [
+    "keys: ← → or A D flippers; hold and let go SPACE to fire; P pause; M mute",
+    "pad: LB RB (or LT RT) flippers; hold and let go A to fire; START pause",
+    "touch: tap left or right of the glass to flip; hold and let go FIRE"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}

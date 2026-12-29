@@ -7,7 +7,7 @@
 //            so a level can change its clock and the sound follows. An id nobody has met gets a fair one.
 //
 // Every note goes to the music gain, everything else to the effects gain. Synthesised, nothing sampled.
-import { LOOP, STEP, Score } from './music.js?v=30';
+import { LOOP, STEP, Score } from './music.js?v=31';
 
 // ── THE TUNES ──────────────────────────────────────────────────────────────
 // form    [metres, part]: the part from there on. It changes on a bar line; `now` cuts in at once,
@@ -574,6 +574,40 @@ export const BIG = {
     surface(k, o, t) { k.puff(o, 'bandpass', 900, 2600, .5, t, .22, .34, .02); k.puff(o, 'bandpass', 2400, 700, .45, t + .16, 1.4, .3, .05); k.tone(o, 'sine', 70, 110, t, .5, .16, .08); },
     hit(k, o, t) { k.tone(o, 'sine', 160, 66, t, .3, .36, .01); k.tone(o, 'triangle', 330, 520, t + .03, .16, .08, .01); k.puff(o, 'bandpass', 900, 400, .7, t, .3, .24, .01); },
   },
+  // it grumbles, and then it is a kettle the size of a house
+  geyser: {
+    reach: 65, ref: 14,
+    rises(k, o, t) { for (let i = 0; i < 9; i++) k.tone(o, 'sine', 95 + 22 * (i % 4), 210 + 30 * (i % 3), t + i * .125, .09, .1 + .016 * i, .01); k.puff(o, 'lowpass', 160, 520, 1.2, t, 1.2, .3, .9); },
+    blows(k, o, t) { k.puff(o, 'bandpass', 700, 2300, .5, t, .9, .4, .01); k.puff(o, 'highpass', 2600, 3600, .6, t + .03, .8, .15, .05); k.tone(o, 'sine', 90, 48, t, .5, .32, .006); },
+    thrown(k, o, t) { k.tone(o, 'triangle', 210, 880, t, .4, .2, .01); k.puff(o, 'bandpass', 1500, 2700, .8, t, .25, .2, .004); },
+  },
+  // a mutter from below, then a snort, and he was asleep
+  hippo: {
+    reach: 60, ref: 13,
+    rises(k, o, t) { for (const [d, f] of [[0, 74], [.3, 68], [.55, 82], [.8, 90]]) k.tone(o, 'sawtooth', f, f * .8, t + d, .24, .15, .03, 420, 5); for (let i = 0; i < 5; i++) k.tone(o, 'sine', 180 + 40 * (i % 3), 330, t + .1 + i * .2, .07, .09, .01); },
+    blows(k, o, t) { k.puff(o, 'bandpass', 500, 1500, .8, t, .34, .4, .01); k.tone(o, 'sawtooth', 120, 176, t + .05, .3, .2, .02, 700, 4); k.tone(o, 'sawtooth', 176, 84, t + .34, .62, .2, .02, 600, 5); },
+    thrown(k, o, t) { k.tone(o, 'triangle', 160, 520, t, .24, .26, .004); k.tone(o, 'sine', 90, 50, t, .22, .3, .003); },
+  },
+  // a wet slap, and somebody very pleased about it
+  surfers: {
+    reach: 55, ref: 12,
+    five(k, o, t) { k.puff(o, 'bandpass', 2600, 1300, .9, t, .07, .42, .001); k.puff(o, 'highpass', 3200, 2200, .7, t + .012, .05, .2, .001); k.tone(o, 'sine', 420, 180, t, .06, .2, .002); k.tone(o, 'triangle', 420, 760, t + .1, .16, .11, .03, 1800); k.tone(o, 'triangle', 760, 610, t + .25, .24, .1, .02, 1800); },
+    hit(k, o, t) { k.tone(o, 'triangle', 330, 150, t, .1, .26, .002); k.puff(o, 'bandpass', 1500, 600, .8, t, .16, .24, .003); },
+  },
+  // a shout with two halves, a log on planks, and the river getting out of its way
+  logs: {
+    reach: 75, ref: 15,
+    call(k, o, t) { k.tone(o, 'sawtooth', 300, 330, t, .2, .1, .03, 1500, 3); k.tone(o, 'sawtooth', 330, 205, t + .24, .62, .12, .03, 1300, 3); k.puff(o, 'lowpass', 340, 900, 1.4, t + 1.55, .75, .34, .3); for (let i = 0; i < 6; i++) k.tone(o, 'triangle', 150 + 14 * i, 80, t + 1.65 + i * .11, .08, .16, .002); },
+    plunge(k, o, t) { k.tone(o, 'sine', 130, 38, t, .42, .44, .004); k.puff(o, 'lowpass', 1700, 300, .6, t, .3, .4, .004); k.puff(o, 'bandpass', 2600, 700, .5, t + .1, .8, .2, .05); },
+    hit(k, o, t) { k.tone(o, 'triangle', 250, 90, t, .16, .36, .002); k.tone(o, 'sine', 110, 52, t, .22, .3, .003); },
+  },
+  // a long way down with your mouth open, and the rope thinking better of it
+  bungee: {
+    reach: 80, ref: 15,
+    jump(k, o, t) { for (let i = 0; i < 5; i++) k.tone(o, 'triangle', 820 - 78 * i, 780 - 84 * i, t + i * .34, .36, .1, .03, 2200); k.puff(o, 'bandpass', 500, 1700, 1, t + .3, 1.6, .14, 1); },
+    scoop(k, o, t) { k.tone(o, 'triangle', 170, 760, t, .42, .26, .01); k.tone(o, 'sine', 340, 1480, t + .03, .5, .11, .02); for (let i = 0; i < 4; i++) k.tone(o, 'triangle', 520 + 90 * i, 640 + 90 * i, t + .3 + i * .09, .08, .07, .01); k.puff(o, 'bandpass', 1400, 2600, .7, t, .3, .26, .004); },
+    hit(k, o, t) { k.tone(o, 'triangle', 240, 420, t, .16, .24, .003); },
+  },
   // a raft of them, and they were asleep
   sealion: {
     reach: 60, ref: 12,
@@ -752,7 +786,7 @@ export class Place {
     const p = this.sim.pieces?.list?.find(q => q.id === e.id), raft = !p && e.what !== 'starts', B = bigOf(e.id), b = p?.bodies?.[0]?.at, x = e.x ?? b?.x ?? this.at.x, z = e.z ?? b?.z ?? this.at.z - 20;
     if (e.what === 'starts') this._once(B.start, x, z, B);
     else if (e.what === 'door') this._once(B.hit, x, z, B);                  // doors are not on the list of pieces, and they are not a raft
-    else if (['bump', 'flop'].includes(e.what) && B[e.what]) this._once(B[e.what], x, z, B);
+    else if (['bump', 'flop', 'rises', 'blows', 'thrown', 'five', 'call', 'plunge', 'jump', 'scoop'].includes(e.what) && B[e.what]) this._once(B[e.what], x, z, B);
     else if (e.what === 'bump' || raft) this._once(knock, x, z, B);
     else this._once(B.hit || BIG['*'].hit, x, z, B);
   }

@@ -112,6 +112,7 @@ node test/pinned.mjs                            # Original River and Dam Break s
 node test/last.mjs                              # Last one afloat and the three speeds, about 90 s
 node test/tour.mjs                              # the World Tour: every level, every speed, raced by bots (one level: add its id)
 node test/folk.mjs                              # people on rafts: a present if you are gentle, a bucket if you are not
+node test/comers.mjs                            # surf, surfers, logs, bungee, geysers, hippos: fair warning, once each, and you can dodge
 node test/swings.mjs                            # rope swings: up, over, down again, and worth reaching for
 node test/sound.mjs                             # the tour's music and river sounds: in key, in time, no clicks
 node test/canyon.mjs                            # the canyon: course, light, water, whole races

@@ -1,9 +1,9 @@
 // What the West Coast looks like up close. Manual: LOOKS.md. The people, the animals and the trunks are in west-coast-figures.js.
-import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=30';
+import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=31';
 import * as THREE from '../../vendor/three.module.min.js';
-import { heading } from '../parts.js?v=30';
-import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, PAINT as SHOPS } from './west-coast.js?v=30';
-import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth } from './west-coast-figures.js?v=30';
+import { heading } from '../parts.js?v=31';
+import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, CHUTES, CHUTE, PAINT as SHOPS } from './west-coast.js?v=31';
+import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth, surfer, beaver } from './west-coast-figures.js?v=31';
 const { TRIM, BOARD, PLANK, WOOD, LOG: ROUND, CLOTH, CLAY, PAINT, NEON, RUBBER, STONE, GLASS, TIN } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin, mix = (a, b, k) => a + (b - a) * k;
 const RED = '#dc4528', RED2 = '#b63820', CREAM = '#fbf1dc', TEAL = '#2f7a78', INK = '#22384f', FLAGS = ['#e2574c', '#f7f0de', '#f2b92e', '#3f8fc1', '#5fa86a'];
 let done = false;                                                    // until everything is up, the simple marks stay
@@ -29,6 +29,7 @@ function boards(kit) {
   plain('trees', 512, 128, '#6b4226', '#ffe2a0', ['VERY BIG TREES'], 50); plain('vacancy', 512, 128, '#6b4226', '#ffe2a0', ['NO VACANCY'], 66); plain('ferry', 512, 128, TEAL, CREAM, ['FERRY'], 88); plain('late', 512, 128, CREAM, TEAL, ['USUALLY LATE'], 58);
   plain('welcome', 1024, 256, INK, '#ffe2a0', ['WELCOME BACK', 'TO DRY LAND, MOSTLY'], 78); plain('tuesday', 1024, 128, CREAM, '#c33a26', ['WE SURVIVED TUESDAY'], 74);
   plain('parking', 256, 256, CREAM, '#2f6a4a', ['BOATS', 'ONLY', '2 HOURS'], 54); plain('polite', 512, 128, '#f2b92e', INK, ['SEA LIONS. BE POLITE'], 40); plain('damp', 512, 128, '#c33a26', CREAM, ['DAMP SALE'], 70); plain('seas', 256, 64, INK, CREAM, ['SEAS THE DAY'], 30); plain('knot', 256, 64, INK, CREAM, ['KNOT TODAY'], 34); plain('cod', 256, 64, INK, CREAM, ['COD SQUAD'], 36);
+  plain('logs', 512, 128, '#6b4226', '#ffe2a0', ['BEAVER LOGGING CO.'], 44); plain('days', 256, 128, '#f2b92e', INK, ['0 DAYS', 'WITHOUT A SPLASH'], 26);
   kit.signs(list);
 }
 
@@ -43,24 +44,33 @@ export function build(view, add, R, kit) {
   const bark = own(kit, 'bark', 0, '.44,.15,.05');
   // ── the big trees ────────────────────────────────────────────────────────
   const N = phone ? 12 : 22, tree = (n, far) => kit.keep('tree' + n + far, () => kit.build(b => { const rnd = kit.rnd(n), H = 30 + rnd() * 7; trunk(b, rnd, 1.7, H, { n: far ? 8 : N, stubs: far ? 0 : 5, tip: 1 }); crown(b, rnd, H * .42, H + 5, 5.4, far ? 6 : phone ? 8 : 11, far ? 6 : 8); if (!far) crown(b, rnd, H * .3, H * .36, 2.6, 2, 5, 1.2, .4); }, { at: 'land' }));
+  const works = p => CHUTES.some(c => c.side === p.side && Math.abs(p.s - c.s) < 5.5 && p.d < 16);
   const wood = kit.along({ from: -30, to: MOUTH - 6, every: 6.2, d: [3, 34], k: [.62, 1.4], chance: .86, seed: 31 });
   for (const p of wood) { const need = 3.1 * p.k + .4; if (p.d < need) { p.d = need; p.x = R.cx(p.s) + p.side * (R.halfW(p.s) + need); p.y = R.ground(p.x, -p.s); } }
   const giants = [[38, 1, 3.4], [50, -1, 4.6], [76, 1, 4.4], [98, -1, 3.8], [111, 1, 5.3], [126, -1, 4.8], [136, 1, 5], [148, 1, 4.4], [206, 1, 4], [224, -1, 4.7], [246, 1, 3.7]].map(([s, side, r]) => ({ ...spot(s, side, r * 1.5 + .5), r }));
-  kit.scatter(wood.filter(p => !giants.some(g => Math.hypot(g.x - p.x, g.z - p.z) < g.r * 1.7 + 3 * p.k) && Math.abs(p.s - LOG) > LOGL - 1), [tree(1, 0), tree(2, 0)], tree(3, 1), { at: phone ? 34 : 62, end: phone ? 110 : 150, mat: bark });
+  kit.scatter(wood.filter(p => !works(p) && !giants.some(g => Math.hypot(g.x - p.x, g.z - p.z) < g.r * 1.7 + 3 * p.k) && Math.abs(p.s - LOG) > LOGL - 1), [tree(1, 0), tree(2, 0)], tree(3, 1), { at: phone ? 34 : 62, end: phone ? 110 : 150, mat: bark });
   into('forest', giants, (b, p) => { const rnd = kit.rnd(p.s | 0), H = 40; trunk(b, rnd, p.r, H, { n: phone ? 18 : 34, stubs: 7, tip: 1 }); crown(b, rnd, 17, H + 6, p.r * 2.5, phone ? 6 : 9, 9);
     if (p.s === 50) {                                                // somebody lives in this one
       const R0 = p.r * 1.42; b.move(0, 0, 0, -.12); b.box(-1, -.6, R0 - 1.3, 1, 2.3, R0 + .12, '#7a4630', WOOD); b.box(-.62, 0, R0 + .1, .62, 1.95, R0 + .17, '#2f7a6a', BOARD); b.oval(.42, .95, R0 + .22, .06, .06, .06, '#f2c14e', PAINT, 6, 5); b.quad([-.3, 1.2, R0 + .19], [.3, 1.2, R0 + .19], [.3, 1.7, R0 + .19], [-.3, 1.7, R0 + .19], [.3, 1, 0], GLASS, [0, 0, 1, 1]);
       b.box(-1.3, 2.3, R0 - 1, 1.3, 2.46, R0 + .8, '#6f8c34', CLOTH); for (const [x, y, w] of [[-1.5, 4.2, .5], [1.3, 5.6, .42]]) { const z = p.r * 1.13; b.box(x - w - .12, y - w - .12, z - .8, x + w + .12, y + w + .12, z + .1, CREAM); b.quad([x - w, y - w, z + .12], [x + w, y - w, z + .12], [x + w, y + w, z + .12], [x - w, y + w, z + .12], [.4, 1, 0], GLASS, [0, 0, 1, 1]); b.box(x - .03, y - w, z + .12, x + .03, y + w, z + .16, CREAM); }
       b.pole([2.6, -1, R0 + .6], [2.6, 1.5, R0 + .6], .06, .06, '#6a4a30', WOOD, 5); b.box(1.7, 1.2, R0 + .64, 3.5, 1.72, R0 + .7, '#6b4226', WOOD); b.sign('vacancy', 1.74, 1.23, 3.46, 1.69, R0 + .72); b.pole([.9, 7, p.r * .9], [1.4, 8.6, p.r * 1.1], .16, .14, '#4a4a50', TIN, 6); b.pop(); } });
   // behind them more trunks, dark, one after another, with no tops you can see; and what has fallen between
-  const deep = kit.along({ from: -20, to: MOUTH - 14, every: 3.1, d: [11, 33], k: [.8, 1.5], chance: .74, even: 1, seed: 57 }).filter(p => !giants.some(g => Math.hypot(g.x - p.x, g.z - p.z) < g.r * 1.7 + 3) && !(Math.abs(p.s - LOG) < LOGL + 2 && p.d < 16) && !wood.some(w => Math.hypot(w.x - p.x, w.z - p.z) < 3.4));
+  const deep = kit.along({ from: -20, to: MOUTH - 14, every: 3.1, d: [11, 33], k: [.8, 1.5], chance: .74, even: 1, seed: 57 }).filter(p => !works(p) && !giants.some(g => Math.hypot(g.x - p.x, g.z - p.z) < g.r * 1.7 + 3) && !(Math.abs(p.s - LOG) < LOGL + 2 && p.d < 16) && !wood.some(w => Math.hypot(w.x - p.x, w.z - p.z) < 3.4));
   into('forest', deep, (b, p) => { const rnd = kit.rnd(p.s * 7 | 0), H = phone ? 40 : 46 + 8 * rnd(); trunk(b, rnd, 1.5, H, { n: phone ? 7 : 10, stubs: 0, tip: 1 }); crown(b, rnd, H * .4, H + 3, 5, phone ? 3 : 5, phone ? 5 : 7); });
-  into('forest', kit.along({ from: 6, to: MOUTH - 12, every: 9, d: [3.4, 11], k: [.8, 1.35], chance: .7, even: 1, seed: 63 }).filter(p => !giants.some(g => Math.hypot(g.x - p.x, g.z - p.z) < g.r * 1.75 + 2.4 * p.k) && Math.abs(p.s - LOG) > LOGL + 4 && !wood.some(w => Math.hypot(w.x - p.x, w.z - p.z) < 3.6 * w.k)), (b, p) => { const rnd = kit.rnd(p.s * 3 | 0), L = 3.2 + rnd() * 2.4, r = .55 + rnd() * .3;
+  into('forest', kit.along({ from: 6, to: MOUTH - 12, every: 9, d: [3.4, 11], k: [.8, 1.35], chance: .7, even: 1, seed: 63 }).filter(p => !works(p) && !giants.some(g => Math.hypot(g.x - p.x, g.z - p.z) < g.r * 1.75 + 2.4 * p.k) && Math.abs(p.s - LOG) > LOGL + 4 && !wood.some(w => Math.hypot(w.x - p.x, w.z - p.z) < 3.6 * w.k)), (b, p) => { const rnd = kit.rnd(p.s * 3 | 0), L = 3.2 + rnd() * 2.4, r = .55 + rnd() * .3;
     b.pole([0, r * .6, -L * .5], [0, r * .75, L * .5], r, r * .8, '#a04a2c', WOOD, phone ? 7 : 11, '#e8ab6a'); for (let i = 0; i < 5; i++) b.oval((rnd() - .5) * r * .7, r * 1.5, (i / 4 - .5) * L * .8, r * .55, r * .24, .5 + .3 * rnd(), i % 2 ? '#6f8c34' : '#86a83e', CLOTH, 7, 4);
     if (p.s * 10 % 2 < 1.2) { const z = -L * .5; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rnd() * .4, q = r * (1.9 + rnd()); b.pole([0, r * .7, z + .3], [q * cos(a), r * .8 + q * sin(a), z - .35 - rnd() * .3], r * .42, .07, i % 2 ? '#7d4028' : '#93502f', WOOD, 5); } b.oval(0, r * .75, z - .12, r * 1.5, r * 1.45, .3, '#4a2c1c', TRIM, 9, 6); } });
   { const p = giants[1]; air.push(...kit.smoke(p.x + 3.4 * sin(p.yaw), p.y + 8.8, p.z + 4.6 * cos(p.yaw), .7, 6)); }
   into('forest', [[45, -1, 1.6, 'wave'], [46.4, -1, 2, 'up'], [103, 1, 1.8, 'up'], [158, 1, 1.5, 'wave'], [159.4, 1, 1.9, 'up']].map(([s, side, d, w]) => ({ ...spot(s, side, d, 1.1), w })), (b, p) => folk(b, kit.rnd(p.s * 10 | 0), { do: p.w, hat: 'ranger', shirt: '#b9a26a', legs: '#4f6a3a', boots: '#4a3020' }));
   into('forest', [spot(26, 1, 1.6, 1.05)], b => { for (const x of [-1.7, 1.7]) b.pole([x, -.6, 0], [x, 2.5, 0], .16, .14, '#7a4a30', WOOD, 7); b.box(-2, 1.25, -.09, 2, 2.25, .09, '#6b4226', WOOD); b.sign('trees', -1.9, 1.32, 1.9, 2.18, .12); b.box(-2.2, 2.5, -.4, 2.2, 2.62, .4, '#6f8c34', CLOTH); });
+  // the beavers, and what they are here for: logs up on the bank, a chute, and nobody looking where it ends
+  into('forest', CHUTES.map(c => ({ ...spot(c.s, c.side, 0, 0, 1), side: c.side })), (b, p) => { const k = p.side, X = CHUTE.x, Y = CHUTE.y, rnd = kit.rnd(p.s | 0), at = f => [k * mix(-.7, X, f), mix(.55, Y - .1, f)];
+    const [x0, y0] = at(0), [x1, y1] = at(1); for (const z of [-.4, 0, .4]) b.beam([x0, y0, z], [x1, y1, z], .38, z ? '#a97c4a' : '#b98a54', PLANK, .12); for (const z of [-.68, .68]) { b.pole([x0, y0 + .3, z], [x1, y1 + .3, z], .17, .15, '#93502f', WOOD, phone ? 5 : 8, '#e8ab6a'); }
+    for (const f of [.22, .48, .74, .98]) { const [x, y] = at(f); for (const z of [-1, 1]) b.pole([x, -1.4, z * 1.05], [x, y + .12, z * .66], .14, .12, '#7a4a30', WOOD, 6); b.beam([x, y - .16, -.9], [x, y - .16, .9], .16, '#7a4a30', WOOD); if (f > .4) { b.beam([x, .4, -1.05], [x, y - .5, .85], .1, '#8a5a3a', WOOD); b.beam([x, .4, 1.05], [x, y - .5, -.85], .1, '#8a5a3a', WOOD); } }
+    b.box(k > 0 ? X : -X - 4.4, Y - .3, -2, k > 0 ? X + 4.4 : -X, Y - .06, 2, '#a97c4a', PLANK); for (const x of [X + .4, X + 4]) for (const z of [-1.8, 1.8]) b.pole([k * x, -1, z], [k * x, Y - .3, z], .18, .16, '#7a4a30', WOOD, 6);
+    for (const [y, n] of [[.4, 3], [1.1, 2], [1.8, 1]]) for (let i = 0; i < n; i++) { const x = k * (X + 2.1 + (i - (n - 1) / 2) * .84 + .8); b.pole([x, Y + y - .06, -1.75 + .2 * rnd()], [x, Y + y - .06, 1.7 - .2 * rnd()], .41, .39, '#a04a2c', WOOD, phone ? 7 : 11, '#e8ab6a'); }
+    for (const [x, z, w, a] of [[.7, 1.45, 'point', -.5], [1, -1.5, 'run', .4]]) { b.move(k * (X + x), Y - .06, z, -k * (PI / 2 + a), 0, 0, 1.15); beaver(b, { do: w }); b.pop(); }
+    b.move(k * 2.3, 0, 2.2, k * -.25); for (const x of [-1.5, 1.5]) b.pole([x, -1.4, 0], [x, 2.7, 0], .11, .1, '#7a4a30', WOOD, 6); b.box(-1.8, 1.75, -.07, 1.8, 2.6, .07, '#6b4226', WOOD); b.sign('logs', -1.7, 1.8, 1.7, 2.55, .1); b.box(-.75, 1.05, -.05, .75, 1.65, .05, '#f2b92e', PAINT); b.sign('days', -.7, 1.08, .7, 1.62, .08); b.pop(); });
   // one that came down across the river, and what has moved in on it
   { const s = 90, [cx, cy, cz, h] = mid(s), W = R.halfW(s) + 9; into('forest', here(s), b => { b.move(cx, cy, cz, h + .16); const rnd = kit.rnd(5), at = k => [mix(-W, W, k), 8.8 + 2.6 * k - 1.1 * sin(k * PI), 0], r = k => 1.75 - .7 * k, n = phone ? 10 : 18;
     skin(b, Array.from({ length: 9 }, (_, k) => Array.from({ length: n }, (_, i) => { const [x, y, z] = at(k / 8), a = i / n * 2 * PI, q = r(k / 8) * (i % 2 ? 1.05 : .95); return [x, y + q * cos(a), z + q * sin(a)]; })), (k, i) => cos(i / n * 2 * PI) > .55 ? ['#7c9a38', .8 + .3 * (i % 2)] : ['#a04c2e', i % 2 ? 1.1 : .6], WOOD, (k, i) => [i / n * 14 / 5.2, k * 2]);
@@ -318,6 +328,18 @@ function blow(kit) {
 
 export function piece(id, i, body, kit) {
   if (id === 'whale') { if (i > 1) return blow(kit); const m = kit.mesh(kit.keep('whale' + i, () => kit.build(i ? fluke : b => whale(b, kit.phone), { at: 'float' })), { mat: own(kit, 'hide', 1, '.10,.22,.30') }); if (i) { m.userData.tick = () => { m.visible = m.visible && m.position.y - kit.sim.water.height(m.position.x, m.position.z) > -4.5; }; return m; } const g = new THREE.Group(); g.add(m); return collar(kit, g); }
+  if (id === 'surfers') { const g = new THREE.Group(); g.add(kit.mesh(kit.keep('surfer' + i, () => kit.build(b => surfer(b, kit.rnd(71 + i), i), { at: 'float' })))); g.userData.wet = [{ x: 0, y: 0, z: -.2, L: 1.3, H: .4, dx: 0, dz: 1 }]; return g; }
+  if (id === 'logs') {
+    const g = new THREE.Group(); g.add(kit.mesh(kit.keep('sentlog', () => kit.build(b => { const rnd = kit.rnd(5), n = kit.phone ? 9 : 14; b.pole([0, 0, -1.62], [0, 0, 1.62], .42, .39, '#a04a2c', WOOD, n, '#e8ab6a'); for (const z of [-1.63, 1.63]) for (const r of [.3, .17]) b.tor(0, 0, z, r, .018, '#b9763c', TRIM, 0, 4, 12); for (let q = 0; q < 5; q++) { const a = rnd() * 6.28, z = (rnd() - .5) * 2.6; b.pole([.34 * cos(a), .34 * sin(a), z], [.62 * cos(a), .62 * sin(a), z + .1], .09, .06, '#8a3f26', WOOD, 5, '#e8ab6a'); } b.oval(.12, .36, -.5, .2, .1, .5, '#7c9a38', CLOTH, 7, 4); }, { at: 'float' })), { mat: own(kit, 'bark', 0, '.44,.15,.05') }));
+    // the second one has a passenger, who has to run to stay up there
+    if (i) { const up = new THREE.Group(), who = kit.mesh(kit.keep('runner', () => kit.build(b => beaver(b, { do: 'run' }), { at: 'float' }))); who.position.y = .4; up.add(who); g.add(up); g.userData.tick = (t, dt, p, body) => { const roll = body.at.roll; up.rotation.z = -roll; up.visible = roll > .4; who.rotation.set(0, PI / 2 + .12 * sin(t * 5), .1 * sin(t * 17)); who.position.y = .4 + .07 * Math.abs(sin(t * 17)); }; }
+    return g;
+  }
+  if (id === 'bungee') {
+    const n = i / 5 | 0; if (i % 5 > 1) return false;
+    if (i % 5) { const m = kit.mesh(kit.keep('cord', () => kit.build(b => { for (let q = 0; q < 12; q++) b.pole([0, -.125 + q / 12, 0], [0, -.125 + (q + 1) / 12, 0], .065, .065, q % 2 ? '#e2574c' : '#fbf1dc', TRIM, 5); }, { at: 'land' })), { cast: false }); m.userData.tick = (t, dt, p) => { m.scale.y = Math.max(.5, (p.bodies[n * 5 + 4].at.y - p.bodies[n * 5 + 1].at.y) / .75); }; return m; }
+    const g = new THREE.Group(); g.add(kit.mesh(kit.keep('diver' + n, () => kit.build(b => { folk(b, kit.rnd(90 + n), { do: 'up', shirt: ['#f2b92e', '#5fb8a8', '#e98ab0'][n], legs: ['#e2574c', '#2f5f8a', '#6b4f9a'][n], hat: 'cap', hatC: ['#e2574c', '#f2b92e', '#ffffff'][n] }); b.cyl(0, .56, 0, .33, .66, .33, 10, '#26303a', TRIM); for (const x of [-.14, .14]) b.cyl(x, .24, 0, .16, .34, .16, 8, '#26303a', TRIM); b.pole([0, .3, -.1], [0, .02, -.1], .06, .06, '#26303a', TRIM, 5); }, { at: 'land' })))); return g;
+  }
   if (id === 'ferry') return kit.keep('ferry', () => kit.build(b => {
     const ring = (y, w, l) => Array.from({ length: 20 }, (_, i) => { const a = i / 20 * 2 * PI, c = cos(a), s = sin(a); return [w * Math.sign(c) * Math.abs(c) ** .42, y, l * Math.sign(s) * Math.abs(s) ** .62]; });
     skin(b, [ring(-.7, 2.1, 6.8), ring(-.1, 2.6, 7.4), ring(.35, 2.68, 7.55), ring(.36, 2.7, 7.6), ring(.62, 2.7, 7.6), ring(.63, 2.7, 7.6), ring(1.4, 2.7, 7.6)], k => [k < 3 ? '#1f5f5c' : k < 5 ? '#f2b92e' : CREAM, 1], PAINT); const top = ring(1.38, 2.7, 7.6); for (let i = 1; i < 19; i++) b.tri(top[0], top[i + 1], top[i], '#b98a54', PLANK);

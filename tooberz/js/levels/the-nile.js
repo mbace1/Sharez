@@ -1,16 +1,20 @@
 // THE NILE — wide and lazy between sandbanks, with something very old keeping up along the bank;
 // then the river goes underground through a tomb, and comes out at the top of the cataracts.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=30';
-import { partyPool, withPool } from '../pool.js?v=30';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=31';
+import { partyPool, withPool } from '../pool.js?v=31';
+import { lifters } from '../lifters.js?v=31';
 const POOL = partyPool({ name: 'THE BOAT PARTY', wear: 'croc', s: 44, to: 102, hw: 16.5, pour: .01, pads: [[58, -9], [66.5, -7], [75, -4]], giant: 84, train: 55, treats: [[60, 8], [60, 10.4], [98, 7.5], [98, 10]], boats: [[66, 11.5, .2], [90, 11.5, -.2]] });
-import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=30';
-import { passed } from '../pieces.js?v=30';
+import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=31';
+import { passed } from '../pieces.js?v=31';
 
 // The tomb: a painted corridor with a bend in it, the Hall of the Rowers (wide, high, a ledge down each side
 // where they sit), and one more bend with daylight at the end of it. The look reads all of this.
 export const IN = 214, OUT = 382, HALL = [264, 338], LEDGE = 4, CORRIDOR = 7.9, HIGH = 14;
 const tomb = s => between(s, IN, OUT, 3), rocks = s => smooth(OUT, OUT + 16, s);
 export const inHall = s => s > HALL[0] && s < HALL[1], roofOver = s => inHall(s) ? HIGH : CORRIDOR;
+// ── the hippos: they stand on the bottom of the cataracts, all day, and get up when they feel like it. That is when you are over one ──
+const BATHS = [[409, 0], [423, 1.5], [436, -1.5], [452, 1.5], [466, 0], [484, -1.5], [499, 1], [512, -1], [527, -1], [541, 1]];
+const H1 = '#8d7288', H2 = '#b98a94', hippo = [ball(0, 0, -.5, 1.25, .95, 1.8, H1), ball(0, .35, 1.25, .8, .7, .8, H1), ball(0, .2, 1.95, .85, .55, .6, H2), ...[-1, 1].flatMap(k => [ball(k * .42, .95, 1.2, .2, .2, .16, '#ffffff'), ball(k * .42, .97, 1.33, .1, .11, .07, '#171216'), ball(k * .62, 1.02, .85, .17, .2, .1, H2), ball(k * .3, .62, 2.35, .14, .1, .1, '#5a3f50')]), box(0, 1, -.3, .5, .06, .5, '#f2c14e')];
 /** where the torches are, on both walls: every 12 m along the corridors, between the rowers in the hall */
 export const TORCHES = [220, 232, 244, 256, 267, 281, 295, 309, 323, 334, 340, 352, 364, 376];
 const TURN = s => .24 * Math.sin(s * .019 + .4) * (1 - smooth(IN - 14, IN + 4, s)) + .5 * near(s, 242, 13) - .06 * between(s, HALL[0], HALL[1], 16) - .5 * near(s, 355, 12) + .36 * Math.sin((s - OUT) * .037) * rocks(s);
@@ -84,7 +88,7 @@ const boat = [box(0, .1, 0, 1.25, .35, 2.9, '#9a6a3c'), box(0, .3, -3.2, .8, .3,
 export default {
   id: 'the-nile', ropes: [{ s: 80, u: 6, side: 1, tree: 'shaduf', c: '#8a5f38', leaf: '#c9955c' }], noArch: [POOL.shut], name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
   brief: 'Lazy water, one dark tomb, two cataracts. Something on the bank likes moving toys.',
-  look: () => import('./the-nile-look.js?v=30'),          // LOOKS.md
+  look: () => import('./the-nile-look.js?v=31'),          // LOOKS.md
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#8a6a5a', isle: '#dfbd7c', isleMoss: 0, moss: 1.6,
 
   dress(R) {
@@ -137,7 +141,7 @@ export default {
     const under = ROWERS.s.map((s, i) => ({ parts: [], r: 3.2, clear: 1, pose(tau, a, run = 0) { const c = ROWERS.at(tau, run, i); spot(a, s, 0); const h = heading(R, s), u = ROWERS.side[i] * 2.6; a.x = R.cx(s) + u * Math.cos(h); a.z = -s - u * Math.sin(h); a.y += c > ROWERS.warn - .4 && c < ROWERS.up - .4 ? 0 : 6; } }));
     const rowers = { id: 'colossus', s: 302, wake: 62, every: ROWERS.every, until: 36, warn: ROWERS.warn, bodies: [...oars, ...under],
       act(tau, before, sim, p) { for (let i = 0; i < 5; i++) { const c = ROWERS.at(tau, p.run, i), b = before < 0 ? c : ROWERS.at(before, p.run, i); if (b < c && passed(b, c, ROWERS.down - .1)) { const s = ROWERS.s[i], x = R.cx(s) + ROWERS.side[i] * 1.6; sim.water.splash(x, -s, 1.5); sim.events.push({ t: 'splash', x, y: R.surfY(s), z: -s, big: 1 }); } } } };
-    return { afloat, moving: [{ id: 'sphinx', s: 150, wake: 82, until: 60, warn: UP, bodies: [body, limbo, keep],
+    return { afloat, moving: [lifters(R, { id: 'hippo', at: BATHS, parts: hippo, warn: 1.35, hold: .8, again: 3.4, up: 7.4, on: 1.8, r: 2.1, reach: 4, deep: -2.6, high: .35 }), { id: 'sphinx', s: 150, wake: 82, until: 60, warn: UP, bodies: [body, limbo, keep],
       act(tau, before, sim, p) { tau -= WAKES; before -= WAKES; const n = Math.max(0, Math.floor(tau / LAP)); if (n < STOPS && passed(before - n * LAP, tau - n * LAP, DOWN - .1)) { const k = p.bodies[2].at; sim.water.splash(k.x + 6, k.z, 1.9); sim.water.splash(k.x, k.z, 1.4); sim.events.push({ t: 'boom', why: 'balloon', x: k.x + 6, y: k.y, z: k.z, r: 3 }); } } }, rowers] };
   },
 };

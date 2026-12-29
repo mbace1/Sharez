@@ -6,8 +6,8 @@
 // launcher.js owns the channels and the keys; this file only asks it for the
 // title, the next channel and the noises. Nothing is loaded until he is needed.
 
-import { drawMasterBadge } from './toko-face.js?v=6';
-import { letters, wrap } from './letters.js?v=6';
+import { drawMasterBadge } from './toko-face.js?v=7';
+import { letters, wrap } from './letters.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;

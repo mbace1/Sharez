@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stonebound 2.0</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}
+body{margin:0;overflow:hidden;background:#77c7c9;color:#fff4d5;font:600 15px system-ui}
+canvas{position:absolute;inset:0;touch-action:none}
+main{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:12px;pointer-events:none}
+header,footer{background:#192d3af5;border:1px solid #ffebaf85;border-radius:16px;box-shadow:0 6px 20px #16323835;padding:12px 20px;max-width:100%}
+header{margin-top:4px}footer{margin-bottom:6px;max-width:min(100%,560px)}
+h1{font: bold clamp(25px,5vw,55px) Georgia;letter-spacing:.07em;margin:0;color:#ffdd93}
+small{display:block;color:#ffcf77;text-transform:uppercase;letter-spacing:.14em;font-size:11px;margin:4px}
+p{margin:5px auto 9px;font-size:14px;max-width:400px}
+button{pointer-events:auto;font:inherit;background:#395668;color:white;border:1px solid #ffffff47;border-radius:10px;padding:8px 13px;min-height:44px;margin:3px;cursor:pointer}
+button:first-of-type{background:#ffcf77;color:#273540;box-shadow:inset 0 -3px #be803d}
+button:active{transform:translateY(2px)}
+#stop{position:absolute;right:5px;top:3px;min-width:44px}
+@media(max-width:680px){header{margin-top:42px;padding:7px 12px}footer{padding:9px}button{padding:6px 10px;font-size:14px}}
+@media(max-height:540px) and (orientation:landscape){main{flex-direction:row;padding:6px}header,footer{width:24%;padding:6px}h1{font-size:clamp(12px,2.4vw,25px)}button,p{font-size:12px;padding:3px}small{font-size:10px}button{margin:1px;min-height:39px}}
+body{background:#318caa;font-family:Georgia,serif}
+main{padding:3vh 12px}
+header,footer,nav{background:linear-gradient(125deg,#203950,#142438);border:3px double #eab96d;border-radius:4px;box-shadow:0 6px 0 #15253988,0 12px 24px #13253361}
+small{font:700 11px system-ui;letter-spacing:.18em;color:#ffda8f}
+.intro header{background:none;border:none;box-shadow:none;text-shadow:0 2px 6px #14395d}
+.intro small{color:#fff3cc}
+h1{font-size:clamp(24px,8.35vw,76px);letter-spacing:.04em;color:#fff4ce;text-shadow:0 2px #c28a4b,0 4px #764630,0 6px 0 #24364e,0 8px 14px #11274599}
+footer{padding:12px 18px;font-size:16px}
+button{border-radius:4px;border:1px solid #dbb573;font:700 15px Georgia;background:linear-gradient(#3a5968,#253747)}
+button:first-of-type{background:linear-gradient(#ffe49e,#e5ac54);color:#37252a}
+.intro footer button:first-of-type{background:linear-gradient(#b94231,#81212b);color:#fff4cf;box-shadow:inset 0 -3px #661b22}
+nav{position:absolute;z-index:2;right:max(6px,env(safe-area-inset-right));top:calc(68px + env(safe-area-inset-top));display:flex;flex-direction:column}
+nav button,nav button:first-of-type{margin:0;width:44px;background:none;border:none;box-shadow:none;color:#ffe1a2;font-size:24px;padding:0}
+.intro nav{display:none}
+@media(max-width:680px) and (orientation:portrait){main{padding:8px}footer{padding:7px}nav{top:auto;bottom:calc(165px + env(safe-area-inset-bottom));right:8px;flex-direction:row}button{padding:6px 9px;font-size:14px}}
+@media(max-height:540px) and (orientation:landscape){header,footer{padding:5px}h1{font-size:2.55vw}nav{top:auto;bottom:4px;right:4px;flex-direction:row}button{font-size:12px}nav button{min-height:36px;width:38px}}
+.shield{display:inline-block;background:#2355a0;padding:4px 8px 7px;clip-path:polygon(0 0,100% 0,95% 74%,50% 100%,5% 74%);color:white}
+#tray{position:relative;display:inline-block;vertical-align:middle;width:46px;height:46px;background:#603621;box-shadow:inset 0 0 0 2px #c28a4b;border-radius:4px}
+#tray i{width:8px;height:8px;position:absolute;background:#fff2ce;box-shadow:0 2px #a97756}
+@media(max-width:680px) and (orientation:portrait){nav{bottom:auto;top:calc(8px + env(safe-area-inset-top));right:68px}nav button{width:38px;min-height:38px}}
+@media(max-height:540px) and (orientation:landscape){footer button{min-height:34px}footer p{margin:0}nav{bottom:2px;right:26%}nav button{min-height:30px;width:34px;font-size:19px}}
+</style>
+<script type="module" src="../hub/shell.js"></script>
+<nav><button id="left" aria-label="Rotate left">↶</button><button id="zoom" aria-label="Toggle zoom">⊕</button><button id="right" aria-label="Rotate right">↷</button></nav><main><header>Loading Stonebound…</header><button hidden id="stop">II</button><footer></footer></main>
+<script type="module">import('./game.js?v=2.0').catch(e=>document.querySelector('header').textContent='Requires WebGL 2 and WebAssembly. '+e.message)</script>
+</html>

@@ -11,7 +11,7 @@ import { faceMesh, halo } from './offers.js?v=18';
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a), at = new V3(), to = new V3();
 export class Wrath {
   constructor(api) { this.api = api; this.e = null; this.ids = []; this.faces = []; this.shed = []; this.i = -1; }
-  clear() { for (const f of [...this.faces, ...this.shed]) { scene.remove(f.m); f.h && f.h.material.dispose(); } this.faces = []; this.shed = []; this.e = null; this.ids = []; this.i = -1; }
+  clear() { for (const f of [...this.faces, ...this.shed]) { scene.remove(f.m); f.h && f.h.material.dispose(); } this.faces = []; this.shed = []; this.e = null; this.ids = []; this.i = -1; this.now = ''; this.drink = 0; }
   wear(e, ids) {
     this.clear(); this.e = e; this.ids = ids; this.t = 1.6; this.i = -1; this.now = '';
     this.faces = ids.map(id => { const m = faceMesh(id), h = halo(maskOf(id).hex, 1.7, .40); m.add(h); h.position.z = -.12; scene.add(m); m.position.set(e.pos.x, 5, e.pos.z); return { id, m, h, k: 0 }; });

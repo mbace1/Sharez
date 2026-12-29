@@ -83,7 +83,7 @@ const blush = new Motes(light3D ? 40 : 90, { size: .07, color: [2.6, .62, 1.0], 
 export const souls = {
   hue(hour) { soft.u.col.value.set(...COLD[hour]); },
   // `ki` and `pink`: what it is worth to whoever gets it. One that is worth something hangs there for a while; the rest only go. False: there are too many
-  leave(x, z, s = 1, ki = 0, pink = 0, many = ki ? 1 : 0) { if (kept.length >= (light3D ? 8 : 20)) return false; kept.push({ x, z, y: ground(x, z) + .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0, ki, pink, many, hang: ki || pink ? HANGS + rand(0, 1) : 0, by: null, v: 0 }); return true; },
+  leave(x, z, s = 1, ki = 0, pink = 0, many = ki ? 1 : 0) { if (kept.length >= (light3D ? 8 : 20)) return false; kept.push({ x, z, y: ground(x, z) + .5 * s, t: rand(-.5, -.15), s, w: rand(0, 6), yaw: Math.atan2(sky.x, sky.z) + rand(-.4, .4), n: 0, ki, pink, many, hang: ki || pink || many ? HANGS + rand(0, 1) : 0, by: null, v: 0 }); return true; },
   // `palms`: the hands that are open, how far each reaches, and what to tell them
   update(dt, palms = []) {
     for (let i = kept.length - 1; i >= 0; i--) {
