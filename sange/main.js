@@ -607,6 +607,7 @@ function met(att, a, def, d) {
   return (!a.spin || off > a.b0) && off - wide <= a.b || a.spin && off + TURN - wide <= a.b;
 }
 function checkHit(att, a) {
+  if (a.flash) return;
   if (a.type === 'smash') { if (!a.hit && a.t >= a.da * 0.6) smash(att, a); return; }
   if (a.type === 'kiai') { if (!a.hit && a.t >= a.da * 0.3) { kiaiBurst(att, a); const q = panel && offers.near(att.pos.x, att.pos.z, 4.2); if (q) ask(att, 'kiai', q.o); } return; }
   const me = att.isPlayer, reach = (a.spec.reach + a.reachB + (att.S - 1) * 0.6 + Math.max(0, me ? 0 : att.blade - 1) * 0.6) * TUNE.reach * (me ? (1 + 0.12 * lvl('reach')) * (att.sword.reach || 1) : 1);
@@ -673,6 +674,7 @@ function struck(att, a, def) {
   if (def.evT > 0 || def.fin || def.doomed) return;
   const dx = def.pos.x - att.pos.x, dz = def.pos.z - att.pos.z, l = Math.hypot(dx, dz) || 1, dirv = new V3(dx / l, 0, dz / l), mid = new V3(def.pos.x - dirv.x * 0.25, (def.K.mid || 1.15) * def.S, def.pos.z - dirv.z * 0.25);
   const front = Math.abs(angDiff(Math.atan2(-dx, -dz), def.yaw)) < 1.2;
+  if (a.flash) return; if (a.type !== 'kiai' && !a.rip && caught(att, def)) return flashOn(att, def, mid, dirv, a);
   const knew = understood(att, a, def);
   if (def.guarding && front && !a.rip && !a.spin && !knew) {
     def.guardP -= a.type === 'sweep' ? 2 : 0.5; def.guardT = 0;
@@ -789,6 +791,46 @@ function decide(p, a, e) {
 function taken(e, type) {
   const [k, id, what] = PLACE[type], had = e.lost ||= new Set(); word(e, k); if (had.has(id)) return; had.add(id); if (id === 'arm') e.K = { ...e.K, wind: e.K.wind * 1.18 }; if (id === 'legs') e.K = { ...e.K, run: e.K.run * 0.72, rush: (e.K.rush || 0) * 0.72, push: e.K.push * 0.8 };
   if (!known.has('at-' + id)) { taught('at-' + id); say(k, what); }
+}
+// ---------- one flash after another ----------
+// Leave your guard down, let him begin, and be in him in the instant before his blade is in you. He has it already and does not
+// know it yet. The night all but stops, and a light stands in the next one: any blow, while it burns, goes through him too, wherever
+// he is. Each light is shorter than the last. When it goes out, all of them fall
+const FLASH = { by: null, n: 0, t: 0, T: 0, to: null, cut: [], on: 0 }, FLASH_AT = 0.15, FLASH_T = [1.0, 0.8, 0.66, 0.55, 0.46, 0.4], FLASH_FAR = 5.6;
+const caught = (p, e) => { const a = e.atk; if (!a || a.done.has(p) || a.hit || FLASH.by || a.type === 'hurl') return false; if (Math.abs(angDiff(Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z), e.yaw)) > 1.1) return false; return a.phase === 'w' ? a.dw - a.t < FLASH_AT * (root('sure') ? 1.25 : 1) : a.phase === 'a'; };
+function flashNext(p) {
+  const push = Math.hypot(p.go.x, p.go.z) > 0.25, want = Math.atan2(p.go.x, p.go.z); let best = null, bs = 1e9;
+  for (const e of enemies) { if (e.dead || e.doomed || e.fin || e.fade > 0.5 || e.state !== 'fight' || e.alt > 1.4 || e.hid > 0) continue; const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > FLASH_FAR || Math.hypot(e.pos.x, e.pos.z) > RING) continue; const s = d + (push ? Math.abs(angDiff(Math.atan2(dx, dz), want)) * 2.4 : 0) + (e.atk ? -0.8 : 0); if (s < bs) { bs = s; best = e; } }
+  return best;
+}
+function flashCut(p, e, dirv, a) {
+  const F = FLASH, big = !!e.K.poise, mid = new V3(e.pos.x, (e.K.mid || 1.15) * e.S, e.pos.z), tip = p.pup.tipV, way = tip && tip.lengthSq() > 4 ? tip.clone() : null; F.n++;
+  a.n++; a.done.add(e); counted(p, e); feel(p, 'read'); if (e.atk) e.atk = null; e.tok = e.guarding = false; e.plan.length = 0; e.drawT = e.showT = e.ringT = 0; p.mercy = Math.max(p.mercy, 0.9); p.past = null;
+  slash(mid, e.S * 2, way, p.hue); flare(mid, 1, 0); SFX.cut(); SFX.read(); hitStop = Math.max(hitStop, F.n === 1 ? 0.09 : 0.05); punch = Math.max(punch, F.n === 1 ? 0.35 : 0); jolt(dirv.x, dirv.z, 0.1); petals.stir(e.pos.x, e.pos.z, 14, dirv.x * 9, dirv.z * 9); mist.part(e.pos.x, e.pos.z, 1.7, 0.8, dirv.x * 7, dirv.z * 7); if (F.n === 1) { onPaper(mid); word(p, '閃'); } spirits.touch(e, a.type, p);
+  if (!e.dead) { e.doomed = true; e.stagger = 9; e.hitX = dirv.x; e.hitZ = dirv.z; F.cut.push([e, dirv.clone(), a.type]); }
+  // iron is as far as it goes: the strong are cut to the quick, and the light goes out in them
+  F.to = big ? null : flashNext(p); F.T = F.t = F.to ? FLASH_T[Math.min(F.n, FLASH_T.length) - 1] * (players.length > 1 ? 0.7 : 1) * (known.has('flash') ? 1 : 1.6) : 0.16;
+}
+function flashOn(p, e, mid, dirv, a) { FLASH.by = p; FLASH.n = 0; FLASH.cut = []; flashCut(p, e, dirv, a); if (FLASH.to && !known.has('flash')) say('閃', 'Cut before he struck. Now the next one, while the light is in him'); }
+// he goes, and he is there: in one step past the one with the light in him
+function flashGo(p, type) {
+  const F = FLASH, e = F.to; if (!e || e.dead) return flashOut(); taught('flash'); const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.max(0.3, Math.hypot(dx, dz)), yaw = Math.atan2(dx, dz);
+  p.atk = null; p.buffer = null; p.spin = 0; p.stagger = 0; p.evT = 0; p.riposteT = 0; p.guarding = p.hold = false; p.attack(type, { yaw, step: d, on: 0.6 }); const a = p.atk; if (!a) return flashOut(); if (a.fin) { a.fin.fin = null; a.fin = null; } F.again = null;
+  Object.assign(a, { flash: e, ch: 0, spin: false, iai: false, dash: true, dw: 0.10, da: 0.12, dr: 0.42, lunge: (d + 0.95 + (e.S - 1) * 0.4) / TUNE.step, on: 0.55 }); F.to = null; F.t = F.T = 0.6; p.mercy = Math.max(p.mercy, 1);
+}
+function flashOut() {
+  const F = FLASH, p = F.by, cut = F.cut, n = F.n; if (!p) return; F.by = F.to = F.again = null; F.cut = []; F.n = 0; if (n > 1) { word(p, '一二三四五六七八九十'[Math.min(n, 10) - 1]); SFX.home(); }
+  cut.forEach(([e, dirv, type], i) => after(0.10 + i * 0.09, () => {
+    e.doomed = false; e.stagger = 1; if (e.dead || e.gone) return; const boss = BOSS.has(e.kind), big = !!e.K.poise, at = new V3(e.pos.x, (e.K.mid || 1.15) * e.S, e.pos.z), last = i === cut.length - 1; stripped(e, dirv); SFX.bone(); if (!big) e.lights = Math.min(3, 1 + i);
+    if (big) { e.stagger = 0; const open = e.openT > 0; e.openT = Math.max(e.openT, 0.01); wound(e, boss ? 3 + Math.min(4, n) : 5 + n, p, { mid: at, dirv, push: 3 }); if (!e.dead && !open) { e.openT = 0; worn(e, 4 + n); } } else wound(e, e.hp, p, { mid: at, dirv, push: 3.4, a: { type, ch: 2, done: new Set() } });
+    if (last && n > 1) { onPaper(at); shake = Math.max(shake, 0.14); gainKi(p, 2 * n); }
+  }));
+}
+function flashTick(rdt) {
+  const F = FLASH, p = F.by; F.on += ((p ? 1 : 0) - F.on) * (1 - Math.exp(-14 * rdt)); if (!p) return;
+  if (!alive(p) || mode !== 'play' || run.phase === 'travel') return flashOut();
+  const a = p.atk, e = a && a.flash; if (e && !a.gone) { if (a.phase === 'a') { a.gone = true; if (e.dead) return flashOut(); flashCut(p, e, new V3(Math.sin(a.aim), 0, Math.cos(a.aim)), a); } return; }
+  if (F.to && F.to.dead) F.to = flashNext(p); if (F.again && F.to) return flashGo(p, F.again); if ((F.t -= rdt) <= 0) flashOut();
 }
 // Is something nearly at him that a blade could meet?
 function coming(p) {
@@ -1083,7 +1125,7 @@ const spirits = new Spirits(scene, { held, foes: () => enemies, after: (t, f) =>
 // warning system: if it can hurt you and you did not see one of these, that is a bug.
 const marks = new Marks(scene);
 function drawMarks() {
-  marks.begin(); seams.begin(); for (const e of enemies) if (e.openT > 0 && !e.dead && !(e.fade > 0.5)) seams.put(_w[6].set(e.pos.x, ground(e.pos.x, e.pos.z) + (e.openN > 1.6 && !e.K.club ? 0.92 : e.K.mid || 1.15) * e.S, e.pos.z), clamp(e.openT / e.openN, 0, 1), 0.5 * e.S * (e.K.poise ? 1.2 : 0.9), time); seams.end();
+  marks.begin(); seams.begin(); for (const e of enemies) if (e === FLASH.to) seams.put(_w[6].set(e.pos.x, ground(e.pos.x, e.pos.z) + (e.K.mid || 1.15) * e.S, e.pos.z), clamp(FLASH.t / FLASH.T, 0, 1), 1.0 * e.S, clock9); else if (e.openT > 0 && !e.dead && !(e.fade > 0.5)) seams.put(_w[6].set(e.pos.x, ground(e.pos.x, e.pos.z) + (e.openN > 1.6 && !e.K.club ? 0.92 : e.K.mid || 1.15) * e.S, e.pos.z), clamp(e.openT / e.openN, 0, 1), 0.5 * e.S * (e.K.poise ? 1.2 : 0.9), time); seams.end();
   if (!sworn('dark')) for (const e of enemies) {
     if (e.dead) continue;
     const a = e.atk;
@@ -1665,7 +1707,7 @@ function clearField() {
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; pall.k = run.fade = 0; $('fade').style.opacity = 0; if (run.phase === 'travel') run.phase = '';
   if (dragon) { dragon.remove(); dragon = null; } folkGone(); run.oath = ''; run.debt = 0;
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; quakes.clear(); wrath.clear(); for (const c of crescents) scene.remove(c.m); crescents.length = 0;
-  timers.length = 0; clearHeld(); drawMarks();
+  timers.length = 0; FLASH.by = FLASH.to = null; FLASH.cut = []; clearHeld(); drawMarks();
 }
 function start(input, gm) {
   if (run.souls) bank();
@@ -2070,7 +2112,9 @@ function playerControl(p, dt) {
   if (!hold) p.hold = false;
   if (p.sheath && (p.acts.length || hold || len > 0.3 && !(p.sheathed && run.phase === 'fight'))) { if (p.acts.length && run.phase === 'won' && run.t < 2.1) run.t = Math.min(run.t, 0.25); if (!p.sheathed || run.phase === 'fight') { p.sheath = false; p.outT = 0; } }      // you may be in a hurry
   for (const a of p.acts) {
-    if (a === 'dodge') p.evWait = 0.24;
+    if (a === 'dodge') { if (FLASH.by === p) flashOut(); p.evWait = 0.24; }
+    else if (FLASH.by === p && FLASH.to && a !== 'kiai' && a !== 'guard') flashGo(p, a);
+    else if (FLASH.by === p && p.atk && p.atk.flash && !p.atk.gone) FLASH.again = a;
     else if (a === 'guard') { p.want = 0.3; p.buffer = null; }
     else if (a === 'kiai') { if (p.ki >= 100 || panel && panel.moves && panel.cards.some(c => c.move === 'kiai') && offers.near(p.pos.x, p.pos.z, 4)) p.attack('kiai'); }
     else if (p.guarding && !p.turnBy && coming(p)) { p.turnBy = a; p.turnT = 0.36; p.parryT = -0.12; }          // behind a guard, and it is nearly here: he meets it with this
@@ -2097,7 +2141,7 @@ function separate() {
   const all = [...players, ...folk, ...enemies].filter(f => !f.dead && !f.down && f.state !== 'rise');
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j], need = 0.42 * (a.S + b.S), dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
-    if (d >= need || d < 1e-4 || a.atk && a.atk.fin === b || a.evT > 0 && a.isPlayer || b.evT > 0 && b.isPlayer) continue;
+    if (d >= need || d < 1e-4 || a.atk && (a.atk.fin === b || a.atk.flash) || a.evT > 0 && a.isPlayer || b.evT > 0 && b.isPlayer) continue;
     // a player is not shoved about by a crowd, and a crowd does not stop a player
     const w = a.isPlayer === b.isPlayer ? 0.5 : a.isPlayer ? 0.12 : 0.88, k = need - d;
     a.move(-dx / d * k * w, -dz / d * k * w); b.move(dx / d * k * (1 - w), dz / d * k * (1 - w));
@@ -2127,6 +2171,8 @@ function camFollow(dt, snap) {
   let her = 0; if (run.ward) { const dx = run.ward.pos.x - c.x, dz = run.ward.pos.z - c.z, m = tall ? 1.1 : 1.8; lx = clamp(lx * 0.4 + dx * 0.32, -m, m); lz = clamp(lz * 0.5 + dz * 0.36, -m, m); her = Math.min(2.6, Math.hypot(dx, dz) * 0.32); }
   // one man against one man: both of them are the picture. He is never half of it, wherever he goes
   let two = 0; const him = run.marked; if (him && !him.dead && him.kind === 'master' && !shown) { const dx = him.pos.x - c.x, dz = him.pos.z - c.z, d = Math.hypot(dx, dz), on = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (d < 11) { const m = tall ? 1.2 : 2.6; lx = clamp(dx * 0.45, -m, m); lz = clamp(dz * 0.45, -m, m); two = Math.max(0, -on) * 0.55 + side * (tall ? 0.30 : 0.16); } }
+  // from one flash to the next: the two of them are the picture, and it stands back to have both
+  if (FLASH.by) { const q = FLASH.to || FLASH.by.atk && FLASH.by.atk.flash; two = tall ? 1.6 : 1.3; if (q) { const m = tall ? 1.3 : 2.4; lx = clamp((q.pos.x - c.x) * 0.5, -m, m); lz = clamp((q.pos.z - c.z) * 0.5, -m, m); } }
   // something is hanging there: stand back, look up at it, and never have your own hat in the way
   let back = 0; if (shown) { offers.mid(_mid); const k = offers.kind === 'road' ? (tall ? 0.24 : 0.20) : tall ? 0.30 : 0.42; back = Math.max(0, 1.6 - (_mid.x - c.x) * fx - (_mid.z - c.z) * fz) * (offers.kind === 'road' ? 1.5 : 0.8); lx = clamp((_mid.x - c.x) * k, -2, 2); lz = clamp((_mid.z - c.z) * k, -2, 2); }
   if (tall) { const on = lx * fx + lz * fz, over = on - clamp(on, -1.2, wyrm ? 1.1 : 0.35); lx -= fx * over; lz -= fz * over; }      // the thumbs have the bottom of the glass: never lean so far ahead that your feet go under them
@@ -2199,7 +2245,7 @@ function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { crawling
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
   if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; if (still < 1 || !idle) aside(still); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
-  let ts = 1; if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (slowT > 0) { slowT -= rdt; ts = 0.3; } else if (pointed === 'dodge' && patience > 0 && players.length === 1 && mode === 'play') { patience -= rdt; ts = 0.35; }
+  let ts = 1; if (mode === 'play') flashTick(hitStop > 0 ? 0 : rdt); if (hitStop > 0) { hitStop -= rdt; ts = 0.04; } else if (FLASH.by) ts = 0.05; else if (slowT > 0) { slowT -= rdt; ts = 0.3; } else if (pointed === 'dodge' && patience > 0 && players.length === 1 && mode === 'play') { patience -= rdt; ts = 0.35; }
   LOUD.value += ((pointed === 'dodge' ? 1 : 0) - LOUD.value) * (1 - Math.exp(-9 * rdt));
   const dt = rdt * ts; time += dt; drums(); wood(rdt);
   pollPads();
@@ -2208,7 +2254,7 @@ function frame(now) {
     if (mode === 'over') overT += rdt;
     runTimers(dt); if (panel && panel.lock > 0) panel.lock -= rdt;
     if (cardT > 0 && (cardT -= rdt) <= 0) $('card').classList.remove('on');
-    for (const f of [...players, ...enemies]) { f.dtN = (f.biteT > 0 ? dt * 0.06 : dt) * (f.dead ? 1 : f.cold); if (f.biteT > 0) f.biteT -= dt; }          // steel in somebody: the two of them stop for an instant, and nobody else does
+    for (const f of [...players, ...enemies]) { f.dtN = f === FLASH.by ? hitStop > 0 ? dt : rdt : (f.biteT > 0 ? dt * 0.06 : dt) * (f.dead ? 1 : f.cold); if (f.biteT > 0) f.biteT -= dt; }          // steel in somebody: the two of them stop for an instant, and nobody else does
     if (mode === 'play') for (const p of players) playerControl(p, p.dtN);
     if (gameMode !== 'horde' || run.phase !== 'travel') for (const e of [...enemies]) e.ai(e.dtN ?? dt);          // whoever is waiting for you waits until you are there
     for (const f of [...players, ...enemies]) f.tick(f.dtN ?? dt); for (const f of folk) f.tick(dt);
@@ -2231,10 +2277,10 @@ function frame(now) {
       else if (watchRun) watchUpdate(dt, rdt);
       else { runUpdate(dt); leave(dt); }
     }
-    offering(dt); drawMarks(); drawEdges(); camFollow(dt); updateMarks(dt); edge(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
+    offering(dt); drawMarks(); drawEdges(); camFollow(FLASH.by ? rdt * 1.5 : dt); updateMarks(dt); edge(dt); updateHud(); $('fade').style.opacity = run.phase === 'travel' ? run.fade.toFixed(2) : 0;
   }
   shake *= Math.exp(-9 * rdt); flash *= Math.exp(-7 * rdt); punch *= Math.exp(-(slowT > 0 ? 0.8 : 3) * rdt);
-  drama += ((slowT > 0 || (players.length && players.every(p => p.dead)) ? 1 : 0) - drama) * (1 - Math.exp(-4 * rdt));
+  drama += ((slowT > 0 || FLASH.by || (players.length && players.every(p => p.dead)) ? 1 : 0) - drama) * (1 - Math.exp(-4 * rdt));
   if (window.__camO) { camPos.fromArray(window.__camO.p); camLook.fromArray(window.__camO.l); }
   jog.vx += (-jog.x * 320 - jog.vx * 26) * rdt; jog.vz += (-jog.z * 320 - jog.vz * 26) * rdt; jog.x += jog.vx * rdt; jog.z += jog.vz * rdt; camPos.x += jog.x; camPos.z += jog.z; camLook.x += jog.x * 0.5; camLook.z += jog.z * 0.5;
   if (crane > 0) crane = mode === 'play' ? Math.max(0, crane - rdt / (player && player.atk ? 0.7 : 2.9)) : 0; const lofty = crane ** 2 * (3 - 2 * crane); camPos.y += 9.5 * lofty; camLook.y += 6.2 * lofty;
