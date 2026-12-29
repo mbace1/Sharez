@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=18';
-import { Fog } from './fog.js?v=18';
+import { LOOK } from './looks.js?v=20';
+import { Fog } from './fog.js?v=20';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -87,7 +87,20 @@ C.fog_fragment = `#ifdef USE_FOG
     #endif
   }
 #endif`;
+// light that comes back off the ground: where the sun falls on it (one small soft picture, see `bounce`), it lights
+// whatever stands over it from underneath, in the colour of moss and petals. Less of it the higher up you are
+const BACK = { map: { value: null }, at: { value: { x: 0, y: 0, z: 1 } }, c: { value: { x: 0, y: 0, z: 0 } } };
+C.lights_pars_begin += `
+#if defined(STANDARD) && defined(USE_FOG)
+  uniform sampler2D backMap; uniform vec3 backAt, backC;
+  vec3 comeBack(vec3 n, vec3 w){ float h = max(w.y, 0.); vec2 p = (w.xz + n.xz * (.35 + h * .5) - backAt.xy) / backAt.z + .5; return backC * texture2D(backMap, p).r * (.5 - .5 * n.y) * exp(-h * .32); }
+#endif`;
+C.lights_fragment_maps += `
+#if defined(RE_IndirectDiffuse) && defined(STANDARD) && defined(USE_FOG)
+  irradiance += comeBack(inverseTransformDirection(normal, viewMatrix), vFogW);
+#endif`;
 for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) Object.assign(u, { airSun: { value: AIR.sun }, airGlow: { value: AIR.glow }, airLow: { value: AIR.low }, airCut: { value: AIR.cut }, airDisc: { value: AIR.disc }, airOrb: { value: AIR.orb }, airHole: { value: HOLES } }); }
+{ const u = THREE.ShaderLib.standard.uniforms; u.backMap = BACK.map; u.backAt = BACK.at; u.backC = BACK.c; Object.assign(THREE.ShaderLib.physical.uniforms, { backMap: BACK.map, backAt: BACK.at, backC: BACK.c }); }
 
 // a blow, a leap, a shout: the mist is pushed off the ground there, and comes back slowly
 let hole = 0;
@@ -123,7 +136,7 @@ const upM = pass(`uniform sampler2D t, o; uniform vec2 px; void main(){ vec3 s =
 const ray = light3D ? null : target(), rayM = pass(`uniform sampler2D t; uniform vec2 c; uniform float jog, wide, r, cold; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main(){ vec2 d = (c - u) * ${(.92 / (few ? 12 : 20)).toFixed(4)}, p = u + d * h(gl_FragCoord.xy + jog); vec3 s = vec3(0.); float w = 1., n = 0.; for (int i = 0; i < ${few ? 12 : 20}; i++) { vec3 k = min(texture2D(t, p).rgb, 6.); float l = max(k.r, max(k.g, k.b)); s += k * smoothstep(.85, 1.9, l) * mix(1., smoothstep(1.2, .9, k.r / max(k.b, .01)), cold) * w * (1. - smoothstep(r * 1.05, r * 1.45, length((p - c) * vec2(wide, 1.)))); n += w; w *= .955; p += d; } gl_FragColor = vec4(s / n, 1.); }`, { t: { value: null }, c: { value: new THREE.Vector2() }, jog: { value: 0 }, wide: { value: 1 }, r: { value: .1 }, cold: { value: 0 } }); let shafts = 0;      // under a cold moon a warm lantern throws no shaft
 const _p = new V3(), _v3 = new V3(), _s = new THREE.Color(); let fog = null;
-export const lens = { flash: 0, drama: 0, bars: 0, paper: 0, from: { x: .5, y: .5 } };
+export const lens = { flash: 0, drama: 0, bars: 0, paper: 0, back: 3, from: { x: .5, y: .5 } };
 const lensM = pass(`uniform sampler2D t, b, y; ${thick ? `uniform sampler2D vol, Z; uniform vec2 vr; uniform vec3 zp;
   float zl(vec2 p){ return zp.x / (zp.y - texture2D(Z, p).r * zp.z); }
   // the fog is drawn small. It is put back edge by edge, so that it lies behind a shoulder and not on it
@@ -190,7 +203,18 @@ function reflect() {
   m.position.set(e[12], 2 * y - e[13], e[14]); m.up.set(e[4], -e[5], e[6]); m.lookAt(m.position.x + d.x, m.position.y - d.y, m.position.z + d.z); m.updateMatrixWorld(); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mirror.u.seenM.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse);
   mirror.of.visible = false; renderer.setRenderTarget(mirror.rt); renderer.render(scene, m); mirror.of.visible = true;
 }
+const bounce = !few || thick ? new THREE.WebGLRenderTarget(64, 64, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }) : null, OVER = 26;
+if (bounce) { const t = bounce.texture; t.isRenderTargetTexture = false; t.clone = () => t; BACK.map.value = t; }   // one picture for every material: it is not to be copied
+const bounceM = bounce && pass(`uniform sampler2D sh; uniform mat4 shM; uniform vec3 at; ${LAND}
+  float unpack4(vec4 v){ return dot(v, vec4(255. / 256. / (256. * 256. * 256.), 255. / 256. / (256. * 256.), 255. / 256. / 256., 255. / 256.)); }
+  void main(){ float s = 0., w = 0.; vec2 c = at.xy + (u - .5) * at.z; for (int i = 0; i < 24; i++) { float a = float(i) * 2.39996, q = sqrt((float(i) + .5) / 24.), k = 1.2 - q; vec2 p = c + vec2(cos(a), sin(a)) * q * 1.3; vec4 o = shM * vec4(p.x, land(p) + .02, p.y, 1.); vec2 e = abs(o.xy - .5); s += k * (max(e.x, e.y) < .5 && o.z < 1. ? step(o.z - .003, unpack4(texture2D(sh, o.xy))) : .5); w += k; } gl_FragColor = vec4(s / w); }`, { sh: { value: null }, shM: { value: null }, at: { value: BACK.at.value } });
+function comeBack() {
+  const m = sun.shadow.map, a = BACK.at.value, c = BACK.c.value, T = sun.target.position; if (!m) return; a.x = T.x; a.y = T.z; a.z = OVER; bounceM.uniforms.sh.value = m.texture; bounceM.uniforms.shM.value = sun.shadow.matrix;
+  const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; blit(bounceM, bounce); renderer.shadowMap.autoUpdate = auto;
+  const k = sun.intensity * _v3.copy(sun.position).sub(T).normalize().y * lens.back; c.x = sun.color.r * .46 * k; c.y = sun.color.g * .33 * k; c.z = sun.color.b * .30 * k;
+}
 export function shoot(now) {
+  if (bounce) comeBack();
   if (mirror) reflect();
   const u = lensM.uniforms, tall = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); u.mz.value.set(scene.fog.near, scene.fog.far, tall * cam.aspect, tall); u.time.value = now; u.drama.value = lens.drama; u.flash.value = lens.flash; u.bars.value = lens.bars; u.paper.value = lens.paper; u.from.value.set(lens.from.x, lens.from.y); _p.set(AIR.sun.x, AIR.sun.y, AIR.sun.z).multiplyScalar(50).add(cam.position).project(cam); u.orb.value.set(_p.x * .5 + .5, _p.y * .5 + .5, _p.z < 1 ? AIR.orb.x * .5 / Math.tan(cam.fov * Math.PI / 360) : 0); u.air.value = [.5, .40, .075, .62][hour];
   renderer.setRenderTarget(main); renderer.render(scene, cam); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;

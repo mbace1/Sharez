@@ -87,7 +87,9 @@ const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console
     const sizes = [];
     for (let i = 0; i < await p.evaluate(() => __sharez.GAMES.length); i++) { await p.evaluate((j) => __sharez.select(j), i); await p.waitForTimeout(60); sizes.push(await p.evaluate(() => document.getElementById('tvbox').offsetHeight)); }
     ok('the picture is the same size on every channel', Math.max(...sizes) - Math.min(...sizes) <= 1, sizes.join(' '));
-    await p.evaluate(() => { __sharez.select(0); document.getElementById('strip').scrollLeft = 0; }); await p.waitForTimeout(700);
+    await p.evaluate(() => { __sharez.select(0); document.getElementById('strip').scrollLeft = 0; });
+    // until the row has lain still for longer than a double tap takes: a slow machine is not done after a fixed wait
+    await p.evaluate(() => new Promise((done) => { const s = document.getElementById('strip'); let x = -1, since = 0; const look = () => { const t = performance.now(); if (s.scrollLeft !== x) { x = s.scrollLeft; since = t; } t - since > 700 ? done() : requestAnimationFrame(look); }; look(); }));
     // the last cover that shows at all: the very edge of the screen can fall in the gap between two
     const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.item')].map((b) => b.getBoundingClientRect()).filter((b) => b.left + 12 <= innerWidth - 6).pop(); return { x: r.left + 12, y: r.top + 30 }; });
     const name = await p.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.item').id.slice(5), at);
