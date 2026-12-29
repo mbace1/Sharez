@@ -98,6 +98,7 @@ const pic = s => { const [c, g] = A.mk(96, 96); A.symbol(g, s, 48, 48, 46); retu
 const charmRow = (id, act, right, cls = '') => `<button class="charm r${CHARMS[id].r} ${cls}" data-do="${act}:${id}"><img src="${icon(id)}" alt=""><span><b>${CHARMS[id].name}</b>${CHARMS[id].text}</span><span class="cost">${right}</span></button>`;
 
 function title() {
+  run = null; later.length = 0; slow = 1; slowT = 0; $('tip').hidden = true;   // a round left behind is over
   view.lens = 'title'; view.drop = 0; const s = store.get('run', null), best = store.get('best', 0);
   panel('title', `<img class="logo" src="${logoURL}" alt="Coin Slayer">
     <p class="sub">You are locked in with a hungry machine.<br>Feed it steel, take its coins, pay the door.</p>
@@ -158,7 +159,7 @@ function free() {
 }
 let from = 'play';
 function pause(shopping = false) {
-  if (!shopping && at !== 'play') return; from = at; paused = true; for (const s of [0, 1]) run.hold(s, false); down.clear(); charge = 0; held.fire = false;
+  if (!shopping && at !== 'play') return; from = at; paused = true; for (const s of [0, 1]) run.hold(s, false); down.clear(); charge = chargeT = 0; held.fire = tapped = false;
   const rows = () => Object.entries(SYMBOLS).map(([s, d]) => `<img src="${pic(s)}" alt=""><span><b>THREE ${d.name}</b> ${s === 'sword' ? 'JACKPOT: 12 balls, MULT +2, jaws open, double pay' : d.does}</span>`).join('');
   panel('pause', `<h2>${shopping ? 'HOW IT WORKS' : 'PAUSED'}</h2><div class="how">${rows()}</div><p>${touch ? 'FIRE shoots. Tap left or right to flip.' : input.device === 'pad' ? `${input.glyph('a')} shoots. ${input.glyph('lb')} and ${input.glyph('rb')} flip.` : 'SPACE shoots. ← and → flip. P pauses, M mutes.'} Light the three lanes for MULT. Spell SLAYER to open the jaws.</p><button class="btn" data-first data-do="back">${shopping ? 'BACK' : 'GO ON'}</button><div class="two"><button class="btn soft" data-do="mute">SOUND: ${muted ? 'OFF' : 'ON'}</button><button class="btn soft" data-do="quit">TITLE</button></div>`, {
     back: unpause, mute(v, b) { mute(); b.textContent = `SOUND: ${muted ? 'OFF' : 'ON'}`; }, quit() { paused = false; title(); },
