@@ -35,9 +35,21 @@ export const actOf = (stage) => ACTS[Math.min(ACTS.length - 1, Math.floor(stage 
 export const actAlong = (stage) => stage % STEPS / (STEPS - 1);            // 0 at an act's first stage, 1 at its last
 // what the sky does, stage by stage. The dragon brings its rain, the oni a fall of petals, and
 // for the last of them everything left on the trees comes down
+// Three kinds of weather, and each changes the fight as much as the picture. One of the three stages of every act has some for
+// certain, the first stage of all never does, and it is never the same twice running
+export const SKIES = [
+  { id: 'rain', k: '雨', rain: 1, dull: 1, fall: .5, say: 'Rain. When the sky lights up, the dead stop and look' },
+  { id: 'fog', k: '霧', fog: 1, fall: .6, say: 'Thick fog. They see you late. Strike first' },
+  { id: 'wind', k: '嵐', blow: 1, dull: .4, fall: 2.9, say: 'A storm. Go with the gusts, not against them' },
+];
+export const skyOf = (seed, stage) => {
+  const rng = rngFrom(`${seed}/sky`); let was = -1, out = null;
+  for (let act = 0; act < ACTS.length; act++) { const sure = act ? rng() * 3 | 0 : 1 + (rng() * 2 | 0); for (let i = 0; i < STEPS; i++) { const p = rng(), w = rng(); let k = -1; if (i < STEPS - 1 && act + i > 0 && (i === sure || p < .25)) { k = w * 3 | 0; if (k === was) k = (k + 1) % 3; } was = k; if (act * STEPS + i === stage) out = k < 0 ? null : SKIES[k]; } }
+  return out;
+};
 export const weatherOf = (seed, stage) => {
   if (isBoss(stage)) return [{ fall: 2 }, { rain: 1, fall: .5 }, { fall: 3.4 }][Math.min(2, stage / STEPS | 0)];
-  return stage === STEPS + (rngFrom(`${seed}/sky`)() * 3 | 0) ? { rain: .5, fall: .7 } : {};
+  return skyOf(seed, stage) || {};
 };
 export const isBoss = (stage) => stage % STEPS === STEPS - 1;
 
