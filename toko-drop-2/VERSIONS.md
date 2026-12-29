@@ -19,6 +19,45 @@
     Never `--no-verify`.
 -->
 
+## v205 — 2026-12-28
+**The CHEESE WIRE, and the fiftieth room**
+- **CHEESE WIRE** (`TUNING.hero.weapons.wire`): a taut wire flown broadside, 4.4 m wide, about one a second, reaching 9 m, so a row has to come close first. It goes on through everything it can cut, each body once, and a big jelly comes apart at the waist. A plate, an aura or armour stops the whole wire. LASER wants bodies one behind another; the wire wants them side by side. No pod drops it: it is a room's own weapon (`mods.weapon`), so ARCADE does not have it.
+- From the third body one throw cuts, each pays 400 more (`campaign.points.row`), times your multiplier. The points float up off it and a string plucks, a step higher for each body more.
+- Fixed: in a room without pick-ups on the floor, a floating number was wiped the moment it appeared (`render/pickups.js`).
+- **SLAB** (THE FOAM, after BUBBLE BATH) is where you meet it: rows of big cubes, first level, then at a slant, then from both sides at once, then the widest right across the floor. It is down in the sewer, wet and dark, so the wire shows. Room 50 of 50.
+- It looks and sounds like a wire: pale steel with a grip at each end, bowed as it flies, and a plucked note.
+- The bots learned to wait for a row. ARCADE, saved grades and controls are unchanged.
+- Tests: `test/challenge.mjs` 116 checks (the row, its ends, its pay); `test/shots.mjs` holds the wire as wide as it is drawn.
+- Cache tokens `?v=204` → `?v=205`; HUD label → `2.0 · v205`
+
+---
+
+## v204 — 2026-12-28
+**Carry and crash: three new campaign rooms, 49 in all**
+- **CARRY**, a new goal (`sim/carry.js`):
+  - **STRAYS** (THE VOID, after ORBIT): lost beads hop about in the dark. Touch one and it follows; lead ten home. A body on the tail, or a hit on you, knocks the last one loose where it is. Each one of a trip pays half as much again as the one before.
+  - **SLEDGE** (THE FOAM, after BREATH): lean on a block of ice, let go, and it glides. Six pads in order. It stops bullets, yours too, and flattens small bodies at speed. Near a wall it is pressed back in, so there is always room to get behind it.
+- **BULLRING** (THE KILN, after CRUCIBLE): TOROs of iron that nothing hurts until one charges into another. Both lie on their sides for 6 s, and are soft. Only in this room (`"mods": { "crash": true }`): ARCADE's TORO is unchanged.
+- The bots learned to carry, push and bait. ARCADE, saved grades and controls are unchanged.
+- Tests: `test/challenge.mjs` 113 checks (tail, pads, block, walls, crash, both ways up).
+- Cache tokens `?v=203` → `?v=204`; HUD label → `2.0 · v204`
+
+---
+
+## v203 — 2026-12-28
+**Six older rooms get a point of their own**
+- **THREE RINGS** ends when its 14 shooters are down (it was: last 30 s). A hunt can name several kinds now (`"kinds"`).
+- **HANDS UP** counts what the gates take: lead 16 into the beams, no gun, and a HOPPA joins from 14 s (it was: last 25 s). `{ "type": "lure", "by": "gates" }`.
+- **THE BRAID** is a hunt: 20 SLUGs, and a cut one counts for both halves (it was: last 45 s).
+- **PULSE**: three BAMBU lob onto what is left of the floor, and fewer walkers.
+- **NEEDLE**: WORMA comes up under the route in place of half the HOPPA (a rough player gets through 25%, as before).
+- **CROSSFIRE**: three of its curtains come from one side, not two (4% → 8% for a rough player; still the peak of its world).
+- Days and weeks to come that hold one of the six were measured again. Saved grades stay; ARCADE and controls are unchanged.
+- Tests: `test/challenge.mjs` 89 checks (a hunt for several kinds, a gate's kills).
+- Cache tokens `?v=202` → `?v=203`; HUD label → `2.0 · v203`
+
+---
+
 ## v202 — 2026-12-28
 **The floor and the nests: four new campaign rooms, 46 in all, and two new goals**
 - **DEMOLISH** (`sim/nests.js`): bodies that never move and pour out others until they are broken. They are carved like any big jelly. The ring under one fills toward its next pour; a grey ring is one still asleep, and it can be shot already.

@@ -21,12 +21,12 @@
 // (dashPlan). 1.x fires only
 // while the aim is valid AND the trigger is held: a touch or pad aim stick is
 // both at once, a mouse aims all the time and fires only while held.
-import { TUNING } from '../tuning.js?v=202';
-import * as heat from './heat.js?v=202';
-import { BEHAVIOUR } from './species/index.js?v=202';   // read at run time only (a species' hitTest)
-import { armoured } from './species/bosskit.js?v=202';   // v157: a STRATEGIC boss outside its window
-import { slip } from './rules.js?v=202';   // THE FOAM's slick floor
-import * as posts from './posts.js?v=202';
+import { TUNING } from '../tuning.js?v=205';
+import * as heat from './heat.js?v=205';
+import { BEHAVIOUR } from './species/index.js?v=205';   // read at run time only (a species' hitTest)
+import { armoured } from './species/bosskit.js?v=205';   // v157: a STRATEGIC boss outside its window
+import { slip } from './rules.js?v=205';   // THE FOAM's slick floor
+import * as posts from './posts.js?v=205';
 
 const T = TUNING, H = T.hero, L = T.heroLook;
 
@@ -199,7 +199,7 @@ export function heroStep(w, input, dt, api) {
       const tank = T.sizes.classes[g.size]?.dashHits;
       if (!g.isBoss && !tank && h.dashLevel >= 1) { api.kill(w, g, 'dash'); continue; }
       // v157: a STRATEGIC boss outside its window takes nothing from the pass (tuning/bosskinds.js)
-      if (g.nest?.shut || armoured(w, g, B)) { w.events.push({ type: 'block', x: g.x, z: g.z, id: g.id, by: 'armour' }); continue; }
+      if (g.nest?.shut || g.closed || armoured(w, g, B)) { w.events.push({ type: 'block', x: g.x, z: g.z, id: g.id, by: 'armour' }); continue; }
       // a boss takes it as one of the hero's hits (a CUT, as its hits): the
       // flash, the squash, and the hit event (the ripple from the side the
       // hero came through, the sound) that world.js heroBulletsHit sends for a bullet
@@ -293,6 +293,7 @@ function bullet(w, h, x, z, dx, dz, color, api, fam = null, level = h.weapon?.le
   const row = fam && weaponRow({ fam, level });
   if (row?.dmg) b.dmg = row.dmg;
   if (row?.pierce) b.went = [];         // the bodies it has gone through, each hit once (world.js heroBulletsHit)
+  if (row?.wide) b.wide = row.wide;     // v205: a wire, broadside to its flight (world.js heroBulletsHit)
   if (row?.reach) { b.life = row.reach / T.bullets.heroSpeed; b.short = true; }
   if (fam) b.fam = fam;             // v195: what fired it, for its look and the hole it leaves
 }

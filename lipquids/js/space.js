@@ -49,15 +49,19 @@ export function heightAt(rows, lane, depth) {
   return (at(a) * (1 - m) + at(b) * m) * RISE;
 }
 
-// One palette a wave. Cold is what you want, warm is what you do not: bubbles,
-// foam and Jack are never drawn in `grime`, and grime never glows.
+// One palette a place (js/run.js, PLACES), and five more for the second time round. Cold is
+// what you want, warm is what you do not: bubbles, foam and the rider are never drawn in
+// `grime`, and grime never glows.
 export const WAVES = [
-  { name: 'HAPPY HOUR',   sky: ['#160a3a', '#7a1f7d', '#ff7a59'], water: ['#062a52', '#0e7fb0'], foam: '#eafcff', line: '#35e8d8', glow: '#ff4fa3', bubble: '#8ff3ff', grime: '#8a5a1c' },
-  { name: 'PINK SOAP',    sky: ['#2a0838', '#c2307f', '#ffc07a'], water: ['#3a0f4d', '#c04a9c'], foam: '#fff0fa', line: '#ff8ad0', glow: '#ffd166', bubble: '#c4f4ff', grime: '#7d5a12' },
-  { name: 'LAST ORDERS',  sky: ['#08101f', '#17435a', '#6fd6c4'], water: ['#03252b', '#0c7a70'], foam: '#eafff6', line: '#6bffb8', glow: '#35e8d8', bubble: '#c8fff0', grime: '#a03a1c' },
-  { name: 'GRAPEFRUIT',   sky: ['#3a0a1e', '#e0405a', '#ffd9a0'], water: ['#1b1a5e', '#6f7cf0'], foam: '#fff4fb', line: '#9df4ff', glow: '#ff4f6a', bubble: '#cdf6ff', grime: '#8a4310' },
-  { name: 'BLUE MONDAY',  sky: ['#020410', '#0d1f6b', '#5a8bff'], water: ['#030a30', '#1a3fd0'], foam: '#eef3ff', line: '#6fa8ff', glow: '#b06bff', bubble: '#cfe0ff', grime: '#8a4a12' },
-  { name: 'ACID WASH',    sky: ['#0b1f0a', '#4fa01a', '#f3ff6b'], water: ['#0a2a14', '#3fae3a'], foam: '#fbffe6', line: '#d4ff3a', glow: '#35e8d8', bubble: '#c9fff0', grime: '#8f2f12' },
-  { name: 'LOCK-IN',      sky: ['#000000', '#2a0a3a', '#ff2f92'], water: ['#08020f', '#5a1a8a'], foam: '#ffffff', line: '#ff2f92', glow: '#35e8d8', bubble: '#ffffff', grime: '#b0521a' },
+  { name: 'THE BAR',      sky: ['#160a3a', '#7a1f7d', '#ff7a59'], water: ['#062a52', '#0e7fb0'], foam: '#eafcff', line: '#35e8d8', glow: '#ff4fa3', bubble: '#8ff3ff', grime: '#8a5a1c' },
+  { name: 'ON ICE',       sky: ['#0a2a5e', '#3f92d6', '#d4f4ff'], water: ['#07406e', '#2fa8e0'], foam: '#ffffff', line: '#b8f6ff', glow: '#8a7bff', bubble: '#dff8ff', grime: '#8a4a12' },
+  { name: 'DANCE FLOOR',  sky: ['#04010d', '#36097a', '#ff2f92'], water: ['#0a0436', '#3a24c8'], foam: '#f4eaff', line: '#35e8d8', glow: '#ff2f92', bubble: '#c8b8ff', grime: '#a05a12' },
+  { name: 'TIKI TERRACE', sky: ['#4a1048', '#e8563a', '#ffd98a'], water: ['#04424a', '#12b8a4'], foam: '#fffbe8', line: '#ffe27a', glow: '#ff6a3a', bubble: '#d8fff0', grime: '#7a3a18' },
+  { name: 'THE KITCHEN',  sky: ['#0f4a52', '#58b8a8', '#fff2c4'], water: ['#0b4c6e', '#3cb4d4'], foam: '#ffffff', line: '#eafff6', glow: '#ff9a3a', bubble: '#e8ffff', grime: '#7d4a12' },
+  { name: 'THE BAR',      sky: ['#08101f', '#17435a', '#6fd6c4'], water: ['#03252b', '#0c7a70'], foam: '#eafff6', line: '#6bffb8', glow: '#35e8d8', bubble: '#c8fff0', grime: '#a03a1c' },
+  { name: 'ON ICE',       sky: ['#020814', '#0f3a6b', '#6bffb8'], water: ['#031a3a', '#1a6fc0'], foam: '#eafff8', line: '#6bffb8', glow: '#6fa8ff', bubble: '#c8fff0', grime: '#a05a1c' },
+  { name: 'DANCE FLOOR',  sky: ['#020410', '#0d1f6b', '#5a8bff'], water: ['#030a30', '#1a3fd0'], foam: '#eef3ff', line: '#ffe27a', glow: '#b06bff', bubble: '#cfe0ff', grime: '#8a4a12' },
+  { name: 'TIKI TERRACE', sky: ['#0a0420', '#4a1058', '#ff6a3a'], water: ['#03202e', '#0c6f8a'], foam: '#fff4e8', line: '#ff9ccb', glow: '#ff8a1f', bubble: '#d8f0ff', grime: '#8a4a1c' },
+  { name: 'THE KITCHEN',  sky: ['#3a0a1e', '#e0405a', '#ffd9a0'], water: ['#1b1a5e', '#6f7cf0'], foam: '#fff4fb', line: '#9df4ff', glow: '#ff4f6a', bubble: '#cdf6ff', grime: '#8a4310' },
 ];
 export const waveOf = n => WAVES[(Math.max(1, n) - 1) % WAVES.length];

@@ -111,3 +111,10 @@ chapter to its end, then a phone-sized and a desktop page are driven by real tap
 - **three.js** (MIT) and **Rapier** (Apache 2.0): `vendor/README.md`.
 - **Lettering**: Barlow and Bowlby One, both under the SIL Open Font License: `fonts/`.
 - Everything else, the models, the pictures and every sound, was made for this game.
+
+## Outside tools worth trying
+
+Tested 2026-12-29, details in `../TOOLS.md`. **Mesh2Motion** has free (CC0) clips for the
+rifle, a throw, a rope swing, a crouch walk, and a sidewinding snake; it needs its own
+table of bone names in `models/src/motion/take.mjs`, next to `cmu:` and `ual:`. **Blender Skills**' `qa_check` finds
+flickering and hidden faces in a `.glb`.
