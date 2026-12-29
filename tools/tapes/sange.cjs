@@ -79,11 +79,11 @@ const shots = [
   { // rain, and the one with the banner: up goes his sword, the sky lights up, and two of them come at once
     frames: 36,
     async setup(p) {
-      await p.eval(() => { T.sky('rain'); }); await stage(p, { x: 0, z: 2.4, yaw: Math.PI, seed: 17, foes: [['chief', 5.2, -.2], ['bandit', 2.6, -2.6], ['ronin', 2.5, 2.7], ['spear', 7.2, 1.7], ['zombie', 7.6, -2.2]] });
+      await p.eval(() => { T.sky('rain'); }); await stage(p, { x: 0, z: 2.4, yaw: Math.PI, seed: 17, foes: [['chief', 4.4, 0], ['bandit', 3.2, -1.9], ['ronin', 3.6, 1.9], ['spear', 6.6, 1.5], ['zombie', 7, -1.6]] });
       await p.eval(() => { const q = T.players[0]; q.mercy = 0; foes.forEach((e, i) => { e.bound = true; e.itch = 99; if (i > 2) e.ai = () => 0; }); foes[0].callCD = 99; }); await quiet(p, 700); await p.eval(() => { foes[0].callT = .36; foes[0].calls = 1; });
     },
     async frame(p, i) {
-      await lens(p, i / 40, [-1.9, 1.0, 1.0, 4.2, -.2, 1.75], [-1.5, .5, .95, 4.4, -.2, 1.6]); if (i === 7) await p.eval(() => T.sheet());
+      await lens(p, i / 40, [-.9, 1.75, 1.35, 4.2, .1, 1.35], [.1, 1.45, 1.15, 4.6, -.1, 1.35]); if (i === 7) await p.eval(() => T.sheet());
     },
   },
 ];
