@@ -135,14 +135,14 @@ A typed seed knows nothing of any of it: it is the same night for everybody.
 
 | lanterns out | what gets worse |
 | --- | --- |
-| 1 | one more of them may strike at once |
-| 2 | the strong stand better |
-| 3 | their blows come a tenth sooner |
+| 1 | two more of them may strike at once |
+| 2 | everybody who can wear armour does, from the first road |
+| 3 | their blows come a fifth sooner |
 | 4 | no petal back after a road |
-| 5 | every marked man wears iron or brings his brother |
-| 6 | the three at the ends begin the way they used to finish |
+| 5 | marked men wear iron or bring a brother, and the bosses begin the way they used to finish |
+| 6 | two petals fewer |
 | 7 | the last of them has three masks, whatever you took |
-| 8 | two petals fewer |
+| 8 | three petals to begin with, whatever has grown |
 
 `node sange/test/ending.cjs`, `node sange/test/camp.cjs` and `node sange/test/keep.cjs` hold it to this.
 
@@ -257,9 +257,26 @@ none of six, every one of them stopped by the first boss. Those are a
 bot's nights on a handful of seeds: use them to see which way a change pushed, not
 to say the game is fair.
 
-The levers, in the order to reach for them: `strikers` in `run.js` (how many may
-strike at once), `quickness` (how fast hands get as the night goes on), `KIND`
-(life, wind-up and rest for each foe), `TOUGH` (extra life by act). The
+At v17 a bot that is only `ok` had come to see dawn in six nights of eight, and none of the levers
+below moved it. Counting what felled them said why: the kiai went off every six seconds in the last
+act. So: **count before you turn a dial.** `run.cjs --measure` prints the petals lost and won back, stage
+by stage, and `KEEP='{"nights":9,"roots":{…},"dark":4}'` in front of it plays with a tree and in the
+dark. After it was put right, eight nights each, dawns out of eight:
+
+| | new | ok | good |
+| --- | --- | --- | --- |
+| nothing grown | 0 (half of them got past the oni) | 5 | 7 |
+| the tree full | 0 (half of them got to the seventh) | 8 | |
+| full, 4 lanterns out | | 8 | |
+| full, 7 out | | 5 | |
+| full, 8 out | | 0 | 1 |
+
+The bot reads a blow by how much of it is left and not in tenths of a second, so it hardly notices
+anybody being quicker. A person does. Expect the dark to be harder than it says here.
+
+The levers, in the order to reach for them: `cladding` in `run.js` (how many of them come in
+armour), `strikers` next to it (how many may strike at once), `quickness` (how fast hands get as
+the night goes on), `KIND` (life, wind-up and rest for each foe), `TOUGH` (extra life by act). The
 backquote key opens the same dials in the game.
 
 ## How to tell if it is working

@@ -71,14 +71,14 @@ export const charmOf = (id) => CHARMS.find((c) => c.id === id) || null;
 // After the first dawn the night can be made worse, one thing at a time and always in this order. All that is below a step
 // is in it too. It is counted in lanterns that are not lit
 export const DARK = [
-  { id: 'crowd', name: 'Nobody waits his turn', desc: 'One more of them may strike at once' },
-  { id: 'firm', name: 'They stand better', desc: 'It takes a third more to put the strong off their feet' },
-  { id: 'swift', name: 'They have done this before', desc: 'Every blow of theirs comes a tenth sooner' },
-  { id: 'spare', name: 'Nothing comes back by itself', desc: 'No petal for a road you have walked to the end' },
-  { id: 'names', name: 'The named ones have heard', desc: 'Every marked man wears iron or brings his brother' },
-  { id: 'whole', name: 'The three at the ends do not hold back', desc: 'Each of them begins the way he used to finish' },
+  { id: 'crowd', name: 'Nobody waits his turn', desc: 'Two more of them may strike at once' },
+  { id: 'clad', name: 'They came in armour', desc: 'Everyone who can wear it does, from the first road on' },
+  { id: 'swift', name: 'They have done this before', desc: 'Every blow of theirs comes a fifth sooner' },
+  { id: 'spare', name: 'Nothing comes back by itself', desc: 'No petal for a road walked to its end' },
+  { id: 'names', name: 'The named ones have heard', desc: 'Marked men wear iron or bring a brother, and the bosses begin the way they used to finish' },
+  { id: 'lean', name: 'It was a hard winter', desc: 'Two petals fewer' },
   { id: 'faces', name: 'He wears more than you left him', desc: 'The last of them has three masks, whatever you did' },
-  { id: 'bare', name: 'And you are only you', desc: 'Two petals fewer' },
+  { id: 'bare', name: 'And you are only you', desc: 'Three petals to begin with, whatever has grown' },
 ];
 export const PER = .25;          // and each of them is worth a quarter more of what they leave
 export const deepest = (night) => Math.max(-1, ...Object.values(night.dawns || {}));          // the darkest night that has been seen out: -1 is none

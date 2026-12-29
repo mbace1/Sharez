@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { ACROSS, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=17';
+import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=17';
 import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=17';
 import { HUE, Spirits } from './spirits.js?v=17';
 import { faceOf } from './faces.js?v=17';
@@ -205,10 +205,10 @@ class Fighter {
     const kind = o.kind || 'ronin', K = KIND[kind] || KIND.ronin;
     Object.assign(this, { isPlayer: !!o.isPlayer, display: !!o.display, slot: o.slot || 0, name: o.name || '', blade: o.blade || 1, pos: new V3(o.x || 0, 0, o.z || 0), yaw: o.yaw || 0, kind, K, S: o.S || 1,
       state: 'fight', atk: null, dead: false, deadT: 0, parryT: 9, stagger: 0, stagSide: 1, flinch: 0, speedNow: 0, buffer: null, bowT: 0, running: false, bound: !!o.isPlayer,
-      hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, openT: 0, openN: 0, fin: null, guards: !o.isPlayer && Math.random() < (K.guards || 0), guarding: false, guardP: K.wrist || 1, fade: 0, ringT: 0, raised: null, rock: null, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), wv: new V3(), vel: new V3(),
+      hp: o.isPlayer ? PETALS : K.hp, poise: K.poise || 0, openT: 0, openN: 0, fin: null, guards: !o.isPlayer && !o.clad && Math.random() < (K.guards || 0), guarding: false, guardP: K.wrist || 1, fade: 0, ringT: 0, raised: null, rock: null, guardT: 9, hold: false, steady: 0, go: new V3(), kv: new V3(), dv: new V3(), wv: new V3(), vel: new V3(),
       cd: 1, think: 0, strafe: 0, tok: false, tokT: 0, plan: [], quick: 1, seenAtk: null, wantStep: false, dashT: 0, onDone: null, busyKeys: null, busyT: 0,
       riseT: 0, riseN: 0, evT: 0, evCD: 0, evDir: 'back', evV: new V3(), evHit: null, evTot: 0.3, chain: 0, chainT: 9, spin: 0, riposteT: 0, drawT: 0, outT: 9,
-      down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, sp: null, cold: 1, hue: null, mail: 0, sword: SWORDS[0], iron: !!o.iron, fall: 'front', lie: 4.5 });
+      down: false, downT: 0, mercy: 0, ki: 0, killsN: 0, sp: null, cold: 1, hue: null, mail: 0, sword: SWORDS[0], iron: !!o.iron, clad: o.clad || 0, fall: 'front', lie: 4.5 });
     this.pup = new Puppet(scene, this);
   }
   remove() {
@@ -255,7 +255,7 @@ class Fighter {
     if (this.evT > 0.06) { if (this.isPlayer) this.buffer = { type, t: 0.4 }; return false; }
     if (this.atk) { if (type === 'kiai' && this.atk.type !== 'kiai' && this.atk.phase !== 'a') { this.atk = null; this.spin = 0; } else { if (type !== 'kiai') this.buffer = { type, t: 0.4 }; return false; } }
     const me = this.isPlayer, s = ATK[type], basic = type === 'cut' || type === 'sweep' || type === 'thrust';
-    const mine = me && ME[type], m = me ? 0.74 * TUNE.atkSpeed * (1 - 0.1 * lvl('flow')) * (this.sword.tempo || 1) : 1, wind = me || this.display ? 1 : this.K.wind * TUNE.foeWind / this.quick * (worn1('wick') ? 1.14 : 1) * (grim('swift') ? 0.9 : 1);
+    const mine = me && ME[type], m = me ? 0.74 * TUNE.atkSpeed * (1 - 0.1 * lvl('flow')) * (this.sword.tempo || 1) : 1, wind = me || this.display ? 1 : this.K.wind * TUNE.foeWind / this.quick * (worn1('wick') ? 1.14 : 1) * (grim('swift') ? 0.8 : 1);
     // riposte: the strike that answers a parry has no wind-up to speak of and no guard can meet it
     const rip = me && basic && this.riposteT > 0, step = aim ? aim.step : me && this.running && this.speedNow > 3 ? 2.3 : null;
     const dash = me && !rip && basic && type !== 'sweep' && step > 1.75;
@@ -528,7 +528,7 @@ function licence(e) {
   if (n >= strikeCap()) return false;
   e.tok = true; e.tokT = 2.8; return true;
 }
-const strikeCap = () => Math.max(1, (gameMode === 'horde' ? strikers(run.stage, players.length) + (sworn('many') ? 2 : 0) + (grim('crowd') ? 1 : 0) : 2) + TUNE.strikers);
+const strikeCap = () => Math.max(1, (gameMode === 'horde' ? strikers(run.stage, players.length) + (sworn('many') ? 2 : 0) + (grim('crowd') ? 2 : 0) : 2) + TUNE.strikers);
 
 // ---------- combat ----------
 const ME = { cut: [2.35, 1.0], sweep: [2.75, 1.65], thrust: [2.9, 0.42], kiai: [3.6, 4] };   // a player's reach and half-arc, by strike
@@ -578,7 +578,7 @@ function meet(kind) { const k = pageOf(kind); if (k && !book.met.has(k)) { book.
 function learn(kind) { const k = pageOf(kind); if (!k || book.read.has(k)) return; meet(kind); book.read.add(k); store('sange-read', [...book.read]); say(READ[k][0], READ[k][3]); SFX.boon(); }
 const understood = (p, a, e) => !!READ[e.kind] && p.isPlayer && READ[e.kind][4](p, a, e);
 function trueCut(att, e, mid, dirv, a) {
-  const boss = ['lord', 'marked', 'master', 'past'].includes(e.kind), big = !!e.K.poise, first = !book.read.has(pageOf(e.kind)), n = boss ? power(att, a) + 2 : e.kind === 'troll' ? 7 : big ? Math.max(4, power(att, a) * 2) : e.hp;
+  stripped(e, dirv); const boss = ['lord', 'marked', 'master', 'past'].includes(e.kind), big = !!e.K.poise, first = !book.read.has(pageOf(e.kind)), n = boss ? power(att, a) + 2 : e.kind === 'troll' ? 7 : big ? Math.max(4, power(att, a) * 2) : e.hp;
   word(e, '見'); feel(att, 'read'); hitStop = first ? 0.13 : 0.08; if (first) slowT = Math.max(slowT, 0.25); punch = Math.max(punch, first ? 0.6 : 0.25); SFX.read(); onPaper(mid); gainKi(att, boss ? 3 : 10); att.past = null; learn(e.kind);
   for (const o of enemies) if (o !== e && !o.dead && o.kind === e.kind) { o.cd = Math.max(o.cd, 1.4); o.tok = false; if (o.atk && o.atk.phase === 'w') o.atk = null; o.kv.set(o.pos.x - att.pos.x, 0, o.pos.z - att.pos.z).normalize().multiplyScalar(2.2); }
   if (e.kind === 'troll' && e.rock) { const at = new V3(e.pos.x, 2.4, e.pos.z); dust.emit(at, 24, 1.8, null, 0.3); chips.emit(at, 40, 2.6, null, 1.4); SFX.slam(); scene.remove(e.rock); e.rock = null; }
@@ -708,7 +708,7 @@ function crossed(att, def, mid) {
 }
 // what every landed strike feeds: the chain and the kiai
 function counted(att, def) {
-  combo++; comboT = 3; comboBest = Math.max(comboBest, combo); gainKi(att, 1.6);
+  combo++; comboT = 3; comboBest = Math.max(comboBest, combo); if (!(att.atk && att.atk.type === 'kiai')) gainKi(att, 0.6);          // a shout does not pay for the next one
 }
 // what comes out of them: blood, if there is any left to lose; bone and old cloth if not
 function spill(f, at, n, spd, dirv, up) { if (f.isPlayer) return blood.emit(at, n, spd, dirv, up); chips.emit(at, Math.ceil(n * 0.55), spd, dirv, up); dust.emit(at, Math.ceil(n * 0.12), spd * 0.35, dirv, 0.1); }
@@ -717,6 +717,15 @@ function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (def.dead || def.gone || def.doomed) return;
   // iron: no edge goes through it while he has his balance. But a blow is a blow
   if (def.iron && !(def.openT > 0) && !(a && a.fin === def)) { flare(mid, 0.6, 0); sparks.emit(mid, 18, 2.2, dirv, 1); SFX.block(); def.flinch = 0.6; def.kv.addScaledVector(dirv, 1.2); if (!def.told) { def.told = true; word(def, '鉄'); } worn(def, (n + 0.5) * (att && att.isPlayer && a && att.sword.wear || 1)); return; }
+  // in armour: he does not stop for a cut. It has to come off him first, and the point finds its way in sooner than the edge
+  if (def.clad > 0) {
+    if (!(def.openT > 0) && !(a && a.fin === def)) {
+      def.clad -= !a ? 0.5 : a.type === 'kiai' ? 9 : a.type === 'thrust' || a.ch === 2 ? 2 : 1; flare(mid, 0.7, 0); sparks.emit(mid, 20, 2.3, dirv, 1.1); SFX.block(); def.flinch = 0.5; def.kv.addScaledVector(dirv, 0.9);
+      if (def.clad > 0) { if (a && !known.has('clad')) { taught('clad'); word(def, '鎧'); say('鎧', 'He is in armour and does not stop for a cut. Thrust, or turn his blow'); } return; }
+      def.clad = 1; stripped(def, dirv); def.atk = null; def.tok = def.guarding = false; def.plan.length = 0; opened(def, 1.15); def.hitX = def.hitZ = 0; hitStop = Math.max(hitStop, 0.06); return;
+    }
+    stripped(def, dirv);
+  }
   n += spirits.struck(def, n, a); if (att && att.isPlayer && a) push *= att.sword.push || 1;
   def.hitA = a ? a.type : ''; def.hitCh = a ? a.back ? 1 : a.ch : 0; def.hitX = dirv.x; def.hitZ = dirv.z; def.showT = 0; if (def.K.club && !def.enraged && def.hp - n <= def.maxHp / 2) def.enraged = 1;
   const way = a && att.pup && att.pup.tipV && att.pup.tipV.lengthSq() > 4 ? att.pup.tipV : null;           // the blade, as it went in
@@ -731,6 +740,7 @@ function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
   if (HELD.has(def.kind) && !def.bare && att && att.isPlayer && a && a.type !== 'thrust' && def.atk && def.atk.phase === 'w' && def.atk.t > def.atk.dw * 0.4) disarm(def, dirv);
   def.atk = null; def.drawT = 0; def.tok = false; def.guarding = false; def.plan.length = 0;
 }
+function stripped(e, dirv) { if (!e.clad) return; e.clad = 0; const at = new V3(e.pos.x, 1.25 * e.S, e.pos.z); e.pup.strip(dirv.x, dirv.z); SFX.clash(); SFX.knock(1.3); flare(at, 1.1, 0); sparks.emit(at, 34, 2.8, dirv, 1.3); word(e, '脱'); }
 function shadeCut(p) {
   for (const e of [...enemies]) {
     if (e.dead || p.evHit.has(e) || Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) > 1.15 + (e.S - 1) * 0.5) continue;
@@ -746,7 +756,7 @@ function shadeCut(p) {
 const BOSS = new Set(['lord', 'marked', 'master', 'past']), PLACE = { cut: ['腕', 'arm', 'His arm. Every blow of his comes slower now'], sweep: ['脚', 'legs', 'His legs. He will not be quick again'], thrust: ['胴', 'body', 'Through the body. That is the most there is to take'] };
 function opened(e, t) { e.openT = e.openN = t; e.stagger = Math.max(e.stagger, t); }
 function worn(e, n) {
-  if (!e.K.poise || e.dead || e.openT > 0 || time < e.steady) return false; e.poise -= n * (grim('firm') ? 0.75 : 1); if (e.poise > 0) return false; for (const p of players) if (alive(p)) deed(p, 'broke');
+  if (!e.K.poise || e.dead || e.openT > 0 || time < e.steady) return false; e.poise -= n; if (e.poise > 0) return false; for (const p of players) if (alive(p)) deed(p, 'broke');
   e.poise = e.K.poise; e.steady = time + (e.iron ? 3.2 : 7); e.stagger = 0; e.atk = null; e.tok = e.guarding = false; e.plan.length = 0; e.hitX = e.hitZ = 0; e.brokeN = (e.brokeN || 0) + 1; opened(e, BOSS.has(e.kind) ? 2.3 : 2.7); word(e, '崩'); SFX.clash(); SFX.bone();
   const at = new V3(e.pos.x, (e.K.mid || 1.15) * e.S, e.pos.z); flare(at, 1.2, 0); sparks.emit(at, 30, 2.6, null, 1.3); wave(e.pos.x, e.pos.z, 1.8 * e.S, 0xffe2b0); hitStop = Math.max(hitStop, 0.09); shake = Math.max(shake, 0.12); punch = Math.max(punch, 0.35); if (!known.has('broke')) { taught('broke'); say('崩', 'He has lost his footing. Cut, sweep or thrust: he cannot stop it'); } return true;
 }
@@ -815,8 +825,8 @@ function turned(p, from, att) {
   if (p.stagger > 0 || p.state !== 'fight' || !front) return false;
   if (p.parryT < TUNE.parryWin * (1 + 0.25 * lvl('wrist')) * (p.sword.turn || 1) * (root('sure') || 1)) {
     flare(at, 1.75); sparks.emit(at, 44, 3.2, null, 1.5); SFX.clash(); onPaper(at); mist.part(at.x, at.z, 2.3, 0.75); for (let i = 0; i < 6; i++) petals.stir(at.x + Math.sin(i) * 0.7, at.z + Math.cos(i) * 0.7, 4, Math.sin(i) * 7, Math.cos(i) * 7); hitStop = Math.max(hitStop, 0.10); shake = Math.max(shake, 0.12); p.kick(1.2, 0.6, 0.8);
-    feel(p, 'parry'); jolt(p.pos.x - from.x, p.pos.z - from.z, 0.07); p.riposteT = 1.3; p.parryT = 9; p.mercy = Math.max(p.mercy, 0.3); p.guardP = 1; gainKi(p, 9); word(p, '弾'); taught('guard');
-    if (att && att.stagger !== undefined && !att.dead) { att.atk = null; att.plan.length = 0; att.tok = false; att.guardP = 0; att.guardT = -1; att.guarding = false; if (att.K.poise) { att.stagger = 1.5; worn(att, p.turnBy ? 5 : 4); } else { att.stagger = 0; opened(att, 1.25); } att.hitX = att.hitZ = 0; att.stagSide = 1; att.kick(-2.5, 2.4, -2); }
+    feel(p, 'parry'); jolt(p.pos.x - from.x, p.pos.z - from.z, 0.07); p.riposteT = 1.3; p.parryT = 9; p.mercy = Math.max(p.mercy, 0.3); p.guardP = 1; gainKi(p, 14); word(p, '弾'); taught('guard');
+    if (att && att.stagger !== undefined && !att.dead) { stripped(att, new V3(Math.sin(p.yaw), 0, Math.cos(p.yaw))); att.atk = null; att.plan.length = 0; att.tok = false; att.guardP = 0; att.guardT = -1; att.guarding = false; if (att.K.poise) { att.stagger = 1.5; worn(att, p.turnBy ? 5 : 4); } else { att.stagger = 0; opened(att, 1.25); } att.hitX = att.hitZ = 0; att.stagSide = 1; att.kick(-2.5, 2.4, -2); }
     deed(p, 'turned'); if (p.sword.back && att && att.K && !att.dead) { const x = att.pos.x - p.pos.x, z = att.pos.z - p.pos.z, l = Math.hypot(x, z) || 1; counted(p, att); wound(att, p.sword.back, p, { mid: new V3(att.pos.x, 1.15 * att.S, att.pos.z), dirv: new V3(x / l, 0, z / l), push: 3 }); }
     if (p.turnBy) { p.next = p.turnBy; p.nextT = 0.07; p.turnBy = null; p.turnT = 0; word(p, '返'); taught('turn'); }          // it was a stroke, and it has done half its work already
     if (sworn('open')) { wave(p.pos.x, p.pos.z, 2.8, 0xffe2b0); for (const e of [...enemies]) if (e !== att && !e.dead && e.state === 'fight' && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 2.9) { if (e.K.poise) worn(e, 2); else { e.atk = null; e.tok = e.guarding = false; e.plan.length = 0; opened(e, 1.2); e.hitX = e.hitZ = 0; } } }
@@ -838,7 +848,7 @@ function turned(p, from, att) {
 // a foe's strike arrives at a player
 function blow(att, a, p) {
   if (p.mercy > 0) return; if (p === run.ward) return dim(p, att);
-  if (p.evT > 0) { gainKi(p, 3 + root('close')); p.past = att; p.pastT = 1.1; return; }
+  if (p.evT > 0) { gainKi(p, 6 + root('close')); p.past = att; p.pastT = 1.1; return; }
   if (turned(p, att.pos, att)) return;
   // two strikes at once: yours is the one that counts
   if (p.atk && p.atk.phase === 'a' && a.type !== 'swipe' && !a.spec.heavy) { const at = new V3((att.pos.x + p.pos.x) / 2, 1.2, (att.pos.z + p.pos.z) / 2); flare(at, 1.25); sparks.emit(at, 26, 2.4, null, 1.1); SFX.clash(); att.atk = null; att.tok = false; att.stagger = Math.max(att.stagger, 0.35); return; }
@@ -901,7 +911,8 @@ function kiaiBurst(att, a) {
   }
   taught('kiai');
 }
-const gainKi = (p, n) => { if (!p || !p.isPlayer) return; const was = p.ki; p.ki = Math.min(100, p.ki + n * (1 + 0.4 * lvl('spirit')) * (p.sword.breath || 1) * (sworn('dark') ? 2 : 1)); if (was < 100 && p.ki >= 100) { SFX.bell(); word(p, '気'); feel(p, 'ready'); } };
+// What fills the breath: a little from whoever falls, more from a blow slipped, most from a blow turned. It is not for every other wave
+const BREATH = 0.45, gainKi = (p, n) => { if (!p || !p.isPlayer) return; const was = p.ki; p.ki = Math.min(100, p.ki + n * (1 + 0.4 * lvl('spirit')) * (p.sword.breath || 1) * (sworn('dark') ? 2 : 1)); if (was < 100 && p.ki >= 100) { SFX.bell(); word(p, '気'); feel(p, 'ready'); } };
 function turnedByMail(p, mid) {
   if (p.mail <= 0) return false;
   p.mail--; p.mercy = 0.9; p.stagger = 0.2; p.hitX = p.hitZ = 0; p.atk = null; p.kick(0, -1, -2); sparks.emit(mid, 26, 2.2, null, 1); SFX.block(); shake = Math.max(shake, 0.15); word(p, '鎧'); return true;
@@ -927,7 +938,7 @@ function harm(p, kind, from, n = 1, by = null) {
   return true;
 }
 function heal(p, n) { if (p.dead) return; const was = p.hp; p.hp = Math.min(petalsMax(), p.hp + n); if (p.hp > was) { petals.burst(p.pos.x, 1.6, p.pos.z, 24); word(p, '花'); } }
-const petalsMax = () => Math.max(1, PETALS + lvl('petal') + (run.lent || 0) + root('bloom') - (run.debt || 0) - (sworn('cup') ? 2 : 0) - (grim('bare') ? 2 : 0));
+const petalsMax = () => Math.max(1, PETALS + lvl('petal') + (run.lent || 0) + root('bloom') - (run.debt || 0) - (sworn('cup') ? 2 : 0) - (grim('bare') ? root('bloom') + 2 : grim('lean') ? 2 : 0));
 
 const DOWN_T = 20;
 const alive = p => !!p && !p.dead && !p.down;
@@ -970,7 +981,7 @@ function die(def, att, mid, dirv, a, final) {
     return;
   }
   if (def === run.past && !att) def.gifts = [];          // the bell took him, not you
-  removeEnemy(def); corpses.push(def); kills++; felled++; const few = def.lights || 1, m = def.K.poise ? 4 : few; for (let i = 0; i < m; i++) if (!souls.leave(def.pos.x + (m > 1 ? rand(-0.35, 0.35) : 0), def.pos.z + (m > 1 ? rand(-0.35, 0.35) : 0), Math.min(2, def.S) * (i ? 0.7 : 1), def.K.ki * (def.K.poise ? 1 : few) / m, 0, RICH[def.kind] || 1)) { gainKi(att && att.isPlayer ? att : players.find(alive), def.K.ki / m); carry(RICH[def.kind] || 1); } if (def.lights === 9) souls.leave(def.pos.x, def.pos.z, 1.3, 0, 1); if (def.kind === 'lord') for (const p of players) if (!p.dead) deed(p, 'gate'); if (def.kind === 'past' && att && !run.typed) NIGHT.self = (NIGHT.self || 0) + 1; crows.startle(def.pos.x, def.pos.z, 7);
+  removeEnemy(def); corpses.push(def); kills++; felled++; const few = def.lights || 1, m = def.K.poise ? 4 : few; for (let i = 0; i < m; i++) if (!souls.leave(def.pos.x + (m > 1 ? rand(-0.35, 0.35) : 0), def.pos.z + (m > 1 ? rand(-0.35, 0.35) : 0), Math.min(2, def.S) * (i ? 0.7 : 1), (def.hitA === 'kiai' ? 0 : BREATH) * def.K.ki * (def.K.poise ? 1 : few) / m, 0, RICH[def.kind] || 1)) { gainKi(att && att.isPlayer ? att : players.find(alive), (def.hitA === 'kiai' ? 0 : BREATH) * def.K.ki / m); carry(RICH[def.kind] || 1); } if (def.lights === 9) souls.leave(def.pos.x, def.pos.z, 1.3, 0, 1); if (def.kind === 'lord') for (const p of players) if (!p.dead) deed(p, 'gate'); if (def.kind === 'past' && att && !run.typed) NIGHT.self = (NIGHT.self || 0) + 1; crows.startle(def.pos.x, def.pos.z, 7);
   const last = !enemies.some(o => !o.dead) && !(gameMode === 'horde' && run.queue.length), big = ['lord', 'marked', 'master', 'past', 'troll'].includes(def.kind);
   if (big || (last && gameMode !== 'watches') || gameMode === 'duel') { slowT = big ? 1.1 : 0.45; punch = 1; hitStop = 0.1; SFX.kill(); shake = Math.max(shake, 0.2); onPaper(mid); } else SFX.fell();
   spirits.fell(def);
@@ -1250,8 +1261,9 @@ function spawnPos(near = 8.6, far = 12) {
   }
   return [...best, Math.atan2(c.x - best[0], c.z - best[1])];
 }
+const ARMED = new Set(['bandit', 'ronin', 'spear', 'glaive']);
 function enlist(o, more = {}) {
-  const lurk = o.kind !== 'zombie' && more.state !== 'enter';
+  const lurk = o.kind !== 'zombie' && more.state !== 'enter', plates = gameMode === 'horde' && ARMED.has(o.kind) ? cladding(run.stage, grim('clad')) : 0; if (plates && (run.plates || Math.random)() < plates) o = { ...o, clad: 1 + Math.max(1, ACTS.indexOf(actOf(run.stage))) };
   const e = new Fighter({ ...o, yaw: o.yaw + (lurk ? rand(-0.7, 0.7) : 0) }); e.opts = o; e.cd = rand(0.3, 1.2);
   if (gameMode === 'horde') e.hp += toughness(e.kind, run.stage);
   e.wants = !!run.ward && WANTS.has(e.kind) && Math.random() < 0.42; meet(e.kind); Object.assign(e, lurk ? { state: 'lurk', riseT: rand(0.5, 2.2) } : {}, more); e.maxHp = e.hp; e.riseN = e.riseT; enemies.push(e); return e;
@@ -1310,7 +1322,7 @@ const traitAt = s => traitOf(run.seed, s) || (grim('names') ? rngFrom(`${run.see
 function enterStage(road) {
   const s = run.stage, act = actOf(s), R = ROADS[road.type];
   Object.assign(run, { road, phase: 'fight', t: 0, pulse: 1.6, from: null, told: false, still: 0, marked: null, half: false, adds: 6, twin: null, ward: null, queue: road.type === 'boss' || QUIET.has(road.type) ? [] : muster(run.seed, s, road, players.length), bell: 0 });
-  run.quota = run.queue.length; setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear(); fires.settle(act.phase === 2);
+  run.quota = run.queue.length; run.plates = rngFrom(`${run.seed}/plates/${run.stage}`); setPhase(act.phase, true, actAlong(run.stage)); document.body.dataset.act = act.phase; setWeather(weatherOf(run.seed, run.stage), true); setView(road.view); crows.settle(isBoss(run.stage) ? 12 : 5 + run.stage % 4); souls.hue(act.phase); souls.clear(); fires.settle(act.phase === 2);
   if (dragon) { dragon.remove(); dragon = null; } for (const c of corpses) c.remove(); corpses = []; splash.clear(); shades.clear(); waves.clear(); spirits.clear(); offers.clear(); reap.grow(); folkGone();
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; quakes.clear(); wrath.clear(); for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   players.forEach((p, i) => {
@@ -1387,7 +1399,7 @@ function bossUpdate(dt) {
   const act = actOf(run.stage), b = run.marked;
   if (bossGone()) { scatter(); if (!enemies.some(e => !e.dead)) clearStage(3.6); return; }
   // company: it keeps the kiai and the blessings fed, and punishes staring at one thing
-  const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : wrath.e ? wrath.i >= wrath.ids.length : b.hp < b.maxHp * 0.55, early = grim('whole') && run.t > 4;
+  const low = act.boss === 'dragon' ? dragon.hp < dragon.maxHp * 0.6 : wrath.e ? wrath.i >= wrath.ids.length : b.hp < b.maxHp * 0.55, early = grim('names') && run.t > 4;
   // half-way: it gets faster, and the wood gives a petal back
   if ((low || early) && !run.half) { run.half = true; for (const p of players) if (!p.down) heal(p, act.boss === 'dragon' ? 2 : 1); if (act.boss === 'dragon') { dragon.storm = true; setWeather({ rain: 1.4, fall: 1.5 }); SFX.roar(1); shake = 0.3; say('嵐', 'The storm is hers'); } else if (act.boss === 'oni') say('震', 'The ground shakes. Go through it'); }
   if (b && (low || early) && !b.woke) { b.woke = true; b.quick = 1.22; SFX.roar(1); shake = 0.3; wave(b.pos.x, b.pos.z, 6, 0xff5a40); }
@@ -1399,7 +1411,7 @@ function scatter() { run.queue.length = 0; for (const e of [...enemies]) if (!e.
 function clearStage(t = 3) {
   if (run.phase !== 'fight') return;
   run.phase = 'won'; run.t = t; cue('won'); reviveFallen();
-  for (const p of players) heal(p, (grim('spare') ? 0 : run.road.type === 'bell' ? 2 : 1) + (sworn('many') ? 1 : 0));
+  for (const p of players) heal(p, (run.road.type === 'bell' ? 2 : run.stage < 8 && !grim('spare') ? 1 : 0) + (sworn('many') ? 1 : 0));
   if (run.road.type === 'boss') for (const p of players) heal(p, 99);
   for (const p of players) if (alive(p) && !p.atk && p.state === 'fight' && p.stagger <= 0) { busy(p, 1.05, null, true); p.sheath = true; p.sheathed = false; p.notoT = 0; }
   for (const p of players) petals.burst(p.pos.x, 1.6, p.pos.z, 60);

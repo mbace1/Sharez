@@ -306,6 +306,8 @@ export class Body {
     const { g, mid } = cut, m = new THREE.Mesh(g, dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), this.u, true)); m.receiveShadow = true;
     const h = this.bone(bone); h.updateWorldMatrix(true, false); m.position.copy(mid).applyMatrix4(h.matrixWorld); h.getWorldQuaternion(m.quaternion); m.scale.copy(this.root.scale); m.half = g.half; m.up0 = g.up0; return m;
   }
+  // and these are gone, wherever on him they were
+  drop(parts) { this.mesh.geometry = outfit(this.model, this.wear = this.wear.filter(w => !parts.includes(w.split('-')[0]))); }
   // where the two ends of what this hand holds are, without letting go of it
   ends(parts, bone, a, b) {
     const mine = parts.map(p => this.wear.find(w => w.split('-')[0] === p)).filter(Boolean), cut = mine.length ? off(this.model, mine, bone) : null; if (!cut) return false; const { u, half } = cut.g.hold, h = this.bone(bone); h.updateWorldMatrix(true, false);

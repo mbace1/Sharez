@@ -20,6 +20,13 @@ The hands, the sword, and a place to come back to.
 - **Turn a blow behind your guard.** Strike while your guard is up and his blow is landing:
   his is turned and yours is the answer, in one movement.
 - **What they leave comes to your open left hand.**
+- **Some of them come in armour**, from the second act on. Brass, and it catches the light. A man
+  in it does not stop for a cut: he swings straight through it. Thrust, or turn his blow, and
+  it comes off him, plates one way and helmet the other, and he stands there open.
+- **The breath is rare again.** The kiai had come to fill itself: a shout felled five, and what
+  the five left paid for the next one. Whoever falls to a shout pays nothing now. A blow slipped
+  fills it more than it did, and a blow turned most of all.
+- From the third act on no petal comes back just because a road is over.
 - **You wake under the cherry tree.** After your first night there is a place between two of
   them, and nothing in it begins until you walk out by the gate. Somebody sweeps the petals
   there. He knows how you fell, and he has one thing more to say each time.

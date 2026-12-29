@@ -70,7 +70,9 @@ export const HOSTS = [
 // This is what the masks are for: whoever has none by the second act will feel it.
 export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], shinobi: [0, 1, 2], archer: [0, 0, 1], zombie: [0, 1, 2], gaki: [0, 0, 1], oni: [0, 6, 12], troll: [0, 7, 14], headless: [0, 1, 3], glaive: [0, 1, 3], monk: [0, 1, 3], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
-// How many may be striking at once. This, more than the head count, is the difficulty.
+// How many of those who can wear armour come in it, by act. A cut does not stop a man in armour, so this is what ends a night of only cutting
+export const cladding = (stage, all = false) => all ? 1 : [0, .4, .7][Math.min(2, Math.floor(stage / STEPS))];
+// How many may be striking at once. It counts for more than how many of them there are
 // It climbs faster from the second act on, when somebody has four gifts and two of them have met
 export const strikers = (stage, players = 1) => Math.min(9 + 2 * players, Math.round(Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0)) * (1 + CO.strike * (players - 1))));
 export const alive = (stage, players = 1, light = false) => Math.min(light ? 10 + players : 13 + 2 * players, Math.round((8 + Math.floor(stage * 0.6)) * (1 + CO.crowd * (players - 1))));
