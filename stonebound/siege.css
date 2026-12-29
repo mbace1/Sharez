@@ -74,6 +74,39 @@ aside {
   color: var(--gold);
   padding: 16px;
 }
+#boot {
+  background: linear-gradient(transparent 65%, #081634d6);
+  text-align: center;
+  align-items: end;
+  padding-bottom: calc(var(--bottom) + 10vh);
+  text-shadow: 0 2px 6px #050e22;
+  letter-spacing: 0.045em;
+}
+#boot::after {
+  position: absolute;
+  bottom: calc(var(--bottom) + 6vh);
+  content: '';
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #ffe599;
+  box-shadow: 0 0 10px #ffc055;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #boot::after {
+    animation: gleam 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes gleam {
+    from {
+      opacity: 0.45;
+      transform: scale(0.75) rotate(45deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1.14) rotate(135deg);
+    }
+  }
+}
 button {
   color: #fff2d6;
   min-width: 46px;
@@ -688,4 +721,169 @@ aside {
   color: #ffe3a9;
   text-shadow: 0 1px 5px #081925;
   letter-spacing: 0.06em;
+}
+/* Painted frontispieces use distinct compositions for tall and wide screens. */
+#title {
+  background:
+    linear-gradient(
+      180deg,
+      #06173766,
+      #18335e26 18%,
+      transparent 34%,
+      transparent 64%,
+      #10193067 77%,
+      #071328ea
+    ),
+    url('./art/citadel.webp') center 53% / cover no-repeat;
+}
+.home .wordmark {
+  top: calc(var(--top) + clamp(25px, 4.1vh, 61px));
+}
+.home .wordmark svg {
+  width: min(43vw, 21vh, 255px);
+}
+.home h1 {
+  font-size: min(11.45vw, 8.35vh, 120px);
+  letter-spacing: -0.05em;
+  background: linear-gradient(#fffdf2 13%, #fff5cd 39%, #ffc567 65%, #ffeb99 85%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 1px #be7028) drop-shadow(0 2px #4f2716) drop-shadow(0 3px 4px #17213a92);
+}
+.home .kicker {
+  color: #fff1b1;
+  text-shadow: 0 2px 4px #050e2f;
+}
+.menu button,
+#panel button {
+  border-radius: 8px;
+  outline: 1px solid #fcd78661;
+  outline-offset: -5px;
+}
+.menu button {
+  background: linear-gradient(#25425ff7, #0d2340f5);
+  border-color: #e4ba74;
+  box-shadow:
+    0 4px 0 #091d33,
+    0 6px 12px #100e2480;
+}
+.menu button.gold {
+  background: linear-gradient(#ffebae, #ffc96b 48%, #efa33e 96%);
+  box-shadow:
+    0 4px #774624,
+    0 6px 14px #180f2ba1;
+  outline-color: #a167345c;
+}
+.menu #start:after,
+.menu #start:before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #994914;
+  box-shadow: 1px 1px #fff2ae;
+  left: 14px;
+}
+.menu #start:after {
+  right: 14px;
+  left: auto;
+}
+.home .menu {
+  gap: 12px;
+}
+#panel,
+#instruction,
+header > div,
+#camera button,
+footer {
+  border-color: #f1ce7da6;
+  box-shadow:
+    0 2px 0 #091831ba,
+    0 4px 11px #101e3054,
+    inset 0 1px #fff2;
+}
+footer {
+  background: linear-gradient(#284260, #091531);
+  border: 3px double #f1c16d;
+}
+footer button {
+  border-radius: 7px;
+  background: linear-gradient(145deg, #416082, #1c3659 53%, #122742);
+  box-shadow:
+    inset 0 -3px #08163061,
+    inset 0 1px 1px #bbdef759,
+    0 1px #071020;
+}
+footer button.gold {
+  background: linear-gradient(#ffefa9, #ffca6c 48%, #d98d32);
+}
+#camera button,
+header > div {
+  background: linear-gradient(145deg, #213c5cfa, #0a1a33f5);
+}
+#camera button svg,
+footer svg {
+  filter: drop-shadow(0 2px #070d27a3);
+}
+footer .gold svg {
+  filter: drop-shadow(0 1px #fff8ac);
+}
+@media (orientation: landscape) {
+  #title {
+    background:
+      linear-gradient(90deg, #06162ae0 0%, #0d2038ad 29%, transparent 62%),
+      url('./art/harbor.webp') 66% center / cover no-repeat;
+  }
+  .home .menu,
+  .home .wordmark {
+    left: 25%;
+    width: 44%;
+  }
+  .home .wordmark {
+    top: calc(var(--top) + 15vh);
+  }
+  .home .wordmark svg {
+    width: min(22vw, 29vh);
+  }
+  .home h1 {
+    font-size: min(5.2vw, 9vh);
+  }
+  .home .menu {
+    bottom: calc(var(--bottom) + 16vh);
+  }
+  .home .menu button {
+    width: min(88%, 355px);
+  }
+  .home .kicker {
+    font-size: min(1.7vw, 2.4vh);
+  }
+}
+@media (orientation: landscape) and (max-height: 680px) {
+  .home .wordmark {
+    top: calc(var(--top) + 8.5vh);
+  }
+  .home .wordmark svg {
+    width: 26vh;
+  }
+  .home .menu {
+    gap: 8px;
+    bottom: calc(var(--bottom) + 4vh);
+  }
+  .home .menu button {
+    min-height: 44px;
+    font-size: min(2.42vw, 18px);
+  }
+  .home #start {
+    font-size: min(2.45vw, 18px);
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .home .wordmark {
+    top: calc(var(--top) + 8vh);
+  }
+  .home .menu {
+    bottom: var(--bottom);
+  }
 }

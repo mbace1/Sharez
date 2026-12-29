@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js'
-import { X, Z, sites } from './campaign.js'
+import { X, Z, sites } from './campaign.js?v=4'
 export const { sin, cos, PI } = Math,
   tau = 2 * PI
 export const blue = 0x1558aa,
@@ -135,96 +135,176 @@ export class Kit {
 }
 const blues = [0x174383, 0x19539d, 0x1e67bf, 0x287bd0, 0x3c95d7]
 const reds = [0x91292a, 0xb73228, 0xca472b, 0xdf5d32, 0xf38743]
-function finial(b, y, s) {
-  b.round(0, y, 0, 0.07 * s, 0.48 * s, gold, 0.4, 8)
-  b.rock(0, y + 0.04 * s, 0, 0.17 * s, 0.22 * s, 0.17 * s, gold)
+const brocade = 0x203c96,
+  brass = 0xe6a13a
+const crownProfile = new T.LatheGeometry(
+  [
+    [0.5, 0],
+    [0.5, 0.025],
+    [0.455, 0.047],
+    [0.391, 0.102],
+    [0.32, 0.19],
+    [0.24, 0.32],
+    [0.175, 0.47],
+    [0.124, 0.61],
+    [0.076, 0.78],
+    [0.046, 0.92],
+    [0, 1],
+  ].map(([x, y]) => new T.Vector2(x, y)),
+  24,
+)
+const roofUV = crownProfile.attributes.uv
+for (let i = 0; i < roofUV.count; i++) {
+  roofUV.setY(i, Math.pow(crownProfile.attributes.position.getY(i), 0.72) * 3.76)
 }
-function spire(b, w, h, y, c, tiers) {
-  const colors = c === blue ? blues : reds
-  for (let k = 0; k < tiers; k++) {
-    const t = k / tiers,
-      rad = w * (1 - t) * (1 - 0.25 * t)
-    b.round(0, y + h * t, 0, rad, 0.064 * w, colors[Math.max(0, Math.floor(t * 4) - 1)], 0.95, 12)
-    b.round(
-      0,
-      y + (h * (k + 0.5)) / tiers,
-      0,
-      rad,
-      h / tiers + 0.018,
-      colors[Math.floor(t * 5)],
-      k === tiers - 1 ? 0 : Math.round((1 - 1 / (tiers - k)) * 0.93 * 100) / 100,
-      12,
-    )
+function spire(b, w, h, y, c) {
+  const azure = c === blue
+  b.round(0, y - 0.018, 0, w * 1.014, 0.089, azure ? slate : wood, 0.983, 24)
+  b.put(crownProfile, 0, y, 0, w, h, w, azure ? 0x195bc9 : 0xc93820)
+  b.round(0, y + 0.016, 0, w * 1.015, 0.043, gold, 0.987, 24)
+  b.round(0, y + h * 0.835, 0, w * 0.142, 0.048, brass, 0.94, 12)
+  b.round(0, y + h * 0.938, 0, w * 0.109, 0.135, gold, 0.28, 12)
+  for (let j = 0; j < 8; j++) {
+    const a = (tau * j) / 8
+    b.at(0, y, 0, a, 1, () => {
+      b.beam([0, 0.034, w * 0.495], [0, 0.115 * h, w * 0.389], 0.032, gold)
+      b.rock(0, 0.122 * h, w * 0.38, 0.071, 0.11, 0.056, gold)
+    })
   }
-  finial(b, y + h, w * 0.67)
+  b.round(0, y + h + 0.09, 0, 0.056, 0.39, gold, 0.16, 8)
+  b.rock(0, y + h + 0.059, 0, 0.125, 0.153, 0.125, gold)
+}
+function windowFrame(b, level, radius, size) {
+  b.arch(0, level, radius, 0.243 * size, 0.56 * size, 0.077, 0xba825a)
+  b.arch(0, level - 0.012, radius + 0.032, 0.197 * size, 0.512 * size, 0.05, 0x28324e)
+  b.arch(0, level - 0.035, radius + 0.057, 0.127 * size, 0.377 * size, 0.022, 0xf6b951)
+  b.box(0, level - 0.037, radius + 0.066, 0.028, 0.37 * size, 0.025, wood)
+  b.box(0, level - 0.06, radius + 0.07, 0.175 * size, 0.025, 0.018, wood)
+  b.block(0, level - 0.285 * size, radius + 0.013, 0.3 * size, 0.068, 0.142, cream)
 }
 function turret(b, w, h, c, large = false) {
-  const sides = large ? 16 : 12
-  b.round(0, h / 2, 0, w, h, stone, 0.95, sides)
-  b.round(0, h * 0.57, 0, w * 0.986, h * 0.77, cream, 0.97, sides)
-  b.round(0, 0.15, 0, w * 1.17, 0.3, 0xb3927d, 0.9, sides)
-  for (let j = 0; j < 3; j++) {
-    b.round(
-      0,
-      h - 0.3 + j * 0.12,
-      0,
-      w * (0.98 + 0.06 * j),
-      0.135,
-      [0xc39872, 0xeccba7, 0xffecc9][j],
-      1,
-      sides,
-    )
-  }
-  const count = large ? 8 : 6
-  for (let j = 0; j < count; j++) {
-    b.at(0, 0, 0, (j * tau) / count, 1, () => {
-      b.arch(0, h - 0.83, w * 0.483, w * 0.19, 0.65, 0.045, 0xbd9070)
-      b.arch(0, h - 0.82, w * 0.5, w * 0.134, 0.56, 0.035, 0x3a3641)
-      b.box(0, h - 0.915, w * 0.519, 0.027, 0.31, 0.033, gold)
-      b.box(0, h - 1.11, w * 0.5, w * 0.22, 0.055, 0.12, cream)
-      b.box(0, h - 0.31, w * 0.512, 0.105, 0.23, 0.09, 0xefc799)
-      if (large) {
-        b.arch(0, 0.85, w * 0.5, 0.18, 0.46, 0.045, slate)
-        b.box(0.16, 1.45, w * 0.48, 0.18, 0.11, 0.041, 0xe5bd8d)
+  const sides = 16,
+    r = w * 0.5,
+    roofY = h + 0.205
+  b.round(0, h / 2, 0, w, h, cream, 0.954, sides)
+  b.round(0, 0.23, 0, w * 1.18, 0.46, 0xb58a6b, 0.89, sides)
+  b.round(0, 0.49, 0, w * 1.098, 0.088, stone, 0.95, sides)
+  b.round(0, h - 0.58, 0, w * 0.99, 0.054, 0xf3cb8b, 1, sides)
+  b.round(0, h - 0.22, 0, w * 1.02, 0.16, 0xbe9071, 1.14, sides)
+  b.round(0, h - 0.114, 0, w * 1.22, 0.093, cream, 0.98, sides)
+  b.round(0, h + 0.033, 0, w * 1.17, 0.23, 0x493340, 1, sides)
+  for (let j = 0; j < sides; j++) {
+    b.at(0, 0, 0, (tau * j) / sides, 1, () => {
+      b.box(0, h + 0.035, r * 1.16, 0.078, 0.28, 0.091, cream)
+      if (j % 2 === 0) {
+        b.block(0, h - 0.32, r * 1.065, 0.105, 0.27, r * 0.29, stone)
+        windowFrame(b, h - 0.99, r * 0.969, Math.min(w * 0.8, 1))
+        if (large && h > 3) b.arch(0, h - 2.24, r * 0.995, 0.126, 0.52, 0.044, iron)
       }
     })
   }
-  b.round(0, h + 0.062, 0, 1.13 * w, 0.11, wood, 1, sides)
-  spire(b, w * 1.34, w * (large ? 1.18 : 1.04), h + 0.14, c, large ? 6 : 4)
+  b.round(0, h + 0.176, 0, w * 1.26, 0.105, cream, 1, 16)
+  spire(b, w * 1.38, w * (large ? 1.39 : 1.16), roofY, c)
 }
 function gate(b, w, h, z) {
-  b.arch(0, h * 0.45, z, w, h, 0.14, 0xb38765)
-  b.arch(0, h * 0.41, z + 0.06, w * 0.82, h * 0.89, 0.14, 0x44333b)
-  for (let n = -3; n <= 3; n++) {
-    let height = h * (0.8 - 0.023 * n * n)
-    b.box(n * w * 0.1, height * 0.5, z + 0.14, w * 0.09, height, 0.038, n % 2 ? wood : 0x754028)
+  b.arch(0, h * 0.48, z, w * 1.1, h, 0.14, 0xa46e4e)
+  b.arch(0, h * 0.45, z + 0.052, w * 0.87, h * 0.95, 0.14, 0x251a2a)
+  for (let n = -4; n <= 4; n++) {
+    let height = h * (0.84 - 0.017 * n * n)
+    b.box(n * w * 0.09, height * 0.5, z + 0.134, w * 0.08, height, 0.04, n % 2 ? wood : 0x60392a)
   }
   for (let side of [-1, 1]) {
-    for (let y of [0.22, 0.54]) b.box(side * w * 0.18, h * y, z + 0.17, w * 0.27, 0.055, 0.05, iron)
-    b.rock(side * w * 0.085, 0.44 * h, z + 0.214, 0.07, 0.07, 0.07, gold)
+    for (let y of [0.22, 0.54]) {
+      b.box(side * w * 0.18, h * y, z + 0.17, w * 0.27, 0.062, 0.047, iron)
+      b.rock(side * w * 0.28, h * y, z + 0.194, 0.039, 0.045, 0.02, gold)
+    }
+    b.round(side * w * 0.074, 0.44 * h, z + 0.214, 0.078, 0.054, gold, 1, 9, 0, PI / 2)
+    for (let j = 0; j < 4; j++)
+      b.block(side * 0.517 * w, h * (0.073 + j * 0.15), z + 0.066, 0.168 * w, h * 0.137, 0.168, cream)
   }
+  for (let i = -5; i <= 5; i++) {
+    let a = i * 0.302
+    b.block(
+      sin(a) * w * 0.51,
+      h * 0.58 + cos(a) * w * 0.496,
+      z + 0.096,
+      0.158 * w,
+      i === 0 ? 0.266 : 0.193,
+      0.173,
+      i ? cream : gold,
+      0,
+      0,
+      -a,
+    )
+  }
+}
+function standard(b, x, y, z, w, h, ry = 0) {
+  b.at(x, y, z, ry, 1, () => {
+    b.box(0, 0.06, 0, w, h * 0.86, 0.039, 0x142f76)
+    b.box(0, 0.075, 0.026, w * 0.82, h * 0.81, 0.017, brocade)
+    b.box(0, h * 0.491, 0.028, w * 1.21, 0.046, 0.048, gold)
+    for (const a of [-1, 1]) {
+      b.box(a * w * 0.475, 0.029, 0.03, 0.025, h * 0.91, 0.022, gold)
+      b.beam([0, -h * 0.296, 0.033], [a * w * 0.476, -h * 0.44, 0.033], 0.044, gold)
+    }
+    for (let j = 0; j < 4; j++)
+      b.box(0, h * 0.11, 0.056, w * 0.086, w * (j % 2 ? 0.54 : 0.69), 0.02, gold, 0, 0, (j * PI) / 4)
+    b.box(0, h * 0.11, 0.058, w * 0.284, w * 0.284, 0.027, 0xffdb73, 0, 0, 0.785)
+  })
+}
+function hall(b) {
+  // The long hall and two stair towers form a stepped skyline under the high watch.
+  b.block(-0.23, 1.59, -0.15, 1.67, 3.07, 1.77, cream)
+  for (let side of [-1, 1]) {
+    b.block(-0.23, 3.05, 0.74 * side - 0.15, 1.91, 0.123, 0.36, stone)
+  }
+  for (let j = 0; j < 13; j++) {
+    let t = j / 13
+    b.box(-0.23, 3.1 + t * 0.96, -0.15, 1.68 * (1 - t), 0.089, 1.72, cream)
+  }
+  for (let a of [-1, 1]) {
+    b.box(-0.23 + 0.498 * a, 3.57, -0.15, 1.573, 0.103, 2.035, 0x154692, 0, 0, -a * 0.842)
+    for (let z of [-1.17, 0.87]) {
+      b.beam([-0.23 + 0.997 * a, 2.995, z], [-0.23, 4.163, z], 0.081, gold)
+    }
+    b.block(-0.23 + a * 0.71, 2.43, 0.782, 0.124, 1.48, 0.174, stone)
+  }
+  b.box(-0.23, 4.153, -0.15, 0.077, 0.081, 2.19, gold)
+  for (let k = -2; k <= 2; k++) b.rock(-0.23, 4.223, -0.15 + k * 0.5, 0.087, 0.19, 0.072, gold)
+  b.at(-0.23, 0, 0, 0, 1, () => {
+    windowFrame(b, 2.94, 0.76, 1.99)
+    b.round(0, 3.55, 0.804, 0.25, 0.085, gold, 1, 10, 0, PI / 2)
+    b.round(0, 3.55, 0.855, 0.157, 0.045, 0x263e60, 1, 9, 0, PI / 2)
+  })
 }
 export function stronghold() {
   const b = new Kit()
-  b.block(0, 0.13, 0, 3.54, 0.26, 3.18, 0xa7846e)
-  b.block(0, 0.31, 0, 3.36, 0.18, 3.02, cream)
-  b.at(0, 0.28, -0.43, 0, 1, () => turret(b, 1.63, 3.12, blue, true))
+  b.block(0, 0.128, 0, 3.57, 0.26, 3.19, 0xa47964)
+  b.block(0, 0.273, 0, 3.42, 0.189, 3.08, cream)
+  hall(b)
+  b.at(0.87, 0.175, -0.79, 0, 1, () => turret(b, 1.19, 3.86, blue, true))
+  b.at(-1.22, 0.17, -1, 0, 1, () => turret(b, 0.876, 2.86, blue))
+  b.at(-1.35, 0.17, 0.035, 0, 1, () => turret(b, 0.655, 2.25, blue))
   for (let a of [-1, 1]) {
-    b.at(a * 1.16, 0.19, -0.95, 0, 0.91, () => turret(b, 1.1, 2.7, blue))
-    b.at(a * 1.23, 0.17, 1.02, 0, 0.82, () => turret(b, 1.13, 2.19, blue))
-    b.block(1.19 * a, 0.95, 0, 0.62, 1.42, 2, cream)
-    for (let k = 0; k < 5; k++) b.block(a * 1.19, 1.78, k * 0.36 - 0.72, 0.7, 0.3, 0.19, stone)
+    b.at(a * 1.17, 0.17, 1.015, 0, 1, () => turret(b, 0.956, 1.92, blue))
+    b.block(1.195 * a, 0.947, 0, 0.65, 1.42, 2, cream)
+    b.box(1.195 * a, 1.716, 0, 0.73, 0.106, 2, 0xcb9966)
+    for (let k = 0; k < 6; k++) b.block(a * 1.19, 1.865, k * 0.34 - 0.82, 0.66, 0.242, 0.177, cream)
+    standard(b, a * 1.17, 1.113, 1.538, 0.475, 1.093)
+    standard(b, a * 1.53, 0.968, 0, 0.569, 1.24, (a * PI) / 2)
   }
-  b.block(0, 0.96, 1.02, 1.76, 1.71, 0.89, cream)
-  b.block(0, 1.77, 1.02, 1.75, 0.15, 1.02, stone)
-  for (let n = -2; n <= 2; n++) b.block(n * 0.33, 1.96, 1.33, 0.19, 0.3, 0.35, cream)
-  gate(b, 1.06, 1.48, 1.47)
-  for (let n of [-1, 1]) {
-    b.box(0.62 * n, 1.18, 1.51, 0.18, 0.91, 0.05, blue)
-    b.box(0.62 * n, 1.16, 1.55, 0.106, 0.106, 0.035, gold, 0, 0, 0.785)
+  b.block(0, 0.97, 1.02, 1.78, 1.768, 0.88, cream)
+  b.block(0, 1.783, 1.02, 1.8, 0.136, 1.04, stone)
+  for (let n = -2; n <= 2; n++) b.block(n * 0.33, 1.962, 1.35, 0.19, 0.26, 0.38, cream)
+  gate(b, 1.02, 1.48, 1.47)
+  b.block(0, 1.707, 1.558, 0.37, 0.31, 0.16, 0xba8d54)
+  b.box(0, 1.707, 1.65, 0.174, 0.174, 0.026, gold, 0, 0, PI / 4)
+  for (let a of [-1, 1]) {
+    b.beam([a * 0.51, 0.17, 1.99], [a * 0.51, 0.93, 1.57], 0.034, iron)
+    b.box(a * 0.615, 1.398, 1.63, 0.105, 0.256, 0.1, iron)
+    b.round(a * 0.615, 1.554, 1.63, 0.162, 0.13, gold, 1.4, 8)
   }
-  for (let i = 0; i < 4; i++)
-    b.block(0, 0.14 - i * 0.031, 1.7 + i * 0.145, 1.07, 0.23 - i * 0.04, 0.16, 0xd3b091)
+  for (let j = 0; j < 6; j++) b.box(0, 0.079, 1.666 + j * 0.115, 1.006, 0.113, 0.11, wood)
   return b.make()
 }
 function cottage(b, c) {
@@ -277,7 +357,7 @@ export function outposts(held) {
       }
       if (n === 2) {
         b.round(0, 0.95, 0, 1.36, 1.91, cream, 0.66)
-        spire(b, 1.37, 1, 1.87, c, 4)
+        spire(b, 1.37, 1, 1.87, c)
         gate(b, 0.55, 0.88, 0.59)
         b.at(-1, 0.03, -0.74, 0.35, 0.76, () => cottage(b, c))
       }
@@ -447,12 +527,26 @@ export function hostile(t) {
           0,
           -0.24 * k,
         )
+    for (let a of [-1, 1]) {
+      for (let j = -2; j < 3; j++) {
+        b.beam([j * 0.49, 0.51, a * 0.636], [j * 0.49 - 0.44, 0.01, a * 1.58], 0.048, wood)
+        b.box(j * 0.49 - 0.44, 0.026, a * 1.58, 0.133, 0.066, 0.36, wood)
+      }
+      b.rock(1.807 * a, 1.203, 0, 0.25, 0.24, 0.21, gold)
+      b.beam([0, 2.75, 0], [a * 1.4, 0.61, 0.49], 0.032, cream)
+    }
     b.box(0.34, 3.08, 0, 0.68, 0.32, 0.052, red)
   } else if (t === 1) {
     for (let x of [-0.13, 0.13]) b.block(x, 0.21, 0, 0.195, 0.4, 0.24, iron)
     b.round(0, 0.64, 0, 0.62, 0.56, red, 0.82, 8)
     b.round(0, 0.79, 0, 0.65, 0.11, iron, 1, 8)
     b.round(0, 1.05, 0, 0.54, 0.39, 0x97a4ad, 0.86)
+    b.round(0, 1.14, 0, 0.573, 0.054, gold, 1, 12)
+    b.box(0, 1.068, 0.3, 0.04, 0.224, 0.036, gold)
+    for (const a of [-1, 1]) {
+      b.rock(0.287 * a, 0.81, 0.005, 0.282, 0.312, 0.35, 0x485572)
+      b.round(0.301 * a, 0.781, 0, 0.309, 0.047, gold, 1, 8)
+    }
     b.round(0, 1.25, 0, 0.59, 0.22, iron, 0.15, 8)
     b.box(0, 1.08, 0.246, 0.4, 0.094, 0.069, iron)
     b.rock(0, 1.47, -0.1, 0.19, 0.43, 0.48, red)
@@ -466,11 +560,28 @@ export function hostile(t) {
     b.block(0, 0.48, 0, 1.15, 0.22, 1.81, wood)
     for (let s of [-1, 1]) {
       for (let z of [-0.72, 0, 0.72]) b.box(0.46 * s, 1, z, 0.146, 1.1, 0.16, wood)
-      b.box(0.39 * s, 1.58, 0, 1.01, 0.14, 2.12, red, 0, 0, -0.53 * s)
-      b.box(0.39 * s, 1.65, 0, 0.94, 0.14, 0.18, iron, 0, 0, -0.53 * s)
+      b.box(0.39 * s, 1.58, 0, 1.01, 0.14, 2.12, 0x862225, 0, 0, -0.53 * s)
+      for (let n = -3; n <= 3; n++) {
+        let z = n * 0.295
+        b.box(0.405 * s, 1.653, z, 0.955, 0.078, 0.279, n % 2 ? 0xa82d21 : 0xcc4430, 0, 0, -0.53 * s)
+        b.rock(s * 0.73, 1.547, z, 0.052, 0.061, 0.061, gold)
+      }
+      for (let z of [-1, -0.61, 0.61, 1]) {
+        b.box(0.408 * s, 1.698, z, 1.04, 0.086, 0.093, iron, 0, 0, -0.53 * s)
+      }
+      b.box(0.897 * s, 1.394, 0, 0.097, 0.153, 2.16, wood)
+      for (let j = -1; j < 2; j++) {
+        b.round(s * 0.677, 1.028, j * 0.538, 0.469, 0.087, gold, 1, 10, 0, 0, PI / 2)
+        b.round(s * 0.72, 1.028, j * 0.538, 0.397, 0.077, red, 1, 10, 0, 0, PI / 2)
+        b.round(s * 0.771, 1.028, j * 0.538, 0.118, 0.053, iron, 1, 10, 0, 0, PI / 2)
+      }
     }
+    b.box(0, 1.983, 0, 0.165, 0.093, 2.28, iron)
+    for (let k = -3; k <= 3; k++) b.round(0, 2.127, k * 0.347, 0.155, 0.245, gold, 0, 6)
     b.round(0, 0.92, 0.37, 0.46, 2.28, wood, 1, 10, 0, PI / 2)
     b.round(0, 0.92, 1.46, 0.59, 0.48, iron, 0.78, 10, 0, PI / 2)
+    b.round(0, 0.92, 1.238, 0.57, 0.103, gold, 1, 10, 0, PI / 2)
+    b.round(0, 0.92, 1.846, 0.351, 0.44, 0x8c99a3, 0, 9, 0, PI / 2)
     if (t === 4)
       for (let k = 0; k < 3; k++)
         b.round(0, 1.99 + k * 0.49, 0, 1.68 - 0.18 * k, 0.51, k % 2 ? red : iron, 0.89, 8)
@@ -480,7 +591,7 @@ export function hostile(t) {
 
 // A moving prop shares a single vertex-colored mesh across the entire army.
 // Expanding its tiny component instances once keeps draw calls independent of detail.
-const solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+export const solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
 export function bake(group) {
   const position = [],
     color = [],

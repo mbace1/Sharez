@@ -1,98 +1,25 @@
+import { Garden, decorate } from './atelier.js?v=4'
 import * as T from './vendor/three.module.min.js'
-import { texture } from './world.js'
-import { paint, seedRandom, gold, blue, PI, Kit, wood, cream, iron, red, cos, sin, tau } from './models.js'
+import { texture } from './world.js?v=4'
+import {
+  paint,
+  solid,
+  seedRandom,
+  gold,
+  blue,
+  PI,
+  Kit,
+  wood,
+  cream,
+  iron,
+  red,
+  cos,
+  sin,
+  tau,
+} from './models.js?v=4'
 
-// Painted, tileable masonry, slate and grain. Coordinates remain attached to each piece.
-function surface(kind) {
-  const [p, t] = texture(512),
-    rand = seedRandom(459)
-  t.colorSpace = T.NoColorSpace
-  t.wrapS = t.wrapT = T.RepeatWrapping
-  p.fillStyle = '#dedede'
-  p.fillRect(0, 0, 512, 512)
-  for (let row = 0; row < 8; row++) {
-    const slate = kind === 1,
-      w = slate ? 51.2 : 102.4
-    for (let k = -1; k < 11; k++) {
-      let x = w * (k + (row % 2) * 0.5),
-        y = row * 64
-      let tone = rand() * 26
-      const ramp = p.createLinearGradient(0, y, 0, y + 64)
-      const shade = (v) =>
-        'rgb(' +
-        Array(3)
-          .fill(Math.min(255, v + tone))
-          .join(',') +
-        ')'
-      ramp.addColorStop(0, shade(slate ? 109 : 184))
-      ramp.addColorStop(0.15, shade(slate ? 166 : 223))
-      ramp.addColorStop(0.94, shade(slate ? 237 : 210))
-      ramp.addColorStop(1, shade(slate ? 249 : 191))
-      p.fillStyle = ramp
-      p.beginPath()
-      p.roundRect(x, y, w, 64, slate ? [0, 0, 12, 12] : 4)
-      p.fill()
-      p.strokeStyle = shade(slate ? 80 : 150)
-      p.lineWidth = slate ? 2.4 : 2
-      p.stroke()
-    }
-  }
-  for (let k = 0; k < 11500; k++) {
-    p.fillStyle = rand() < 0.5 ? '#ffffff4a' : '#412d1626'
-    p.fillRect(rand() * 512, rand() * 512, rand() * 10 + 1, rand() * 4 + 1)
-  }
-  return t
-}
-const masonry = surface(0),
-  shingle = surface(1)
-paint.onBeforeCompile = (shader) => {
-  shader.uniforms.masonry = { value: masonry }
-  shader.uniforms.shingle = { value: shingle }
-  shader.vertexShader =
-    'varying vec3 sb;varying vec3 localP;\n' +
-    shader.vertexShader.replace(
-      '#include <project_vertex>',
-      `
- #include <project_vertex>
- localP=position;
- #ifdef USE_INSTANCING
- sb=(instanceMatrix*vec4(transformed,1.)).xyz;
- #else
- sb=transformed;
- #endif
- `,
-    )
-  shader.fragmentShader =
-    'varying vec3 sb;varying vec3 localP;uniform sampler2D masonry;uniform sampler2D shingle;\n' +
-    shader.fragmentShader
-      .replace(
-        '#include <color_fragment>',
-        `
- #include <color_fragment>
- vec3 col=diffuseColor.rgb;
- float slope=dot(localP.xz,localP.xz);
- if(col.r>.51 && col.g>.37 && col.b>.20 && col.b<.73){
-  vec2 tex=vec2((sb.x+sb.z)*.37,sb.y*.56);
-  diffuseColor.rgb*=texture2D(masonry,tex).rgb*1.16;
- }
- if((col.b>.21&&col.b>col.g*1.9)||(col.r>.25&&col.r>col.g*2.9&&col.b<.08)){
-  vec2 tex=vec2(atan(localP.z,localP.x+.0001)*.47746,localP.y*.32+.03);
-  diffuseColor.rgb*=texture2D(shingle,tex).rgb*1.28;
- }
- diffuseColor.rgb*=.79+.21*smoothstep(-.47,.14,localP.y);
- `,
-      )
-      .replace(
-        '#include <opaque_fragment>',
-        `
- vec3 toEye=normalize(vViewPosition);
- float rim=pow(1.-clamp(dot(toEye,normal),0.,1.),3.);
- outgoingLight+=rim*.10*diffuseColor.rgb*vec3(1.,.945,.84);
- outgoingLight+=vec3(.014,.019,.042)*(.8-.5*normal.y);
- #include <opaque_fragment>
- `,
-      )
-}
+paint.defines = { ...paint.defines, ARCHITECTURE: 1 }
+paint.onBeforeCompile = solid.onBeforeCompile = decorate
 export function heraldry(colour) {
   const [p, t] = texture(256)
   p.fillStyle = colour === blue ? '#095dcc' : '#c73226'
@@ -111,31 +38,20 @@ export function heraldry(colour) {
   return t
 }
 export function dressing() {
-  const b = new Kit(),
-    r = seedRandom(91)
-  // Galleries, blue-and-gold standards, braces and dormer lights.
-  for (let side of [-1, 1]) {
-    for (let j = -1; j < 2; j++) {
-      b.box(side * 1.526, 0.94, j * 0.39, 0.082, 0.64, 0.19, blue)
-      b.rock(side * 1.58, 0.98, j * 0.39, 0.063, 0.17, 0.12, gold)
-    }
-    b.beam([side * 0.51, 0.17, 1.98], [side * 0.51, 0.9, 1.56], 0.03, iron)
-    for (let j = 0; j < 6; j++) b.round(side * 0.62, 0.81 + j * 0.13, 1.55, 0.085, 0.075, gold, 1, 6)
+  const ivy = new Garden()
+  // Wall-mounted plants follow the masonry when the camera rotates.
+  const vine = (x, y, z, w, h, yaw = 0) => ivy.plant(2, x, y, z, w, h, 0xffffff, yaw)
+  for (let a of [-1, 1]) {
+    vine(a * 1.25, 0.04, 1.621, 0.86, 0.61)
+    vine(a * 1.589, 1.03, 0.22, 0.71, 0.88, (a * PI) / 2)
+    vine(a * 0.693, 1.412, 1.584, 0.65, 0.76)
+    vine(a * 1.637, 0.14, -0.793, 0.76, 0.61, (a * PI) / 2)
+    vine(a * 0.91, 0.15, -1.55, 1.17, 0.77, PI)
   }
-  for (let j = 0; j < 8; j++) {
-    const a = (j * PI) / 4
-    b.at(0.83 * sin(a), 3.12, -0.43 + 0.83 * cos(a), a, 1, () => {
-      b.box(0, 0.27, 0, 0.26, 0.45, 0.28, cream)
-      b.arch(0, 0.33, 0.15, 0.13, 0.24, 0.046, iron)
-      b.round(0, 0.61, 0, 0.55, 0.35, blue, 0, 4, 0.78)
-      b.rock(0, 0.81, 0, 0.065, 0.09, 0.065, gold)
-    })
-  }
-  for (let j = 0; j < 38; j++) {
-    const x = (r() < 0.5 ? -1 : 1) * (1.26 + r() * 0.45)
-    b.rock(x, 0.17 + r() * 0.22, 1.26 + r() * 0.28, 0.23, 0.36, 0.25, j % 2 ? 0x47754c : 0x79a443, j)
-  }
-  return b.make()
+  vine(-0.736, 2.351, 0.822, 0.554, 0.611)
+  vine(1.41, 2.12, -0.425, 0.74, 0.91, PI / 3)
+  ivy.build()
+  return ivy
 }
 export function villagers() {
   const b = new Kit()

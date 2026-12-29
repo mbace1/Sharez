@@ -85,7 +85,7 @@ export class Campaign {
   load(realm) {
     this.realm = realm
     this.walls = new Map()
-    this.guns = new Map([[tile(0, 2), 0]])
+    this.guns = new Map([[tile(-1, 2), 0]])
     this.breaches = new Set()
     for (const i of all) if (Math.max(Math.abs(X(i)), Math.abs(Z(i))) === 3) this.walls.set(i, this.armor)
     for (let i of [tile(0, 3), tile(1, 3)]) {

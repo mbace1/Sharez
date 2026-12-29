@@ -1,5 +1,5 @@
-import { atmosphere, glow, heraldry, dressing, villagers, shadows } from './finish.js'
-import { transform, bake } from './models.js'
+import { atmosphere, glow, heraldry, dressing, villagers, shadows } from './finish.js?v=4'
+import { transform, bake } from './models.js?v=4'
 import * as T from './vendor/three.module.min.js'
 import {
   Kit,
@@ -19,19 +19,19 @@ import {
   sin,
   cos,
   tau,
-} from './models.js'
-import { sites, X, Z, N, arms } from './campaign.js'
-import { buildWorld, sea } from './world.js'
-import { physics } from './effects.js'
+} from './models.js?v=4'
+import { sites, X, Z, N, arms } from './campaign.js?v=4'
+import { buildWorld, sea } from './world.js?v=4'
+import { physics } from './effects.js?v=4'
 const view = document.querySelector('#view'),
   ink = document.querySelector('#ink'),
   ctx = ink.getContext('2d')
 const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
 export const scene = new T.Scene(),
-  camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 157)
-const sunlight = new T.DirectionalLight(0xffedcd, 2.38)
+  camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
+const sunlight = new T.DirectionalLight(0xffedc4, 2.56)
 sunlight.position.set(-13, 19, 6)
-scene.add(sunlight, new T.HemisphereLight(0xfffcfa, 0xd1bbd3, 1.43))
+scene.add(sunlight, new T.HemisphereLight(0xe0edff, 0xb9a0d4, 1.58))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.type = T.PCFShadowMap
@@ -48,7 +48,8 @@ const land = new T.Group(),
   ocean = sea(),
   rotor = mill()
 rotor.position.set(0, 1.56, -4.21)
-keep.add(dressing())
+const ivy = dressing()
+keep.add(ivy)
 scene.add(land, town, keep, houses, ocean, rotor)
 const drift = atmosphere(),
   flame = glow(),
@@ -85,8 +86,7 @@ const shotGeometry = new T.IcosahedronGeometry(0.15, 1),
 const shots = new Map(),
   units = new Map(),
   guns = new Map(),
-  flags = [],
-  birds = []
+  flags = []
 const models = new Map()
 function prefab(key, builder) {
   if (!models.has(key)) models.set(key, bake(builder()))
@@ -99,27 +99,14 @@ function release(m) {
   scene.remove(m)
 }
 function flag(x, y, z, colour, len) {
-  const geo = new T.PlaneGeometry(len, len * 0.55, 9, 3)
+  const geo = new T.PlaneGeometry(len, len * 0.55, 16, 6)
   geo.translate(len / 2, 0, 0)
   const flag = new T.Mesh(geo, new T.MeshLambertMaterial({ map: banners.get(colour), side: T.DoubleSide }))
   flag.userData.own = true
+  flag.userData.length = len
   flag.position.set(x, y, z)
   flags.push(flag)
   scene.add(flag)
-}
-for (let j = 0; j < 7; j++) {
-  const bird = new T.Group()
-  for (let dir of [-1, 1]) {
-    const wing = new T.Mesh(
-      new T.ConeGeometry(0.126, 0.68, 3),
-      new T.MeshBasicMaterial({ color: 0xfff7dc }),
-    )
-    wing.geometry.translate(0, 0.3, 0)
-    wing.rotation.z = dir * 1.45
-    bird.add(wing)
-  }
-  birds.push(bird)
-  scene.add(bird)
 }
 export const fx = await physics(scene)
 export function clean() {
@@ -129,17 +116,18 @@ export function clean() {
   shots.clear()
   fx.reset()
 }
-let activeTerrain = -1
+let activeTerrain = -1,
+  garden
 export function rebuild(g) {
   clean()
   if (activeTerrain === g.realm) return showWalls(g)
   activeTerrain = g.realm
   dispose(land)
-  buildWorld(land, g.realm)
+  garden = buildWorld(land, g.realm)
   ocean.material.uniforms.lava.value = Number(g.realm === 4)
   const k = new Kit()
-  k.round(0, 5.86, -0.43, 0.045, 2.21, iron, 1, 7)
-  k.rock(0, 7, -0.43, 0.155, 0.19, 0.155, gold)
+  k.round(0.87, 5.86, -0.79, 0.045, 2.21, iron, 1, 7)
+  k.rock(0.87, 7, -0.79, 0.155, 0.19, 0.155, gold)
   k.make(land)
   showWalls(g)
 }
@@ -171,7 +159,7 @@ export function showWalls(g) {
       scene.remove(m)
     }
     flags.length = 0
-    flag(0, 6.45, -0.43, blue, 1.83)
+    flag(0.87, 6.52, -0.79, blue, 1.55)
     flag(5, 3.98, 0, g.has(0) ? blue : red, 0.94)
   }
   for (let [i, m] of guns)
@@ -278,7 +266,7 @@ export function center(mode) {
   panX = panZ = 0
   direction = home ? 0.42 : 0.52
   facing = direction
-  height = mode === 'fit' ? 1.27 : 1.55
+  height = mode === 'fit' ? 1.27 : mode === 'arm' ? 4.1 : 1.36
   shake = punch = 0
   resize()
   if (mode === 'combat') {
@@ -567,6 +555,7 @@ function overlay(g, state) {
 }
 export function draw(g, state, dt) {
   // Trim only WebGL resolution on slow devices. Text and touch mapping stay in CSS pixels.
+  if (home) return
   if (dt > 0) {
     frames++
     total += dt
@@ -588,10 +577,12 @@ export function draw(g, state, dt) {
   punch = Math.max(0, punch - dt * 1.55)
   shake *= Math.exp(-dt * 11)
   project()
-  fx.tick(dt)
+  garden.orient(camera)
+  ivy.orient(camera)
+  fx.tick(dt, camera)
   drift.step(clock, g.realm, scale)
   flame.scale.setScalar(1.5 + 0.22 * sin(clock * 13) + 0.14 * sin(clock * 19))
-  lanterns.forEach((s, i) => s.scale.setScalar(0.41 + 0.08 * sin(clock * 11 + i)))
+  lanterns.forEach((s, i) => s.scale.setScalar(0.53 + 0.08 * sin(clock * 11 + i)))
   rotor.rotation.z = clock * 0.46
   const arm = !home && g.phase === 'arm'
   tiles.visible = !home && !state.hidden && (arm || g.phase === 'build')
@@ -619,21 +610,23 @@ export function draw(g, state, dt) {
   ao.count = n
   ao.instanceMatrix.needsUpdate = true
   for (const m of flags) {
-    const pos = m.geometry.attributes.position
+    const pos = m.geometry.attributes.position,
+      uv = m.geometry.attributes.uv
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i)
-      pos.setZ(i, 0.14 * x * sin(6 * x - clock * 4 + pos.getY(i)))
+      const u = uv.getX(i),
+        v = uv.getY(i) - 0.5
+      const x = u * m.userData.length
+      const wave = 6 * x - clock * 4 + v * 0.45
+      pos.setXYZ(
+        i,
+        x - 0.11 * Math.pow(u, 4) * (1 - 2 * Math.abs(v)),
+        v * m.userData.length * 0.55 + x * (0.063 * sin(wave) - 0.071),
+        x * (0.145 * sin(wave) + 0.038 * sin(wave * 2.1)),
+      )
     }
     pos.needsUpdate = true
+    m.geometry.computeVertexNormals()
   }
-  birds.forEach((bird, j) => {
-    const angle = clock * 0.16 + j * 1.93
-    bird.position.set(7 * sin(angle), 6.75 + j * 0.47, 7 * cos(angle))
-    bird.rotation.y = angle + PI / 2
-    bird.children[0].rotation.z = 1.31 + sin(5 * clock + j) * 0.5
-    bird.children[1].rotation.z = -bird.children[0].rotation.z
-    bird.visible = home
-  })
   ocean.material.uniforms.t.value = clock
   grid.visible = !home && !state.hidden && ['build', 'arm'].includes(g.phase)
   live(g, dt)

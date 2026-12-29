@@ -13,9 +13,9 @@ import {
   Z,
   tile,
   R,
-} from './campaign.js'
-import { icon } from './icons.js'
-import * as V from './view.js'
+} from './campaign.js?v=4'
+import { icon } from './icons.js?v=4'
+import * as V from './view.js?v=4'
 const $ = (s) => document.querySelector(s),
   footer = $('footer'),
   panel = $('#panel'),
@@ -662,6 +662,7 @@ window.addEventListener('keydown', (e) => {
   }
 })
 title()
+$('.menu').hidden = false
 $('#boot').hidden = true
 let last = performance.now(),
   acc = 0,

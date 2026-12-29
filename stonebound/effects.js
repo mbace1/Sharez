@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import R from './vendor/rapier.js'
-import { blocks, paint, transform, wood, iron, stone, red, cream } from './models.js'
-import { X, Z } from './campaign.js'
+import { blocks, paint, wood, iron, stone, red, cream } from './models.js?v=4'
+import { X, Z } from './campaign.js?v=4'
 export async function physics(scene) {
   await R.init()
   const world = new R.World({ x: 0, y: -16, z: 0 })
@@ -17,9 +17,31 @@ export async function physics(scene) {
     color = new T.Color()
   world.createCollider(R.ColliderDesc.cuboid(10, 0.2, 10).setTranslation(0, -0.2, 0))
   world.createCollider(R.ColliderDesc.cuboid(1.46, 1.12, 1.46).setTranslation(0, 1.12, 0))
+  // One soft-edged brush for limestone dust, powder smoke, and flying sparks.
+  // Align each stroke in screen space so the burst still reads in overhead view.
+  const stamp = document.createElement('canvas')
+  stamp.width = stamp.height = 96
+  const ink = stamp.getContext('2d')
+  for (let n = 0; n < 11; n++) {
+    const a = 2.4 * n,
+      r = n === 0 ? 32 : 17 + 4 * Math.cos(a * 4)
+    const x = 48 + Math.sin(a) * n * 2.35,
+      y = 48 + Math.cos(a) * n * 2.35
+    const lobe = ink.createRadialGradient(x - 3, y - 4, 0, x, y, r)
+    lobe.addColorStop(0, '#ffffffe2')
+    lobe.addColorStop(0.58, '#fff6de91')
+    lobe.addColorStop(1, '#ffe9cc00')
+    ink.fillStyle = lobe
+    ink.fillRect(0, 0, 96, 96)
+  }
   const cloud = new T.InstancedMesh(
-    new T.IcosahedronGeometry(0.54),
-    new T.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false }),
+    new T.PlaneGeometry(1, 1),
+    new T.MeshBasicMaterial({
+      map: new T.CanvasTexture(stamp),
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+    }),
     156,
   )
   cloud.frustumCulled = false
@@ -136,7 +158,9 @@ export async function physics(scene) {
     v = new T.Vector3(),
     rot = new T.Quaternion(),
     s = new T.Vector3()
-  function tick(dt) {
+  const angle = new T.Quaternion(),
+    axis = new T.Vector3(0, 0, 1)
+  function tick(dt, camera) {
     flash.intensity *= Math.exp(-dt * 12)
     acc += dt
     while (acc >= 1 / 60) {
@@ -170,7 +194,11 @@ export async function physics(scene) {
         p.dy *= Math.exp(-dt * 2)
       }
       const size = p.size * Math.sin(Math.PI * ((p.time / p.max) * 0.94 + 0.06))
-      cloud.setMatrixAt(i, transform(p.x, p.y, p.z, size, p.fire ? size * 1.85 : size, size, p.time, p.dx))
+      angle.setFromAxisAngle(axis, p.fire ? -Math.atan2(p.dx, p.dy) : p.time * p.dx)
+      rot.copy(camera.quaternion).multiply(angle)
+      if (p.fire) s.set(size * 0.86, size * 2.53, 1)
+      else s.set(size * 2.41, size * 2.28, 1)
+      cloud.setMatrixAt(i, matrix.compose(v.set(p.x, p.y, p.z), rot, s))
       cloud.setColorAt(i, color.set(p.c))
     }
     for (const [m, n] of [

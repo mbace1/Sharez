@@ -1,6 +1,7 @@
+import { meadow, Garden } from './atelier.js?v=4'
 import * as T from './vendor/three.module.min.js'
-import { Kit, seedRandom, sin, cos, tau, PI, wood, cream, red, iron, gold } from './models.js'
-import { sites, X, Z, N } from './campaign.js'
+import { Kit, seedRandom, sin, cos, tau, PI, wood, cream, red, iron, gold } from './models.js?v=4'
+import { sites, X, Z, N } from './campaign.js?v=4'
 export function texture(size) {
   const c = document.createElement('canvas')
   c.width = c.height = size
@@ -42,7 +43,7 @@ function ground(realm, trees) {
       z = r() * 20 - 10
     dab(x, z, 0.04 + r() * 0.21, 0.02 + r() * 0.057, j % 2 ? '#fffbd821' : '#21415111', r() - 0.5)
   }
-  for (let [x, z, s] of trees) wash(x, z, s * 1.52, '#233528a0')
+
   for (let j = 0; j < 4; j++) {
     p.save()
     p.rotate((j * PI) / 2)
@@ -79,10 +80,22 @@ function ground(realm, trees) {
     }
     wash(x, z, rad + 0.45, '#48382e9f')
   }
-  for (let j = 0; j < 15600; j++) {
-    const x = r() * 20 - 10,
-      z = r() * 20 - 10
-    dab(x, z, 0.015 + r() * 0.055, 0.014, j % 2 ? '#fffed663' : '#384b4825', r() * PI)
+  if (meadow) {
+    p.save()
+    p.globalAlpha = [0.91, 0.73, 0.85, 0.39, 0.66][realm]
+    p.filter = [
+      'saturate(.91) brightness(1.09)',
+      'sepia(.53) hue-rotate(-19deg)',
+      'hue-rotate(25deg)',
+      'grayscale(1)',
+      'sepia(.6) hue-rotate(-43deg)',
+    ][realm]
+    p.drawImage(meadow, -10, -10, 20, 20)
+    p.restore()
+  }
+  for (const [x, z, s] of trees) {
+    wash(x, z, s * 1.25, '#142d37cc')
+    wash(x + 0.58 * s, z - 0.36 * s, s * 0.87, '#12273394')
   }
   return t
 }
@@ -121,29 +134,13 @@ export function buildWorld(root, realm) {
     autumn = realm === 1
   const land = [0x92b960, 0xdbae51, 0x93af64, 0xd4e7ef, 0x987873][realm]
   const bark = 0x663e31
+  const garden = new Garden()
   function tree(x, z, s, fir) {
     trees.push([x, z, s])
-    b.round(x, 0.47 * s, z, 0.26 * s, 1.57 * s, bark, 0.65, 6)
-    if (fir) {
-      for (let k = 0; k < 4; k++) {
-        let h = (0.79 + k * 0.43) * s,
-          w = (1.68 - k * 0.27) * s
-        b.round(x, h, z, w, 1.26 * s, [0x174747, 0x206453, 0x358052, 0x72a655][k], 0, 8, k)
-        if (snow) b.round(x, h + 0.18 * s, z, w * 0.83, 1.17 * s, 0xf5fcff, 0, 8, k)
-      }
-    } else {
-      const pal = autumn
-        ? [0xab4020, 0xe06b1c, 0xf9a427, 0xffcb43]
-        : realm === 4
-          ? [0x63303d, 0x8e3932, 0xbc4326, 0xf59226]
-          : [0x306748, 0x528934, 0x81b238, 0xb6cf45]
-      for (let j = 0; j < 9; j++) {
-        const y = 0.86 + j * 0.135,
-          a = j * 2.39,
-          d = j === 8 ? 0 : 0.44 + r() * 0.16
-        b.rock(x + d * sin(a) * s, y * s, z + d * cos(a) * s, s, s * 1.07, s, pal[Math.floor(j * 0.4)], a)
-      }
-    }
+    const tint = snow ? 0xb7e6ff : autumn ? 0xffba57 : realm === 4 ? 0xfa8868 : 0xffffff
+    garden.plant(fir ? 1 : 0, x, -0.06, z, (fir ? 2.45 : 2.35) * s, (fir ? 3.5 : 2.66) * s, tint)
+    garden.plant(2, x + 0.41 * s, 0.02, z + 0.23 * s, 1.04 * s, 0.88 * s, tint)
+    if (snow) b.rock(x, 0.18, z, 1.4, 0.48, 1.08, 0xfffcfa)
   }
   const cliff = [0xc4a183, 0xd4b997, 0x9a7e73, 0xdeba93]
   for (let side = 0; side < 4; side++)
@@ -162,7 +159,7 @@ export function buildWorld(root, realm) {
         let x = sx * (8.1 + r() * 1.75),
           z = sz * (8.1 + r() * 1.8)
         if (k % 2 === 0) tree(x, z, 0.57 + r() * 0.7, snow || k < 6)
-        else b.rock(x, 0.17, z, 1.21, 0.93, 0.97, 0x817d73, k)
+        else garden.plant(3, x, 0, z, 1.6, 1.32)
       }
       for (let k = 0; k < 4; k++) {
         let d = k * 1.38 + 2.42
@@ -282,6 +279,21 @@ export function buildWorld(root, realm) {
       } else tree(x, z, 0.6 + r() * 1.4, snow || j % 2)
     }
   }
+  for (let n = 0; n < 47; n++) {
+    let a = n * 2.39,
+      d = 6.9 + r() * 2
+    garden.plant(
+      n % 4 ? 2 : 3,
+      d * sin(a),
+      0.018,
+      d * cos(a),
+      0.69 + r() * 0.65,
+      0.5 + r() * 0.53,
+      snow ? 0xc0eaff : 0xffffff,
+    )
+  }
+  garden.build()
+  root.add(garden)
   b.make(root)
-  return tex
+  return garden
 }
