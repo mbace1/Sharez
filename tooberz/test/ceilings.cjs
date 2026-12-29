@@ -18,7 +18,7 @@ const ARGS = process.argv.slice(2).filter(a => a !== '--write'), WRITE = process
      if (Math.max(A.y, B.y, C.y) < R.surfY(-A.z) + .3) continue; for (const [x, y] of [[0, 0], [1, 0], [0, 1], [.33, .33], [.5, 0], [0, .5], [.5, .5]]) { T.set(A.x + (B.x - A.x) * x + (C.x - A.x) * y, A.y + (B.y - A.y) * x + (C.y - A.y) * y, A.z + (B.z - A.z) * x + (C.z - A.z) * y); const s = -T.z; if (s < 5 || s > R.LENGTH) continue; if (Math.abs(T.x - R.cx(s)) > R.halfW(s) * .55) continue; const h = T.y - R.surfY(s); if (h < .3 || h > 5.6) continue; const k = Math.round(s / 1.5) + ':' + Math.round(T.x - R.cx(s)); if (!(cell.get(k) <= h)) cell.set(k, h); } } } });
   for (const [k, h] of cell) if (h >= 2.7) { const at = Math.round(k.split(':')[0] * 1.5 / 6) * 6; if (!(low.get(at)?.[0] <= h)) low.set(at, [h]); }      // what stands in the water is not over it
       return [...low].sort((a, b) => a[0] - b[0]).map(([s, [h]]) => [s, Math.round(h * 10) / 10]); });
-    if (!WRITE) { const was = await p.evaluate(async id => (await import('./js/ceilings.js?v=33')).CEILINGS[id] || [], river), H = l => new Map(l), a = H(was), b = H(now), off = [...new Set([...a.keys(), ...b.keys()])].filter(s => Math.abs((a.get(s) ?? 9) - (b.get(s) ?? 9)) > .35);
+    if (!WRITE) { const was = await p.evaluate(async id => (await import('./js/ceilings.js?v=34')).CEILINGS[id] || [], river), H = l => new Map(l), a = H(was), b = H(now), off = [...new Set([...a.keys(), ...b.keys()])].filter(s => Math.abs((a.get(s) ?? 9) - (b.get(s) ?? 9)) > .35);
       ok(!off.length, `${river}: ${now.length} low places, as written down ${off.length ? '(not at ' + off.map(s => `${s}: ${a.get(s)} is ${b.get(s)}`).join(', ') + ')' : ''}`); }
     await p.context().close();
   }

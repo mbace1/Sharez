@@ -1,0 +1,19 @@
+{
+  "title": "MOLT",
+  "exe": "MOLT.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "HORDE SURVIVAL",
+  "players": "1-4",
+  "line": "Hold the overgrown lab, day into night. One to four of you, one screen, a lot of legs.",
+  "blurb": "Something has nested in the lab by the bay. Hold it against insects from hand-size to huge, raptors, robots and quiet ones in the dark. Between waves, take a trait, vote on one for the team, and spend resin at a bench. Day first, then evening when the power goes, then night with a flashlight. Split screen for up to four pads. A first version: one place, no music.",
+  "keys": [
+    "WASD moves, SHIFT runs, SPACE jumps, the mouse aims and fires, RIGHT MOUSE aims closer",
+    "1 to 5 or the wheel changes gun, X the last one, T the scanner, F the flashlight, G a flare, Q your power, V shoves, E uses, R loads",
+    "pad (DualSense, Xbox): R2 fires, L2 aims, the d-pad and shoulders do the rest; Controls in the menu shows your own pad",
+    "co-op: plug in two to four pads and pick the number of players on the title",
+    "touch: left thumb moves, right thumb looks, buttons for the rest. Slow? Options, Picture"
+  ],
+  "log": "VERSIONS.md",
+  "license": "Code: all rights reserved. Creature models: see THIRD_PARTY.md"
+}

@@ -1,3 +1,9 @@
+## v3 — 2026-12-29
+
+**You can feel it**
+
+What you hear is now also felt in a controller (`lib/rumble.js`, shared by the disk). On by default, one switch that every game here remembers. Keyboard and touch play never buzz. Tested with a simulated pad, not a real one.
+
 ## v2 — 2026-12-29
 
 Coin Slayer is now **Ball Slayer**. The game is the same. The old address sends you here, and a saved run, best score and settings come along.

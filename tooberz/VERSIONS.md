@@ -1,6 +1,6 @@
 # TOOBERZ
 
-## v33 — 2026-12-29
+## v34 — 2026-12-29
 
 A better picture on a computer. (A phone and Compatible look as they did.)
 
@@ -9,6 +9,12 @@ A better picture on a computer. (A phone and Compatible look as they did.)
 - **The clouds have an inside.** Heaped on top, flat underneath, and lit from where the sun is.
 - **Sunbeams that things get in the way of.** Trees, the bridge and the boats cut the light in the air, not only on the ground.
 - A computer that finds this heavy gives up these three first and keeps the rest of the picture.
+
+## v33 — 2026-12-29
+
+**You can feel it**
+
+The controller rumble has its own switch in the options. On by default, and the same switch every game here remembers (`arcadeRumble`).
 
 ## v32 — 2026-12-29
 

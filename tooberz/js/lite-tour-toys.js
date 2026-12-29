@@ -1,6 +1,6 @@
 // The tour's toys for the flat renderer (tour-box.js does the real picture): the same shapes and colours as tour-box.js, in flat strips.
-import { COLORS } from './palette.js?v=33';
-import { strip, spin } from './lite-toys.js?v=33';
+import { COLORS } from './palette.js?v=34';
+import { strip, spin } from './lite-toys.js?v=34';
 const INK = '#2b2229', WOOD = '#c98a45', DOUGH = '#e0a05a', CRUST = '#a8622c', ICING = '#fff6ea', TAU = Math.PI * 2;
 export function tourGear(v, t, turn) {
   const it = t.item, sim = v.sim, p = t.rider.translation();

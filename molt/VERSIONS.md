@@ -1,0 +1,19 @@
+# MOLT — versions
+
+## v0.1.1 — 2026-12-29
+
+- Fixed: the game could stop when a brute robot charged.
+
+## v0.1 — 2026-12-29
+
+- The first map: a laboratory by the bay that plants and insects have taken over. Hall,
+  reception, archive, staff corridor, freight yard, forecourt, terrace and the path to the cliff.
+- Three parts: Day, Evening (the power goes, the roof comes down) and Night, a hard one you
+  open by holding the other two. Sun, cloud, sunset rain, storm, mist.
+- Insects in five sizes with the smallest by the handful, raptors that hunt from the side,
+  robots, brute robots, slow quiet ones that wait in the dark, and a queen.
+- One to four players on one screen. Pull a friend up when they go down.
+- A door gun, a frost lance, a gravity hand and a scanner next to the ordinary guns. Every gun
+  has a flashlight.
+- Between waves: a trait of your own, a vote for the whole team, and benches that sell for resin.
+- Practice teaches one thing at a time on whatever you are holding.

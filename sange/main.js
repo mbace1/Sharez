@@ -1014,9 +1014,11 @@ function turnedByMail(p, mid) {
 // looking: a tick as a blow aimed at you is about to come, two knocks for a parry, one long
 // one for a petal lost. [phone, in ms: on, off, on…] and [pad: strong, weak, ms]
 const FELT = { tick: [6, 0, 0.35, 30], told: [[9], 0, 0.22, 40], cut: [[14], 0.18, 0.32, 60], fell: [[24], 0.42, 0.3, 90], block: [[20], 0.35, 0.1, 70], stopped: [[18, 16, 8], 0.55, 0.5, 90], parry: [[14, 34, 30], 0.75, 1, 130], hurt: [[70], 1, 0.6, 260], ready: [[10, 60, 10], 0, 0.5, 160], kiai: [[60, 30, 120], 1, 1, 420], read: [[12, 70, 40], 0.3, 0.9, 200], end: [[30, 60, 90], 0.9, 0.9, 340], light: [[4], 0, 0.14, 24] };
+let rumbleOn = true; try { rumbleOn = localStorage.getItem('arcadeRumble') !== 'off'; } catch (e) {}
 function feel(p, what) {
   if (!p || !p.isPlayer || !p.input) return; const [ms, strong, weak, len] = FELT[what];
   if (p.input.kind !== 'pad') { if (device === 'touch') buzz(ms); return; }
+  if (!rumbleOn) return;
   try { const g = navigator.getGamepads()[p.input.index]; g && g.vibrationActuator && g.vibrationActuator.playEffect('dual-rumble', { duration: len, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); } catch (e) {}
 }
 // a player loses `n` petals. True if the blow counted at all
@@ -2056,6 +2058,10 @@ $('titleBtn').addEventListener('click', toTitle);
 $('againBtn').addEventListener('click', () => start(null, gameMode));
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', () => setSound(!soundOn));
+// the off switch every game here shares (lib/rumble.js keeps it in the same place)
+function setRumble(on) { rumbleOn = on; try { localStorage.setItem('arcadeRumble', on ? 'on' : 'off'); } catch (e) {} $('rumbleBtn').textContent = on ? 'Rumble on' : 'Rumble off'; $('rumbleBtn').setAttribute('aria-pressed', on); }
+setRumble(rumbleOn);
+$('rumbleBtn').addEventListener('click', () => { setRumble(!rumbleOn); for (const g of navigator.getGamepads?.() || []) if (g && rumbleOn) g.vibrationActuator?.playEffect?.('dual-rumble', { duration: 160, strongMagnitude: 0.3, weakMagnitude: 0.7 })?.catch?.(() => {}); });
 const EVERY = new URLSearchParams(location.search).get('modes') === 'all';      // the horde is the game; the other two are resting
 if (EVERY) document.querySelectorAll('.modeBtn').forEach(b => { b.hidden = false; }); else document.querySelector('.modes').classList.add('solo');
 function pickMode(m) {

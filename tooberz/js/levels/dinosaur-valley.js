@@ -1,10 +1,10 @@
 // DINOSAUR VALLEY — a swamp that keeps dividing, steaming pools with a herd wading through them,
 // a chute down the side of a volcano. The one about choosing a side.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=33';
-import { partyPool, withPool } from '../pool.js?v=33';
-import { lifters } from '../lifters.js?v=33';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, heading, clamp, mix } from '../parts.js?v=34';
+import { partyPool, withPool } from '../pool.js?v=34';
+import { lifters } from '../lifters.js?v=34';
 const POOL = partyPool({ name: 'THE WATERING HOLE', wear: 'longneck', s: 42, to: 100, hw: 15, pour: .02, pads: [[56, -8.5], [64.5, -6.5], [73, -4]], giant: 81.5, train: 53, treats: [[58, 7.5], [58, 9.9], [96, 7], [96, 9.4]], boats: [[64, 10.5, .2], [88, 10.5, -.2]] });
-import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=33';
+import { bush, between, fern, reeds, shore, steam, treeFern } from './kit.js?v=34';
 
 export const HERD = 223, TAIL = 498, BITE = 566;
 const lava = s => between(s, 306, 436, 20), pools = s => between(s, 178, 300, 16);
@@ -168,7 +168,7 @@ function comesDown(R, id, s) {
 export const STAND = [[128, 1.2], [178, -5.4]];
 
 export default {
-  look: () => import('./dinosaur-valley-look.js?v=33'),
+  look: () => import('./dinosaur-valley-look.js?v=34'),
   id: 'dinosaur-valley', ropes: [{ s: 78, u: 5.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }, { s: 160, u: 1.5, side: 1, c: '#5a4030', leaf: '#3f9a4a' }], noArch: [POOL.shut], name: 'Dinosaur Valley', short: 'Dinosaurs', place: 'Somewhere older', sign: 'DINO VALLEY', bank: '#7ac74f',
   brief: 'Channels that split and join, a herd in the hot pools, and a chute beside the lava.',
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#6d6a5e', isle: '#6f7a3e', isleMoss: 1.2, moss: .9,
