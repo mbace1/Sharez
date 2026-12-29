@@ -7,7 +7,7 @@ const SEAM = `window.T = {
     const e = (SPAWN[kind] || ((x, z) => T.strong(kind, x, z)))(0, z); Object.assign(e, { state: 'fight', riseT: 0, fade: 0, ai: () => 0, guards: false }, o); e.pup.veil = 0; e.pos.set(0, 0, z); e.yaw = Math.PI; tick(20, 1000 / 60, () => { run.pulse = 1e9; }); e.pos.set(0, 0, z); return e; },
   strong: (kind, x, z) => enlist({ x, z, kind, S: 1.08, blade: 1.12, name: 'Somebody' }, { quick: 1, hp: 40 }),
   more(kind, x, z, o = {}) { const e = SPAWN[kind](x, z); Object.assign(e, { state: 'fight', riseT: 0, fade: 0, ai: () => 0, guards: false }, o); e.pup.veil = 0; e.pos.set(x, 0, z); return e; },
-  mailed(z) { const [was] = enemies.splice(0, 1); was.remove(); const e = enlist({ x: 0, z, yaw: Math.PI, kind: 'ronin', clad: 2 }, { state: 'fight' }); Object.assign(e, { riseT: 0, fade: 0, ai: () => 0 }); e.pup.veil = 0; return e; } };
+  mailed(z) { const [was] = enemies.splice(0, 1); was.remove(); const e = enlist({ x: 0, z, yaw: Math.PI, kind: 'ronin', clad: 2 }, { state: 'fight' }); Object.assign(e, { riseT: 0, fade: 0, ai: () => 0, yaw: Math.PI }); e.pup.veil = 0; return e; } };
 `;
 (async () => {
   const b = await launch(), p = await open(b, { w: 420, h: 300, query: '?seed=ASH7&skip&graphics=compatible', seed: 's', seam: SEAM }); await p.keyboard.press('Enter');
@@ -36,7 +36,7 @@ const SEAM = `window.T = {
     { const plated = z => { T.scene('ronin', z); return T.mailed(z); }, hit = (e, type, ch = 0) => T.wound(e, 1, P, { mid: new T.V3(0, 1.2, e.pos.z), dirv: new T.V3(0, 0, 1), push: 0, a: { type, ch, done: new Set() } });
       { const e = plated(1.6), hp = e.hp; e.attack('cut'); go(4); hit(e, 'cut'); R.through = [!!e.atk, e.stagger, e.hp === hp, e.clad]; hit(e, 'cut'); R.off = [!e.atk, e.openT > .5, e.clad, e.pup.body.wear.some(w => /^(lame|helm)/.test(w)), (e.pup.plates || []).length > 0]; }
       { const e = plated(1.6); hit(e, 'thrust'); R.point = [e.clad, e.openT > .5]; }
-      { const e = plated(1.5); P.mercy = 0; e.attack('cut'); let i = 0; while (i++ < 200 && !(e.atk && e.atk.phase === 'w' && e.atk.dw - e.atk.t < .12)) go(1); keys.add('Space'); P.acts.push('guard'); go(20); R.bare = [e.clad, P.hp]; keys.delete('Space'); } }
+      { const e = plated(1.5); P.mercy = 0; e.attack('cut'); let i = 0; while (i++ < 200 && !(e.atk && e.atk.phase === 'w' && e.atk.dw - e.atk.t < .12)) go(1); keys.add('Space'); P.acts.push('guard'); go(34); R.bare = [e.clad, P.hp]; keys.delete('Space'); } }
     // ---- the breath: a shout pays nothing towards the next, a blow turned pays most
     { const e = T.scene('ronin', 1.2), q = T.more('bandit', .8, 1.4), w = T.more('bandit', -.8, 1.4); for (const f of [e, q, w]) f.hp = 1; T.souls.clear(); P.ki = 100; P.acts.push('kiai'); go(50); R.shout = [e.dead && q.dead && w.dead]; const worth = T.souls.all.filter(k => k.many); R.kept = [worth.length > 0, worth.every(k => k.hang > 0 && !k.ki)]; go(90); R.shout.push(+P.ki.toFixed(1)); }
     return R; });
