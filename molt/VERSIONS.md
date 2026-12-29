@@ -1,5 +1,9 @@
 # MOLT — versions
 
+## v0.1.1 — 2026-12-29
+
+- Fixed: the game could stop when a brute robot charged.
+
 ## v0.1 — 2026-12-29
 
 - The first map: a laboratory by the bay that plants and insects have taken over. Hall,
