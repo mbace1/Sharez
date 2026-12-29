@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SANGE — samurai co-op horde</title>
 <link rel="preload" href="font/yuji.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=15">
-<link rel="stylesheet" href="boot.css?v=15">
+<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="boot.css?v=17">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -18,9 +18,10 @@
 <div id="hud">
   <div id="party"></div>
   <div id="held"></div>
-  <div id="mid"><div id="track"></div><div id="goal"></div><div id="boss"><i><u id="bossBar"></u></i></div></div>
+  <div id="mid"><div id="track"></div><div id="goal"></div><div id="boss"><i><u id="bossBar"></u><span id="bossCuts"></span></i></div></div>
   <div id="chain"><b id="chainN">0</b><small>chain</small></div>
   <div id="prompt"></div>
+  <ul id="padkey" aria-hidden="true"></ul>
 </div>
 <div id="boons" class="hide"><div id="boonHead"></div><div id="boonList"></div></div>
 <div id="card"><div class="n" id="cardN"></div><div class="t" id="cardT"></div><div class="h" id="cardH"></div></div>
@@ -32,7 +33,7 @@
   <div class="sub">Sange</div>
   <p class="openingLine">Everyone in this wood is dead but you.<br>Bring up to three friends.</p>
   <div class="best" id="best"></div>
-  <details class="titleControls"><summary>How to play</summary><div class="ctl thumbs">
+  <details class="titleControls"><summary>How to play</summary><div class="padcard"></div><div class="ctl thumbs">
     <b>Left thumb</b><span>move. A strike goes where you push, and finds whoever is there</span>
     <b>斬 cut</b><span>quick. Three strikes in a row chain</span>
     <b>薙 sweep</b><span>wide, and it breaks a guard</span>
@@ -47,8 +48,8 @@
     <b>Space</b><span>hold to guard. Press just as a blow lands to parry, then strike</span>
     <b>G</b><span>気 kiai, when the bar is full: clears everything around you</span>
     <b>Mouse</b><span>left cuts, right guards</span>
-    <b>Gamepad</b><span>X Y B strike · A dodge · LB guard · RB kiai · START pause</span>
-    <b>Co-op</b><span>up to four on one screen: press A or Enter to join, at any time</span>
+    <b>Gamepad</b><span>press any button on it, and this shows what each of them does</span>
+    <b>Co-op</b><span>up to four on one screen: press Enter, or the lowest of the four buttons on a pad, to join, at any time</span>
     <b>Esc · M</b><span>pause · sound</span>
   </div>
   <p class="rule">Ink on the ground is where a blow will land, and it lands when the red has filled it. The blossoms at your feet are your life. Each kind of the dead has one thing it has no answer to; nobody will tell you what. If a friend falls, stand beside them. When the wind gets up, look where it comes from.</p>
@@ -59,12 +60,13 @@
     <button class="modeBtn" data-m="duel" aria-pressed="false" hidden>一騎打ち<small>Duel · U / X</small><span>One foe at a time</span></button>
     <button class="modeBtn" data-m="watches" aria-pressed="false" hidden>四刻<small>Four Watches</small><span>Timed gauntlet · W / B</span></button>
   </div>
-  <div class="go">Enter or pad A to begin</div>
+  <div class="go" data-go="begin"></div>
 </div>
 
 <div id="pause" class="ov hide">
   <h1>間</h1>
   <div class="stat">The night waits</div>
+  <div class="padcard"></div>
   <div class="ctl keys">
     <b>J · K · L</b><span>cut · sweep · thrust</span>
     <b>Shift · Space</b><span>dodge · guard and parry</span>
@@ -73,7 +75,7 @@
   <ul id="carry"></ul>
   <div id="book" hidden><h2>What you know of them <i id="bookN"></i></h2><ul id="bookList"></ul></div>
   <div class="btnRow"><button id="resumeBtn">Resume</button><button id="restartBtn">Start over</button><button id="titleBtn">Title</button><button id="soundBtn">Sound on</button><button id="rumbleBtn">Rumble on</button></div>
-  <div class="go">Esc or START resumes · hold START to leave for SHAREZ</div>
+  <div class="go" data-go="pause"></div>
   <div class="seed" id="pauseSeed"></div>
   <div class="seed" id="pausePic"></div>
 </div>
@@ -82,12 +84,13 @@
   <h1 id="overMark">散<span>華</span></h1>
   <div class="stat" id="overStat"></div>
   <div class="stat2" id="overStat2"></div>
+  <div class="lent" id="overLent"></div>
   <div class="mask" id="overMask"></div>
   <div class="ask" id="overAsk"></div>
   <div class="tally" id="overTally"></div>
   <div id="watchSplits" hidden aria-label="Times by watch"></div>
   <div class="btnRow"><button id="againBtn">Play again</button><button id="overTitleBtn">Title</button></div>
-  <div class="go">Enter / A to replay · Esc / B for title</div>
+  <div class="go" data-go="over"></div>
 </div>
 
 <div id="tune" class="hide"><div class="bayP tuneP">
@@ -111,7 +114,7 @@
   <button data-a="pause" id="pauseBtn" aria-label="Pause">間</button>
 </div>
 
-<script type="module" src="boot.js?v=15"></script>
+<script type="module" src="boot.js?v=17"></script>
 <!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
 <script type="module" src="../hub/shell.js"></script>
 </body>

@@ -10,7 +10,8 @@ window.fight = (kind, x = 0, z = 1.6, more = {}) => {
   Object.assign(e, { state: 'fight', cd: 99, riseT: 0, hp: 20, guarding: false, guards: false, think: 99, strafe: 0 }, more); e.pup.veil = 0; e.yaw = Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z); tick(2, 16); return [p, e];
 };
 window.until = (ok, most = 90, each) => { let n = 0; while (!ok() && n++ < most) tick(1, 16, each); return n <= most; };
-Object.assign(window, { book, aimFor, loose, arrows, KINDS, meet, learn, setPause });`;
+window.fresh = () => { patience = 3; };
+Object.assign(window, { known, LOUD, book, aimFor, loose, arrows, KINDS, meet, learn, setPause });`;
 (async () => {
   const b = await launch(), p = await open(b, { w: 320, h: 200, query: '?graphics=compatible', seed: 'READ', seam: SEAM });
   await p.evaluate(() => { __sange.start({ kind: 'kb' }, 'horde'); tick(20); });
@@ -41,5 +42,11 @@ Object.assign(window, { book, aimFor, loose, arrows, KINDS, meet, learn, setPaus
   // the book asks until it knows
   const shown = await p.evaluate(() => { book.met.clear(); book.read.clear(); meet('oni'); meet('ghost'); learn('ghost'); setPause(true); const t = [...document.querySelectorAll('#bookList li')].map(l => [l.className, l.textContent]); return { t, n: document.querySelector('#bookN').textContent }; });
   assert.equal(shown.t.length, 2); assert.ok(shown.t.some(([c, t]) => c === 'read' && /raises her arms/.test(t)) && shown.t.some(([c, t]) => !c && /Iron is heavy/.test(t)), JSON.stringify(shown)); assert.match(shown.n, /^1 of 11/);
+  // the first blow that ever comes at you is slow, red from the first moment, and says which button; once you have stepped out of one, or used up three seconds, it is like any other
+  const first = await p.evaluate(() => {
+    setPause(false); const went = () => { const [q, e] = fight('ronin'); q.mercy = 9; e.ai = () => 0; e.attack('cut'); tick(2, 16); const t0 = e.atk.t; tick(6, 16); return +((e.atk.t - t0) / .096).toFixed(2); }, says = () => document.querySelector('#prompt').innerText.replace(/\s+/g, ' ');
+    known.clear(); fresh(); const out = { slow: went(), loud: LOUD.value > .4, says: says() }; known.add('dodge'); known.add('guard'); out.then = went(); tick(30, 16); out.quiet = LOUD.value < .05; known.clear(); for (let i = 0; i < 40; i++) went();  out.spent = went(); return out;
+  });
+  console.log('the first blow: ' + JSON.stringify(first)); assert(first.slow < .45 && first.loud && /Shift dodge out of the red/.test(first.says), 'the first one'); assert(first.then > .8 && first.quiet && first.spent > .8, 'and then no more');
   assert.deepEqual(p.errors, []); console.log('the book: a question for each one met, an answer for each one read'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,4 +1,4 @@
-// node sange/test/phone.cjs — the fight, by two real thumbs, on an upright phone.
+// node sange/test/phone.cjs — the fight, by two real thumbs, on an upright phone. And the place between two nights: a sword, a stone, the rope of lanterns, and out by the gate.
 const assert = require('node:assert/strict');
 const { launch, open } = require('./kit.cjs');
 const SEAM = `window.did = []; { const real = Fighter.prototype.attack; Fighter.prototype.attack = function (t) { const r = real.call(this, t); if (r && this.isPlayer) did.push(t); return r; }; }
@@ -31,6 +31,15 @@ window.want = () => ({ tx: inp.tx, tz: inp.tz, guard: inp.guard });`;
       const row = await p.evaluate(() => [...document.querySelectorAll('#pause .btnRow button')].every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth; })); assert(row); await p.locator('#resumeBtn').tap(); assert(!await p.evaluate(() => __sange.s.paused));
       assert.deepEqual(p.errors, []); await p.close(); return `${at} ${(px / 1e6).toFixed(2)} Mpx, feet at ${Math.round(feet[1] / h * 100)}%`;
     };
-    console.log('two thumbs: ' + (await Promise.all([[410, 914, 3.125], [410, 780, 3.125], [360, 640, 2]].map(run))).join(' · '));
+    const camp = async () => { const w = 412, h = 915, p = await open(b, { w, h, phone: true, seed: 'THUMB', query: '?graphics=compatible', seam: 'window.C = { get run(){ return run; }, get players(){ return players; }, offers, get panel(){ return panel; }, get night(){ return NIGHT; } };' }), cdp = await p.context().newCDPSession(p), go = n => p.evaluate(n => tick(n), n);
+      const touch = async (type, ...pts) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) }); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))); };
+      await p.evaluate(() => { Object.assign(C.night, { nights: 5, wins: 2, lost: 3, by: 'spear', told: 9, plant: 1, souls: 600, roots: { life: [1, 0] }, dawns: { first: 2 }, dark: 0 }); }); await p.locator('[data-m=horde]').tap(); await go(300);
+      const at = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#btns button')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.a, [r.x + r.width / 2, r.y + r.height / 2]]; }))), card = () => p.evaluate(() => document.querySelector('#boonList .on')?.innerText || '');
+      const walk = async (x, z, near = .5, most = 60) => { await touch('touchStart', [1, 85, h - 110]); for (let i = 0; i < most; i++) { const [a, c] = await p.evaluate(([x, z]) => { const q = C.players[0].pos; return [x - q.x, z - q.z]; }, [x, z]), d = Math.hypot(a, c); if (d < near) break; await touch('touchMove', [1, 85 + a / d * 55, h - 110 + c / d * 55]); await go(d > 2 ? 8 : 3); } await touch('touchEnd'); await go(25); };
+      const tap = async k => { await touch('touchStart', [2, ...at[k]]); await go(3); await touch('touchEnd'); await go(70); }, long = await p.evaluate(() => { const i = C.panel.cards.findIndex(c => c.sword && c.k === '長'), o = C.offers.all.find(o => o.i === i); return [o.x, o.z]; });
+      await walk(long[0], long[1] + 1.2); assert.match(await card(), /long sword/); await tap('cut'); assert.equal(await p.evaluate(() => C.players[0].sword.id), 'long');
+      const stone = await p.evaluate(() => { const i = C.panel.cards.findIndex(c => c.k === '足'), o = C.offers.all.find(o => o.i === i); return [o.x, o.z]; }); await walk(stone[0], stone[1] + 1, .3); assert.match(await card(), /Light foot/); await tap('cut'); await tap('sweep'); assert.deepEqual(await p.evaluate(() => [C.night.souls, C.night.roots.step]), [550, [1, 1]]);
+      await walk(0, -5.4, .6); await walk(3.15, -7.4); assert.match(await card(), /lanterns/); await tap('cut'); assert.equal(await p.evaluate(() => C.night.dark), 1); await walk(0, -6.4, .6); await walk(0, -11, .5, 40); await go(200); assert.deepEqual(await p.evaluate(() => [C.run.phase, C.run.camp]), ['fight', false]); assert.deepEqual(p.errors, []); await p.close(); };
+    await camp(); console.log('two thumbs in the camp: ok'); console.log('two thumbs: ' + (await Promise.all([[410, 914, 3.125], [410, 780, 3.125], [360, 640, 2]].map(run))).join(' · '));
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

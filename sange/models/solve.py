@@ -10,16 +10,17 @@ def rot(ax, deg):
 def euler(yaw, pitch, roll): return rot((0, 0, 1), yaw) @ rot((1, 0, 0), -pitch) @ rot((0, 1, 0), roll)       # +yaw turns left, +pitch bows forward, +roll leans right
 def frame(d, ref): x = nrm(d); y = nrm(ref - x * (ref @ x)); return np.stack([x, y, np.cross(x, y)], 1)
 
-# a pose: pel (x,y,z), hip (yaw,pitch,roll), tr trunk relative to hips, hd head yaw/pitch in the world,
+# a pose: pel (x,y,z), hip (yaw,pitch,roll), tr trunk relative to hips, hd head yaw/pitch (and tilt, if it is there) in the world,
 # fL/fR ball of foot (x,y,z) yaw heel-lift, g right-hand grip, b blade direction, e edge direction
 G0 = {}                                               # the character's guard; set by use()
-DEF = dict(root=(0,), lo=(-.165,), lh=None, ld=(0, 1, 0), lb=None)
+DEF = dict(root=(0,), lo=(-.165,), lh=None, ld=(0, 1, 0), lb=None, hw=(0,))
 #   lo: where the LEFT hand holds the weapon, metres along the blade from the right hand (minus = toward the pommel)
 #   lh: set it (x,y,z) and the left hand lets go and reaches there instead; ld: which way the free hand points
 #   lb: with lh, the way a second weapon in that hand points; the wrist then finds itself, as the right one does
+#   hw: with lh and lb, how much that hand has hold of the hilt after all: 1 it is on it, 0 it is where lh says. So a hand can let go and take hold again
 def use(guard): G0.clear(); G0.update({**DEF, **guard})
 def P(t, **k): d = {**G0, **k}; return t, d
-KEYS = ('pel', 'hip', 'tr', 'hd', 'fR', 'fL', 'g', 'b', 'e', 'root', 'lo', 'lh', 'ld', 'lb')
+KEYS = ('pel', 'hip', 'tr', 'hd', 'fR', 'fL', 'g', 'b', 'e', 'root', 'lo', 'lh', 'ld', 'lb', 'hw')
 LEAD = dict(pel=.05, hip=.07, tr=.035, hd=.05, root=.05)                       # seconds each layer runs ahead of the blade
 def pchip(t, y, x):
     t = np.asarray(t, float); y = np.asarray(y, float); h = np.diff(t)[:, None]; d = np.diff(y, axis=0) / h; m = np.zeros_like(y)
@@ -46,6 +47,8 @@ def sample(keys, t):
         if q in 'be': continue
         if keys[0][1][q] is None: o[q] = None; continue
         o[q] = pchip(T, [np.atleast_1d(k[1][q]) for k in keys], np.clip(t + LEAD.get(q, 0) * float(smooth(0, .15, t)), 0, T[-1]))
+    if o['lh'] is not None and o['lb'] is not None and o['hw'][0] > 0:
+        w = min(1., float(o['hw'][0])); on = o['g'] + o['b'] * o['lo'][0] - o['e'] * .006; o['lh'] = o['lh'] * (1 - w) + on * w; o['lb'] = nrm(nrm(o['lb']) * (1 - w) + o['b'] * w); o['ld'] = nrm(nrm(o['ld']) * (1 - w) - o['e'] * w)
     return o
 ARM = {s: (np.linalg.norm(J['arm' + s][1] - J['arm' + s][0]), np.linalg.norm(J['fore' + s][1] - J['fore' + s][0]), np.linalg.norm(J['hand' + s][1] - J['hand' + s][0])) for s in 'LR'}
 LEG = {s: (np.linalg.norm(J['thigh' + s][1] - J['thigh' + s][0]), np.linalg.norm(J['shin' + s][1] - J['shin' + s][0])) for s in 'LR'}
@@ -65,7 +68,7 @@ def solve(o):
     def follow(b, p, r=None): r = R[p] if r is None else r; put(b, X[p] + R[p] @ (J[b][0] - J[p][0]), r)
     hipR = M @ euler(*o['hip']) @ M; put('root', M @ V(0, o['root'][0], 0), np.eye(3)); put('hips', M @ o['pel'], hipR)
     tr = o['tr']; half = M @ euler(*(tr * .45)) @ M; full = M @ euler(*tr) @ M; follow('spine', 'hips', hipR @ half); follow('chest', 'spine', hipR @ full)
-    hd = M @ euler(o['hd'][0], o['hd'][1], 0) @ M; ch = R['chest']; U, _, Vt = np.linalg.svd(ch + hd); follow('neck', 'chest', U @ Vt); follow('head', 'neck', hd)
+    hd = M @ euler(*o['hd'][:2], o['hd'][2] if len(o['hd']) > 2 else 0) @ M; ch = R['chest']; U, _, Vt = np.linalg.svd(ch + hd); follow('neck', 'chest', U @ Vt); follow('head', 'neck', hd)
     blade = nrm(M @ o['b']); edge = M @ o['e']; edge = nrm(edge - blade * (edge @ blade)); gr = M @ o['g']; F0 = frame(GRIP0, nrm(J['handR'][1] - J['handR'][0])); SW = frame(blade, edge) @ F0.T
     for s, sx in (('R', -1), ('L', 1)):
         free = s == 'L' and o['lh'] is not None; c = gr if s == 'R' else M @ o['lh'] if free else gr + blade * o['lo'][0] - edge * .006; l1, l2, lh = ARM[s]; cl = 'clav' + s

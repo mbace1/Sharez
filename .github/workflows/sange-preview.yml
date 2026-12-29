@@ -47,6 +47,14 @@ jobs:
         run: node sange/test/spirits.cjs
       - name: Fight by two thumbs on an upright phone
         run: node sange/test/phone.cjs
+      - name: A tablet with a pad, and no thumb controls on the glass
+        run: node sange/test/pad.cjs
+      - name: Three ways to end it
+        run: node sange/test/ending.cjs
+      - name: Between two nights, and the lamp and the well
+        run: node sange/test/camp.cjs
+      - name: What is left when a night is over
+        run: node sange/test/keep.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: sange-offline-preview
