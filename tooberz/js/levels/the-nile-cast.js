@@ -1,6 +1,6 @@
 // Who you meet on the Nile, and what they sit on: heads, the rowers in the hall, the Sphinx, people, a camel, boats.
 // Every one is drawn round 0, 0, 0 with its feet at y = 0, looking up the river (+z). b is the kit's builder (LOOKS.md).
-import { KIND, wall, mix } from '../look-kit.js?v=30';
+import { KIND, wall, mix } from '../look-kit.js?v=31';
 const { TRIM, CLAY, WOOD, PLANK, CLOTH, GOLD: SHINY, NEON, PAINT, SIGN } = KIND;
 export const SAND = '#e6b66c', SHADE = '#c48f4c', BLUE = '#2458b4', GOLD = '#f4bc3a', INK = '#1d1a22', CREAM = '#fff4dc', RED = '#c8452c', GREEN = '#2f8a63';
 
@@ -121,4 +121,22 @@ export function felucca(b, c, stripe, L = 3.6) {
   hull(b, L, 1.3, c, CREAM); b.pole([0, .3, .5], [0, 5.2, .7], .11, .08, '#7a5230', WOOD, 7); const A = [0, .9, 3.4], T = [0, 10.4, -1.9], K = [0, 1.2, -2.9]; b.pole([0, .7, 3.6], [0, 10.7, -2.05], .09, .05, '#8a6038', WOOD, 6);
   const P = (f, g) => { const y = mix(mix(A[1], T[1], f), mix(A[1] + .1, K[1], f), g), z = mix(mix(A[2], T[2], f), mix(A[2], K[2], f), g); return [.95 * Math.sin(Math.PI * Math.min(1, f * 1.05)) * Math.sin(Math.PI * (.12 + g * .8)) + .1, y, z]; }, n = 9;
   b.sway({ dir: [.18, 0, 0], from: [0, 1, 0], to: [0, 9, 0], hz: .35 }, () => { for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) b.quad(P(i / n, j / 4), P(i / n, (j + 1) / 4), P((i + 1) / n, (j + 1) / 4), P((i + 1) / n, j / 4), i === 5 || i === 7 ? stripe : CREAM, CLOTH); });
+}
+/** a hippo who was asleep: only its back, its head and what lives on it, since that is all that ever comes up */
+export function hippo(b, i, phone) {
+  const C = ['#8d7288', '#7f7a94', '#9a7480'][i % 3], P = '#c99aa0', D = '#5d4a5c', n = phone ? 12 : 20, m = phone ? 8 : 13; b.gloss = .7;
+  b.oval(0, -.05, -.55, 1.28, 1, 1.95, C, CLAY, n, m); b.oval(0, .16, -1.5, 1.02, .8, 1, C, CLAY, n, m); b.oval(0, .28, .75, .92, .78, .8, C, CLAY, n, m);
+  b.chunk(0, .45, 1.3, .74, .62, .78, C, CLAY, .8, n, m); b.chunk(0, .2, 2, .9, .5, .62, P, CLAY, .72, n, m); b.chunk(0, -.16, 1.9, .78, .26, .6, D, CLAY, .7, n, m);
+  for (const s of [-1, 1]) {
+    b.oval(s * .36, .62, 2.36, .2, .15, .17, P, CLAY, 10, 7); b.oval(s * .36, .66, 2.5, .085, .065, .05, '#3a2834', TRIM, 7, 5);
+    b.oval(s * .4, 1.02, 1.3, .25, .24, .22, C, CLAY, 11, 8); b.oval(s * .41, 1.04, 1.43, .17, .165, .11, '#ffffff', TRIM, 10, 7); b.oval(s * .39, .99, 1.52, .075, .085, .04, '#171216', TRIM, 7, 5);
+    b.oval(s * .41, 1.15, 1.41, .2, .115, .15, C, CLAY, 10, 6); b.beam([s * .6, 1.2, 1.5], [s * .22, 1.27, 1.52], .06, D, TRIM, .05);        // not properly awake, and not pleased
+    b.oval(s * .66, 1.05, .82, .13, .21, .1, C, CLAY, 9, 7); b.oval(s * .67, 1.05, .88, .08, .14, .06, P, CLAY, 8, 6);
+    b.oval(s * .3, .06, 2.52, .085, .15, .07, '#fff6dc', TRIM, 7, 5); b.oval(s * .5, .32, 2.45, .16, .1, .1, P, CLAY, 7, 5);
+  }
+  for (let q = 0; q < 3; q++) b.tor(0, .1 - q * .03, .42 - q * .17, 1.02 + q * .05, .1, [GOLD, BLUE, GOLD][q], PAINT, .16, 7, phone ? 16 : 26);
+  for (const [x, z, r] of [[.5, -.6, .16], [-.62, -1.1, .2], [.2, -1.7, .14]]) b.oval(x, .92 - Math.abs(x) * .34 - (z < -1.4 ? .12 : 0), z, r, .05, r, D, CLAY, 7, 4);
+  if (i % 3 === 1) { b.cyl(.05, 1.02, -.4, .5, 1.06, .52, 12, '#5f9a4a', CLOTH); b.oval(.05, 1.18, -.4, .2, .15, .2, '#f6a6c0', CLOTH, 8, 6); b.oval(.05, 1.27, -.4, .09, .1, .09, '#f2c14e', CLOTH, 7, 5); }
+  else { const x = .1, z = -.7; for (const s of [-1, 1]) b.pole([x + s * .07, .9, z], [x + s * .05, 1.3, z], .025, .025, '#e0913a', TRIM, 4); b.oval(x, 1.5, z - .05, .17, .2, .3, '#fdfaf2', CLOTH, 10, 7); b.tube([[x, 1.6, z + .14], [x, 1.86, z + .26], [x, 1.98, z + .2]], [.075, .06, .06], '#fdfaf2', CLOTH, 6); b.oval(x, 2.04, z + .22, .1, .1, .12, '#fdfaf2', CLOTH, 8, 6); b.pole([x, 2.03, z + .32], [x, 1.98, z + .58], .035, .008, '#e0913a', TRIM, 5); for (const s of [-1, 1]) b.oval(x + s * .075, 2.07, z + .27, .025, .03, .025, '#171216', TRIM, 5, 4); }
+  return b;
 }

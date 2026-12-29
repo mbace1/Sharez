@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#050109" />
+  <title>Ball Slayer</title>
+  <link rel="stylesheet" href="style.css?v=2" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body data-at="title">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="pops" aria-hidden="true"></div>
+
+  <div id="hud">
+    <div id="debt"><div class="row"><span id="where"></span><span id="due"></span></div><div class="bar"><i id="fill"></i><i id="fill2"></i></div></div>
+    <div id="score" aria-live="off"><b id="pot">0</b><em id="mult">×1</em></div>
+    <div id="charms"></div>
+    <div id="queue" aria-hidden="true"></div>
+  </div>
+  <div id="say" role="status"></div>
+  <div id="tip" hidden></div>
+  <button id="fire" type="button" aria-label="Fire a ball: hold, then let go"><i id="gauge"></i><b>FIRE</b><small id="left">8</small></button>
+  <button id="pause" type="button" aria-label="Pause">II</button>
+
+  <div id="panel"><div class="card" id="card"></div></div>
+  <noscript>Ball Slayer needs JavaScript.</noscript>
+  <script type="module" src="js/main.js?v=2"></script>
+  <script type="module" src="../hub/shell.js"></script>
+</body>
+</html>

@@ -292,6 +292,29 @@ function features(u, s, t) {
 // The chop between the features, and the laterals off the banks. Rapids are
 // STANDING waves (the water moves, the shape mostly stays), so the phase
 // drifts slowly rather than travelling at the current's speed.
+// THE SEA (a level's `breakers`): waves that come UP the river at you, out of open water, one every so often.
+// Each stands highest at a place of its own across the river and has a shoulder on either side of it.
+//   from, to   between where (s): they rise at `to` and are spent at `from`      every  s between two
+//   c          m/s, up the river      A  metres      w  how wide the high part is      peak(k)  where it is, for wave k
+const SEA = K.breakers || null, sea = { h: 0, up: 0, k: 0 };
+const size = k => .8 + .4 * Math.abs(Math.sin(k * 5.3 + 1));
+/** the sea at (u, s): height, how fast the water there is rising, and which wave it is, in `sea` */
+function seaAt(u, s, t) {
+  sea.h = sea.up = 0;
+  if (!SEA || s < SEA.from - 6 || s > SEA.to + 4) return sea;
+  const L = SEA.c * SEA.every, q = s - SEA.to + SEA.c * t, k = Math.round(q / L), ds = q - k * L;
+  const w = ds < 0 ? 1.9 : 3.3, e = (ds / w) ** 2; sea.k = k; if (e > 9) return sea;
+  const env = smooth(SEA.from - 5, SEA.from + 9, s) * (1 - smooth(SEA.to - 26, SEA.to + 3, s)), lat = .34 + .66 * Math.exp(-(((u - SEA.peak(k)) / SEA.w) ** 2));
+  sea.h = SEA.A * size(k) * env * lat * Math.exp(-e); sea.up = -2 * ds / (w * w) * sea.h * SEA.c;
+  return sea;
+}
+/** where wave after wave stands at time t: [k, s, u, how high its top is] for each one in the water */
+function breakersAt(t) {
+  const out = []; if (!SEA) return out;
+  const L = SEA.c * SEA.every; for (let k = Math.ceil((SEA.from - SEA.to + SEA.c * t) / L); ; k++) { const s = SEA.to - SEA.c * t + k * L; if (s > SEA.to) break; const u = SEA.peak(k); out.push([k, s, u, seaAt(u, s, t).h]); }
+  return out;
+}
+
 function wave(x, s, t) {
   const rp = rapid(s), amp = K.chop[0] + K.chop[1] * rp;
   let h = amp * (
@@ -305,6 +328,7 @@ function wave(x, s, t) {
   }
   if (K.bends) h += tilt(s) * u;
   if (K.swell) h += K.swell(x, s, t);
+  if (SEA) h += seaAt(u, s, t).h;
   return h + features(u, s, t) + (dam ? spill(s, u, t) * (0.27 + .42 * peaky(Math.cos(s * 1.12 - t * 5.5))) : 0);
 }
 
@@ -518,7 +542,7 @@ function populate(seed = 1) {
 }
 
 return Object.freeze({ id, name, pace: K.pace || 'white', NAMES: K.names || [], canyon: !!K.wall, tilt, GATES, gatePeriod, gateState, activeGate, gateLane, spill,
-  LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate, level: K.level || null });
+  LENGTH, RUNOUT, START_S, RAPIDS, DROPS, WHIRLPOOLS, rapid, surfY, slope, cx, dcx, halfW, thal, speed, TRAINS, HOLES, LEDGES, BOILS, SEA, seaAt, breakersAt, wave, waterY, flow, BED, groundAt, ground, terrainGrid, mulberry, populate, level: K.level || null });
 }
 
 export const CLASSIC = makeRiver('classic', ORIGINAL);

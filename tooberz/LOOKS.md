@@ -126,6 +126,10 @@ stops inside every party pool. Long stretches are what puts a phone over: one th
 bank `{ len: 74 }` or less, or half that if the riders stop beside it. On desktop a stretch is drawn again for its shadow, unless its box is out of the light's reach or it is behind
 the lens with the light ahead (`_shade` in `view.js`), so short ones help there too: Dinosaur Valley's are 31 m.
 
+**Things from below** (`lifters.js`): the look draws each through `piece(id, i, body, kit)` like any set piece. `p.jets` says which are up
+now, and `whitewater.js` throws the spray for all of them. A geyser is `kit.puffs` on a clock of its own (`spout` in
+`dinosaur-valley-look.js`): anything made of balls reads as a cauliflower.
+
 **Party pools** (`pool.js` rules, `pool-look.js` drawing). A level says `pool: withPool/partyPool({ name, wear, s, to, pads, giant,
 boats … })` and gets the water, the boards, the boats, the crowd, the flags, the sign, the sound and the giant. `wear` picks a row in
 `WEAR` (colours, sign, who is on the bank) and a function in `DRESS` (what turns a plain blown-up chute into a pike). A level's own
@@ -155,3 +159,8 @@ Then `node test/tour.mjs <id> --quick` and `node test/pinned.mjs`: both must pas
 - Textures, materials or geometry you make yourself and do not hang on a mesh: free them in `free()`.
 - `scatter` and `marks` go by place in the level's list. Insert in the middle and yours shifts: add at the end.
 - A new module you import needs `?v=26` like its neighbours, or the browser loads it twice.
+
+## Outside tools worth trying
+
+Tested 2026-12-29, details in `../TOOLS.md`. **Mesh2Motion** has free (CC0) clips for a
+drunk walk, hooks, jabs, kicks, throws, insults and four dances.

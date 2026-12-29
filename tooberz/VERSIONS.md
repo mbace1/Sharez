@@ -1,5 +1,21 @@
 # TOOBERZ
 
+## v31 — 2026-12-28
+
+More to do in the quiet stretches of three rivers.
+
+- **There is surf on the West Coast.** Real waves come up the bay at you, one after another, and throw you as high as
+  you dare ride them. Some of them have a surfer on. Pass one close and it is a HIGH FIVE!, and a shove down the river.
+- **Beavers.** In the big trees they send logs down a chute into the river, and somebody shouts TIMBER! first. One of
+  them is riding his.
+- **The bungee crew.** Three of them walk along the rail of the bridge until they are over somebody, and jump. Be
+  underneath when the rope runs out and they have you by the vest: up you go.
+- **Geysers in Dinosaur Valley.** The river simmers, and then it is a column of hot water with you on top of it. There
+  is one at the top of each of the hot steps.
+- **Hippos on the Nile.** They were asleep, until you floated over.
+- All of them bubble, shout or stir a second or more before they do it, so you can steer onto one for a trick or get out
+  of its way.
+
 ## v30 — 2026-12-28
 
 - **More to shout about.** Every time somebody wobbled it said TIPPY!, and every grab was GRABBED!. Now everything
