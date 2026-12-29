@@ -1,5 +1,20 @@
 # TOOBERZ
 
+## v35 — 2026-12-30
+
+**Something to win**
+
+- **A fight for first.** On the World Tour two of the computers are your rivals, and they stay close to the end. A fair run
+  comes second or third; first has to be won in the last stretch. Lazy River is as easy as it was.
+- **Medals.** Gold, silver and bronze on every river at every speed, twenty-one in all, shown on the globe.
+- **A new water gun.** A fat jet of water you can see from behind, and one good squeeze puts somebody in the river.
+- **Every crate changes what you hold.**
+- **All weapons tried, four of them stronger.** The air horn makes everybody close drop what they have, the noodle sends
+  people round and round, the paddle hits harder and the Fizz Rocket goes further.
+- **New sounds for everything**: splashes, bumps, creaks, wood, foam, the water gun. The music is as it was.
+- **Flooded Town is called Portofino now.**
+- **Runs smoothly on more machines.** A slow computer or phone gets a plainer picture by itself, a step at a time.
+
 ## v34 — 2026-12-29
 
 A better picture on a computer. (A phone and Compatible look as they did.)

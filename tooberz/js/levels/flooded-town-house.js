@@ -4,12 +4,12 @@
 // made of, so a stretch of street with forty windows in it is a single draw. Local axes of a house: x along its
 // front, y up from the water, z out over the street.
 import * as THREE from '../../vendor/three.module.min.js';
-import { UNI, U } from '../gorge.js?v=34';
-import { toned } from '../gorge.js?v=34';
+import { UNI, U } from '../gorge.js?v=35';
+import { toned } from '../gorge.js?v=35';
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 export const PLASTER = 0, STONE = 1, WOOD = 2, GLASS = 3, TILE = 4, CLOTH = 5, PAINT = 6, COBBLE = 7, LEAF = 8, IRON = 9, SHOP = 10, SCREEN = 11, NEON = 12, SIGN = 13, FLAG = 14, BODY = 15;
-import { blade, folkOn, glowAt } from './flooded-town-things.js?v=34';
+import { blade, folkOn, glowAt } from './flooded-town-things.js?v=35';
 const memo = new Map(), C = h => { if (Array.isArray(h)) return h; let c = memo.get(h); if (!c) { const q = new THREE.Color(h); memo.set(h, c = [q.r, q.g, q.b]); } return c; };
 export const sh = (h, k) => { const c = C(h); return [c[0] * k, c[1] * k, c[2] * k]; };
 
@@ -29,7 +29,7 @@ export class Buf {
     let nx = e[1] * f[2] - e[2] * f[1], ny = e[2] * f[0] - e[0] * f[2], nz = e[0] * f[1] - e[1] * f[0]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const w = Math.hypot(...e), h = Math.hypot(...f); uv ||= [0, 0, w, h]; const E = uv.length === 8;
     const o = [a, b, c, d].map((p, i) => this.v(p[0], p[1], p[2], nx, ny, nz, col, k, E ? uv[i * 2] : i === 1 || i === 2 ? uv[2] : uv[0], E ? uv[i * 2 + 1] : i > 1 ? uv[3] : uv[1]));
-    this.i.push(o[0], o[1], o[2], o[0], o[2], o[3]);
+    this.i.push(o[0], o[1], o[2]); if (c !== d) this.i.push(o[0], o[2], o[3]);      // (three corners are one triangle, not one and a flat one)
   }
   both(a, b, c, d, col, k, uv, back) { this.quad(a, b, c, d, col, k, uv); this.quad(b, a, d, c, back || col, k, uv?.length === 8 ? [2, 3, 0, 1, 6, 7, 4, 5].map(i => uv[i]) : uv); }
   tri(a, b, c, col, k) { this.quad(a, b, c, c, col, k); }
@@ -45,6 +45,7 @@ export class Buf {
   }
   // a rounded thing: a ball at e = 1, a soft box as e falls. skin(sin of latitude, longitude) may give [colour, kind]
   blob(cx, cy, cz, rx, ry, rz, e1, e2, col, k, lat = 8, lon = 16, skin = null, lo = -1) {
+    if (!this.lean && Math.max(rx, ry, rz) < .2) { lat = Math.min(lat, 4); lon = Math.min(lon, 7); }      // a thing as big as a fist needs no more
     if (this.lean && Math.max(rx, ry, rz) < 1.6) { lat = Math.min(lat, rx < .16 ? 3 : 5); lon = Math.min(lon, rx < .16 ? 5 : 8); }
     const P = (v, e) => Math.sign(v) * Math.abs(v) ** e, at = (i, j) => { const v = mix(Math.asin(lo), PI / 2, i / lat), u = j / lon * 2 * PI, cv = Math.cos(v), sv = Math.sin(v), cu = Math.cos(u), su = Math.sin(u);
       const n = [P(cv, 2 - e1) * P(cu, 2 - e2) / rx, P(sv, 2 - e1) / ry, P(cv, 2 - e1) * P(su, 2 - e2) / rz], l = Math.hypot(...n) || 1;
@@ -61,7 +62,7 @@ export class Buf {
       const o = q.map(([t, r, y], i) => { const l = Math.hypot(1, sl); return this.v(cx + Math.cos(t) * r, y, cz + Math.sin(t) * r, Math.cos(t) / l, sl / l, Math.sin(t) / l, c, k, t * Math.max(r0, r1), i === 1 || i === 2 ? Math.hypot(y1 - y0, r0 - r1) : 0); }); this.i.push(o[0], o[1], o[2], o[0], o[2], o[3]);
       if (cap && r1 > .01) this.quad([cx, y1, cz], [cx + Math.cos(b) * r1, y1, cz + Math.sin(b) * r1], [cx + Math.cos(a) * r1, y1, cz + Math.sin(a) * r1], [cx + Math.cos(a) * r1, y1, cz + Math.sin(a) * r1], c, k); }
   }
-  rod(a, b, r, col, k = IRON, n = 5) { if (this.lean) n = 3; const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); this.push(new THREE.Matrix4().compose(new THREE.Vector3(...a), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1))); this.drum(0, 0, 0, l, r, r, col, k, n, false); this.pop(); }
+  rod(a, b, r, col, k = IRON, n = 5) { if (this.lean) n = 3; else if (r < .03) n = 4; const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); this.push(new THREE.Matrix4().compose(new THREE.Vector3(...a), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1))); this.drum(0, 0, 0, l, r, r, col, k, n, false); this.pop(); }
   /** one of the level's own boards. neon: how brightly it burns by itself */
   sign(AT, id, x0, y0, x1, y1, z, neon = 0, k = SIGN) { this.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [1, neon, (this.n * .0137) % 1], k, AT[id] || [0, 0, 0, 0]); }
   geo() {
@@ -148,7 +149,7 @@ export const STRIPES = [['#e2453f', '#fff4e0'], ['#1f7fb8', '#fff4e0'], ['#f2a51
 export const BLOOM = ['#e5317a', '#ff5a4f', '#ffd23f', '#ff8fb8', '#c23bd0', '#ffffff'], LINEN = ['#ffffff', '#ff6f61', '#ffd166', '#4db6e2', '#f59ac0', '#7ad3a8', '#fff3d6', '#3d6fb4'], IRONC = '#2b3338', TRIM = '#efe4cd';
 
 // leaf and petal: loose cards, thrown over a shape, so a bush has an edge like a bush
-export function spray(b, r, x, y, z, rx, ry, rz, n, cols, k = .13) { if (b.lean) { n = Math.ceil(n / 5); k *= 1.9; } else { n = Math.ceil(n * .5); k *= 1.35; }  for (let i = 0; i < n; i++) { const a = r() * 6.283, h = r() * 2 - 1, l = Math.sqrt(1 - h * h), px = Math.cos(a) * l, pz = Math.sin(a) * l, q = .75 + r() * .4, w = k * (.7 + r() * .8);
+export function spray(b, r, x, y, z, rx, ry, rz, n, cols, k = .13) { if (b.lean) { n = Math.ceil(n / 5); k *= 1.9; } else { n = Math.ceil(n * .42); k *= 1.47; }  for (let i = 0; i < n; i++) { const a = r() * 6.283, h = r() * 2 - 1, l = Math.sqrt(1 - h * h), px = Math.cos(a) * l, pz = Math.sin(a) * l, q = .75 + r() * .4, w = k * (.7 + r() * .8);
   b.push(pose(x + px * rx * q, y + h * ry * q, z + pz * rz * q, Math.atan2(px, pz) + (r() - .5), -h * .9 + (r() - .5), r() * 6)); const c = sh(cols[r() * cols.length | 0], (.72 + .4 * (h * .5 + .5)) * (.8 + r() * .4)); b.both([-w, 0, 0], [0, -w * .7, .02], [w, 0, 0], [0, w * .7, .02], c, LEAF); b.pop(); } }
 export function leaves(b, r, x, y, z, s, col, n = 1) { for (let k = 0; k < n; k++) { const X = x + (k ? (r() - .5) * s * 1.7 : 0), Y = y + (k ? (r() - .4) * s : 0), Z = z + (k ? (r() - .5) * s * .8 : 0); b.blob(X, Y, Z, s * .62, s * .5, s * .55, 1, 1, sh(col, .6), LEAF, 3, 6); spray(b, r, X, Y, Z, s * .85, s * .7, s * .75, s < .2 ? 7 : 24, [col, col, sh(col, 1.35)], Math.max(.07, s * .3)); } }
 function flowers(b, r, x0, x1, y, z) { const f = r.pick(BLOOM); for (let x = x0; x < x1; x += .2) leaves(b, r, x + r() * .1, y + r() * .1, z, .15 + r() * .06, r() < .55 ? f : '#4c8a3a'); }

@@ -1,26 +1,28 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=34';
-import { ViewCompatible } from './view-lite.js?v=34';
-import { COLORS, CREW } from './palette.js?v=34';
-import { Input } from './input.js?v=34';
-import { Audio, LEVELS } from './audio.js?v=34';
-import { Fear } from './fear.js?v=34';
-import { Voices } from './voice.js?v=34';
-import { CouchHud, SHORT } from './couch-hud.js?v=34';
-import { SHOUTS, shouts } from './shouts.js?v=34';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=34';
-import { homeLeft } from './homecoming.js?v=34';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=34';
-import { COURSES as LIST, TOUR } from './tour.js?v=34';
-import { Front } from './front.js?v=34';
-import { Wipe } from './wipe.js?v=34';
-import { ORD, cupTable, table } from './results.js?v=34';
-import { icon } from './icons.js?v=34';
-import { Coach } from './coach.js?v=34';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=35';
+import { ViewCompatible } from './view-lite.js?v=35';
+import { COLORS, CREW } from './palette.js?v=35';
+import { Input } from './input.js?v=35';
+import { Audio, LEVELS } from './audio.js?v=35';
+import { Fear } from './fear.js?v=35';
+import { Voices } from './voice.js?v=35';
+import { CouchHud, SHORT } from './couch-hud.js?v=35';
+import { SHOUTS, shouts } from './shouts.js?v=35';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=35';
+import { homeLeft } from './homecoming.js?v=35';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=35';
+import { COURSES as LIST, TOUR } from './tour.js?v=35';
+import { Ease } from './ease.js?v=35';
+import { award, count, finest, medal, verdict } from './medals.js?v=35';
+import { Front } from './front.js?v=35';
+import { Wipe } from './wipe.js?v=35';
+import { ORD, cupTable, table } from './results.js?v=35';
+import { icon } from './icons.js?v=35';
+import { Coach } from './coach.js?v=35';
 
-export const VERSION = 34;
+export const VERSION = 35;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -258,7 +260,7 @@ function option(act) {
   else if (act === 'o-sfx') { audio.setSfx(next(audio.sfxVol)); audio.event({ t: 'pickup' }); }
   else if (act === 'o-mute') audio.toggle();
   // turned on by hand, it gets a fresh chance before the slow-frame guard judges it again
-  else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; view.post.fine = true; }
+  else if (act === 'o-post') { setPref('post', view.wantsPost = !view.post.on); view.ease = new Ease(view.phone); view._eased(); }
   else if (act === 'o-shake') setPref('shake', !pref.shake);
   else if (act === 'o-rumble') { input.rumbleOn = !input.rumbleOn; for (let i = 0; i < 4; i++) input.rumble('pad' + i, 160, .5); }
   else if (act === 'o-couch') {
@@ -318,7 +320,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=34'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=35'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -354,6 +356,7 @@ const couch = {
     if (raceType === 'last') crowd = n; else bots = n;
   },
   route: () => raceType === 'daily' ? [CLASSIC.id] : (raceType === 'cup' ? CUPS.cup : CUPS.tour).heats.map(h => h.river.id), trip: () => TRIPS[raceType](),
+  medal, finest: id => finest(id, SPEEDS), tally: () => raceType === 'last' ? '' : `${medals()} of ${STOPS.length * SPEEDS.length} medals`,
   best(id, water) { try { const t = +localStorage.getItem(recordOf(LIST.find(c => c.id === id).river, water)); return t > 0 ? fmt2(t) : ''; } catch { return ''; } },
   fetch() { view.fetchLook?.(selectedRiver()); }, options: openOptions,
   say(what) { audio.event({ t: { step: 'plop', ready: 'mount', go: 'finish' }[what] || what }); },
@@ -461,6 +464,9 @@ function label(id, text, keys) { $(id).textContent = text; if (!seats.includes('
 function showResults() {
   const rows = sim.standings(), win = rows[0], me = seats.length === 1 && sim.tubers.find(t => !t.bot);
   $('recap').hidden = !trial;
+  // a medal for the best of the couch, on a World Tour river, tour or not
+  const mine = rows.find(t => !t.bot && t.finished), toured = R.level && !trial && !sim.last, got = toured ? award(R.id, R.pace, mine?.place || 0, rows.filter(t => t.bot).length) : null, line = verdict(got, medals(), STOPS.length * SPEEDS.length);
+  $('res-medal').hidden = !line; $('res-medal').textContent = line; $('res-medal').dataset.m = got?.now || 0; $('res-medal').classList.toggle('won', !!got?.won);
   $('results').classList.toggle('cup-results', !!cup); $('results').classList.toggle('long', heatsOf()?.length > 3);
   if (cup) { showCup(rows); show('results'); return; }
   label('results-lobby', open() ? 'Another river' : 'Menu', 'ESC / B');
@@ -491,6 +497,7 @@ function showResults() {
 }
 
 const say = key => () => shouts.say(key);          // a word is only used up if it is really going to be seen
+const STOPS = TOUR.map(l => l.id), medals = () => count(STOPS, SPEEDS);
 const fmt2 = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const fmt = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 
@@ -617,6 +624,7 @@ function drain() {
     else if (e.t === 'fizz') { if (e.what !== 'shake') pop(say(e.what === 'go' ? 'fizz' : 'flat'), e, devOf[e.id] ? 'gold' : 'dim'); }
     else if (e.t === 'block') pop(say('block'), e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'whisk') pop(say('whisk'), e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'soak') { if (e.what === 'half' && devOf[e.by]) pop(say('wet'), e, 'gold'); if (e.what === 'start' && devOf[e.id]) input.rumble(devOf[e.id], 90, .35); }
     else if (e.t === 'mend' && devOf[e.id]) pop(say('mend'), e, 'gold');
     else if (e.t === 'slipgrip') pop(say('slipped'), e, devOf[e.id] || devOf[e.by] ? '' : 'dim');
     else if (e.t === 'armsout') pop(say('arms'), e, devOf[e.id] ? '' : 'dim');
@@ -765,7 +773,7 @@ function frame(now) {
   try { turn(now); } finally { input.endFrame(); }     // whatever goes wrong in a picture, a pressed key is only pressed once
 }
 // the menus have a tune and the sound of nothing else
-function quiet() { audio.music('lobby', 0, front?.step === 'where' && open() ? couchCourse.level?.id : null); audio.setRiver(null); audio.setCreak(0); audio.setStorm(0); audio.setPlace(null, view.focus); }
+function quiet() { audio.music('lobby', 0, front?.step === 'where' && open() ? couchCourse.level?.id : null); audio.setRiver(null); audio.setCreak(0); audio.setHose(0); audio.setStorm(0); audio.setPlace(null, view.focus); }
 function turn(now) {
   const real = (now - last) / 1000 || 0, dt = Math.min(0.1, real);
   last = now;
@@ -834,6 +842,7 @@ function turn(now) {
   // the canyon's weather; view.storm stays 0 everywhere else
   if (sim.scuffle || audio.creak) audio.setCreak(sim.scuffle && mode === 'play' ? Math.max(0, ...sim.tubers.map(t => t.grip && (devOf[t.id] || devOf[t.grip.other.id]) ? .15 + t.grip.brace / .6 * .85 : t.line?.phase === 'stuck' && t.line.taut > .1 && (devOf[t.id] || devOf[t.line.to?.id]) ? .1 + t.line.taut * .6 : 0)) : 0);
   audio.setStorm(mode === 'play' ? view.storm || 0 : 0);
+  { let k = 0, hit = false; if (mode === 'play') for (const t of sim.tubers) if (t.squirting) { const p = t.rider.translation(), l = devOf[t.id] || devOf[t.jet?.hit?.id] ? 1 : .8 * loudness({ t: 'squirt', id: t.id, x: p.x, y: p.y, z: p.z }); if (l > k) { k = l; hit = !!t.jet?.hit; } } audio.setHose(k, hit); }
   audio.setPlace(mode === 'play' && R.level ? sim : null, view.focus);
   if (view.thunder && view.thunder.n !== heard) { if (mode === 'play' && view.thunder.n > heard) audio.thunder(view.thunder.near); heard = view.thunder.n; }
   // the score runs hotter in rough water and over the last 150 m
@@ -867,7 +876,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=34'),
+      import('./view.js?v=35'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -916,7 +925,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') show('pause'); });
 applyPrefs();
-if (view.post) view.post.on = pref.post;
+if (view.post) view.post.on = view.wantsPost = pref.post;
 drawMenu();
 toLobby('title');
 if (qs.has('auto')) { bots = Math.max(1, Math.min(8, +qs.get('auto') || 4)); seats = []; devOf = []; }

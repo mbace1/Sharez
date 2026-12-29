@@ -38,7 +38,7 @@ export const SHOUTS = {
   boing: ['BOING!', 'SPROING!', 'BOUNCE!'],
   cheers: ['CHEERS!', 'HERE YOU GO!', 'ON THE HOUSE!'],
   oi: ['OI!', 'HEY!', 'WATCH IT!', 'HOW RUDE!'],
-  soaked: ['SOAKED!', 'SPLOSH!', 'BULLSEYE!'],
+  soaked: ['SOAKED!', 'SPLOSH!', 'BULLSEYE!'], wet: ['KEEP GOING!', 'SOAK THEM!', 'NEARLY!'],
   missed: ['MISSED!', 'SO CLOSE!', 'NOT EVEN WET!'],
   rescue: ['AIRLIFT!', 'TAXI!', 'UP YOU COME!'],
   photo: ['TOO CLOSE!', 'SAY CHEESE!', 'NICE FACE!'],

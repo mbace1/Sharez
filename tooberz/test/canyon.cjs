@@ -182,7 +182,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       const T = 1000 / 60, ms = () => Array.isArray(gain) ? Math.ceil(gain[q.level] / T - 1e-6) * T : 1000 / hz * gain ** q.level;     // a list: the work in each step, shown on a 60 Hz screen
       const pump = k => { while (k--) { clk += ms(); direct ? q._pace(0) : __pump(1); } };
       __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); if (direct) { __tz.debug.advance(200); __pump(3); } const from = q.level, seen = new Set(); for (const end = clk + 24000; clk < end && !(q.fixed[q.count] && q.level === from);) { pump(1); seen.add(q.level); }
-      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(direct ? 0 : 300); const post = v.post.on, slow = v.slowFrames;
+      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(direct ? 0 : 300); const post = v.post.on, slow = v.ease.level;
       __tz.debug.lobby(); const lobby = q.level; __tz.debug.start(['kb1'], 2); return { from, at, most: Math.max(...seen), post, slow, kept: lobby === at && q.level === at };
     }, [hz, gain, n, direct]);
     const slow = await run(20, .75), four = await run(30, 1, 4, true), cap = await run(30, 1);

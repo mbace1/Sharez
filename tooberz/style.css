@@ -351,3 +351,8 @@ body.solo .card .ic { width: calc(var(--h) * .72); height: calc(var(--h) * .72);
 @media (max-aspect-ratio: 105/100) { #results { --q: clamp(33px, 5.2vh, 74px); left: 50%; right: auto; top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--q) * .16); transform: translateX(-50%); width: min(94vw, calc(var(--q) * 12)); } @keyframes res-in { from { translate: 0 26px; opacity: 0; } } }
 @media (max-width: 480px) { .cup-results th:nth-child(n+3):not(.current):not(:last-child), .cup-results td:nth-child(n+3):not(.current):not(:last-child) { display: none; } #res-table td { padding: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { #results, #res-table tr { animation: none; } }
+
+/* the medal a race just won, or what would win one (v35) */
+.medalled { margin: 0 0 calc(var(--q) * .14); font-size: max(13px, calc(var(--q) * .36)); line-height: 1.2; color: var(--ink); } .medalled[hidden] { display: none; }
+.medalled:not([data-m="0"])::before { content: ''; display: inline-block; width: 1em; height: 1em; margin-right: .35em; vertical-align: -.12em; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--m); }
+.medalled.won { font-size: max(15px, calc(var(--q) * .46)); } [data-m="1"] { --m: #ffcf2e; } [data-m="2"] { --m: #dbe6f0; } [data-m="3"] { --m: #e99a55; }

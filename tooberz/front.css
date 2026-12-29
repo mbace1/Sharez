@@ -173,3 +173,11 @@
 /* four people round one small phone: the card is only which one of them you are, the names are over their heads */
 @media (max-height: 500px) and (max-width: 940px) and (min-aspect-ratio: 105/100) { #f-seats:has(.seat.in:nth-child(3)) { .seat strong, .seat:not(.ready) small { display: none; } .seat.in b { position: static; font-size: 17px; line-height: 1; color: var(--ink); } .seat.ready small { font-size: 12px; } } }
 @media (max-aspect-ratio: 105/100) and (max-height: 700px) { #f-seats:has(.seat.in:nth-child(3)) { .seat { min-height: 40px; } .seat:not(.ready, .open) small { display: none; } .seat strong { margin: 0; } } }
+
+/* ── medals (v35): on a speed, on a river's flag, and how many of them ── */
+.medal { flex: none; font-style: normal; margin-left: auto; width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); min-width: 20px; min-height: 20px; border-radius: 50%; border: max(2px, calc(var(--u) * .24)) solid var(--ink); background: var(--m); box-shadow: inset 0 calc(var(--u) * -.35) 0 rgba(27, 20, 64, .2); display: grid; place-items: center; } .medal[hidden] { display: none; }
+.medal::after { content: attr(data-m); font-size: calc(var(--u) * 1.15); line-height: 1; color: var(--ink); -webkit-text-stroke: 0; } #front #f-water .medal:not([hidden]) + b { margin-left: 0; }
+[data-m="1"] { --m: #ffcf2e; } [data-m="2"] { --m: #dbe6f0; } [data-m="3"] { --m: #e99a55; }
+.gflag.done i, #f-dots .done i { background: #bfeaf2; } :is(.gflag, #f-dots button):not([data-m="0"])[data-m] i { background: var(--m); } .gflag.here i, #f-dots [aria-current=true] i { background: var(--pink); } :is(.gflag.here, #f-dots [aria-current=true]):not([data-m="0"])[data-m] i { background: var(--pink); box-shadow: 0 0 0 3.5px var(--m); }
+#f-water[data-tally]:not([data-tally=""])::before { content: attr(data-tally); position: absolute; left: 0; right: 0; bottom: calc(100% + var(--u) * .7); text-align: center; color: #fff; font-size: max(14px, calc(var(--u) * 1.6)); line-height: 1; -webkit-text-stroke: .22em var(--ink); paint-order: stroke fill; pointer-events: none; }
+@media (orientation: portrait) { #f-water[data-tally]::before { display: none; } #front #f-water .puff { position: relative; } #f-water .medal { position: absolute; top: -7px; right: -5px; margin: 0; } }

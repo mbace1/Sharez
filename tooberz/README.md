@@ -55,7 +55,7 @@ left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
 The **World Tour** is seven more, each a real place with one big thing that moves and
 is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
-Nile**, **Vang Vieng** (Laos), **West Coast**, **Flooded Town** and **The Big Falls**.
+Nile**, **Vang Vieng** (Laos), **West Coast**, **Portofino** (`flooded-town`) and **The Big Falls**.
 **The menu is the world**: a beach ball with every river floating on it, behind three short steps. What to
 play, who you are (everybody presses their own button to sit down, and again when they are ready), and
 where you go: left and right for the river, up and down for the water, `G` / `Y` or a pinch for the whole ball.

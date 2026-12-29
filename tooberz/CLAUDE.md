@@ -228,3 +228,11 @@ the "pages build and deployment" run concludes `success`.
 **Honest state (v19).** Every number was tuned against bots; no real couch yet,
 and the touch layout, real graphics cards, real pads and the sound have never been tried by a person here. Stills need rAF stubbed and ticked by hand:
 a software frame is too slow for a screenshot to wait on.
+
+**v35, new files.** `js/hose.js` (the water gun's rules on the tour) and `js/jet.js` (its water, a slow high arc because a flat one hides
+behind your own head) · `js/rivals.js` (**the difficulty**: the two leading computers get more of the current until they are just ahead of you,
+everybody out in front of you gets less; one table, `RIVAL`; measured, a decent hand comes 1st 18%, 2nd 29%, 3rd 18%) · `js/medals.js`
+(`tooberz:medals`, local only) · `js/ease.js` (one lens' automatic picture detail; `panes.js` has its own for two or more) · `js/foley.js`
+(every effect, made sample by sample, pure) and `js/cues.js` (which event is which sounds; a new event needs a row, `test/foley.mjs` says so).
+A crate always swaps what you hold on the tour. `flooded-town` is **Portofino** to players; the id stays, because best times are saved under it.
+All of it is behind `scuffle.extra`: Original River, Dam Break and the canyon are bit-identical (`test/pinned.mjs`, `test/eight.mjs`).
