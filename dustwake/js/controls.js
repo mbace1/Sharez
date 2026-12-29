@@ -8,6 +8,7 @@
 import { createInput } from '../../lib/input.js';
 import { buzz } from '../../lib/phone.js';
 import { clamp } from './util.js';
+import { rumble } from '../../lib/rumble.js';
 
 export function createControls(stage, opts) {
   const input = createInput({ deadzone: 0.16, keys: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], a: ['Space'], b: ['ShiftLeft', 'ShiftRight'], x: ['KeyE'], y: ['KeyG'], lb: ['KeyQ'], rb: ['KeyR'], start: ['Escape', 'KeyP'], select: ['KeyV'], ls: ['KeyC'] } });
@@ -59,6 +60,6 @@ export function createControls(stage, opts) {
     },
     /** radians since last time: { x, y } */
     look(dt) { const k = opts.save.sens, ax = (arrows.has('ArrowRight') ? 1 : 0) - (arrows.has('ArrowLeft') ? 1 : 0), ay = (arrows.has('ArrowDown') ? 1 : 0) - (arrows.has('ArrowUp') ? 1 : 0), cv = (v) => v * Math.abs(v) * 0.6 + v * 0.4; const o = { x: lx + (cv(rs.x) * 3.1 * k + ax * 2.1) * dt, y: (ly + (cv(rs.y) * 2.1 * k + ay * 1.5) * dt) * (opts.save.invert ? -1 : 1) }; lx = ly = 0; o.used = !!(o.x || o.y); return o; },
-    rumble(ms, a, b) { if (!opts.save.shake) return; if (dev === 'touch') { if (a > 0.18) buzz(Math.round(8 + 34 * clamp(a, 0, 1))); } else input.rumble(ms, a, b); },
+    rumble(ms, a, b) { if (dev === 'touch') { if (opts.save.shake && a > 0.18) buzz(Math.round(8 + 34 * clamp(a, 0, 1))); } else rumble.play([[0, clamp(a, 0, 1), clamp(b, 0, 1), 34, 'flat'], [34, clamp(a, 0, 1), clamp(b, 0, 1) * 0.7, Math.max(40, ms), 'hit']]); },
   };
 }

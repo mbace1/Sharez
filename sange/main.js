@@ -1,22 +1,22 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=19';
-import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=19';
-import { HUE, Spirits } from './spirits.js?v=19';
-import { faceOf } from './faces.js?v=19';
-import { Offers } from './offers.js?v=19';
-import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=19';
-import { Wrath } from './wrath.js?v=19';
+import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=20';
+import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=20';
+import { HUE, Spirits } from './spirits.js?v=20';
+import { faceOf } from './faces.js?v=20';
+import { Offers } from './offers.js?v=20';
+import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=20';
+import { Wrath } from './wrath.js?v=20';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { drawing, family, glyph as padSign } from './pads.js?v=19';
-import { crows, fires, souls } from './wood.js?v=19';
-import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=19';
-import { litter, reap, smallThings } from './small.js?v=19';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=19';
-import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=19';
-import { Score, grove } from './score.js?v=19';
-import { Voices } from './voices.js?v=19';
-import { buildRyu } from './ryu.js?v=19';
+import { drawing, family, glyph as padSign } from './pads.js?v=20';
+import { crows, fires, souls } from './wood.js?v=20';
+import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=20';
+import { litter, reap, smallThings } from './small.js?v=20';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=20';
+import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=20';
+import { Score, grove } from './score.js?v=20';
+import { Voices } from './voices.js?v=20';
+import { buildRyu } from './ryu.js?v=20';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
@@ -1039,9 +1039,11 @@ function turnedByMail(p, mid) {
 // looking: a tick as a blow aimed at you is about to come, two knocks for a parry, one long
 // one for a petal lost. [phone, in ms: on, off, on…] and [pad: strong, weak, ms]
 const FELT = { tick: [6, 0, 0.35, 30], told: [[9], 0, 0.22, 40], cut: [[14], 0.18, 0.32, 60], fell: [[24], 0.42, 0.3, 90], block: [[20], 0.35, 0.1, 70], stopped: [[18, 16, 8], 0.55, 0.5, 90], parry: [[14, 34, 30], 0.75, 1, 130], hurt: [[70], 1, 0.6, 260], ready: [[10, 60, 10], 0, 0.5, 160], kiai: [[60, 30, 120], 1, 1, 420], read: [[12, 70, 40], 0.3, 0.9, 200], end: [[30, 60, 90], 0.9, 0.9, 340], light: [[4], 0, 0.14, 24] };
+let rumbleOn = true; try { rumbleOn = localStorage.getItem('arcadeRumble') !== 'off'; } catch (e) {}
 function feel(p, what) {
   if (!p || !p.isPlayer || !p.input) return; const [ms, strong, weak, len] = FELT[what];
   if (p.input.kind !== 'pad') { if (device === 'touch') buzz(ms); return; }
+  if (!rumbleOn) return;
   try { const g = navigator.getGamepads()[p.input.index]; g && g.vibrationActuator && g.vibrationActuator.playEffect('dual-rumble', { duration: len, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); } catch (e) {}
 }
 // a player loses `n` petals. True if the blow counted at all
@@ -2081,6 +2083,10 @@ $('titleBtn').addEventListener('click', toTitle);
 $('againBtn').addEventListener('click', () => start(null, gameMode));
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', () => setSound(!soundOn));
+// the off switch every game here shares (lib/rumble.js keeps it in the same place)
+function setRumble(on) { rumbleOn = on; try { localStorage.setItem('arcadeRumble', on ? 'on' : 'off'); } catch (e) {} $('rumbleBtn').textContent = on ? 'Rumble on' : 'Rumble off'; $('rumbleBtn').setAttribute('aria-pressed', on); }
+setRumble(rumbleOn);
+$('rumbleBtn').addEventListener('click', () => { setRumble(!rumbleOn); for (const g of navigator.getGamepads?.() || []) if (g && rumbleOn) g.vibrationActuator?.playEffect?.('dual-rumble', { duration: 160, strongMagnitude: 0.3, weakMagnitude: 0.7 })?.catch?.(() => {}); });
 const EVERY = new URLSearchParams(location.search).get('modes') === 'all';      // the horde is the game; the other two are resting
 if (EVERY) document.querySelectorAll('.modeBtn').forEach(b => { b.hidden = false; }); else document.querySelector('.modes').classList.add('solo');
 function pickMode(m) {

@@ -1,6 +1,6 @@
 // SANGE on the TV: one flash after another, and then they all fall; a blow turned, the one cut that ends him, and the light he leaves going to an open
-// hand; the last swordsman throws the fire of the mask you left, and loses it; the dragon's
-// storm; and the red oni and the blue one, side by side.
+// hand; the last swordsman throws the fire of the mask you left, and loses it; a man who
+// goes under a sweep, and is met where he comes up; and the red oni and the blue one, side by side.
 // Every blow is a real key press. The fights are set up through handles appended to
 // main.js as it is served (nothing on disk changes) and filmed through the game's
 // own camera seam, window.__camO.
@@ -41,7 +41,7 @@ const shots = [
     },
   },
   { // turned, opened, ended; and what he was comes to you
-    frames: 62,
+    frames: 54,
     async setup(p) {
       await stage(p, { x: -1, z: 1.4, yaw: Math.PI / 2, seed: 8, foes: [['ronin', 1.75, 0], ['zombie', 4.6, -2.6], ['spear', 5.6, -1.5], ['zombie', 5.2, 1.9]] });
       await p.eval(() => { T.players[0].mercy = 0; const o = foes[0], e = foes[0] = T.plated(o.pos.x, o.pos.z); e.yaw = o.yaw; T.gone(o); e.ai = () => 0; }); await quiet(p, 350); await p.eval(() => foes[0].attack('cut'));
@@ -54,7 +54,7 @@ const shots = [
     },
   },
   { // the last swordsman has the mask you left. Through the fire, and off it comes
-    frames: 62,
+    frames: 56,
     async setup(p) {
       await p.eval(() => { __reseed(21); T.field(); T.last({ fox: 1 }); }); await quiet(p, 5200); for (let i = 0; i < 60 && !await p.eval(() => T.wrath.now); i++) await quiet(p, 100);
       await p.eval(() => { const e = T.run.marked, q = T.players[0]; window.foes = [e]; e.state = 'fight'; e.atk = null; e.evT = e.stagger = e.showT = 0; e.cd = 9; q.pos.set(0, 0, 2.6); e.pos.set(0, 0, -1.9); e.yaw = 0; q.yaw = Math.PI; T.wrath.t = 9; e.hp = T.wrath.floor(0) + .5; e.think = e.ai; e.ai = () => 0;
@@ -65,13 +65,16 @@ const shots = [
       if (i === 31) { await p.eval(() => { const q = T.players[0]; q.yaw = aim(q, foes[0]); }); await tap(p, 'KeyL'); }
     },
   },
-  { // the storm the dragon brings, and you under it. Seen the way the player sees it
-    frames: 32,
+  { // he goes under your sweep; but where he comes up, the next cut is there already
+    frames: 46,
     async setup(p) {
-      await p.eval(() => { __reseed(21); T.wyrm(); }); await quiet(p, 5200);
-      await p.eval(() => { const d = T.dragon; d.hp = d.maxHp * .45; }); for (let i = 0; i < 500 && !await p.eval(() => T.omens.length && T.omens[0].t > .35 && T.omens[0].t < .55 && T.faces()); i++) await quiet(p, 66);          // until lightning is on its way and her face is in the picture
+      await stage(p, { x: 0, z: 1.6, yaw: Math.PI, seed: 5, foes: [['ronin', 1.7, 0, { clad: 0, iron: false, guards: false, bound: true, hp: 2, maxHp: 2 }], ['bandit', 4.4, -2], ['spear', 4.8, 1.9], ['zombie', 7, .4]] });
+      await p.eval(() => { T.NIMBLE.ronin = 99; const q = T.players[0]; q.missT = 0; foes.forEach((e, i) => { if (i) e.ai = () => 0; }); }); await quiet(p, 300); await p.eval(() => { const [e] = foes; [e.pos.x, e.pos.z] = at(1.7, 0); e.windT = 0; e.cd = 9; });
     },
-    async frame(p, i) { await play(p, i, [[4, 'KeyA', 1], [9, 'ShiftLeft'], [26, 'KeyA', 0]]); },
+    async frame(p, i) {
+      await lens(p, i / 46, [-.3, 3.2, 1.0, 1.0, 0, .95], [.5, 2.7, .95, 1.2, 0, 1.0]); if (i === 3) await tap(p, 'KeyK');
+      if (!this.hit && i > 6 && await p.eval(() => foes[0].offT > 0 || foes[0].evDir === 'low' && foes[0].evT > 0 && foes[0].evT < .12)) { this.hit = i; await tap(p, 'KeyJ'); } if (process.env.LOG) console.log(i, this.hit, await p.eval(() => [foes[0].evT, foes[0].offT, foes[0].hp]));
+    },
   },
   { // two of them at the gate, and a blow held back until it is worth something
     frames: 36,
@@ -89,9 +92,9 @@ module.exports = {
   async ready(p) {
     p.page.setDefaultTimeout(120000);          // the first of some things takes a slow machine half a minute
     await p.page.route('**/sange/main.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(MAIN, 'utf8') + `
-      const __place = await import('./place.js?v=19'); pacer.due = () => true;                    // the tape has its own clock
+      const __place = await import('./place.js?v=20'); pacer.due = () => true;                    // the tape has its own clock
       { const R = __place.renderer, real = R.render.bind(R); let blind = false; R.render = (s, c) => { if (!blind) real(s, c); };
-        window.T = { FLASH, pair() { this.field(); run.stage = 3; run.asPair = true; enterStage({ type: 'boss', host: 'oni', view: 0, mask: '' }); run.adds = 1e9; players[0].mercy = 1e9; }, lords() { return enemies.filter(e => e.kind === 'lord' || e.K.poise); }, get players() { return players; }, get dragon() { return dragon; }, get run() { return run; }, wrath, omens, home(o) { Object.assign(NIGHT, o); for (const e of enemies) e.remove(); enemies.length = 0; start({ kind: 'kb' }, 'horde'); window.__camO = null; }, last(left) { run.stage = 11; run.left = left; enterStage({ type: 'boss', host: 'master', view: 0, mask: '' }); run.adds = 1e9; players[0].mercy = 1e9; }, faces() { const h = dragon.head.position, c = __place.cam, v = h.clone().project(c), d = c.position.clone().sub(h); return Math.abs(v.x) < .75 && v.y > -.3 && v.y < .7 && v.z < 1 && d.length() < 17 && dragon.vel.clone().normalize().dot(d.normalize()) > .15; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, plated(x, z) { const e = enlist({ x, z, yaw: 0, kind: 'ronin', clad: 2 }, { state: 'fight' }); e.riseT = 0; e.pup.veil = 0; return e; }, gone(e) { enemies.splice(enemies.indexOf(e), 1); e.remove(); }, give(l) { for (const k of Object.keys(held)) delete held[k]; for (const [m, v] of l) held[m + ':' + v] = 1; }, carry(i, id) { spirits.enter(window.foes[i], id, players[0], 1, 0); }, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
+        window.T = { FLASH, NIMBLE, pair() { this.field(); run.stage = 3; run.asPair = true; enterStage({ type: 'boss', host: 'oni', view: 0, mask: '' }); run.adds = 1e9; players[0].mercy = 1e9; }, lords() { return enemies.filter(e => e.kind === 'lord' || e.K.poise); }, get players() { return players; }, get dragon() { return dragon; }, get run() { return run; }, wrath, omens, home(o) { Object.assign(NIGHT, o); for (const e of enemies) e.remove(); enemies.length = 0; start({ kind: 'kb' }, 'horde'); window.__camO = null; }, last(left) { run.stage = 11; run.left = left; enterStage({ type: 'boss', host: 'master', view: 0, mask: '' }); run.adds = 1e9; players[0].mercy = 1e9; }, faces() { const h = dragon.head.position, c = __place.cam, v = h.clone().project(c), d = c.position.clone().sub(h); return Math.abs(v.x) < .75 && v.y > -.3 && v.y < .7 && v.z < 1 && d.length() < 17 && dragon.vel.clone().normalize().dot(d.normalize()) > .15; }, wyrm() { this.field(); run.stage = 7; enterStage(roadsFor(run.seed, 7)[0]); players[0].mercy = 1e9; }, spawn: SPAWN, plated(x, z) { const e = enlist({ x, z, yaw: 0, kind: 'ronin', clad: 2 }, { state: 'fight' }); e.riseT = 0; e.pup.veil = 0; return e; }, gone(e) { enemies.splice(enemies.indexOf(e), 1); e.remove(); }, give(l) { for (const k of Object.keys(held)) delete held[k]; for (const [m, v] of l) held[m + ':' + v] = 1; }, carry(i, id) { spirits.enter(window.foes[i], id, players[0], 1, 0); }, hush(on) { blind = on; }, calm() { hitStop = slowT = shake = 0; },
           field() { if (mode !== 'play') start({ kind: 'kb' }, 'horde'); for (const e of enemies) e.remove(); enemies.length = 0; run.queue.length = 0; run.queue.push('zombie'); run.pulse = 1e9; run.t = 0; players[0].mercy = 1e9; players[0].atk = null; window.__camO = null; } }; }` }));
     await p.page.addInitScript(() => {
       let a = 1; window.__reseed = (n) => { a = n * 7919 | 0; };

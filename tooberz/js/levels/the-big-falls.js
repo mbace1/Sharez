@@ -1,9 +1,9 @@
 // THE BIG FALLS — a river that only ever gets faster, a sign every so often saying so, and then a
 // hundred and twenty metres of falling that is long enough to have a fight on.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=31';
-import { partyPool, withPool } from '../pool.js?v=31';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=32';
+import { partyPool, withPool } from '../pool.js?v=32';
 const POOL = partyPool({ name: 'PRACTICE FALLS', wear: 'falls', s: 60, to: 120, hw: 15, pour: .01, pads: [[74, -8.5], [82.5, -6.5], [91, -4]], giant: 99.5, train: 71, treats: [[76, 7.5], [76, 9.9], [116, 7], [116, 9.4]], boats: [[82, 10.5, .2], [106, 10.5, -.2]] });
-import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=31';
+import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=32';
 
 export const LIP = 446, FOOT = 566, BOAT = 408;
 const fall = s => between(s, LIP, FOOT, 14), gorge = s => smooth(LIP - 6, LIP + 26, s);
@@ -51,14 +51,14 @@ function ground(s, d, h) {
 
 const WHITE = '#f4f2ea', RUST = '#b0583a', NAVY = '#2f4a78';
 // the pleasure boat, its bow chain round a rock and the rest of it trying to leave: local +x is the stern
-const boat = [box(7, .5, 0, 7.6, .95, 1.75, WHITE, { hard: 1 }), box(-.8, .6, 0, 1.1, .85, 1.1, WHITE, { hard: 1 }), box(7, -.35, 0, 7.7, .28, 1.8, RUST), box(7, 1.42, 0, 7.7, .1, 1.85, NAVY), box(8, 2.6, 0, 5, 1.05, 1.4, WHITE, { hard: 1 }), ...[4.2, 6, 7.8, 9.6, 11.4].flatMap(x => [box(x, 2.7, 1.42, .62, .5, .04, '#38506a'), box(x, 2.7, -1.42, .62, .5, .04, '#38506a')]), box(8, 3.75, 0, 5.6, .12, 1.8, NAVY), box(3.6, 4.6, 0, 1, .8, 1, WHITE), box(3.6, 4.7, 1.02, .7, .4, .04, '#38506a'), cyl(9.6, 5, 0, .6, 1.2, .6, '#d9492c'), cyl(9.6, 5.6, 0, .63, .22, .63, WHITE), ...at(people(4, 9), 6.6, 3.9, .6),
+const boat = [...[1, 4.8, 8.6, 12.4].flatMap(x => [1, -1].map(q => box(x, .3, 1.9 * q, .4, .4, .14, '#2b2b33'))), box(7, .5, 0, 7.6, .95, 1.75, WHITE, { hard: 1 }), box(-.8, .6, 0, 1.1, .85, 1.1, WHITE, { hard: 1 }), box(7, -.35, 0, 7.7, .28, 1.8, RUST), box(7, 1.42, 0, 7.7, .1, 1.85, NAVY), box(8, 2.6, 0, 5, 1.05, 1.4, WHITE, { hard: 1 }), ...[4.2, 6, 7.8, 9.6, 11.4].flatMap(x => [box(x, 2.7, 1.42, .62, .5, .04, '#38506a'), box(x, 2.7, -1.42, .62, .5, .04, '#38506a')]), box(8, 3.75, 0, 5.6, .12, 1.8, NAVY), box(3.6, 4.6, 0, 1, .8, 1, WHITE), box(3.6, 4.7, 1.02, .7, .4, .04, '#38506a'), cyl(9.6, 5, 0, .6, 1.2, .6, '#d9492c'), cyl(9.6, 5.6, 0, .63, .22, .63, WHITE), ...at(people(4, 9), 6.6, 3.9, .6),
   cyl(14.95, .8, 0, 1.4, 1.42, 1.4, RUST, { rx: Math.PI / 2 }), cyl(14.95, .8, 0, .4, 1.6, .4, '#ffd23a', { rx: Math.PI / 2 }), box(14.75, .78, 0, .8, 1.55, 1.55, RUST, { hard: 1, hide: 1 }), box(15.95, .6, 0, .42, 1.15, 1.45, RUST, { hard: 1, hide: 1 }), sign(8, .55, 1.8, 2.6, .36, 'SUNDAY CRUISE', NAVY, WHITE), limb([-1.4, 1, 0], [-4, .8, 0], .12, '#3a3a40')];
 const plank = [box(0, .05, 0, 1.5, .2, 1.1, '#a9794a'), cyl(-1, .35, 0, .42, .9, .42, '#d9743c', { rx: Math.PI / 2 }), cyl(.9, .35, 0, .42, .9, .42, '#4a8ab8', { rx: Math.PI / 2 })];
 const arc = (r, c, n = 14) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI; return limb([-Math.cos(a) * r, Math.sin(a) * r, 0], [-Math.cos(b) * r, Math.sin(b) * r, 0], .55, c); });
 
 export default {
   id: 'the-big-falls', lip: LIP, ropes: [{ s: 96, u: 5.5, side: 1, c: '#d8c09a', leaf: 'none' }, { s: 194, u: -1.6, side: -1, c: '#d8c09a', leaf: 'none' }], noArch: [POOL.shut, [306, 330], [LIP - 10, FOOT + 14]],
-  look: () => import('./the-big-falls-look.js?v=31'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
+  look: () => import('./the-big-falls-look.js?v=32'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
   brief: 'It gets faster. It keeps getting faster. Then there is no river left, only down.',
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#5f6a62', isle: '#6a7a4a', isleMoss: .9, moss: 1.1,
 
@@ -94,12 +94,25 @@ export default {
   pieces(R) {
     // ── the cruise: swings out on its chain, thinks about it, swings back ──
     const T = 13, h = heading(R, BOAT), hw = R.halfW(BOAT), px = R.cx(BOAT) - (hw - 3.4) * Math.cos(h), pz = -BOAT + (hw - 3.4) * Math.sin(h);
-    // from trailing downstream to two thirds of the way across, and back: never quicker than a walk at the bow. Its stern must never point upstream: hull and bank are a trap then
+    // from trailing downstream to half way across, and back: never quicker than a walk at the bow. Its stern must never point upstream: hull and bank are a trap then
     const swing = t => .5 - .5 * Math.cos(2 * Math.PI * (t / T));
-    const body = { parts: boat, r: 3, clear: 1, pose(t, a) { const w = swing(t), yaw = h + Math.PI / 2 - .3 - .86 * w; a.x = px; a.z = pz; a.yaw = yaw; a.y = R.surfY(BOAT) - .1 - .55 * (1 - w) + .1 * Math.sin(t * 1.7); a.pitch = .05 * Math.sin(t * 1.3); a.roll = -.075 + .05 * w; } };
+    const body = { parts: boat, r: 3, clear: 1, pose(t, a) { const w = swing(t), yaw = h + Math.PI / 2 - .3 - .7 * w; a.x = px; a.z = pz; a.yaw = yaw; a.y = R.surfY(BOAT) - .1 - .55 * (1 - w) + .1 * Math.sin(t * 1.7); a.pitch = .05 * Math.sin(t * 1.3); a.roll = -.075 + .05 * w; } };
     // where the bots think it is: three buoys down its length
-    const buoy = d => ({ parts: [], r: 2.6, clear: 1, pose(t, a) { const y = h + Math.PI / 2 - .3 - .86 * swing(t); a.x = px + d * Math.cos(y); a.z = pz - d * Math.sin(y); a.y = R.surfY(BOAT); a.yaw = a.pitch = a.roll = 0; } });
+    const buoy = d => ({ parts: [], r: 2.6, clear: 1, pose(t, a) { const y = h + Math.PI / 2 - .3 - .7 * swing(t); a.x = px + d * Math.cos(y); a.z = pz - d * Math.sin(y); a.y = R.surfY(BOAT); a.yaw = a.pitch = a.roll = 0; } });
     const afloat = [[340, 5, .3], [388, 6, -.2], [396, 9, .6], [430, 2, .1]].map(([s, u, yaw], i) => ({ s, u, yaw, hx: 1.55, hy: .3, hz: 1.15, m: 36, parts: plank, hold: .25, drift: i ? 2.2 : 1.4, to: 612 }));
-    return { afloat, moving: [{ id: 'cruise', s: BOAT, always: 1, until: 60, bodies: [body, buoy(4), buoy(8.5), buoy(13)] }] };
+    // tyres down both sides of it: run into the boat and it bounces you off and along, to the end that trails downstream. Never a wall
+    const met = new Map();
+    const act = (tau, before, sim, p) => {
+      if (tau < before) met.clear(); const a = p.bodies[0].at, fx = Math.cos(a.yaw), fz = -Math.sin(a.yaw);
+      for (const t of sim.tubers) {
+        const T = t.tube?.body; if (!T || !t.seated || t.finished || t.bubbleT > 0) continue;
+        const c = T.translation(), dx = c.x - a.x, dz = c.z - a.z, f = dx * fx + dz * fz, o = dz * fx - dx * fz; if (f < -3.2 || f > 17 || Math.abs(o) > 4 || c.y - R.surfY(BOAT) > 2.4) continue;
+        t.softT = sim.clock + .15; const v = T.linvel(), side = Math.sign(o) || 1, into = -side * (v.z * fx - v.x * fz);
+        if (Math.abs(o) > 3.05 || into < .5 || tau - (met.get(t.id) ?? -9) < .8) continue;
+        met.set(t.id, tau); const off = side * Math.min(5, 2.6 + into * .5), on = Math.max(5.5, v.x * fx + v.z * fz), w = { x: fx * on - fz * off, y: Math.max(v.y, 2.6), z: fz * on + fx * off };
+        T.setLinvel(w, true); t.rider.setLinvel(w, true); t.padT = .4; sim.events.push({ t: 'piece', id: 'cruise', what: 'bounced', who: t.id, x: c.x - fz * -side, y: c.y + .3, z: c.z - fx * side });
+      }
+    };
+    return { afloat, moving: [{ id: 'cruise', s: BOAT, always: 1, until: 60, act, bodies: [body, buoy(4), buoy(8.5), buoy(13)] }] };
   },
 };

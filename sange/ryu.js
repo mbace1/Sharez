@@ -5,7 +5,7 @@
 // lays along the path the head has flown; the head; and the jaw. Hair, whiskers and paper
 // are pushed about in the vertex shader by where the head has just been.
 import * as THREE from './vendor/three.module.min.js';
-import { WHO, thinned, veiled } from './place.js?v=19';
+import { WHO, thinned, veiled } from './place.js?v=20';
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
 const BONE = 0, HIDE = 1, COAL = 2, HAIR = 3, STRAW = 4, PAPER = 5;
 

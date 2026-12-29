@@ -1,6 +1,6 @@
 # SANGE — versions
 
-## v19 — 2026-12-29
+## v20 — 2026-12-29
 
 They have learned something about swords.
 
@@ -12,6 +12,12 @@ They have learned something about swords.
   what you do. Cut one down and the ones beside him give ground.
 - **Eleven new moves** for all that, one set for every kind of weapon.
 - **Light comes back off the ground** where the sun falls on it, warm, onto whoever stands there.
+
+## v19 — 2026-12-29
+
+**You can feel it**
+
+The controller rumble has its own switch in the pause menu. On by default, and the same switch every game here remembers (`arcadeRumble`).
 
 ## v18 — 2026-12-29
 
