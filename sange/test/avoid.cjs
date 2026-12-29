@@ -22,7 +22,10 @@ const assert = require('node:assert/strict'), { launch, open } = require('./kit.
       // six in a heap on one side of you, none of them allowed to strike: a few seconds later they are all round you
       clear(); const q = me(); q.atk = null; q.pos.set(0, 0, 0); for (const k in T.NIMBLE) T.NIMBLE[k] = 0; const six = Array.from({ length: 6 }, (_, i) => { const e = T.SPAWN.bandit(3 + i * .3, 1); Object.assign(e, { state: 'fight', bound: true, cd: 99, itch: 99 }); e.pos.set(3.2 + (i % 2) * .8, 0, -1.4 + i * .55); return e; });
       const gap = () => { const a = six.map(e => Math.atan2(e.pos.x - q.pos.x, e.pos.z - q.pos.z)).sort((x, y) => x - y); return Math.max(...a.map((v, i) => i ? v - a[i - 1] : v + 6.283 - a[5])); };
-      out.gap0 = gap(); tick(420, 16, () => { q.mercy = 9; T.run.queue[0] = 'zombie'; T.run.queue.length = 1; T.run.pulse = 1e9; six.forEach(e => { e.cd = 99; }); }); out.gap1 = gap(); return out;
+      out.gap0 = gap(); tick(420, 16, () => { q.mercy = 9; T.run.queue[0] = 'zombie'; T.run.queue.length = 1; T.run.pulse = 1e9; six.forEach(e => { e.cd = 99; }); }); out.gap1 = gap();
+      // everybody who waits gives ground, whether or not he has a run in him
+      out.lost = []; for (const k of ['ghost', 'monk', 'archer', 'bandit', 'spear', 'glaive', 'gaki', 'shinobi', 'ronin', 'marked']) { clear(); q.pos.set(0, 0, 0); const e = k === 'marked' ? null : T.SPAWN[k](0, 3); if (!e) continue; Object.assign(e, { state: 'fight', bound: true, cd: 9, backT: .8 }); tick(40, 16, () => { q.mercy = 9; T.run.pulse = 1e9; e.itchF = -.2; }); if (!Number.isFinite(e.pos.x + e.pos.z)) out.lost.push(k); }
+      return out;
     });
     console.log(JSON.stringify(R));
     assert(R.point.evs === 1 && !R.point.hurt && Math.abs(R.point.side) > .7, 'aside from a point');
@@ -31,6 +34,7 @@ const assert = require('node:assert/strict'), { launch, open } = require('./kit.
     assert(R.second.evs === 0 && R.second.hurt > 0, 'one man at a time');
     assert(R.landed && R.paid >= 2, 'where he lands he is open');
     assert(R.gap0 > 4.5 && R.gap1 < 3.2, 'they go round you');
+    assert.deepEqual(R.lost, [], 'nobody walks off the world');
     assert.deepEqual(p.errors, []); console.log('ok: aside, back, under; open where he lands; and all round you');
   } finally { await b.close(); }
 })().catch(e => { console.error(e.message.slice(0, 1500)); process.exit(1); });

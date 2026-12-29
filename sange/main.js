@@ -433,7 +433,7 @@ class Fighter {
     const gives = !may && e.backT > 0 && d < near + 2, feint = !may && !gives && e.itchF < 0 ? e.itchF > -0.45 ? 1 : -1 : 0; if (gives) radial = -1; else if (feint) radial = feint;
     // let go, it covers the last few metres at a run
     e.rushing = may && !!K.rush && radial > 0 && (e.rushing || d > reach + 0.9);
-    const pace = (e.rushing ? K.rush : gives || feint ? Math.max(K.run, K.rush * 0.62) : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? e.rushing && d > reach + 1.5 ? 0.5 : 0.1 : gives || feint ? 0.25 : 0.7);          // he comes in on a curve
+    const pace = (e.rushing ? K.rush : gives || feint ? Math.max(K.run, (K.rush || 0) * 0.62) : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? e.rushing && d > reach + 1.5 ? 0.5 : 0.1 : gives || feint ? 0.25 : 0.7);          // he comes in on a curve
     const vx = (fx * radial - fz * side) * pace, vz = (fz * radial + fx * side) * pace;
     e.pace(vx, vz, dt); e.running = e.rushing;
   }
