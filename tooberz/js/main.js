@@ -1,26 +1,26 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=32';
-import { ViewCompatible } from './view-lite.js?v=32';
-import { COLORS, CREW } from './palette.js?v=32';
-import { Input } from './input.js?v=32';
-import { Audio, LEVELS } from './audio.js?v=32';
-import { Fear } from './fear.js?v=32';
-import { Voices } from './voice.js?v=32';
-import { CouchHud, SHORT } from './couch-hud.js?v=32';
-import { SHOUTS, shouts } from './shouts.js?v=32';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=32';
-import { homeLeft } from './homecoming.js?v=32';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=32';
-import { COURSES as LIST, TOUR } from './tour.js?v=32';
-import { Front } from './front.js?v=32';
-import { Wipe } from './wipe.js?v=32';
-import { ORD, cupTable, table } from './results.js?v=32';
-import { icon } from './icons.js?v=32';
-import { Coach } from './coach.js?v=32';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=33';
+import { ViewCompatible } from './view-lite.js?v=33';
+import { COLORS, CREW } from './palette.js?v=33';
+import { Input } from './input.js?v=33';
+import { Audio, LEVELS } from './audio.js?v=33';
+import { Fear } from './fear.js?v=33';
+import { Voices } from './voice.js?v=33';
+import { CouchHud, SHORT } from './couch-hud.js?v=33';
+import { SHOUTS, shouts } from './shouts.js?v=33';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=33';
+import { homeLeft } from './homecoming.js?v=33';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=33';
+import { COURSES as LIST, TOUR } from './tour.js?v=33';
+import { Front } from './front.js?v=33';
+import { Wipe } from './wipe.js?v=33';
+import { ORD, cupTable, table } from './results.js?v=33';
+import { icon } from './icons.js?v=33';
+import { Coach } from './coach.js?v=33';
 
-export const VERSION = 32;
+export const VERSION = 33;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -257,7 +257,7 @@ function option(act) {
   else if (act === 'o-sfx') { audio.setSfx(next(audio.sfxVol)); audio.event({ t: 'pickup' }); }
   else if (act === 'o-mute') audio.toggle();
   // turned on by hand, it gets a fresh chance before the slow-frame guard judges it again
-  else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; }
+  else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; view.post.fine = true; }
   else if (act === 'o-shake') setPref('shake', !pref.shake);
   else if (act === 'o-couch') {
     pref.couch = COUCH[(COUCH.indexOf(pref.couch) + 1) % COUCH.length];
@@ -316,7 +316,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=32'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=33'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -865,7 +865,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=32'),
+      import('./view.js?v=33'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

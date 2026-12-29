@@ -105,6 +105,27 @@ const PARS = /* glsl */`
 uniform sampler2D tFoam; uniform float uTime, uOwn; uniform vec3 uShallow, uDeep, uSky, uGround, uHaze, uSunDir;
 uniform vec4 uRing[${RINGS}], uTube[${TUBES}], uWake[${TUBES}];
 varying vec4 vState; varying vec2 vFlow; varying vec3 vWp, vNw;
+#ifndef LITE
+uniform sampler2D tPast; uniform mat4 uPast; uniform float uPastK;
+// follow the ray that bounces off the water through the last picture until it goes behind something: that is what the river
+// mirrors there. rgb what it hit, a how sure. (post.js keeps the picture, with the distance to everything in its alpha.)
+vec4 bounced(vec3 from, vec3 ray) {
+  float t = .35, was = 0.; ivec2 size = textureSize(tPast, 0);
+  for (int i = 0; i < 16; i++) {
+    vec4 q = uPast * vec4(from + ray * t, 1.); vec2 uv = q.xy / q.w * .5 + .5;
+    if (q.w < .1 || uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) return vec4(0.);
+    float over = q.w - texelFetch(tPast, ivec2(uv * vec2(size)), 0).a;
+    if (over > 0. && over < .5 + (t - was) * 1.3) {
+      float a = was, b = t;
+      for (int k = 0; k < 5; k++) { float m = (a + b) * .5; q = uPast * vec4(from + ray * m, 1.); uv = q.xy / q.w * .5 + .5; if (q.w > texelFetch(tPast, ivec2(clamp(uv, 0., .999) * vec2(size)), 0).a) b = m; else a = m; }
+      vec2 e = min(uv, 1. - uv);
+      return vec4(textureLod(tPast, uv, 0.).rgb, smoothstep(0., .08, e.x) * smoothstep(0., .1, e.y) * (1. - smoothstep(30., 55., t)));
+    }
+    was = t; t *= 1.38;
+  }
+  return vec4(0.);
+}
+#endif
 vec4 carried(vec2 uv, vec2 dx, vec2 dy, vec2 fx, vec2 fy, float p, float z) {        // the picture, pushed along by the current
   vec2 k = vec2(.2, .142) * (p - .5) * .9;
   return textureGrad(tFoam, (uv - vFlow * k) * z, (dx - fx * k) * z, (dy - fy * k) * z);
@@ -170,6 +191,14 @@ const SHADE = /* glsl */`
   // an orange sky half mixed into green water is mud: the river keeps most of its own colour, and gold is left to the glints
   vec3 haze = mix(uHaze, dot(uHaze, vec3(.3, .55, .15)) * normalize(uShallow + .12) * 1.75, .62);
   vec3 mirrored = mix(uGround * .1 + haze * .1, mix(haze, sky * 1.25, smoothstep(.1, .9, r.y)), open);
+  #ifndef LITE
+  if (uPastK > 0. && mirror > .05) {
+    // the small ripples only shake it: at their full slope the picture would be all sparkle
+    vec3 calm = reflect(-toEye, normalize(N + vec3(rip.x, 0., rip.y) * chop * .1 * (1. - blurred))); calm.y = max(calm.y, .03);
+    vec4 seen = bounced(vWp + vec3(0., .05, 0.), normalize(calm)); seen.a *= uPastK;
+    mirrored = mix(mirrored, seen.rgb * .95, seen.a); mirror += seen.a * .16 * (1. - ndv);
+  }
+  #endif
   float up = smoothstep(.12, .95, crest);
   float green = clamp(.16 + .5 * up + (1. - depth) * .3 + .22 * (wide.g - .5) + .12 * smoothstep(3., 11., speed), 0., 1.);
   vec3 body = mix(uDeep * .9, uShallow * .84, green) * (1. - .4 * smoothstep(0., -.5, crest));
@@ -202,9 +231,11 @@ export class Whitewater {
   constructor(view) {
     this.v = view; this.lite = view.phone ? 1 : 0;
     const light = () => ({ value: new THREE.Color() });
+    const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; this.none = none;
     this.U = {
       tFoam: { value: foamTexture() }, uTime: { value: 0 }, uOwn: { value: 0 }, uShallow: { value: view.cShallow }, uDeep: { value: view.cDeep },
       uSky: light(), uGround: light(), uHaze: { value: view.scene.fog.color }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+      tPast: { value: none }, uPast: { value: new THREE.Matrix4() }, uPastK: { value: 0 },
       uRing: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, 0, 0)) },
       uWake: { value: Array.from({ length: TUBES }, () => new THREE.Vector4(0, 999, 0, 0)) },
       uTube: { value: Array.from({ length: TUBES }, () => new THREE.Vector4(0, 999, 0, 0)) },
@@ -318,6 +349,8 @@ export class Whitewater {
       q.set(p.x, p.z, wet * Math.min(.62, .16 + .16 * Math.hypot(o.x - f.x, o.z - f.z)), wet);
     }
   }
+  /** what the river mirrors in this picture: post.js's last one, or nothing */
+  mirrors(m) { const U = this.U, on = m?.ready; U.uPastK.value = on ? 1 : 0; U.tPast.value = on ? m.map : this.none; if (on) U.uPast.value.copy(m.lens); }
   ring(x, z, r, life) { Object.assign(this.rings[this.nextRing = (this.nextRing + 1) % RINGS], { x, z, r, life: life * 1.5, age: 0 }); }
 
   // ── the air ──────────────────────────────────────────────────────────────

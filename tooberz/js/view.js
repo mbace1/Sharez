@@ -10,25 +10,25 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { ceiling, keep } from './ceilings.js?v=32';
+import { ceiling, keep } from './ceilings.js?v=33';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=32';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=32';
-import { createPost } from './post.js?v=32';
-import { Face, faceSeen, REST } from './face.js?v=32';
-import { gorgeGround, buildGorge } from './gorge.js?v=32';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=32';
-import { Weather } from './weather.js?v=32';
-import { Whitewater } from './whitewater.js?v=32';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=32';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=32';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=32';
-import { Toybox } from './toybox.js?v=32';
-import { OneDraw } from './one-draw.js?v=32';
-import { TourBox } from './tour-box.js?v=32';
-import { Eye, EYE, Panes } from './panes.js?v=32';
+import { CLASSIC } from './river.js?v=33';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=33';
+import { createPost } from './post.js?v=33';
+import { Face, faceSeen, REST } from './face.js?v=33';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=33';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=33';
+import { Weather } from './weather.js?v=33';
+import { Whitewater } from './whitewater.js?v=33';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=33';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=33';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=33';
+import { Toybox } from './toybox.js?v=33';
+import { OneDraw } from './one-draw.js?v=33';
+import { TourBox } from './tour-box.js?v=33';
+import { Eye, EYE, Panes } from './panes.js?v=33';
 
-import { COLORS, CREW } from './palette.js?v=32';
+import { COLORS, CREW } from './palette.js?v=33';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -97,14 +97,36 @@ function eveningSky(sky) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
-      varying vec3 ray; uniform float uDay, uPuffK, uT; uniform vec3 uZen, uMid, uHor, uPuff, uSunC, uSunV;
+      varying vec3 ray; uniform float uDay, uPuffK, uT, uFine; uniform vec3 uZen, uMid, uHor, uPuff, uSunC, uSunV;
       float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+vec2(1,1)), f.x), f.y); }
+      // clouds with an inside: walk up through a layer of them, and at each step ask how thick it is there and how thick
+      // toward the sun. Flat underneath, heaped on top. (With the finishing pass only; without it they are the torn ones below.)
+      float puffAt(vec2 a, float y) {
+        float p = cn(a) * .54 + cn(a * 2.3 + 4. + y * .5) * .30 + cn(a * 5.9 + 9. - y) * .16;
+        return smoothstep(0., .16, p - (.80 - uPuffK * .30) - .22 * y * y + .03) * smoothstep(0., .10, y);
+      }
+      vec3 heaps(vec3 c, vec3 dir, float h) {
+        float r = distance(dir, uSunV); vec3 sun = uSunC * (.010 / (.02 + r*r*3.));
+        if (h < .015) return c + sun;
+        vec2 slope = dir.xz / (h + .30) * vec2(1.5, 2.0), to = normalize(uSunV.xz + 1e-4) * .16; float left = 1., glow = 0., at = ch(gl_FragCoord.xy * .37) / 12.;
+        for (int i = 0; i < 12; i++) {
+          float y = float(i) / 12. + at; vec2 a = slope * (1. + y * .30); a.x += uT * .008;
+          float d = puffAt(a, y); if (d < .01) continue;
+          float shade = puffAt(a + to, min(1., y + .22)), lit = (.42 + .58 * smoothstep(0., .75, y)) * (1. - .55 * shade), bit = 1. - exp(-d * 1.7);
+          glow += left * bit * lit; left *= 1. - bit; if (left < .03) break;
+        }
+        float k = 1. - left, l = glow / max(k, .001);
+        vec3 body = mix(uPuff * .62 + uMid * .26, uPuff * 1.18, smoothstep(.22, .62, l)) + uSunC * .10 * exp(-r * 2.6) * left * k * 4.;
+        k *= smoothstep(.015, .14, h) * .95;
+        return mix(c, body, k) + sun * (1. - .8 * k);
+      }
       // the canyon's sky: the hour's three colours in long soft steps, and torn cloud, lit at its edges
       vec3 canyon(vec3 dir, float h) {
         vec3 c = mix(uHor, uMid, smoothstep(-.02,.24,h)); c = mix(c, uZen, smoothstep(.16,.68,h));
         vec2 a = dir.xz / (h + .30) * vec2(1.5,2.6); a.x += uT * .008;
         float p = cn(a) * .56 + cn(a * 2.1 + 4.) * .28 + cn(a * 4.7 + 9.) * .16;
+        if (uFine > .5) return heaps(c, dir, h);
         float cover = .80 - uPuffK * .32, k = smoothstep(cover, cover + .07, p) * smoothstep(.0,.10,h);
         vec3 body = mix(uPuff, uPuff * .66 + uMid * .2, smoothstep(cover + .06, cover + .20, p));
         c = mix(c, body, k * .92);
@@ -189,7 +211,7 @@ export class View {
     const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
     this.scene.background = this.skyTex = sky;
     const c0 = () => ({ value: new THREE.Color() });
-    this.skyU = { uDay: this.uDay, uZen: c0(), uMid: c0(), uHor: c0(), uPuff: c0(), uSunC: c0(), uPuffK: { value: 0 }, uT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    this.skyU = { uDay: this.uDay, uZen: c0(), uMid: c0(), uHor: c0(), uPuff: c0(), uSunC: c0(), uPuffK: { value: 0 }, uFine: { value: 0 }, uT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     this.skyDome = eveningSky(this.skyU); this.skyDome.visible = !phone;
     this.scene.add(this.skyDome);
     this.scene.fog = new THREE.Fog('#cceef9', 42, 170);
@@ -2114,6 +2136,7 @@ void main(){
       if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
       this._last = now;
       this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
+      if (this.slowFrames > 120 && this.post.fine && !/[?&]post=1/.test(location.search)) { this.post.fine = false; this.slowFrames = 0; }
       if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
     }
     if (couch) { this.panes.draw(dt, t); return; }
@@ -2201,8 +2224,10 @@ void main(){
       U.uPunch.value = 0.6 * Math.max(this.punch * this.punch, this.shakeOn && this.shake > 0.45 ? (this.shake - 0.45) * 1.2 : 0);
       this.wet = Math.max(0, this.wet - dt * .5); U.uWet.value = this.chasing && this.shakeOn ? this.wet : 0; U.uDay.value = this.uDay.value;
       U.uBars.value = this.bars; U.uDanger.value = 0; U.uFade.value = 1; U.uVig.value = vig;
-      post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir);
-    } else this.renderer.render(this.scene, this.camera);
+      // several lenses share one pass, and the last picture is somebody else's: they do without the mirror
+      const c = this.camera.position; this.white?.mirrors(post === this.post ? post.mirror : null); this.skyU.uFine.value = post.fine && U.uRays.value > 0 ? 1 : 0;
+      post.render(this.scene, this.camera, dt || 1 / 60, this.sunDir, this.uDay.value > .5 && this.sim ? { sun: this.sun, floor: this.sim.river.surfY(-c.z), shaft: gorgeAir.uShaft.value, keep: post === this.post && !!this.white } : null);
+    } else { this.white?.mirrors(null); this.skyU.uFine.value = 0; this.renderer.render(this.scene, this.camera); }
     if (back) back();
   }
   nearLens(p) { return (this.panes?.lenses ? this.panes.near(p) : this.camera).position; }
