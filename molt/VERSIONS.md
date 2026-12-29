@@ -1,5 +1,20 @@
 # MOLT — versions
 
+## v0.5.0 — 2026-12-29
+
+- A new hunter for Evening and Night: the Stalker. Your flashlight flickers when it is near. Hold the beam on it and it rears up, stops, and takes double damage.
+
+## v0.4.0 — 2026-12-29
+
+- The stairwell is a real place: cases stacked across the way down, pipes, cable trays, a handrail, and a nest coming out of the grate.
+- Raptors have a proper hide: dark striped back, pale belly, red snout, scales up close.
+- The old robots' eyes are deep red.
+
+## v0.3.0 — 2026-12-29
+
+- AI teammates use more of what they carry: they shoot the barrel beside a crowd, lift one and throw it, and light a flare when surrounded.
+- They call things out in a line of text: what is coming and from which side of you, who is hurt, who is fetching the power.
+
 ## v0.2.0 — 2026-12-29
 
 - AI teammates. Nobody to three of them, set with Team on the title; two to begin with. They stay near you and out of your line of fire, pick you up, bring the power back, pick their own upgrades and leave a sleeping robot asleep.
