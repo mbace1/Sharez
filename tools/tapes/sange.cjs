@@ -104,5 +104,5 @@ module.exports = {
   // a night opens with the camera coming down into the clearing: let it land first
   async start(p) { await p.eval(() => T.field()); await quiet(p, 2600); },
   shots: only ? only.map((i) => shots[i]) : shots,
-  still: 90,
+  still: 116,
 };
