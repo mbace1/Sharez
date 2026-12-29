@@ -1,5 +1,9 @@
 # MOLT — versions
 
+## v0.1.3 — 2026-12-29
+
+- Split screen is gone: one player, one whole screen.
+
 ## v0.1.2 — 2026-12-29
 
 - No more zombies. The quiet ones are now old lab robots: dark and still until you look away, then their eyes come on.
