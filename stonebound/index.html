@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stonebound</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}
+body{margin:0;overflow:hidden;background:#77c7c9;color:#fff4d5;font:600 15px system-ui}
+canvas{position:absolute;inset:0;touch-action:none}
+main{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:12px;pointer-events:none}
+header,footer{background:#192d3af5;border:1px solid #ffebaf85;border-radius:16px;box-shadow:0 6px 20px #16323835;padding:12px 20px;max-width:100%}
+header{margin-top:4px}footer{margin-bottom:6px;max-width:min(100%,560px)}
+h1{font: bold clamp(25px,5vw,55px) Georgia;letter-spacing:.07em;margin:0;color:#ffdd93}
+small{display:block;color:#ffcf77;text-transform:uppercase;letter-spacing:.14em;font-size:11px;margin:4px}
+p{margin:5px auto 9px;font-size:14px;max-width:400px}
+button{pointer-events:auto;font:inherit;background:#395668;color:white;border:1px solid #ffffff47;border-radius:10px;padding:8px 13px;min-height:44px;margin:3px;cursor:pointer}
+button:first-of-type{background:#ffcf77;color:#273540;box-shadow:inset 0 -3px #be803d}
+button:active{transform:translateY(2px)}
+#stop{position:absolute;right:5px;top:3px;min-width:44px}
+@media(max-width:680px){header{margin-top:42px;padding:7px 12px}footer{padding:9px}button{padding:6px 10px;font-size:14px}}
+@media(max-height:540px) and (orientation:landscape){main{flex-direction:row;padding:6px}header,footer{width:24%;padding:6px}h1{font-size:clamp(12px,2.4vw,25px)}button,p{font-size:12px;padding:3px}small{font-size:10px}button{margin:1px;min-height:39px}}
+</style>
+<script type="module" src="../hub/shell.js"></script>
+<main><header>Loading Stonebound…</header><button hidden id="stop">II</button><footer></footer></main>
+<script type="module">import('./game.js').catch(e=>document.querySelector('header').textContent='Requires WebGL 2 and WebAssembly. '+e.message)</script>
+</html>
