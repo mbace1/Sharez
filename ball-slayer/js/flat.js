@@ -1,7 +1,7 @@
 // The plain picture: every shape the rules use, stood up in perspective on a 2D
 // canvas. For trying machines, games and cameras before any art is made of them.
-import { T } from './table.js?v=2';
-import { symbol, HUES } from './art.js?v=2';
+import { T } from './table.js?v=3';
+import { symbol, HUES } from './art.js?v=3';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const KIND = { steel: '#e8eefc', gold: '#ffc52e', glass: '#a8f4ff', ember: '#ff6a2a', volt: '#5ab4ff', frost: '#c9f6ff', lead: '#7c8496', pearl: '#ffd9ec' };
 const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;

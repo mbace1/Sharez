@@ -1,7 +1,7 @@
 // Policies for the shop and the phone. The hands themselves are in js/auto.js.
-import { CHARMS } from '../js/data.js?v=2';
+import { CHARMS } from '../js/data.js?v=3';
 
-export { hand } from '../js/auto.js?v=2';
+export { hand } from '../js/auto.js?v=3';
 export const LIKE = { deep: 9, crowd: 9, hot: 10, luck: 10, blood: 8, lantern: 6, loud: 6, twins: 8, gold: 7, second: 9, snow: 7, long: 6, peg: 7, echo: 6, memory: 8, nails: 6, leye: 5, lbolt: 6, lball: 5, steel: 6, credit: 3, magnet: 4, left: 4, right: 4, last: 5, grave: 4, lock: 4, pair: 3, salt: 3, money: 2, stub: 3 };
 export function shop(run, how, rnd = Math.random) {
   if (how === 'none') return;

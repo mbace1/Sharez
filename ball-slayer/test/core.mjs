@@ -1,12 +1,12 @@
 // node ball-slayer/test/core.mjs : the rules, in bare node.
 import { readFileSync, readdirSync } from 'node:fs';
-import { Run } from '../js/run.js?v=2';
-import { Table, T, buildTable } from '../js/table.js?v=2';
-import { makeRng } from '../js/rng.js?v=2';
-import * as D from '../js/data.js?v=2';
+import { Run } from '../js/run.js?v=3';
+import { Table, T, buildTable } from '../js/table.js?v=3';
+import { makeRng } from '../js/rng.js?v=3';
+import * as D from '../js/data.js?v=3';
 import { hand, shop } from './bot.mjs';
-import { HAND } from '../js/auto.js?v=2';
-import { GAMES } from '../js/games.js?v=2';
+import { HAND } from '../js/auto.js?v=3';
+import { GAMES } from '../js/games.js?v=3';
 let n = 0, bad = 0; const ok = (name, c, info = '') => { n++; if (!c) { bad++; console.log('FAIL', name, info); } else console.log('  ok', name); };
 // one frame of a round: the table, a jackpot game, or the offer of four more
 const tick = (r, o) => { if (r.phase === 'raise') r.cash(); else if (r.game) { if (o.g !== r.game) { o.g = r.game; o.k = { bad: 0.4, rnd: o.rnd }; } r.update(1 / 60, HAND[r.game.constructor.title](r.game, o.k)); } else { hand(r, o); r.update(1 / 60); } };

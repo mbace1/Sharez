@@ -2,13 +2,15 @@
 // this file stands between them and a person.
 import { createInput } from '../../lib/input.js';
 import { touch, goFull, keepAwake, buzz, createPacer } from '../../lib/phone.js';
-import { Run } from './run.js?v=2';
-import { CHARMS, DEALS, RARITY, ROUNDS, SYMBOLS, TICKETS, VAULTS } from './data.js?v=2';
-import { View } from './view.js?v=2';
-import { Kit, Conductor } from './sound.js?v=2';
-import * as A from './art.js?v=2';
+import { Run } from './run.js?v=3';
+import { CHARMS, DEALS, RARITY, ROUNDS, SYMBOLS, TICKETS, VAULTS } from './data.js?v=3';
+import { View } from './view.js?v=3';
+import { Kit, Conductor } from './sound.js?v=3';
+import * as A from './art.js?v=3';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), fmt = n => Math.round(n).toLocaleString('en-US'), short = n => (n < 1e5 ? fmt(n) : n < 1e6 ? `${(n / 1e3).toFixed(0)}K` : `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)}M`);
+// v1 was called Coin Slayer: a run, a best score or a setting saved under that name moves over once
+try { for (const k of Object.keys(localStorage)) if (k.startsWith('coinslayer.')) { const n = 'ball' + k.slice(4); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k); } } catch { /* private mode */ }
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ballslayer.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ballslayer.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), view = new View($('gl'), { low: q.get('q') === 'low' });
 let run, at = 'title', slow = 1, slowT = 0, bumps = 0, shownPot = 0, later = [], muted = store.get('muted', false), paused = false;

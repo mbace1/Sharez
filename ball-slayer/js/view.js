@@ -1,11 +1,11 @@
 // THE ROOM. Reads the run and draws it; never changes it. The table lies in the
 // x-y plane exactly as table.js has it, z is up off the playfield.
 import * as THREE from 'three';
-import { T, buildTable } from './table.js?v=2';
-import { VAULTS } from './data.js?v=2';
-import { Post } from './post.js?v=2';
-import { buildSkull, EYES, height } from './skull.js?v=2';
-import * as A from './art.js?v=2';
+import { T, buildTable } from './table.js?v=3';
+import { VAULTS } from './data.js?v=3';
+import { Post } from './post.js?v=3';
+import { buildSkull, EYES, height } from './skull.js?v=3';
+import * as A from './art.js?v=3';
 
 const { MathUtils: M, Vector3: V3 } = THREE, TAU = Math.PI * 2, clamp = M.clamp;
 const rnd = (a, b) => a + Math.random() * (b - a);

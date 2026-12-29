@@ -1,3 +1,7 @@
+## v2 — 2026-12-29
+
+Coin Slayer is now **Ball Slayer**. The game is the same. The old address sends you here, and a saved run, best score and settings come along.
+
 ## v1 — 2026-12-29
 
 First version. A pinball table with a pachinko player's handful of balls: a spring you hold and let go, a field of nails, four pop bumpers, two slings, S-L-A-Y-E-R targets, three lanes over the crown, two flippers, and a horned skull in the middle whose three eyes are the draw and whose mouth is the jackpot.

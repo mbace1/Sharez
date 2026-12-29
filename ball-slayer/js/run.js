@@ -4,10 +4,10 @@
 //
 // phase: 'shop' → play() → 'play' → ('raise' → raise() → 'play') → 'tally' → next() → 'shop' again, or at the
 // third round 'paid' → 'phone' → deal() → 'shop', 'dead', or 'free' at the end.
-import { makeRng } from './rng.js?v=2';
-import { Table, T } from './table.js?v=2';
-import * as D from './data.js?v=2';
-import { Wall, Drum, Plank, Green } from './games.js?v=2';
+import { makeRng } from './rng.js?v=3';
+import { Table, T } from './table.js?v=3';
+import * as D from './data.js?v=3';
+import { Wall, Drum, Plank, Green } from './games.js?v=3';
 
 const { CHARMS, PAY, SYMBOLS } = D, SYM = Object.keys(SYMBOLS), JACKPOTS = { wall: Wall, drum: Drum, plank: Plank, green: Green }, t0 = (r, i) => r.table.L.eyes[i].slice(0, 2);
 

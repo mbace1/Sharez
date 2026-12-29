@@ -1,11 +1,11 @@
 // The plan page: every machine and every jackpot game, played in plain shapes.
-import { Run } from './run.js?v=2';
-import { GAMES, Drop } from './games.js?v=2';
-import { hand, HAND } from './auto.js?v=2';
-import { Flat, KIND } from './flat.js?v=2';
-import { makeRng } from './rng.js?v=2';
-import { TABLES, BALLS } from './data.js?v=2';
-import { PLANS, SKILL, map } from './maps.js?v=2';
+import { Run } from './run.js?v=3';
+import { GAMES, Drop } from './games.js?v=3';
+import { hand, HAND } from './auto.js?v=3';
+import { Flat, KIND } from './flat.js?v=3';
+import { makeRng } from './rng.js?v=3';
+import { TABLES, BALLS } from './data.js?v=3';
+import { PLANS, SKILL, map } from './maps.js?v=3';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const HUE = [[285, 190], [160, 320], [18, 45], [230, 140], [345, 45], [265, 75], [195, 330]], MIX = ['ember', 'steel', 'volt', 'gold', 'frost', 'pearl', 'lead', 'glass'];

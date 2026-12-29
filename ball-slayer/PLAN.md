@@ -1,9 +1,10 @@
-# BALL SLAYER: the plan for v2
+# BALL SLAYER: the plan for v3
 
-Coin Slayer becomes Ball Slayer: pinball that pays out in steel balls, like
-pachinko. **This is work in progress and not ready to merge.** The rules, seven
-machines and five jackpot games are written and tested. `index.html` still draws
-v1's picture against the new rules and does not run right until step 2 below.
+Pinball that pays out in steel balls, like pachinko. What is live is v2: the old
+game under its new name. **This is work in progress and not ready to merge.**
+The rules, the main table, six older layouts and five jackpot games are written
+and tested. `index.html` still draws the live game's picture against the new
+rules and does not run right until step 2 below.
 
 - Play it in plain shapes: serve the repo and open `ball-slayer/plan.html`.
 - `node ball-slayer/test/core.mjs` is the gate; `node ball-slayer/test/games.mjs` measures the jackpot games.
@@ -22,17 +23,29 @@ box, debts are paid in balls. Three bets:
 Three jackpots in one multiball open that machine's jackpot game, once a round.
 Three swords open it too.
 
-## The machines (`js/table.js`)
+## The tables
 
-| Machine | Locks → out | Jackpot game | Its own thing |
-|---|---|---|---|
-| JAWS | 3 → 5 | The Wall | teeth to knock open |
-| HYDRA | 3 → 6 | The Plank | three heads, an upper flipper, splitters |
-| SIX-GUN | 4 → 9 | The Green | a turning cylinder loaded from below |
-| BONE WHEEL | 4 → 8 | The Drum | a wheel that pays the pocket's number |
-| THE KING | 5 → 15 | any | four flippers, two rails |
-| THE MOTH | V → 6 | The Drum | from hanemono: starters open the wings, a V starts a feast, a V in it keeps it going |
-| WHIRLPOOL | 3 bowls → 10 | The Green | from croon machines (three bowls of three holes) and Black Hole (1981): the table falls upwards |
+**Every table is a creature you play on**, in three storeys: pachinko nails at
+the top, the creature in the middle, flippers at the bottom. Shots send balls
+back up into the nails, and the nails hand balls down to the flippers.
+
+**Five goals a table, all open at once**, one each for aim, flow, a crowd of
+balls, luck and nerve. A finished goal breaks that part: it pays ×3 for the rest
+of the vault (three rounds). THE GRATE buys all that is broken for 5, 15, 35 or
+70% of the debt, and the creature heals: one knock asks, a second within ten
+seconds sells. The fifth break wakes the finale, which pays 148% of the debt.
+What is unsold at the end of the vault is lost.
+
+The words and maps of all seven are in `js/maps.js` and on `plan.html`.
+
+| Table | Built? |
+|---|---|
+| JAWS, the main table | yes: `which` 0 in `js/table.js`, goals in `GOALS` in `js/data.js` |
+| HYDRA, SIX-GUN, BONE WHEEL, THE KING, THE MOTH, WHIRLPOOL | planned; what plays under these names is the older layout, without goals |
+
+Measured on JAWS, 20 vaults, a machine player that never sells: missing 4 flips
+in 10 it wakes the heart once and never kills it; 2 in 10, 9 and 4; 1 in 10, 17
+and 14. Pay swings too much and is set with the debts, step 5.
 
 ## The jackpot games (`js/games.js`)
 
@@ -60,10 +73,18 @@ already draws the real heights through the real camera.
 - **Effects** thin out as the ball count grows, so twenty balls stay readable.
 - **Budget to test against**: 60 fps on a mid-range phone, 150 draw calls, one shadow light, three quality steps that switch by themselves.
 
+The jackpot games come after the tables and should be close to them in quality:
+one sculpted set piece each, cut from its table, and the same balls, light and
+effects.
+
+`models/sculpt.mjs` carves the bone (skull, horns, teeth, jaw, claw foot, heart)
+from distance functions into `models/jaws.bin`. A first pass, not in the game yet.
+
 ## Order
 
-1. The owner plays the plan page and says what stays.
-2. JAWS and THE WALL to finished art, on a phone. That look is approved before any other.
-3. The other machines and games, two at a time.
-4. Shop, cup of balls, vaults and debts retuned (debts in `VAULTS` are placeholders).
-5. Sound, tape, `VERSIONS.md` v2, all gates. A stub at the old address so links keep working.
+1. The owner plays JAWS and looks at the six other plans.
+2. JAWS to finished art, on a phone. That look is approved before any other.
+3. THE WALL, close to that quality.
+4. The other six, built and measured in plain shapes first, then art two at a time.
+5. Shop, cup of balls, vaults and debts retuned (debts in `VAULTS` are placeholders).
+6. Sound, tape, `VERSIONS.md` v3, all gates.
