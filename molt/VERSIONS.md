@@ -1,5 +1,16 @@
 # MOLT — versions
 
+## v0.7.0 — 2026-12-29
+
+- Starts about a quarter to a third faster, and holds about 500 MB less memory while you play, which matters most on a tablet.
+- No small stop the first time you see a new room: its pictures are sent ahead, behind the loading screen.
+- Evening and Night are a little easier, and playing alone brings fewer of them.
+
+## v0.6.0 — 2026-12-29
+
+- The last seconds before a wave have a shape: something calls from one side, the lights falter, heavy steps shake the floor when something heavy is coming, then a held silence.
+- Lightning lights the rooms and throws real shadows, so for a moment you see what is standing there.
+
 ## v0.5.0 — 2026-12-29
 
 - A new hunter for Evening and Night: the Stalker. Your flashlight flickers when it is near. Hold the beam on it and it rears up, stops, and takes double damage.
