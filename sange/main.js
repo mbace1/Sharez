@@ -416,6 +416,7 @@ class Fighter {
     if (e.kind === 'archer') return e.archerAI(dt, p, d, fx, fz);
     if (e.kind === 'monk') return e.monkAI(dt, d, fx, fz);
     if (e.kind === 'ghost' && e.ghostAI(dt, p, d)) return;
+    if (e.kind === 'gaki' && !e.tok && e.starves(dt, d)) return;
     if (e.kind === 'shinobi' && e.slip(p, d)) return;
     const K = e.K, reach = K.reach, may = e.tok || (e.cd <= 0 && d < reach + 4.5 && licence(e));
     const sees = e.sees(p, d, face);
@@ -430,6 +431,11 @@ class Fighter {
     const pace = (e.rushing ? K.rush : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? 0.1 : 0.7);
     const vx = (fx * radial - fz * side) * pace, vz = (fz * radial + fx * side) * pace;
     e.pace(vx, vz, dt); e.running = e.rushing;
+  }
+  // a light on the ground is worth more to it than you are, unless you are standing on it
+  starves(dt, d) {
+    const e = this; if ((e.fed || 0) >= SATED || d < 1.7) return false; let k = null, near = 7; for (const s of souls.all) { if (!s.hang || s.pink || s.t < 0.2) continue; const q = Math.hypot(s.x - e.pos.x, s.z - e.pos.z); if (q < near) { near = q; k = s; } }
+    if (!k) return false; const x = k.x - e.pos.x, z = k.z - e.pos.z, l = Math.hypot(x, z) || 1, v = near < 0.4 ? 0 : e.K.rush * 0.85 * e.quick * TUNE.foeSpeed; e.yaw = turn(e.yaw, Math.atan2(x, z), 9 * dt); e.guarding = false; e.pace(x / l * v, z / l * v, dt); e.running = v > 0; return true;
   }
   // the first cut of three, and from the front: he has time to put his own in the way of it
   sees(p, d, face) { const a = p.atk; return this.guards && !this.K.poise && this.guardT > 1.5 && this.guardP > 0.05 && !!a && a.phase === 'w' && !a.ch && !a.spin && d < 3.4 && Math.abs(angDiff(face, this.yaw)) < 0.8 && Math.abs(angDiff(a.aim ?? p.yaw, face + Math.PI)) < 0.5; }
@@ -872,6 +878,21 @@ function coming(p) {
 }
 // What they leave goes to an open hand. It comes from further off to somebody who is not busy killing, and all of it comes when there is nobody left to kill
 const palms = () => players.filter(alive).map(p => { const h = p.pup.bone('handL'), at = (p.palm ||= new V3()); if (h) h.getWorldPosition(at); else at.set(p.pos.x, 1.2, p.pos.z); return { at, x: p.pos.x, z: p.pos.z, r: run.phase === 'won' ? 60 : p.atk || p.evT > 0 || p.stagger > 0 ? 1.1 : (p.guarding ? 2.2 : 3.4) * (root('far') || 1), on: () => { p.catchT = 0.42; }, take: (ki, pink, n) => { p.catchT = 0.42; p.tookT = 0; carry(n); if (ki) gainKi(p, ki * (root('far') ? 1.3 : 1)); if (pink) { heal(p, 1); SFX.boon(); } else SFX.light(p.ki / 100); feel(p, 'light'); } }; });
+// And you are not the only one who wants it. A hungry ghost leaves you alone for a light on the ground, and every one it eats makes
+// it bigger and harder to kill; all of it is still in there. Whoever you came for drinks what is left near him
+const SATED = 3, tasted = (k, t) => { if (!known.has(k)) { taught(k); say('喰', t); } };
+function mouths() {
+  const all = []; if (run.phase !== 'fight') return all;
+  for (const e of enemies) {
+    if (e.dead || e.doomed || e.state !== 'fight' || e.stagger > 0 || e.atk || e.fade > 0.5) continue; const boss = BOSS.has(e.kind); if (!boss && (e.kind !== 'gaki' || (e.fed || 0) >= SATED)) continue;
+    all.push({ x: e.pos.x, z: e.pos.z, r: boss ? 2.6 : 1.5, at: (e.maw ||= new V3()).set(e.pos.x + Math.sin(e.yaw) * 0.3, (boss ? 1.6 : 0.8) * e.S + ground(e.pos.x, e.pos.z), e.pos.z + Math.cos(e.yaw) * 0.3), on: () => {}, take: () => boss ? drank(e) : ate(e) });
+  }
+  return all;
+}
+function ate(e) {
+  if (e.dead) return; e.fed = (e.fed || 0) + 1; e.hp += 1.5; e.maxHp = Math.max(e.maxHp, e.hp); e.S *= 1.2; e.pup.body.root.scale.setScalar(e.S); e.pup.shadow.scale.multiplyScalar(1.2); e.lights = 1 + e.fed; e.hue0 ||= new V3(0.55, 1.35, 2.5).multiplyScalar(0.5); e.flinch = 0.8; word(e, '喰'); SFX.rattle(); wave(e.pos.x, e.pos.z, 1.2 + 0.4 * e.fed, 0x9fd0ff); tasted('fed', 'It eats the light you leave, and grows. Cut it, and it all comes back'); if (e.fed >= SATED) { SFX.moan(1); e.lights = SATED + 2; }
+}
+function drank(e) { if (e.dead) return; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.025); if (e.K.poise) e.poise = Math.min(e.K.poise, e.poise + 1); e.flinch = 0.6; word(e, '喰'); SFX.sigh(); wave(e.pos.x, e.pos.z, 1.8, 0x9fd0ff); tasted('drank', 'He drinks the light you leave near him. Take it before he does'); }
 // ---- crescents: a cut that leaves the blade. Yours pass through foes, theirs can be parried
 const crescents = [], moonMats = [true, false].map(sickle);
 function throwCrescent(by, yaw, n, mine, big = 1, g = null, who = by) {
@@ -2292,7 +2313,7 @@ function frame(now) {
     updateArrows(dt); updateRocks(dt); updateOmens(dt); quakes.update(dt, shaken); wrath.update(dt, time); updateCrescents(dt); if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
     raising(dt); separate(); for (const p of players) p.quiet = mode === 'play' && !p.lifting && !(dragon && !dragon.dead) && !enemies.some(e => !e.dead && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6.5);
     for (const f of [...players, ...enemies]) f.visual(f.dtN ?? dt); for (const f of folk) { f.visual(dt); if (f.lamp) f.lamp.update(dt, f.lit, time); }
-    updateCorpses(dt); souls.update(dt, palms()); fires.update(dt, players); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
+    updateCorpses(dt); souls.update(dt, [...palms(), ...mouths()]); fires.update(dt, players); crows.update(dt, [...players, ...enemies]); if (crows.up) { SFX.wings(); if (Math.random() < 0.6) SFX.caw(rand(0.4, 1)); }
     for (const p of players) {
       p.tag.visible = players.length > 1 && !p.dead; p.tag.position.set(p.pos.x, 2.3 + ground(p.pos.x, p.pos.z), p.pos.z);
       // the ring at your feet is who you are, and how much guard you have left
