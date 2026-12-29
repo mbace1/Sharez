@@ -15,7 +15,7 @@ export const VAULTS = [
 ];
 // ── the machines ── `need` balls locked start a multiball of `out`
 export const TABLES = [
-  { name: 'JAWS', game: 'wall', need: 3, out: 5, lock: 'the mouth', text: 'Knock on the teeth till the jaws open. Feed it three balls: it spits out five.' },
+  { name: 'JAWS', game: 'wall', need: 3, out: 5, lock: 'the mouth', text: 'Knock out a tooth and feed it three balls. It spits out five.' },
   { name: 'HYDRA', game: 'plank', need: 3, out: 6, lock: 'the heads', text: 'Three heads, a ball each. Fill all three and every head spits two.' },
   { name: 'SIX-GUN', game: 'green', need: 4, out: 9, lock: 'the chambers', text: 'The cylinder turns. Load four chambers from below and it fires nine.' },
   { name: 'BONE WHEEL', game: 'drum', need: 4, out: 8, lock: 'the pockets', text: 'Every pocket pays its number. Four balls in the wheel and it throws eight.' },

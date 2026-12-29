@@ -18,8 +18,8 @@ const noise = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Mat
 const TILT = 0.42, ct = C(TILT), st = S(TILT), face = (x, y, z) => [x, y * ct + (z - 4) * st, -y * st + (z - 4) * ct];
 export const EYES = [[-6.5, 0.2, 7.6, 3.15], [0, 6.9, 9.1, 3.3], [6.5, 0.2, 7.6, 3.15]];         // in the face's own axes
 const FOOT = []; { const h = [[2.7, 15.2], [8.4, 12.8], [12, 7], [12.4, 0], [10.2, -4.6], [8.5, -9.8], [7.1, -11.4]]; for (const [x, y] of h) FOOT.push([x, y]); for (const [x, y] of h.slice().reverse()) FOOT.push([-x, y]); }
-const HORN = [[8.6, 8.4, 5.4], [12.2, 9.6, 7.4], [14.6, 12.6, 10.6], [14.4, 16.6, 13.8], [11.6, 19, 16]];
-const horn = (ax, y, z) => { let d = 1e9, at = 0; for (let i = 0; i < 24; i++) { const u = i / 24 * 4, j = mn(3, Math.floor(u)), f = u - j, P = k => HORN[cl(k, 0, 4)], pt = [0, 1, 2].map(c => { const [a, b, g, e] = [P(j - 1)[c], P(j)[c], P(j + 1)[c], P(j + 2)[c]]; return 0.5 * (2 * b + (g - a) * f + (2 * a - 5 * b + 4 * g - e) * f * f + (3 * b - a - 3 * g + e) * f ** 3); }), r = 2.35 * (1 - (i / 24) ** 1.3 * 0.93), q = H(ax - pt[0], y - pt[1], z - pt[2]) - r; if (q < d) { d = q; at = i / 24; } } return [d + 0.13 * S(at * 62), at]; };
+const HORN = [[8.2, 7.6, 5], [13.4, 8.4, 7.6], [18.4, 5.4, 11], [20.9, 1.8, 17], [19.4, 2.6, 26]];   // out, and up through the middle of the coasters
+const horn = (ax, y, z) => { let d = 1e9, at = 0; for (let i = 0; i < 24; i++) { const u = i / 24 * 4, j = mn(3, Math.floor(u)), f = u - j, P = k => HORN[cl(k, 0, 4)], pt = [0, 1, 2].map(c => { const [a, b, g, e] = [P(j - 1)[c], P(j)[c], P(j + 1)[c], P(j + 2)[c]]; return 0.5 * (2 * b + (g - a) * f + (2 * a - 5 * b + 4 * g - e) * f * f + (3 * b - a - 3 * g + e) * f ** 3); }), r = 2.7 * (1 - (i / 24) ** 1.5 * 0.94), q = H(ax - pt[0], y - pt[1], z - pt[2]) - r; if (q < d) { d = q; at = i / 24; } } return [d + 0.12 * (1 - at) * S(at * 62), at]; };
 function head(x, y, z) {
   const ax = abs(x), [, v, n] = face(x, y, z), fx = ax;
   let d = ell(fx, v - 4, n - 0.5, 11.7, 11.2, 8.6);                                                     // the dome
@@ -38,19 +38,19 @@ function head(x, y, z) {
   crack([[4.4, 14.6, 5.6], [3.9, 12.4, 8], [5.4, 10.6, 8.3], [4.9, 8.8, 9], [6.4, 6.9, 8.6]], 0.42); crack([[-8.8, -1.6, 7], [-8, -3.6, 7.4], [-9, -5, 5.6]], 0.34); crack([[-3.6, 13.6, 7], [-4.6, 11.6, 8], [-3.8, 10.4, 8.8]], 0.3);
   // it stands on the table exactly where the balls think it does
   const foot = mx(poly(FOOT, x, y), z - 3.1); d = smin(d, foot, 1.5); d = mx(d, -z);
-  d = smax(d, -mx(ax - 5.9, abs(y + 9.6) - 5.2, z - 3.9), 0.5);                                          // the mouth
+  d = smax(d, -mx(ax - 5.5, y + 7.4, z - 7.6 + ss(-7, -11, y) * 1.4), 0.7); d = smax(d, -mx(ax - 5.5, y + 9.6), 0.6);                                          // the mouth
   d = smax(d, -(H(x, y - 14.2) - 2.75), 0.5);                                                         // the crown, where a ball drops in
   { const back = z - (4.4 + (13.6 - y) * 0.95); if (y > 4) d = smax(d, back, 1.6); }                         // low at the back, so the nails show
   return d + (noise(x * 0.9, y * 0.9, z * 0.9) - 0.5) * 0.14;
 }
 const bone = [0.96, 0.86, 0.68], old = [0.62, 0.36, 0.24], ink = [0.13, 0.045, 0.07], ivory = [1, 0.95, 0.84], gold = [1, 0.66, 0.16], tar = [0.17, 0.085, 0.2], blood = [0.55, 0.05, 0.09];
 const lerp3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-const paintHead = (x, y, z, ao) => { const [, v, n] = face(x, y, z); let c = lerp3(old, bone, ss(0.25, 0.8, ao)); c = lerp3(c, ink, ss(0.42, 0.06, ao)); c = lerp3(c, old, 0.4 * ss(3.4, 0.4, z)); c = lerp3(c, [1, 0.72, 0.6], 0.22 * ss(0.55, 0.75, noise(x * 0.33, y * 0.33, z * 0.33))); if (z > 9 && ao > 0.7) c = lerp3(c, ivory, 0.5 * ss(9, 14, z)); void v; void n; return c; };
+const paintHead = (x, y, z, ao) => { const [, v, n] = face(x, y, z); let c = lerp3(old, bone, ss(0.25, 0.8, ao)); c = lerp3(c, ink, ss(0.42, 0.06, ao)); c = lerp3(c, old, 0.4 * ss(3.4, 0.4, z)); c = lerp3(c, [1, 0.72, 0.6], 0.22 * ss(0.55, 0.75, noise(x * 0.33, y * 0.33, z * 0.33))); if (z > 9 && ao > 0.7) c = lerp3(c, ivory, 0.5 * ss(9, 14, z)); // war paint: rings round the eyes, chevrons over the brow, a stripe down the muzzle
+  const red = [0.72, 0.04, 0.16], teal = [0.02, 0.42, 0.52]; const band = (q, a, b) => ss(a - 0.28, a + 0.22, q) * ss(b + 0.28, b - 0.22, q), open = ss(0.3, 0.6, ao); if (n > 1.5) { for (const [ex, ev, , r] of EYES) { const q = H(x - ex, v - ev), a = Math.atan2(v - ev, x - ex); c = lerp3(c, ex ? red : teal, 0.92 * open * band(q, r + 0.8, r + 1.6)); c = lerp3(c, ex ? teal : red, 0.85 * open * band(q, r + 2, r + 2.9) * ss(0, 0.5, S(a * 9))); } const w = v - 11.6 + abs(x) * 0.7, u = ((w % 4.4) + 4.4) % 4.4; if (w > 0) c = lerp3(c, u < 2.2 ? red : teal, 0.88 * ss(6.5, 5.5, w) * band(u % 2.2, 0.5, 1.4)); } return c; };
 // tusk: a tooth, thick at the gum and hooked toward the tip
 const tusk = (x, y, z, A, B, r, hook) => { const M = [(A[0] + B[0]) / 2 + hook[0], (A[1] + B[1]) / 2 + hook[1], (A[2] + B[2]) / 2 + (hook[2] ?? 0)]; return smin(cap(x, y, z, A, M, r, r * 0.72), cap(x, y, z, M, B, r * 0.72, 0.1), 0.5); };
-const UP = [[1.25, 1.02, 3.3], [3.7, 0.95, 2.6], [5.95, 1.35, 4.5]], DN = [[0, 0.9, 3], [2.45, 1.02, 3.6], [4.85, 0.95, 3]];   // [x, radius, length]
-const teethUp = (x, y, z) => { let d = 1e9; const ax = abs(x); for (const [tx, r, l] of UP) { const y0 = -13.4 + tx * tx * 0.035; d = mn(d, tusk(ax, y, z, [tx, y0 + 0.9, 5.7], [tx * 0.96, y0 - 0.9, 5.4 - l], r, [0, -0.7])); } return d; };
-const mandible = (x, y, z) => { const ax = abs(x), y0 = -13.1 + ax * ax * 0.03; let d = rbox(ax, y - y0, z - 0.3, 7.3, 0.95, 1.25, 0.8) + 0.2 * S(x * 2.55) * 0.5; for (const [tx, r, l] of DN) { const q = -13.1 + tx * tx * 0.03; d = smin(d, tusk(ax, y, z, [tx, q, 1], [tx * 1.02, q - 0.7, 1.2 + l], r, [0, -0.35]), 0.35); } return d; };
+const tooth = (x, y, z) => tusk(x, y, z, [0, 0.35, 5.4], [0, -0.5, 0.5], 1.12, [0, -0.6]);
+const gum = (x, y, z) => { let d = 1e9; for (let i = 0; i < 8; i++) { const P = q => { const u = (q / 8 - 0.5) * 14.6; return [u, -13 + u * u * 0.03, 6 + abs(u) * 0.05]; }; d = smin(d, cap(x, y, z, P(i), P(i + 1), 0.72), 0.5); } return d + 0.12 * S(x * 2.24 + 1.57); };
 const horns = (x, y, z) => horn(abs(x), y, z)[0];
 
 // ── the cabinet's clawed foot, the heart in the wall, and the bone you bat with ──
@@ -76,12 +76,12 @@ export function skin(name, f, [x0, y0, z0], [x1, y1, z1], cell, paint) {
   for (const p of P) { for (let i = 0; i < 2; i++) { const g = grad(...p), d = cl(f(...p), -cell / 2, cell / 2); p[0] -= g[0] * d; p[1] -= g[1] * d; p[2] -= g[2] * d; } const g = grad(...p); N.push(g); let o = 0, w = 0; for (let i = 1; i < 7; i++) { const s = i * 0.55, k = 0.75 ** i, q = f(p[0] + g[0] * s, p[1] + g[1] * s, p[2] + g[2] * s); o += k * mx(0, mn(1, q / s)); w += k; } K.push(paint(...p, o / w, g)); }
   return { name, P, N, K, I };
 }
-const T0 = Date.now(), teethPaint = (x, y, z, ao) => { const big = abs(x) > 5; let c = lerp3(old, big ? gold : ivory, ss(0.15, 0.6, ao)); if (!big) c = lerp3([0.75, 0.42, 0.25], c, ss(5.6, 4, z)); return c; };
+const T0 = Date.now();
 const parts = [
-  skin('head', head, [-14.4, -14.8, -0.6], [14.4, 16.6, 17.4], 0.37, paintHead),
-  skin('horns', horns, [-17.5, 5, 2], [17.5, 21.5, 19], 0.4, (x, y, z, ao) => { const [, u] = horn(abs(x), y, z); return lerp3(lerp3(tar, [0.36, 0.17, 0.3], ss(0.5, 0.95, ao) * 0.7), [0.95, 0.72, 0.5], ss(0.62, 1, u)); }),
-  skin('teeth', teethUp, [-8.2, -15.8, 0.4], [8.2, -9.6, 7.2], 0.26, teethPaint),
-  skin('jaw', mandible, [-8.4, -15.4, -1.4], [8.4, -10.2, 5.4], 0.28, (x, y, z, ao) => lerp3(lerp3(old, bone, ss(0.2, 0.7, ao)), abs(abs(x) - 2.45) < 1.1 && z > 1.6 ? gold : ivory, ss(1.2, 2.2, z))),
+  skin('head', head, [-14.4, -14.8, -0.6], [14.4, 16.6, 17.4], 0.31, paintHead),
+  skin('horns', horns, [-24.4, -2, 1.6], [24.4, 13, 27.5], 0.46, (x, y, z, ao) => { const [, u] = horn(abs(x), y, z); return lerp3(lerp3(tar, [0.36, 0.17, 0.3], ss(0.5, 0.95, ao) * 0.7), [0.95, 0.72, 0.5], ss(0.62, 1, u)); }),
+  skin('tooth', tooth, [-1.8, -2, -0.2], [1.8, 2.2, 7], 0.24, (x, y, z, ao) => lerp3([0.8, 0.45, 0.3], ivory, ss(5.4, 3.6, z))),
+  skin('gum', gum, [-9.4, -15, 4], [9.4, -9, 8], 0.3, (x, y, z, ao) => lerp3([0.2, 0.01, 0.08], [0.62, 0.12, 0.26], ss(0.2, 0.9, ao))),
   skin('claw', claw, [-11, -13, -0.6], [11, 6.4, 17], 0.62, (x, y, z, ao) => (H(x, y) > 8.2 && z < 4 ? lerp3(old, ivory, ao) : lerp3([0.3, 0.13, 0.05], [1, 0.62, 0.2], ss(0.2, 0.85, ao)))),
   skin('heart', heart, [-4.4, -4.6, -2.8], [4.4, 5.8, 3], 0.26, (x, y, z, ao) => lerp3([0.3, 0, 0.06], y > 2.6 ? [0.45, 0.2, 0.6] : [1, 0.12, 0.3], ss(0.2, 0.8, ao))),
   skin('bat', bat, [-7.4, -2.4, -0.4], [7.4, 2.4, 3], 0.27, (x, y, z, ao) => lerp3(old, ivory, ss(0.2, 0.7, ao))),

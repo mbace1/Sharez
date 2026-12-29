@@ -3,6 +3,7 @@ import { Run } from './run.js?v=3';
 import { GAMES, Drop } from './games.js?v=3';
 import { hand, HAND } from './auto.js?v=3';
 import { Flat, KIND } from './flat.js?v=3';
+import { Deep } from './deep.js?v=3';
 import { makeRng } from './rng.js?v=3';
 import { TABLES, BALLS } from './data.js?v=3';
 import { PLANS, SKILL, map } from './maps.js?v=3';
@@ -10,6 +11,7 @@ import { PLANS, SKILL, map } from './maps.js?v=3';
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const HUE = [[285, 190], [160, 320], [18, 45], [230, 140], [345, 45], [265, 75], [195, 330]], MIX = ['ember', 'steel', 'volt', 'gold', 'frost', 'pearl', 'lead', 'glass'];
 const flat = new Flat($('c')), S = { at: 0, game: null, kind: 'steel', cam: 'iso', auto: true, tray: 1000, seed: 11 }; flat.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+try { flat.deep = new Deep($('gl'), { low: /[?&]q=low/.test(location.search) }); flat.deep.ready.catch(e => { console.warn(e); flat.deep = null; }); } catch (e) { console.warn(e); }
 let run, solo, rnd = makeRng(5).next, brain = {}, st = {}, say = { t: 0 }, charge = 0, holding = false, power = 0.62;
 const P = { x: 30, y: 42, down: false, hit: false, let: false, side: undefined, sx: 0, sy: 0 }, keys = new Set();
 
@@ -29,6 +31,7 @@ function ask(title, text, ...btns) { const a = $('ask'); a.hidden = !title; if (
 const mine = () => { if (S.auto) { S.auto = false; if (S.game === null) start(S.at); else play(S.game); return true; } };
 
 function heard(e) {
+  if (S.at === 0) flat.deep?.hear(e);
   const A = `hsl(${HUE[S.at][1]} 92% 65%)`;
   if (e.t === 'pay') { if (e.v >= 4 || run.game) flat.pop(e.x, e.y, `+${num(e.v)}`, e.v >= 100); }
   else if (e.t === 'bumper') { run.hotB[e.id] = flat.t + 0.1; flat.ring(e.x, e.y, A); } else if (e.t === 'whirl') run.spun[e.id ?? 0] = flat.t + 0.6;
@@ -59,6 +62,7 @@ function frame(now) {
     else if (run.phase === 'play') { if (S.auto) hand(run, st.miss ? st : Object.assign(st, { miss: 0.12, lag: 0.03, stream: 3, rnd })); else { run.hold(0, keys.has('l') || P.l > 0); run.hold(1, keys.has('r') || P.r > 0); if (holding) charge = Math.min(1, charge + dt * 0.9); } run.update(dt); }
     for (const e of run.drain()) heard(e); flat.low = S.auto ? 78 : 10; if (run.game) flat.game(run.game, dt, hue, two); else flat.table(run, { hue, two }, dt, S.cam === 'auto' ? (run.table.balls.filter(b => !b.lane).length > 3 || run.multi || !run.table.balls.length ? 'iso' : 'chase') : S.cam, holding ? charge : 0);
   }
+  $('gl').hidden = !!g || S.at !== 0 || !flat.deep?.G;
   if (now - idle > 90) { idle = now; hud(g); }
 }
 function hud(g) {
@@ -96,4 +100,4 @@ document.querySelectorAll('[data-try]').forEach(b => { b.onclick = () => { const
 // the plans of the tables, drawn and written
 $('plans').append(...PLANS.map((p, i) => { const a = document.createElement('article'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }; a.id = p.name.toLowerCase().replace(/ /g, '-'); const pic = el('div', 'map'); pic.innerHTML = map(i); const w = el('div', 'words'), ol = el('ol'); w.append(el('h3', '', p.name), el('p', 'lead', p.line), ol); for (const [n, k, t] of p.goals) { const li = el('li'), h = el('b', '', n), g = el('span', `k ${k}`, SKILL[k]); li.append(h, g, el('p', '', t)); ol.append(li); } const dl = el('dl'); for (const [k, v] of [['Multiball', p.lock], [p.end[0], p.end[1]], ['Jackpot game', p.game[0].toUpperCase() + p.game.slice(1) + '.']]) dl.append(el('dt', '', k), el('dd', '', v)); w.append(dl); if (!i) { const b = el('button', '', 'Play Jaws'); b.onclick = () => { start(0); up(); }; w.append(b); } a.append(pic, w); return a; }));
 start(0, true); requestAnimationFrame(frame);
-window.__plan = { S, flat, start, play, get run() { return run; }, get solo() { return solo; }, P, keys };
+window.__plan = { S, flat, step(dt) { hand(run, st.miss ? st : Object.assign(st, { miss: 0.12, lag: 0.03, stream: 3, rnd })); run.update(dt); for (const e of run.drain()) heard(e); }, start, play, get run() { return run; }, get solo() { return solo; }, P, keys };

@@ -80,6 +80,12 @@ effects.
 `models/sculpt.mjs` carves the bone (skull, horns, teeth, jaw, claw foot, heart)
 from distance functions into `models/jaws.bin`. A first pass, not in the game yet.
 
+`js/deep.js` is the finished picture (three.js, JAWS only so far), drawn with the
+lens in `js/flat.js` so touches land where they look; `flat.js` still draws the
+other six and all the jackpot games. The three coasters are real rails in
+`table.js`: two corkscrew round the horns, and the grate feeds the long one.
+Quality drops by itself in four steps when frames run late (`Deep.draw`).
+
 ## Order
 
 1. The owner plays JAWS and looks at the six other plans.

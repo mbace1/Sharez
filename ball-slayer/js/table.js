@@ -73,7 +73,10 @@ export function buildTable(which = 0, mods = {}) {
     segs.push(seg(-22.4, 52, -22.4, 67, { kind: 'guide', r: 0.35, e: 0.3 })); spinners.push({ id: 0, x: -25.2, y: 57, w: 2.6 });
     segs.push(seg(22.2, 53, 22.2, 62, { kind: 'guide', r: 0.35, e: 0.3 }), seg(22.2, 62, 28, 66, { kind: 'guide', r: 0.35, e: 0.3 })); L.grate = { x: 25.1, y: 60 };
     pin(-17, 70.4); L.heart = { x: 0, y: 53, r: 3.4, on: false };
-    const horn = [[14.6, 57, 0.6], [15.2, 66, 6], [15.8, 77, 12], [17, 87, 16.5], [20.6, 91, 17], [24.4, 86, 14.5], [25.8, 72, 9.5], [25.5, 55, 5.5], [22.6, 37, 1.8]]; rails.push(rail(0, 50, horn), rail(1, 50, flip(horn)));
+    // the coasters: up, one and a half times round each horn, and home; and the long one out of the grate
+    const round = (cx, cy, q, a0, turns, z0, z1, n = 8) => Array.from({ length: Math.round(Math.abs(turns) * n) + 1 }, (_, i, l) => { const k = i / Math.round(Math.abs(turns) * n), a = a0 + turns * TAU * k; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, z0 + (z1 - z0) * k]; });
+    const horn = [[14.6, 57, 0.6], [14.9, 66, 5], [15.2, 77, 10], ...round(20.4, 88, 5.2, Math.PI, -1.5, 13, 21), [26, 78, 17], [26, 66, 12], [25.4, 52, 6.5], [22.6, 37, 1.8]]; rails.push(Object.assign(rail(0, 50, horn), { push: 30 }), Object.assign(rail(1, 50, flip(horn)), { push: 30 }));
+    const long = [[25.1, 61, 1], [25.6, 67, 9], [26.2, 76, 21], [26.4, 92, 27], [19, 108, 29], ...round(6, 104, 6.4, Math.PI * 0.45, 1, 29, 25), [-6, 111, 25], [-19, 106, 25.5], [-26.4, 92, 25], [-26.2, 76, 21], [-21, 64, 17], ...round(-13.6, 55, 5.4, Math.PI * 0.75, 1.25, 15, 8), [-13.4, 43, 4.6], [-10.6, 35, 1.6]]; rails.push(Object.assign(rail(2, 999, long), { push: 52, feed: true }));
   } else if (which === 1) {
     L.eyes = [[-13.5, 62.6, 2.5], [0, 66.6, 2.5], [13.5, 62.6, 2.5]]; L.spit = 'heads';
     heads.push({ id: 0, x: -13.5, y: 62, r: 4.2 }, { id: 1, x: 0, y: 66, r: 4.2 }, { id: 2, x: 13.5, y: 62, r: 4.2 });
@@ -157,6 +160,8 @@ export class Table {
   setJaws(on) { if (this.jaws === on) return; this.jaws = on; if (this.L.skull) for (const s of this.jawSegs) s.on = !on; for (const s of this.toothSegs) s.on = !on && this.L.teeth[s.id].up; this.events.push({ t: 'jaws', on }); }
   setWings(on) { const m = this.L.moth; if (!m || m.want === on) return; m.want = on; for (const s of this.wingSegs) s.on = (s.id[0] === 'o') === on; this.events.push({ t: 'wings', on }); }
   setTarget(i, up) { this.L.targets[i].up = up; this.targetSegs[i].on = up; }
+  // put on a coaster by the machine itself
+  board(i, o) { const r = this.L.rails[i], b = this.ball(r.pts[0][0], r.pts[0][1], 0, 0, o); if (b) Object.assign(b, { rail: r, rs: 0.1, ri: 0, ru: r.push }); return b; }
   setTooth(i, up) { this.L.teeth[i].up = up; this.toothSegs[i].on = up && !this.jaws; }
   setCup(i, open) { const c = this.L.cups[i]; c.open = open; for (const s of this.L.segs) if (s.kind === 'petal' && s.id.endsWith(i)) s.on = (s.id[0] === 'o') === open; }
   hold(side, on) { for (const f of this.flippers) if ((f.side > 0) === !!side) { if (on && !f.held && f.y < 20) this.events.push({ t: 'flip', side }); f.held = on; } }
@@ -194,7 +199,7 @@ export class Table {
   // on the wire: one speed along one line, half the weight, off the far end
   ride(b, dt) {
     const r = b.rail, i = Math.min(r.pts.length - 2, b.ri), a = r.pts[i], c = r.pts[i + 1], l = r.at[i + 1] - r.at[i] || 1e-6;
-    b.ru -= (this.g * 0.42 * (c[1] - a[1]) / l + 0.06 * b.ru) * dt; if (b.ru > 0 && b.ru < 9 && b.rs > r.len * 0.35) b.ru = 9; b.rs += b.ru * dt;
+    b.ru -= (this.g * 0.42 * (c[1] - a[1]) / l + 0.06 * b.ru) * dt; if (b.ru < (r.push ?? 9) && (r.feed || b.ru > 0 && b.rs > r.len * (r.push ? 0.18 : 0.35))) b.ru = r.push ?? 9; b.rs += b.ru * dt;
     while (b.ri < r.pts.length - 2 && b.rs > r.at[b.ri + 1]) b.ri++; while (b.ri > 0 && b.rs < r.at[b.ri]) b.ri--;
     const p = r.pts[b.ri], q = r.pts[b.ri + 1], k = Math.max(0, Math.min(1, (b.rs - r.at[b.ri]) / (r.at[b.ri + 1] - r.at[b.ri] || 1e-6)));
     b.x = p[0] + (q[0] - p[0]) * k; b.y = p[1] + (q[1] - p[1]) * k; b.z = p[2] + (q[2] - p[2]) * k; b.still = 0;
@@ -204,7 +209,7 @@ export class Table {
   // heads, wheels, splitters, spinners, and the mouths of the rails
   machine(b, dt) {
     const L = this.L;
-    if (b.vy > 40 && b.py !== undefined && !(b.railT > this.t)) for (const r of L.rails) if (b.py < r.y && b.y >= r.y && Math.abs(b.x - r.x) < r.w && b.vy > r.vin && Math.abs(b.vx) < b.vy * 1.1) { Object.assign(b, { rail: r, rs: 0, ri: 0, ru: Math.min(120, Math.hypot(b.vx, b.vy)) }); this.events.push({ t: 'rail', id: r.id, ball: b, x: b.x, y: b.y }); return; }
+    if (b.vy > 40 && b.py !== undefined && !(b.railT > this.t)) for (const r of L.rails) if (!r.feed && b.py < r.y && b.y >= r.y && Math.abs(b.x - r.x) < r.w && b.vy > r.vin && Math.abs(b.vx) < b.vy * 1.1) { Object.assign(b, { rail: r, rs: 0, ri: 0, ru: Math.min(120, Math.hypot(b.vx, b.vy)) }); this.events.push({ t: 'rail', id: r.id, ball: b, x: b.x, y: b.y }); return; }
     for (const h of L.heads) {
       const dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy), rr = b.r + h.r; if (d >= rr || d < 1e-9) continue;
       if (b.flips && b.vy > 6 && dy < -h.r * 0.55) { b.got = { head: h.id }; return; }

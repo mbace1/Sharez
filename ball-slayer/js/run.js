@@ -161,7 +161,7 @@ export class Run {
     if (this.feverT > 0 && (this.feverT -= dt) <= 0) this.say('cool');
     for (const l of [this.spat, this.rain]) for (let i = l.length - 1; i >= 0; i--) {
       const s = l[i]; if ((s.in -= dt) > 0 || t.balls.length >= T.MAX) continue; l.splice(i, 1);
-      if (l === this.spat) { const b = s.at ? t.ball(...s.at, s.o) : t.spit(s.i ?? 0, s.n ?? 1, s.o); this.say('spit', { x: b?.x ?? 0, y: b?.y ?? 47 }); }
+      if (l === this.spat) { const b = s.rail !== undefined ? t.board(s.rail, s.o) : s.at ? t.ball(...s.at, s.o) : t.spit(s.i ?? 0, s.n ?? 1, s.o); this.say('spit', { x: b?.x ?? 0, y: b?.y ?? 47 }); }
       else { t.ball(this.rng.range(-13, 13), 92 + t.L.lift, this.rng.wobble(24), 0, { free: true }); this.say('drop', {}); }
     }
     this.eyes(dt);
@@ -193,7 +193,7 @@ export class Run {
       case 'flip': this.lit.push(this.lit.shift()); if (e.side === 0) this.lit.push(this.lit.shift()); break;
       case 'over': this.pay('over', PAY.over, b, e.x, e.y); this.ask('over'); break;
       case 'teeth': this.pay('teeth', PAY.teeth, b, e.x, e.y); if (++this.knock >= this.knocks) { this.knock = 0; this.open(D.JAWS); } break;
-      case 'ramp': this.pay('ramp', PAY.ramp, b, e.x, e.y); this.ask('ramp'); this.toward('horns'); break;
+      case 'ramp': if (t.L.rails[e.id].feed) break; this.pay('ramp', PAY.ramp, b, e.x, e.y); this.ask('ramp'); this.toward('horns'); break;
       case 'tooth': this.pay('tooth', PAY.tooth, b, e.x, e.y); this.toward('teeth'); if (t.L.teeth.every(q => !q.up)) this.say('gap'); break;
       case 'heart': this.beat(b, e); break;
       case 'wings': break;
@@ -219,7 +219,7 @@ export class Run {
         if (e.cup !== undefined) { this.pay('tulip', PAY.tulip, b, e.x, e.y); t.setCup(e.cup, !t.L.cups[e.cup].open); this.spat.push({ in: 0.7, at: [-22.6, 37, 0, -24], o: this.again(b) }); break; }   // through the bone, to the left flipper
         if (e.grate) {                                 // the first knock asks, a second in time sells
           if (this.offerNow && this.grateT > this.time) { this.grateT = 0; this.sellBones(e.x, e.y); } else { this.pay('grate', PAY.grate, b, e.x, e.y); this.ask('grate'); if (this.offerNow) { this.grateT = this.time + D.KNOCK2; this.say('offer', { v: this.offerNow }); } }
-          this.spat.push({ in: 0.8, at: [25, 50, -4, -30], o: this.again(b) }); break; }
+          this.spat.push({ in: 0.8, rail: 2, o: this.again(b) }); break; }
         if (e.mouth && e.v === false) { this.pay('lick', PAY.lick, b, e.x, e.y); this.say('spat', {}); back(); break; }
         if (e.belly) {                                 // the moth eats: a V starts the feast, and another V keeps it going
           this.pay('lock', this.feast ? D.FEAST.each : PAY.lock, b, e.x, e.y); if (e.v) { back(); this.say('vee', {}); }
