@@ -38,13 +38,13 @@ const SEAM = `window.T = {
       { const e = plated(1.6); hit(e, 'thrust'); R.point = [e.clad, e.openT > .5]; }
       { const e = plated(1.5); P.mercy = 0; e.attack('cut'); let i = 0; while (i++ < 200 && !(e.atk && e.atk.phase === 'w' && e.atk.dw - e.atk.t < .12)) go(1); keys.add('Space'); P.acts.push('guard'); go(20); R.bare = [e.clad, P.hp]; keys.delete('Space'); } }
     // ---- the breath: a shout pays nothing towards the next, a blow turned pays most
-    { const e = T.scene('ronin', 1.2), q = T.more('bandit', .8, 1.4), w = T.more('bandit', -.8, 1.4); for (const f of [e, q, w]) f.hp = 1; T.souls.clear(); P.ki = 100; P.acts.push('kiai'); go(50); R.shout = [e.dead && q.dead && w.dead]; go(90); R.shout.push(+P.ki.toFixed(1)); }
+    { const e = T.scene('ronin', 1.2), q = T.more('bandit', .8, 1.4), w = T.more('bandit', -.8, 1.4); for (const f of [e, q, w]) f.hp = 1; T.souls.clear(); P.ki = 100; P.acts.push('kiai'); go(50); R.shout = [e.dead && q.dead && w.dead]; const worth = T.souls.all.filter(k => k.many); R.kept = [worth.length > 0, worth.every(k => k.hang > 0 && !k.ki)]; go(90); R.shout.push(+P.ki.toFixed(1)); }
     return R; });
   console.log(JSON.stringify(r)); assert.deepEqual(p.errors, []);
   assert.ok(r.broke.every(Boolean)); assert.equal(r.poise[2], false);
   for (const t of ['cut', 'sweep', 'thrust']) assert.ok(r[t].fin && r[t].stood && r[t].took >= 4, t + ' ' + JSON.stringify(r[t])); assert.ok(r.thrust.took > r.cut.took); assert.ok(r.cut.wind > 1.1 && r.sweep.run < .8); assert.ok(r.sweep.past, 'he goes by'); assert.ok(!r.cut.past);
   assert.deepEqual(r.parry, [true, 3]); assert.deepEqual(r.answer, [true, 2]); assert.ok(r.up && r.coming); assert.deepEqual(r.waits, ['sweep', false]); assert.deepEqual(r.turned, ['sweep', true, 3]); assert.ok(r.once); assert.ok(r.behind && r.beside);
   assert.deepEqual(r.light, [true, true, 0]); assert.deepEqual(r.far, [0, 1]); assert.equal(r.pink, 4);
-  assert.deepEqual(r.through, [true, 0, true, 1], 'he does not stop for a cut'); assert.deepEqual(r.off, [true, true, 0, false, true], 'and then it is off him'); assert.deepEqual(r.point, [0, true]); assert.deepEqual(r.bare, [0, 3]); assert.deepEqual(r.shout, [true, 0], 'a shout does not pay for the next');
+  assert.deepEqual(r.through, [true, 0, true, 1], 'he does not stop for a cut'); assert.deepEqual(r.off, [true, true, 0, false, true], 'and then it is off him'); assert.deepEqual(r.point, [0, true]); assert.deepEqual(r.bare, [0, 3]); assert.deepEqual(r.shout, [true, 0], 'a shout does not pay for the next'); assert.deepEqual(r.kept, [true, true], 'but what they leave can still be carried home');
   console.log('ok: three ways to end it, a stroke behind a guard, light in an open hand, armour that comes off, and a breath that is worth something'); await b.close(); process.exit(0);
 })().catch(e => { console.error(e.message || e); process.exit(1); });

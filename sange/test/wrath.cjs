@@ -19,6 +19,7 @@ const story = async b => {
   out.worn = await p.evaluate(() => { const e = boss(11, 'master', { crane: 1, crow: 3, fox: 2, deer: 1 }), seen = [], log = []; let n = 0, was = '';
     while (!e.woke && n++ < 2400) { tick(1, 1000 / 30, () => { P().hp = 5; P().mercy = 1; R.run.adds = 1e9; rest(); }); const now = R.wrath.now; if (now !== was) { if (now) seen.push(now); else log.push(+(e.hp / e.maxHp).toFixed(2), +e.stagger.toFixed(1)); was = now; } if (now && R.wrath.t < 1.2) e.hp = R.wrath.floor(R.wrath.i) - .1; }
     return { ids: R.wrath.ids, seen, log, woke: e.woke, half: R.run.half, mask: e.mask || '', dead: e.dead, shed: R.wrath.shed.length, bar: document.querySelectorAll('#bossCuts b').length }; });
+  out.dry = await p.evaluate(() => { boss(11, 'master', { deer: 1 }); R.wrath.drink = 2; R.wrath.clear(); const e = boss(11, 'master', { fox: 1 }); return [R.wrath.drink, e.hp <= e.maxHp]; });
   out.bare = await p.evaluate(() => { const e = boss(11, 'master', {}); return [R.wrath.e === null, e.hp === e.maxHp, document.querySelectorAll('#bossCuts b').length]; });
   assert.deepEqual(p.errors, []); await p.close(); return out;
 };
@@ -42,7 +43,7 @@ const beasts = async b => {
 (async () => {
   const b = await launch(); try {
     const [s, m, k, g] = await Promise.all([story(b), masks(b, ['fox', 'tiger', 'crane']), masks(b, ['hare', 'crow', 'deer']), beasts(b)]); if (process.env.SHOW) console.log(JSON.stringify({ s, m, k, g }, null, 1)); const a = { ...m, ...k };
-    const [cards, left] = s.passed; if (cards.filter(Boolean).length === 2 && cards[0] !== cards[1]) assert.deepEqual(left, { [cards[1]]: 1 }, 'the one you did not go to remembers'); assert.deepEqual(s.forgiven, { crow: 1 }, 'take something from it and it forgives you');
+    const [cards, left] = s.passed; if (cards.filter(Boolean).length === 2 && cards[0] !== cards[1]) assert.deepEqual(left, { [cards[1]]: 1 }, 'the one you did not go to remembers'); assert.deepEqual(s.dry, [0, true], 'the next one does not go on drinking for the last'); assert.deepEqual(s.forgiven, { crow: 1 }, 'take something from it and it forgives you');
     assert.deepEqual(s.worn.ids, ['crow', 'fox', 'crane'], 'the three who mind the most'); assert.deepEqual(s.worn.seen, ['crow', 'fox', 'crane'], 'one after another'); assert.ok(s.worn.log.filter((v, i) => i % 2).every(v => v > 1.4), `each breaking gives you a moment: ${s.worn.log}`); assert.ok(s.worn.woke && s.worn.half && !s.worn.mask && !s.worn.dead && s.worn.shed === 3 && s.worn.bar === 3, JSON.stringify(s.worn)); assert.deepEqual(s.bare, [true, true, 0], 'nobody was left behind, so he is only himself');
     for (const id of ['fox', 'tiger', 'hare', 'crow']) { const [stand, away] = a[id]; assert.ok(stand.warned >= 0 && stand.hurt - stand.warned >= 23, `${id}: seen for ${(stand.hurt - stand.warned) / 30} s before it hurts`); assert.equal(away.hurt, -1, `${id}: nobody there, nobody hurt`); }
     assert.ok(a.crane[0].cold - a.crane[0].warned > 30 && a.crane[0].hurt < 0, 'the crane slows, and takes nothing'); assert.equal(a.crane[1].cold, -1, 'step out of the ring and it is only snow'); assert.ok(a.deer[0].more > 8 && a.deer[1].more < 6 && a.deer[1].more > -3.1, `the deer gives it back until somebody hits him: ${a.deer.map(q => q.more)}`);
