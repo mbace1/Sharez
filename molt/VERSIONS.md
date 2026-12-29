@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.9.0 — 2026-12-30
+
+- Jobs during waves. From the second wave on the station asks for a hand once a wave: hold a place, carry a power cell to a cabinet, or break a nest. Each pays resin, and the first two bring supplies or wake a sentry gun.
+- A power cell takes both hands: no gun and no running. Set it down, throw it a little way, or lift it with the gravity hand.
+- Teammates shoot nests by themselves and stand with you in a place to hold.
+
 ## v0.8.0 — 2026-12-29
 
 - The station is called MOLT on every sign, badge and screen. The wall terminal reports on the nest below.
