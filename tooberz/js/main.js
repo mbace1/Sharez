@@ -20,7 +20,7 @@ import { ORD, cupTable, table } from './results.js?v=32';
 import { icon } from './icons.js?v=32';
 import { Coach } from './coach.js?v=32';
 
-export const VERSION = 32;
+export const VERSION = 33;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -223,6 +223,7 @@ function drawMenu(m = mode) {
   $('mute').textContent = onOff(!audio.muted);
   $('o-post').textContent = onOff(view.post?.on);
   $('o-shake').textContent = onOff(pref.shake);
+  $('o-rumble').textContent = onOff(input.rumbleOn);
   $('o-couch').textContent = (view.panes?.chosen || pref.couch).toUpperCase();
   $('o-couch').parentElement.hidden = !view.panes;
   // phones and Compatible 3D have no finishing pass, and Compatible 3D never shakes
@@ -259,6 +260,7 @@ function option(act) {
   // turned on by hand, it gets a fresh chance before the slow-frame guard judges it again
   else if (act === 'o-post') { setPref('post', view.post.on = !view.post.on); view.slowFrames = 0; }
   else if (act === 'o-shake') setPref('shake', !pref.shake);
+  else if (act === 'o-rumble') { input.rumbleOn = !input.rumbleOn; for (let i = 0; i < 4; i++) input.rumble('pad' + i, 160, .5); }
   else if (act === 'o-couch') {
     pref.couch = COUCH[(COUCH.indexOf(pref.couch) + 1) % COUCH.length];
     try { localStorage.setItem('tooberz:couch', pref.couch); } catch { /* session only */ }

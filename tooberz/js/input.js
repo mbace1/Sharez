@@ -107,12 +107,15 @@ export class Input {
     hold(hop, () => this._hop('touch'));
     hold(pause, () => { T.pause = true; });
   }
+  // the off switch every game here shares (lib/rumble.js keeps it in the same place)
+  get rumbleOn() { try { return localStorage.getItem('arcadeRumble') !== 'off'; } catch { return true; } }
+  set rumbleOn(v) { try { localStorage.setItem('arcadeRumble', v ? 'on' : 'off'); } catch { /* session only */ } }
   // a buzz in the hand of whoever it happened to
   rumble(dev, ms = 120, strong = 0.6) {
     try {
       if (dev === 'touch') { if (navigator.vibrate) navigator.vibrate(ms); return; }
       const p = dev && dev.startsWith('pad') ? this.pads[+dev.slice(3)] : null;
-      if (p && p.vibrationActuator) p.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 });
+      if (p && p.vibrationActuator && this.rumbleOn) p.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 });
     } catch { /* a pad without a motor is fine */ }
   }
   // once per frame, before anything asks

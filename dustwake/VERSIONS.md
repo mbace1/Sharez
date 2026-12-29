@@ -1,5 +1,11 @@
 # DUSTWAKE — versions
 
+## v13 — 2026-12-29
+
+**You can feel it**
+
+The controller rumble has its own switch in the options, apart from the camera shake. On by default, and the same switch every game here remembers (`arcadeRumble`).
+
 ## v12 — 2026-12-28
 
 **2.6.** You can take them apart.

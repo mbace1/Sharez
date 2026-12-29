@@ -1,5 +1,11 @@
 # SANGE — versions
 
+## v19 — 2026-12-29
+
+**You can feel it**
+
+The controller rumble has its own switch in the pause menu. On by default, and the same switch every game here remembers (`arcadeRumble`).
+
 ## v18 — 2026-12-29
 
 One cut, and then the next one before the first has fallen.

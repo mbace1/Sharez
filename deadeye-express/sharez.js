@@ -1,5 +1,6 @@
 import { createInput, BUTTONS } from '../lib/input.js';
 import { goFull, keepAwake } from '../lib/phone.js';
+import { rumble } from '../lib/rumble.js';
 
 // The game's existing touch controls remain in charge of the screen.
 const input=createInput({keys:Object.fromEntries(BUTTONS.map(b=>[b,[]]))});
@@ -30,6 +31,10 @@ document.addEventListener('pointerdown',unlock,{passive:true});
 document.addEventListener('keydown',unlock,{passive:true});
 window.addEventListener('deadeye-audio-init',unlock);
 window.addEventListener('deadeye-sfx',e=>playEffect(e.detail));
+// in the hands: a revolver's kick is short and sharp, a hit on you is long and low
+const FEEL={shot:[[[0,.35,.75,26,'flat'],[26,.3,.12,70,'hit']]],hit:['tap'],kill:['hit'],return:['clash'],hurt:['hurt'],dash:['swish',1.2],focus:['heart']};
+window.addEventListener('deadeye-sfx',e=>{const f=FEEL[e.detail];if(f)rumble.play(...f);});
+rumble.button($('audio'),{before:true});
 window.addEventListener('deadeye-new-run',()=>{score.currentTime=0;playTried=false;});
 $('start').addEventListener('click',()=>{goFull();keepAwake(true);});
 $('modalAction').addEventListener('click',()=>{goFull();keepAwake(true);});

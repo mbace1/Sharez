@@ -11,6 +11,12 @@ entries below keep that name. On this disk it is Lipquids.
   release number shown by the arcade.
 -->
 
+## v11 — 2026-12-29
+
+**You can feel it**
+
+What you hear is now also felt in a controller (`lib/rumble.js`, shared by the disk). On by default, one switch that every game here remembers. Keyboard and touch play never buzz. Tested with a simulated pad, not a real one.
+
 ## v10 — 2026-12-28
 
 **Tricks, rails and five places.** Stay off the liquid and what you do adds up;
