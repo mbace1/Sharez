@@ -1,7 +1,7 @@
-import { meadow, Garden } from './atelier.js?v=4'
+import { meadow, Garden } from './atelier.js?v=5'
 import * as T from './vendor/three.module.min.js'
-import { Kit, seedRandom, sin, cos, tau, PI, wood, cream, red, iron, gold } from './models.js?v=4'
-import { sites, X, Z, N } from './campaign.js?v=4'
+import { Kit, seedRandom, sin, cos, tau, PI, wood, stone, cream, red, iron, gold } from './models.js?v=5'
+import { sites, X, Z, N } from './campaign.js?v=5'
 export function texture(size) {
   const c = document.createElement('canvas')
   c.width = c.height = size
@@ -107,7 +107,9 @@ export function sea() {
  float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
- vec2 d=abs(p);float shore=max(d.x,d.y)-10.2;
+ vec2 d=abs(p);float shore=max(d.x,d.y)-10.24;
+ // Broken turquoise shelves, reflected sunlight and narrow bands of surf.
+ vec2 q=p+vec2(.21*sin(2.2*p.y+.6*t),.17*sin(1.7*p.x-.81*t));
  float swell=noise(p*.57+vec2(.09*t,0.))+.4*noise(p*1.74-.17*t);
  float small=noise(p*vec2(2.,6.)+vec2(.39*t,-.58*t)+swell);
  float r=shore+.87*swell+.22*small;
@@ -117,6 +119,14 @@ export function sea() {
  c+=.086*(swell-.67)+.046*small+(.028+.027*wave)*(1.-smoothstep(1.,5.,r));
  float foam=(1.-smoothstep(.1,2.1,r))*smoothstep(.49,1.,wave+.55*small);
  c=mix(c,vec3(.91,.995,.926),foam*.94);
+ vec2 a=vec2(dot(q,vec2(.73,.68)),dot(q,vec2(-.68,.73)));
+ float glint=noise(a*vec2(1.4,11.)+vec2(.11*t,-1.15*t));
+ float strand=abs(sin(4.6*q.x-1.6*q.y+.7*t)+cos(4.5*q.y+q.x-.55*t));
+ float shallows=1.-smoothstep(.2,4.2,r);
+ c+=vec3(.14,.19,.12)*shallows*(1.-smoothstep(.035,.21,strand))*(.36+.64*small);
+ c+=vec3(.61,.67,.59)*smoothstep(.78,.97,glint)*(.15+.85*smoothstep(.42,.88,swell));
+ float edge=abs(sin(3.2*r+1.23*t+2.6*small));
+ c=mix(c,vec3(.88,1.,.96),.78*shallows*(1.-smoothstep(.025,.16,edge)));
  c+=vec3(.48,.44,.33)*smoothstep(.82,.99,small)*smoothstep(.68,1.1,swell);
  vec3 lavaC=mix(vec3(.22,.15,.23),vec3(1.,.33,.06),smoothstep(.81,1.04,swell+.08*small));
  gl_FragColor=vec4(mix(c,lavaC,lava),1.);}`,
@@ -142,13 +152,38 @@ export function buildWorld(root, realm) {
     garden.plant(2, x + 0.41 * s, 0.02, z + 0.23 * s, 1.04 * s, 0.88 * s, tint)
     if (snow) b.rock(x, 0.18, z, 1.4, 0.48, 1.08, 0xfffcfa)
   }
-  const cliff = [0xc4a183, 0xd4b997, 0x9a7e73, 0xdeba93]
+  const cliff = [0x917567, 0x776265, 0xb38c6a, 0x947b6d]
+  // Successive strata break up the square outline of the playable grid.
   for (let side = 0; side < 4; side++)
     b.at(0, 0, 0, (side * PI) / 2, 1, () => {
       for (let k = -15; k <= 15; k++) {
         let x = k * 0.675,
           z = 9.79 + r() * 0.36
-        b.round(x, -0.79, z, 1.09 + r() * 0.45, 1.4 + r() * 0.12, cliff[(k + 15) % 4], 0.87, 7, k * 0.3)
+        const toe = 0.22 + 0.4 * (0.5 + 0.5 * sin(k * 0.72 + side))
+        b.round(
+          x,
+          -0.79,
+          z + toe * 0.3,
+          1.22 + r() * 0.45,
+          1.39 + r() * 0.12,
+          cliff[(k + 15) % 4],
+          0.85,
+          7,
+          k * 0.3,
+        )
+        b.rock(x - 0.13, -0.45, z + 0.3, 1.34, 0.66, 0.85, 0xc0a284, k * 0.34)
+        b.rock(x + 0.08, -0.79, z + toe, 1.42, 0.65, 0.95, 0x71686c, k * 0.19)
+        if (k % 3 === 0) {
+          let a = (side * PI) / 2
+          garden.plant(
+            3,
+            x * cos(a) + (z + 0.38) * sin(a),
+            -0.69,
+            (z + 0.38) * cos(a) - x * sin(a),
+            1.13,
+            0.91,
+          )
+        }
         b.rock(x, -0.13, z, 0.97, 0.26, 1.22, land, 0.02 * k)
         b.rock(x + 0.22, -0.8, z + 0.54 + r() * 0.52, 0.24 + r() * 0.9, 0.64, 0.59, 0x7d716b, k)
       }
@@ -164,7 +199,9 @@ export function buildWorld(root, realm) {
       for (let k = 0; k < 4; k++) {
         let d = k * 1.38 + 2.42
         tree(sx * 9.72, sz * d, 0.4 + r() * 0.55, k % 2)
-        tree(sx * d, sz * 9.76, 0.49 + r() * 0.58, k % 2)
+        const tall = 0.49 + r() * 0.58
+        if (realm === 0 && sz < 0 && d < 6.4) garden.plant(3, sx * d, 0, -9.6, 1.4, 0.85)
+        else tree(sx * d, sz * 9.76, tall, k % 2)
       }
     }
   b.box(0, -0.66, 0, 19.94, 1.3, 19.94, 0x856255)
@@ -211,14 +248,46 @@ export function buildWorld(root, realm) {
   if (realm === 0 || realm === 4) {
     for (let j = 0; j < 18; j++) {
       let a = j * 2.4,
-        d = 18 + r() * 10,
+        d = 20 + r() * 8,
         x = d * sin(a),
         z = d * cos(a)
-      b.rock(x, -1.23, z, 3.53, 2.33, 2.75, 0x85756a, j)
-      b.rock(x, -0.19, z, 2.53, 0.68, 2.15, land, j)
-      tree(x, z, 0.76 + r() * 0.52, j % 3)
+      const radius = 1.25 + r() * 1.24
+      for (let n = 0; n < 9; n++) {
+        const a = n * 2.4,
+          D = radius * Math.sqrt(n / 9)
+        const u = x + D * sin(a),
+          v = z + D * cos(a),
+          h = 1.33 + r() * 0.9 - D * 0.34
+        b.round(u, -0.94 + h * 0.31, v, radius * 1.1, h, cliff[n % 4], 0.67, 7, a)
+        b.rock(u, -0.94 + h * 0.78, v, radius * 0.92, 0.5, radius * 0.94, land, n)
+        garden.plant(3, u, -0.54, v + 0.55, 2.38, 1.72)
+        garden.plant(2, u, -0.74 + h * 0.77, v + 0.19, 2.57, 1.86)
+        if (n < 5) garden.plant(n % 2, u, h * 0.75 - 0.69, v, 2.34, 2.4 + 1.2 * r())
+      }
     }
     if (!realm) {
+      for (let side of [-1, 1]) {
+        // Breakwaters beside the two piers, each with a striped harbor light.
+        b.at(side * 8.15, 0, 12.35, 0, 1, () => {
+          for (let j = 0; j < 9; j++) {
+            const a = j * 2.4,
+              d = Math.sqrt(j) * 0.41
+            b.rock(d * sin(a), -0.77, d * cos(a), 1.53, 1.25, 1.6, cliff[j % 4], a)
+          }
+          b.round(0, -0.28, 0, 2.13, 0.78, stone, 0.83, 10)
+          b.round(0, 0.15, 0, 1.89, 0.2, cream, 1, 12)
+          for (let j = 0; j < 5; j++)
+            b.round(0, 0.495 + 0.49 * j, 0, 1.39 - 0.123 * j, 0.498, j % 2 ? 0xb8412d : cream, 0.91, 12)
+          b.round(0, 2.76, 0, 1.3, 0.16, iron, 1, 12)
+          b.round(0, 2.85, 0, 1.29, 0.072, gold, 1, 12)
+          b.round(0, 3.2, 0, 0.78, 0.62, 0xffd860, 1, 10)
+          for (let j = 0; j < 8; j++)
+            b.box(0.409 * sin((j * PI) / 4), 3.2, 0.409 * cos((j * PI) / 4), 0.072, 0.63, 0.072, iron)
+          b.round(0, 3.79, 0, 1.24, 0.62, red, 0, 12)
+          b.rock(0, 4.12, 0, 0.18, 0.22, 0.18, gold)
+          b.arch(0, 0.66, 0.665, 0.31, 0.81, 0.062, wood)
+        })
+      }
       for (let side of [-1, 1]) {
         const x = side * 5.38
         for (let k = 0; k < 4; k++) {

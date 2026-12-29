@@ -6,11 +6,11 @@
   "genre": "SIEGE STRATEGY",
   "players": "1",
   "line": "Seal the breach. Aim the battery. Hold the keep through nine sieges.",
-  "blurb": "Fight for five kingdoms across a 19×19 battlefield. Build rings of stone to claim outposts, turn back war galleys and rams, and watch your walls crumble brick by brick. Earn permanent honors and resume the current siege in this browser.",
+  "blurb": "Learn the controls in a practice siege, then fight for five kingdoms on a 19×19 battlefield. Build rings of stone to claim outposts, turn back war galleys and rams, and watch your walls crumble brick by brick. Earn permanent honors and resume the current siege in this browser.",
   "keys": [
     "Drag to pan · pinch or scroll to zoom",
     "Tap the gold gap, then Build · rotate or swap pieces",
-    "Tap blue ground to deploy · tap a foe to focus fire"
+    "Tap a blue + to deploy · drag an ability to aim"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"

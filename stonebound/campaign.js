@@ -223,7 +223,11 @@ export class Campaign {
       flash: 0,
       aim: null,
     }
-    if (type === 0) u.z = -11.6
+    if (type === 0) {
+      u.z = -11.82
+      u.sail = 0
+      u.bearing = u.x > 0 ? -1 : 1
+    }
     this.units.push(u)
     this.send('spawn', u)
     return u
@@ -244,6 +248,8 @@ export class Campaign {
         : r === 1
           ? 1
           : sample(w < 3 ? [1, 1, 2, 3] : [1, 2, 3, 3])
+    // Give the opening broadside a clear run between the northern headlands.
+    if (t === 0 && w === 1 && r === 0) pos = -4
     this.spawn(t, entry(pos))
     if (t === 1 || (w >= 3 && r % 2 === 0)) this.spawn(1, entry(pos + 1))
     if (w >= 6 && r % 3 === 0) this.spawn(1, entry(pos - 1))
@@ -315,7 +321,18 @@ export class Campaign {
     return true
   }
   fire(from, target, power, area, duration, t, cell = null) {
-    const shot = { x: from.x, z: from.z, target, power, area, duration, t, cell, age: 0 }
+    const shot = {
+      sourceType: from.type,
+      x: from.x,
+      z: from.z,
+      target,
+      power,
+      area,
+      duration,
+      t,
+      cell,
+      age: 0,
+    }
     this.shots.push(shot)
     this.send('fire', shot)
   }
@@ -343,6 +360,12 @@ export class Campaign {
     const slow = this.pools.some((p) => Math.hypot(u.x - p.x, u.z - p.z) < 2.6)
     u.slow = slow
     if (slow) dt *= 0.25
+    if (t === 0) {
+      u.sail += dt * (0.31 + Math.min(5, this.wave) * 0.015)
+      const direction = X(u.i) > 0 ? -1 : 1
+      u.x = X(u.i) + direction * 2.35 * Math.sin(u.sail)
+      u.bearing = direction * Math.cos(u.sail)
+    }
     u.cd -= dt
     let i = C
     if (t === 2 || t === 0) {

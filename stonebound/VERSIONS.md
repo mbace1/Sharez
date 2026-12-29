@@ -1,3 +1,8 @@
+## v5 — 2026-12-29
+Learn the controls in a nine-step practice siege. The tutorial waits for you to aim, and your campaign save stays intact. Preview a wall, try Auto deployment and drag an ability onto the field to see its reach before firing.
+
+Corner towers shed their crowns when breached. Galleys patrol the coast, rams strike with a swinging beam and burning volleys leave marks on the ground. New illustrated weapon and ability icons were created for Stonebound using OpenAI image generation.
+
 ## v4 — 2026-12-29
 The keep has a new skyline. Zoom in to see gilded blue spires, a carved gatehouse, ivy, and individual shingles. Siege rams carry studded armor, the galleys have oars and rigging, and impacts kick up smoke and stone dust. The first cannon now stands one tile left of the gate in new sieges.
 

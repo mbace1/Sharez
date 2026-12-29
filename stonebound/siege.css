@@ -887,3 +887,266 @@ footer .gold svg {
     bottom: var(--bottom);
   }
 }
+
+/* The painted icons share one sheet. Controls stay in CSS pixels at every map zoom. */
+.miniature {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  background: url('./art/armory.webp') no-repeat;
+  background-size: 300% 300%;
+  filter: drop-shadow(0 2px 1.5px #020e23b0);
+}
+#hp .miniature {
+  width: 24px;
+  height: 24px;
+}
+#instruction .miniature {
+  width: 22px;
+  height: 22px;
+}
+#panel .miniature,
+footer .miniature {
+  width: 38px;
+  height: 38px;
+}
+footer button:has(.miniature) {
+  gap: 2px;
+  padding: 2px 1px 5px;
+}
+footer button.on {
+  background: radial-gradient(ellipse at 50% 30%, #4397a7, #194e73 64%, #092c52);
+  box-shadow:
+    inset 0 0 0 1px #ffde82,
+    inset 0 0 9px #ffe2a969,
+    0 1px 0 #070f23;
+  color: #fff9dc;
+}
+footer button em:not(:empty) {
+  min-width: 20px;
+  border-radius: 6px;
+  background: #071127;
+  border: 1px solid #e2bc73;
+  color: #fff6c1;
+  padding: 0 2px;
+}
+footer button:disabled:has(em:not(:empty)) {
+  opacity: 1;
+}
+footer button:disabled .miniature {
+  filter: grayscale(0.86) brightness(0.66);
+}
+@media (max-width: 350px) {
+  footer .miniature {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  footer .miniature {
+    width: 27px;
+    height: 27px;
+  }
+  footer button:has(.miniature) {
+    padding: 1px;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  footer .miniature {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Training and the reference guide are both available without starting a run. */
+.learn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  width: min(76vw, 344px);
+}
+.home .menu .learn button {
+  width: 100%;
+  font-size: clamp(12px, 3.55vw, 15px);
+  padding: 4px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.learn button svg {
+  width: 20px;
+}
+.learn .miniature {
+  width: 26px;
+  height: 26px;
+}
+.home .menu #tutorial {
+  background: linear-gradient(#2c6580, #123551);
+  color: #fff1b5;
+}
+@media (orientation: landscape) {
+  .learn {
+    width: min(88%, 355px);
+  }
+  .home .menu .learn button {
+    font-size: clamp(11px, 1.58vw, 15px);
+  }
+}
+@media (orientation: landscape) and (max-width: 660px) {
+  .learn svg,
+  .learn .miniature {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .learn {
+    gap: 6px;
+  }
+  .home .menu .learn button {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .learn .miniature {
+    width: 21px;
+    height: 21px;
+  }
+}
+#coach {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(138deg, #214362fb, #0b203afb);
+  border: 3px double #f5cd7f;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 490px;
+  padding: 6px;
+  box-shadow: 0 3px 10px #09142160;
+  pointer-events: auto;
+}
+#lesson {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 4px;
+}
+#lesson svg,
+.guideEntry svg {
+  color: var(--gold);
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+#lesson .miniature,
+.guideEntry .miniature {
+  width: 39px;
+  height: 39px;
+}
+#lesson b,
+#lesson span {
+  display: block;
+  line-height: 1.13;
+}
+#lesson b {
+  font-size: 20px;
+  color: #ffe397;
+}
+#lesson span {
+  font-size: 16px;
+  margin-top: 3px;
+}
+#exitLesson {
+  background: #102542;
+  color: #ffe8b7;
+}
+footer button.guided {
+  color: #321a07;
+  background: linear-gradient(#fff5b7, #ffcb59 56%, #e69728);
+  border-color: #fff1b0;
+  box-shadow:
+    0 0 0 2px #fbb432,
+    inset 0 0 4px #fff8cc,
+    0 0 15px #ffd65f8f;
+}
+footer button.guided::before {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fa6732;
+  box-shadow: 0 0 0 1px #fffae4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  footer button.guided::before {
+    animation: gleam 0.65s ease-in-out infinite alternate;
+  }
+}
+.guideEntry {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e8c68038;
+  text-align: left;
+}
+.guideEntry > div {
+  flex: 1;
+}
+#panel .guideEntry p {
+  font: 400 15px/1.44 system-ui;
+  margin: 4px 0 0;
+}
+.guideEntry b {
+  font-size: 20px;
+}
+@media (max-width: 375px) {
+  #lesson {
+    gap: 7px;
+  }
+  #lesson .miniature,
+  #lesson svg {
+    width: 28px;
+    height: 28px;
+  }
+  #lesson b {
+    font-size: 17px;
+  }
+  #lesson span {
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #coach {
+    position: fixed;
+    top: calc(var(--top) + 56px);
+    left: calc(var(--left) + 58px);
+    width: calc(100vw - var(--left) - var(--right) - 219px);
+    max-width: 490px;
+    padding: 3px;
+  }
+  #lesson {
+    gap: 6px;
+  }
+  #lesson span {
+    font-size: 14px;
+  }
+  #lesson b {
+    font-size: 17px;
+  }
+  #lesson .miniature,
+  #lesson svg {
+    width: 28px;
+    height: 28px;
+  }
+  #exitLesson {
+    min-height: 44px;
+  }
+}
+footer button.aiming {
+  box-shadow: inset 0 0 0 2px var(--gold);
+  background: #206083;
+}

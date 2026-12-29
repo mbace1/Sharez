@@ -1,6 +1,6 @@
-import { Garden, decorate } from './atelier.js?v=4'
+import { Garden, decorate } from './atelier.js?v=5'
 import * as T from './vendor/three.module.min.js'
-import { texture } from './world.js?v=4'
+import { texture } from './world.js?v=5'
 import {
   paint,
   solid,
@@ -16,7 +16,7 @@ import {
   cos,
   sin,
   tau,
-} from './models.js?v=4'
+} from './models.js?v=5'
 
 paint.defines = { ...paint.defines, ARCHITECTURE: 1 }
 paint.onBeforeCompile = solid.onBeforeCompile = decorate
