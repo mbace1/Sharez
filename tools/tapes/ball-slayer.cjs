@@ -1,4 +1,4 @@
-// COIN SLAYER on the TV: the skull, a handful of balls, three swords, the jaws
+// BALL SLAYER on the TV: the skull, a handful of balls, three swords, the jaws
 // and the coins, then the door. A bot has the flippers.
 // the words move by CSS, which does not know about the tape's clock: walk them by hand
 const words = (p) => p.eval(() => { for (const a of document.getAnimations()) { if (a.__t === undefined) { a.pause(); a.__t = 0; } a.__t += 1000 / 30; a.currentTime = a.__t; } });
@@ -6,7 +6,7 @@ module.exports = {
   url: '?seed=12',
   async ready(p) { await p.page.waitForFunction(() => window.__cs); await p.page.waitForTimeout(400); },
   async start(p) {
-    await p.hide('#pause, #tip, #panel, #debt, #charms'); await p.eval(async () => { __cs.skipTips(); const v = __cs.view, size = v.resize.bind(v); size(1); v.resize = () => {}; __cs.hand = (await import('/coin-slayer/test/bot.mjs')).hand; });
+    await p.hide('#pause, #tip, #panel, #debt, #charms'); await p.eval(async () => { __cs.skipTips(); const v = __cs.view, size = v.resize.bind(v); size(1); v.resize = () => {}; __cs.hand = (await import('/ball-slayer/test/bot.mjs')).hand; });
   },
   shots: [
     { frames: 36 },

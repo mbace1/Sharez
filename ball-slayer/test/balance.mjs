@@ -1,7 +1,7 @@
 // node test/balance.mjs [sharp|casual|clumsy|none] [runs] : how far does each
 // kind of player get? An instrument, never a gate.
-import { Run } from '../js/run.js?v=1';
-import { makeRng } from '../js/rng.js?v=1';
+import { Run } from '../js/run.js?v=2';
+import { makeRng } from '../js/rng.js?v=2';
 import { hand, shop, DEAL } from './bot.mjs';
 export const WHO = { sharp: { miss: 0.12, lag: 0.02, stream: 3, shop: 'sharp' }, casual: { miss: 0.35, lag: 0.05, stream: 2, shop: 'some' }, clumsy: { miss: 0.6, lag: 0.07, stream: 2, shop: 'some' }, none: { miss: 0.25, lag: 0.03, stream: 3, shop: 'none' } };
 const who = process.argv[2] ?? 'casual', N = +(process.argv[3] ?? 24), from = +(process.argv[4] ?? 0), W = WHO[who], left = [0, 0, 0, 0, 0, 0], pots = [], secs = [], kinds = {}, sec = [];

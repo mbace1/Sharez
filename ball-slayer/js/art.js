@@ -7,6 +7,7 @@ const seeded = s => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 // ── the letters: strokes on a 4 × 6 grid, cut like a blade ──
 const L = {
+  B: [[0, -0.6, 0, 6.6], [-0.6, 0, 3, 0, 4, 1, 4, 2, 3, 2.9, 0, 2.9], [3, 2.9, 4, 3.8, 4, 5, 3, 6, -0.6, 6]],
   C: [[4, 1, 3, 0, 1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5]], O: [[1, 0, 3, 0, 4, 1, 4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0]],
   I: [[1.2, -0.7, 1.2, 6.7]], N: [[0, 6.6, 0, 0, 4, 6, 4, -0.6]], S: [[4, 1, 3, 0, 1, 0, 0, 1, 0, 2.2, 1, 3, 3, 3, 4, 3.8, 4, 5, 3, 6, 1, 6, 0, 5]],
   L: [[0, -0.7, 0, 6, 3.8, 6]], A: [[0, 6.7, 0, 2, 2, -0.4, 4, 2, 4, 6.7], [0, 4, 4, 4]], Y: [[0, -0.7, 0, 1.4, 2, 3.2, 4, 1.4, 4, -0.7], [2, 3.2, 2, 6.8]],
@@ -18,7 +19,7 @@ export function word(g, t, x, y, u) {
   g.beginPath();
   for (const ch of t) { for (const p of L[ch] ?? []) for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](x + p[i] * u, y + p[i + 1] * u); x += adv(ch) * u; }
 }
-export function logo(g, cx, y, u, { a = '#fff3b0', b = '#ffb21e', c = '#c2410c', ink = '#12040a', glow = null, lines = ['COIN', 'SLAYER'] } = {}) {
+export function logo(g, cx, y, u, { a = '#fff3b0', b = '#ffb21e', c = '#c2410c', ink = '#12040a', glow = null, lines = ['BALL', 'SLAYER'] } = {}) {
   g.save(); g.lineJoin = 'miter'; g.miterLimit = 3; g.lineCap = 'butt';
   lines.forEach((t, i) => {
     const k = u * (lines.length > 1 && !i ? wordW(lines[1], 1) / wordW(t, 1) * 0.72 : 1), h = 6 * k, x = cx - wordW(t, k) / 2;
@@ -33,12 +34,12 @@ export function logo(g, cx, y, u, { a = '#fff3b0', b = '#ffb21e', c = '#c2410c',
 }
 
 // ── what the eyes show ── each fits a circle of radius r about (x, y)
-export const HUES = { coin: '#ffc52e', bolt: '#3ad6ff', eye: '#ff4fd8', gem: '#36f09a', sword: '#ffffff', skull: '#ff3b30' };
+export const HUES = { ball: '#cfdcff', bolt: '#3ad6ff', eye: '#ff4fd8', gem: '#36f09a', sword: '#ffffff', skull: '#ff3b30' };
 export function symbol(g, s, x, y, r) {
   const c = HUES[s]; g.save(); g.translate(x, y); g.scale(r / 50, r / 50); g.lineJoin = 'round'; g.lineCap = 'round';
   const poly = (pts, fill, line = 5, ink = '#12040a') => { g.beginPath(); for (let i = 0; i < pts.length; i += 2) g[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]); g.closePath(); if (line) { g.strokeStyle = ink; g.lineWidth = line * 2; g.stroke(); } g.fillStyle = fill; g.fill(); };
   const circ = (cx, cy, q, fill, line = 0) => { g.beginPath(); g.arc(cx, cy, q, 0, TAU); if (line) { g.strokeStyle = '#12040a'; g.lineWidth = line * 2; g.stroke(); } g.fillStyle = fill; g.fill(); };
-  if (s === 'coin') { circ(0, 0, 38, '#b86a00', 5); circ(-2, -3, 36, c); circ(-2, -3, 27, '#ff9d12'); circ(-4, -5, 25, '#ffd95e'); poly([-4, -24, 3, -8, 16, -4, 3, 1, -4, 17, -11, 1, -24, -4, -11, -8], '#b86a00', 0); }
+  if (s === 'ball') { circ(0, 0, 38, '#20253a', 5); const f = g.createRadialGradient(-13, -16, 2, 0, 0, 40); f.addColorStop(0, '#fff'); f.addColorStop(0.3, '#dbe6ff'); f.addColorStop(0.62, '#7f8bb0'); f.addColorStop(0.8, '#39405e'); f.addColorStop(1, '#aab8e6'); circ(0, 0, 37, f); circ(-14, -17, 6, '#fff'); }
   if (s === 'bolt') { poly([12, -42, -26, 6, -3, 6, -13, 42, 27, -10, 4, -10], c); poly([8, -30, -14, 0, 4, 0, -2, -4, 2, -14], '#d6f7ff', 0); }
   if (s === 'eye') { g.beginPath(); g.moveTo(-44, 0); g.quadraticCurveTo(0, -44, 44, 0); g.quadraticCurveTo(0, 44, -44, 0); g.strokeStyle = '#12040a'; g.lineWidth = 10; g.stroke(); g.fillStyle = '#fff'; g.fill(); circ(0, 0, 20, c); circ(0, 0, 10, '#1c0416'); circ(-7, -8, 5, '#fff'); }
   if (s === 'gem') { poly([-24, -32, 24, -32, 42, -8, 0, 40, -42, -8], c); poly([-24, -32, 0, -32, -14, -8, -42, -8], '#b6ffd9', 0); poly([-14, -8, 14, -8, 0, 40], '#0fb56c', 0); poly([14, -8, 42, -8, 0, 40], '#0a8a54', 0); }
@@ -46,7 +47,7 @@ export function symbol(g, s, x, y, r) {
   if (s === 'skull') { circ(0, -8, 32, '#ffe9d6', 5); poly([-18, 14, 18, 14, 15, 36, -15, 36], '#ffe9d6'); circ(0, -8, 31.5, '#ffe9d6'); circ(-13, -6, 9.5, c); circ(13, -6, 9.5, c); poly([0, 6, 5, 15, -5, 15], '#4a0b0b', 0); g.strokeStyle = '#4a0b0b'; g.lineWidth = 3; for (const q of [-8, 0, 8]) { g.beginPath(); g.moveTo(q, 23); g.lineTo(q, 35); g.stroke(); } }
   g.restore();
 }
-export const REEL = ['coin', 'skull', 'bolt', 'gem', 'eye', 'sword'];
+export const REEL = ['ball', 'skull', 'bolt', 'gem', 'eye', 'sword'];
 export function reelStrip() {
   const S = 160, [c, g] = mk(S, S * REEL.length);
   g.fillStyle = '#0d0209'; g.fillRect(0, 0, S, c.height);
@@ -66,7 +67,7 @@ const I = {   // (g, poly, circ, line) on a 100 × 100 field centred on 0,0
   left: (g, P, C, W) => { W([-26, -28, -26, 28]); W([-26, -4, 4, 20]); P([24, -20, 0, -6, 24, 6]); }, right: (g, P, C, W) => { W([26, -28, 26, 28]); W([26, -4, -4, 20]); P([-24, -20, 0, -6, -24, 6]); },
   stub: (g, P, C, W) => { P([-28, -16, 28, -16, 28, -5, 22, 0, 28, 5, 28, 16, -28, 16, -28, 5, -22, 0, -28, -5]); },
   money: (g, P, C, W) => { for (const [x, h] of [[-20, 12], [0, 26], [20, 42]]) P([x - 7, 24, x - 7, 24 - h, x + 7, 24 - h, x + 7, 24]); },
-  lcoin: 'coin', leye: 'eye', lbolt: 'bolt', salt: 'skull',
+  lball: 'ball', leye: 'eye', lbolt: 'bolt', salt: 'skull',
   hot: (g, P, C, W) => { P([0, -34, 16, -10, 22, 8, 12, 28, -12, 28, -22, 8, -10, -4, -8, -16]); },
   peg: (g, P, C, W) => { W([-30, -8, -10, 8]); W([30, -8, 10, 8]); C(0, 20, 8); },
   snow: (g, P, C) => { C(-14, 14, 18); C(16, 4, 11); C(26, -16, 6); },
@@ -78,6 +79,8 @@ const I = {   // (g, poly, circ, line) on a 100 × 100 field centred on 0,0
   crowd: (g, P, C) => { for (let i = 0; i < 7; i++) { const a = i * TAU / 6; C(i < 6 ? Math.cos(a) * 21 : 0, i < 6 ? Math.sin(a) * 21 : 0, 8.5); } },
   last: (g, P, C, W) => { C(0, 14, 14); W([0, -30, 0, -14]); W([-22, -20, -12, -8]); W([22, -20, 12, -8]); },
   twins: (g, P, C, W) => { C(-16, 14, 12); C(16, 14, 12); W([-12, -6, 0, -28, 12, -6]); },
+  steel: (g, P, C, W) => { P([-22, 24, -26, -4, -14, -22, 14, -22, 26, -4, 22, 24]); },
+  credit: (g, P, C, W) => { P([-28, -18, 28, -18, 28, 18, -28, 18]); },
   luck: (g, P, C, W) => { g.lineWidth = 11; W([-16, 16, 16, -16]); C(-24, 14, 9); C(-14, 24, 9); C(24, -14, 9); C(14, -24, 9); },
   blood: (g, P, C) => { P([0, -34, 10, -12, 20, 8, 0, 14, -20, 8, -10, -12]); C(0, 10, 20); },
   memory: (g, P, C, W) => { W([-20, -28, 20, -28]); W([-20, 28, 20, 28]); P([-16, -24, 16, -24, 0, 0]); P([-16, 24, 16, 24, 0, 0]); },

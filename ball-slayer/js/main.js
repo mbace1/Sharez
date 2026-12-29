@@ -2,14 +2,14 @@
 // this file stands between them and a person.
 import { createInput } from '../../lib/input.js';
 import { touch, goFull, keepAwake, buzz, createPacer } from '../../lib/phone.js';
-import { Run } from './run.js?v=1';
-import { CHARMS, DEALS, RARITY, ROUNDS, SYMBOLS, TICKETS, VAULTS } from './data.js?v=1';
-import { View } from './view.js?v=1';
-import { Kit, Conductor } from './sound.js?v=1';
-import * as A from './art.js?v=1';
+import { Run } from './run.js?v=2';
+import { CHARMS, DEALS, RARITY, ROUNDS, SYMBOLS, TICKETS, VAULTS } from './data.js?v=2';
+import { View } from './view.js?v=2';
+import { Kit, Conductor } from './sound.js?v=2';
+import * as A from './art.js?v=2';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), fmt = n => Math.round(n).toLocaleString('en-US'), short = n => (n < 1e5 ? fmt(n) : n < 1e6 ? `${(n / 1e3).toFixed(0)}K` : `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)}M`);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('coinslayer.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('coinslayer.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ballslayer.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ballslayer.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), view = new View($('gl'), { low: q.get('q') === 'low' });
 let run, at = 'title', slow = 1, slowT = 0, bumps = 0, shownPot = 0, later = [], muted = store.get('muted', false), paused = false;
 const seed = () => (q.has('seed') ? +q.get('seed') : (Date.now() ^ (Math.random() * 1e9)) >>> 0);
@@ -100,7 +100,7 @@ const charmRow = (id, act, right, cls = '') => `<button class="charm r${CHARMS[i
 function title() {
   run = null; later.length = 0; slow = 1; slowT = 0; $('tip').hidden = true;   // a round left behind is over
   view.lens = 'title'; view.drop = 0; const s = store.get('run', null), best = store.get('best', 0);
-  panel('title', `<img class="logo" src="${logoURL}" alt="Coin Slayer">
+  panel('title', `<img class="logo" src="${logoURL}" alt="Ball Slayer">
     <p class="sub">You are locked in with a hungry machine.<br>Feed it steel, take its coins, pay the door.</p>
     ${s ? `<button class="btn" data-first data-do="go">GO ON<small>Vault ${s.d + 1}, round ${s.r + 1}</small></button><button class="btn soft" data-do="fresh">START OVER</button>` : '<button class="btn" data-first data-do="fresh">PLAY</button>'}
     ${best ? `<p>Most coins in one round: <b style="color:var(--gold)">${fmt(best)}</b></p>` : ''}`, {
@@ -203,7 +203,7 @@ function hud() {
 }
 const mood = () => (at === 'dead' || at === 'door' ? 'off' : at !== 'play' ? 'charge' : run.feverT > 0 ? 'avalanche' : run.spin?.reach && run.spin.n === 2 ? 'off' : run.mult >= 4 || run.table.jaws ? 'fever' : 'pour');
 
-const pacer = createPacer({ name: 'coin-slayer', min: 0.6, onScale: s => view.resize(s) }); view.resize(pacer.scale);
+const pacer = createPacer({ name: 'ball-slayer', min: 0.6, onScale: s => view.resize(s) }); view.resize(pacer.scale);
 addEventListener('resize', () => view.resize()); let last = performance.now();
 const idle = new Run({ seed: 3 }); run = null;
 function step(dt) {
