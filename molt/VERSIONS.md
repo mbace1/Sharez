@@ -1,5 +1,12 @@
 # MOLT — versions
 
+## v0.2.0 — 2026-12-29
+
+- AI teammates. Nobody to three of them, set with Team on the title; two to begin with. They stay near you and out of your line of fire, pick you up, bring the power back, pick their own upgrades and leave a sleeping robot asleep.
+- Their health is listed above yours.
+- The run ends only when you are gone for good, or the whole team is down.
+- Frost and floor slams look like frost and a ring, not like painted floor.
+
 ## v0.1.3 — 2026-12-29
 
 - Split screen is gone: one player, one whole screen.
