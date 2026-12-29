@@ -1,1 +1,17 @@
-{"title":"STONEBOUND","exe":"STONEBND.EXE","author":"mbace1","year":2026,"genre":"SIEGE STRATEGY","players":"1","line":"Hold the keep. Claim the valley. Outlast nine sieges.","blurb":"Build a ring of stone, command the battery and rescue outlying settlements. Earn permanent unlocks across runs.","keys":["Tap to place or fire","Rotate turns the wall piece"],"log":"VERSIONS.md","license":"All rights reserved"}
+{
+  "title": "STONEBOUND",
+  "exe": "STONEBND.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "SIEGE STRATEGY",
+  "players": "1",
+  "line": "Seal the breach. Aim the battery. Hold the keep through nine sieges.",
+  "blurb": "Learn the controls in a practice siege, then fight for five kingdoms on a 19×19 battlefield. Build rings of stone to claim outposts, turn back war galleys and rams, and watch your walls crumble brick by brick. Earn permanent honors and resume the current siege in this browser.",
+  "keys": [
+    "Drag to pan · pinch or scroll to zoom",
+    "Tap the gold gap, then Build · rotate or swap pieces",
+    "Tap a blue + to deploy · drag an ability to aim"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}

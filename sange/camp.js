@@ -3,9 +3,9 @@
 // boards nailed to nothing, the well, a broom and a lamp. Only how they look and where they are;
 // what a sword does is run.js, what picking it up does is main.js.
 import * as THREE from './vendor/three.module.min.js';
-import { BARK, COLS, GLOWS, crown, few, ground, limb, scene } from './place.js?v=18';
-import { halo, written } from './offers.js?v=18';
-import { lone } from './puppet.js?v=18';
+import { BARK, COLS, GLOWS, crown, few, ground, limb, scene } from './place.js?v=20';
+import { halo, written } from './offers.js?v=20';
+import { lone } from './puppet.js?v=20';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), rnd = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
 const mat = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .95, ...more });

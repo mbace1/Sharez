@@ -35,7 +35,7 @@ esbuild and meshoptimizer (both MIT) are used only to rebuild the file and are n
 All of them were changed for this program: fewer triangles, re-baked poses, new sizes,
 new colours and shading.
 
-- **Insects, raptor, the walking dead** and other creatures from Unvanquished, by the
+- **Insects and raptor** from Unvanquished, by the
   Unvanquished team and contributors, https://github.com/UnvanquishedAssets/res-players_src.dpkdir.
   Creative Commons Attribution-ShareAlike 2.5, https://creativecommons.org/licenses/by-sa/2.5/.
   The changed models and their textures inside `index.html` are under the same licence.

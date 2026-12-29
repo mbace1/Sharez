@@ -1,5 +1,72 @@
 # MOLT — versions
 
+## v0.11.0 — 2026-12-30
+
+- Improve your guns at a workbench. Each of the seven has two steps, bought with resin, for the one in your hand: a long barrel, a third barrel, a wide nozzle, doors that cut, and more.
+- You see it in your hand: a brass collar first, then a lit cell along the side.
+- The workbench no longer opens on top of the wave title.
+
+## v0.10.0 — 2026-12-30
+
+- Tell your team what to do. Look at a place and tap C (R3 on a pad, ORDER on glass): they go there and hold it. Look at an insect: they all shoot it. Hold the button and they come back.
+- They still leave their place to get you up when you fall.
+- The flashlight on a pad is D-pad down only now. Pressing the right stick gives the order.
+
+## v0.9.0 — 2026-12-30
+
+- Jobs during waves. From the second wave on the station asks for a hand once a wave: hold a place, carry a power cell to a cabinet, or break a nest. Each pays resin, and the first two bring supplies or wake a sentry gun.
+- A power cell takes both hands: no gun and no running. Set it down, throw it a little way, or lift it with the gravity hand.
+- Teammates shoot nests by themselves and stand with you in a place to hold.
+
+## v0.8.0 — 2026-12-29
+
+- The station is called MOLT on every sign, badge and screen. The wall terminal reports on the nest below.
+- Unlit lamps go dark at night instead of glowing pale.
+- Moss no longer repeats in squares: two layers, brown patches, thinner edges.
+
+## v0.7.0 — 2026-12-29
+
+- Starts about a quarter to a third faster, and holds about 500 MB less memory while you play, which matters most on a tablet.
+- No small stop the first time you see a new room: its pictures are sent ahead, behind the loading screen.
+- Evening and Night are a little easier, and playing alone brings fewer of them.
+
+## v0.6.0 — 2026-12-29
+
+- The last seconds before a wave have a shape: something calls from one side, the lights falter, heavy steps shake the floor when something heavy is coming, then a held silence.
+- Lightning lights the rooms and throws real shadows, so for a moment you see what is standing there.
+
+## v0.5.0 — 2026-12-29
+
+- A new hunter for Evening and Night: the Stalker. Your flashlight flickers when it is near. Hold the beam on it and it rears up, stops, and takes double damage.
+
+## v0.4.0 — 2026-12-29
+
+- The stairwell is a real place: cases stacked across the way down, pipes, cable trays, a handrail, and a nest coming out of the grate.
+- Raptors have a proper hide: dark striped back, pale belly, red snout, scales up close.
+- The old robots' eyes are deep red.
+
+## v0.3.0 — 2026-12-29
+
+- AI teammates use more of what they carry: they shoot the barrel beside a crowd, lift one and throw it, and light a flare when surrounded.
+- They call things out in a line of text: what is coming and from which side of you, who is hurt, who is fetching the power.
+
+## v0.2.0 — 2026-12-29
+
+- AI teammates. Nobody to three of them, set with Team on the title; two to begin with. They stay near you and out of your line of fire, pick you up, bring the power back, pick their own upgrades and leave a sleeping robot asleep.
+- Their health is listed above yours.
+- The run ends only when you are gone for good, or the whole team is down.
+- Frost and floor slams look like frost and a ring, not like painted floor.
+
+## v0.1.3 — 2026-12-29
+
+- Split screen is gone: one player, one whole screen.
+
+## v0.1.2 — 2026-12-29
+
+- No more zombies. The quiet ones are now old lab robots: dark and still until you look away, then their eyes come on.
+- Enemies keep their colours up close when you fire or point the flashlight at them.
+- Acid and splashes look wet instead of painted on.
+
 ## v0.1.1 — 2026-12-29
 
 - Fixed: the game could stop when a brute robot charged.
