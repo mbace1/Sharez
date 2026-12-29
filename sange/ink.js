@@ -51,7 +51,7 @@ export class Marks {
 // One pull of a wide brush: full where the steel is, broken into hairs where it has been.
 // A strike can be over in three pictures, so the path between them is drawn as the arc it
 // was, around the man, and not as the straight line between two places the tip was seen.
-const HIST = 12, SUB = 6, ROWS = (HIST - 1) * SUB + 1, COLS = [0, .3, .62, .9, 1], K = COLS.length;
+const HIST = 12, SUB = 8, ROWS = (HIST - 1) * SUB + 1, COLS = [0, .3, .62, .9, 1], K = COLS.length;
 export class Stroke {
   constructor(scene, mine) {
     const g = this.g = new THREE.BufferGeometry(), idx = [], n = ROWS * K; this.scene = scene;
@@ -77,14 +77,17 @@ export class Stroke {
       this.due = (this.due || 0) + dt; const p = this.due >= .0125 ? h.pop() : h.shift(); if (this.due >= .0125) this.due = Math.min(.0125, this.due - .0125); 
       // a brush lands on its point and widens with the pull. By the way it has gone, never by the clock: steel held still above his head paints nothing
       const way = this.at ? this.at.distanceTo(tip) : 0; (this.at ||= new V3()).copy(tip); this.way = !want || this.way === undefined ? 0 : way > 4 * dt ? this.way + way : this.way; const wide = Math.min(1, this.way / 1.5); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.way / .7); h.unshift(p); }
-    // round him: angle, distance, height, and the angle never jumps the long way about
-    const Q = [], turns = [0, 0]; for (let i = 0; i < HIST; i++) { const q = []; ['a', 'b'].forEach((k, j) => { const s = h[i][k], x = s.x - cx, z = s.z - cz; let an = Math.atan2(x, z); if (i) { const was = turns[j]; while (an - was > Math.PI) an -= Math.PI * 2; while (an - was < -Math.PI) an += Math.PI * 2; } turns[j] = an; q.push(an, Math.hypot(x, z), s.y); }); Q.push(q); }
-    const P = this.P, A = this.A, v6 = [0, 0, 0, 0, 0, 0];
+    // round his shoulders: which way and how far, so that a cut that comes down over his head is as round as one that goes about him.
+    // How fast it was going at each place counts for how it bends: places close together do not make a corner
+    const N = HIST, cy = 1.2, D = this.D ||= new Float32Array(N * 8), G = this.G ||= new Float32Array(N * 8), S = this.S ||= new Float32Array(N), P = this.P, A = this.A, V = this.V ||= new Float32Array(8);
+    for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const q = j ? h[i].b : h[i].a, x = q.x - cx, y = q.y - cy, z = q.z - cz, l = Math.hypot(x, y, z) || 1, o = i * 8 + j * 4; D[o] = x / l; D[o + 1] = y / l; D[o + 2] = z / l; D[o + 3] = l; }
+    for (let i = 0; i < N - 1; i++) { const o = i * 8 + 4; S[i] = Math.max(.004, Math.acos(Math.max(-1, Math.min(1, D[o] * D[o + 8] + D[o + 1] * D[o + 9] + D[o + 2] * D[o + 10]))) + .5 * Math.abs(D[o + 3] - D[o + 11])); }
+    for (let i = 0; i < N; i++) { const l = S[Math.max(0, i - 1)], n = S[Math.min(N - 2, i)], o = i * 8; for (let c = 0; c < 8; c++) { const p = i ? (D[o + c] - D[o + c - 8]) / l : 0, q = i < N - 1 ? (D[o + c + 8] - D[o + c]) / n : 0; G[o + c] = !i ? q : i === N - 1 ? p : (p * n + q * l) / (l + n); } }
     for (let r = 0; r < ROWS; r++) {
-      const x = r / SUB, i = Math.min(HIST - 2, x | 0), t = x - i, t2 = t * t, t3 = t2 * t, w = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2], q = [Q[Math.max(0, i - 1)], Q[i], Q[i + 1], Q[Math.min(HIST - 1, i + 2)]];
-      for (let c = 0; c < 6; c++) v6[c] = w[0] * q[0][c] + w[1] * q[1][c] + w[2] * q[2][c] + w[3] * q[3][c];
-      const ax = cx + Math.sin(v6[0]) * v6[1], az = cz + Math.cos(v6[0]) * v6[1], bx = cx + Math.sin(v6[3]) * v6[4], bz = cz + Math.cos(v6[3]) * v6[4], u = r / (ROWS - 1), live = this.on * (h[i].v + (h[i + 1].v - h[i].v) * t);
-      for (let c = 0; c < K; c++) { const o = (r * K + c) * 3, k = COLS[c]; P[o] = ax + (bx - ax) * k; P[o + 1] = v6[2] + (v6[5] - v6[2]) * k; P[o + 2] = az + (bz - az) * k; A[o] = u; A[o + 1] = k; A[o + 2] = live; }
+      const x = r / SUB, i = Math.min(N - 2, x | 0), t = x - i, t2 = t * t, t3 = t2 * t, o0 = i * 8, w0 = 2 * t3 - 3 * t2 + 1, w1 = 3 * t2 - 2 * t3, g0 = (t3 - 2 * t2 + t) * S[i], g1 = (t3 - t2) * S[i];
+      for (let c = 0; c < 8; c++) V[c] = w0 * D[o0 + c] + w1 * D[o0 + 8 + c] + g0 * G[o0 + c] + g1 * G[o0 + 8 + c];
+      const la = V[3] / (Math.hypot(V[0], V[1], V[2]) || 1), lb = V[7] / (Math.hypot(V[4], V[5], V[6]) || 1), ax = cx + V[0] * la, ay = cy + V[1] * la, az = cz + V[2] * la, bx = cx + V[4] * lb, by = cy + V[5] * lb, bz = cz + V[6] * lb, u = r / (ROWS - 1), live = this.on * (h[i].v + (h[i + 1].v - h[i].v) * t);
+      for (let c = 0; c < K; c++) { const o = (r * K + c) * 3, k = COLS[c]; P[o] = ax + (bx - ax) * k; P[o + 1] = ay + (by - ay) * k; P[o + 2] = az + (bz - az) * k; A[o] = u; A[o + 1] = k; A[o + 2] = live; }
     }
     this.g.attributes.position.needsUpdate = this.g.attributes.a.needsUpdate = true; this.m.visible = true;
   }
