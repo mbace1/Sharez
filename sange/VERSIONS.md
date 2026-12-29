@@ -1,5 +1,18 @@
 # SANGE — versions
 
+## v19 — 2026-12-29
+
+They have learned something about swords.
+
+- **They get out of the way.** Aside from a thrust, back from a cut, and under a sweep, with
+  their eyes on you all the while. Only the first blow of a row, only one of them at a time, and
+  it costs them: where he lands he is open, and the next cut counts double. Some strike back.
+- **They stand round you**, not in a heap. Each one goes to where there is most room.
+- **They come and go.** In on a curve, out again after a blow, half a step now and then to see
+  what you do. Cut one down and the ones beside him give ground.
+- **Eleven new moves** for all that, one set for every kind of weapon.
+- **Light comes back off the ground** where the sun falls on it, warm, onto whoever stands there.
+
 ## v18 — 2026-12-29
 
 One cut, and then the next one before the first has fallen.

@@ -4,9 +4,9 @@
 // with a lantern in it, and you take it by walking through. This file only knows what hangs
 // where, and how it swings; what a thing is worth is run.js, what taking it does is main.js.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, GLOWS, RING, ground, reduceMotion, scene, snipped } from './place.js?v=18';
-import { faceOf } from './faces.js?v=18';
-import { MASKS, maskOf } from './run.js?v=18';
+import { COLS, GLOWS, RING, ground, reduceMotion, scene, snipped } from './place.js?v=19';
+import { faceOf } from './faces.js?v=19';
+import { MASKS, maskOf } from './run.js?v=19';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = u => u * u * (3 - 2 * u), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.redraw = () => { const g = c.getContext('2d'); g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; }; t.redraw(); return t; };
