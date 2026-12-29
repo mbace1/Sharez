@@ -3,7 +3,7 @@
 // you, and how dark you want it. Pure data and arithmetic, as run.js is: no screen, no clock. What a thing does when it is
 // in force is main.js; this only says what there is, what it takes to have it, and how much of it there is.
 // A seed that somebody typed is the same night for everybody, so none of this is in force there.
-import { MASKS, SWORDS, maskOf } from './run.js?v=20';
+import { MASKS, SWORDS, maskOf } from './run.js?v=24';
 
 // ---- the stones ----
 // What the dead leave in your hand you may carry back and give to the tree. Six stones stand round it and each has two sides.
