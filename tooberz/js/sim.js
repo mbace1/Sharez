@@ -16,12 +16,12 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=31';
-import { Water } from './water.js?v=31';
-import { Scuffle, HOLD } from './scuffle.js?v=31';
-import { Last } from './last.js?v=31';
-import { Tricks } from './tricks.js?v=31';
-import { Pieces } from './pieces.js?v=31';
+import { CLASSIC } from './river.js?v=32';
+import { Water } from './water.js?v=32';
+import { Scuffle, HOLD } from './scuffle.js?v=32';
+import { Last } from './last.js?v=32';
+import { Tricks } from './tricks.js?v=32';
+import { Pieces } from './pieces.js?v=32';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -91,7 +91,7 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=31';
+import { MORE } from './tour-toys.js?v=32';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -1260,12 +1260,14 @@ export class Sim {
     this.events.push({ t: 'rescue', id: t.id, why, x, y: this.river.surfY(s) + 3.2, z });
   }
 
+  /** how long nobody can touch you once you are back in: on the World Tour long enough to pick up a paddle */
+  _breather() { return this.scuffle?.extra ? 2.6 : 1.5; }
   // the nearest empty tube if there is one beside them, and the airlift if not
   _fetch(t, p) {
     let near = null, best = 4;
     for (const k of this.tubes) if (!k.rider && !(k.bobT > 0)) { const q = k.body.translation(), d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (d < best) { best = d; near = k; } }
     if (!near) return this._rescue(t, Math.max(t.s, t.bestS) + 3, 'swim');
-    this._seat(t, near); t.safeT = 1.5; this.events.push({ t: 'mount', id: t.id, x: p.x, y: p.y, z: p.z });
+    this._seat(t, near); t.safeT = this._breather(); this.events.push({ t: 'mount', id: t.id, x: p.x, y: p.y, z: p.z });
   }
 
   // Put a tuber, seated, at (x, z) on the water. For tests and the trailer:
@@ -1501,7 +1503,7 @@ export class Sim {
             if (tube.rider || !(t.overT > (t.thrown ? HOLD.thrown : 0.9) || this.scuffle?.rim.sent(t, tube)) || this.scuffle && !this.scuffle.rim.mine(t, tube)) continue;
             const q = tube.body.translation();
             if (Math.hypot(q.x - p.x, q.z - p.z) < (t.thrown && t.overT > HOLD.late ? 1.9 : TUNE.remount) && Math.abs(q.y - p.y) < (t.thrown && t.overT > HOLD.late ? 3 : 1.6)) {
-              this._seat(t, tube); t.safeT = 1.5;
+              this._seat(t, tube); t.safeT = this._breather();
               this.events.push({ t: 'mount', id: t.id, x: q.x, y: q.y, z: q.z });
               break;
             }

@@ -1,9 +1,9 @@
 // What The Big Falls looks like up close. The falling water is in the-big-falls-water.js, the river in the-big-falls.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, clamp, mix } from '../look-kit.js?v=31';
-import { smooth } from '../parts.js?v=31';
-import { LIP, FOOT, BOAT, DOWN } from './the-big-falls.js?v=31';
-import { rush, curtains, plume, mist, rainbow, birds, rockAt } from './the-big-falls-water.js?v=31';
+import { KIND, clamp, mix } from '../look-kit.js?v=32';
+import { smooth } from '../parts.js?v=32';
+import { LIP, FOOT, BOAT, DOWN } from './the-big-falls.js?v=32';
+import { rush, curtains, plume, mist, rainbow, birds, rockAt } from './the-big-falls-water.js?v=32';
 const { CLAY, CLOTH, WOOD, LOG, STONE, NEON, PAINT, PLANK, TRIM, GLASS, RUBBER, SKIN, BOARD } = KIND, PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const DEEP = s => smooth(LIP + 2, LIP + 26, s), lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; }, blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
@@ -180,6 +180,8 @@ export function piece(id, i, body, kit) {
   const hull = kit.mesh(kit.build(b => {
     const ring = x => { const k = smooth(3.2, -1.9, x), w = mix(1.82, .12, k ** 1.5), up = .55 * k; return y => [x - (y > 0 ? .35 * k : 0), y + (y > 1 ? up : 0), w * (y < 0 ? .86 : 1)]; }, X = [-1.7, -1.1, -.3, .8, 2.2, 4, 8, 12, 13.35], bands = [[-.75, .12, RD], [.12, .3, W], [.3, .46, N], [.46, 1.32, W], [1.32, 1.52, N]];
     for (let q = 0; q < X.length - 1; q++) { const A = ring(X[q]), B = ring(X[q + 1]); for (const [y0, y1, c] of bands) for (const s of [1, -1]) { const f = ([x, y, z]) => [x, y, z * s]; b.quad(f(A(y0)), f(B(y0)), f(B(y1)), f(A(y1)), c, PAINT); } const a = A(1.45), c = B(1.45); b.quad([a[0], a[1], a[2]], [c[0], c[1], c[2]], [c[0], c[1], -c[2]], [a[0], a[1], -a[2]], '#d8a868', PLANK); }
+    // tyres on ropes, all down both sides: it has been bumped into before
+    for (const s of [1, -1]) for (const x of [1, 2.9, 4.8, 6.7, 8.6, 10.5, 12.4]) { const z = x < 2 ? 1.5 : 1.98; b.tor(x, .28, s * z, .42, .17, '#2b2b33', undefined, 0, 7, 16); b.tor(x, .28, s * (z + .1), .4, .05, W, PAINT, 0, 4, 14); b.pole([x, .6, s * z], [x, 1.5, s * 1.84], .035, .035, '#e8d8a8', PAINT, 4); }
     b.box(13.3, -.7, -1.8, 13.38, 1.5, 1.8, W, PAINT); for (const s of [1, -1]) { b.move(7.4, 0, 0, s > 0 ? 0 : PI); b.sign('SUNDAY CRUISE', -2.6, .5, 2.6, 1.3, 1.86); b.pop(); for (const x of [2.6, 3.7, 11.2, 12.3]) { b.pole([x, .88, s * 1.8], [x, .88, s * 1.9], .24, .24, N, PAINT, 10); b.pole([x, .88, s * 1.88], [x, .88, s * 1.93], .16, .16, '#ffd98a', NEON, 9); } }
     // the saloon: big lit windows with somebody at each, and a roof you can dance on
     const [x0, x1, y0, y1, z] = [3, 13, 1.5, 3.62, 1.4]; b.box(x0, y0, -z + .1, x1, y1, z - .1, '#ffe9b8', TRIM); for (const s of [1, -1]) { for (let q = 0; q <= 5; q++) b.box(x0 + q * 1.94 - .02, y0, s > 0 ? z - .1 : -z, x0 + q * 1.94 + .32, y1, s > 0 ? z : -z + .1, W, PAINT); b.box(x0, y0, s > 0 ? z - .1 : -z, x1, y0 + .45, s > 0 ? z + .02 : -z + .1, N, PAINT); b.box(x0, y1 - .3, s > 0 ? z - .1 : -z, x1, y1, s > 0 ? z + .02 : -z + .1, W, PAINT);

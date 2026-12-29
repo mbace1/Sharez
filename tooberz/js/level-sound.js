@@ -7,7 +7,7 @@
 //            so a level can change its clock and the sound follows. An id nobody has met gets a fair one.
 //
 // Every note goes to the music gain, everything else to the effects gain. Synthesised, nothing sampled.
-import { LOOP, STEP, Score } from './music.js?v=31';
+import { LOOP, STEP, Score } from './music.js?v=32';
 
 // ── THE TUNES ──────────────────────────────────────────────────────────────
 // form    [metres, part]: the part from there on. It changes on a bar line; `now` cuts in at once,
@@ -626,6 +626,7 @@ export const BIG = {
     reach: 130, before: 1, ref: 20, live: 'motor', voice: 11, soon: 1,
     tune(v, m) { v.level(.5); v.pitch(37 + 5 * Math.sin(m.now * 1.4)); },
     say(k, o, t) { for (const [d, n] of [[0, .5], [.75, 1.5]]) k.horn(o, [147, 185, 220], t + d, n, .085); },
+    bounced(k, o, t) { k.tone(o, 'sine', 96, 210, t, .2, .4, .004); k.tone(o, 'triangle', 190, 330, t + .03, .16, .16, .006); k.puff(o, 'lowpass', 700, 260, .8, t, .1, .3, .003); },
     hit(k, o, t) { k.bell(o, 172, t, .26); k.tone(o, 'sine', 118, 58, t, .5, .32, .004); k.puff(o, 'lowpass', 900, 300, .8, t, .16, .2, .003); },
   },
   // two big plank doors: a shoulder goes through them, the hinges complain, and they flap behind you, each time sooner and softer
@@ -786,7 +787,7 @@ export class Place {
     const p = this.sim.pieces?.list?.find(q => q.id === e.id), raft = !p && e.what !== 'starts', B = bigOf(e.id), b = p?.bodies?.[0]?.at, x = e.x ?? b?.x ?? this.at.x, z = e.z ?? b?.z ?? this.at.z - 20;
     if (e.what === 'starts') this._once(B.start, x, z, B);
     else if (e.what === 'door') this._once(B.hit, x, z, B);                  // doors are not on the list of pieces, and they are not a raft
-    else if (['bump', 'flop', 'rises', 'blows', 'thrown', 'five', 'call', 'plunge', 'jump', 'scoop'].includes(e.what) && B[e.what]) this._once(B[e.what], x, z, B);
+    else if (['bump', 'flop', 'rises', 'blows', 'thrown', 'five', 'call', 'plunge', 'jump', 'scoop', 'bounced'].includes(e.what) && B[e.what]) this._once(B[e.what], x, z, B);
     else if (e.what === 'bump' || raft) this._once(knock, x, z, B);
     else this._once(B.hit || BIG['*'].hit, x, z, B);
   }
