@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.8.0 — 2026-12-29
+
+- The station is called MOLT on every sign, badge and screen. The wall terminal reports on the nest below.
+- Unlit lamps go dark at night instead of glowing pale.
+- Moss no longer repeats in squares: two layers, brown patches, thinner edges.
+
 ## v0.7.0 — 2026-12-29
 
 - Starts about a quarter to a third faster, and holds about 500 MB less memory while you play, which matters most on a tablet.
