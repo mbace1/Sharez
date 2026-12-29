@@ -8,12 +8,12 @@
 // The world is brought up to date once a frame. What depends on WHERE YOU LOOK FROM lives in an
 // Eye, and the view reads whichever Eye it has been handed.
 
-import { keep, ceiling } from './ceilings.js?v=32';
+import { keep, ceiling } from './ceilings.js?v=34';
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=32';
-import { COLORS } from './palette.js?v=32';
-import { tied } from './holding.js?v=32';
-import { ashore, bankSeat } from './last-view.js?v=32';
+import { createPost } from './post.js?v=34';
+import { COLORS } from './palette.js?v=34';
+import { tied } from './holding.js?v=34';
+import { ashore, bankSeat } from './last-view.js?v=34';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -155,7 +155,7 @@ export class Panes {
     this.corner = n === 3 ? { x: w, y: h, w, h } : null;     // the quarter nobody sits in
     shape(this.group, W / H);
     if (v.post && n > 1 && this.mode !== 'shared') {        // every pane is the same size, so one finishing pass serves them all
-      this.post ||= createPost(v.renderer, { mobile: false });
+      this.post ||= createPost(v.renderer, { mobile: false }); this.post.fine = v.post.fine;
       const r = v.renderer.getPixelRatio(); this.post.resize(Math.round(w * r), Math.round(h * r));
     }
   }

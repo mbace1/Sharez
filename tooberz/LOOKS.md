@@ -126,6 +126,12 @@ stops inside every party pool. Long stretches are what puts a phone over: one th
 bank `{ len: 74 }` or less, or half that if the riders stop beside it. On desktop a stretch is drawn again for its shadow, unless its box is out of the light's reach or it is behind
 the lens with the light ahead (`_shade` in `view.js`), so short ones help there too: Dinosaur Valley's are 31 m.
 
+**The three dear things** (`post.js`, desktop with the finishing pass only; `view.post.fine` turns all three off, and a slow machine does
+that by itself). The mirror: `post.js` keeps the last picture at half size with the distance to everything in its alpha, and
+`bounced()` in `whitewater.js` follows each ray through it, so what is off the screen is not mirrored. The beams: twenty looks at the
+shadow map between the lens and each pixel, at quarter size; `shaft` in the light of the hour says how strongly. The clouds: `heaps()`
+in `view.js`. Several lenses share one pass, so split screen has the beams and the clouds and not the mirror. `test/fine.cjs`.
+
 **Things from below** (`lifters.js`): the look draws each through `piece(id, i, body, kit)` like any set piece. `p.jets` says which are up
 now, and `whitewater.js` throws the spray for all of them. A geyser is `kit.puffs` on a clock of its own (`spout` in
 `dinosaur-valley-look.js`): anything made of balls reads as a cauliflower.
