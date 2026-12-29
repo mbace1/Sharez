@@ -1,5 +1,15 @@
 # TOOBERZ
 
+## v32 — 2026-12-29
+
+A fairer river.
+
+- **The Sunday Cruise has tyres down its sides.** The pleasure boat on the way to the Big Falls used to knock more than
+  half of everybody into the water, and leave some of them stuck behind it. Run into it now and it is a BOING!: off you
+  bounce, along the hull and out past the stern. It does not swing quite so far across the river either.
+- **A moment to sit down.** When you climb back into a tube, nobody can knock you out again for two and a half seconds.
+  It was one and a half, and people were in the water twice in a row far too often.
+
 ## v31 — 2026-12-28
 
 More to do in the quiet stretches of three rivers.
