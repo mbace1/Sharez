@@ -101,7 +101,7 @@ export class Run {
   slay() { this.heart = { hp: D.SLAY.hp, t: D.SLAY.secs }; this.table.L.heart.on = true; this.release(this.held + D.SLAY.out); this.safeT = D.SAFE * 2; this.say('slay'); }
   beat(b, e) {
     const h = this.heart; if (!h) return; this.pay('heart', this.debt * D.SLAY.hit, null, e.x, e.y, true); if (--h.hp > 0) return;
-    this.heart = null; this.table.L.heart.on = false; this.done = []; this.goals = {}; this.pay('heart', this.debt * D.SLAY.kill, null, 0, 53, true); this.say('slain'); this.super();
+    this.heart = null; this.table.L.heart.on = false; this.done = []; this.goals = {}; this.pay('heart', this.debt * D.SLAY.kill, null, 0, this.table.L.heart.y, true); this.say('slain'); this.super();
   }
 
   // what a thing is worth, poured into the tray as that many steel balls
@@ -216,7 +216,7 @@ export class Run {
       // into the machine: a jackpot in a multiball, else a ball in the lock
       case 'caught': {
         const back = () => this.spat.push({ in: 0.5, i: e.bowl ?? 0, n: 3, o: this.again(b) });
-        if (e.cup !== undefined) { this.pay('tulip', PAY.tulip, b, e.x, e.y); t.setCup(e.cup, !t.L.cups[e.cup].open); this.spat.push({ in: 0.7, at: [-22.6, 37, 0, -24], o: this.again(b) }); break; }   // through the bone, to the left flipper
+        if (e.cup !== undefined) { this.pay('tulip', PAY.tulip, b, e.x, e.y); t.setCup(e.cup, !t.L.cups[e.cup].open); this.spat.push({ in: 0.7, at: [-28.45, 41, 0, -24], o: this.again(b) }); break; }   // through the bone, to the left flipper
         if (e.grate) {                                 // the first knock asks, a second in time sells
           if (this.offerNow && this.grateT > this.time) { this.grateT = 0; this.sellBones(e.x, e.y); } else { this.pay('grate', PAY.grate, b, e.x, e.y); this.ask('grate'); if (this.offerNow) { this.grateT = this.time + D.KNOCK2; this.say('offer', { v: this.offerNow }); } }
           this.spat.push({ in: 0.8, rail: 2, o: this.again(b) }); break; }

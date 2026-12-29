@@ -60,7 +60,7 @@ function frame(now) {
   } else {
     if (run.phase === 'game') { if (say.t < 0.9) { run.update(dt, S.auto ? HAND[run.game.constructor.title](run.game, brain = brain.rnd ? brain : { bad: 0.25, rnd }) : pad()); } for (const e of run.game?.drain() ?? []) gameHeard(e); }
     else if (run.phase === 'play') { if (S.auto) hand(run, st.miss ? st : Object.assign(st, { miss: 0.12, lag: 0.03, stream: 3, rnd })); else { run.hold(0, keys.has('l') || P.l > 0); run.hold(1, keys.has('r') || P.r > 0); if (holding) charge = Math.min(1, charge + dt * 0.9); } run.update(dt); }
-    for (const e of run.drain()) heard(e); flat.low = S.auto ? 78 : 10; if (run.game) flat.game(run.game, dt, hue, two); else flat.table(run, { hue, two }, dt, S.cam === 'auto' ? (run.table.balls.filter(b => !b.lane).length > 3 || run.multi || !run.table.balls.length ? 'iso' : 'chase') : S.cam, holding ? charge : 0);
+    for (const e of run.drain()) heard(e); flat.low = S.auto ? 78 : 10; flat.pad = [4, 2, 2, 2]; if (run.game) flat.game(run.game, dt, hue, two); else flat.table(run, { hue, two }, dt, S.cam === 'auto' ? (run.table.balls.filter(b => !b.lane).length > 3 || run.multi || !run.table.balls.length ? 'iso' : 'chase') : S.cam, holding ? charge : 0);
   }
   $('gl').hidden = !!g || S.at !== 0 || !flat.deep?.G;
   if (now - idle > 90) { idle = now; hud(g); }

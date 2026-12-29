@@ -83,7 +83,15 @@ from distance functions into `models/jaws.bin`. A first pass, not in the game ye
 `js/deep.js` is the finished picture (three.js, JAWS only so far), drawn with the
 lens in `js/flat.js` so touches land where they look; `flat.js` still draws the
 other six and all the jackpot games. The three coasters are real rails in
-`table.js`: two corkscrew round the horns, and the grate feeds the long one.
+`table.js`: two corkscrew round the horns, the grate feeds the long one, and the
+fourth goes from under the skull, over its crown and round the ribs.
+
+JAWS is the big size: 76 wide by 142 long (`W` 34, `lift` 42), about 45% more
+floor than the first cut, with a second pair of flippers and a ball splitter.
+Tables 2 to 7 get the same treatment when they are drawn. The camera stands
+almost square on. Chrome looks up one picture of the table itself, walked to the
+walls first so each part shows what is beside it; the floor has a mirrored pass
+at half size. Shadows and mirror take turns, a frame each.
 Quality drops by itself in four steps when frames run late (`Deep.draw`).
 
 ## Order

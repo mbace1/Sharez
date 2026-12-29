@@ -15,6 +15,8 @@ export function hand(run, o = {}) {
         if (rnd() >= miss) st.until[s] = now + 0.14;
       }
     }
+    // the small bats up the sides go with the same finger
+    const u = t.flippers[s + 2]; if (u) for (const b of t.balls) { const d = (u.x - b.x) * u.side; if (d > 2 && d < 8 && b.y + b.vy * lag < u.y + 1.6 && b.y > u.y - 5 && b.vy < 6) { const k = `${b.id}u${s}`; if (now - (st.seen.get(k) ?? -9) < 0.5) continue; st.seen.set(k, now); if (rnd() >= miss) st.until[s] = now + 0.14; } }
     run.hold(s, now < st.until[s]);
   }
 }

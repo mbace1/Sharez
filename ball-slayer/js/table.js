@@ -4,7 +4,8 @@
 //
 // Units are about a centimetre: x across (-28 .. 28, and the launch lane out to
 // 32), y up the table from the drain (0) to the top of the arch (96, and `lift`
-// more on a machine with a third storey).
+// more on a machine with a third storey). JAWS is wider too: `W` is where its
+// side walls stand, and the lane is the four units outside the right one.
 //
 // A table decides where balls go and says what they touched. It pays nothing:
 // run.js turns what it says into balls.
@@ -33,14 +34,14 @@ const flip = pts => pts.map(([x, y, z]) => [-x, y, z]);
 export function buildTable(which = 0, mods = {}) {
   const segs = [], pins = [], bumpers = [], rails = [], heads = [], spinners = [], splits = [], bats = [];
   const line = (pts, o) => { for (let i = 0; i < pts.length - 1; i++) segs.push(seg(...pts[i], ...pts[i + 1], o)); };
-  const L = { which, name: NAMES[which], segs, pins, bumpers, rails, heads, spinners, splits, bats, lanes: [-6, 0, 6], mods, lift: which === 0 ? 24 : 0, cups: [], teeth: [], heart: null, wheel: null, skull: false, moth: null, bowls: [] };
+  const L = { which, name: NAMES[which], segs, pins, bumpers, rails, heads, spinners, splits, bats, lanes: [-6, 0, 6], mods, lift: which === 0 ? 42 : 0, W: which === 0 ? 34 : 28, cups: [], teeth: [], heart: null, wheel: null, skull: false, moth: null, bowls: [] };
   // the walls: up the left side, over the arch, down the launch lane
-  const U = L.lift, AY = L.ay = ARC.y + U; segs.push(seg(-28, 0, -28, AY, { e: 0.35 }));
-  const N = 48; for (let i = 0; i < N; i++) { const a = Math.PI * (1 - i / N), b = Math.PI * (1 - (i + 1) / N); segs.push(seg(ARC.x + ARC.r * Math.cos(a), AY + ARC.r * Math.sin(a), ARC.x + ARC.r * Math.cos(b), AY + ARC.r * Math.sin(b), { kind: 'arch', e: 0.12, mu: 0.006 })); }
-  segs.push(seg(32, 0, 32, AY, { kind: 'lane', e: 0.1, mu: 0.004 }));
-  segs.push(seg(28, 0, 28, 71 + U, { e: 0.35 }));
+  const U = L.lift, W = L.W, big = W - 28, AR = L.ar = ARC.r + big, AY = L.ay = ARC.y + U; segs.push(seg(-W, 0, -W, AY, { e: 0.35 }));
+  const N = 48; for (let i = 0; i < N; i++) { const a = Math.PI * (1 - i / N), b = Math.PI * (1 - (i + 1) / N); segs.push(seg(ARC.x + AR * Math.cos(a), AY + AR * Math.sin(a), ARC.x + AR * Math.cos(b), AY + AR * Math.sin(b), { kind: 'arch', e: 0.12, mu: 0.006 })); }
+  segs.push(seg(W + 4, 0, W + 4, AY, { kind: 'lane', e: 0.1, mu: 0.004 }));
+  segs.push(seg(W, 0, W, 71 + U, { e: 0.35 }));
   // the gate over the lane: a ball leaving pushes it open, one coming back rolls off it
-  segs.push(seg(28, 71 + U, 31.9, 74.6 + U, { kind: 'gate', e: 0.25, mu: 0.01 }));
+  segs.push(seg(W, 71 + U, W + 3.9, 74.6 + U, { kind: 'gate', e: 0.25, mu: 0.01 }));
 
   // ── the crown, on every table: nails, three lanes, and the cup that turns the eyes ──
   const pin = (x, y, r = 0.38) => pins.push({ x, y, r, e: 0.55 }), both = l => { for (const s of [-1, 1]) for (const [x, y] of l) pin(x * s, y); };
@@ -65,18 +66,21 @@ export function buildTable(which = 0, mods = {}) {
   const upper = () => { for (const s of [-1, 1]) { bats.push({ side: s, x: 25.4 * s, y: 52.5, len: 7.8 }); segs.push(seg(28 * s, 57.4, 25.4 * s, 53.6, { kind: 'guide', r: 0.35, e: 0.25 })); } };
   if (which === 0) {
     // the whole beast, on its back: nails over the skull, ribs round the heart, the flippers at its belly
-    skull(); for (const [x, y, q] of [[21.4, 96, 2.5], [19.4, 85, 2.7], [21.6, 74.6, 2.5]]) bumpers.push({ id: bumpers.length, x, y, r: q, kick: 34 });   // the lungs, down the right
-    for (const [x, y] of [[-16.6, 93.6], [-23.8, 95.4], [-24.4, 86.4], [-24.2, 76.6], [-19.7, 98.6], [-19.6, 74.2]]) pin(x, y);                     // and a curtain of nails on the left
-    L.cups.push({ id: 0, x: -20, y: 90, open: false }, { id: 1, x: -19.6, y: 80.6, open: false });
+    skull(); for (const [x, y, q] of [[26.4, 113, 2.7], [23.8, 101.4, 2.9], [28, 91.6, 2.6]]) bumpers.push({ id: bumpers.length, x, y, r: q, kick: 34 });   // the lungs, down the right
+    pin(-28.4, 113.4); both([[-24.4, 120], [-22, 126], [-20, 132.4]].map(([x, y]) => [x, y])); for (const [x, y] of [[-20.6, 111.4], [-29.4, 104.4], [-17, 100.6], [-29, 94.6], [-23.6, 90.6]]) pin(x, y);
+    L.cups.push({ id: 0, x: -24.6, y: 107, open: false }, { id: 1, x: -24.2, y: 97.6, open: false });
     for (const c of L.cups) for (const s of [-1, 1]) segs.push(seg(c.x + 1.75 * s, c.y - 2, c.x + 1.75 * s, c.y + 1.4, { kind: 'petal', id: `shut${c.id}`, r: 0.25, e: 0.2 }), seg(c.x + 1.75 * s, c.y - 2, c.x + 3.7 * s, c.y + 0.8, { kind: 'petal', id: `open${c.id}`, r: 0.25, e: 0.2, on: false }));
-    // the chain up the left side; the grate on the right, where the money is
-    segs.push(seg(-22.4, 52, -22.4, 67, { kind: 'guide', r: 0.35, e: 0.3 })); spinners.push({ id: 0, x: -25.2, y: 57, w: 2.6 });
-    segs.push(seg(22.2, 53, 22.2, 62, { kind: 'guide', r: 0.35, e: 0.3 }), seg(22.2, 62, 28, 66, { kind: 'guide', r: 0.35, e: 0.3 })); L.grate = { x: 25.1, y: 60 };
-    pin(-17, 70.4); L.heart = { x: 0, y: 53, r: 3.4, on: false };
-    // the coasters: up, one and a half times round each horn, and home; and the long one out of the grate
-    const round = (cx, cy, q, a0, turns, z0, z1, n = 8) => Array.from({ length: Math.round(Math.abs(turns) * n) + 1 }, (_, i, l) => { const k = i / Math.round(Math.abs(turns) * n), a = a0 + turns * TAU * k; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, z0 + (z1 - z0) * k]; });
-    const horn = [[14.6, 57, 0.6], [14.9, 66, 5], [15.2, 77, 10], ...round(20.4, 88, 5.2, Math.PI, -1.5, 13, 21), [26, 78, 17], [26, 66, 12], [25.4, 52, 6.5], [22.6, 37, 1.8]]; rails.push(Object.assign(rail(0, 50, horn), { push: 30 }), Object.assign(rail(1, 50, flip(horn)), { push: 30 }));
-    const long = [[25.1, 61, 1], [25.6, 67, 9], [26.2, 76, 21], [26.4, 92, 27], [19, 108, 29], ...round(6, 104, 6.4, Math.PI * 0.45, 1, 29, 25), [-6, 111, 25], [-19, 106, 25.5], [-26.4, 92, 25], [-26.2, 76, 21], [-21, 64, 17], ...round(-13.6, 55, 5.4, Math.PI * 0.75, 1.25, 15, 8), [-13.4, 43, 4.6], [-10.6, 35, 1.6]]; rails.push(Object.assign(rail(2, 999, long), { push: 52, feed: true }));
+    // the chain up the left side; the grate on the right, where the money is; a small bat on each, aimed at the teeth
+    segs.push(seg(-28.4, 57, -28.4, 77, { kind: 'guide', r: 0.35, e: 0.3 })); spinners.push({ id: 0, x: -31.2, y: 63, w: 2.6 });
+    segs.push(seg(28.2, 58, 28.2, 77, { kind: 'guide', r: 0.35, e: 0.3 }), seg(28.3, 81, 34, 85, { kind: 'guide', r: 0.35, e: 0.3 })); L.grate = { x: 31.1, y: 74 };
+    for (const s of [-1, 1]) segs.push(seg(28.3 * s, 77, 28.3 * s, 81, { kind: 'guide', r: 0.35, e: 0.3 }), seg(28.3 * s, 81, 25.4 * s, 77.4, { kind: 'guide', r: 0.35, e: 0.3 })); for (const s of [-1, 1]) bats.push({ side: s, x: 26.6 * s, y: 76, len: 7.2 }); splits.push({ id: 0, x: 21.6, y: 86.6, r: 2 });
+    L.heart = { x: 0, y: 59, r: 3.4, on: false };
+    // the coasters: twice and a half round each horn; the long one out of the grate; and the tail, round the pit
+    const round = (cx, cy, q, a0, turns, z0, z1, n = 8) => { const m = Math.round(Math.abs(turns) * n); return Array.from({ length: m + 1 }, (_, i) => { const a = a0 + turns * TAU * i / m; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, z0 + (z1 - z0) * i / m]; }); };
+    const put = (id, vin, pts, o) => rails.push(Object.assign(rail(id, vin, pts), { push: 34 }, o));
+    const horn = [[15.6, 60, 0.6], [16.4, 74, 6], [18, 92, 12], ...round(26.4, 106, 5.8, Math.PI, -2.5, 14, 27), [32.4, 94, 21], [32.2, 78, 14], [31.4, 58, 7], [28.45, 41, 1.8]]; put(0, 50, horn); put(1, 50, flip(horn));
+    put(2, 999, [[31.1, 75, 1], [32.6, 84, 13], [35.4, 96, 29], [35.6, 112, 34], [28, 130, 37], ...round(8, 127, 8, Math.PI * 0.4, 1, 37, 32), [-8, 137, 32], [-23, 132, 32], [-34.6, 114, 31], [-35.4, 94, 26], [-29, 80, 21], ...round(-18.6, 66, 6, Math.PI * 0.75, 1.25, 17, 8), [-18, 52, 5], [-13.4, 41, 1.6]], { push: 56, feed: true });
+    put(3, 46, [[-7.4, 75, 0.6], [-9.4, 84, 6], [-15.4, 96, 14], [-17.4, 110, 21], [-10, 121, 25], [2, 124, 25], [13, 119, 23], [17.6, 106, 20], [18.6, 92, 16], ...round(18.4, 68, 6.2, Math.PI * 0.35, 1.2, 14, 7), [15, 52, 4.4], [12.6, 41, 1.6]]);
   } else if (which === 1) {
     L.eyes = [[-13.5, 62.6, 2.5], [0, 66.6, 2.5], [13.5, 62.6, 2.5]]; L.spit = 'heads';
     heads.push({ id: 0, x: -13.5, y: 62, r: 4.2 }, { id: 1, x: 0, y: 66, r: 4.2 }, { id: 2, x: 13.5, y: 62, r: 4.2 });
@@ -115,18 +119,19 @@ export function buildTable(which = 0, mods = {}) {
   // ── six targets on the side walls: S L A · Y E R ──
   const targets = L.targets = [];
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const y = 45.4 - i * 4, id = targets.length; targets.push({ id, side: s, x: 27.2 * s, y, up: true });
-    segs.push(seg(27.2 * s, y - 1.7, 27.2 * s, y + 1.7, { kind: 'target', id, r: 0.4, e: 0.5 }));
+    const y = 45.4 + big * 0.7 - i * 4, id = targets.length; targets.push({ id, side: s, x: (W - 0.8) * s, y, up: true });
+    segs.push(seg((W - 0.8) * s, y - 1.7, (W - 0.8) * s, y + 1.7, { kind: 'target', id, r: 0.4, e: 0.5 }));
   }
   // ── the bottom: outlane, inlane, slingshot ──
   for (const s of [-1, 1]) {
     const at = pts => pts.map(([x, y]) => [x * s, y]);
-    line(at([[24.3, 32], [24.3, 22.4], [T.FLIP.x + 0.4, T.FLIP.y + 1]]), { kind: 'guide', r: 0.35, e: 0.25, mu: 0.01 });
-    line(at([[20.6, 33], [20.6, 24.6], [14, 20.9]]), { kind: 'guide', r: 0.4, e: 0.3 });
-    segs.push(seg(20.6 * s, 33, 14 * s, 20.9, { kind: 'sling', id: s < 0 ? 0 : 1, r: 0.4, e: 0.4, kick: 46 }));
+    const P = big ? [[30.3, 36], [30.3, 26.4], [26.6, 37], [26.6, 28.8], [16, 22.2]] : [[24.3, 32], [24.3, 22.4], [20.6, 33], [20.6, 24.6], [14, 20.9]]; L.belly = P;
+    line(at([P[0], P[1], [T.FLIP.x + 0.4, T.FLIP.y + 1]]), { kind: 'guide', r: 0.35, e: 0.25, mu: 0.01 });
+    line(at([P[2], P[3], P[4]]), { kind: 'guide', r: 0.4, e: 0.3 });
+    segs.push(seg(P[2][0] * s, P[2][1], P[4][0] * s, P[4][1], { kind: 'sling', id: s < 0 ? 0 : 1, r: 0.4, e: 0.4, kick: 46 }));
   }
-  if (mods.shutLeft) line([[-28, 36], [-24.3, 32]], { kind: 'plug', id: 0, r: 0.4, e: 0.3 });
-  if (mods.shutRight) line([[28, 36], [24.3, 32]], { kind: 'plug', id: 1, r: 0.4, e: 0.3 });
+  if (mods.shutLeft) line([[-W, L.belly[0][1] + 4], [-L.belly[0][0], L.belly[0][1]]], { kind: 'plug', id: 0, r: 0.4, e: 0.3 });
+  if (mods.shutRight) line([[W, L.belly[0][1] + 4], [L.belly[0][0], L.belly[0][1]]], { kind: 'plug', id: 1, r: 0.4, e: 0.3 });
   if (mods.peg) pin(0, 7.6, 0.9);
   return L;
 }
@@ -147,7 +152,7 @@ export class Table {
     const b = { id: uid++, x, y, vx, vy, r: R, z: 0, age: 0, still: 0, kicks: 0, worth: 1, gold: false, flips: 0, spin: 0, ...o };
     this.balls.push(b); return b;
   }
-  launch(p, o) { const v = T.V0 + (T.V1 - T.V0) * Math.max(0, Math.min(1, p)) + this.rng.wobble(1.1); return this.ball(30, 6, 0, Math.sqrt(v * v + 2 * T.G * this.L.lift), { lane: true, ...o }); }
+  launch(p, o) { const v = T.V0 + (T.V1 - T.V0) * Math.max(0, Math.min(1, p)) + this.rng.wobble(1.1); return this.ball(this.L.W + 2, 6, 0, Math.sqrt(v * v + 2 * T.G * (this.L.lift + this.L.W - 28)), { lane: true, ...o }); }
   // a ball the machine gives back: number i of n, out of whatever it has for a mouth
   spit(i, n, o) {
     const g = this.rng, L = this.L, w = L.wheel;
@@ -180,15 +185,15 @@ export class Table {
       b.vy -= this.g * (b.kind === 'frost' && !b.lane && b.age > 1.2 ? 0.7 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.spin += b.vx * dt / b.r;
       this.statics(b); this.machine(b, dt);
       for (const f of this.flippers) this.flipper(b, f);
-      const v = Math.hypot(b.vx, b.vy); if (v > 175) { b.vx *= 175 / v; b.vy *= 175 / v; }
+      const v = Math.hypot(b.vx, b.vy); if (v > 182) { b.vx *= 182 / v; b.vy *= 182 / v; }
     }
     this.pairs(); for (const b of bs) this.inside(b);
     for (let i = bs.length - 1; i >= 0; i--) this.resolve(bs[i], i, dt);
   }
   // a crowd can shove a ball into a wall: never through it
   inside(b) {
-    if (b.rail || b.lick) return; const AY = this.L.ay; b.x = Math.max(-28 + R, Math.min((b.lane || b.x > 28 ? 32 : b.y > 71 + this.L.lift ? 32 : 28) - R, b.x));
-    if (b.y > AY) { const dx = b.x - ARC.x, dy = b.y - AY, d = Math.hypot(dx, dy), m = ARC.r - R; if (d > m) { b.x = ARC.x + dx * m / d; b.y = AY + dy * m / d; } }
+    if (b.rail || b.lick) return; const { ay: AY, W } = this.L; b.x = Math.max(-W + R, Math.min((b.lane || b.x > W || b.y > 71 + this.L.lift ? W + 4 : W) - R, b.x));
+    if (b.y > AY) { const dx = b.x - ARC.x, dy = b.y - AY, d = Math.hypot(dx, dy), m = this.L.ar - R; if (d > m) { b.x = ARC.x + dx * m / d; b.y = AY + dy * m / d; } }
   }
   // on the tongue: it wags, the ball slides, and only the middle of the throat swallows
   get wag() { return Math.sin(this.t * 2.3); }
@@ -221,7 +226,7 @@ export class Table {
       this.contact(b, dx / d, dy / d, rr - d, 0.45, 0.03, 0, 0); if (dy / d > 0.98 && Math.abs(b.vx) < 0.8) b.vx += (this.rng.next() < 0.5 ? -1 : 1) * 3;
     }
     for (const c of L.cups) if (b.vy < 0 && Math.abs(b.y - c.y) < 0.9 && Math.abs(b.x - c.x) < (c.open ? 2.5 : 1.45)) { b.got = { cup: c.id }; return; }
-    if (L.grate && b.x > L.grate.x - 2.6 && b.y > L.grate.y && b.y < L.grate.y + 3 && b.x < 28) { b.got = { grate: true }; return; }
+    if (L.grate && b.x > L.grate.x - 2.6 && b.y > L.grate.y && b.y < L.grate.y + 3 && b.x < L.W) { b.got = { grate: true }; return; }
     const hh = L.heart; if (hh?.on) { const dx = b.x - hh.x, dy = b.y - hh.y, d = Math.hypot(dx, dy), rr = b.r + hh.r; if (d < rr && d > 1e-9) { const nx = dx / d, ny = dy / d; this.contact(b, nx, ny, rr - d, 0.5, 0.02, 0, 0); const o = b.vx * nx + b.vy * ny; if (o < 55) { b.vx += nx * (55 - o); b.vy += ny * (55 - o); } if (!(b.heartT > this.t)) { b.heartT = this.t + 0.12; this.events.push({ t: 'heart', ball: b, x: b.x, y: b.y }); } } }
     for (const s of L.spinners) if (b.py !== undefined && (b.py - s.y) * (b.y - s.y) < 0 && Math.abs(b.x - s.x) < s.w) this.events.push({ t: 'whirl', id: s.id, n: Math.max(1, Math.min(8, Math.round(Math.abs(b.vy) / 16))), ball: b, x: s.x, y: s.y });
     const m = L.moth; if (m && Math.abs(b.x) < 5 && b.y < 60.4 && b.y > 50) { b.got = { belly: true, v: Math.sin(m.a) > 0.72 }; return; }
@@ -251,7 +256,7 @@ export class Table {
     const L = this.L;
     for (const s of L.segs) {
       if (!s.on || b.x < s.x0 || b.x > s.x1 || b.y < s.y0 || b.y > s.y1) continue;
-      if (s.kind === 'gate' && (b.lane || b.vy > 0 && b.x > 27.5 && b.y < 74.6 + L.lift)) continue;
+      if (s.kind === 'gate' && (b.lane || b.vy > 0 && b.x > L.W - 0.5 && b.y < 74.6 + L.lift)) continue;
       const dx = s.bx - s.ax, dy = s.by - s.ay, k = Math.max(0, Math.min(1, ((b.x - s.ax) * dx + (b.y - s.ay) * dy) / (dx * dx + dy * dy)));
       const ex = b.x - s.ax - dx * k, ey = b.y - s.ay - dy * k, d = Math.hypot(ex, ey), rr = b.r + s.r;
       if (d >= rr || d < 1e-9) continue;
@@ -311,7 +316,7 @@ export class Table {
   resolve(b, i, dt) {
     const U = this.L.lift; if (b.rail || b.lick && !b.got) { b.py = b.y; b.px = b.x; return; }
     if (b.got) return this.take(i, { t: b.got.split !== undefined ? 'split' : 'caught', ...b.got });
-    if (b.lane && (b.x < 27 || b.y > 77 + U)) { b.lane = false; this.events.push({ t: 'in', ball: b }); }
+    if (b.lane && (b.x < this.L.W - 1 || b.y > 77 + U)) { b.lane = false; this.events.push({ t: 'in', ball: b }); }
     if (b.lane && b.vy < 0 && b.y < 8) return this.take(i, { t: 'short' });
     // rolling over one of the three lanes at the top
     if (b.y < 83.8 + U && b.py >= 83.8 + U && Math.abs(b.x) < 9) this.events.push({ t: 'lane', id: b.x < -3 ? 0 : b.x > 3 ? 2 : 1, ball: b, x: b.x, y: b.y });
@@ -320,13 +325,13 @@ export class Table {
     b.py = b.y; b.px = b.x;
     if (Math.abs(b.x) < 2.6 && b.y < 76.4 + U && b.y > 74 + U) return this.take(i, { t: 'crown' });
     // swallowed, or bitten on as the jaws shut
-    if (this.L.teeth.length && Math.abs(b.x) < 6.6 && b.y > 76.4 && b.y < 81) { b.lick = { t: 0 }; b.vx *= 0.12; this.events.push({ t: 'lick', ball: b, x: b.x, y: b.y }); return; }
+    if (this.L.teeth.length && Math.abs(b.x) < 6.6 && b.y > 52.4 + U && b.y < 57 + U) { b.lick = { t: 0 }; b.vx *= 0.12; this.events.push({ t: 'lick', ball: b, x: b.x, y: b.y }); return; }
     if (this.L.skull && !this.L.teeth.length && Math.abs(b.x) < 6.6 && b.y > (this.jaws ? 52.5 : 50.8) && b.y < 57) return this.take(i, { t: 'caught', mouth: true });
-    if (b.y < 2.4) return this.take(i, { t: 'drain', out: Math.abs(b.x) > 20 });
+    if (b.y < 2.4) return this.take(i, { t: 'drain', out: Math.abs(b.x) > this.L.W - 8 });
     // a ball that has stopped is freed; one held up on a flipper is the player's
     const slow = Math.hypot(b.vx, b.vy) < 3; b.still = slow ? b.still + dt : 0;
     if (b.still > (b.onFlip > this.t - 0.1 ? 7 : 1.2)) { b.still = 0; b.kicks++; b.vx += this.rng.wobble(30 + 16 * b.kicks); b.vy += 26 + 8 * Math.min(6, b.kicks); this.events.push({ t: 'freed', ball: b, x: b.x, y: b.y }); }
-    if (!(Math.abs(b.x) < 40 && b.y < 110 + U)) this.take(i, { t: 'drain', lost: true });
+    if (!(Math.abs(b.x) < 46 && b.y < 110 + U)) this.take(i, { t: 'drain', lost: true });
   }
   drain() { const e = this.events; this.events = []; return e; }
 }
