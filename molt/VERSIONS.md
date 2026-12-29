@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.1.2 — 2026-12-29
+
+- No more zombies. The quiet ones are now old lab robots: dark and still until you look away, then their eyes come on.
+- Enemies keep their colours up close when you fire or point the flashlight at them.
+- Acid and splashes look wet instead of painted on.
+
 ## v0.1.1 — 2026-12-29
 
 - Fixed: the game could stop when a brute robot charged.
