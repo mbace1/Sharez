@@ -314,9 +314,10 @@ class Fighter {
     if (this.down) { this.downT -= dt; this.speedNow = 0; if (this.downT <= 0) bleedOut(this); return; }
     if (this.evT > 0) {
       this.evT -= dt;
-      const u = Math.max(0, this.evT / this.evTot), sp = (this.isPlayer ? TUNE.dodgeSpeed * (1 + 0.06 * lvl('wind')) : 7) * (0.3 + 0.7 * u);
+      const u = Math.max(0, this.evT / this.evTot), sp = (this.isPlayer ? TUNE.dodgeSpeed * (1 + 0.06 * lvl('wind')) : this.evSp || 7) * (0.3 + 0.7 * u);
       this.move(this.evV.x * sp * dt, this.evV.z * sp * dt); this.speedNow = sp;
       if (this.evHit) shadeCut(this);
+      if (this.evT <= 0 && !this.isPlayer) this.offT = 0.42;          // he lands, and has to find his feet
     }
     if (this.buffer) { this.buffer.t -= dt; if (this.buffer.t <= 0) this.buffer = null; }
     if ((this.state === 'bow' || this.state === 'busy') && this.isPlayer) { this.bowT -= dt; if (this.bowT <= 0) { const f = this.onDone; this.state = 'fight'; this.onDone = null; if (f) f(); } }
@@ -343,7 +344,7 @@ class Fighter {
       if (!this.display) checkHit(this, a);
       if (this.atk === a && a.t >= a.da) { if (this.isPlayer && a.n >= 3 && a.type !== 'kiai') deed(this, 'three'); a.phase = 'r'; a.t = 0; this.spin = 0; }
     } else if (a.phase === 'r' && (a.t >= a.dr || (this.buffer && this.isPlayer && a.t >= a.dr * (a.ch < 2 ? 0.34 : 0.6)) || (this.isPlayer && a.type !== 'kiai' && a.t >= a.dr * (a.ch < 2 ? 0.45 : 0.6) && Math.hypot(this.go.x, this.go.z) > 0.5))) {   // a queued strike cuts the recovery short: that is the chain
-      this.atk = null; this.chainT = 0; this.tok = false;
+      this.atk = null; this.chainT = 0; this.tok = false; if (!this.isPlayer && this.K.ring && !this.plan.length) this.backT = rand(0.45, 0.9);          // and out again, before it is answered
       if (this.buffer) this.again();
     }
   }
@@ -400,7 +401,8 @@ class Fighter {
     // the aim is fixed for the last part of a wind-up, so leaving the mark works
     if (e.atk) { e.yaw = turn(e.yaw, face, (e.atk.phase === 'w' && e.atk.t < e.atk.dw * 0.55 ? 3.4 : 0) * dt); e.coast(dt); e.speedNow = 0; e.running = false; return; }
     if (e.stagger > 0) { e.wv.set(0, 0, 0); e.speedNow = 0; e.running = e.guarding = e.tok = false; e.plan.length = 0; e.drawT = 0; e.showT = 0; return; }
-    if (e.evT > 0) return;
+    if (e.evT > 0) return; if (e.offT > 0) { e.offT -= dt; e.guarding = e.running = false; if (e.offT <= 0 && ANSWERS.has(e.kind) && Math.random() < 0.55 && d < 3.6 && licence(e)) e.cd = 0; return e.pace(0, 0, dt); }
+    if (e.avoids(p, d, face)) return;
     if (e.showT > 0) { e.yaw = turn(e.yaw, face, 2.2 * dt); e.running = e.guarding = false; return e.showing(dt); }
     if (e.enraged === 1) { e.enraged = 2; if (e.state === 'fight' && e.shows0()) return e.showing(dt); }
     if (e.state === 'enter' || e.state === 'bow') { // a duel begins with a bow
@@ -410,7 +412,7 @@ class Fighter {
       return;
     }
     if (e.drawT < 0.85) e.yaw = turn(e.yaw, face, e.K.turn * dt);      // an archer's aim, too, is fixed before the arrow goes
-    if (e.think <= 0) { e.think = rand(0.5, 1.3); e.strafe = Math.random() < 0.25 ? 0 : Math.random() < 0.5 ? -1 : 1; }
+    if (e.think <= 0) { e.think = rand(0.5, 1.3); e.strafe = e.place(p, d); }
     if (e.tok && (e.tokT -= dt) <= 0) { e.tok = false; e.cd = Math.max(e.cd, 0.6); }
     if (d > 2.9 && d < 9.5 && e.bound && e.state === 'fight' && !e.tok && !(e.drawT > 0 || e.ringT > 0 || e.gone2 > 0 || e.coming || e.K.club) && (e.itch = (e.itch ?? rand(1, 8)) - dt) <= 0) { e.itch = rand(6, 15); if (e.cd < 1 && enemies.length < 4) e.itch = 1; else if (enemies.reduce((n, o) => n + (o.showT > 0), 0) < 2 && e.shows0()) return e.showing(dt); }
     if (e.kind === 'archer') return e.archerAI(dt, p, d, fx, fz);
@@ -425,12 +427,33 @@ class Fighter {
     if ((e.kind === 'master' || e.kind === 'past') && may && d > 3.6 && d < 7 && e.cd <= 0 && Math.random() < 1.6 * dt) return e.lungeAt(d);
     if (e.kind === 'shinobi' && may && d > 3 && d < 4.8 && e.cd <= 0 && Math.random() < 2 * dt) { e.attack('leap'); e.wantStep = true; e.cd = rand(...K.rest) * e.rush; return; }
     if (e.kind === 'troll' && d > 5.2 && d < 13 && e.cd <= 0 && Math.random() < (e.threw ? 0.9 : 6) * dt && licence(e)) { e.attack('hurl'); e.threw = true; SFX.roar(0.25); e.cd = rand(2.4, 3.6); return; }
-    const near = may || !K.ring ? reach * 0.82 : K.ring, radial = d > (may || !K.ring ? Math.min(near + 0.3, reach * 0.94) : near + 0.3) ? 1 : d < near - 0.6 ? -0.65 : 0;
+    const near = may || !K.ring ? reach * 0.82 : K.ring; let radial = d > (may || !K.ring ? Math.min(near + 0.3, reach * 0.94) : near + 0.3) ? 1 : d < near - 0.6 ? -0.65 : 0;
+    // not his turn. He gives ground after a blow, or when the one beside him goes down; and now and then he comes half a step and thinks better of it
+    if (e.backT > 0) e.backT -= dt; if (!may && K.ring && K.rush) { if ((e.itchF = (e.itchF ?? rand(2, 6)) - dt) < -0.95) e.itchF = rand(3, 8); if (e.backT > 0 || d > near + 1.6 || d < reach * 0.8) e.itchF = Math.max(e.itchF, 0.4); }
+    const gives = !may && e.backT > 0 && d < near + 2, feint = !may && !gives && e.itchF < 0 ? e.itchF > -0.45 ? 1 : -1 : 0; if (gives) radial = -1; else if (feint) radial = feint;
     // let go, it covers the last few metres at a run
     e.rushing = may && !!K.rush && radial > 0 && (e.rushing || d > reach + 0.9);
-    const pace = (e.rushing ? K.rush : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? 0.1 : 0.7);
+    const pace = (e.rushing ? K.rush : gives || feint ? Math.max(K.run, K.rush * 0.62) : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? e.rushing && d > reach + 1.5 ? 0.5 : 0.1 : gives || feint ? 0.25 : 0.7);          // he comes in on a curve
     const vx = (fx * radial - fz * side) * pace, vz = (fz * radial + fx * side) * pace;
     e.pace(vx, vz, dt); e.running = e.rushing;
+  }
+  // Where he waits. They do not stand in a heap: each goes to where there is most room round you, until you are in the
+  // middle of them. When there is room enough they go round with one another, now one way and now the other
+  place(p, d) {
+    const e = this; if (!e.K.ring || d > 8.5) return Math.random() < 0.25 ? 0 : Math.random() < 0.5 ? -1 : 1; const me = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z); let up = 6.28, down = 6.28;
+    for (const o of enemies) { if (o === e || o.dead || o.lock !== p || !o.K.ring || o.state !== 'fight') continue; const x = o.pos.x - p.pos.x, z = o.pos.z - p.pos.z; if (x * x + z * z > 60) continue; const g = angDiff(Math.atan2(x, z), me), a = g < 0 ? g + 6.283 : g; up = Math.min(up, a); down = Math.min(down, 6.283 - a); }
+    if (Math.min(up, down) < 1.25 && Math.abs(up - down) > 0.35) { e.think = Math.min(e.think, 0.6); return up > down ? 1 : -1; }
+    return Math.random() < 0.35 ? 0 : Math.sin(time * 0.31 + p.slot * 2) > 0 ? 1 : -1;
+  }
+  // He sees the first of your blows coming, and is not there. Under a sweep, aside from a point, back from an edge. It is not
+  // for nothing: he lands badly, and what follows finds him. One man at a time, and not every time
+  avoids(p, d, face) {
+    const e = this, a = p.atk, odds = NIMBLE[e.kind]; if (!odds || !a || a === e.seenAtk || a.phase !== 'w' || a.t < a.dw * 0.3 || d > 4.2) return false; e.seenAtk = a;
+    if (a.ch || a.rip || a.spin || a.fin || a.flash || a.big || a.type === 'kiai' || e.clad > 0 || e.iron || e.cold > 1.2 || time < (e.windT || 0) || time < (p.missT || 0) || Math.hypot(e.pos.x, e.pos.z) > RING - 0.6) return false;
+    if (Math.abs(angDiff(face, e.yaw)) > 1 || Math.abs(angDiff(a.aim ?? p.yaw, face + Math.PI)) > (a.type === 'sweep' ? 1 : 0.45) || Math.random() > odds * (0.35 + 0.65 * Math.min(1, run.stage / 6))) return false;
+    const low = a.type === 'sweep' && DUCKS.has(e.kind), back = !low && (a.type === 'sweep' || a.type === 'cut' && e.kind !== 'shinobi' && Math.random() < 0.4), side = Math.random() < 0.5 ? 'left' : 'right';
+    if (!e.evade(low || back ? 'back' : side)) return false; e.evTot = e.evT = 0.36; e.evSp = back ? 8.5 : 6.4; if (low) { e.evV.set(0, 0, 0); e.evDir = 'low'; }
+    e.windT = time + rand(3.2, 5.5); p.missT = time + 1.7; e.tok = false; e.guardT = 0; e.cd = Math.max(e.cd, 0.5); if (!known.has('slipped')) { taught('slipped'); say('隙', 'He got out of the way. Where he lands he is open: strike again'); } return true;
   }
   // a light on the ground is worth more to it than you are, unless you are standing on it
   starves(dt, d) {
@@ -483,7 +506,6 @@ class Fighter {
       e.dv.set(tx - e.pos.x, 0, tz - e.pos.z); const l = e.dv.length(); e.dashT = clamp(l / 13, 0.18, 0.6); e.dv.multiplyScalar(1 / Math.max(e.dashT, 0.01)); e.lock = q; e.cd = Math.max(e.cd, 0.8); e.tok = false;
       dust.emit(_w[0].set(e.pos.x, 0.6, e.pos.z), 12, 1.1, null, 0.5); SFX.smoke(); return true;
     }
-    if (p.atk && p.atk !== e.seenAtk && d < 3) { e.seenAtk = p.atk; if (p.atk.type !== 'kiai' && !p.atk.rip && Math.random() < 0.3 && e.evade(Math.random() < 0.5 ? 'left' : 'right')) return true; }
     return false;
   }
   // The monk never lifts a hand to you. He rings, twice, and at the second the ground opens:
@@ -529,6 +551,8 @@ class Fighter {
     if (e.cd <= 0 && e.bound && d < 13 && d > 3 && enemies.filter(o => o.kind === 'archer' && o.drawT > 0).length < 2) { e.drawT = 0.001; SFX.draw(); }
   }
 }
+// how likely he is to see it coming, once the night is some way on; who goes under a sweep; and who strikes back from where he lands
+const NIMBLE = { bandit: 0.24, ronin: 0.36, spear: 0.22, glaive: 0.22, shinobi: 0.42, gaki: 0.34, marked: 0.30, past: 0.40, master: 0.34 }, DUCKS = new Set(['bandit', 'ronin', 'marked', 'past']), ANSWERS = new Set(['ronin', 'shinobi', 'marked', 'past', 'master']);
 // a licence to strike, if there is one going
 function licence(e) {
   let n = 0; for (const o of enemies) if (o !== e && !o.dead && (o.tok || (o.atk && o.atk.phase !== 'r'))) n++;
@@ -736,6 +760,7 @@ function wound(def, n, att, { mid, dirv, push = 2, a = null } = {}) {
     }
     stripped(def, dirv);
   }
+  if (def.offT > 0 && a && att && att.isPlayer) { n++; word(def, '隙'); def.offT = 0; }          // caught on one foot
   n += spirits.struck(def, n, a); if (att && att.isPlayer && a) push *= att.sword.push || 1;
   def.hitA = a ? a.type : ''; def.hitCh = a ? a.back ? 1 : a.ch : 0; def.hitX = dirv.x; def.hitZ = dirv.z; def.showT = 0; if (def.K.club && !def.enraged && def.hp - n <= def.maxHp / 2) def.enraged = 1;
   const way = a && att.pup && att.pup.tipV && att.pup.tipV.lengthSq() > 4 ? att.pup.tipV : null;           // the blade, as it went in
@@ -1078,7 +1103,7 @@ function die(def, att, mid, dirv, a, final) {
   const last = !enemies.some(o => !o.dead) && !(gameMode === 'horde' && run.queue.length), big = ['lord', 'marked', 'master', 'past', 'troll'].includes(def.kind);
   if (big || (last && gameMode !== 'watches') || gameMode === 'duel') { slowT = big ? 1.1 : 0.45; punch = 1; hitStop = 0.1; SFX.kill(); shake = Math.max(shake, 0.2); onPaper(mid); } else SFX.fell();
   spirits.fell(def);
-  if (att && att.isPlayer) { att.killsN++; }
+  if (att && att.isPlayer) { att.killsN++; for (const o of enemies) if (!o.dead && !o.tok && !o.atk && o.K.ring && o.state === 'fight' && o.stagger <= 0 && Math.random() < 0.6 && Math.hypot(o.pos.x - def.pos.x, o.pos.z - def.pos.z) < 2.6) o.backT = rand(0.5, 0.9); }
   if (def.raised) for (const z of def.raised) if (!z.dead) after(rand(0.1, 0.7), () => { if (!z.dead) die(z, null, new V3(z.pos.x, 1, z.pos.z), new V3(0, 0, 1), { type: 'strings' }); });
   if (def.rock) { scene.remove(def.rock); def.rock = null; }
   if (def.kind === 'ghost') { def.lie = 0.35; SFX.sigh(); }
