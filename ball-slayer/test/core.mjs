@@ -1,9 +1,9 @@
-// node coin-slayer/test/core.mjs : the rules, in bare node.
+// node ball-slayer/test/core.mjs : the rules, in bare node.
 import { readFileSync, readdirSync } from 'node:fs';
-import { Run } from '../js/run.js?v=1';
-import { Table, T, buildTable } from '../js/table.js?v=1';
-import { makeRng } from '../js/rng.js?v=1';
-import * as D from '../js/data.js?v=1';
+import { Run } from '../js/run.js?v=2';
+import { Table, T, buildTable } from '../js/table.js?v=2';
+import { makeRng } from '../js/rng.js?v=2';
+import * as D from '../js/data.js?v=2';
 import { hand, shop } from './bot.mjs';
 let n = 0, bad = 0; const ok = (name, c, info = '') => { n++; if (!c) { bad++; console.log('FAIL', name, info); } else console.log('  ok', name); };
 const play = (r, o, max = 60 * 400) => { let k = 0; const seen = []; for (; r.phase === 'play' && k < max; k++) { hand(r, o); r.update(1 / 60); seen.push(...r.drain()); } return seen; };

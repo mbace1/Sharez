@@ -1,11 +1,11 @@
 // THE ROOM. Reads the run and draws it; never changes it. The table lies in the
 // x-y plane exactly as table.js has it, z is up off the playfield.
 import * as THREE from 'three';
-import { T, buildTable } from './table.js?v=1';
-import { VAULTS } from './data.js?v=1';
-import { Post } from './post.js?v=1';
-import { buildSkull, EYES, height } from './skull.js?v=1';
-import * as A from './art.js?v=1';
+import { T, buildTable } from './table.js?v=2';
+import { VAULTS } from './data.js?v=2';
+import { Post } from './post.js?v=2';
+import { buildSkull, EYES, height } from './skull.js?v=2';
+import * as A from './art.js?v=2';
 
 const { MathUtils: M, Vector3: V3 } = THREE, TAU = Math.PI * 2, clamp = M.clamp;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -85,7 +85,7 @@ export class View {
     const curve = new THREE.CurvePath(); for (let i = 0; i < pts.length - 1; i++) curve.add(new THREE.LineCurve3(new V3(...pts[i], 6.8), new V3(...pts[i + 1], 6.8)));
     this.neon = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.42, 8), glow('#fff')); g.add(this.neon);
     // the sign over the arch
-    const [c, q] = A.mk(1024, 300); A.logo(q, 512, 98, 17, { lines: ['COIN SLAYER'], glow: '#ff2a7a' }); this.sign = new THREE.Mesh(new THREE.PlaneGeometry(64, 18.75), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: true })); this.sign.position.set(2, 107.6, 15.5); this.sign.rotation.x = 0.95; g.add(this.sign);
+    const [c, q] = A.mk(1024, 300); A.logo(q, 512, 98, 17, { lines: ['BALL SLAYER'], glow: '#ff2a7a' }); this.sign = new THREE.Mesh(new THREE.PlaneGeometry(64, 18.75), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: true })); this.sign.position.set(2, 107.6, 15.5); this.sign.rotation.x = 0.95; g.add(this.sign);
     const back = add(70.4, 2, 23, 2, 110.6, 14.6, wood); back.rotation.x = -0.62; const lip = add(70.4, 1.2, 1.2, 2, 101.6, 7.6, trim);
     // the bottom: a steel apron with a trough for the balls you still have
     const ap = add(70.4, 19, 5, 2, -7.6, 2.2, this.apron = std('#191022', 0.7, 0.34)); ap.receiveShadow = true; add(70.4, 0.8, 0.8, 2, 2, 5, trim); add(70.4, 0.8, 0.8, 2, -17, 5, trim);

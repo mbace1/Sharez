@@ -1,6 +1,6 @@
 // A pair of hands for the machine. `miss` is how often it does not flip at a
 // ball it should have, `lag` how late it is, in seconds. Policies for the shop.
-import { CHARMS } from '../js/data.js?v=1';
+import { CHARMS } from '../js/data.js?v=2';
 
 export function hand(run, o = {}) {
   const { miss = 0.25, lag = 0.03, power = 0.6, stream = 3, rnd = Math.random } = o, st = o.st ??= { until: [0, 0], seen: new Map(), think: 0 };
