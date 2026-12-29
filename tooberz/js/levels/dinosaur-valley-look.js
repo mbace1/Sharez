@@ -1,9 +1,9 @@
 // What Dinosaur Valley looks like up close. The animals are in dinosaur-valley-beasts.js, the river in dinosaur-valley.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, U, UNI, clamp, mix } from '../look-kit.js?v=30';
-import { placed, smooth } from '../parts.js?v=30';
-import { T, HERDS, FEET, STRIDE, SPEED, foot, TAIL, STAND, HERD } from './dinosaur-valley.js?v=30';
-import { longNeck, flyer, shadow, tail, armoured, free, hide, lin, blend, biter } from './dinosaur-valley-beasts.js?v=30';
+import { KIND, U, UNI, clamp, mix } from '../look-kit.js?v=31';
+import { placed, smooth } from '../parts.js?v=31';
+import { T, HERDS, FEET, STRIDE, SPEED, foot, TAIL, STAND, HERD } from './dinosaur-valley.js?v=31';
+import { longNeck, flyer, shadow, tail, armoured, free, hide, lin, blend, biter } from './dinosaur-valley-beasts.js?v=31';
 const { CLAY, CLOTH, WOOD, LOG, STONE, NEON, PAINT, PLANK, TRIM } = KIND, PI = Math.PI;
 const near = (s, a, b, w) => smooth(a - w / 2, a + w / 2, s) * (1 - smooth(b - w / 2, b + w / 2, s)), LAVA = s => Math.max(near(s, 306, 436, 20), near(s, 612, 900, 14)), POOLS = s => near(s, 178, 300, 16), HOT = s => near(s, 178, 311, 16);
 
@@ -171,8 +171,21 @@ export function build(view, add, R, kit) {
 export const scatter = () => false;
 export function marks(i, m, kit) { if (m.s === TAIL) return armoured(kit); return false; }
 const SLOTS = 5;
+// a geyser, from the first bubble: a simmer, a column of white water higher than a house, what falls back off the top of it, and steam
+function spout(kit, clock, warn = 1.25) {
+  const list = [], odd = kit.rnd(61), put = (birth, x, y, z, go, r0, r1, a, life, col = [1, 1, 1]) => list.push({ at: [x, y, z], go, r0, r1, a, col, life, birth, every: 1e4 }), { sin, cos } = Math;
+  for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 1.1 * Math.sqrt(odd()); put(i * .03, r * cos(a), .05, r * sin(a), [.3 * cos(a), .7 + 1.2 * odd(), .3 * sin(a)], .1, .34 + i * .006, .85, .34); }
+  for (let i = 0; i < 150; i++) { const a = i * 2.4, r = .34 * Math.sqrt(odd()), k = odd(); put(warn - .04 + i * .0066, r * cos(a), -.3, r * sin(a), [.75 * cos(a) * k, 7.2 + 3.2 * odd(), .75 * sin(a) * k], .3, .55 + .5 * k, .96, .5 + .22 * k, i % 4 ? [1, 1, 1] : [.72, .95, 1]); }
+  for (let i = 0; i < 70; i++) { const a = i * 2.4, r = 1.2 + 1.5 * odd(); put(warn + .4 + i * .014, .7 * cos(a), 4.3 + .9 * odd(), .7 * sin(a), [r * cos(a), -2.6 - 2 * odd(), r * sin(a)], .3, .1, .95, .85); }
+  for (let i = 0; i < 16; i++) { const a = i * 2.4; put(warn + .3 + i * .06, .5 * cos(a), 2 + 2.6 * odd(), .5 * sin(a), [.7 * cos(a) + .5, .9 + odd(), .7 * sin(a)], .8, 2.3, .3, 1.3, [1, .98, .94]); }
+  const was = kit.add; let got; kit.add = o => got = o; kit.puffs(list, clock); kit.add = was; return got;
+}
 export function piece(id, i, body, kit) {
   if (id === 'bite') return i ? false : biter(kit);
+  if (id === 'geyser') {                                         // it is where the hot water comes out, so it stays at the surface whatever the body does
+    const g = new THREE.Group(), clock = { value: 0 }, m = spout(kit, clock); g.add(m); g.userData.wet = [{ x: 0, y: 0, z: 0, r: 1.1 }];
+    g.userData.tick = (t, dt, p, body) => { const q = p.tau - p.lifts[i].t0; clock.value = q; g.visible = g.visible && q < p.warn + 2.6; m.position.y = kit.R.surfY(-body.at.z) - body.at.y; }; return g;
+  }
   if (id === 'herd') { if (i % SLOTS === 0) return longNeck(kit, i / SLOTS, HERDS[i / SLOTS]); const g = new THREE.Group(); g.userData.wet = [{ x: 0, y: 1.9, z: 0, r: .8 * HERDS[Math.floor(i / SLOTS)][2] }]; return g; }
   if (id === 'tail') { if (i) return false; const g = kit.mesh(tail(kit), { soft: 1 }), o = new THREE.Group(); o.add(g); o.userData.wet = [{ x: 5, y: -.3, z: 0, L: 5.5, H: .6, dx: 1, dz: 0 }]; return o; }
   if (id === 'flyer' || id === 'ptero') { if (i !== 1) return i ? false : flyer(kit); const g = shadow(kit); own.push({ free: g.userData.free }); return g; }

@@ -234,6 +234,11 @@ export class Surge {
       if (!--this.hits[i].n) this.hits.splice(i, 1);
     }
   }
+  // a wave off the sea, `h` high at (s, u): white down its face, and clean again soon after it has gone by. Only a picture: nothing floats on foam
+  crest(s, u, w, h, dt) {
+    const k = clamp((h - .35) / .7, 0, 1); if (!k) return;
+    this._hump(this.foam, s - .6, u, .9, w * 1.05, 1.2 * k * dt); this._hump(this.brk, s - .7, u, .85, w * .95, 2.1 * k);
+  }
   // A thing afloat, moving at (vx, vz) THROUGH the water: it dents the surface under
   // it, and as it goes it piles water up ahead and leaves a hollow behind. That is a wake.
   press(x, z, k, vx = 0, vz = 0) { const W = this.W;

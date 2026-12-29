@@ -14,8 +14,8 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import { CLASSIC } from './river.js?v=30';
-import { Surge } from './surge.js?v=30';
+import { CLASSIC } from './river.js?v=31';
+import { Surge } from './surge.js?v=31';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 40;
@@ -67,6 +67,7 @@ export class Water {
   step(dt) {
     this.t += dt;
     if (this.surge) this.surge.step(dt);
+    if (this.surge && this.river.SEA) for (const [, s, u, h] of this.river.breakersAt(this.t)) this.surge.crest(s, u, this.river.SEA.w, h, dt);
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const r = this.ripples[i];
       r.age += dt;

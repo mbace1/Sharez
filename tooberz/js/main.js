@@ -1,26 +1,26 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=30';
-import { ViewCompatible } from './view-lite.js?v=30';
-import { COLORS, CREW } from './palette.js?v=30';
-import { Input } from './input.js?v=30';
-import { Audio, LEVELS } from './audio.js?v=30';
-import { Fear } from './fear.js?v=30';
-import { Voices } from './voice.js?v=30';
-import { CouchHud, SHORT } from './couch-hud.js?v=30';
-import { SHOUTS, shouts } from './shouts.js?v=30';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=30';
-import { homeLeft } from './homecoming.js?v=30';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=30';
-import { COURSES as LIST, TOUR } from './tour.js?v=30';
-import { Front } from './front.js?v=30';
-import { Wipe } from './wipe.js?v=30';
-import { ORD, cupTable, table } from './results.js?v=30';
-import { icon } from './icons.js?v=30';
-import { Coach } from './coach.js?v=30';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=31';
+import { ViewCompatible } from './view-lite.js?v=31';
+import { COLORS, CREW } from './palette.js?v=31';
+import { Input } from './input.js?v=31';
+import { Audio, LEVELS } from './audio.js?v=31';
+import { Fear } from './fear.js?v=31';
+import { Voices } from './voice.js?v=31';
+import { CouchHud, SHORT } from './couch-hud.js?v=31';
+import { SHOUTS, shouts } from './shouts.js?v=31';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=31';
+import { homeLeft } from './homecoming.js?v=31';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=31';
+import { COURSES as LIST, TOUR } from './tour.js?v=31';
+import { Front } from './front.js?v=31';
+import { Wipe } from './wipe.js?v=31';
+import { ORD, cupTable, table } from './results.js?v=31';
+import { icon } from './icons.js?v=31';
+import { Coach } from './coach.js?v=31';
 
-export const VERSION = 30;
+export const VERSION = 31;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -316,7 +316,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=30'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=31'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -624,6 +624,11 @@ function drain() {
     else if (e.t === 'rope') { const mine = devOf[e.who]; if (e.what === 'near') { if (mine) pop('GRAB THE ROPE!', e, 'gold'); } else if (e.what === 'off' && e.good) pop(say('fling'), e, mine ? 'gold' : 'dim'); if (mine && e.what !== 'near') input.rumble(mine, 90, e.what === 'on' ? .5 : .35); }
     else if (e.t === 'party') { const mine = devOf[e.who]; if (e.what === 'fling' || e.what === 'out') pop(say('fling'), e, mine ? 'gold' : 'dim'); else if (e.what === 'up' && mine) pop('HOLD ON!', e); else if (e.what === 'prize') pop(say('loved'), e, mine ? 'gold' : 'dim'); else if (e.what === 'bounce' && mine) pop(say(e.deck ? 'up' : 'boing'), e, e.deck ? 'gold' : ''); if (mine) input.rumble(mine, 90, .5); }
     else if (e.t === 'piece' && e.what === 'gift') pop(say('cheers'), { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? 'gold' : 'dim');
+    else if (e.t === 'piece' && e.what === 'five') { pop(say('five'), e, devOf[e.who] ? 'gold' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 60, .4); }
+    else if (e.t === 'piece' && e.what === 'scoop') { pop(say('scoop'), e, devOf[e.who] ? 'gold' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 160, .7); }
+    else if (e.t === 'piece' && e.what === 'thrown') { pop(e.id === 'hippo' ? say('hippo') : say('geyser'), e, devOf[e.who] ? 'gold' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 160, .7); }
+    else if (e.t === 'piece' && e.what === 'jump') pop('BUNGEE!', e, 'dim');
+    else if (e.t === 'piece' && e.what === 'call') pop('TIMBER!', e, 'dim');
     else if (e.t === 'piece' && e.what === 'cross') pop(say('oi'), { x: e.fx, y: e.fy, z: e.fz }, devOf[e.who] ? '' : 'dim');
     else if (e.t === 'piece' && e.what === 'bucket') { pop(say(e.who < 0 ? 'missed' : 'soaked'), e, devOf[e.who] ? '' : 'dim'); if (devOf[e.who]) input.rumble(devOf[e.who], 140, .6); }
     else if (e.t === 'rescue') pop(say('rescue'), e);
@@ -859,7 +864,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=30'),
+      import('./view.js?v=31'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

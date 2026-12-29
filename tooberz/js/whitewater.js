@@ -407,6 +407,16 @@ export class Whitewater {
       if (W.breakAt(x, -s) < .2) continue;
       const f = W.flow(x, -s, _f); this.tear(x, W.height(x, -s), -s, f.x * .7, 1.6 + 1.8 * r() * o.peak, f.z * (.55 + .4 * r()), .24 + .34 * r(), 2);
     }
+    for (const p of sim.pieces?.list || []) for (const j of p.jets || []) if (seen(-j.z)) {     // whatever comes up from below: bubbles first (lifters.js)
+      const y = R.surfY(-j.z), hot = p.id === 'geyser', n = (j.up ? hot ? 9 : 4 : 2) * few;
+      for (let i = 0; i < n; i++) { const a = 6.28 * r(), q = r() * (j.up ? .7 : 1.5); this.tear(j.x + q * Math.cos(a), W.height(j.x, j.z) + (j.up && hot ? 2.6 * r() : 0), j.z + q * Math.sin(a), Math.cos(a) * (j.up ? 1.6 : .5), j.up ? (hot ? 3.5 + 4 * r() : 2 + 2.4 * r()) : .5 + .9 * r(), Math.sin(a) * (j.up ? 1.6 : .5), j.up ? .3 + .35 * r() : .12 + .14 * r(), j.up ? 2 : 1); }
+      if (hot && r() < (j.up ? .7 : .25)) this.mist(j.x + r() - .5, y + (j.up ? 2 + 2 * r() : .3), j.z + r() - .5, j.up ? 1.6 + r() : .8, .2, .3, 1.2, 0, 1.6);
+    }
+    if (R.SEA) for (const [, s0, u0, h] of R.breakersAt(W.t)) if (h > .45 && seen(s0)) for (let n = 0; n < 5 * few; n++) {      // the top of a wave off the sea, blown forward off it
+      const u = u0 + (r() + r() - 1) * R.SEA.w * 1.25, s = s0 - .3 - .5 * r(), x = R.cx(s) + u, y = W.height(x, -s);
+      this.tear(x, y, -s, 1.4 * (r() - .5), 1.1 + 1.5 * h * r(), R.SEA.c + 1.4 * r(), .18 + .26 * r(), 2);
+      if (r() < .12) this.mist(x, y + .3, -s, 1.2 + r(), .13, .5, .7, R.SEA.c * .4, 1.5);
+    }
     for (const w of g.walls) if (w.run > 0 && seen(w.s)) for (let n = 0; n < 3 * few; n++) {    // a wall throws it back across
       const s = w.s + (2 * r() - 1) * 3.2, x = R.cx(s) + w.side * (R.halfW(s) - .3), f = W.flow(x, -s, _f);
       this.tear(x, W.height(x, -s), -s, -w.side * (1 + 2.4 * r()), 1.7 + 2.6 * w.k * r(), f.z * .6, .26 + .36 * w.k * r(), 2);

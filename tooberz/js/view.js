@@ -10,25 +10,25 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { ceiling, keep } from './ceilings.js?v=30';
+import { ceiling, keep } from './ceilings.js?v=31';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=30';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=30';
-import { createPost } from './post.js?v=30';
-import { Face, faceSeen, REST } from './face.js?v=30';
-import { gorgeGround, buildGorge } from './gorge.js?v=30';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=30';
-import { Weather } from './weather.js?v=30';
-import { Whitewater } from './whitewater.js?v=30';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=30';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=30';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=30';
-import { Toybox } from './toybox.js?v=30';
-import { OneDraw } from './one-draw.js?v=30';
-import { TourBox } from './tour-box.js?v=30';
-import { Eye, EYE, Panes } from './panes.js?v=30';
+import { CLASSIC } from './river.js?v=31';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=31';
+import { createPost } from './post.js?v=31';
+import { Face, faceSeen, REST } from './face.js?v=31';
+import { gorgeGround, buildGorge } from './gorge.js?v=31';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=31';
+import { Weather } from './weather.js?v=31';
+import { Whitewater } from './whitewater.js?v=31';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=31';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=31';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=31';
+import { Toybox } from './toybox.js?v=31';
+import { OneDraw } from './one-draw.js?v=31';
+import { TourBox } from './tour-box.js?v=31';
+import { Eye, EYE, Panes } from './panes.js?v=31';
 
-import { COLORS, CREW } from './palette.js?v=30';
+import { COLORS, CREW } from './palette.js?v=31';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1660,7 +1660,10 @@ void main(){
       case 'piece': if (e.what === 'bucket') {           // a bucketful in one long arc, from their hands to your hat
           for (let i = 0; i <= 7; i++) { const f = i / 7, lift = 4 * f * (1 - f) * .9; this.burst(e.fx + (e.x - e.fx) * f, e.fy + (e.y + .5 - e.fy) * f + lift, e.fz + (e.z - e.fz) * f, 4 + i, 1 + 2.6 * f, .13); }
           this._crown(e.x, e.z, .5); this.puff(e.x, e.y + .3, e.z, 4, 1.1, 1.3, .4); if (e.who >= 0) jolt(e.who, 1);
-        } break;
+        } else if (e.what === 'five') { this.burst(e.x, e.y, e.z, 9, 2.8, .1, '#ffe08a'); jolt(e.who, .5); }
+        else if (e.what === 'scoop') { this.burst(e.x, e.y, e.z, 14, 4, .13); jolt(e.who, 1); }
+        else if (e.what === 'thrown') { this.burst(e.x, e.y - .6, e.z, 16, 4.6, .13); jolt(e.who, 1); }
+        else if (e.what === 'plunge' || e.what === 'blows') { this._crown(e.x, e.z, .8); this.puff(e.x, e.y + .3, e.z, 4, 1.3, 1.5, .4); } break;
       case 'party': this.levelLook?.pool?.event(e); break;
       case 'plop': this.burst(e.x, e.y, e.z, 5, 2.2, 0.1); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.8, 0.4); break;
       case 'skip': this.burst(e.x, e.y, e.z, 4, 1.6, 0.08); this.ring(e.x, W.height(e.x, e.z) + 0.06, e.z, 0.6, 0.35); break;
