@@ -1,5 +1,22 @@
 # SANGE — versions
 
+## v18 — 2026-12-29
+
+One cut, and then the next one before the first has fallen.
+
+- **The flash.** Strike in the very moment he strikes, and the world all but stops. He is cut,
+  still standing, and light shows on somebody else: strike again and you are there. Each one
+  gives you less time than the last. When it ends, they all fall together. A dodge ends it.
+- **Hold the button and the blow waits.** It takes a third of the breath, a ring fills at his feet,
+  and what comes out is bigger: a cut that goes on without you, a sweep that takes balance,
+  a thrust through everybody in the line. The mask on that move changes it.
+- **The dead want the lights too.** What you leave on the ground, a hungry ghost crawls to and
+  eats, and grows on. Cut him down in time and you get it all back, and more. The big ones drink.
+- **Two at the gate.** On some nights the first oni is not alone. The red one and the blue one
+  share the fight; when one falls, the other goes for what he leaves.
+- **On an iPad:** grass that is behind you is not drawn any more, and where the glass can show more
+  colours than usual, the sun, the blood and the leaves use them.
+
 ## v17 — 2026-12-28
 
 The hands, the sword, and a place to come back to.
