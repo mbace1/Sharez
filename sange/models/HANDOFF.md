@@ -70,6 +70,8 @@ Hero jog `16_35`, run `09_06`; the dead's brisk walk and the giants' tread `136_
 `moves.py` holds every move that is not a capture as a list of keys: a pose from `solve.py` (GUARD, SLUMP, PIKE, SAI, GAKI, HULK …)
 and what differs from it at that second. `python moves.py Points Cracks` solves those two and packs all of them into `moves.bin`.
 `beat=[…]` in a clip's options is when it makes a sound: the game calls `told.beat` in `main.js` at that moment.
+The last swordsman's four are `Calls` (a mask answers him), `Frost` (blade into the ground), `Drinks` (the deer gives it back) and `Unmask`. A hat 34 cm
+wide means a hand at the face has to stay under the brim: keep the head up in those.
 `fall.py` drops a jointed body in MuJoCo and writes down what happened (`hits` when he meets the ground and how hard, `end` where he lies).
 MuJoCo is only for making the file: nothing of it ships.
 In `puppet.js`: `FALLS` and `fallOf` choose the fall, `Dropped` is the thing that left his hand, `STANDS`, `SHOWS` and `SMALL` are the habits,
@@ -85,6 +87,17 @@ right arm on it, `grip()` puts the left palm back on the hilt at the very end, w
 `settle()` is told how long a big turn may take (`turn`) and how fast steel may come round at all when nobody is striking (`max`).
 In `puppet.js`: `CARRY` says which walks carry the sword how; legs mix from a walk to a run by degrees, arms go over all at once.
 Measure it with `node sange/test/steel.cjs`. Measure the palm, not the wrist: the wrist is 9 cm away from what it holds.
+
+## His strikes, and his fingers (v17)
+`strikes.py` holds everything the hero does with the sword; `moves.py` only packs it. `feet()` rows are the step under a blow, `lay()` puts
+the hands on top of it as seen from where he stands, `end()` is where one leaves him, so that the next of a chain starts there.
+Look at one with `moves.cjs` before you believe it, from the player's own camera too: behind him, a blow that stays in front of his chest cannot be seen.
+`CONTACT` in `puppet.js` is the second at which each lands. Change a clip and measure it again: `test/rules.cjs` fails if the steel and the number disagree.
+Fingers are not in the clips. `puppet.js` closes and opens them from what he is doing (gripping, letting go, holding a hand out).
+`f.poise` is how much balance is left, `f.K.poise` how much there was; only the big ones have any. `ending()` in `main.js` is the last stroke, one for each button.
+`forged()` in `body.js` is the same man with a longer or a wider blade and the scabbard to go with it, made once for each sword and kept.
+`camp.js` has the things that stand about: `planted()` a sword in the ground, `buildWell()`, `broomOn()`, `Lamp`.
+Two people who are not dead, `keeper` and `bearer`, are the same body in pale cloth. Their dyes are large numbers because the cloth they dye is nearly black.
 
 Known faults:
 - `warp`, `blend`, `inplace` and `mirror` are written but have never been run.

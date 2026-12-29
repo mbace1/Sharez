@@ -1,5 +1,143 @@
 # SANGE — versions
 
+## v17 — 2026-12-28
+
+The hands, the sword, and a place to come back to.
+
+- **Every stroke is new.** Eleven of them, one after another: he goes back as far as he
+  can, the hips turn first, then the shoulders, then the hands, and the steel comes last
+  and fastest. It runs on past what it cut, gives a little, and rolls back into his guard.
+  A blow that needs only one hand is made with one, and the other comes back and takes hold.
+- **Hands with fingers.** Fourteen joints in each. They close round the hilt when it
+  matters, loosen between two blows, and open when something is given to him.
+- **The draw is a blow.** The sword stays in its scabbard until you need it, and the first
+  cut out of it comes up from below, all in one. When nobody is left it goes back.
+- **Everybody big stands on something.** Blows wear his balance down, a turned blow most of
+  all. When it is gone, light shows in him, and one stroke ends it.
+- **Three ways to end it.** The cut comes straight down. The sweep goes past him and throws
+  back whoever stood near. The thrust goes home, and whoever stands behind him has it too.
+  The bosses do not die of it, but each of them loses something.
+- **Turn a blow behind your guard.** Strike while your guard is up and his blow is landing:
+  his is turned and yours is the answer, in one movement.
+- **What they leave comes to your open left hand.**
+- **Some of them come in armour**, from the second act on. Brass, and it catches the light. A man
+  in it does not stop for a cut: he swings straight through it. Thrust, or turn his blow, and
+  it comes off him, plates one way and helmet the other, and he stands there open.
+- **The breath is rare again.** The kiai had come to fill itself: a shout felled five, and what
+  the five left paid for the next one. Whoever falls to a shout pays nothing now. A blow slipped
+  fills it more than it did, and a blow turned most of all.
+- From the third act on no petal comes back just because a road is over.
+- **You wake under the cherry tree.** After your first night there is a place between two of
+  them, and nothing in it begins until you walk out by the gate. Somebody sweeps the petals
+  there. He knows how you fell, and he has one thing more to say each time.
+- **Four swords stand in the ground there**, one more for each night until you have them all.
+  The first knows your hand. The long one reaches much further, and every blow takes longer.
+  The short one is quick, turns blows easily, and you have to stand close. The blunt one opens
+  a guard and wears their balance down twice as fast. Cut the ground beside one and it is yours, until you
+  change it.
+- **Swear something.** From the third night boards hang in the tree, three at a time. Each
+  gives you something for the whole night and takes something: no marks on the ground, more
+  of the dead at once, a guard that only holds in its first instant.
+- **Three new roads.** 灯 The lamp bearer crosses the wood, and the dead want her light: see
+  her over before it goes out. 井 The well has nobody to fight and gives nothing away: it takes
+  a petal for good, or one of your masks, for something deeper. And the marked man may now
+  wear iron, which no edge goes through until his balance is gone, or have a brother.
+- **What they leave you carry home.** However a night ends, the lights you caught are yours,
+  and by the path there is a young tree that wants them. Six stones stand round it. Cut, and a
+  stone takes what you brought; sweep, and it turns over, because each has two sides and only
+  one can be up: another petal, or getting up once when you fall; a sooner dodge, or a harder
+  blow after one. What you gave is never lost. The tree starts as a stick and ends in blossom.
+- **A sword learns.** Do what it asks for, and it can be turned over too: a first sword that
+  goes home by itself when you stand still, a long one that sweeps all the way round, a short
+  one that sends every turned blow back, a blunt one that shakes the ground.
+- **People remember you.** See the lamp bearer across, and she is there the next time, with
+  something to say. She, the one who sweeps, the masks you have worn often and the man you were
+  last night each give you a small thing, and one of them can be worn for a night.
+- **After a dawn it can be darker.** Eight lanterns hang on a rope by the gate. Put one out and
+  something gets worse, always in the same order, and they leave more. You can go one step past
+  the darkest night you have seen the end of.
+- The last page can be read now, on a phone most of all.
+- The last man you meet carries the sword you fell with.
+
+## v16 — 2026-12-28
+
+What you leave behind comes back.
+
+- **The glass shows what is in your hands.** Pick up a pad and the stick and the buttons
+  for your thumbs are gone, the way home and the pause with them; touch the glass and
+  those two come back for a moment. A DualSense is spoken to in its own signs, cross,
+  circle, square and triangle, and so are an Xbox pad and a Nintendo one: in the hints,
+  under the masks, on the pause and the last page, and small in the corner while there is
+  something new to learn. The whole pad is drawn under How to play and on the pause.
+- **Begin with a tap and play with the pad: you are one person.** The pad takes over from
+  your thumbs. Only if a thumb is on the glass when it wakes is it somebody else, who joins.
+  A pad that runs dry or goes away stops the night, and your thumbs get their buttons back.
+- **An iPad draws at its full size**, 2388 by 1668 on an 11-inch, with the whole wood in it,
+  where it used to get a phone's picture, half as sharp. If it has to work too hard it
+  draws a little smaller by itself; on low power, where a smaller picture is no faster, it
+  stays sharp. The pause says what size it is drawing at.
+- **Whole petals on the ground, and none that glitter.** Each is one colour with a soft
+  edge. Puddles have a shore instead of a staircase, and so have the blossom, the needles
+  and the masks, wherever the machine keeps the distance of what it draws.
+- **Whoever stands in front of you is a veil, not a sieve.** You always could see yourself
+  through him, but in a pattern of dots. Now he is like smoked glass, and so is the dragon.
+- **No more menus between fights.** The masks hang in the clearing. Whatever you
+  strike one with is the move that takes it: cut it and it is on your cut, sweep it
+  and it is on your sweep. The others watch you go.
+- **You walk out of a place by a gate.** Over each hangs who waits further on. Walk
+  under it and you have chosen.
+- **The last swordsman wears the masks you walked past**, up to three, the ones you
+  left most often first. Each lends him one thing: fire in a line, lightning where you
+  stand, a ring of cold, three crescents, a step through the dark to behind you, or
+  his life back. Each is drawn on the ground before it can hurt.
+- **A mask breaks.** Take its share of his life and it is struck off him, and for a
+  moment he has nothing: a hand to his face, and his guard gone. Take one from the
+  next clearing and he no longer has it.
+- **He has four new moves**: a hand drawn across the mask and flung at you, the blade
+  driven into the ground for the cold, one knee and an open hand for the healing (hit
+  him then), and the hand to his bare face.
+- **The oni has a second half.** The ground runs out from his club in a ring. Jump out
+  of it with a dodge.
+- **So has the dragon.** The storm comes down with it: lightning where you stand, and
+  every second dive she turns and comes straight back. You get two petals for having
+  got that far.
+- **Two swords in one body.** With somebody beside you, strike the same one at the same
+  moment. It is over for him, whoever stood near is thrown back, and both of you have
+  breath for it. Two kiai in one breath reach further and give each of you a petal.
+- **Four of you, and nobody has to ask which one he is.** Straw, red, green and
+  violet: the hat, the scarf and the petals at your feet.
+- **More of you, more of them.** Each of you brings a bigger crowd, more of them come at
+  once and rest less in between, and the bosses last longer. It is still kinder than going
+  alone, but now somebody goes down now and then and has to be stood up again.
+- Neither a mask nor a gate comes down on top of anybody.
+- The camera frames all of you: as close as it can be with everyone's feet and hat in the
+  picture, which is a good deal closer than it was.
+- **A night you lose is not for nothing.** The tree lends you a petal for it: you begin the
+  next one with one more, up to three. Dawn takes them back, and a seed you typed in never
+  has them.
+- **There is music, and it was written for this.** Strings, drums, a flute, a bell and
+  a horn, all made by the game as it runs. Each act has its tune and so does each
+  boss. It is thin when nobody is near and full when they all are, and it stops for
+  the last blow.
+- **The wood answers.** Every sound comes back from the trees.
+- **Look.** When the dragon hangs between you and yourself, there is a window in
+  her, and there is one round you in every burst. The stroke behind a blade lands
+  on its point, swells with the pull and breaks into hairs. Lightning has corners
+  and branches. Flames are flames and snow is snow, and neither is a ball in front
+  of the lens. The petals on the ground lie as a carpet further off instead of
+  flickering. What he leaves behind in a dodge is ink, not glass. Whoever stands
+  between you and yourself goes thin. At night the moon finds the edge of him. In
+  the last fight both of you are in the picture.
+- At most three written characters at once, one to a body.
+- **Your very first night.** The first blow that ever comes at you comes slowly, red from
+  the first moment, with the button in words by your thumbs. Step out of one and it is over.
+- What the game says to you can be read now: larger, never on top of you, and for as long as
+  the sentence takes. It used to be gone in a second.
+- Walk straight at a stone or a trunk and you go round it, and so do they. Nobody runs
+  on the spot any more.
+- `test/wrath.cjs`, `test/pair.cjs`, `test/frame.cjs` and `test/score.cjs` hold it to this.
+- **The shadow's stab.** His arm folded shut and turned over for one frame in the middle of it, and the sai spun with it. Now the hand goes first, low past the hip.
+
 ## v15 — 2026-12-25
 
 Two of them cannot share a body.

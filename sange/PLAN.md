@@ -31,6 +31,8 @@ What they have said since, 22 December, in order:
   animations, atmosphere."*
 - 25 December, on v14: *"Looks great but can look better. Gameplay is good but can be
   better with innovation. Hades as a reference on many sides come to mind."*
+- 28 December, on v16: *"Can we start adding better gameplay feel, like new onimusha, and
+  content like Hades?"* and *"The hand and sword animations need a big push."*
 
 **In one line: faceless swordsmen, side by side, against the dead, in falling
 blossom and mist.**
@@ -86,6 +88,63 @@ gods, no names, no story. What was taken is why people play one more night:
 - **They know you.** The masks say something about the last night, in one line.
 
 `node sange/test/spirits.cjs` sets each of these up by hand and fails if one bends.
+
+**v16 took the menus out and put the choices in the place.** A list of three cards
+stops the night; a mask on a string does not. Two things follow from it:
+
+- **What you do is the answer.** The blow that takes the mask is the move that keeps
+  it, and the gate you walk under is the road.
+- **A choice has another side.** What you leave is not gone. It is on the face of the
+  last man you meet, so walking past the same mask three times is a decision too.
+
+A beginner alone fell at the first boss in eleven nights of sixteen, so most people never
+saw the rest. The boss stays as he is: instead each lost night lends a petal to the next,
+and dawn takes them back.
+
+`node sange/test/offers.cjs` and `node sange/test/wrath.cjs` hold it to this. The
+music in `score.js` is written as notes and made as it plays, so nothing is loaded;
+`node sange/test/score.cjs` checks that it is in tune, never too loud and never late.
+
+**v17 is the hand, the sword and the hour between two nights.** Three things were asked for
+and they turned out to be one: a stroke that has weight, a fight that is decided and not
+worn away, and a reason to begin again. From reading about the new *Onimusha* came one idea,
+that a strong man is beaten twice, first off his feet and then for good; from *Hades* another,
+that the place you come back to is where the story lives. Nothing else of either is in here.
+
+- **The end is a choice.** Which button ends him decides what happens to the ones beside him.
+- **A sword is a way of playing, not a number.** Each is better at one thing and worse at
+  another, and the same hands hold all four.
+- **Everything good has a price**, said on the board in red before you swear.
+- **He never says who you are.** The one who sweeps knows how you fell and nothing about why.
+
+Then: *"Hades gameplay and metagame?"* What outlives a night is all in `keep.js`, and it follows
+five rules.
+
+- **Two verbs and no menu.** A cut takes the thing, a sweep turns it over. That holds for a
+  stone, a sword, a charm, an oath and the lanterns, so whoever has learned one knows them all.
+- **Nothing is only more.** Every stone has two sides and one is face down. What was given is in
+  the stone and not in the side, so trying the other costs nothing and nobody is punished for
+  having chosen.
+- **You see it.** No bar fills. The tree is taller, there are more blossoms on it, and small
+  flames stand at the foot of a stone.
+- **A sword is earned by using it**, and each second form changes what a move does.
+- **Harder is offered, never imposed.** One step at a time after the first dawn, each step the
+  same for everybody, and paid for in what they leave.
+
+A typed seed knows nothing of any of it: it is the same night for everybody.
+
+| lanterns out | what gets worse |
+| --- | --- |
+| 1 | two more of them may strike at once |
+| 2 | everybody who can wear armour does, from the first road |
+| 3 | their blows come a fifth sooner |
+| 4 | no petal back after a road |
+| 5 | marked men wear iron or bring a brother, and the bosses begin the way they used to finish |
+| 6 | two petals fewer |
+| 7 | the last of them has three masks, whatever you took |
+| 8 | three petals to begin with, whatever has grown |
+
+`node sange/test/ending.cjs`, `node sange/test/camp.cjs` and `node sange/test/keep.cjs` hold it to this.
 
 ## What v8 taught
 
@@ -149,8 +208,8 @@ points of the top, where the camera hole is.
 ## The run
 
 Three acts of four stages: **夕 dusk → 夜 night → 暁 dawn**, the last stage of
-each a boss. Between stages you choose one of two roads, each marked with what
-it is and what it pays. A run is six or seven minutes of
+each a boss. Between stages you walk through one of two gates, each marked with
+what is behind it and what it pays. A run is six or seven minutes of
 fighting (measured with the bot in `test/run.cjs`) and it *ends*.
 
 | road | what you do | pays |
@@ -158,9 +217,11 @@ fighting (measured with the bot in `test/run.cjs`) and it *ends*.
 | 戦 rout | cut down everyone | a blessing |
 | 鐘 the bell | hold out until it stops ringing | a blessing, a petal back |
 | 仇 the marked one | the dead keep coming until the named swordsman falls | a rare blessing |
+| 灯 the lamp bearer | see her across before her light goes out | a deep blessing, or a plain one if it did |
 | 社 the shrine | nobody to fight | all petals back, or one more for good |
+| 井 the well | nobody to fight | something deeper, for a petal or a mask you have |
 
-**Blessings** are chosen one from three. Common ones move a number; rare ones
+**Blessings** hang in the clearing, three of them, and you strike the one you want. Common ones move a number; rare ones
 change what a button does (the third cut throws a crescent, a parry rings, a
 dodge cuts). A build is two or three rare ones that feed each other.
 
@@ -196,9 +257,26 @@ none of six, every one of them stopped by the first boss. Those are a
 bot's nights on a handful of seeds: use them to see which way a change pushed, not
 to say the game is fair.
 
-The levers, in the order to reach for them: `strikers` in `run.js` (how many may
-strike at once), `quickness` (how fast hands get as the night goes on), `KIND`
-(life, wind-up and rest for each foe), `TOUGH` (extra life by act). The
+At v17 a bot that is only `ok` had come to see dawn in six nights of eight, and none of the levers
+below moved it. Counting what felled them said why: the kiai went off every six seconds in the last
+act. So: **count before you turn a dial.** `run.cjs --measure` prints the petals lost and won back, stage
+by stage, and `KEEP='{"nights":9,"roots":{…},"dark":4}'` in front of it plays with a tree and in the
+dark. After it was put right, eight nights each, dawns out of eight:
+
+| | new | ok | good |
+| --- | --- | --- | --- |
+| nothing grown | 0 (half of them got past the oni) | 5 | 7 |
+| the tree full | 0 (half of them got to the seventh) | 8 | |
+| full, 4 lanterns out | | 8 | |
+| full, 7 out | | 5 | |
+| full, 8 out | | 0 | 1 |
+
+The bot reads a blow by how much of it is left and not in tenths of a second, so it hardly notices
+anybody being quicker. A person does. Expect the dark to be harder than it says here.
+
+The levers, in the order to reach for them: `cladding` in `run.js` (how many of them come in
+armour), `strikers` next to it (how many may strike at once), `quickness` (how fast hands get as
+the night goes on), `KIND` (life, wind-up and rest for each foe), `TOUGH` (extra life by act). The
 backquote key opens the same dials in the game.
 
 ## How to tell if it is working

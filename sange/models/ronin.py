@@ -50,6 +50,20 @@ def idle(t):
     o['pel'] += (.006 * s, .004 * b2, .0055 * br); o['tr'] += (1.0 * s, -1.6 * br, 0); o['hip'] += (.6 * s, 0, .3 * s); o['g'] += (.004 * s, .004 * br, .010 * b2); o['b'] += (.012 * s, 0, .030 * np.sin(w - 1.1)); o['hd'] += (0, .8 * br); return o
 
 idle.T = 4.; CLIPS = dict(Guard=idle, **CLIPS)
+# The hands. A fist round a hilt is how they were made and how they rest; in the game's own file (`build.py ronin --bare`) every
+# finger has its three joints and the thumb two, and what the fingers do is decided there (`hands()` in body.js)
+KNUCKLE, THUMB = (1., 2.4, 4.), (.30, 1.35)
+def palm(s):
+    hd = nrm(J['hand' + s][1] - J['hand' + s][0]); g = nrm(np.cross(hd, V(0, 1, 0))); g = g if g[2] > 0 else -g; pn = np.cross(g, hd); return hd, g, -(pn if pn @ V(0, -1, 0) > 0 else -pn), J['hand' + s][1]
+def finger(s, k):
+    hd, g, back, C = palm(s); gk = g * (.027 - .0185 * k); return [C + gk + hd * a + back * b for a, b in ((-.030, .021), (.010, .025), (.031, .009), (.029, -.013), (.008, -.024), (-.010, -.020))], .0096 - .0009 * (k == 3)
+def thumb(s): hd, g, back, C = palm(s); return [C + g * a + hd * b + back * c for a, b, c in ((.012, -.040, -.004), (.040, -.018, -.012), (.044, .006, -.020), (.030, .020, -.026))]
+def joints(J):
+    on = lambda q, x: lerp_path(q, 1001)[int(round(x / (len(q) - 1) * 1000))]
+    for s in 'LR':
+        for n, q, at in [(f'f{s}{k}', finger(s, k)[0], KNUCKLE) for k in range(4)] + [(f'th{s}', thumb(s), THUMB)]:
+            P = [on(q, x) for x in at] + [q[-1]]; up = 'hand' + s
+            for i in range(len(at)): J[f'{n}{i}'] = (P[i], P[i + 1], up); up = f'{n}{i}'
 def build():
     PARTS.clear()
     # kimono torso
@@ -108,10 +122,12 @@ def build():
         # palm behind the grip on the back-of-hand side, knuckles past it, fingers curling round to the palm side
         back = -pn
         for k in range(4):
-            gk = g * (.027 - .0185 * k); r = .0096 - .0009 * (k == 3); q = [C + gk + hd * -.030 + back * .021, C + gk + hd * .010 + back * .025, C + gk + hd * .031 + back * .009, C + gk + hd * .029 - back * .013, C + gk + hd * .008 - back * .024, C + gk + hd * -.010 - back * .020]
-            grid(tube(lerp_path(q, 14), r * (np.interp(np.linspace(0, 1, 14), [0, .85, 1], [1.05, .92, .55]) + .20 * np.exp(-((np.linspace(0, 1, 14) - .38) / .07) ** 2) + .16 * np.exp(-((np.linspace(0, 1, 14) - .66) / .06) ** 2) - .08), 9, g), 'bind', w, caps=(True, True))
+            q, r = finger(s, k); jn = [f'f{s}{k}{i}' for i in range(3)]; x = np.linspace(0, 5, 18)
+            on = [smooth(c - .38, c + .38, x) if jn[0] in J else 0 * x for c in KNUCKLE] + [0 * x]; rows = lambda v: np.r_[np.repeat(v, 9), v[0], v[-1]]
+            grid(tube(lerp_path(q, 18), r * (np.interp(x / 5, [0, .85, 1], [1.05, .92, .55]) + .20 * np.exp(-((x / 5 - .38) / .07) ** 2) + .16 * np.exp(-((x / 5 - .66) / .06) ** 2) - .08), 9, g), 'bind', {'hand' + s: rows(1 - on[0]), **({n: rows(on[i] - on[i + 1]) for i, n in enumerate(jn)} if jn[0] in J else {})}, caps=(True, True))
         grid(tube(lerp_path([W0 - hd * .012, W0 + hd * .02 + back * .004, C - hd * .022 + back * .012, C + hd * .004 + back * .017], 9), [(.024, .021), (.028, .020), (.034, .018), (.039, .017), (.041, .016), (.042, .015), (.041, .0135), (.039, .012), (.036, .009)], 14, back), 'bind', w, caps=(True, True))
-        grid(tube(lerp_path([C + g * .012 - hd * .040 - back * .004, C + g * .040 - hd * .018 - back * .012, C + g * .044 + hd * .006 - back * .020, C + g * .030 + hd * .020 - back * .026], 11), np.interp(np.linspace(0, 1, 11), [0, .4, .9, 1], [.016, .0115, .010, .005]), 9, back), 'bind', w, caps=(True, True))
+        x = np.linspace(0, 3, 13); on = [smooth(c - .35, c + .35, x) if f'th{s}0' in J else 0 * x for c in THUMB] + [0 * x]; rows = lambda v: np.r_[np.repeat(v, 9), v[0], v[-1]]
+        grid(tube(lerp_path(thumb(s), 13), np.interp(x / 3, [0, .4, .9, 1], [.016, .0115, .010, .005]), 9, back), 'bind', {'hand' + s: rows(1 - on[0]), **({f'th{s}{i}': rows(on[i] - on[i + 1]) for i in range(2)} if f'th{s}0' in J else {})}, caps=(True, True))
 
     # breastplate: laced lames, stepping out as they go down
     R = []; n = 48; m = 6

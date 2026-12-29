@@ -12,6 +12,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
+import { thinned, veiled } from './place.js?v=17';
 
 const MAXL = 40;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
@@ -124,6 +125,17 @@ function off(m, parts, bone = 'head') {
     return { g, mid: mid.sub(h.p).applyQuaternion(q) };
   })();
 }
+// the same man with another sword: the blade drawn out or cut down from the guard, and the scabbard it goes home in with it. Everything else is shared
+export function forged(m, id, long, wide) {
+  if (long === 1 && wide === 1 || !m.parts.blade) return m; return (m.swords ||= {})[id] ||= (() => {
+    const A = m.geo.attributes, P = A.position.array.slice(), all = m.geo.index.array, w = m.W[m.at.sword], u = m.edge.blade.clone().applyQuaternion(w.q), far = u.length(), v = new THREE.Vector3(); u.divideScalar(far);
+    const pull = (ids, o, d, from) => { for (const i of ids) { v.fromArray(P, i * 3).sub(o); const on = v.dot(d); if (on < from) continue; v.addScaledVector(d, -on).multiplyScalar(wide).addScaledVector(d, from + (on - from) * long).add(o).toArray(P, i * 3); } };
+    const of = part => [...new Set(all.subarray(m.parts[part][0], m.parts[part][0] + m.parts[part][1]))].sort((a, b) => a - b); pull(of('blade'), w.p, u, far * .078);
+    if (m.parts.saya) {          // two of them at his hip, and the long one is the first
+      const S = of('saya'), mine = S.slice(0, S.length / 2), end = n => { const c = new THREE.Vector3(), l = n > 0 ? mine.slice(0, n) : mine.slice(n); for (const i of l) c.add(v.fromArray(P, i * 3)); return c.divideScalar(l.length); }, a = end(14), b = end(-14), d = b.sub(a).normalize(), w0 = wide; wide = 1 + (wide - 1) * .5; pull(mine, a, d, 0); wide = w0; }
+    const geo = new THREE.BufferGeometry(); for (const k in A) geo.setAttribute(k, k === 'position' ? new THREE.BufferAttribute(P, 3) : A[k]); geo.setIndex(m.geo.index); const out = { ...m, geo, cuts: {}, swords: null }; out.edge = edgeOf(out, P); return out;
+  })();
+}
 // where a blade starts and ends, measured in the sword bone
 function edgeOf(m, P) {
   const w = m.W[m.at.sword], q = w.q.clone().invert(), out = {};
@@ -137,11 +149,12 @@ function edgeOf(m, P) {
 const BODY = new Set(['root', 'hips', 'spine', 'chest', 'neck', 'head', 'sword', ...['clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])]);
 //            pull back to shape, what is kept of its speed, wind, how far it stands off the body
 const HANG = { hair: [.10, .90, .25, .05], sc: [.04, .93, 1, .05], slv: [.30, .86, .3, 0], tas: [.40, .84, .1, .02], c: [.075, .91, .8, .02] };
+const DIGIT = /^(f[LR]\d\d|th[LR]\d)$/;      // the joints of his fingers: f, hand, which finger from the thumb, which joint
 const LIMP = [.012, .93, .7, .02];      // a drowned woman's sleeves: nothing sewn stiff in them, so they hang from the wrist whatever the arm does
 function hang(m) {
   const out = [];
   m.names.forEach((n, i) => {
-    if (BODY.has(n) || !BODY.has(m.names[m.up[i]])) return;
+    if (BODY.has(n) || !BODY.has(m.names[m.up[i]]) || DIGIT.test(n)) return;
     const ids = [i]; for (let k; (k = m.names.findIndex((b, j) => m.up[j] === ids[ids.length - 1] && !BODY.has(b))) >= 0;) ids.push(k);
     const len = ids.map((b, j) => j + 1 < ids.length ? m.W[b].p.distanceTo(m.W[ids[j + 1]].p) : 0); len[len.length - 1] = len[len.length - 2] || .19 * m.tall;
     out.push({ ids, len, name: n, how: HANG[Object.keys(HANG).find(k => n.startsWith(k))] || HANG.c });
@@ -186,20 +199,23 @@ const CLOTH = { coat: 1, hakama: .9, kimono: .6, scarf: .8, collar: .2, wrap: .2
 const HIDE = `
   uniform vec3 uDye[${MAXL}]; attribute float layer; varying float vLayer;`;
 function dress(mat, u, solid) {
-  mat.customProgramCacheKey = () => solid ? 'body' : 'body-shadow';
+  if (solid) veiled(mat); mat.customProgramCacheKey = () => solid ? 'body' : 'body-shadow';
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = HIDE + (solid ? 'attribute float shade; varying float vShade; varying vec2 vU; varying vec3 vRest;\n' : '\n') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vLayer = layer; ${solid ? 'vShade = shade; vU = uv; vRest = position;' : ''}
       if (uDye[int(layer + .5)].x < 0.) transformed = vec3(0., .9, 0.);`);
     if (!solid) { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', ''); return; }
-    sh.fragmentShader = `uniform vec3 uDye[${MAXL}], uLit[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow, uRim, uOld; uniform float uGone, uHem; uniform vec3 uAsh; uniform float uCloth[${MAXL}];
+    sh.fragmentShader = `uniform vec3 uDye[${MAXL}], uLit[${MAXL}]; uniform mediump sampler2DArray uCol, uNrm; uniform vec4 uGlow, uRim, uOld; uniform float uGone, uHem; uniform vec3 uAsh; uniform vec4 uWho[4]; uniform float uCloth[${MAXL}];
       varying float vLayer, vShade; varying vec2 vU; varying vec3 vRest; vec4 bCol, bNrm;
       float bh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float bn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(mix(bh(i), bh(i+vec3(1,0,0)), f.x), mix(bh(i+vec3(0,1,0)), bh(i+vec3(1,1,0)), f.x), f.y),
           mix(mix(bh(i+vec3(0,0,1)), bh(i+vec3(1,0,1)), f.x), mix(bh(i+vec3(0,1,1)), bh(i+vec3(1,1,1)), f.x), f.y), f.z); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
+        // whoever stands between you and yourself is thin, just there, and only for as long as he stands there
+        for (int i = 0; i < 4; i++) { if (uWho[i].w < .5) continue; vec3 ry = vFogW - cameraPosition, to = uWho[i].xyz - cameraPosition; float rl = length(ry), al = dot(to, ry / rl); if (rl > al - .55) continue; vec3 off = cameraPosition + ry / rl * al - uWho[i].xyz; float el = length(vec2(length(off.xz) / .62, off.y / 1.25));
+          if (el < 1.) thin(.78 * smoothstep(1., .55, el)); }
         float lay = floor(vLayer + .5), eaten = 0.;
         if (uOld.y > 0. && uCloth[int(lay)] > 0.) {                                         // hems and cuffs hang in strips
           float hem = max(smoothstep(1.12, .42, vRest.y), smoothstep(.40, .60, abs(vRest.x))) * step(.3, uCloth[int(lay)]) + .16;
@@ -228,6 +244,7 @@ function dress(mat, u, solid) {
         halo += diffuseColor.rgb * (fogColor * 1.15 + airGlow * .22) * (.35 + .65 * high) * (.3 + .7 * vShade);                  // and what light the fog has, it gives him
         totalEmissiveRadiance += uLit[int(lay)] + uRim.rgb * (edge * .5 + line) * uRim.a * (.4 + .6 * vShade) + halo + uGlow.rgb * uGlow.a * (.09 + .5 * edge + 1.5 * line);
         if (uGone > 0.) totalEmissiveRadiance += uAsh * smoothstep(uGone + .05, uGone, eaten);`);
+    thinned(mat, sh);
   };
   return mat;
 }
@@ -246,12 +263,26 @@ const left = (C, i, t) => Math.max(0, ((((C[i] * t + C[i + 1]) * t + C[i + 2]) *
 const LEFT = ['clavL', 'armL', 'foreL', 'handL'], RIGHT = ['clavR', 'armR', 'foreR', 'handR', 'sword'], STEEL = ['hips', 'spine', 'chest', ...RIGHT], ARMS = new Set([...LEFT, ...RIGHT]), PALM = .0974;
 const _g = Array.from({ length: 4 }, () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }));
 
+// ---------- fingers ----------
+// They rest shut round a hilt. How far each joint turns to lie flat, and about what: along the shaft for a finger, and across
+// the back of the hand for the thumb and for spreading them
+const FLAT = [.92, 1.45, .80], SPREAD = .13, THUMB = [.42, .62];
+function digitsOf(B, s) {
+  const { W, at, rest } = B.model, P = n => W[at[n]].p, wrist = P('hand' + s), hd = P(`f${s}00`).clone().add(P(`f${s}30`)).multiplyScalar(.5).sub(wrist).normalize(), g = P(`f${s}00`).clone().sub(P(`f${s}30`)).normalize(); g.addScaledVector(hd, -g.dot(hd)).normalize(); const n = g.clone().cross(hd), v = new THREE.Vector3();
+  const wayOf = (ax, from, to) => v.crossVectors(ax, from).dot(to) > 0 ? 1 : -1, one = (name, ax, way) => { const j = at[name]; return { b: B.bones[j], q: new THREE.Quaternion().fromArray(rest.q, j * 4), ax: ax.clone().multiplyScalar(way).applyQuaternion(W[j].q.clone().invert()) }; };
+  const open = wayOf(g, P(`f${s}01`).clone().sub(P(`f${s}00`)), hd), out = wayOf(n, hd, g);
+  const pn = n.clone().multiplyScalar(n.dot(P(`f${s}12`).clone().sub(P(`f${s}10`))) > 0 ? 1 : -1), base = (a, b) => { const c = a.clone().cross(b).normalize(); return new THREE.Matrix4().makeBasis(a, c.clone().cross(a), c); };
+  // the palm up, and the fingers the way he is looking
+  const palm = new THREE.Quaternion().setFromRotationMatrix(base(new THREE.Vector3(s === 'L' ? .3 : -.3, .16, .94).normalize(), new THREE.Vector3(0, 1, -.1)).multiply(base(hd, pn).transpose())).multiply(W[at['hand' + s]].q);
+  return { palm, was: new Float32Array(5).fill(1), now: new Float32Array(5).fill(1), to: new Float32Array(5).fill(1), side: s === 'L' ? 0 : 1, f: [0, 1, 2, 3].map(k => ({ j: [0, 1, 2].map(i => one(`f${s}${k}${i}`, g, open)), side: one(`f${s}${k}0`, n, out).ax })), t: [0, 1].map(i => one(`th${s}${i}`, n, out)) };
+}
 // ---------- one figure ----------
+const NOBODY = new Float32Array(16);
 export class Body {
   constructor(model, { dye = {}, off = [], wear = null, old = [0, 0, 0, 0], rim = [0.55, 0.62, 0.8, 0.35] } = {}) {
     this.model = model; this.root = clone(model.scene); this.root.traverse(o => { if (o.isSkinnedMesh) this.mesh = o; }); this.wear = wear || Object.keys(model.parts); if (wear) this.mesh.geometry = outfit(model, wear);
     this.bones = this.mesh.skeleton.bones; this.B = this.bones.length;
-    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uLit: { value: model.lit }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 }, uHem: { value: 0 }, uAsh: { value: new THREE.Vector3(1.5, .40, .13) }, uOld: { value: new THREE.Vector4(...old) }, uCloth: { value: Array.from({ length: MAXL }, (_, i) => CLOTH[model.layers[i]] || 0) } };
+    const u = this.u = { uDye: { value: Array.from({ length: MAXL }, () => new THREE.Vector3(1, 1, 1)) }, uLit: { value: model.lit }, uCol: { value: model.col }, uNrm: { value: model.nrm }, uGlow: { value: new THREE.Vector4(1, .9, .85, 0) }, uRim: { value: new THREE.Vector4(...rim) }, uGone: { value: 0 }, uHem: { value: 0 }, uWho: { value: NOBODY }, uAsh: { value: new THREE.Vector3(1.5, .40, .13) }, uOld: { value: new THREE.Vector4(...old) }, uCloth: { value: Array.from({ length: MAXL }, (_, i) => CLOTH[model.layers[i]] || 0) } };
     this.dye(dye); for (const n of off) this.layer(n, null);
     this.mesh.material = dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), u, true);
     this.mesh.customDepthMaterial = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), u, false);
@@ -262,9 +293,12 @@ export class Body {
     this.wet = null; this.was = new THREE.Vector3(); this.ph = Math.random() * 9; this.key = null; this.u0 = 1; this.fade = 0.12;
     this.i = model.at; this.legs = ['L', 'R'].map(s => ({ thigh: this.bone('thigh' + s), shin: this.bone('shin' + s), foot: this.bone('foot' + s) }));
     this.arms = new Set([...ARMS].map(n => this.i[n])); this.rest = new Set([...Array(B).keys()].filter(j => !this.arms.has(j)));
+    this.digits = this.i.fL00 === undefined ? null : ['L', 'R'].map(s => digitsOf(this, s));
     this.low = new Set(['hips', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'].map(n => this.i[n]));
   }
   bone(n) { return this.bones[this.i[n]]; }
+  // give him another sword: the same man off another model
+  arm(m) { if (this.model !== m) { this.model = m; this.mesh.geometry = outfit(m, this.wear); } return this; }
   // take these off him, and hand them back as a thing of its own. It wears the same dirt, and goes when he goes
   shed(parts, bone = 'head') {
     const mine = parts.map(p => this.wear.find(w => w.split('-')[0] === p)).filter(p => p && this.model.parts[p.split('-')[0]]); if (!mine.length) return null; const cut = off(this.model, mine, bone); if (!cut) return null;
@@ -272,6 +306,8 @@ export class Body {
     const { g, mid } = cut, m = new THREE.Mesh(g, dress(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), this.u, true)); m.receiveShadow = true;
     const h = this.bone(bone); h.updateWorldMatrix(true, false); m.position.copy(mid).applyMatrix4(h.matrixWorld); h.getWorldQuaternion(m.quaternion); m.scale.copy(this.root.scale); m.half = g.half; m.up0 = g.up0; return m;
   }
+  // and these are gone, wherever on him they were
+  drop(parts) { this.mesh.geometry = outfit(this.model, this.wear = this.wear.filter(w => !parts.includes(w.split('-')[0]))); }
   // where the two ends of what this hand holds are, without letting go of it
   ends(parts, bone, a, b) {
     const mine = parts.map(p => this.wear.find(w => w.split('-')[0] === p)).filter(Boolean), cut = mine.length ? off(this.model, mine, bone) : null; if (!cut) return false; const { u, half } = cut.g.hold, h = this.bone(bone); h.updateWorldMatrix(true, false);
@@ -333,7 +369,7 @@ export class Body {
       B.t[0] = a > .01 ? dying(B.c, 0, a, (a - gap(B.q0)) / h, t) : 0; B.t[1] = l > .002 ? dying(B.c, 6, l, (l - _v[0].subVectors(B.p0, W.p).dot(B.dir)) / h, t) : 0;
     }
     B.u += dt; if (dt > 0) { B.q0.copy(B.q); B.p0.copy(B.p); } B.q.copy(W.q); B.p.copy(W.p); B.busy = B.on && (B.u < B.t[0] || B.u < B.t[1]); const was = B.on; B.on = true;
-    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) { B.p.addScaledVector(B.dir, left(B.c, 6, B.u)); if (this.home) { const w = Math.sin(B.u / B.t[1] * Math.PI); B.p.z += .17 * w; B.p.x += .18 * w; } } }      // out of the scabbard is forward and out first: the short way up from his hip is through him
+    if (B.busy) { if (B.u < B.t[0]) B.q.premultiply(_q.setFromAxisAngle(B.ax, left(B.c, 0, B.u))); if (B.u < B.t[1]) { const l = left(B.c, 6, B.u); B.p.addScaledVector(B.dir, l); if (this.home) { const w = Math.sin(B.u / B.t[1] * Math.PI); B.p.z += .17 * w; B.p.x += .18 * w; } else { const r = Math.hypot(B.p.x, B.p.z) || .01, out = Math.max(0, .36 - r) * clamp(Math.abs(l) / .12, 0, 1) * clamp((.42 - B.p.y) / .15, 0, 1); B.p.x += B.p.x / r * out; B.p.z += B.p.z / r * out; } } }      // from in front of him to behind his shoulder is round him, not through him. Out of the scabbard is forward and out first: the short way up from his hip is through him
     // a yard of steel has weight: unless it is being swung it does not come round faster than `max`, whatever the arm does in the move
     if (was && max && dt > 0) { const a = B.q0.angleTo(B.q); if (a > max * dt) { B.q.copy(_q.copy(B.q0).slerp(B.q, max * dt / a)); B.busy = true; } }
   }
@@ -353,14 +389,28 @@ export class Body {
   // there from wherever it was, and when the move lets go it lets go. `butt` and `front`: how far back from the right hand, and how far ahead of it, there is anything to hold
   grip(dt, tip, butt, front) {
     const L = this.along(this.tq, this.tp, LEFT, _g[0]), W = this.along(this.tq, this.tp, RIGHT, _g[1]), G = this.held ||= { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), arm: { thigh: this.bone('armL'), shin: this.bone('foreL'), foot: this.bone('handL') } };
-    _q3.copy(W.q).invert(); L.p.sub(W.p).applyQuaternion(_q3); L.q.premultiply(_q3); const palm = _v[0].set(0, PALM * this.model.tall, 0).applyQuaternion(L.q).add(L.p), u = _v[1].copy(tip).normalize(), al = palm.dot(u), on = al > -butt && al < front && palm.addScaledVector(u, -al).length() < .06;
+    _q3.copy(W.q).invert(); L.p.sub(W.p).applyQuaternion(_q3); L.q.premultiply(_q3); const palm = _v[0].set(0, PALM * this.model.tall, 0).applyQuaternion(L.q).add(L.p), u = _v[1].copy(tip).normalize(), al = palm.dot(u), far = palm.addScaledVector(u, -al).length(), on = al > -butt && al < front && far < .06; G.far = Math.max(far, -butt - al, al - front);
     if (!on && G.w < .01) { G.w = 0; return; }
     const sword = this.bone('sword'), hand = G.arm.foot; sword.updateWorldMatrix(true, false); hand.updateWorldMatrix(true, false); const at = _v[10].setFromMatrixPosition(hand.matrixWorld), turn = hand.getWorldQuaternion(_g[2].q), sq = sword.getWorldQuaternion(_g[3].q);
-    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; if (G.key !== this.key) { G.key = this.key; G.t = 0; } G.t += dt; const k = 1 - Math.exp(-(24 + 70 * clamp(G.t / .16, 0, 1) ** 2) * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt);
+    if (on) { if (!G.w) { G.p.copy(at); sword.worldToLocal(G.p); G.q.copy(sq).invert().multiply(turn); } G.w = 1; if (G.key !== this.key) { G.key = this.key; G.t = 0; } else if (G.on) { G.p.add(L.p).sub(G.p1); G.q.premultiply(_q3.copy(G.q1).invert().premultiply(L.q)); } (G.p1 ||= new THREE.Vector3()).copy(L.p); (G.q1 ||= new THREE.Quaternion()).copy(L.q); G.t += dt; const k = 1 - Math.exp(-(24 + 96 * clamp(G.t / .13, 0, 1) ** 2) * dt); G.p.lerp(L.p, k); G.q.slerp(L.q, k); } else G.w *= Math.exp(-15 * dt); G.on = on;      // what is left of the way there is all that is eased: where the move slides or opens the hand, it goes with it
     // an arm that is too short for where he has leaned to does not let go: the sword comes to the hand, both arms with it
     const to = _g[3].p.copy(G.p).applyMatrix4(sword.matrixWorld), sh = _v[11].setFromMatrixPosition(G.arm.thigh.matrixWorld), el = _v[2].setFromMatrixPosition(G.arm.shin.matrixWorld), short = (to.distanceTo(sh) - (sh.distanceTo(el) + el.distanceTo(at)) * .995) * G.w;
     if (on && short > 0 && this.blade) { const A = this.blade.arm, R = _v[9].copy(sh).sub(to).setLength(Math.min(short, .12)); to.add(R); R.add(_v[8].setFromMatrixPosition(A.foot.matrixWorld)); this.plant(A, R, A.foot.getWorldQuaternion(this.turnR ||= new THREE.Quaternion())); at.setFromMatrixPosition(hand.matrixWorld); }
     const tq = sq.multiply(G.q); if (G.w < 1) { to.lerpVectors(at, to, G.w); tq.slerpQuaternions(turn, tq, G.w); } this.plant(G.arm, to, tq);
+  }
+  // his left hand held out, palm up: `w` how far it is there, `up` how it moves on his breath
+  offer(w, up) {
+    const A = (this.held ||= { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), arm: { thigh: this.bone('armL'), shin: this.bone('foreL'), foot: this.bone('handL') } }).arm, D = this.digits[0], F = this.root.getWorldQuaternion(_g[0].q); for (const k of ['thigh', 'shin', 'foot']) A[k].updateWorldMatrix(true, false);
+    const S = this.root.scale.x, sh = _v[11].setFromMatrixPosition(A.thigh.matrixWorld), to = _v[10].set(.17, -.27 + up, .40).multiplyScalar(S).applyQuaternion(F).add(sh), was = _v[9].setFromMatrixPosition(A.foot.matrixWorld), q0 = A.foot.getWorldQuaternion(_g[1].q), q1 = _g[2].q.copy(F).multiply(D.palm); this.plant(A, was.lerp(to, w), q0.slerp(q1, w));
+  }
+  // `to` in each of `digits`: how far shut every finger is wanted, the thumb last. 1 is round a hilt, 0 is flat and spread. `quick`: how fast they get there
+  hands(dt, quick) {
+    if (!this.digits) return;
+    for (const D of this.digits) {
+      let moved = false; const k = 1 - Math.exp(-quick[D.side] * dt); for (let i = 0; i < 5; i++) { D.now[i] += (D.to[i] - D.now[i]) * k; if (Math.abs(D.now[i] - D.was[i]) > .004) moved = true; } if (!moved) continue; D.was.set(D.now);
+      D.f.forEach((F, i) => { const o = 1 - D.now[i]; F.j.forEach((J, n) => { J.b.quaternion.copy(J.q); if (!n) J.b.quaternion.multiply(_q.setFromAxisAngle(F.side, (1.5 - i) * SPREAD * Math.max(0, o))); J.b.quaternion.multiply(_q.setFromAxisAngle(J.ax, o * FLAT[n])); }); });
+      D.t.forEach((J, n) => J.b.quaternion.copy(J.q).multiply(_q.setFromAxisAngle(J.ax, (1 - D.now[4]) * THUMB[n])));
+    }
   }
   // turn a bone about an axis given in the figure's own frame (x his left, y up, z forward)
   bend(name, x, y, z) {

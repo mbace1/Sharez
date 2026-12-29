@@ -8,11 +8,11 @@
 // tools/tape.cjs); its cover.js is its label in the row of channels, and the
 // picture too if it has no tape.
 
-import { drawCover } from './covers.js?v=6';
-import { createTV } from './tv.js?v=6';
-import { letters, wrap } from './letters.js?v=6';
-import { sound } from './sound.js?v=6';
-import { seat, createGame, spaced } from './toko.js?v=6';
+import { drawCover } from './covers.js?v=7';
+import { createTV } from './tv.js?v=7';
+import { letters, wrap } from './letters.js?v=7';
+import { sound } from './sound.js?v=7';
+import { seat, createGame, spaced } from './toko.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -182,8 +182,10 @@ function renderList() {
 
 // Picking a cover at the edge scrolls the row, so the second tap of a double
 // tap would land on whatever slid under the finger. It means the first one.
+// By when the finger touched the glass, from when the change was done: a slow
+// machine gets round to the second tap late.
 let slid = -1e9;
-$('strip').addEventListener('click', (e) => { if (performance.now() - slid < 500) { e.preventDefault(); e.stopPropagation(); run(); } }, true);
+$('strip').addEventListener('click', (e) => { if (e.timeStamp - slid < 500) { e.preventDefault(); e.stopPropagation(); run(); } }, true);
 
 // for a screen reader, when the change did not come with the focus
 let sayOff = 0;
@@ -225,10 +227,10 @@ function select(i, { focus = false, quiet = false } = {}) {
   items.forEach((b, j) => { b.setAttribute('aria-selected', String(j === sel)); b.tabIndex = j === sel ? 0 : -1; });
   // the focus goes where the selection goes, or two channels look chosen
   if (focus || (onList && onList !== items[sel])) { moving = true; items[sel].focus({ preventScroll: true }); moving = false; } else if (!first && !quiet && was !== sel) say(label(g));
-  const strip = $('strip'), it = items[sel].getBoundingClientRect(), box = strip.getBoundingClientRect();
+  let slides = false; const strip = $('strip'), it = items[sel].getBoundingClientRect(), box = strip.getBoundingClientRect();
   if (it.left < box.left + 16 || it.right > box.right - 40) {
     const to = strip.scrollLeft; strip.scrollBy({ left: it.left - box.left - (box.width - it.width) / 2, behavior: calm ? 'auto' : 'smooth' });
-    if (!first && strip.scrollWidth > strip.clientWidth && was !== sel && to >= 0) slid = performance.now();
+    if (!first && strip.scrollWidth > strip.clientWidth && was !== sel && to >= 0) slides = true;
   }
   if (first || was !== sel) {
     if (!first) { tv.zap(.14); sound.flip(); toko.hop(300, 60); }
@@ -244,6 +246,7 @@ function select(i, { focus = false, quiet = false } = {}) {
   $('cmd').innerHTML = `C:\\&gt;${esc(stem(g))}<span class="cursor"></span>`;
   if (!quiet) history.replaceState(null, '', `#${g.id}`);
   measure();
+  if (slides) slid = performance.now();
 }
 const flip = (d, o) => select(sel + d, o);
 
