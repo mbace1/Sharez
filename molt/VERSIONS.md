@@ -1,5 +1,10 @@
 # MOLT — versions
 
+## v0.12.0 — 2026-12-30
+
+- Less to draw on medium quality: about a tenth to a fifth fewer triangles per frame, and a third fewer in the floor's reflection. Plants thin out with distance instead of being drawn whole.
+- Playing alone is fairer: two second chances instead of one, one of them back after every wave you hold, a little health with it, and more resin.
+
 ## v0.11.0 — 2026-12-30
 
 - Improve your guns at a workbench. Each of the seven has two steps, bought with resin, for the one in your hand: a long barrel, a third barrel, a wide nozzle, doors that cut, and more.
