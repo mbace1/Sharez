@@ -5,8 +5,8 @@
 // standing. And two cannot share a body: when the second gets in they both come out, and
 // everybody near him has it from both. That is the whole of it, and it holds for all six.
 import * as THREE from './vendor/three.module.min.js';
-import { Motes, ground, reduceMotion } from './place.js?v=15';
-import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=15';
+import { Motes, WHO, ground, reduceMotion } from './place.js?v=18';
+import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=18';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a);
 export const HUE = Object.fromEntries(MASKS.map(m => { const c = new THREE.Color(m.hex); return [m.id, new V3(c.r, c.g, c.b)]; }));      // in the light the scene is drawn in
@@ -19,16 +19,19 @@ const BRUSH = `
 // one stroke from one body to another: over in an arc, or straight there and broken if it is lightning
 class Threads {
   constructor(scene, n) {
-    const g = new THREE.PlaneGeometry(1, 1, 30, 1).translate(.5, 0, 0); this.i = 0;
-    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { a: { value: new V3() }, b: { value: new V3() }, c: { value: new V3() }, t: { value: 9 }, w: { value: .1 }, up: { value: 0 }, jag: { value: 0 }, seed: { value: 0 } },
-      vertexShader: `uniform vec3 a, b; uniform float w, up, jag, seed, t; varying vec2 q; ${BRUSH}
-        vec3 at(float x){ vec3 p = mix(a, b, x) + vec3(0., up * 4. * x * (1. - x), 0.); float s = floor(t * 9.) * 7. + seed, k = jag * smoothstep(0., .12, x) * smoothstep(1., .88, x); return p + k * vec3(bN(vec2(x * 9., s)) - .5, bN(vec2(x * 9., s + 40.)) - .5, bN(vec2(x * 9., s + 80.)) - .5) * 2.; }
-        void main(){ q = vec2(position.x, position.y * 2.); vec4 p = viewMatrix * vec4(at(q.x), 1.), n = viewMatrix * vec4(at(q.x + .02), 1.); vec2 d = n.xy - p.xy; d = length(d) < .0001 ? vec2(1., 0.) : normalize(d); p.xy += vec2(-d.y, d.x) * q.y * w; gl_Position = projectionMatrix * p; }`,
+    const g = new THREE.PlaneGeometry(1, 1, 60, 1).translate(.5, 0, 0); this.i = 0;
+    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { a: { value: new V3() }, b: { value: new V3() }, c: { value: new V3() }, t: { value: 9 }, w: { value: .1 }, up: { value: 0 }, jag: { value: 0 }, seed: { value: 0 }, fork: { value: 0 } },
+      vertexShader: `uniform vec3 a, b; uniform float w, up, jag, seed, t, fork; varying vec2 q; ${BRUSH}
+        // lightning has corners, a thread has none
+        float zN(float x, float s){ float i = floor(x); return mix(bH(vec2(i, s)), bH(vec2(i + 1., s)), x - i) - .5; } float zig(float x, float s){ return zN(x * 6., s) + .5 * zN(x * 15., s + 9.) + .24 * zN(x * 34., s + 17.); }
+        vec3 at(float x){ vec3 p = mix(a, b, x) + vec3(0., up * 4. * x * (1. - x), 0.); float s = floor(t * 9.) * 7. + seed, k = jag * smoothstep(0., .12, x) * smoothstep(1., .88, x); return p + k * vec3(zig(x, s), zig(x, s + 40.), zig(x, s + 80.)) * 2.; }
+        void main(){ q = vec2(position.x, position.y * 2.); vec4 p = viewMatrix * vec4(at(q.x), 1.), n = viewMatrix * vec4(at(q.x + .02), 1.); vec2 d = n.xy - p.xy; d = length(d) < .0001 ? vec2(1., 0.) : normalize(d); p.xy += vec2(-d.y, d.x) * q.y * w * (1. - fork * .8 * q.x); gl_Position = projectionMatrix * p; }`,
       fragmentShader: `uniform vec3 c; uniform float t, seed, jag; varying vec2 q; ${BRUSH}
-        void main(){ float head = jag > 0. ? 1.3 : t * 2.6, tail = jag > 0. ? -1. : (t - .35) * 1.9, hair = bN(vec2(q.y * 7. + seed, q.x * 5.)) * .6 + bN(vec2(q.y * 21., q.x * 13. + seed)) * .4;
+        void main(){ if (jag > 0.) { float y = abs(q.y), hot = smoothstep(.30, .10, y), halo = pow(1. - min(1., y), 2.6), on = 1. - smoothstep(.45, 1., t); if (halo < .01) discard; gl_FragColor = vec4(mix(c * 1.7, vec3(4.2), hot), max(hot, halo * .5) * on); return; }
+          float head = jag > 0. ? 1.3 : t * 2.6, tail = jag > 0. ? -1. : (t - .35) * 1.9, hair = bN(vec2(q.y * 7. + seed, q.x * 5.)) * .6 + bN(vec2(q.y * 21., q.x * 13. + seed)) * .4;
           float k = smoothstep(1., .5, abs(q.y)) * smoothstep(head, head - .10, q.x) * smoothstep(tail - .15, tail + .15, q.x) * smoothstep(t - .25, t + .1, hair + .25), core = smoothstep(.42, .0, abs(q.y)) * (1. - t); if (k < .01) discard; gl_FragColor = vec4(mix(c * 1.5, vec3(2.6), core * (jag > 0. ? .85 : .25)), k * (jag > 0. ? 1. : .55 + .45 * hair)); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
   }
-  put(a, b, c, { w = .07, up = .5, jag = 0, life = .34 } = {}) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; m.life = life; u.a.value.copy(a); u.b.value.copy(b); u.c.value.copy(c); u.t.value = 0; u.w.value = w; u.up.value = up; u.jag.value = jag; u.seed.value = Math.random() * 50; }
+  put(a, b, c, { w = .07, up = .5, jag = 0, life = .34, fork = 0 } = {}) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.visible = true; m.life = life; u.a.value.copy(a); u.b.value.copy(b); u.c.value.copy(c); u.t.value = 0; u.w.value = w; u.up.value = up; u.jag.value = jag; u.fork.value = fork; u.seed.value = Math.random() * 50; }
   update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / m.life) > 1) m.visible = false; }
 }
 
@@ -37,14 +40,15 @@ class Threads {
 class Blooms {
   constructor(scene, n) {
     const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
-    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: new V3() }, b: { value: new V3() }, t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, calm: { value: 0 } },
-      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += q * big; gl_Position = projectionMatrix * c; }',
-      fragmentShader: `uniform vec3 a, b; uniform float t, seed, calm; varying vec2 q; ${BRUSH}
-        void main(){ float r = length(q); if (r > 1.) discard; float an = atan(q.y, q.x), go = 1. - exp(-t * 6.), turn = an + seed + 2.6 * r - t * 1.8, side = smoothstep(-.18, .18, sin(turn) + .5 * (bN(vec2(an * 3. + seed, r * 6.)) - .5));
+    this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: new V3() }, b: { value: new V3() }, t: { value: 9 }, seed: { value: 0 }, big: { value: 1 }, calm: { value: 0 }, who: { value: WHO } },
+      // drawn over everything, and still nobody loses himself in his own: `h` is where each of the living is, in metres across this picture
+      vertexShader: 'uniform float big; uniform vec4 who[4]; varying vec2 q, h[4], p; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); p = q * big * min(1., -c.z / 7.6); for (int i = 0; i < 4; i++) { vec4 w = viewMatrix * vec4(who[i].xyz, 1.); h[i] = who[i].w < .5 ? vec2(99.) : w.xy * (c.z / w.z) - c.xy; } c.xy += p; gl_Position = projectionMatrix * c; }',
+      fragmentShader: `uniform vec3 a, b; uniform float t, seed, calm; varying vec2 q, h[4], p; ${BRUSH}
+        void main(){ float r = length(q); if (r > 1.) discard; float own = 1.; for (int i = 0; i < 4; i++) own = min(own, length((p - h[i]) / vec2(.62, 1.15))); float an = atan(q.y, q.x), go = 1. - exp(-t * 6.), turn = an + seed + 2.6 * r - t * 1.8, side = smoothstep(-.18, .18, sin(turn) + .5 * (bN(vec2(an * 3. + seed, r * 6.)) - .5));
           float hair = bN(vec2(an * 13. + seed * 9., r * 3.2 - t * 2.)) * .62 + bN(vec2(an * 37. + seed, r * 9.)) * .38, q1 = fract(an / 6.2831853 + seed * .37), R = (.16 + .76 * go) * (1. + .07 * (bN(vec2(an * 2.2 + 9., seed)) - .5) + .05 * q1), strand = bN(vec2(an * 5. + seed, r * 34.)) * .6 + bN(vec2(an * 11., r * 80. + seed)) * .4;
           float ray = .72 * smoothstep(.50, .74, hair) * smoothstep(R, R - .10, r) * smoothstep(go * .82 - .22, go * .82 + .12, r), arm = smoothstep(.30, .0, abs(fract(turn / 3.14159) - .5) - .12 * (1. - r)) * smoothstep(R, R * .75, r) * smoothstep(t * 1.1, t * 1.1 + .25, hair + .22) * .62;
           float w = .105 * (1. - .8 * q1) * (1.15 - t), ring = smoothstep(w, w * .35, abs(r - R)) * smoothstep(.16 + .42 * q1 + t * .5, .40 + .42 * q1 + t * .5, strand + .16) * smoothstep(0., .03, q1), core = exp(-r * r * mix(120., 700., min(1., t * 2.5))) * (1. - calm);
-          float k = clamp(ray + arm + ring + core, 0., 1.) * (1. - smoothstep(.55, 1., t)) * (1. - .55 * calm); if (k < .01) discard; gl_FragColor = vec4(mix(mix(a, b, side) * (1.25 + .6 * ring), vec3(2.8), clamp(core * 1.4 + ring * .12 * (1. - t), 0., 1.)), k); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
+          float k = clamp(ray + arm + ring + core, 0., 1.) * (1. - smoothstep(.55, 1., t)) * (1. - .55 * calm) * mix(.16, 1., smoothstep(.45, 1., own)); if (k < .01) discard; gl_FragColor = vec4(mix(mix(a, b, side) * (1.25 + .6 * ring), vec3(2.8), clamp(core * 1.4 + ring * .12 * (1. - t), 0., 1.)), k); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
   }
   put(p, a, b, big) { const m = this.all[this.i++ % this.all.length], u = m.material.uniforms; m.position.copy(p); m.updateMatrixWorld(); m.visible = true; u.a.value.copy(a); u.b.value.copy(b); u.t.value = 0; u.calm.value = reduceMotion.matches ? 1 : 0; u.seed.value = Math.random() * 6.28; u.big.value = big; }
   update(dt) { for (const m of this.all) if (m.visible && (m.material.uniforms.t.value += dt / .52) > 1) m.visible = false; }
@@ -52,9 +56,9 @@ class Blooms {
 
 // what hangs in the air round somebody who has one of them in him
 const AIR = {
-  fox: () => new Motes(110, { size: .15, color: [3.6, 1.25, .25], add: true, grav: -1.8, drag: 2, life: .65, grow: 1.1, alpha: .55 }),
+  fox: () => new Motes(150, { size: .040, color: [5.2, 2.5, .55], to: [2.0, .22, .03], add: true, grav: -3.4, drag: 2.4, life: .62, streak: .085, alpha: .95 }),
   tiger: () => new Motes(110, { size: .012, color: [3.4, 4.6, 11], add: true, grav: 1, drag: 5, life: .28, streak: .06 }),
-  crane: () => new Motes(110, { size: .030, color: [1.5, 2.1, 2.5], grav: .35, drag: 3, life: 1.3, soft: 1, alpha: .9 }),
+  crane: () => new Motes(110, { size: .034, color: [1.25, 1.8, 2.2], grav: .5, drag: 3, life: 1.5, flake: 1, alpha: .95 }),
   hare: () => new Motes(110, { size: .055, color: [2.4, 2.1, 1.2], add: true, grav: -.25, drag: 3, life: 1, alpha: .6 }),
   crow: () => new Motes(110, { size: .062, color: [.075, .03, .12], grav: 1.4, drag: 2.6, life: 1.5, leaf: 1, soft: 0, wide: .30 }),
   deer: () => new Motes(110, { size: .036, color: [1.5, .42, .75], grav: 1.1, drag: 2.4, life: 1.7, leaf: 1, soft: 0 }),
@@ -62,7 +66,7 @@ const AIR = {
 
 export class Spirits {
   // `G` is the fight: who is in it and what can be done to them. See where main.js makes this
-  constructor(scene, G, light) { this.G = G; this.threads = new Threads(scene, light ? 8 : 14); this.blooms = new Blooms(scene, light ? 3 : 5); this.air = {}; this.sap = 0; this.last = -9; this.n = 0; }
+  constructor(scene, G, light) { this.G = G; this.threads = new Threads(scene, light ? 14 : 26); this.blooms = new Blooms(scene, light ? 3 : 5); this.air = {}; this.sap = 0; this.last = -9; this.n = 0; }
   // the gift on one of your moves, if there is one
   on(move) { const h = this.G.held; for (const m of MASKS) { const lv = h[`${m.id}:${move}`]; if (lv) return { id: m.id, lv }; } return null; }
   hue(move) { const g = this.on(move); return g ? HUE[g.id] : null; }
@@ -80,7 +84,13 @@ export class Spirits {
   }
   leave(e) { e.sp = null; e.cold = 1; }
   // lightning, down out of the sky
-  bolt(x, z) { const at = new V3(x, ground(x, z) + .9, z); this.threads.put(new V3(at.x + rand(-1.5, 1.5), at.y + 8, at.z + rand(-1.5, 1.5)), at, HUE.tiger, { w: .13, up: 0, jag: .55, life: .24 }); this.puff('tiger', x, .9, z, 14, 5); this.G.sound('tiger', 1); }
+  // out of the sky: one way down with two corners in it, and what splits off at each of them
+  bolt(x, z) {
+    const g = ground(x, z), P = [[1, rand(-1.8, 1.8), rand(-1.8, 1.8)], [.62, rand(-1.1, 1.1), rand(-1.1, 1.1)], [.28, rand(-.6, .6), rand(-.6, .6)], [0, 0, 0]].map(([u, a, b]) => new V3(x + a, g + u * 8.5, z + b)), o = { up: 0, jag: .25, life: .3 };
+    for (let i = 0; i < 3; i++) this.threads.put(P[i], P[i + 1], HUE.tiger, { ...o, w: .17 });
+    for (const [i, l] of [[1, 2.6], [1, 1.7], [2, 1.5]]) { const a = rand(0, 6.283); this.threads.put(P[i], new V3(P[i].x + Math.sin(a) * l * .7, P[i].y - l * rand(.5, .8), P[i].z + Math.cos(a) * l * .7), HUE.tiger, { ...o, w: .10, fork: 1 }); }
+    this.puff('tiger', x, .9, z, 14, 5); this.G.sound('tiger', 1);
+  }
   strike(e, n, by) { this.bolt(e.pos.x, e.pos.z); if (!e.dead) this.G.wound(e, n, by, { mid: new V3(e.pos.x, 1.2, e.pos.z), dirv: new V3(), push: 0 }); }
 
   // somebody with one in him has been struck. Returns how much more it hurts

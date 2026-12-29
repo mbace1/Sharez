@@ -1,7 +1,7 @@
 // Three things drawn over the wood, all with the same brush: the ground a blow is
 // about to land on, the path of a blade, and a life. Nothing here decides anything.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, LIE } from './place.js?v=15';
+import { GLOWS, LIE } from './place.js?v=18';
 
 const V3 = THREE.Vector3;
 const BRUSH = `
@@ -14,9 +14,11 @@ const flat = o => ({ transparent: true, depthWrite: false, side: THREE.DoubleSid
 // runs out from whoever is striking, and when it reaches the line, that is the moment.
 const fans = {}, fan = arc => fans[arc.toFixed(2)] ||= new THREE.RingGeometry(0, 1, 28, 8, Math.PI / 2 - arc, arc * 2).rotateX(-Math.PI / 2).scale(1, 1, -1);
 const strip = new THREE.PlaneGeometry(1, 1, 2, 18).rotateX(-Math.PI / 2).translate(0, 0, .5);
+// for somebody who has never yet stepped out of one, it is red from the first moment and has a whole line round it
+export const LOUD = { value: 0 };
 const MARK = {
   vertexShader: LIE + 'uniform vec2 size; varying vec2 p; void main(){ p = position.xz * size; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .045); }',
-  fragmentShader: `uniform vec2 size; uniform float arc, t, now; varying vec2 p; ${BRUSH}
+  fragmentShader: `uniform vec2 size; uniform float arc, t, now, loud; varying vec2 p; ${BRUSH}
     void main(){
       float r = length(p), run, e;                                       // how far along the blow, and how far inside its edge, in metres
       if (arc < 0.) { run = p.y / size.y; e = min(size.x * .5 - abs(p.x), min(p.y + .02, size.y - p.y)); }
@@ -28,14 +30,14 @@ const MARK = {
       float lead = t + (hair - .5) * (.20 * (1. - t)) , d = (lead - run) * (arc < 0. ? size.y : size.x);          // metres behind the front of the red
       float red = smoothstep(0., .05, d) * (.42 + .58 * smoothstep(.95, 0., d)) * (.45 + .55 * hair);
       float thick = .012 + .034 * bN(p * 1.7 + 9.), line = smoothstep(.004, .014, e) * smoothstep(thick + .012, thick, e) * smoothstep(.16, .42, bN(vec2(across * 7., along * 7.)) + .25 * t);
-      float near = smoothstep(.55, 1., t);
+      line = max(line, loud * smoothstep(.004, .014, e) * smoothstep(.062, .050, e)); float near = max(smoothstep(.55, 1., t), loud * .7);
       float a = soak * (mix(.30, .46, t) + pool); vec3 c = vec3(.014, .008, .012);
-      float w = soak * clamp(red * (.34 + .40 * t) + now * .30, 0., 1.); c = mix(c, vec3(.52, .018, .014) * (1. + .5 * near + .5 * now), w); a = max(a, w);
+      float w = soak * clamp(red * (.34 + .40 * t) + now * .30 + loud * .40, 0., 1.); c = mix(c, vec3(.52, .018, .014) * (1. + .5 * near + .5 * now), w); a = max(a, w);
       float l = line * mix(.55, 1., near); c = mix(c, vec3(.80, .035, .025) * (1. + .35 * near + .4 * now), l); a = max(a, l);
       gl_FragColor = vec4(c, a * smoothstep(0., .08, t + now)); }`,
 };
 export class Marks {
-  constructor(scene, n = 12) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 } } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
+  constructor(scene, n = 20) { this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(strip, new THREE.ShaderMaterial(flat({ ...MARK, uniforms: { size: { value: new THREE.Vector2(1, 1) }, arc: { value: -1 }, t: { value: 0 }, now: { value: 0 }, loud: LOUD } }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }); this.i = 0; }
   begin() { this.i = 0; }
   // a fan `arc` either side of `yaw` and `r` long; or, with no arc, a lane `wide` across
   put(x, z, yaw, r, arc, t, now = 0, wide = .85) {
@@ -62,17 +64,19 @@ export class Stroke {
           float dry = .36 + .72 * u - .42 * w * w, wet = smoothstep(dry - .07, dry + .13, hair) * smoothstep(1., .55, u), far = pow(w, 1.25) * smoothstep(1., .965, w);      // never a solid sheet: hairs, and fewer of them towards the hand
           wet = max(wet, smoothstep(.60, .80, w + .16 * (hair - .5)) * smoothstep(.66 + .3 * (hair - .5), .20, u) * .92);      // but the brush was full where the point went, and just now
           float rim = smoothstep(.90, .955, w) * smoothstep(1., .975, w) * smoothstep(.75, .1, u) * smoothstep(.34, .56, bN(vec2(w * 90. + seed, u * 7.))); vec3 c = mix(ink, edge, rim);
-          gl_FragColor = vec4(c, v.z * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
+          gl_FragColor = vec4(c, smoothstep(0., .3, v.z * 1.3 - .95 * bN(vec2(w * 24. + seed, u * 3.))) * clamp(wet * far * body + rim * .8 * wet, 0., 1.) * smoothstep(1.2, 3.2, off)); }` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 3; scene.add(this.m);
     this.h = Array.from({ length: HIST }, () => ({ a: new V3(), b: new V3(), v: 0 })); this.on = 0; this.fresh = true;
   }
   // null: his own ink again
   tint(hue) { if (this.hue === hue) return; this.hue = hue; const u = this.m.material.uniforms; this.own ||= [u.ink.value.clone(), u.edge.value.clone(), u.body.value]; const [i, e, b] = this.own; if (!hue) { u.ink.value.copy(i); u.edge.value.copy(e); u.body.value = b; return; } u.ink.value.copy(hue).multiplyScalar(1.7); u.edge.value.copy(hue).multiplyScalar(1.2).addScalar(1.5); u.body.value = 1; }
   step(dt, base, tip, want, cx, cz) {
     this.on += (want - this.on) * (1 - Math.exp(-(want ? 70 : 13) * dt)); if (this.on < .01 && !want) { this.m.visible = false; this.fresh = true; return; }
-    const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
+    const h = this.h; if (this.fresh) { for (const p of h) { p.a.copy(base); p.b.copy(tip); p.v = 0; } this.fresh = false; this.at = null; this.way = 0; if (want) this.m.material.uniforms.seed.value = Math.random() * 50; }
     if (dt > 0) {
       // the stroke is as long as the time it took, not as many pictures: when the steel stops in somebody, the ink stays in the air
-      this.due = (this.due || 0) + dt; const p = this.due >= .0125 ? h.pop() : h.shift(); if (this.due >= .0125) this.due = Math.min(.0125, this.due - .0125); this.n = want ? (this.n || 0) + dt : 0; const wide = Math.min(1, this.n / .055); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.n / .035); h.unshift(p); }
+      this.due = (this.due || 0) + dt; const p = this.due >= .0125 ? h.pop() : h.shift(); if (this.due >= .0125) this.due = Math.min(.0125, this.due - .0125); 
+      // a brush lands on its point and widens with the pull. By the way it has gone, never by the clock: steel held still above his head paints nothing
+      const way = this.at ? this.at.distanceTo(tip) : 0; (this.at ||= new V3()).copy(tip); this.way = !want || this.way === undefined ? 0 : way > 4 * dt ? this.way + way : this.way; const wide = Math.min(1, this.way / 1.5); p.a.copy(tip).lerp(base, .12 + .88 * wide * wide * (3 - 2 * wide)); p.b.copy(tip); p.v = want * Math.min(1, this.way / .7); h.unshift(p); }
     // round him: angle, distance, height, and the angle never jumps the long way about
     const Q = [], turns = [0, 0]; for (let i = 0; i < HIST; i++) { const q = []; ['a', 'b'].forEach((k, j) => { const s = h[i][k], x = s.x - cx, z = s.z - cz; let an = Math.atan2(x, z); if (i) { const was = turns[j]; while (an - was > Math.PI) an -= Math.PI * 2; while (an - was < -Math.PI) an += Math.PI * 2; } turns[j] = an; q.push(an, Math.hypot(x, z), s.y); }); Q.push(q); }
     const P = this.P, A = this.A, v6 = [0, 0, 0, 0, 0, 0];
@@ -104,6 +108,19 @@ export class Needles {
 
 // ---------- steel on steel ----------
 // Two hot lines crossing where the blades met, and one turn of the brush thrown off them
+// ---------- somebody is open ----------
+// A crack in him, and light in the crack. It closes from both ends, and when it is shut it is too late
+export class Seams {
+  constructor(scene, n = 4) {
+    const g = new THREE.PlaneGeometry(2, 2); this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, ...GLOWS, uniforms: { k: { value: 0 }, t: { value: 0 }, big: { value: 1 } },
+      vertexShader: 'uniform float big; varying vec2 q; void main(){ q = position.xy; vec4 c = viewMatrix * vec4(modelMatrix[3].xyz, 1.); c.xy += vec2(q.x * .62, q.y) * big; gl_Position = projectionMatrix * c; }',
+      fragmentShader: `uniform float k, t; varying vec2 q; void main(){ float a = .30, c = cos(a), s = sin(a); vec2 p = vec2(q.x * .62 * c - q.y * s, q.x * .62 * s + q.y * c); p.x += .035 * sin(p.y * 13. + 1.) + .02 * sin(p.y * 31.); float L = .82 * k + .02, y = abs(p.y) / L, w = .042 * (1. - y * y) * (.8 + .2 * sin(t * 26.));
+        float line = y < 1. ? smoothstep(w, w * .15, abs(p.x)) : 0., halo = exp(-abs(p.x) * 11.) * smoothstep(1.15, .1, y) * .42 + exp(-dot(p, p) * 9.) * .22; gl_FragColor = vec4((vec3(2.6, 2.1, 1.3) * line + vec3(1.2, .46, .16) * halo * .7) * smoothstep(0., .12, k), 1.); }` })); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m); return m; }); this.i = 0;
+  }
+  begin() { this.i = 0; }
+  put(p, k, big, t) { const m = this.all[this.i++]; if (!m) return; m.visible = true; m.position.copy(p); const u = m.material.uniforms; u.k.value = k; u.t.value = t; u.big.value = big; }
+  end() { for (let i = this.i; i < this.all.length; i++) this.all[i].visible = false; }
+}
 export class Flares {
   constructor(scene, n = 5) {
     const g = new THREE.PlaneGeometry(2, 2); this.i = 0;
@@ -144,9 +161,11 @@ export class Shades {
             vec4 mv = modelViewMatrix * vec4(transformed, 1.); vN = transformedNormal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
         fragmentShader: `uniform float t, k; uniform vec3 ink, edge; varying vec3 vN, vV, vR; ${BRUSH}
           void main(){ float e = pow(1. - abs(dot(normalize(vN), normalize(vV))), 1.7), hair = bN(vec2(vR.y * 34., vR.x * 5. + vR.z * 4.)) * .6 + bN(vR.xy * 15. + vR.z * 9.) * .4;
-            float a = (.13 + .62 * e) * smoothstep(t * 1.15 - .18, t * 1.15 + .10, hair) * (1. - t) * k; if (a < .01) discard; gl_FragColor = vec4(mix(ink, edge, e * e), a); }` }));
-      const sk = new THREE.Skeleton(src.skeleton.bones, src.skeleton.boneInverses); sk.update = () => {}; m.bind(sk, src.bindMatrix); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; this.scene.add(m); return m; }) }; this.sets.set(key, s); }
-    const m = s.all[s.i++ % s.all.length], u = m.material.uniforms; m.geometry = src.geometry; src.skeleton.update(); m.skeleton.boneMatrices.set(src.skeleton.boneMatrices.subarray(0, m.skeleton.boneMatrices.length)); if (m.skeleton.boneTexture) m.skeleton.boneTexture.needsUpdate = true;
+            float a = (.20 + .58 * e) * smoothstep(t * 1.15 - .18, t * 1.15 + .10, hair) * (1. - t) * k; if (a < .01) discard; gl_FragColor = vec4(mix(ink, edge, e * e * .7), a); }` }));
+      const sk = new THREE.Skeleton(src.skeleton.bones, src.skeleton.boneInverses); sk.update = () => {}; m.bind(sk, src.bindMatrix); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; this.scene.add(m);
+      // only the side of him that faces you: first where he is, then what is left of him. Without it you see through every sleeve, and it is glass
+      const pre = m.pre = new THREE.SkinnedMesh(src.geometry, m.material.clone()); pre.material.uniforms = m.material.uniforms; pre.material.colorWrite = false; pre.material.depthWrite = true; pre.bind(sk, src.bindMatrix); pre.frustumCulled = false; pre.renderOrder = 1.5; m.add(pre); return m; }) }; this.sets.set(key, s); }
+    const m = s.all[s.i++ % s.all.length], u = m.material.uniforms; m.geometry = m.pre.geometry = src.geometry; src.skeleton.update(); m.skeleton.boneMatrices.set(src.skeleton.boneMatrices.subarray(0, m.skeleton.boneMatrices.length)); if (m.skeleton.boneTexture) m.skeleton.boneTexture.needsUpdate = true;
     u.uDye.value = body.u.uDye.value; u.t.value = 0; u.k.value = k; u.away.value.set(vx, 0, vz); m.visible = true;
   }
   update(dt) { for (const s of this.sets.values()) for (const m of s.all) if (m.visible && (m.material.uniforms.t.value += dt / .42) > 1) m.visible = false; }
@@ -158,22 +177,22 @@ export class Shades {
 // a blow you can take; the bark lights from one end as the kiai comes, and burns when it is there.
 const twig = (() => { const g = new THREE.PlaneGeometry(1, 1, 40, 3); return g; })();
 export class Twig {
-  constructor(scene, color) {
+  constructor(scene, color, own) {          // `own`: the first of them has cherry blossom, the others petals of their own colour
     this.scene = scene; this.lost = 9; this.hp = -1; this.bark = 0;
-    this.m = new THREE.Mesh(twig, new THREE.ShaderMaterial(flat({ uniforms: { n: { value: 5 }, most: { value: 5 }, ki: { value: 0 }, full: { value: 0 }, gone: { value: 9 }, back: { value: 0 }, see: { value: 1 }, tint: { value: new THREE.Color(color) } },
+    this.m = new THREE.Mesh(twig, new THREE.ShaderMaterial(flat({ uniforms: { n: { value: 5 }, most: { value: 5 }, ki: { value: 0 }, full: { value: 0 }, gone: { value: 9 }, back: { value: 0 }, see: { value: 1 }, tint: { value: new THREE.Color(color) }, own: { value: own ? 1 : 0 } },
       vertexShader: LIE + 'varying vec2 q; void main(){ q = vec2(position.x * 2., position.y * 2.); float a = q.x * 1.18, r = .66 + q.y * .17; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(sin(a) * r, 0., cos(a) * r, 1.), .05); }',
-      fragmentShader: `uniform float n, most, ki, full, gone, back, see; uniform vec3 tint; varying vec2 q; ${BRUSH}
+      fragmentShader: `uniform float n, most, ki, full, gone, back, see, own; uniform vec3 tint; varying vec2 q; ${BRUSH}
         float five(vec2 p, float s){ float a = atan(p.y, p.x), r = length(p) / s, k = abs(cos(a * 2.5)); return smoothstep(1., .86, r / (.52 + .48 * sqrt(k)) ); }
         void main(){
           vec2 p = vec2(q.x * .78, q.y * .17);                                // metres along the twig, and across it
           float y = p.y - .012 * sin(q.x * 7.) - .008 * sin(q.x * 17.), w = mix(.0045, .010, bN(vec2(q.x * 9., 1.)));
           float bark = smoothstep(w + .004, w, abs(y)) * smoothstep(1., .93, abs(q.x)) * smoothstep(.12, .4, bN(vec2(q.x * 26., q.y * 5.)) + .25);
           float lit = step(q.x * .5 + .5, ki); vec3 c = mix(vec3(.035, .025, .025), tint * (1. + 1.8 * full), lit); float al = bark * mix(.55, .95, lit);
-          for (float i = 0.; i < 9.; i++) { if (i >= most) break;
+          for (float i = 0.; i < 12.; i++) { if (i >= most) break;
             float on = step(i, n - .5), x = ((i + .5) / most * 2. - 1.) * .80, s = .062; if (abs(i - n) < .5) s *= mix(1., 1.9, clamp(gone * 2.2, 0., 1.)); if (on > .5 && abs(i - n + 1.) < .5) s *= 1. + .5 * exp(-back * 5.) ;
             vec2 d = p - vec2(x, (mod(i, 2.) - .5) * .045); float an = i * 1.7; d = mat2(cos(an), -sin(an), sin(an), cos(an)) * d;
             float f = five(d, s), eye = smoothstep(.014, .006, length(d)), going = abs(i - n) < .5 ? clamp(1. - gone * 2.2, 0., 1.) : 0., k = max(on, going);
-            vec3 pet = mix(vec3(1.35, .74, .86), vec3(1.7, 1.25, 1.3), smoothstep(.0, s, length(d))); pet = mix(pet, vec3(.55, .05, .07), eye); if (on < .5) pet = mix(vec3(1.6, .1, .08), pet, going * .3);
+            vec3 pet = mix(mix(vec3(1.35, .74, .86), tint * 1.1, own), mix(vec3(1.7, 1.25, 1.3), tint * 2.1, own), smoothstep(.0, s, length(d))); pet = mix(pet, vec3(.55, .05, .07), eye); if (on < .5) pet = mix(vec3(1.6, .1, .08), pet, going * .3);
             c = mix(c, pet, f * k); al = max(al, f * k); float bud = smoothstep(.013, .009, length(d)) * (1. - k); c = mix(c, vec3(.05, .03, .035), bud); al = max(al, bud * .8); }
           gl_FragColor = vec4(c, al * see); }` }))); this.m.frustumCulled = false; this.m.renderOrder = 2; scene.add(this.m);
   }
@@ -218,6 +237,33 @@ export class Splash {
 // ---------- a bell, a shout, a stone coming down ----------
 // One turn of a loaded brush, thrown wide: wet where it starts, split into hairs by the time it comes round
 const hoop = new THREE.RingGeometry(.5, 1, 72, 3).rotateX(-Math.PI / 2);
+// ---------- a cut that leaves the blade ----------
+// The sickle of a moon, lying flat and going away: thin and white along the front, and behind it only what the brush had left
+export const sickleG = new THREE.PlaneGeometry(3.0, 2.2, 1, 1).rotateX(-Math.PI / 2);
+export const sickle = mine => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, body: { value: mine ? new THREE.Color(1.5, 1.15, 1.25) : new THREE.Color(1.15, .13, .06) }, edge: { value: mine ? new THREE.Color(3, 2.7, 2.8) : new THREE.Color(3.4, 1.35, .75) } },
+  vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform float t; uniform vec3 body, edge; varying vec2 p; ${BRUSH}
+    void main(){ float o = 1.34 - length(p - vec2(0., -.42)), i = length(p - vec2(0., -.98)) - 1.30; if (o < 0. || i < 0.) discard;
+      float a = atan(p.x, p.y + .42), w = i / (i + o), h = bN(vec2(w * 13. + t * 5., a * 3.)) * .6 + bN(vec2(w * 34., a * 9. + 7.)) * .4, tip = smoothstep(0., .22, i + o), lip = smoothstep(.085, .02, o) * tip, hair = smoothstep(.60 - .62 * w, .86 - .50 * w, h);
+      gl_FragColor = vec4(mix(body, edge, lip), clamp(hair * .80 + lip, 0., 1.) * tip * smoothstep(0., .12, t)); }` });
+
+// ---------- the ground itself ----------
+// Something too heavy came down, and what it did to the earth is on its way to you. A ring as wide as an
+// arm, running outwards: you go through it, you do not outrun it
+const ringG = (() => { const n = 120, p = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j < 4; j++) p.push(i / n * Math.PI * 2, j / 3, 0); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j; ix.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; })();
+export class Quakes {
+  constructor(scene, n = 4) { this.list = []; this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(ringG, new THREE.ShaderMaterial(flat({ side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Vector2() }, r: { value: 1 }, k: { value: 1 }, seed: { value: 0 } },
+    vertexShader: LIE + 'uniform vec2 c; uniform float r; varying vec2 v; void main(){ float a = position.x, R = r - .95 + 1.05 * position.y; v = vec2(a, position.y); vec4 w = vec4(c.x + sin(a) * max(0., R), 0., c.y + cos(a) * max(0., R), 1.); gl_Position = projectionMatrix * viewMatrix * lie(w, .07); }',
+    fragmentShader: `uniform float k, seed, r; varying vec2 v; ${BRUSH}
+      void main(){ float u = v.x * r, h = bN(vec2(v.y * 9. + seed, u * .9)) * .6 + bN(vec2(v.y * 26., u * 3.1 + seed)) * .4, front = smoothstep(1., .93, v.y), body = smoothstep(.30 + .5 * (1. - v.y), .75, h + v.y * .42), lip = smoothstep(.74, .90, v.y) * front;
+        gl_FragColor = vec4(mix(vec3(.42, .022, .012), vec3(1.5, .30, .12), lip * (.55 + .45 * h)), clamp(body * front * .85 + lip * .9, 0., 1.) * k); }` }))); m.visible = false; m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; }); }
+  put(x, z, r, R, sp, by) { this.list.push({ x, z, r, R, sp, by, done: new Set(), seed: Math.random() * 40 }); if (this.list.length > this.all.length) this.list.shift(); }
+  clear() { this.list.length = 0; for (const m of this.all) m.visible = false; }
+  update(dt, cross) {
+    for (let i = this.list.length - 1; i >= 0; i--) { const q = this.list[i]; q.r += q.sp * dt; if (q.r > q.R || q.by.dead) { this.list.splice(i, 1); continue; } cross(q); }
+    this.all.forEach((m, i) => { const q = this.list[i]; m.visible = !!q; if (!q) return; const u = m.material.uniforms; u.c.value.set(q.x, q.z); u.r.value = q.r; u.k.value = Math.min(1, (q.R - q.r) / 1.4); u.seed.value = q.seed; });
+  }
+}
 export class Ripples {
   constructor(scene, n = 8) { this.i = 0; this.all = Array.from({ length: n }, () => { const m = new THREE.Mesh(hoop, new THREE.ShaderMaterial(flat({ uniforms: { t: { value: 1 }, seed: { value: 0 }, wide: { value: .2 }, color: { value: new THREE.Color() } },
     vertexShader: LIE + 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * viewMatrix * lie(modelMatrix * vec4(position, 1.), .055); }',

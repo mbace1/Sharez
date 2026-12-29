@@ -46,8 +46,11 @@ export const ROADS = {
   bell: { k: '鐘', name: 'The bell', goal: 'Hold out until the bell stops', pays: '1 petal more' },
   hunt: { k: '仇', name: 'The marked one', goal: 'Find the marked swordsman', pays: 'twice as deep' },
   shrine: { k: '社', name: 'The shrine', goal: 'Nobody to fight', pays: 'petals' },
+  lamp: { k: '灯', name: 'The lamp bearer', goal: 'See her across before her lamp goes out', pays: 'twice as deep' },
+  well: { k: '井', name: 'The well', goal: 'Nobody to fight', pays: 'something for something' },
   boss: { k: '主', name: 'Boss', goal: '', pays: 'all petals · twice as deep' },
 };
+export const QUIET = new Set(['shrine', 'well']);          // nobody there to fight
 // Who is on the road. Weights, plus the first act each may turn up in.
 export const HOSTS = [
   { id: 'dead', name: 'the restless dead', act: 0, w: { zombie: 7, gaki: 2, bandit: 1 }, crowd: 1.25 },
@@ -67,10 +70,17 @@ export const HOSTS = [
 // This is what the masks are for: whoever has none by the second act will feel it.
 export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], shinobi: [0, 1, 2], archer: [0, 0, 1], zombie: [0, 1, 2], gaki: [0, 0, 1], oni: [0, 6, 12], troll: [0, 7, 14], headless: [0, 1, 3], glaive: [0, 1, 3], monk: [0, 1, 3], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
-// How many may be striking at once. This, more than the head count, is the difficulty.
+// How many of those who can wear armour come in it, by act. A cut does not stop a man in armour, so this is what ends a night of only cutting
+export const cladding = (stage, all = false) => all ? 1 : [0, .4, .7][Math.min(2, Math.floor(stage / STEPS))];
+// How many may be striking at once. It counts for more than how many of them there are
 // It climbs faster from the second act on, when somebody has four gifts and two of them have met
-export const strikers = (stage, players = 1) => Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0) + Math.floor((players - 1) * 1.2));
-export const alive = (stage, players = 1, light = false) => Math.min(light ? 11 : 15, 8 + Math.floor(stage * 0.6) + (players - 1) * 2);
+export const strikers = (stage, players = 1) => Math.min(9 + 2 * players, Math.round(Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0)) * (1 + CO.strike * (players - 1))));
+export const alive = (stage, players = 1, light = false) => Math.min(light ? 10 + players : 13 + 2 * players, Math.round((8 + Math.floor(stage * 0.6)) * (1 + CO.crowd * (players - 1))));
+// What each friend beside you adds: two of you are better than twice one, so it is more than it looks like.
+// `boss` and `big` are life, `crowd` how many more stand there and `strike` how many more may come at once. Measured with two and with four (test/run.cjs --measure)
+// and `rest`, by how many of you there are, is how much of his breather each of them takes: there is only room for so many on the screen,
+// so two of you would meet half as many each. What you get to see before a blow lands is never shorter
+export const CO = { boss: 1.5, strike: 0.9, crowd: 0.4, big: 0.6, rest: [1, 1, 0.5, 0.65, 0.8] };
 
 function draw(rng, w) {
   const e = Object.entries(w); let r = rng() * e.reduce((s, [, n]) => s + n, 0);
@@ -81,7 +91,7 @@ function draw(rng, w) {
 // never who the seed says they are, so a friend joining does not reroll the road.
 export function muster(seed, stage, road, players = 1) {
   const rng = rngFrom(`${seed}/muster/${stage}/${road.type}/${road.host}`), host = HOSTS.find((h) => h.id === road.host) || HOSTS[0];
-  const base = (24 + stage * 5) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : 1);
+  const base = (24 + stage * 5) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : road.type === 'lamp' ? 1.5 : 1);
   const n = Math.round(base * (1 + 0.5 * (players - 1))), one = Math.round(base);
   const out = []; for (let i = 0; i < n; i++) out.push(draw(rng, host.w));
   // whoever the rest walk behind. One to a wave, spread through it, never first
@@ -99,10 +109,10 @@ export function roadsFor(seed, stage) {
   const who = givers(seed, stage);
   if (stage === 0) return [{ type: 'rout', host: 'dead', view: 0, mask: who[0] }];
   const kinds = step === 0 ? ['rout', rng.pick(['rout', 'bell'])]
-    : step === 1 ? ['rout', rng.pick(['bell', 'hunt'])]
-      : [rng.pick(['rout', 'bell', 'hunt']), rng() < 0.75 ? 'shrine' : 'hunt'];
+    : step === 1 ? [rng.pick(['rout', 'rout', 'lamp']), rng.pick(['bell', 'hunt'])]
+      : [rng.pick(['rout', 'bell', 'hunt', 'lamp']), rng.pick(act ? ['shrine', 'well', 'well', 'hunt'] : ['shrine', 'shrine', 'well', 'hunt'])];
   if (kinds[0] === kinds[1] && kinds[0] === 'hunt') kinds[0] = 'bell';
-  return rng.shuffle(kinds).map((type, i) => ({ type, host: type === 'shrine' ? '' : hosts[i % hosts.length].id, view: rng.int(4), mask: type === 'shrine' ? '' : type === 'hunt' && who[i] === 'smith' ? who[2] : who[i] }));
+  return rng.shuffle(kinds).map((type, i) => ({ type, host: QUIET.has(type) ? '' : hosts[i % hosts.length].id, view: rng.int(4), mask: QUIET.has(type) ? '' : type === 'hunt' && who[i] === 'smith' ? who[2] : who[i] }));
 }
 
 // ---- the masks ----
@@ -123,6 +133,10 @@ export const MASKS = [
     says: ['What they do not need, you may have.', 'Things grow here because of what is under them.', 'Eat something. Even now.'], fell: ['You are in the ground already. Good. Grow.', 'Every petal I gave you came back to me.'] },
 ];
 export const maskOf = (id) => MASKS.find((m) => m.id === id);
+// The ones you walked past, and how often. Whoever you take something from again has forgotten it.
+// The last swordsman comes with the three who mind the most; who was passed first minds more
+export const passBy = (left, id) => { if (maskOf(id)) left[id] = (left[id] || 0) + 1; return left; };
+export const grudges = (left, n = 3) => Object.entries(left).sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => id);
 // What a gift can be given to. `k` is stamped on the slip
 export const MOVES = [
   { id: 'cut', k: '斬', name: 'The cut' }, { id: 'sweep', k: '薙', name: 'The sweep' }, { id: 'thrust', k: '突', name: 'The thrust' },
@@ -187,3 +201,94 @@ export function offerFor(seed, stage, held = {}, { coop = false } = {}) {
   for (const b of [...plain, ...rares]) if (out.length < 3 && !out.includes(b)) out.push(b);
   return out;
 }
+
+// What the one you are sent after is. The first act has only the plain kind
+export const TRAITS = {
+  iron: { k: '鉄', name: 'in iron', hint: 'No edge goes through it. Take his balance first' },
+  two: { k: '双', name: 'and his brother', hint: 'Whichever is left will not be calm about it' },
+};
+export const traitOf = (seed, stage) => stage < STEPS - 1 ? '' : rngFrom(`${seed}/trait/${stage}`).pick(['', 'iron', 'two']);
+
+// ---- the swords ----
+// Four of them, and he carries one. `tempo` stretches a blow, `reach` its length, `turn` how early a guard may go up and still
+// turn a blade, `quick` how soon he can dodge again, `push` what it does to whoever it does not kill, `wear` what it does to
+// balance. `long` is how it looks: length, and breadth
+export const SWORDS = [
+  { id: 'first', k: '刀', name: 'The first sword', desc: 'Neither long nor short. It knows your hand: the kiai fills faster', long: [1, 1], breath: 1.25 },
+  { id: 'long', k: '長', name: 'The long sword', desc: 'Half as far again, and it throws back whoever it does not kill', price: 'Every blow takes longer', long: [1.42, 1.12], tempo: 1.2, reach: 1.27, push: 1.9, quick: 1.25 },
+  { id: 'short', k: '短', name: 'The short sword', desc: 'A quarter faster, and it turns blows no other sword would be in time for', price: 'You have to go in close', long: [.70, .96], tempo: .76, reach: .87, turn: 1.6, quick: .55 },
+  { id: 'blunt', k: '鈍', name: 'The blunt sword', desc: 'Never sharpened. Whoever it does not kill is left open, and balance goes twice as fast', price: 'Slower, and shorter', long: [.96, 1.7], tempo: 1.14, reach: .95, wear: 2, opens: 1 },
+];
+
+// ---- the oaths ----
+// Hung on the tree. One may be sworn for a night: it takes something from the first step to the last, and gives for as long
+export const OATHS = [
+  { id: 'cup', k: '盃', name: 'The empty cup', price: 'Two petals fewer, all night', desc: 'The first three masks give twice as deep' },
+  { id: 'dark', k: '闇', name: 'No lantern', price: 'Nothing on the ground shows where a blow will land', desc: 'The kiai fills twice as fast' },
+  { id: 'many', k: '群', name: 'Let them come', price: 'Two more of them may strike at once', desc: 'Every road gives a petal more' },
+  { id: 'open', k: '捨', name: 'Lay down the guard', price: 'A raised guard stops nothing. Only the right moment does', desc: 'Every blow you turn opens all who stand near' },
+  { id: 'one', k: '一', name: 'One face', price: 'Only one mask walks the wood tonight', desc: 'Every gift tonight is twice as deep' },
+];
+// three of them hang there, and which three goes round
+export const oathsFor = (night) => [0, 1, 2].map((i) => OATHS[(night * 2 + i) % OATHS.length]);
+
+// ---- the well ----
+// It gives back something else than went in. `debt` is petals you will not see again tonight
+export function tradesFor(seed, stage, held = {}, petals = 5, { coop = false } = {}) {
+  const rng = rngFrom(`${seed}/well/${stage}`), who = rng.shuffle(MASKS).map((m) => m.id), out = [], mine = MOVES.map((v) => { const m = MASKS.find((q) => held[`${q.id}:${v.id}`]); return m && { mask: m.id, move: v.id, lv: held[`${m.id}:${v.id}`] }; }).filter(Boolean);
+  const deep = giftsFrom(seed, stage, who[0], held, { rare: true })[0];
+  if (petals > 2 && deep) out.push({ id: 'petal', gift: deep, debt: 1, price: 'A petal, for good' });
+  const swap = mine.length && rng.pick(mine), to = swap && who.find((m) => m !== swap.mask && m !== who[0]);
+  if (swap) { const g = giftOf(to, swap.move, {}, Math.min(DEEP, swap.lv + 1)); out.push({ id: 'swap', gift: { ...g, over: '' }, debt: 0, price: `${maskOf(swap.mask).name}, off the same move` }); }
+  const rare = rng.shuffle(BLESSINGS.filter((b) => b.rare && (held[b.id] || 0) < b.max && (coop || !b.coop)))[0];
+  if (rare && petals > 3 && out.length < 2) out.push({ id: 'steel', bless: rare, debt: 2, price: 'Two petals, for good' });
+  out.push({ id: 'drink', heal: 2, debt: 0, price: '' });
+  return out;
+}
+
+// ---- the one who sweeps ----
+// He is there before every night but the first. What he has to say about how you fell, once; and then a little more of the
+// rest of it, one thing a night, in this order
+export const STORY = [
+  'You again. Good. Mind the petals, I have just done that side.',
+  'I sweep. They fall. It is not a quarrel. We have simply never agreed.',
+  'The tree lends to whoever lies under it. It has never lent to me. I stand.',
+  'There were forty of us who came up here to see the dawn. You have met most of them.',
+  'The one with the lamp crosses every night, from there to there. She thinks it is far.',
+  'When you fall I carry you back here. You are heavier than you look. It is the hat.',
+  'The one at the end was the best of us. He saw it come up. Then he would not leave it.',
+  'I asked him what it looked like. He said: quiet. He used to talk more.',
+  'The well was dug for forty. It has been full ever since. Do not think about that while you drink.',
+  'Everyone in this wood is dead but you. Have you wondered who told you that?',
+  'One year I stopped sweeping. It came up to the knees. Nobody could find his own grave.',
+  'If you see it, do not stand there looking. That is how he was caught. Look, and come back.',
+  'The masks are only masks. We hung them up when we came. Something was cold, and got in.',
+  'I know what you are going to ask. Yes. I planted it. On the first of us. It seemed a waste of the ground.',
+  'I have not been up to look at it myself. Somebody has to do this side.',
+];
+export const AFTER_DAWN = ['So. What colour was it? No, do not tell me. I can see it on the sword.', 'You came back. He never thought of that.', 'Somebody will stand at the end tonight with your hat on. Be polite. Then be quick.', 'Again? You will wear a path in it.'];
+// what the young tree has made of it, the first time he sees it that size
+export const TREE = [[1, 'You fed it. I water it every day and it has never once looked at me like that.'], [5, 'It has company now. It leans toward you. I have seen it.'], [10, 'It is taller than you. Do not take it badly. It is also the hat.'], [15, 'Petals. Its own. I shall have to sweep twice.'], [18, 'That is all it wants. It was a stick when you came. So were you.']];
+export const PLANT = 'That one is young. Give it what they leave in your hand. Cut, and a stone takes it. Sweep, and the stone turns over.';
+// ---- the one with the lamp ----
+// Once she has been seen across she knows the way to the tree. She says one thing a night, and how it went the last time first
+export const ACROSS = 'We were over before it had burned a finger’s width. I noticed.', WENT_OUT = 'It went out. It does that. I was not angry. I was only dark.';
+export const LAMPLIT = [
+  'It was you beside me. I took you for the wind, keeping its distance.',
+  'I am bringing this across. Somebody asked me to. I expect they are still waiting.',
+  'He says it is from there to there. It has never once been that short.',
+  'Tie this to you, if you like. It is only the end of a wick. It still knows how to burn.',
+  'There used to be forty bowls to carry. I counted them out. Now I count them in.',
+  'Your hat is very large. That is good. I can follow it from behind.',
+  'I have lit the same lamp every night since. The oil never goes down. I try not to look.',
+  'I saw the light at the end once. It was nobody’s. I did not care for it.',
+  'He planted a tree on one of us and will not say which. I think it is the one who was going to meet me.',
+  'If I ever get there, do not tell me. I would have to put it down.',
+];
+export const REMARKS = {
+  zombie: 'The slow ones had you. They are only slow until you look away.', bandit: 'A hanged man. He was in a hurry the first time, too.', ronin: 'His armour is older than he was. Do not cut at it. Wait for him.', spear: 'A spear is all at one end. You were standing at that end.',
+  archer: 'Arrows. Stand behind one of the others. They are past minding.', shinobi: 'You were looking at the ground. That one came from up there.', oni: 'It sat down on you. It does that.', lord: 'The oni at the gate. It never liked guests, not even while it was a gate.', glaive: 'That blade goes all the way round. So did you, nearly.',
+  gaki: 'The hungry ones. I counted what was left. It is all there.', headless: 'He is looking for it, you know. He thought it was yours.', monk: 'He does not fight. He asks them, and they get up. Go to him first.', ghost: 'You heard her too late. One always does.', troll: 'A stone that size. I had to roll it off.',
+  marked: 'He used to teach. You were an easy lesson.', past: 'Yourself, this time. I did not know which of you to carry.', master: 'You reached him. I could hear it from here.', dragon: 'Fire. I swept you up. I mean that exactly as I say it.',
+};
+export const remarkFor = (by, won, dawns = 0) => won ? AFTER_DAWN[Math.min(AFTER_DAWN.length - 1, Math.max(0, dawns - 1))] : REMARKS[by] || 'I did not see what it was. Nor did you, I think.';

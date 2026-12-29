@@ -3,7 +3,7 @@
 // something heavy lands beside it. In the burnt hollows something is watching, until you come too close.
 // Moths go round the lanterns; there are fish in the black pond, and frogs that hear you first.
 import * as THREE from './vendor/three.module.min.js';
-import { GLOWS, HOLLOWS, Motes, PLUMES, POND, STAINS, GAPS, WATER, few, ground, homes, reduceMotion, scene } from './place.js?v=15';
+import { GLOWS, HOLLOWS, Motes, PLUMES, POND, STAINS, GAPS, WATER, few, ground, homes, reduceMotion, scene } from './place.js?v=18';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const cards = (n, put) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); if (put) for (let i = 0; i < n; i++) a.setXYZW(i, ...put(i)); g.setAttribute('a', a); return g; };
@@ -37,7 +37,7 @@ function watch(dt, players) {
 }
 
 // ---- moths
-const MOTHS = few ? 2 : 5, mothM = show(cards(homes.length * MOTHS, i => { const h = homes[i / MOTHS | 0]; return [h.x, h.y, h.z, i * 1.618 % 1 + (i / MOTHS | 0) * 7]; }), { ...STAINS, uniforms: { t: { value: 0 } },
+let mothV; const MOTHS = few ? 2 : 5, mothM = show(cards(homes.length * MOTHS, i => { const h = homes[i / MOTHS | 0]; return [h.x, h.y, h.z, i * 1.618 % 1 + (i / MOTHS | 0) * 7]; }), { ...STAINS, uniforms: { t: { value: 0 } },
   vertexShader: 'attribute vec4 a; uniform float t; varying vec2 q; varying float lit; void main(){ q = position.xy; float s = fract(a.w) * 6.2832 + a.w, T = t * (1.5 + fract(a.w * 3.7)); float r = .20 + .26 * (.5 + .5 * sin(T * .73 + s * 3.)) + .06 * sin(T * 5.1 + s); vec3 c = a.xyz + vec3(sin(T * 1.9 + s) * r, .10 * sin(T * 2.7 + s * 2.) + .07 * sin(T * 6.3 + s) + .05, cos(T * 1.9 + s + .6 * sin(T * .9)) * r); lit = 1. / (1. + 9. * r * r); float f = .25 + .75 * abs(sin(t * 34. + s * 5.)); vec4 mv = viewMatrix * vec4(c, 1.); mv.z += .02; float an = sin(T * 2.3 + s) * .8; vec2 p = vec2(q.x * f, q.y * .72) * .026; mv.xy += vec2(p.x * cos(an) - p.y * sin(an), p.x * sin(an) + p.y * cos(an)); gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'varying vec2 q; varying float lit; void main(){ float w = abs(q.x), k = smoothstep(1., .8, w + abs(q.y + .35 - w * .9) * 1.3) + smoothstep(.16, .08, w) * step(abs(q.y), .6); if (k < .3) discard; gl_FragColor = vec4(vec3(1.25, .74, .36) * lit * (.55 + .45 * w), .95); }' });
 
@@ -85,5 +85,5 @@ export function smallThings(dt, t, players, rain, say) {
   for (let i = due.length - 1; i >= 0; i--) { const d = due[i]; if ((d.t -= dt) > 0) continue; due.splice(i, 1); for (let k = 0; k < d.n; k++) { const a = rand(0, 6.283), r = 5.5 * Math.sqrt(Math.random()); needles.throw(d.x + Math.sin(a) * r, rand(3, 7), d.z + Math.cos(a) * r, rand(-.3, .3), rand(-.6, 0), rand(-.3, .3), rand(5, 9), rand(.030, .060)); } }
   // and all the time, a few, out at the edge where the trees are
   sift += dt * (calm ? .5 : few ? 2 : 5); for (; sift > 1; sift--) { const a = rand(0, 6.283), r = rand(10.5, 16); needles.throw(Math.sin(a) * r, rand(3, 7), Math.cos(a) * r, rand(-.2, .2), 0, rand(-.2, .2), rand(6, 9), rand(.028, .055)); }
-  watch(dt, players); mothM.material.uniforms.t.value = calm ? t * .4 : t; pond(dt, t, players, say); for (const p of players) if (!p.dead) living(p, dt, rain);
+  watch(dt, players); mothM.material.uniforms.t.value = calm ? t * .4 : t; if (homes.v !== mothV) { mothV = homes.v; const a = mothM.geometry.attributes.a; for (let i = 0; i < a.count; i++) { const h = homes[i / MOTHS | 0]; a.setY(i, h.y - (h.out ? 60 : 0)); } a.needsUpdate = true; } pond(dt, t, players, say); for (const p of players) if (!p.dead) living(p, dt, rain);
 }

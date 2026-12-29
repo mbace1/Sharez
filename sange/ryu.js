@@ -5,6 +5,7 @@
 // lays along the path the head has flown; the head; and the jaw. Hair, whiskers and paper
 // are pushed about in the vertex shader by where the head has just been.
 import * as THREE from './vendor/three.module.min.js';
+import { WHO, thinned, veiled } from './place.js?v=18';
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
 const BONE = 0, HIDE = 1, COAL = 2, HAIR = 3, STRAW = 4, PAPER = 5;
 
@@ -48,11 +49,13 @@ function strands(list, seg = 6) {
 function skin(u) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .6, metalness: 0 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u);
+    Object.assign(sh.uniforms, u, { uWho: { value: WHO } });
     sh.vertexShader = 'attribute vec3 look; attribute vec2 sc; attribute vec4 sw; uniform vec3 drag; uniform float tt; varying vec3 vLook, vRest; varying vec2 vSc;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vLook = look; vRest = position; vSc = sc;
       if (sw.w > 0.) { float s = sw.x, k = s * s * sw.y; transformed += drag * k * sw.w; transformed += vec3(sin(tt * 2.1 - s * 3.4 + sw.z * 9.), sin(tt * 1.7 - s * 2.8 + sw.z * 5.), sin(tt * 1.3 - s * 3. + sw.z * 7.)) * k * .16 * sw.w; }`);
-    sh.fragmentShader = 'uniform float heat, tt, wet; varying vec3 vLook, vRest; varying vec2 vSc; float hB; vec3 ember;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+    sh.fragmentShader = 'uniform vec4 uWho[4]; uniform float heat, tt, wet; varying vec3 vLook, vRest; varying vec2 vSc; float hB; vec3 ember;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+      // she is as long as the clearing is wide: where she hangs between you and yourself, there is a window in her
+      for (int i = 0; i < 4; i++) { if (uWho[i].w < .5) continue; vec3 ry = vFogW - cameraPosition; float rl = length(ry), al = dot(uWho[i].xyz - cameraPosition, ry / rl); if (rl > al - .5) continue; vec3 off = cameraPosition + ry / rl * al - uWho[i].xyz; float el = length(vec2(length(off.xz) / .95, off.y / 1.45)); if (el < 1.) thin(.90 * smoothstep(1., .6, el)); }
       float n1 = aN(vRest * 3.1), n2 = aN(vRest * 11.), n3 = aN(vRest * 34.); vec3 col; float rough = .62; hB = n2 * .010 + n3 * .004; ember = vec3(0.);
       if (vLook.x < .5) { float crack = smoothstep(.030, .0, abs(aN(vRest * vec3(7., 7., 2.6) + 4.) - .5)) * smoothstep(.35, .6, n1); col = mix(vec3(.82, .72, .56), vec3(.36, .29, .20), smoothstep(.35, .75, n1 * .6 + n2 * .4)); col = mix(col, vec3(.09, .11, .06), smoothstep(.60, .80, n1) * .6); col *= 1. - .75 * crack; hB -= crack * .02; }
       else if (vLook.x < 1.5) { vec2 g = vSc; float row = floor(g.x); g.y += mod(row, 2.) * .5; vec2 f = vec2(fract(g.x), fract(g.y) - .5); float d = length(vec2(f.x * .85, f.y * 1.15)), lip = smoothstep(.62, .50, d), id = fract(sin(dot(vec2(row, floor(g.y)), vec2(12.98, 78.2))) * 4375.5);
@@ -65,8 +68,9 @@ function skin(u) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(rough, rough * (vLook.x < .5 ? .78 : .45), wet);')
       .replace('#include <normal_fragment_maps>', `{ vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a); vec3 gr = sign(det) * (dFdx(hB) * a + dFdy(hB) * b); normal = normalize(abs(det) * normal + gr * faceDirection); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += ember + vec3(.42, .52, .72) * .30 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.) * vLook.y;');
+    thinned(m, sh);
   };
-  m.customProgramCacheKey = () => 'ryu'; return m;
+  m.customProgramCacheKey = () => 'ryu'; return veiled(m);
 }
 
 // ---------- the thing itself ----------
