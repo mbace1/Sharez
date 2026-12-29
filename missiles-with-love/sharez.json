@@ -1,0 +1,17 @@
+{
+  "title": "MISSILES WITH LOVE",
+  "exe": "MISSILES.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "ONE-THUMB ARCADE",
+  "players": "1",
+  "line": "Oh darn, it's not responding. Oh well. Inform Finland.",
+  "blurb": "Missiles leave Russia for Europe, get as far as Lake Ladoga and stop answering. Launch control rings Finland, again. Tap to send a heart where a missile is going and it comes down under a parachute, in flowers. Catch several with one heart for a chain, let the blue ones go home, and do not run out of saunas. A satire: nobody is hurt.",
+  "keys": [
+    "touch: tap ahead of a missile to send it a heart",
+    "mouse: click · keys: arrows aim, SPACE sends, P pauses, M mutes",
+    "pad: stick aims · A sends · START pauses"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}
