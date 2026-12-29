@@ -155,3 +155,8 @@ Then `node test/tour.mjs <id> --quick` and `node test/pinned.mjs`: both must pas
 - Textures, materials or geometry you make yourself and do not hang on a mesh: free them in `free()`.
 - `scatter` and `marks` go by place in the level's list. Insert in the middle and yours shifts: add at the end.
 - A new module you import needs `?v=26` like its neighbours, or the browser loads it twice.
+
+## Outside tools worth trying
+
+Tested 2026-12-29, details in `../TOOLS.md`. **Mesh2Motion** has free (CC0) clips for a
+drunk walk, hooks, jabs, kicks, throws, insults and four dances.

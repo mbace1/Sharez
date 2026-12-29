@@ -99,3 +99,10 @@ Known faults:
 ## Credit that must ship with the game if captures are used
 "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
 EIA-0196217." CMU allows commercial use. Full text in `LICENSES.md`.
+
+## Outside tools worth trying
+
+Tested 2026-12-29, details in `../../TOOLS.md`. **Mesh2Motion** has free (CC0) sword, spear,
+bow and rising-dead clips. **Blender Skills**' `qa_check` on `ronin.glb` named 77
+overlapping triangle pairs that can flicker and 31 hidden pairs that can go; its
+"loose parts" are mostly the costume and may be right.

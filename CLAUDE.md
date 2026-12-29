@@ -9,7 +9,8 @@ features to work."* The look: *"MS DOS but more visuals in that look and
 style. Magenta a bit and more Cyan blue in addition to black background and
 basic white. Iridescent tube tv filter."* **No Toko integration yet.**
 
-`README.md` is the map; `CONTRIBUTING.md` is what a friend reads. This file is
+`README.md` is the map; `CONTRIBUTING.md` is what a friend reads.
+`TOOLS.md` says which outside 3D tools were tested and for which game. This file is
 the rules.
 
 ## How the disk works
