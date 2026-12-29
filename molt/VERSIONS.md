@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.10.0 — 2026-12-30
+
+- Tell your team what to do. Look at a place and tap C (R3 on a pad, ORDER on glass): they go there and hold it. Look at an insect: they all shoot it. Hold the button and they come back.
+- They still leave their place to get you up when you fall.
+- The flashlight on a pad is D-pad down only now. Pressing the right stick gives the order.
+
 ## v0.9.0 — 2026-12-30
 
 - Jobs during waves. From the second wave on the station asks for a hand once a wave: hold a place, carry a power cell to a cabinet, or break a nest. Each pays resin, and the first two bring supplies or wake a sentry gun.
