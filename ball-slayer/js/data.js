@@ -23,6 +23,22 @@ export const TABLES = [
   { name: 'THE MOTH', game: 'drum', need: 1, out: 6, lock: 'the V', text: 'Spin a starter and the wings open. The moth eats what it catches, and a ball in the V starts a feast.' },
   { name: 'WHIRLPOOL', game: 'green', need: 1, out: 10, lock: 'the third bowl', text: 'Three bowls, three holes in each, one right. Through all three, the table falls upwards.' },
 ];
+// ── the goals ── five a machine, all open at once, kept for the three rounds of a
+// vault. Finish one and that part of the machine breaks: it pays three times.
+// `of` names the pays that belong to it. The broken parts are a bet: THE GRATE
+// buys them all at once, for LADDER of the debt; the fifth wakes the heart.
+export const GOALS = {
+  0: [
+    { id: 'teeth', n: 10, name: 'TEETH', text: 'Knock out ten teeth.', of: ['tooth'] },
+    { id: 'horns', n: 24, name: 'HORNS', text: 'Ride the horns 24 times.', of: ['ramp'] },
+    { id: 'chain', n: 40, name: 'CHAIN', text: 'Spin the chain forty turns. It slips.', slip: 0.4, of: ['whirl'] },
+    { id: 'lungs', n: 120, name: 'LUNGS', text: 'Hit the lungs 120 times.', of: ['bumper'] },
+    { id: 'eyes', n: 5, name: 'EYES', text: 'Match the eyes five times.', of: ['crown'] },
+  ],
+};
+export const KNOCK2 = 10;                 // seconds between the knock on the grate that asks and the one that sells
+export const BROKEN = 3, LADDER = [0, 0.05, 0.15, 0.35, 0.7];
+export const SLAY = { hp: 60, secs: 40, out: 12, hit: 0.008, kill: 1 };   // the heart: each hit, and the last one, as a share of the debt
 // what the third round of each does to you
 export const RULES = [
   { id: 'none', name: 'DEADLINE', text: 'The debt is due after this round.' },
@@ -43,7 +59,7 @@ export const SYMBOLS = {
   sword: { w: 2, name: 'SWORDS', does: 'BIG ONE' },
   skull: { w: 4, name: 'SKULLS', does: 'eats half the tray' },
 };
-export const PAY = { bumper: 1, sling: 1, target: 3, lane: 2, crown: 3, teeth: 2, over: 10, ramp: 8, whirl: 1, split: 4, lock: 10, ball: 25, slayer: 20, full: 3 };
+export const PAY = { bumper: 1, sling: 1, target: 3, lane: 2, crown: 3, teeth: 2, over: 10, ramp: 8, whirl: 1, split: 4, lock: 10, ball: 25, slayer: 20, full: 3, tooth: 3, lick: 4, tulip: 5, grate: 5, seal: 10 };
 export const WHEEL = [5, 10, 5, 20, 5, 10, 5, 30, 5, 10, 5, 60];   // the numbers round the bone wheel
 // ── the balls ── the cup is yours to fill. `worth` multiplies all that ball earns
 export const BALLS = {

@@ -13,8 +13,8 @@ const { CHARMS, PAY, SYMBOLS } = D, SYM = Object.keys(SYMBOLS), JACKPOTS = { wal
 
 export class Run {
   constructor({ seed = 1, save = null } = {}) {
-    Object.assign(this, { seed: seed >>> 0, d: 0, r: 0, bank: 0, tickets: 4, charms: [], deals: [], cup: [], snow: 0, best: 0, earned: 0, endless: false, shots: 0 });
-    if (save) Object.assign(this, save, { charms: [...save.charms], deals: [...save.deals], cup: [...(save.cup ?? [])] });
+    Object.assign(this, { seed: seed >>> 0, d: 0, r: 0, bank: 0, tickets: 4, charms: [], deals: [], cup: [], goals: {}, done: [], snow: 0, best: 0, earned: 0, endless: false, shots: 0 });
+    if (save) Object.assign(this, save, { charms: [...save.charms], deals: [...save.deals], cup: [...(save.cup ?? [])], goals: { ...save.goals }, done: [...(save.done ?? [])] });
     // three streams, so a bounce never changes what the shop sells
     const at = k => makeRng((this.seed * 31 + this.d * 1009 + this.r * 97 + k * 7919 + (save?.salt ?? 0)) >>> 0);
     this.at = at; this.events = []; this.phase = 'shop'; this.restock(true);
@@ -22,7 +22,7 @@ export class Run {
     if (save?.calls) { this.phase = 'phone'; this.calls = [...save.calls]; }
     this.pot = 0; this.mag = 0; this.table = new Table(at(1), {}, this.which); this.reset();
   }
-  save() { const { seed, d, r, bank, tickets, charms, deals, snow, best, earned, endless, shots } = this; return { seed, d, r, bank, tickets, charms: [...charms], deals: [...deals], cup: [...this.cup], snow, best, earned, endless, shots, ...(this.phase === 'phone' ? { calls: [...this.calls] } : { offer: [...this.offer], rolls: this.rolls, shop: this.shopRng.state }) }; }
+  save() { const { seed, d, r, bank, tickets, charms, deals, snow, best, earned, endless, shots } = this; return { seed, d, r, bank, tickets, charms: [...charms], deals: [...deals], cup: [...this.cup], goals: { ...this.goals }, done: [...this.done], snow, best, earned, endless, shots, ...(this.phase === 'phone' ? { calls: [...this.calls] } : { offer: [...this.offer], rolls: this.rolls, shop: this.shopRng.state }) }; }
   say(t, o = {}) { this.events.push({ t, ...o }); }
   drain() { const e = this.events; this.events = []; return e; }
 
@@ -71,7 +71,7 @@ export class Run {
   payEarly() { if (!this.canPayEarly) return false; this.tickets += D.TICKETS.early * (D.ROUNDS - this.r); this.settle(); return true; }
 
   // ── a round ──
-  reset() { Object.assign(this, { lit: [false, false, false], knock: 0, queue: 0, spin: null, spat: [], rain: [], jawT: 0, feverT: 0, acc: 0, fired: 0, late: 0, back: 0, gap: 0, time: 0, faces: ['skull', 'eye', 'skull'], held: 0, multi: false, jack: 0, hot: 0, raised: 0, staked: 0, most: 0, multis: 0, burn: {}, safeT: 0, wingT: 0, wingN: 0, feast: 0, fed: 0, again_: false, supers: 0, game: null, bowlAt: 0, upT: 0 }); }
+  reset() { Object.assign(this, { lit: [false, false, false], knock: 0, queue: 0, spin: null, spat: [], rain: [], jawT: 0, feverT: 0, acc: 0, fired: 0, late: 0, back: 0, gap: 0, time: 0, faces: ['skull', 'eye', 'skull'], held: 0, multi: false, jack: 0, hot: 0, raised: 0, staked: 0, most: 0, multis: 0, burn: {}, safeT: 0, wingT: 0, wingN: 0, feast: 0, fed: 0, again_: false, supers: 0, heart: null, grateT: 0, game: null, bowlAt: 0, upT: 0 }); }
   play(half = false) {
     if (this.phase !== 'shop') return false;
     const rule = this.rule?.id; this.half = half; this.reset();
@@ -88,11 +88,27 @@ export class Run {
   }
   hold(side, on) { if (this.phase === 'play') this.table.hold(side, on); }
 
+  // ── the goals ── what is broken stays broken till the vault is paid, or till you sell it
+  get aims() { return D.GOALS[this.which] ?? []; }
+  toward(id, n = 1) {
+    const g = this.aims.find(g => g.id === id); if (!g || this.done.includes(id)) return;
+    const v = this.goals[id] = Math.min(g.n, (this.goals[id] ?? 0) + n); this.say('goal', { id, v, n: g.n }); if (v < g.n) return;
+    this.done.push(id); this.pay('seal', PAY.seal, null, 0, 60); this.say('seal', { id, k: this.done.length }); if (this.done.length === this.aims.length) this.slay();
+  }
+  get offerNow() { return this.done.length && !this.heart ? Math.max(1, Math.round(this.debt * D.LADDER[this.done.length])) : 0; }
+  sellBones(x, y) { const v = this.offerNow; if (!v) return 0; this.done = []; this.goals = {}; this.pay('bones', v, null, x, y, true); this.say('sold', { v }); return v; }
+  // all five: the heart comes up through the floor with every ball there is
+  slay() { this.heart = { hp: D.SLAY.hp, t: D.SLAY.secs }; this.table.L.heart.on = true; this.release(this.held + D.SLAY.out); this.safeT = D.SAFE * 2; this.say('slay'); }
+  beat(b, e) {
+    const h = this.heart; if (!h) return; this.pay('heart', this.debt * D.SLAY.hit, null, e.x, e.y, true); if (--h.hp > 0) return;
+    this.heart = null; this.table.L.heart.on = false; this.done = []; this.goals = {}; this.pay('heart', this.debt * D.SLAY.kill, null, 0, 53, true); this.say('slain'); this.super();
+  }
+
   // what a thing is worth, poured into the tray as that many steel balls
   pay(kind, base, ball, x, y, flat = false) {
     let v = base * (flat ? 1 : this.mult * (this.has('blood') ? 2 : 1));
     if (ball) v *= ball.worth * (ball.gold ? 3 : 1) * (ball.last ? 3 : 1);
-    if (this.feverT > 0 && !flat) v *= 2;
+    if (this.feverT > 0 && !flat) v *= 2; if (this.done.length && this.aims.some(g => g.of.includes(kind) && this.done.includes(g.id))) v *= D.BROKEN;
     if (ball && !flat) {
       const at = `${Math.round(x / 3)},${Math.round(y / 3)}`; if (this.burn[at] > this.time) v *= 2; if (ball.kind === 'ember') this.burn[at] = this.time + 5;
       if (ball.kind === 'volt') { let o = null, bd = 1e9; for (const q of this.table.balls) if (q !== ball) { const d = Math.hypot(q.x - ball.x, q.y - ball.y); if (d < bd) { bd = d; o = q; } } if (o) { v *= 2; this.say('arc', { x: ball.x, y: ball.y, x2: o.x, y2: o.y }); } }
@@ -120,7 +136,7 @@ export class Run {
     this.game = new JACKPOTS[id](this.at(5), Math.max(3, Math.min(12, this.table.balls.length + this.spat.length))); this.game.id = id; this.phase = 'game'; this.say('super', { id });
   }
   over() { const v = Math.round(this.game.won * (this.has('blood') ? 2 : 1)); this.pot += v; this.top = Math.max(this.top, v); this.hits.game = (this.hits.game ?? 0) + v; this.game = null; this.phase = 'play'; this.safeT = D.SAFE; this.say('superpaid', { v }); }
-  ask(why) { if (this.queue >= 4) return this.pay('full', PAY.full, null, 0, 76); this.queue++; this.say('ask', { why }); }
+  ask(why) { if (this.queue >= 4) return this.pay('full', PAY.full, null, 0, 76 + this.table.L.lift); this.queue++; this.say('ask', { why }); }
 
   update(dt, hand) {
     if (this.phase === 'game') { this.game.update(dt, hand); if (this.game.over) this.over(); return; }
@@ -130,7 +146,7 @@ export class Run {
   }
   tick(dt) {
     const t = this.table; this.time += dt; if (this.gap > 0) this.gap -= dt; if (this.safeT > 0) this.safeT -= dt;
-    if (this.has('magnet')) for (const b of t.balls) { const dx = -b.x, dy = 77 - b.y, d = Math.hypot(dx, dy); if (d < 13 && d > 1 && b.y > 79.6) b.vx += dx * 300 * (1 - d / 13) / d * dt; }
+    if (this.has('magnet')) for (const b of t.balls) { const dx = -b.x, dy = 77 + t.L.lift - b.y, d = Math.hypot(dx, dy); if (d < 13 && d > 1 && b.y > 79.6 + t.L.lift) b.vx += dx * 300 * (1 - d / 13) / d * dt; }
     // the last ball has been out a long time: the table leans, more every second
     if (!this.mag && (this.late += dt) > D.LEAN) { if (this.late - dt <= D.LEAN) this.say('lean'); t.g = t.g0 * Math.min(2.6, 1 + (this.late - D.LEAN) * 0.02); }
     t.step(dt); for (const e of t.drain()) this.heard(e);
@@ -138,13 +154,15 @@ export class Run {
     if (t.L.moth) this.wings(dt);
     if (this.upT > 0 && (this.upT -= dt) <= 0) { t.g = t.g0; this.say('down'); }
     const live = t.balls.length, more = this.spat.length + this.rain.length; this.most = Math.max(this.most, live);
-    if (this.multi && live <= 1 && !more) { this.multi = false; this.say('single', { lost: Math.round(this.jack) }); this.jack = 0; }
+    if (this.multi && live <= 1 && !more) { this.multi = false; this.say('single', { lost: Math.round(this.jack) }); this.jack = 0; t.L.teeth.forEach(q => t.setTooth(q.id, true)); }
+    for (const g of this.aims) if (g.slip && this.goals[g.id] && !this.done.includes(g.id)) { const v = this.goals[g.id], q = g.n / 4; this.goals[g.id] = Math.max(Math.floor(v / q + 1e-6) * q, v - g.slip * dt); }   // it slips, but never past a quarter
+    if (this.heart && (this.heart.t -= dt) <= 0) { this.heart = null; t.L.heart.on = false; const id = this.done.pop(); this.goals[id] = 0; this.say('missed', { id }); }
     if (this.jawT > 0 && !(this.multi && live > 1) && (this.jawT -= dt) <= 0) { t.setJaws(false); for (const e of t.drain()) this.events.push(e); }
     if (this.feverT > 0 && (this.feverT -= dt) <= 0) this.say('cool');
     for (const l of [this.spat, this.rain]) for (let i = l.length - 1; i >= 0; i--) {
       const s = l[i]; if ((s.in -= dt) > 0 || t.balls.length >= T.MAX) continue; l.splice(i, 1);
-      if (l === this.spat) { const b = t.spit(s.i ?? 0, s.n ?? 1, s.o); this.say('spit', { x: b?.x ?? 0, y: b?.y ?? 47 }); }
-      else { t.ball(this.rng.range(-13, 13), 92, this.rng.wobble(24), 0, { free: true }); this.say('drop', {}); }
+      if (l === this.spat) { const b = s.at ? t.ball(...s.at, s.o) : t.spit(s.i ?? 0, s.n ?? 1, s.o); this.say('spit', { x: b?.x ?? 0, y: b?.y ?? 47 }); }
+      else { t.ball(this.rng.range(-13, 13), 92 + t.L.lift, this.rng.wobble(24), 0, { free: true }); this.say('drop', {}); }
     }
     this.eyes(dt);
     if (this.mag || t.balls.length || this.spin || this.queue || this.spat.length || this.rain.length) return;
@@ -167,7 +185,7 @@ export class Run {
       case 'nail': if (this.has('nails')) this.pay('nail', 1, b, e.x, e.y); break;
       case 'bumper': {
         this.pay('bumper', ((this.has('loud') ? 3 : PAY.bumper) + (this.has('snow') ? this.snow >> 1 : 0)) * 2 ** this.deal_('bump'), b, e.x, e.y);
-        if (this.has('twins') && !b.split) { b.split = true; if (this.rng.next() < 1 / 3) { const n = t.ball(b.x, b.y + 0.1, -b.vx, b.vy, { ...this.again(b), split: true }); if (n) this.say('twin', { x: b.x, y: b.y }); } }
+        this.toward('lungs'); if (this.has('twins') && !b.split) { b.split = true; if (this.rng.next() < 1 / 3) { const n = t.ball(b.x, b.y + 0.1, -b.vx, b.vy, { ...this.again(b), split: true }); if (n) this.say('twin', { x: b.x, y: b.y }); } }
         break;
       }
       case 'sling': this.pay('sling', PAY.sling, b, e.x, e.y); break;
@@ -175,9 +193,11 @@ export class Run {
       case 'flip': this.lit.push(this.lit.shift()); if (e.side === 0) this.lit.push(this.lit.shift()); break;
       case 'over': this.pay('over', PAY.over, b, e.x, e.y); this.ask('over'); break;
       case 'teeth': this.pay('teeth', PAY.teeth, b, e.x, e.y); if (++this.knock >= this.knocks) { this.knock = 0; this.open(D.JAWS); } break;
-      case 'ramp': this.pay('ramp', PAY.ramp, b, e.x, e.y); this.ask('ramp'); break;
+      case 'ramp': this.pay('ramp', PAY.ramp, b, e.x, e.y); this.ask('ramp'); this.toward('horns'); break;
+      case 'tooth': this.pay('tooth', PAY.tooth, b, e.x, e.y); this.toward('teeth'); if (t.L.teeth.every(q => !q.up)) this.say('gap'); break;
+      case 'heart': this.beat(b, e); break;
       case 'wings': break;
-      case 'whirl': this.pay('whirl', PAY.whirl * e.n, b, e.x, e.y); if (t.L.moth && this.feast <= 0) this.wingN = Math.max(this.wingN, e.n > 3 ? 2 : 1); break;
+      case 'whirl': this.pay('whirl', PAY.whirl * e.n, b, e.x, e.y); this.toward('chain', e.n); if (t.L.moth && this.feast <= 0) this.wingN = Math.max(this.wingN, e.n > 3 ? 2 : 1); break;
       case 'split': {
         const s = t.L.splits[e.split]; s.shut = this.multi ? 16 : 8; this.pay('split', PAY.split, b, e.x, e.y);
         for (const k of [-1, 1]) t.ball(s.x + k * 3.4, s.y - 0.6, k * 34, 12, { ...this.again(b), flips: b.flips }); this.say('splits', { x: s.x, y: s.y, id: s.id }); break;
@@ -192,10 +212,15 @@ export class Run {
         if (t.L.targets.every(x => !x.up)) { t.L.targets.forEach((x, i) => t.setTarget(i, true)); this.pay('slayer', PAY.slayer, null, 0, 40); this.say('slayer'); this.multi ? this.fall(1) : this.release(this.held + 3); }
         break;
       }
-      case 'crown': this.pay('crown', PAY.crown, b, 0, 76); this.ask('crown'); this.spat.push({ in: 0.75, o: this.again(b) }); break;
+      case 'crown': this.pay('crown', PAY.crown, b, 0, 76 + t.L.lift); this.ask('crown'); this.spat.push({ in: 0.75, o: this.again(b) }); break;
       // into the machine: a jackpot in a multiball, else a ball in the lock
       case 'caught': {
         const back = () => this.spat.push({ in: 0.5, i: e.bowl ?? 0, n: 3, o: this.again(b) });
+        if (e.cup !== undefined) { this.pay('tulip', PAY.tulip, b, e.x, e.y); t.setCup(e.cup, !t.L.cups[e.cup].open); this.spat.push({ in: 0.7, at: [-22.6, 37, 0, -24], o: this.again(b) }); break; }   // through the bone, to the left flipper
+        if (e.grate) {                                 // the first knock asks, a second in time sells
+          if (this.offerNow && this.grateT > this.time) { this.grateT = 0; this.sellBones(e.x, e.y); } else { this.pay('grate', PAY.grate, b, e.x, e.y); this.ask('grate'); if (this.offerNow) { this.grateT = this.time + D.KNOCK2; this.say('offer', { v: this.offerNow }); } }
+          this.spat.push({ in: 0.8, at: [25, 50, -4, -30], o: this.again(b) }); break; }
+        if (e.mouth && e.v === false) { this.pay('lick', PAY.lick, b, e.x, e.y); this.say('spat', {}); back(); break; }
         if (e.belly) {                                 // the moth eats: a V starts the feast, and another V keeps it going
           this.pay('lock', this.feast ? D.FEAST.each : PAY.lock, b, e.x, e.y); if (e.v) { back(); this.say('vee', {}); }
           if (this.feast) { if (e.v) this.again_ = true; if (++this.fed >= D.FEAST.count) this.feasted(); } else if (e.v) { this.feast = 1; this.fed = this.beats = 0; this.again_ = false; this.wingT = 0; this.release(this.T.out + 2 * this.deal_('greed')); this.say('feast', { n: 1 }); }
@@ -241,6 +266,7 @@ export class Run {
   }
   lose(k) { const v = Math.floor(this.pot * k); if (v) { this.pot -= v; this.say('lose', { v }); } }
   matched(s) {
+    this.toward('eyes');
     this.say('match', { s });
     const t = this.table, at = t0(this, 1);
     if (s === 'ball') this.pay('ball', this.has('lball') ? 50 : PAY.ball, null, ...at);
@@ -272,7 +298,7 @@ export class Run {
   deal(id) {
     if (this.phase !== 'phone' || !this.calls.includes(id)) return false;
     if (id === 'tickets') this.tickets += 8; else this.deals.push(id);
-    this.d++; this.r = 0; this.phase = 'shop'; this.restock(true); return true;
+    this.d++; this.r = 0; this.goals = {}; this.done = []; this.phase = 'shop'; this.restock(true); return true;
   }
   // past the last door, for as long as you like: every debt four times the one before
   goOn() { if (this.phase !== 'free') return false; this.endless = true; this.phase = 'phone'; this.calls = this.at(4).shuffle(Object.keys(D.DEALS)).slice(0, 3); return true; }
