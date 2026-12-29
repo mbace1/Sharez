@@ -75,6 +75,7 @@ const OWN = {
   ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', go: ['Tread'], smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
 };
 // the ways out of a blow, eyes on whoever strikes it: to his left, to his right, back, and under it
+const HIS = { left: 'DodgeL', right: 'DodgeR', back: 'LeapB' };
 const OUTS = { any: { left: 'SideL', right: 'SideR', back: 'HopB', low: 'Ducks' }, glaive: { left: 'PikeL', right: 'PikeR', back: 'PikeB' }, shinobi: { left: 'SaiL', right: 'SaiR', back: 'SaiB' }, gaki: { back: 'HopG' } }; OUTS.archer = OUTS.monk = OUTS.glaive;
 const WALKS = ['Shamble1', 'Shamble2', 'Shamble3', 'Reach'];
 // No two of them are the same dead man. Whoever has nothing in his hands is as often the other way round
@@ -286,7 +287,7 @@ export class Puppet {
       return say(clip, t);
     }
     if (f.evT > 0 || this.evA < .5) {
-      const out = this.outs, back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(out ? out[f.evDir] || out.back : back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
+      const out = this.outs, back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(out ? out[f.evDir] || out.back : f.eyes ? HIS[f.evDir] : back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
     }
     if (f.openN > 1.6 && f.stagger > 0 && !own.big && !own.hit && !f.isPlayer) { if (f.openT < .75 && !f.doomed && !f.fin) return say('Stand', Math.min(C.Stand.T, go('brokeup' + f.brokeN, .12, 1.15))); const t = go('broke' + f.brokeN, .10, 1.15); return t < C.Fall.T ? say('Fall', t) : say('Down', t - C.Fall.T); }
     if (f.stagger > 0) { const clip = this.hitC || (hero ? 'Hit' : 'DHit'), t = go('h' + this.hits, .10); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
@@ -333,7 +334,7 @@ export class Puppet {
     const at = f.atk, hot = at && at.phase === 'w', empty = !!this.dropped || this.weapon === 'hands' || f.kind === 'zombie' || f.kind === 'gaki'; b.settle(dt, this.key + (top || '') + (this.carry && !top ? '_' + this.carry : ''), this.fade, empty ? null : hot ? { w: 14, t: Math.max(0, at.dw - at.t - .05) } : at || f.evT > 0 || f.dead ? null : f.stagger > 0 ? { w: 9, t: .26 } : { w: this.own.big ? 3.5 : 6, t: .5 }, !empty && !f.dead && !f.down && f.state !== 'rise' && f.state !== 'lurk', at ? 0 : f.stagger > 0 ? 22 : 28);
     // ---- where he faces, and where his hips go when he does not walk where he faces
     let yaw = f.yaw + (f.spin || 0), hip = 0; this.backwards = false;
-    if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = this.outs ? 0 : angDiff(to, f.yaw); } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
+    if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { if (f.eyes) this.turn = (this.turn || 0) * Math.exp(-20 * dt); else { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = this.outs ? 0 : angDiff(to, f.yaw); } } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
     if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > (this.back0 ? 1.35 : 1.85)) { hip = angDiff(hip, Math.PI); this.backwards = true; } } this.back0 = this.backwards;
     this.hip += clamp((hip - this.hip) * quick, -9 * dt, 9 * dt);
     b.root.position.set(f.pos.x, ground(f.pos.x, f.pos.z) + (f.alt || 0), f.pos.z); b.root.rotation.set(0, yaw, 0); b.root.updateMatrixWorld(true); b.follow();

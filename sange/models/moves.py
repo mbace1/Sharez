@@ -357,12 +357,24 @@ DUCKS = [(0, SLUMP), on(SLUMP, .09, pel=(0, -.10, .600), hip=(-10, 36, 0), tr=(-
          on(SLUMP, .44, pel=(0, -.08, .620), hip=(-10, 32, 0), tr=(-4, 30, 0), hd=(4, 4), g=(.390, .08, .480), b=(.70, -.20, -.50), e=(.1, -.3, -.9), lh=(-.28, .36, .380), ld=(0, .4, -.9), fR=(.18, .18, 0, -18, 4), fL=(-.16, -.28, 0, 25, 34)), (.80, SLUMP), (.90, SLUMP)]
 HOPG = [(0, GAKI), on(GAKI, .07, pel=(0, -.42, .400), hip=(0, 44, 0), g=(.240, .30, .080), lh=(-.240, .30, .080)), on(GAKI, .20, pel=(0, -.40, .640), hip=(0, 40, 0), tr=(0, 4, 0), hd=(0, -14), g=(.300, .34, .420), lh=(-.300, .34, .420), fR=(.22, -.40, .20, -24, 40), fL=(-.22, -.40, .20, 24, 40)),
         on(GAKI, .40, pel=(0, -.34, .380), hip=(0, 56, 0), hd=(0, -20), g=(.300, .36, .075), lh=(-.300, .36, .075)), (.74, GAKI), (.84, GAKI)]
+# ── he goes to a side, or back, and looks at you while he does. Low, on one long leg, the other one dragged; the point of the sword stays where you are
+def glide(s):
+    near, far, n, f = ('fR', 'fL', GUARD['fR'], GUARD['fL']) if s > 0 else ('fL', 'fR', GUARD['fL'], GUARD['fR'])
+    steel = dict(g=(.300, .22, .840), b=(-.10, .93, .34), e=(.2, .3, -.93)) if s > 0 else dict(g=(.250, .30, .900), b=(.16, .90, .40), e=(.1, .4, -.91))
+    return [P(0), P(.06, pel=(s * -.04, -.02, .700), hip=(-16, 12, s * 12), tr=(-6, 14, s * 12), hd=(4, 8), **steel, **{near: (s * .50, n[1] + .04, .09, n[3], 6), far: (f[0], f[1], 0, f[3], 34)}),
+            P(.20, pel=(s * .16, 0, .560), hip=(-14, 20, s * -8), tr=(-4, 16, s * -20), hd=(2, 4), **steel, **{near: (s * .46, n[1] + .06, 0, n[3], 0), far: (f[0] - s * .34, f[1] - .08, .02, f[3], 58)}),
+            P(.30, pel=(s * .13, .01, .600), hip=(-14, 18, s * -6), tr=(-4, 16, s * -14), hd=(2, 4), **steel, **{near: (s * .42, n[1] + .06, 0, n[3], 0), far: (f[0] - s * .24, f[1] - .06, .03, f[3], 52)}),
+            P(.42, pel=(s * .06, .01, .760), hip=(-17, 10, 0), tr=(-6, 10, s * -5), **{near: (s * .24, n[1] + .02, 0, n[3], 2), far: (f[0], f[1], .03, f[3], 26)}), P(.62), P(.7)]
+LEAP = dict(g=(.30, .20, .80), b=(-.08, .96, .20), e=(.1, .2, -.97))
+LEAPB = [P(0), P(.06, pel=(0, -.10, .690), hip=(-16, 2, 0), tr=(-6, 20, 0), hd=(0, 4), **LEAP, fR=(.13, .30, .02, -4, 26), fL=(-.14, -.22, .03, 24, 40)), P(.18, pel=(0, -.18, .790), hip=(-16, 6, 0), tr=(-4, 26, 0), hd=(0, -2), **LEAP, fR=(.13, .34, .16, -4, 20), fL=(-.14, -.16, .15, 24, 34)),
+         P(.30, pel=(0, -.10, .590), hip=(-16, 24, 0), tr=(-4, 20, 0), hd=(0, -4), **LEAP, fR=(.15, .36, 0, -4, 0), fL=(-.15, -.46, 0, 24, 46)), P(.42, pel=(0, -.05, .720), hip=(-17, 14, 0), tr=(-6, 12, 0), fR=(.13, .30, 0, -4, 0), fL=(-.13, -.34, 0, 24, 30)), P(.62), P(.7)]
+
 CLIPS = {
   # the living one
   'Guard': (lambda: (play_loop(ronin.idle, 4.), {}), dict(loop=1)),
   'Walk': (hero_walk, dict(loop=1)), 'Jog': (hero_jog, dict(loop=1)), 'Run': (hero_run, dict(loop=1)),
   **{n: (lambda K=K: (strikes.play(K), {}), dict(load=l, strike=1)) for n, (K, l) in strikes.CLIPS.items()},
-  'DodgeF': (lambda: (play(DODGEF), {}), dict(quick=1)), 'DodgeB': (lambda: (play(DODGEB), {}), dict(quick=1)),
+  'DodgeF': (lambda: (play(DODGEF), {}), dict(quick=1)), 'DodgeB': (lambda: (play(DODGEB), {}), dict(quick=1)), 'DodgeL': (lambda: (play(glide(-1)), {}), dict(quick=1)), 'DodgeR': (lambda: (play(glide(1)), {}), dict(quick=1)), 'LeapB': (lambda: (play(LEAPB), {}), dict(quick=1)),
   'Block': (lambda: (cycle(sway(WARD, pel=[((0, .004, .006), 0, 1)], tr=[((.6, -1.2, 0), .4, 1)], g=[((.002, .003, .006), .8, 1)]), 3.), {}), dict(loop=1)),
   'BlockHit': (lambda: (play(WARDHIT), {}), {}), 'Parry': (lambda: (play(TURN), {}), dict(quick=1)), 'Hit': (lambda: (play(FLINCH), {}), {}),
   'Fall': (lambda: (play(FALLK), {}), {}), 'Down': (lambda: (cycle(sway(KNEEL, pel=[((0, 0, .006), 0, 1)], tr=[((0, -2.2, 0), .3, 1)], hd=[((0, 2.5), .9, 1)]), 2.6), {}), dict(loop=1)), 'Stand': (lambda: (play(STAND), {}), {}),

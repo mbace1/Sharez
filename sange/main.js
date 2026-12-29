@@ -216,10 +216,11 @@ class Fighter {
     for (const o of [this.ring, this.tag, this.sign]) if (o) scene.remove(o); if (this.twig) this.twig.free();
   }
   // A dodge goes where it is pushed. `dir` picks the pose; foes only know left, right and back.
-  evade(dir, wx, wz) {
+  evade(dir, wx, wz) {          // eyes: he keeps facing somebody while he goes
     if (this.dead || this.down || this.evT > 0 || this.evCD > 0) return false;
     if (this.isPlayer) { if (this.stagger > 0.12 || (this.atk && this.atk.phase === 'a')) return false; if (this.state === 'busy') { this.state = 'fight'; this.onDone = null; } else if (this.state !== 'fight') return false; this.atk = null; this.stagger = 0; this.spin = 0; }
     else if (this.atk || this.stagger > 0 || this.state !== 'fight') return false;
+    this.eyes = false;
     if (wx === undefined) {
       const o = foeOf(this); let fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       if (o && o !== this) { const l = Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) || 1; fx = (o.pos.x - this.pos.x) / l; fz = (o.pos.z - this.pos.z) / l; }
@@ -227,8 +228,11 @@ class Fighter {
       wx = sd ? -fz * sd - fx * 0.15 : -fx; wz = sd ? fx * sd - fz * 0.15 : -fz;
     } else {
       const l = Math.hypot(wx, wz) || 1; wx /= l; wz /= l;
+      // with somebody close he keeps his eyes on him: which way this is, is seen from there. Nobody about, and he just goes
+      const o = this.isPlayer ? watched(this) : null, was = this.yaw; if (o) this.yaw = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z);
       const d = angDiff(Math.atan2(wx, wz), this.yaw);
       dir = Math.abs(d) < 0.8 ? 'fwd' : Math.abs(d) > 2.3 ? 'back' : d > 0 ? 'left' : 'right';
+      this.eyes = !!o && dir !== 'fwd'; if (o) { if (this.eyes) this.pup.turn = angDiff(was, this.yaw); else this.yaw = was; }
     }
     this.evDir = dir; this.evV.set(wx, 0, wz); this.evHit = this.isPlayer && spirits.on('dodge') ? new Set() : null;
     this.evTot = this.evT = TUNE.dodgeTime; this.evCD = TUNE.dodgeTime + TUNE.dodgeCD * (this.isPlayer ? 0.7 ** lvl('wind') * (this.sword.quick || 1) * (root('light') || 1) : 2); if (this.isPlayer) this.afterT = root('after') && root('after') + TUNE.dodgeTime; this.running = false; this.guarding = false;
@@ -550,6 +554,11 @@ class Fighter {
     e.pace(vx, vz, dt); e.running = false;
     if (e.cd <= 0 && e.bound && d < 13 && d > 3 && enemies.filter(o => o.kind === 'archer' && o.drawT > 0).length < 2) { e.drawT = 0.001; SFX.draw(); }
   }
+}
+// who he is looking at when he gets out of the way: whoever is about to strike him, or else whoever is nearest
+function watched(p) {
+  let best = null, least = 5.2; for (const e of enemies) { if (e.dead || e.doomed || e.state !== 'fight' || e.fade > 0.6) continue; const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - (e.atk && e.atk.phase !== 'r' ? 2 : 0) - (e.K.poise ? 0.6 : 0); if (d < least) { least = d; best = e; } }
+  return best;
 }
 // how likely he is to see it coming, once the night is some way on; who goes under a sweep; and who strikes back from where he lands
 const NIMBLE = { bandit: 0.24, ronin: 0.36, spear: 0.22, glaive: 0.22, shinobi: 0.42, gaki: 0.34, marked: 0.30, past: 0.40, master: 0.34 }, DUCKS = new Set(['bandit', 'ronin', 'marked', 'past']), ANSWERS = new Set(['ronin', 'shinobi', 'marked', 'past', 'master']);
