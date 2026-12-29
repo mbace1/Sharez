@@ -36,5 +36,13 @@ for (const [id, what, where] of [['dinosaur-valley', 'geyser', [182, 217, 232]],
   });
 }
 
+await part('the Sunday Cruise', () => { const R = river('the-big-falls'); let crash = 0, bounced = 0, soon = 0, past = 0, n = 0; for (const seed of [17, 34, 51]) { const s = new Sim({ seed, players: Array.from({ length: 8 }, () => ({ bot: true })), river: R, countdown: 0, rowdy: true }), had = new Map();
+    for (let i = 0; i < 60 * 95 && !s.tubers.every(t => t.s > 425); i++) { s.step(); for (const e of s.events) { const t = s.tubers[e.who ?? e.id]; if (e.t === 'dunk' && e.why === 'crash' && t.s > 395 && t.s < 425) crash++; if (e.what === 'bounced') { bounced++; if (s.clock - (had.get(e.who) ?? -99) < .75) soon++; had.set(e.who, s.clock); } } s.events.length = 0; }
+    n += 8; past += s.tubers.filter(t => t.s > 425).length; s.free(); }
+  ok(bounced >= 6, `people run into it (${bounced} bounces, ${n} riders)`); ok(crash <= n * .25, `and it throws them off, not in (${crash} of ${n} went over)`); ok(!soon, 'one bounce at a time'); ok(past === n, 'and nobody is left behind it'); });
+
+await part('a moment to sit down', () => { const s = new Sim({ seed: 5, players: Array.from({ length: 8 }, () => ({ bot: true })), river: SEA, countdown: 0, rowdy: true }), sat = new Map(); let n = 0, bad = 0; for (let i = 0; i < 60 * 60; i++) { s.step(); for (const e of s.events) { if (e.t === 'mount') { n++; sat.set(e.id, s.clock); } if (e.t === 'dunk' && s.clock - (sat.get(e.id) ?? -99) < 2.4) bad++; } s.events.length = 0; } s.free();
+  ok(n > 5 && !bad, `nobody is knocked in again before they have sat down (${n} got back in)`); });
+
 await part('the same race twice', () => { for (const id of ['dinosaur-valley', 'the-nile', 'west-coast']) { const run = () => { const s = new Sim({ seed: 21, players: Array.from({ length: 4 }, () => ({ bot: true })), river: river(id), countdown: 0, rowdy: true }); let h = ''; for (let i = 0; i < 60 * 45; i++) { s.step(); for (const e of s.events) if (e.t === 'piece') h += e.id + e.what + (e.who ?? '') + ','; s.events.length = 0; } for (const t of s.tubers) { const p = t.rider.translation(); h += p.x + ' ' + p.y + ' ' + p.z; } s.free(); return h; }; ok(run() === run(), id); } });
 end();
