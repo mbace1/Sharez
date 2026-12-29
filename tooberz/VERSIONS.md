@@ -1,5 +1,11 @@
 # TOOBERZ
 
+## v32 — 2026-12-29
+
+**You can feel it**
+
+The controller rumble has its own switch in the options. On by default, and the same switch every game here remembers (`arcadeRumble`).
+
 ## v31 — 2026-12-28
 
 More to do in the quiet stretches of three rivers.

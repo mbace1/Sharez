@@ -20,7 +20,7 @@ import { ORD, cupTable, table } from './results.js?v=31';
 import { icon } from './icons.js?v=31';
 import { Coach } from './coach.js?v=31';
 
-export const VERSION = 31;
+export const VERSION = 32;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 

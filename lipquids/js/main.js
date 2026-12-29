@@ -8,7 +8,7 @@ import { createSound } from './sound.js?v=3';
 import { place, laneOf, depthOf, K, narrow } from './space.js?v=3';
 import { createRun, step, copy, drinkOf, DRINKS, FRUIT, GAP, SOLID, PLACES, TRICKS, FLIP, STAY } from './run.js?v=2';
 
-export const VERSION = 'v10';
+export const VERSION = 'v11';
 const $ = id => document.getElementById(id), body = document.body;
 const get = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
 const args = new URLSearchParams(location.search), asked = args.get('q');

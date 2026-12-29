@@ -1,5 +1,11 @@
 # SANGE — versions
 
+## v16 — 2026-12-29
+
+**You can feel it**
+
+The controller rumble has its own switch in the pause menu. On by default, and the same switch every game here remembers (`arcadeRumble`).
+
 ## v15 — 2026-12-25
 
 Two of them cannot share a body.
