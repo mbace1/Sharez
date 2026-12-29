@@ -26,17 +26,17 @@ const lens = (p, u, a, b = a) => p.eval(([u, a, b]) => {
 
 const shots = [
   { // cut before he struck; then the next one, and the next, while the light lasts. And then they fall
-    frames: 62,
+    frames: 84,
     async setup(p) {
       await stage(p, { x: 0, z: 2.4, yaw: Math.PI, seed: 11, foes: [['ronin', 1.6, .1], ['bandit', 3.3, -1.7], ['spear', 4.6, 1.5], ['bandit', 6.2, -.5], ['zombie', 8.6, 1.6], ['zombie', 9, -1.8]] });
       await p.eval(() => { T.players[0].mercy = 0; for (const e of foes) e.ai = () => 0; foes[0].attack('cut'); });
       for (let i = 0; i < 60 && await p.eval(() => { const a = foes[0].atk; return a && a.phase === 'w' && a.dw - a.t > .36; }); i++) await quiet(p, 1000 / 60);
     },
     async frame(p, i) {
-      await lens(p, i / 58, [-2.2, 2.7, 1.25, 1.9, -.3, 1.15], [-.9, 3.9, 1.35, 4.2, -.1, 1.0]);
+      await lens(p, i / 60, [-2.2, 2.7, 1.25, 1.9, -.3, 1.15], [-.6, 3.1, 1.25, 4.2, 0, 1.0]);
       const [left, on, to] = await p.eval(() => { const a = foes[0].atk; return [a && a.phase === 'w' ? a.dw - a.t : 9, !!T.FLASH.by, !!T.FLASH.to]; });
       if (!this.hit && left < .25) { this.hit = i + 1; await tap(p, 'KeyJ'); }
-      if (on && to && (this.wait = (this.wait || 0) + 1) >= 3) { this.wait = 0; await tap(p, ['KeyK', 'KeyL', 'KeyJ'][(this.k = (this.k || 0) + 1) - 1] || 'KeyJ'); }
+      if (on && to && (this.wait = (this.wait || 0) + 1) >= 2) { this.wait = 0; await tap(p, ['KeyK', 'KeyL', 'KeyJ'][(this.k = (this.k || 0) + 1) - 1] || 'KeyJ'); }
       if (process.env.LOG) console.log(i, left.toFixed(2), on, to, this.hit);
     },
   },
@@ -66,21 +66,21 @@ const shots = [
     },
   },
   { // the storm the dragon brings, and you under it. Seen the way the player sees it
-    frames: 42,
+    frames: 32,
     async setup(p) {
       await p.eval(() => { __reseed(21); T.wyrm(); }); await quiet(p, 5200);
       await p.eval(() => { const d = T.dragon; d.hp = d.maxHp * .45; }); for (let i = 0; i < 500 && !await p.eval(() => T.omens.length && T.omens[0].t > .35 && T.omens[0].t < .55 && T.faces()); i++) await quiet(p, 66);          // until lightning is on its way and her face is in the picture
     },
-    async frame(p, i) { await play(p, i, [[4, 'KeyA', 1], [9, 'ShiftLeft'], [26, 'KeyA', 0], [30, 'KeyD', 1], [34, 'ShiftLeft'], [42, 'KeyD', 0]]); },
+    async frame(p, i) { await play(p, i, [[4, 'KeyA', 1], [9, 'ShiftLeft'], [26, 'KeyA', 0]]); },
   },
   { // two of them at the gate, and a blow held back until it is worth something
-    frames: 40,
+    frames: 36,
     async setup(p) {
       await p.eval(() => { __reseed(9); T.pair(); }); await quiet(p, 5200);
       await p.eval(() => { const q = T.players[0], l = T.lords(); window.foes = l; window.at = (f, r) => [r, 2.2 - f]; q.pos.set(0, 0, 2.2); q.yaw = Math.PI; q.ki = 100; l.forEach((e, i) => { e.state = 'fight'; e.atk = null; e.evT = e.stagger = e.showT = 0; e.cd = 9; e.ai = () => 0; e.pos.set(i ? 1.75 : -1.5, 0, i ? -2.5 : -1.5); e.yaw = Math.atan2(-e.pos.x, 2.2 - e.pos.z); }); });
       await quiet(p, 500);
     },
-    async frame(p, i) { await lens(p, i / 44, [-2.5, 1.2, 1.15, 3.2, -.05, 1.6], [-2.1, .7, .95, 3.4, 0, 1.75]); await play(p, i, [[3, 'KeyJ', 1], [24, 'KeyJ', 0]]); if (i === 20) await p.eval(() => { foes[1].attack('smash'); }); },
+    async frame(p, i) { await lens(p, i / 44, [-2.5, 1.2, 1.15, 3.2, -.05, 1.6], [-2.1, .7, .95, 3.4, 0, 1.75]); await play(p, i, [[3, 'KeyJ', 1], [21, 'KeyJ', 0]]); if (i === 14) await p.eval(() => { foes[1].attack('smash'); }); },
   },
 ];
 
