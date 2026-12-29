@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.11.0 — 2026-12-30
+
+- Improve your guns at a workbench. Each of the seven has two steps, bought with resin, for the one in your hand: a long barrel, a third barrel, a wide nozzle, doors that cut, and more.
+- You see it in your hand: a brass collar first, then a lit cell along the side.
+- The workbench no longer opens on top of the wave title.
+
 ## v0.10.0 — 2026-12-30
 
 - Tell your team what to do. Look at a place and tap C (R3 on a pad, ORDER on glass): they go there and hold it. Look at an insect: they all shoot it. Hold the button and they come back.
