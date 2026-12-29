@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js'
-import { X, Z, sites } from './campaign.js?v=4'
+import { X, Z, sites } from './campaign.js?v=5'
 export const { sin, cos, PI } = Math,
   tau = 2 * PI
 export const blue = 0x1558aa,
@@ -419,19 +419,94 @@ export const blocks = [
   ...[-0.25, 0.25].map((x) => [x, 0.822, 0, 0.499, 0.13, 1, 0xc79974]),
   ...[-0.34, 0.34].flatMap((x) => [-0.34, 0.34].map((z) => [x, 1.006, z, 0.284, 0.26, 0.285, cream])),
 ]
+// A bastion only rises at a genuine turn in the wall. The stone courses are shared
+// with the debris simulation so the crown can break away under cannon fire.
+export function corner(g, i) {
+  const x = X(i),
+    z = Z(i)
+  const east = x < 9 && g.walls.has(i + 1),
+    west = x > -9 && g.walls.has(i - 1)
+  const north = z > -9 && g.walls.has(i - 19),
+    south = z < 9 && g.walls.has(i + 19)
+  return east !== west && north !== south
+}
+export const coping = Array.from({ length: 8 }, (_, n) => {
+  const a = (n * PI) / 4
+  return [0.617 * sin(a), 1.566, 0.617 * cos(a), 0.258, 0.314, 0.273, cream, a]
+})
 export function ramparts(g, kit) {
   for (const [i, h] of g.walls) {
     const x = X(i),
-      z = Z(i)
+      z = Z(i),
+      turn = corner(g, i)
+    const damaged = h < g.strength
     for (const [dx, y, dz, w, H, d, c] of blocks) {
-      if (h === 1 && y > 0.9 && dx > 0) continue
-      kit.block(x + dx, y, z + dz, w, H, d, h === 1 ? 0xba7457 : c)
+      if ((turn || (h === 1 && dx > 0)) && y > 0.9) continue
+      kit.block(x + dx, y, z + dz, w, H, d, h === 1 ? 0xad7358 : c)
     }
-    if (h === 1) {
-      for (let j = 0; j < 3; j++)
+    if (turn) {
+      kit.at(x, 0, z, 0, 1, () => {
+        kit.round(0, 0.14, 0, 1.53, 0.28, 0xb28865, 0.91, 12)
+        kit.round(0, 0.709, 0, 1.37, 1.075, h === 1 ? 0xa67051 : cream, 0.92, 12)
+        kit.round(0, 1.1, 0, 1.35, 0.107, 0xb78056, 1.042, 12)
+        for (let j = 0; j < 8; j++) {
+          kit.at(0, 0, 0, (j * PI) / 4, 1, () => {
+            kit.box(0, 1.15, 0.664, 0.107, 0.301, 0.104, stone)
+            kit.arch(0, 0.731, 0.644, 0.095, 0.35, 0.052, 0x423243)
+          })
+        }
+        kit.round(0, 1.312, 0, 1.568, 0.194, stone, 0.97, 12)
+        kit.round(0, 1.424, 0, 1.52, 0.053, cream, 1, 12)
+        kit.round(0, 1.466, 0, 0.98, 0.038, wood, 1, 12)
+        for (const [u, y, v, w, H, d, c, a] of coping) {
+          if (h === 1 && u >= 0) continue
+          kit.block(u, y, v, w, H, d, c, a)
+          kit.box(u, y + 0.17, v, w + 0.039, 0.063, d + 0.03, stone, a)
+        }
+        if (!damaged) {
+          kit.round(0, 1.686, 0, 0.25, 0.45, iron, 1.53, 8)
+          kit.round(0, 1.926, 0, 0.422, 0.11, gold, 1, 10)
+          kit.rock(0, 2.1, 0, 0.355, 0.495, 0.351, 0xff963a, 0, true)
+          kit.rock(0.031, 2.266, 0.025, 0.173, 0.398, 0.181, 0xffe092)
+        }
+      })
+    } else {
+      kit.box(x, 0.169, z, 1.024, 0.139, 1.023, 0xb5805f)
+      kit.box(x, 0.752, z, 1.041, 0.077, 1.041, stone)
+      for (let a of [-1, 1])
+        for (let dir of [0, 1]) {
+          const tx = dir ? a : 0,
+            tz = dir ? 0 : a
+          if (Math.abs(x + tx) <= 9 && g.walls.has(i + tx + tz * 19)) continue
+          const ry = Math.atan2(tx, tz)
+          kit.at(x, 0, z, ry, 1, () => {
+            if ((x + z) % 3 === 1 || (x + z) % 3 === -1) standard(kit, 0, 0.513, 0.52, 0.345, 0.57)
+            else kit.arch(0, 0.484, 0.485, 0.08, 0.28, 0.05, 0x584237)
+            if (damaged) {
+              for (let j = 0; j < (h === 1 ? 4 : 2); j++) {
+                kit.box(
+                  0.19 + (j % 2) * 0.018,
+                  0.79 - j * 0.163,
+                  0.532,
+                  0.034,
+                  0.228,
+                  0.029,
+                  0x553239,
+                  0,
+                  0,
+                  j % 2 ? 0.54 : -0.54,
+                )
+              }
+            }
+          })
+        }
+    }
+    if (damaged) {
+      const y = turn ? 1.493 : 0.894
+      for (let j = 0; j < (h === 1 ? 3 : 2); j++) {
         kit.box(
           x + 0.07 * sin(j * 4),
-          0.894,
+          y,
           z - 0.25 + j * 0.26,
           0.057,
           0.024,
@@ -439,16 +514,7 @@ export function ramparts(g, kit) {
           iron,
           j % 2 ? 0.59 : -0.59,
         )
-    }
-    if ((x + z) % 4 === 0) {
-      for (let a of [-1, 1])
-        for (let dir of [0, 1]) {
-          let tx = dir ? a : 0,
-            tz = dir ? 0 : a
-          if (g.walls.has(i + tx + tz * 19)) continue
-          kit.box(x + tx * 0.5, 0.57, z + tz * 0.5, 0.31, 0.55, 0.046, blue, (dir * PI) / 2)
-          kit.box(x + tx * 0.53, 0.55, z + tz * 0.53, 0.12, 0.12, 0.035, gold, (dir * PI) / 2, 0, PI / 4)
-        }
+      }
     }
   }
 }
@@ -457,6 +523,10 @@ function axle(b, y, z, w) {
   for (let a of [-w, w]) {
     b.round(a, y, z, 2 * y, 0.12, 0x57362a, 1, 10, 0, 0, PI / 2)
     b.round(a * 1.08, y, z, 1.61 * y, 0.12, wood, 1, 10, 0, 0, PI / 2)
+    for (let n = 0; n < 4; n++) {
+      const phi = (n * PI) / 4
+      b.box(a + Math.sign(a) * 0.1, y, z, 0.041, 0.043, y * 1.72, 0xc17a45, 0, phi)
+    }
     b.round(a * 1.2, y, z, 0.14, 0.12, gold, 1, 8, 0, 0, PI / 2)
   }
 }
@@ -466,13 +536,40 @@ export function artillery(t, foe = false) {
   b.block(0, 0.29, 0, 0.75, 0.22, 1.15, wood)
   axle(b, 0.28, 0.11, 0.4)
   if (!t) {
-    b.round(0, 0.68, 0.19, 0.43, 1.09, slate, 1.04, 12, 0, PI / 2 - 0.38)
-    for (let z of [-0.18, 0.09, 0.65])
-      b.round(0, 0.6 + z * 0.395, z, 0.47, 0.085, gold, 1, 12, 0, PI / 2 - 0.38)
-    b.round(0, 0.889, 0.717, 0.28, 0.06, 0x151623, 1, 12, 0, PI / 2 - 0.38)
+    const pitch = PI / 2 - 0.38
+    b.round(0, 0.68, 0.19, 0.52, 1.075, 0x263044, 0.819, 16, 0, pitch)
+    b.rock(0, 0.489, -0.328, 0.448, 0.437, 0.405, iron, 1, true)
+    b.round(0, 0.449, -0.402, 0.154, 0.181, gold, 1, 10, 0, pitch)
+    for (let side of [-1, 1]) {
+      b.box(0.319 * side, 0.453, 0.082, 0.117, 0.354, 0.721, wood, 0, 0.11)
+      b.box(0.319 * side, 0.622, 0.1, 0.132, 0.068, 0.755, gold, 0, 0.11)
+      b.round(0.301 * side, 0.596, 0, 0.189, 0.218, iron, 0.89, 12, 0, 0, PI / 2)
+      b.round(0.394 * side, 0.596, 0, 0.115, 0.05, gold, 1, 10, 0, 0, PI / 2)
+    }
+    for (let z of [-0.241, -0.124, 0.205, 0.574, 0.666])
+      b.round(
+        0,
+        0.6 + z * 0.395,
+        z,
+        z < 0 ? 0.566 : 0.508,
+        z === 0.666 ? 0.102 : 0.048,
+        gold,
+        1,
+        16,
+        0,
+        pitch,
+      )
+    b.round(0, 0.892, 0.728, 0.326, 0.032, 0x121323, 1, 16, 0, pitch)
   } else if (t === 1) {
     b.box(0, 0.64, 0, 0.15, 0.28, 1.44, wood)
-    b.box(0, 0.81, 0.1, 0.05, 0.052, 1.55, iron)
+    b.round(0, 0.798, 0.048, 0.065, 1.55, wood, 1, 8, 0, PI / 2)
+    b.round(0, 0.798, 0.912, 0.216, 0.337, 0xe6ecfa, 0, 5, 0, PI / 2)
+    for (const a of [-1, 1]) {
+      b.box(a * 0.091, 0.798, -0.51, 0.167, 0.022, 0.337, c, a * 0.42)
+      b.rock(a * 0.815, 0.663, 0.139, 0.149, 0.143, 0.173, gold)
+      b.beam([0.329 * a, 0.41, -0.32], [0.671 * a, 0.672, 0.181], 0.075, iron)
+    }
+    for (const z of [-0.61, 0.393]) b.box(0, 0.68, z, 0.235, 0.269, 0.094, gold)
     for (let a of [-1, 1]) {
       b.beam([0, 0.66, 0.54], [0.84 * a, 0.66, 0.12], 0.1, wood)
       b.beam([0.84 * a, 0.66, 0.12], [0, 0.66, -0.48], 0.026, cream)
@@ -481,6 +578,12 @@ export function artillery(t, foe = false) {
     const y = t === 2 ? 1.12 : 1.55
     for (let a of [-1, 1])
       for (let z of [-0.46, 0.46]) b.beam([a * 0.32, 0.3, z], [a * 0.22, y, 0], 0.106, wood)
+    b.round(0, y, 0, 0.148, 0.728, iron, 1, 8, 0, 0, PI / 2)
+    for (let a of [-1, 1]) {
+      b.round(a * 0.351, y, 0, 0.223, 0.097, gold, 1, 10, 0, 0, PI / 2)
+      b.beam([a * 0.325, 0.67, 0.242], [a * 0.325, 0.67, -0.242], 0.072, wood)
+      b.beam([a * 0.341, 0.39, 0.472], [0, y + 0.254, -0.282], 0.026, cream)
+    }
     b.beam([0, 0.45, 0.25], [0, y + 0.49, -0.52], 0.15, wood)
     b.round(0, y + 0.49, -0.52, 0.47, 0.21, wood, 1.15, 8)
     b.rock(0, y + 0.66, -0.52, 0.36, 0.33, 0.36, iron)
@@ -535,7 +638,17 @@ export function hostile(t) {
       b.rock(1.807 * a, 1.203, 0, 0.25, 0.24, 0.21, gold)
       b.beam([0, 2.75, 0], [a * 1.4, 0.61, 0.49], 0.032, cream)
     }
+    for (let a of [-1, 1]) {
+      b.box(0, 0.734, 0.515 * a, 2.51, 0.122, 0.091, wood)
+      b.box(0, 0.818, 0.515 * a, 2.55, 0.051, 0.097, gold)
+      for (let n = -2; n <= 2; n++) b.box(n * 0.489, 0.671, 0.515 * a, 0.068, 0.25, 0.076, wood)
+      b.beam([a * 1.148, 0.804, 0.503], [a * 1.7, 0.993, 0], 0.083, wood)
+      b.beam([a * 1.148, 0.804, -0.503], [a * 1.7, 0.993, 0], 0.083, wood)
+      b.round(a * 1.171, 2.68, 0, 0.133, 0.122, gold, 1, 8, 0, 0, PI / 2)
+      b.box(0, 1.84 + 0.78 * a, 0.128, 2.081, 0.064, 0.091, 0xd99035)
+    }
     b.box(0.34, 3.08, 0, 0.68, 0.32, 0.052, red)
+    b.box(0.315, 3.08, 0.04, 0.161, 0.161, 0.027, gold, 0, 0, PI / 4)
   } else if (t === 1) {
     for (let x of [-0.13, 0.13]) b.block(x, 0.21, 0, 0.195, 0.4, 0.24, iron)
     b.round(0, 0.64, 0, 0.62, 0.56, red, 0.82, 8)
@@ -578,10 +691,6 @@ export function hostile(t) {
     }
     b.box(0, 1.983, 0, 0.165, 0.093, 2.28, iron)
     for (let k = -3; k <= 3; k++) b.round(0, 2.127, k * 0.347, 0.155, 0.245, gold, 0, 6)
-    b.round(0, 0.92, 0.37, 0.46, 2.28, wood, 1, 10, 0, PI / 2)
-    b.round(0, 0.92, 1.46, 0.59, 0.48, iron, 0.78, 10, 0, PI / 2)
-    b.round(0, 0.92, 1.238, 0.57, 0.103, gold, 1, 10, 0, PI / 2)
-    b.round(0, 0.92, 1.846, 0.351, 0.44, 0x8c99a3, 0, 9, 0, PI / 2)
     if (t === 4)
       for (let k = 0; k < 3; k++)
         b.round(0, 1.99 + k * 0.49, 0, 1.68 - 0.18 * k, 0.51, k % 2 ? red : iron, 0.89, 8)
@@ -589,6 +698,19 @@ export function hostile(t) {
   return b.make(new T.Group(), false)
 }
 
+export function beamHead() {
+  const b = new Kit()
+  b.round(0, 0.92, 0.37, 0.46, 2.28, wood, 1, 10, 0, PI / 2)
+  b.round(0, 0.92, 1.46, 0.59, 0.48, iron, 0.78, 10, 0, PI / 2)
+  b.round(0, 0.92, 1.238, 0.57, 0.103, gold, 1, 10, 0, PI / 2)
+  b.round(0, 0.92, 1.846, 0.351, 0.44, 0x8c99a3, 0, 9, 0, PI / 2)
+
+  for (let z of [-0.42, 0.84]) {
+    b.round(0, 0.92, z, 0.518, 0.104, iron, 1, 10, 0, PI / 2)
+    for (let side of [-1, 1]) b.beam([side * 0.205, 0.92, z], [side * 0.14, 1.68, z], 0.05, iron)
+  }
+  return b.make(new T.Group(), false)
+}
 // A moving prop shares a single vertex-colored mesh across the entire army.
 // Expanding its tiny component instances once keeps draw calls independent of detail.
 export const solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })

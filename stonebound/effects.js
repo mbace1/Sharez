@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import R from './vendor/rapier.js'
-import { blocks, paint, wood, iron, stone, red, cream } from './models.js?v=4'
-import { X, Z } from './campaign.js?v=4'
+import { blocks, corner, coping, paint, wood, iron, stone, red, cream } from './models.js?v=5'
+import { X, Z } from './campaign.js?v=5'
 export async function physics(scene) {
   await R.init()
   const world = new R.World({ x: 0, y: -16, z: 0 })
@@ -14,6 +14,7 @@ export async function physics(scene) {
   scene.add(rubble)
   const bits = [],
     solids = new Map(),
+    towers = new Set(),
     color = new T.Color()
   world.createCollider(R.ColliderDesc.cuboid(10, 0.2, 10).setTranslation(0, -0.2, 0))
   world.createCollider(R.ColliderDesc.cuboid(1.46, 1.12, 1.46).setTranslation(0, 1.12, 0))
@@ -108,7 +109,13 @@ export async function physics(scene) {
         world.removeCollider(solids.get(i), true)
         solids.delete(i)
       }
+      if (towers.has(i)) {
+        for (const [a, y, b, w, h, d, c] of coping) fragment(x + a, y, z + b, w, h, d, c, dx, dz, 4.35)
+        for (let a of [-0.26, 0.26])
+          for (let b of [-0.26, 0.26]) fragment(x + a, 1.166, z + b, 0.509, 0.44, 0.51, stone, dx, dz, 3.8)
+      }
       for (let [a, y, b, w, h, d, c] of blocks) {
+        if (towers.has(i) && y > 0.9) continue
         const nearest = a * dx + b * dz < 0
         fragment(x + a, y, z + b, w, h, d, c, dx * 0.75, dz * 0.75, (nearest ? 4.1 : 2.55) * (0.28 + y))
       }
@@ -137,21 +144,24 @@ export async function physics(scene) {
   }
   function sync(g) {
     for (let [i, c] of solids)
-      if (!g.walls.has(i)) {
+      if (!g.walls.has(i) || towers.has(i) !== corner(g, i)) {
         world.removeCollider(c, true)
         solids.delete(i)
       }
-    for (let i of g.walls.keys())
+    towers.clear()
+    for (let i of g.walls.keys()) {
+      if (corner(g, i)) towers.add(i)
       if (!solids.has(i)) {
         for (let j = bits.length - 1; j >= 0; j--) {
           let p = bits[j].b.translation()
           if (Math.abs(p.x - X(i)) < 0.66 && Math.abs(p.z - Z(i)) < 0.66) remove(j)
         }
-        solids.set(
-          i,
-          world.createCollider(R.ColliderDesc.cuboid(0.49, 0.54, 0.49).setTranslation(X(i), 0.54, Z(i))),
-        )
+        const shape = towers.has(i)
+          ? R.ColliderDesc.cylinder(0.79, 0.68).setTranslation(X(i), 0.79, Z(i))
+          : R.ColliderDesc.cuboid(0.49, 0.54, 0.49).setTranslation(X(i), 0.54, Z(i))
+        solids.set(i, world.createCollider(shape))
       }
+    }
   }
   let acc = 0
   const matrix = new T.Matrix4(),

@@ -136,3 +136,66 @@ test('realms rotate and the ironclad arrives on the ninth siege', () => {
   g.raid()
   assert.ok(g.units.some((u) => u.type === 4))
 })
+test('the first galley crosses open water, slows in tar and launches from its moving hull', () => {
+  const events = []
+  const g = new Campaign((event, data) => {
+    if (event === 'fire') events.push(data)
+  })
+  g.build([...g.breaches])
+  g.arm()
+  g.fight()
+  g.raid()
+  const u = g.units[0]
+  assert.equal(u.type, 0)
+  assert.equal(u.x, -4)
+  assert.ok(u.z < -R - 2)
+  g.move(u, 0.4)
+  const speed = u.x + 4
+  assert.ok(speed > 0)
+  assert.equal(events.at(-1).x, u.x)
+  assert.equal(events.at(-1).sourceType, 0)
+  assert.ok(g.cast(1, u.x, u.z))
+  const x = u.x
+  g.move(u, 0.4)
+  assert.ok(u.x > x && u.x - x < speed * 0.3)
+})
+
+import { lessonStep, lessons } from './lessons.js'
+test('the tutorial follows real actions and ends after the barrage removes its target', () => {
+  const game = new Campaign()
+  const cursor = { cell: null, cast: -1 }
+  const steps = []
+  function mark() {
+    steps.push(lessonStep(game, cursor))
+  }
+  mark()
+  cursor.cell = tile(0, 3)
+  mark()
+  game.build([...game.breaches])
+  cursor.cell = null
+  mark()
+  game.arm()
+  mark()
+  cursor.cell = tile(2, 1)
+  mark()
+  game.deploy(cursor.cell, 0)
+  cursor.cell = null
+  mark()
+  game.fight()
+  game.raid()
+  mark()
+  game.lock = game.units[0]
+  mark()
+  cursor.cast = 0
+  mark()
+  const target = game.lock
+  game.cast(cursor.cast, target.x, target.z)
+  cursor.cast = -1
+  for (let n = 0; n < 56; n++) game.step(1 / 30)
+  assert.ok(!game.units.includes(target))
+  mark()
+  assert.deepEqual(
+    steps,
+    lessons.map((_, n) => n),
+  )
+})

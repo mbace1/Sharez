@@ -1,3 +1,4 @@
+import { guide, lessons, lessonStep } from './lessons.js?v=5'
 import {
   Campaign,
   checkpoint,
@@ -13,9 +14,9 @@ import {
   Z,
   tile,
   R,
-} from './campaign.js?v=4'
-import { icon } from './icons.js?v=4'
-import * as V from './view.js?v=4'
+} from './campaign.js?v=5'
+import { icon } from './icons.js?v=5'
+import * as V from './view.js?v=5'
 const $ = (s) => document.querySelector(s),
   footer = $('footer'),
   panel = $('#panel'),
@@ -36,7 +37,16 @@ try {
   honors = Number(localStorage.stonebound) || 0
   muted = localStorage.sbMute === 'yes'
 } catch {}
-const state = { cell: null, preview: [], weapon: 0, valid: false, cast: -1, hidden: true }
+const state = {
+  tutorial: false,
+  step: -1,
+  cell: null,
+  preview: [],
+  weapon: 0,
+  valid: false,
+  cast: -1,
+  hidden: true,
+}
 function sound(freq, dur = 0.15, vol = 0.09) {
   if (!audio || muted) return
   const o = audio.createOscillator(),
@@ -78,6 +88,7 @@ const tool = (...a) => button(footer, ...a)
 function modal(title, caption = 'Stonebound') {
   paused = true
   state.hidden = true
+  state.aim = null
   $('#modal').hidden = false
   panel.innerHTML = '<div class="kicker">' + caption + '</div><h2>' + title + '</h2>'
   panel.scrollTop = 0
@@ -109,6 +120,10 @@ function pause() {
     V.toggleCinema()
     pauseMenu()
   })
+  if (state.tutorial) {
+    option('Exit tutorial', 'close', title)
+    return
+  }
   option('Leave campaign', 'close', () => {
     modal('Leave campaign?', 'Resume from the start of this siege')
     option('Continue playing', 'next', resume, 'gold')
@@ -129,18 +144,83 @@ function pauseMenu() {
   pause()
 }
 function help(back) {
-  modal('Field guide', 'Nine sieges')
+  modal('Field guide', 'The Nine Sieges')
+  if (home) option('Play tutorial', 'ball', train, 'gold', 'Practice without changing your save')
   panel.insertAdjacentHTML(
     'beforeend',
-    '<p><b>Build.</b> Tap the golden breach, then Build. Tap again to place quickly. Rotate or swap pieces to enclose outposts. A closed ring around the keep is essential.</p><p><b>Camera.</b> Drag to pan, pinch to zoom. The corners button shows the whole map. Tap again to return.</p><p><b>Guns.</b> Choose a weapon and tap blue ground inside a ring. Crews fire on their own. Tap a red marker for focused fire and +1 damage. Use the tactics bar to bombard, slow or repair.</p><p><b>Survive.</b> Hold for 56 seconds. A breach exposes your keep. Rebuild before the next assault. After the first siege, the 45-second clock starts with your first stone.</p>',
-  )
-  panel.insertAdjacentHTML(
-    'beforeend',
-    '<p><b>Outposts.</b> Ring the mill for eight stones, quarry for +2 wall strength, watchtower for another gun and beacon for 45% faster abilities. Tap the map labels for details.</p><p><b>Orders.</b> Threat favors foes near the keep. Nearest protects each gun. Siege prioritizes artillery and rams. Tap the order to cycle. Tap open ground to clear focus.</p><p><b>Return later.</b> Your current siege resumes from its beginning on this browser. Choose a reward to save the next siege.</p>',
+    guide
+      .map(
+        ([symbol, name, text]) =>
+          '<div class="guideEntry">' +
+          icon(symbol) +
+          '<div><b>' +
+          name +
+          '</b><p>' +
+          text +
+          '</p></div></div>',
+      )
+      .join(''),
   )
   option('Back', 'next', back, 'gold')
 }
+function train() {
+  state.tutorial = true
+  game = new Campaign(event)
+  enter()
+}
+function finishTraining() {
+  modal('Ready for battle', 'Tutorial complete')
+  panel.insertAdjacentHTML(
+    'beforeend',
+    '<p>You sealed the wall, placed a cannon and called a barrage. Use <b>Tar pit</b> to slow enemies and <b>Mend</b> to repair a breach.</p>',
+  )
+  const slot = saved()
+  option(
+    slot ? 'Resume siege ' + slot.wave : 'Begin campaign',
+    'sword',
+    () => {
+      state.tutorial = false
+      if (slot) {
+        game = slot
+        enter()
+      } else start()
+    },
+    'gold',
+  )
+  option('Practice again', 'ball', train)
+  option('Main menu', 'tower', title)
+}
+function coach() {
+  $('#instruction').hidden = state.tutorial
+  $('#coach').hidden = !state.tutorial
+  if (!state.tutorial) {
+    state.step = -1
+    return
+  }
+  state.step = lessonStep(game, state)
+  const [symbol, action, detail] = lessons[state.step]
+  $('#lesson').innerHTML = icon(symbol) + '<div><b>' + action + '</b><span>' + detail + '</span></div>'
+  // Leave the camera live, but never let an unrelated command strand the lesson.
+  const next =
+    state.step === 7 ? $('#ability0') : [1, 2, 4, 5].includes(state.step) ? footer.lastElementChild : null
+  for (const b of footer.children) {
+    b.disabled = b !== next
+    b.classList.toggle('guided', b === next)
+  }
+  previous = ''
+  update()
+}
+function showLesson() {
+  if (!state.tutorial) return
+  fit = false
+  if (game.phase === 'battle') {
+    const ship = game.units[0]
+    if (ship) V.frame(ship.x, ship.z + 1.54, 1.08)
+  } else V.center(game.phase)
+}
 function save() {
+  if (state.tutorial) return
+
   try {
     localStorage.setItem('stonebound.siege', checkpoint(game))
   } catch {}
@@ -158,6 +238,8 @@ function saved() {
   }
 }
 function title() {
+  state.tutorial = false
+  state.step = -1
   home = true
   $('#play').hidden = true
   $('#title').hidden = false
@@ -220,6 +302,7 @@ function enter() {
   phase()
 }
 function end(win) {
+  if (state.tutorial) return finishTraining()
   forget()
   if (win) {
     honors++
@@ -267,6 +350,7 @@ function event(kind, data) {
   if (kind === 'wound') tip('Keep hit! Mend the breach.')
 }
 function phase() {
+  state.aim = null
   state.cell = null
   state.cast = -1
   state.weapon = 0
@@ -275,9 +359,14 @@ function phase() {
   fast = false
   fit = false
   resume()
+  if (state.tutorial && game.phase === 'battle') game.raid()
   controls()
   V.center(game.phase === 'battle' ? 'combat' : game.phase)
-  if (game.phase === 'build' && game.wave === 1) tip('Drag to pan · Pinch to zoom', 5100)
+  if (state.tutorial) {
+    tip('')
+    showLesson()
+  } else if (game.phase === 'build' && game.wave === 1) tip('Drag to pan · Pinch to zoom', 3500)
+  else if (game.phase === 'battle' && game.wave === 1) tip('Tap an ability or drag it to aim', 3700)
   else tip('')
 }
 function shape() {
@@ -338,6 +427,82 @@ function tray() {
       '"></i>'
   return p
 }
+// A tap arms an ability for a second tap on the field. A drag from the
+// same control previews its radius and resolves on release, above the thumb.
+function dragAbility(button, index) {
+  if (state.tutorial) return
+  let down = null,
+    suppress = false
+  button.style.touchAction = 'none'
+  button.addEventListener(
+    'click',
+    (e) => {
+      if (suppress) {
+        e.stopImmediatePropagation()
+        suppress = false
+      }
+    },
+    true,
+  )
+  button.onpointerdown = (e) => {
+    if (!e.isPrimary || paused || button.disabled || e.button !== 0) return
+    down = { x: e.clientX, y: e.clientY, id: e.pointerId }
+    suppress = false
+    button.setPointerCapture(e.pointerId)
+  }
+  function move(e) {
+    if (!down || down.id !== e.pointerId || paused) return
+    const x = e.clientX,
+      y = e.clientY
+    if (!suppress && Math.hypot(x - down.x, y - down.y) < 12) return
+    suppress = true
+    const rect = $('#bottom').getBoundingClientRect()
+    const overBar = x >= rect.left && x <= rect.right && y >= rect.top
+    const offset = e.pointerType === 'touch' ? 36 : 0
+    const inside =
+      !overBar &&
+      x > 0 &&
+      x < innerWidth &&
+      y >= $('header').getBoundingClientRect().bottom + offset &&
+      y < innerHeight
+    state.aim = inside ? { x, y: y - offset, index } : null
+    button.classList.toggle('aiming', inside)
+    $('#instruction').textContent = inside
+      ? 'Release to use ' + abilities[index].name + ' · Return to cancel'
+      : 'Release to cancel'
+  }
+  function stop() {
+    down = null
+    state.aim = null
+    button.classList.remove('aiming')
+    previous = ''
+    if (game.phase === 'battle' && !home) update()
+  }
+  button.onpointermove = move
+  button.onpointerup = (e) => {
+    if (!down || down.id !== e.pointerId) return
+    move(e)
+    const aim = state.aim
+    stop()
+    if (suppress && aim && !paused && !home && game.phase === 'battle' && !game.cool[index]) {
+      state.cast = index
+      select(aim.x, aim.y)
+      if (state.cast === index) {
+        state.cast = -1
+        controls()
+      }
+    }
+  }
+  button.onpointercancel = button.onlostpointercapture = () => {
+    if (down) stop()
+  }
+}
+function deployReserves() {
+  for (const i of [tile(0, -2), tile(-2, 0), tile(2, 0), ...game.held]) {
+    if (!game.stock) break
+    game.deploy(i, state.weapon)
+  }
+}
 function controls() {
   preview()
   footer.replaceChildren()
@@ -348,13 +513,13 @@ function controls() {
   if (build) {
     const note = selected
       ? state.valid
-        ? 'Confirm or tap the same tile'
+        ? 'Press Build or tap again'
         : game.supply < shape().length
           ? 'Swap to a smaller piece'
           : 'Choose open ground'
       : game.secure
-        ? 'Keep sealed · Expand or arm'
-        : 'Tap gold to close the gap'
+        ? 'Sealed · Expand or deploy'
+        : 'Tap a gold gap'
     hint(icon('stone') + '<strong>' + game.supply + '</strong>' + note)
     if (!game.secure && !selected) {
       const breach = [...game.breaches].find((i) => !game.walls.has(i))
@@ -390,31 +555,29 @@ function controls() {
     })
     undo.disabled = !selected && !game.undo.length
     const main = tool(
-      selected ? 'Build' : game.final ? 'Secure' : 'Arm guns',
-      selected ? 'hammer' : 'next',
+      selected ? 'Build' : game.final ? 'Secure' : 'Deploy',
+      selected ? 'hammer' : 'ball',
       selected ? commit : () => game.arm(),
       'gold',
     )
     main.disabled = selected ? !state.valid : !game.secure
   } else if (arm) {
-    const a = arms[state.weapon]
-    hint(
-      game.stock
-        ? (selected
-            ? state.valid
-              ? 'Confirm placement'
-              : 'Choose a blue tile'
-            : game.stock + ' gun' + (game.stock === 1 ? '' : 's') + ' · Tap blue ground') +
-            ' · ' +
-            a.desc
-        : 'Guns ready · Start the siege',
-    )
+    if (!game.stock) hint('Guns ready · Press Fight')
+    else if (selected) hint(state.valid ? 'Press Place or tap again' : 'Choose a blue +')
+    else {
+      hint(icon('tower') + '<strong>' + game.stock + '</strong>Tap a blue +')
+      button($('#instruction'), 'Auto', 'ball', () => {
+        deployReserves()
+        controls()
+      })
+    }
     for (let n = 0; n < (honors >= 3 ? 4 : 3); n++) {
       const u = tool(
         arms[n].name,
         arms[n].icon,
         () => {
           state.weapon = n
+          tip(arms[n].name + ' · ' + arms[n].desc + ' · Range ' + (arms[n].range + game.reach))
           controls()
         },
         n === state.weapon ? 'on' : '',
@@ -442,8 +605,7 @@ function controls() {
             'Place automatically',
             'tower',
             () => {
-              for (const i of [tile(0, -2), tile(-2, 0), tile(2, 0), ...game.held])
-                if (game.stock) game.deploy(i, state.weapon)
+              deployReserves()
               game.fight()
             },
             'gold',
@@ -472,6 +634,7 @@ function controls() {
         state.cast === i ? 'on' : '',
       )
       el.id = 'ability' + i
+      dragAbility(el, i)
       el.append(document.createElement('em'))
     })
     tool(
@@ -485,26 +648,35 @@ function controls() {
     )
   }
   previous = ''
+  if (state.tutorial) tip('')
+  coach()
   update()
 }
 function update() {
   const t = game.phase === 'battle' || (game.phase === 'build' && game.started && game.wave > 1)
-  const status = t ? Math.ceil(game.time) + 's' : ''
+  const status = state.tutorial ? '' : t ? Math.ceil(game.time) + 's' : ''
   const sig = [status, game.hp, game.phase, game.lock?.type, ...game.cool.map(Math.ceil)].join('/')
   if (previous === sig) return
   previous = sig
-  $('#region').textContent = realms[game.realm] + ' · ' + game.wave + '/9'
+  $('#region').textContent = state.tutorial
+    ? 'Tutorial · ' + Math.min(9, state.step + 1) + '/9'
+    : realms[game.realm] + ' · ' + game.wave + '/9'
   $('#phase').textContent = { build: 'Fortify', arm: 'Deploy', battle: 'Defend' }[game.phase] || ''
   $('#timer').textContent = status
   $('#timer').classList.toggle('low', t && game.time < 11)
   $('#hp').innerHTML = icon('shield') + game.hp
   if (game.phase === 'battle') {
-    $('#instruction').textContent =
-      state.cast >= 0
-        ? abilities[state.cast].tip
-        : game.lock
-          ? 'Focus · ' + enemies[game.lock.type] + ' · +1 damage'
-          : 'Auto fire · Tap a foe for bonus damage'
+    if (!state.aim)
+      $('#instruction').textContent =
+        state.cast >= 0
+          ? [
+              'Barrage · Tap an enemy or the ground',
+              'Tar pit · Tap where to slow enemies',
+              'Mend · Tap a damaged wall or gap',
+            ][state.cast]
+          : game.lock
+            ? 'Focus · ' + enemies[game.lock.type] + ' · +1 damage'
+            : 'Auto fire · Tap an enemy to focus'
     abilities.forEach((a, i) => {
       let el = $('#ability' + i)
       el.disabled = game.cool[i] > 0
@@ -514,9 +686,39 @@ function update() {
 }
 function select(x, y) {
   if (paused || home) return
-  const p = V.unproject(x, y),
-    u = Math.round(p.x),
+  const p = V.unproject(x, y)
+  let u = Math.round(p.x),
     v = Math.round(p.z)
+  const training = state.tutorial
+  if (training && ![0, 3, 6, 8].includes(state.step)) return
+  // Snap a near miss to the closest playable mark. An explicit open build tile
+  // remains available for expansion, even next to an unrepaired breach.
+  if (game.phase !== 'battle') {
+    const build = game.phase === 'build'
+    const i = tile(u, v)
+    const onBoard = Math.max(Math.abs(u), Math.abs(v)) <= R
+    const usable = onBoard && (build ? game.can([i]) : game.available(i) && game.held.has(i))
+    if (training || !usable) {
+      let distance = training ? 36 : 24,
+        closest = null
+      for (const j of build ? game.breaches : game.held) {
+        if (build ? game.walls.has(j) : !game.available(j)) continue
+        const [cx, cy] = V.screen(X(j), Z(j))
+        const d = Math.hypot(x - cx, y - cy)
+        if (d < distance) {
+          distance = d
+          closest = j
+        }
+      }
+      if (closest != null) {
+        u = X(closest)
+        v = Z(closest)
+      } else if (training) {
+        showLesson()
+        return
+      }
+    }
+  }
   if (game.phase !== 'battle') {
     const label =
       game.phase === 'build' &&
@@ -561,12 +763,19 @@ function select(x, y) {
   for (const t of V.indicators) {
     if (!t.unit) continue
     const [sx, sy] = V.screen(t.unit.x, t.unit.z, 1)
-    const d = Math.min(Math.hypot(sx - x, sy - y), Math.hypot(t.x - x, t.y - y))
+    // Keep a thumb-sized target when zoomed out. At close zoom include the hull
+    // and the full ram rather than just the center of the sprite.
+    const radius = V.hitSize(t.unit.type)
+    const d = Math.min((35 * Math.hypot(sx - x, sy - y)) / radius, Math.hypot(t.x - x, t.y - y))
     if (d < near) {
       enemy = t.unit
       near = d
       edge = t.edge
     }
+  }
+  if (training && !enemy) {
+    showLesson()
+    return
   }
   if (state.cast >= 0) {
     const snap = state.cast !== 2 && enemy
@@ -584,6 +793,10 @@ function select(x, y) {
       )
     )
       tip('Beyond gun range · Use Barrage')
+    if (training) {
+      controls()
+      return
+    }
     if (edge) {
       V.frame(enemy.x, enemy.z, 0.78)
       fit = false
@@ -598,7 +811,7 @@ function pair() {
   return [(x + a) * 0.5, (y + b) * 0.5, Math.hypot(a - x, b - y)]
 }
 canvas.onpointerdown = (e) => {
-  if (home || paused) return
+  if (home || paused || state.aim) return
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId, [e.clientX, e.clientY])
   drag = pointers.size > 1
@@ -633,7 +846,8 @@ const bind = (id, fn) => {
 bind('pause', pause)
 bind('overview', () => {
   fit = !fit
-  V.center(fit ? 'fit' : game.phase)
+  if (state.tutorial && !fit) showLesson()
+  else V.center(fit ? 'fit' : game.phase === 'battle' ? 'combat' : game.phase)
 })
 bind('plus', () => {
   fit = false
@@ -645,6 +859,9 @@ bind('minus', () => {
 })
 bind('turn', V.turn)
 
+$('#tutorial').innerHTML = icon('ball') + 'Tutorial'
+$('#tutorial').onclick = train
+$('#exitLesson').onclick = title
 $('#help').innerHTML = icon('book') + 'Field guide'
 $('#help').onclick = () => help(resume)
 document.addEventListener('visibilitychange', () => {
@@ -658,7 +875,10 @@ window.addEventListener('resize', () => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!paused) pause()
-    else if (!home && ['build', 'arm', 'battle'].includes(game.phase)) resume()
+    else if (home) resume()
+    else if (!state.tutorial || state.step !== 9 || game.time > 54.18) {
+      if (!home && ['build', 'arm', 'battle'].includes(game.phase)) resume()
+    }
   }
 })
 title()
@@ -672,11 +892,13 @@ function loop(now) {
   const dt = Math.max(0, Math.min(0.15, (now - last) / 1000))
   last = now
   if (!paused && !home) {
-    acc += dt * (fast ? 2 : 1)
+    const waiting = state.tutorial && state.step !== 9
+    acc = waiting ? 0 : acc + dt * (fast ? 2 : 1)
     while (acc >= 1 / 30 && !paused) {
       game.step(1 / 30)
       acc -= 1 / 30
     }
+    if (state.tutorial && state.step === 9 && game.time <= 54.18 && !paused) finishTraining()
     if (!paused) update()
     if (toastUntil && now > toastUntil) {
       $('#tip').textContent = ''
