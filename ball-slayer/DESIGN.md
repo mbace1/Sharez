@@ -1,4 +1,4 @@
-# COIN SLAYER
+# BALL SLAYER
 
 Pinball and pachinko, in the shape of a debt game.
 

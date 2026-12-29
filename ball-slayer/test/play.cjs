@@ -1,4 +1,4 @@
-// NODE_PATH=$(npm root -g) node coin-slayer/test/play.cjs : a person's hands on
+// NODE_PATH=$(npm root -g) node ball-slayer/test/play.cjs : a person's hands on
 // the real page. Four pages side by side: thumbs, keys, a pad, and the ends of a run.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -6,7 +6,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(new URL(
 let pass = 0, fail = 0; const ok = (n, c, i = '') => { c ? pass++ : fail++; console.log(c ? '  ok  ' : '  FAIL', n, c ? '' : i); };
 
 (async () => {
-  await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}/coin-slayer/`;
+  await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}/ball-slayer/`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (o, init) => { const c = await browser.newContext({ deviceScaleFactor: 1, ...o }), p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('request', r => { if (!/^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.url())) p.errors.push('asks ' + r.url()); }); if (init) await p.addInitScript(init); await p.goto(base + '?q=low&seed=5'); await p.waitForFunction(() => window.__cs?.at === 'title'); return p; };
   const until = (p, f, a, ms = 20000) => p.waitForFunction(f, a, { timeout: ms, polling: 30 }).then(() => true, () => false);
@@ -44,7 +44,7 @@ let pass = 0, fail = 0; const ok = (n, c, i = '') => { c ? pass++ : fail++; cons
   const ends = async () => {
     const p = await open({ viewport: { width: 410, height: 914 }, isMobile: true, hasTouch: true }); await p.tap('[data-do="fresh"]'); await until(p, () => __cs.at === 'shop'); await p.evaluate(() => { __cs.run.r = 2; __cs.run.bank = 5000; }); await p.tap('[data-do="play:0"]'); await until(p, () => __cs.at === 'play');
     await p.evaluate(() => { const r = __cs.run; r.pot = 40; for (const s of ['coin', 'bolt', 'eye', 'gem', 'skull', 'sword']) r.matched(s); }); ok('ends: all six threes at once, and still standing', await until(p, () => __cs.run.table.jaws && __cs.run.feverT > 0)); await empty(p); await until(p, () => __cs.at === 'tally'); await p.tap('[data-do="on"]'); ok('ends: the door opens', await until(p, () => __cs.view.door > 0.5)); ok('ends: the phone rings', await until(p, () => __cs.at === 'phone')); await p.tap('.charm'); ok('ends: a deal leads to the second vault', await until(p, () => __cs.at === 'shop' && __cs.run.d === 1 && __cs.run.deals.length + (__cs.run.tickets > 10) >= 1));
-    await p.evaluate(() => { __cs.run.r = 2; __cs.run.bank = 0; }); await p.tap('[data-do="play:1"]'); await until(p, () => __cs.at === 'play'); await empty(p); await until(p, () => __cs.at === 'tally'); await p.tap('[data-do="on"]'); ok('ends: short of the debt, the floor opens', await until(p, () => __cs.at === 'dead')); ok('ends: a dead run is not saved', await p.evaluate(() => localStorage.getItem('coinslayer.run') === 'null')); await p.tap('[data-do="again"]'); ok('ends: AGAIN starts over', await until(p, () => __cs.at === 'shop' && __cs.run.d === 0));
+    await p.evaluate(() => { __cs.run.r = 2; __cs.run.bank = 0; }); await p.tap('[data-do="play:1"]'); await until(p, () => __cs.at === 'play'); await empty(p); await until(p, () => __cs.at === 'tally'); await p.tap('[data-do="on"]'); ok('ends: short of the debt, the floor opens', await until(p, () => __cs.at === 'dead')); ok('ends: a dead run is not saved', await p.evaluate(() => localStorage.getItem('ballslayer.run') === 'null')); await p.tap('[data-do="again"]'); ok('ends: AGAIN starts over', await until(p, () => __cs.at === 'shop' && __cs.run.d === 0));
     await p.evaluate(() => { const r = __cs.run; r.d = 4; r.r = 2; r.bank = 1e6; }); await p.tap('[data-do="play:0"]'); await until(p, () => __cs.at === 'play'); await empty(p); await until(p, () => __cs.at === 'tally'); await p.tap('[data-do="on"]'); ok('ends: five doors and out', await until(p, () => __cs.at === 'free')); await p.tap('[data-do="more"]'); ok('ends: or stay for more', await until(p, () => __cs.at === 'phone')); ok('ends: no errors', !p.errors.length, p.errors.join(' | ')); await p.context().close();
   };
   await Promise.all([thumbs, keys, pad, ends].map(f => f().catch(e => ok(f.name, false, e.message.slice(0, 300)))));

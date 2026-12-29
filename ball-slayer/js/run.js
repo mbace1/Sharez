@@ -3,9 +3,9 @@
 //
 // phase: 'shop' → play() → 'play' → 'tally' → next() → 'shop' again, or at the
 // third round 'paid' → 'phone' → deal() → 'shop', 'dead', or 'free' at the end.
-import { makeRng } from './rng.js?v=1';
-import { Table, T } from './table.js?v=1';
-import * as D from './data.js?v=1';
+import { makeRng } from './rng.js?v=2';
+import { Table, T } from './table.js?v=2';
+import * as D from './data.js?v=2';
 
 const { CHARMS, PAY, SYMBOLS } = D, SYM = Object.keys(SYMBOLS);
 

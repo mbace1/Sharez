@@ -7,6 +7,7 @@ const seeded = s => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 // ── the letters: strokes on a 4 × 6 grid, cut like a blade ──
 const L = {
+  B: [[0, -0.6, 0, 6.6], [-0.6, 0, 3, 0, 4, 1, 4, 2, 3, 2.9, 0, 2.9], [3, 2.9, 4, 3.8, 4, 5, 3, 6, -0.6, 6]],
   C: [[4, 1, 3, 0, 1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5]], O: [[1, 0, 3, 0, 4, 1, 4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0]],
   I: [[1.2, -0.7, 1.2, 6.7]], N: [[0, 6.6, 0, 0, 4, 6, 4, -0.6]], S: [[4, 1, 3, 0, 1, 0, 0, 1, 0, 2.2, 1, 3, 3, 3, 4, 3.8, 4, 5, 3, 6, 1, 6, 0, 5]],
   L: [[0, -0.7, 0, 6, 3.8, 6]], A: [[0, 6.7, 0, 2, 2, -0.4, 4, 2, 4, 6.7], [0, 4, 4, 4]], Y: [[0, -0.7, 0, 1.4, 2, 3.2, 4, 1.4, 4, -0.7], [2, 3.2, 2, 6.8]],
@@ -18,7 +19,7 @@ export function word(g, t, x, y, u) {
   g.beginPath();
   for (const ch of t) { for (const p of L[ch] ?? []) for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](x + p[i] * u, y + p[i + 1] * u); x += adv(ch) * u; }
 }
-export function logo(g, cx, y, u, { a = '#fff3b0', b = '#ffb21e', c = '#c2410c', ink = '#12040a', glow = null, lines = ['COIN', 'SLAYER'] } = {}) {
+export function logo(g, cx, y, u, { a = '#fff3b0', b = '#ffb21e', c = '#c2410c', ink = '#12040a', glow = null, lines = ['BALL', 'SLAYER'] } = {}) {
   g.save(); g.lineJoin = 'miter'; g.miterLimit = 3; g.lineCap = 'butt';
   lines.forEach((t, i) => {
     const k = u * (lines.length > 1 && !i ? wordW(lines[1], 1) / wordW(t, 1) * 0.72 : 1), h = 6 * k, x = cx - wordW(t, k) / 2;
