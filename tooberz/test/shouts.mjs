@@ -1,7 +1,7 @@
 // The words that get shouted: enough of them, short enough, never the same twice running, and only ever a reaction.
 //   node test/shouts.mjs
-import { SHOUTS, LOCAL, LONG, Shouts } from '../js/shouts.js?v=32';
-import { TOUR } from '../js/tour.js?v=32';
+import { SHOUTS, LOCAL, LONG, Shouts } from '../js/shouts.js?v=34';
+import { TOUR } from '../js/tour.js?v=34';
 import fs from 'node:fs';
 let bad = 0, n = 0; const ok = (is, what) => { n++; if (!is) bad++; console.log((is ? '  ok   ' : '  FAIL ') + what); };
 const every = [...Object.values(SHOUTS).flat(), ...Object.values(LOCAL).flatMap(l => Object.values(l).flat())];

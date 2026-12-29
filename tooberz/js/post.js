@@ -2,6 +2,10 @@
 // straight to the screen, because its GPU memory is the reason v6 exists.
 //
 //   glow       sun glints on the water, white foam and the sun bleed light
+//   sunbeams   real ones: from every pixel back to the lens, how much of the air on the way is in the sun
+//              (the shadow map knows), so a tree or a bridge cuts a hole in the light
+//   the past   the frame just drawn, small, with how far away everything in it is: the river
+//              looks itself up in it to mirror its banks (whitewater.js)
 //   sun rays   the glow smeared away from where the sun sits on screen
 //   grade      shadows cool, highlights gold, a touch more contrast
 //   punch      a radial smear for a beat on a big hit or the winning line
@@ -21,7 +25,8 @@ export function createPost(renderer, { mobile }) {
   const cam = new THREE.Camera();
   const opts = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
   const rtScene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, samples: mobile ? 0 : 4 });
-  const rtA = new THREE.WebGLRenderTarget(4, 4, opts), rtB = new THREE.WebGLRenderTarget(4, 4, opts);
+  rtScene.depthTexture = new THREE.DepthTexture(4, 4);
+  const rtA = new THREE.WebGLRenderTarget(4, 4, opts), rtB = new THREE.WebGLRenderTarget(4, 4, opts), rtAir = new THREE.WebGLRenderTarget(4, 4, opts), rtAir2 = new THREE.WebGLRenderTarget(4, 4, opts), rtPast = new THREE.WebGLRenderTarget(4, 4, opts);
 
   const bright = new THREE.ShaderMaterial({
     uniforms: { tMap: { value: null } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
@@ -44,7 +49,34 @@ export function createPost(renderer, { mobile }) {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
+  const past = new THREE.ShaderMaterial({
+    uniforms: { tMap: { value: null }, tDepth: { value: rtScene.depthTexture }, uP: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+    fragmentShader: /* glsl */`
+      uniform sampler2D tMap, tDepth; uniform vec2 uP; varying vec2 vUv;
+      void main() { gl_FragColor = vec4(min(texture2D(tMap, vUv).rgb, vec3(3.0)), uP.y / (texture2D(tDepth, vUv).r * 2.0 - 1.0 + uP.x)); }`,
+  });
+  const beams = new THREE.ShaderMaterial({
+    uniforms: { tDepth: { value: rtScene.depthTexture }, tSun: { value: null }, uInv: { value: new THREE.Matrix4() }, uSunM: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() }, uFloor: { value: 0 } },
+    vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+    fragmentShader: /* glsl */`
+      precision highp sampler2DShadow;
+      uniform sampler2D tDepth; uniform sampler2DShadow tSun; uniform mat4 uInv, uSunM; uniform vec3 uEye, uDir; uniform float uFloor; varying vec2 vUv;
+      void main() {
+        vec4 w = uInv * vec4(vec3(vUv, texture2D(tDepth, vUv).r) * 2.0 - 1.0, 1.0);
+        vec3 ray = w.xyz / w.w - uEye; float far = length(ray); ray /= far; far = min(far, 46.0);
+        // a different start for each pixel, and the blur that follows takes the grain out
+        float at = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), lit = 0.0, k = far / 20.0;
+        for (int i = 0; i < 20; i++) {
+          vec3 p = uEye + ray * (float(i) + at) * k; vec4 q = uSunM * vec4(p, 1.0); q.xyz /= q.w;
+          bool inside = all(greaterThan(q.xyz, vec3(0.0))) && all(lessThan(q.xyz, vec3(1.0)));
+          lit += (inside ? texture(tSun, vec3(q.xy, q.z - 0.002)) : 1.0) * exp(-max(0.0, p.y - uFloor) * 0.09) * k;       // damp air lies on the river
+        }
+        float c = max(dot(ray, uDir), 0.0);
+        gl_FragColor = vec4(vec3((1.0 - exp(-lit * 0.030)) * (0.05 + 0.95 * pow(c, 4.0))), 1.0);
+      }`,
+  });
   const U = {
+    tAir: { value: null }, uAir: { value: new THREE.Color(0, 0, 0) },
     tScene: { value: null }, tGlow: { value: null }, uTime: { value: 0 }, uAspect: { value: 1 },
     uSun: { value: new THREE.Vector3(0.5, 0.7, 0) },          // where the sun is on screen (0..1), and how much of it shows
     uHorizon: { value: 0.6 }, uHeat: { value: 0 }, uDanger: { value: 0 }, uPunch: { value: 0 }, uFade: { value: 1 }, uBars: { value: 0 }, uWet: { value: 0 }, uDay: { value: 0 }, uVig: { value: 1 }, uRays: { value: 1 },
@@ -52,7 +84,7 @@ export function createPost(renderer, { mobile }) {
   const final = new THREE.ShaderMaterial({
     uniforms: U, vertexShader: VERT, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`
-      uniform sampler2D tScene, tGlow; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig, uRays; uniform vec3 uSun; varying vec2 vUv;
+      uniform sampler2D tScene, tGlow, tAir; uniform vec3 uAir; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig, uRays; uniform vec3 uSun; varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 uv = vUv;
@@ -84,6 +116,7 @@ export function createPost(renderer, { mobile }) {
         vec3 rays = vec3(0.0);
         vec2 d = (uSun.xy - uv) / 14.0; vec2 q = uv; float w = 1.0;
         if (uRays > 0.0) for (int i = 0; i < 14; i++) { q += d; rays += texture2D(tGlow, q).rgb * w; w *= 0.9; }
+        col += uAir * texture2D(tAir, uv).r;
         col += glow * mix(0.26, 0.13, uDay) + rays * mix(0.03, 0.012, uDay) * uSun.z + drop * 0.07;
         // grade: cool shadows, gold highlights, a little more bite
         float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -105,10 +138,15 @@ export function createPost(renderer, { mobile }) {
       }`,
   });
 
-  const size = new THREE.Vector2(), v = new THREE.Vector3();
+  const size = new THREE.Vector2(), v = new THREE.Vector3(), view = new THREE.Matrix4();
+  // what the river may look itself up in: the last picture, the lens it was seen through, and whether there is one
+  const mirror = { map: rtPast.texture, lens: new THREE.Matrix4(), ready: false };
+  const pass = (mat, to) => { tri.material = mat; renderer.setRenderTarget(to); renderer.render(quad, cam); };
   let on = true;
   return {
-    U,
+    U, mirror,
+    /** the dear part: beams, the mirror and the deep clouds. A machine that finds them heavy loses these first */
+    fine: true,
     get on() { return on; }, set on(x) { on = x; },
     /** what the scene itself is drawn into */
     get target() { return on ? rtScene : null; },
@@ -117,12 +155,12 @@ export function createPost(renderer, { mobile }) {
       if (pw) size.set(pw, ph); else renderer.getDrawingBufferSize(size);
       rtScene.setSize(size.x, size.y);
       const w = Math.max(2, size.x >> 2), h = Math.max(2, size.y >> 2);
-      rtA.setSize(w, h); rtB.setSize(w, h);
+      rtA.setSize(w, h); rtB.setSize(w, h); rtAir.setSize(w, h); rtAir2.setSize(w, h); rtPast.setSize(Math.max(2, size.x >> 1), Math.max(2, size.y >> 1)); mirror.ready = false;
       U.uAspect.value = size.x / size.y;
     },
-    /** dt in real seconds; sunDir is the world direction to the sun */
-    render(scene, camera, dt, sunDir) {
-      if (!on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+    /** dt in real seconds; sunDir is the world direction to the sun. `river`: { sun, floor, shaft, keep } on a river, for beams and the mirror */
+    render(scene, camera, dt, sunDir, river) {
+      if (!on) { mirror.ready = false; renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
       U.uTime.value += dt;
       // the sun's place on screen, and whether it is in front of the lens
       v.copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
@@ -141,6 +179,19 @@ export function createPost(renderer, { mobile }) {
         renderer.setRenderTarget(rtB); renderer.render(quad, cam);
         blur.uniforms.tMap.value = rtB.texture; blur.uniforms.uDir.value.set(0, s / rtA.height);
         renderer.setRenderTarget(rtA); renderer.render(quad, cam);
+      }
+      const lamp = river?.sun.shadow, shade = lamp?.map?.depthTexture, k = this.fine && shade && lamp.intensity > 0 && U.uRays.value > 0 ? river.shaft : 0;
+      if (k > 0) {
+        const B = beams.uniforms; B.tSun.value = shade; B.uSunM.value.copy(lamp.matrix); B.uEye.value.copy(camera.position); B.uDir.value.copy(sunDir); B.uFloor.value = river.floor;
+        B.uInv.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); pass(beams, rtAir);
+        blur.uniforms.tMap.value = rtAir.texture; blur.uniforms.uDir.value.set(1 / rtA.width, 0); pass(blur, rtAir2);
+        blur.uniforms.tMap.value = rtAir2.texture; blur.uniforms.uDir.value.set(0, 1 / rtA.height); pass(blur, rtAir);
+        U.uAir.value.copy(river.sun.color).multiplyScalar(river.sun.intensity * .2 * k);
+      } else U.uAir.value.setRGB(0, 0, 0);
+      U.tAir.value = rtAir.texture;
+      if (mirror.ready = this.fine && !!river?.keep) {
+        const P = camera.projectionMatrix.elements; past.uniforms.tMap.value = rtScene.texture; past.uniforms.uP.value.set(P[10], P[14]); pass(past, rtPast);
+        mirror.lens.multiplyMatrices(camera.projectionMatrix, view.copy(camera.matrixWorld).invert());
       }
       tri.material = final; U.tScene.value = rtScene.texture; U.tGlow.value = rtA.texture;
       renderer.setRenderTarget(null); renderer.render(quad, cam);

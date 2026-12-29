@@ -4,9 +4,9 @@
 // for as long as he wears it he does with it what you would have done. A share of his life belongs
 // to each. When it is gone, that one comes off his face for good.
 import * as THREE from './vendor/three.module.min.js';
-import { ground, scene } from './place.js?v=18';
-import { maskOf } from './run.js?v=18';
-import { faceMesh, halo } from './offers.js?v=18';
+import { ground, scene } from './place.js?v=20';
+import { maskOf } from './run.js?v=20';
+import { faceMesh, halo } from './offers.js?v=20';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a), at = new V3(), to = new V3();
 export class Wrath {

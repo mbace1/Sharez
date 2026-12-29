@@ -1,3 +1,13 @@
+## v4 — 2026-12-29
+The keep has a new skyline. Zoom in to see gilded blue spires, a carved gatehouse, ivy, and individual shingles. Siege rams carry studded armor, the galleys have oars and rigging, and impacts kick up smoke and stone dust. The first cannon now stands one tile left of the gate in new sieges.
+
+The portrait and landscape title illustrations, meadow, foliage and building textures were created for Stonebound using OpenAI image generation. The launcher clip shows the 3D game in motion.
+
+## v3 — 2026-12-29
+The Nine Sieges. Explore 19×19 battlefields, zoom and pan with touch, capture outposts, focus the battery and fight through falling stone. Each siege saves a local checkpoint.
+
+Cinzel and Barlow Condensed are distributed under the SIL Open Font License 1.1. See vendor/cinzel-LICENSE.txt and vendor/barlow-condensed-LICENSE.txt.
+
 ## v2 — 2026-12-29
 Five diorama battlefields, animated seas, rebuilt fortifications, stone debris, new siege models, rotating camera, zoom and wall tray.
 

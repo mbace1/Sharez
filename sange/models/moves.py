@@ -336,6 +336,27 @@ def drop(name, a, b, face, pose, keys, secs=.25, lay=True):
     """a fall: out of a pose, quickly"""
     T = take(name, a, b, face=face, lay=lay, feet=False); T = turnto(T, 0); G = solve.solve({k: None if v is None else np.array(v, float) for k, v in pose.items()}); T = warp(T, keys); n = T.n; w = smooth(0, int(secs * FPS), np.arange(n)); return blend(still(G, n), T, w), {}
 
+# ── the dead get out of the way: they keep their eyes on you while they do it. .44 is where he comes down (see puppet.js)
+def aside(B, s, arms={}):
+    """one long step to a side (s = 1 his right, -1 his left): that foot reaches, the body goes over it, the other is dragged in"""
+    z = B['pel'][2]; near, far = ('fR', 'fL') if s > 0 else ('fL', 'fR'); n, f = B[near], B[far]; h, t = B['hip'], B['tr']
+    g = lambda x, y, u: (B['g'][0] + x, B['g'][1] + y, B['g'][2] + u)
+    return [(0, B), on(B, .08, pel=(s * -.06, -.05, z - .10), hip=(h[0], h[1] + 4, s * 13), tr=(t[0], t[1] + 4, s * 9), hd=(B['hd'][0], B['hd'][1] - 6), **{near: (s * .40, n[1], .10, n[3], 16), far: (f[0], f[1], 0, f[3], 30)}, **arms),
+            on(B, .24, pel=(s * .10, -.03, z - .19), hip=(h[0], h[1] + 9, s * -6), tr=(t[0] + s * 8, t[1] + 6, s * -16), hd=(B['hd'][0], B['hd'][1] - 4), **{near: (s * .40, n[1] + .02, 0, n[3], 0), far: (f[0] - s * .16, f[1] - .04, .02, f[3], 44)}, **arms),
+            on(B, .44, pel=(s * .06, -.02, z - .10), hip=(h[0], h[1] + 5, s * -3), tr=(t[0], t[1] + 4, s * -6), **{near: (s * .28, n[1], 0, n[3], 4), far: (f[0], f[1], .03, f[3], 26)}), (.70, B), (.80, B)]
+def hop(B, arms={}, low=.20):
+    """both feet leave the ground, the chest last; he comes down deep, and it takes him a moment to come up out of it"""
+    z = B['pel'][2]; h, t = B['hip'], B['tr']; R, L = B['fR'], B['fL']
+    return [(0, B), on(B, .07, pel=(0, -.10, z - .06), hip=(h[0], h[1] - 8, 0), tr=(t[0], t[1] + 16, 0), hd=(0, B['hd'][1]), fR=(R[0], R[1] + .10, .02, R[3], 24), fL=(L[0], L[1] + .06, .03, L[3], 34), **arms),
+            on(B, .20, pel=(0, -.16, z - .02), hip=(h[0], h[1] - 4, 0), tr=(t[0], t[1] + 22, 0), hd=(0, B['hd'][1] - 6), fR=(R[0], R[1] + .16, .15, R[3], 18), fL=(L[0], L[1] + .10, .13, L[3], 30), **arms),
+            on(B, .38, pel=(0, -.08, z - low), hip=(h[0], h[1] + 12, 0), tr=(t[0], t[1] + 14, 0), hd=(0, B['hd'][1] - 10), fR=(R[0] + .02, R[1] + .10, 0, R[3], 0), fL=(L[0] - .03, L[1] - .14, 0, L[3], 34), **arms),
+            on(B, .52, pel=(0, -.05, z - low * .7), hip=(h[0], h[1] + 9, 0), fL=(L[0] - .02, L[1] - .08, 0, L[3], 24)), (.86, B), (.96, B)]
+OUT = dict(g=(.420, .06, .98), b=(.66, .20, -.72), e=(.3, -.9, .1), lh=(-.46, .14, .98), ld=(-.3, .5, -.8))                # both arms thrown wide, for balance
+DUCKS = [(0, SLUMP), on(SLUMP, .09, pel=(0, -.10, .600), hip=(-10, 36, 0), tr=(-6, 34, 0), hd=(4, 0), g=(.400, .10, .420), b=(.80, -.50, -.10), e=(.1, .1, -.99), lh=(-.30, .34, .300), ld=(0, .5, -.85), fR=(.20, .20, 0, -20, 6), fL=(-.18, -.30, 0, 26, 40)),
+         on(SLUMP, .28, pel=(0, -.12, .520), hip=(-10, 42, 0), tr=(-2, 36, 0), hd=(2, -8), g=(.420, .06, .360), b=(.82, -.52, -.06), e=(.1, .1, -.99), lh=(-.26, .42, .120), ld=(0, .7, -.7), fR=(.20, .20, 0, -20, 10), fL=(-.18, -.34, 0, 26, 46)),
+         on(SLUMP, .44, pel=(0, -.08, .620), hip=(-10, 32, 0), tr=(-4, 30, 0), hd=(4, 4), g=(.390, .08, .480), b=(.70, -.20, -.50), e=(.1, -.3, -.9), lh=(-.28, .36, .380), ld=(0, .4, -.9), fR=(.18, .18, 0, -18, 4), fL=(-.16, -.28, 0, 25, 34)), (.80, SLUMP), (.90, SLUMP)]
+HOPG = [(0, GAKI), on(GAKI, .07, pel=(0, -.42, .400), hip=(0, 44, 0), g=(.240, .30, .080), lh=(-.240, .30, .080)), on(GAKI, .20, pel=(0, -.40, .640), hip=(0, 40, 0), tr=(0, 4, 0), hd=(0, -14), g=(.300, .34, .420), lh=(-.300, .34, .420), fR=(.22, -.40, .20, -24, 40), fL=(-.22, -.40, .20, 24, 40)),
+        on(GAKI, .40, pel=(0, -.34, .380), hip=(0, 56, 0), hd=(0, -20), g=(.300, .36, .075), lh=(-.300, .36, .075)), (.74, GAKI), (.84, GAKI)]
 CLIPS = {
   # the living one
   'Guard': (lambda: (play_loop(ronin.idle, 4.), {}), dict(loop=1)),
@@ -373,7 +394,7 @@ CLIPS = {
   'LowG': (lambda: (cycle(sway(LOWG, pel=[((.010, .008, .008), 0, 1)], tr=[((2, 1.5, .6), .5, 1)], hd=[((3, 2), 1., 1)], g=[((.008, .012, .008), .8, 1)]), 3.2), {}), dict(loop=1)), 'HighG': (lambda: (cycle(sway(HIGHG, pel=[((.012, .010, .006), 0, 1)], tr=[((2.5, 1.5, .8), .5, 1)], hd=[((3, 2), 1., 1)], g=[((.010, .010, .012), .8, 1)]), 3.8), {}), dict(loop=1)),
   'Lift': (lambda: (cycle(sway(LIFT, pel=[((0, .006, .006), 0, 1)], tr=[((0, 2, 0), .3, 1)], lh=[((0, .010, .016), .5, 1)]), 1.8), {}), dict(loop=1)),
   **{n: (lambda K=K: (play(K), {}), dict(o)) for n, K, o in [('Points', POINTS, {}), ('Calls', CALLS, dict(beat=[.57])), ('Frost', FROST, dict(beat=[1.36])), ('Drinks', DRINKS, {}), ('Unmask', UNMASK, {}), ('Cracks', CRACKS, dict(beat=[.60, 1.17])), ('Stamps', STAMPS, dict(beat=[.65, 1.09])), ('Scrape', SCRAPE, dict(beat=[.80])), ('Shakes', SHAKES, {}), ('Sniffs', SNIFFS, {}), ('Roars', ROARS, dict(beat=[.70])), ('Weeps', WEEPS, {}), ('ShouldersIt', ROLLS, {}), ('Lands', LANDS, dict(beat=[.30])),
-    ('GutHit', GUTS, {}), ('BackHit', BACKS, {}), ('LegHit', LEGS, {}), ('Reels', REELS, dict(beat=[.70])), ('SideHit', SIDEH, {}), ('HitBack', BACKH, {}), ('HatTip', TIPS, {}), ('Shoulder', SHLDS, dict(beat=[.92])), ('LooksRound', LOOKS, {}), ('Wipes', WIPES, {}), ('DCut2', DCUT2, dict(load=1.12, strike=1)), ('DClaw2', DCLAW2, dict(load=.72, strike=1))]},
+    ('GutHit', GUTS, {}), ('BackHit', BACKS, {}), ('LegHit', LEGS, {}), ('Reels', REELS, dict(beat=[.70])), ('SideHit', SIDEH, {}), ('HitBack', BACKH, {}), ('HatTip', TIPS, {}), ('Shoulder', SHLDS, dict(beat=[.92])), ('LooksRound', LOOKS, {}), ('Wipes', WIPES, {}), ('DCut2', DCUT2, dict(load=1.12, strike=1)), ('DClaw2', DCLAW2, dict(load=.72, strike=1)), ('SideL', aside(SLUMP, -1, OUT), {}), ('SideR', aside(SLUMP, 1, OUT), {}), ('HopB', hop(SLUMP, OUT), {}), ('Ducks', DUCKS, {}), ('PikeL', aside(PIKE, -1), {}), ('PikeR', aside(PIKE, 1), {}), ('PikeB', hop(PIKE, low=.14), {}), ('SaiL', aside(SAI, -1), {}), ('SaiR', aside(SAI, 1), {}), ('SaiB', hop(SAI, low=.12), {}), ('HopG', HOPG, {})]},
 }
 FALLS = ['Die', 'Flung', 'Tumble', 'Folds', 'Spun', 'Crumple', 'LegGone', 'ToKnees', 'Kneels', 'OnFace', 'Rolls', 'Heap', 'Timber', 'Topples']      # out of fall.py
 def work(n):
