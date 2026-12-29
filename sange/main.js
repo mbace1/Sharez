@@ -321,6 +321,7 @@ class Fighter {
     if (this.buffer) { this.buffer.t -= dt; if (this.buffer.t <= 0) this.buffer = null; }
     if ((this.state === 'bow' || this.state === 'busy') && this.isPlayer) { this.bowT -= dt; if (this.bowT <= 0) { const f = this.onDone; this.state = 'fight'; this.onDone = null; if (f) f(); } }
     const a = this.atk; if (!a) { this.spin = 0; if (this.buffer && this.isPlayer && this.evT <= 0.06 && this.stagger <= 0) this.again(); return; }
+    if (a.phase === 'w' && this.isPlayer && drawnBack(this, a, dt)) return;
     a.t += dt; a.T += dt;
     const to = this.isPlayer && a.aim !== null ? a.aim : this.yaw, sy = Math.sin(to), cy = Math.cos(to), far = a.lunge * (this.isPlayer ? TUNE.step : 1);
     if (this.isPlayer) {                               // he brings the speed he had, is there when the steel is, and what is left of it runs out under him
@@ -332,7 +333,7 @@ class Fighter {
     if (a.line) { if (a.phase === 'r' || a.line.t.value > 1) a.line = null; else a.line.b.value.copy(this.pup.tipW); }          // the streak a point leaves is where the point has been
     if (this.isPlayer && !this.display && !a.bounce && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - 0.085)) { swing(this, a, dt); if (a.phase === 'w' && a.t < a.dw && crosses(a)) checkHit(this, a); if (this.atk !== a || a.bounce) return; }
     if (a.phase === 'w' && a.t >= a.dw) {
-      a.phase = 'a'; a.t = 0; if (a.fin) decide(this, a, a.fin);
+      a.phase = 'a'; a.t = 0; if (a.big) loosed(this, a); if (a.fin) decide(this, a, a.fin);
       if (this.isPlayer && a.ch === 2 && a.type === 'cut' && lvl('hare:cut')) throwCrescent(this, this.yaw, lvl('hare:cut'), true);
       if (a.type === 'hurl') throwRock(this, a);
       if (a.moon) for (const k of [-0.42, 0, 0.42]) throwCrescent(this, this.yaw + k, 1, false);
@@ -587,7 +588,7 @@ function trueCut(att, e, mid, dirv, a) {
 }
 function power(att, a) {
   let n = (a.type === 'thrust' ? 1 + lvl('needle') : a.type === 'sweep' ? 1 + lvl('heavy') : 1) + (a.ch === 2 || a.iai ? 1 : 0) + (a.rip ? 2 : 0) + (a.iai && att.sword.draw || 0) + (att.afterT > 0 ? 1 : 0);
-  if (lvl('unbroken') && combo >= 10) n++;
+  if (a.big) n += 2; if (lvl('unbroken') && combo >= 10) n++;
   if (lvl('last') && att.hp === 1) n *= 2;
   return n;
 }
@@ -676,7 +677,7 @@ function struck(att, a, def) {
   const front = Math.abs(angDiff(Math.atan2(-dx, -dz), def.yaw)) < 1.2;
   if (a.flash) return; if (a.type !== 'kiai' && !a.rip && caught(att, def)) return flashOn(att, def, mid, dirv, a);
   const knew = understood(att, a, def);
-  if (def.guarding && front && !a.rip && !a.spin && !knew) {
+  if (def.guarding && front && !a.rip && !a.spin && !a.big && !knew) {
     def.guardP -= a.type === 'sweep' ? 2 : 0.5; def.guardT = 0;
     if (def.guardP > 0) {
       flare(mid, 0.75, 0); sparks.emit(mid, 14, 1.8, null, 0.8); SFX.block(); hitStop = Math.max(hitStop, 0.04); shake = Math.max(shake, 0.05);
@@ -694,7 +695,8 @@ function struck(att, a, def) {
   counted(att, def);
   spirits.touch(def, a.type, att); if (def.dead) return;
   if (knew) return trueCut(att, def, mid, dirv, a);
-  wound(def, power(att, a) + crossed(att, def, mid), att, { mid, dirv, push: a.type === 'thrust' ? 3.4 : a.ch === 2 ? 4.6 : 2.4, a });
+  wound(def, power(att, a) + crossed(att, def, mid), att, { mid, dirv, push: a.big ? 6 : a.type === 'thrust' ? 3.4 : a.ch === 2 ? 4.6 : 2.4, a });
+  if (a.big && a.type === 'sweep' && !def.dead && !def.K.poise) { opened(def, 1.5); def.atk = null; def.tok = false; }
 }
 // Two swords in one body, one from each of you, before it has felt the first. Nobody alone can do this
 const CROSS = 0.32, pair = { cuts: 0, kiai: 0 };
@@ -761,6 +763,34 @@ function worn(e, n) {
   if (!e.K.poise || e.dead || e.openT > 0 || time < e.steady) return false; e.poise -= n; if (e.poise > 0) return false; for (const p of players) if (alive(p)) deed(p, 'broke');
   e.poise = e.K.poise; e.steady = time + (e.iron ? 3.2 : 7); e.stagger = 0; e.atk = null; e.tok = e.guarding = false; e.plan.length = 0; e.hitX = e.hitZ = 0; e.brokeN = (e.brokeN || 0) + 1; opened(e, BOSS.has(e.kind) ? 2.3 : 2.7); word(e, '崩'); SFX.clash(); SFX.bone();
   const at = new V3(e.pos.x, (e.K.mid || 1.15) * e.S, e.pos.z); flare(at, 1.2, 0); sparks.emit(at, 30, 2.6, null, 1.3); wave(e.pos.x, e.pos.z, 1.8 * e.S, 0xffe2b0); hitStop = Math.max(hitStop, 0.09); shake = Math.max(shake, 0.12); punch = Math.max(punch, 0.35); if (!known.has('broke')) { taught('broke'); say('崩', 'He has lost his footing. Cut, sweep or thrust: he cannot stop it'); } return true;
+}
+// ---------- a blow held back ----------
+// Keep the button down and it stays at the top, and the breath goes into it. Let go too soon and it is the blow it always was. What it
+// is then: a cut leaves the blade and goes on across the clearing; a sweep goes all the way round and nobody it meets keeps his feet;
+// a thrust takes him with it, through everybody on the way. And a mask on that move has its own word to say
+const HOLD_T = 0.48, HOLD_KI = 30;
+function drawnBack(p, a, dt) {
+  if (a.fin || a.flash || a.rip || a.let || !(a.type === 'cut' || a.type === 'sweep' || a.type === 'thrust') || p.display || a.t < a.dw * 0.6) return false;
+  if (!p.input || mode !== 'play' || run.phase !== 'fight' || p.ki < HOLD_KI || a.hold > 2.2 || !downOn(p).includes(a.type)) { a.let = true; if (a.full) letGo(p, a); return false; }
+  const was = a.hold || 0; a.hold = was + dt; const u = Math.min(1, a.hold / HOLD_T), at = aimFor(p, a.type); a.aim = at.yaw; a.yaw0 = p.yaw; if (!a.full) a.step = at.step;
+  const g = spirits.on(a.type), tip = p.pup.tipW; if (a.hold > 0.12 && Math.random() < 30 * dt) { const v = Math.random() * 6.283, d = 1.5 + Math.random(), x = p.pos.x + Math.sin(v) * d, z = p.pos.z + Math.cos(v) * d; petals.stir(x, z, 4, -Math.sin(v) * 7 * u, -Math.cos(v) * 7 * u); if (g) spirits.puff(g.id, p.pos.x, 1.2, p.pos.z, 3, 0.9); else if (tip) sparks.emit(tip.clone(), 1, 0.7, null, 0.4); }
+  if (!a.full && a.hold >= HOLD_T) { a.full = true; SFX.home(); SFX.read(); feel(p, 'ready'); wave(p.pos.x, p.pos.z, 1.7, g ? HUE[g.id] : 0xffe2b0); if (tip) flare(new V3(tip.x, tip.y - ground(tip.x, tip.z), tip.z), 0.9, 0);
+    if (g && g.id === 'crow') for (const e of enemies) { if (e.dead || e.K.poise || e.state !== 'fight') continue; const dx = p.pos.x + Math.sin(p.yaw) * 1.6 - e.pos.x, dz = p.pos.z + Math.cos(p.yaw) * 1.6 - e.pos.z, d = Math.hypot(dx, dz); if (d < 6) { e.kv.x += dx * 5.5; e.kv.z += dz * 5.5; e.stagger = Math.max(e.stagger, 0.6); e.atk = null; e.tok = false; spirits.threads.put(spirits.chest(e), spirits.chest(p), HUE.crow, { w: 0.05, up: 0.2, life: 0.3 }); } } }
+  p.speedNow = 0; return true;
+}
+function letGo(p, a) {
+  const g = spirits.on(a.type); a.big = true; a.mask = g; p.ki -= g && g.id === 'deer' ? HOLD_KI / 2 : HOLD_KI; taught('held'); a.dash = false; a.iai = false; a.ch = a.type === 'cut' ? 2 : 0; p.chain = 2; p.mercy = Math.max(p.mercy, 0.45);
+  if (a.type === 'sweep') { a.spin = true; a.back = false; a.da = 0.34; a.arc = 4; a.reachB += 1.0; a.lunge = 0.7; }
+  else if (a.type === 'thrust') { a.dash = true; a.da = 0.2; a.lunge = 5.2; a.on = 0.12; a.arc = 0.6; a.dr *= 1.2; }
+  else { a.arc += 0.35; a.reachB += 0.5; a.lunge = Math.max(a.lunge, 0.7); }
+}
+function loosed(p, a) {
+  const g = a.mask, x = p.pos.x, z = p.pos.z, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), near = r => enemies.filter(e => !e.dead && !(e.fade > 0.5) && e.state !== 'rise' && Math.hypot(e.pos.x - x, e.pos.z - z) < r).sort((q, w) => q.pos.distanceTo(p.pos) - w.pos.distanceTo(p.pos));
+  punch = Math.max(punch, 0.35); shake = Math.max(shake, 0.12); SFX.moon(); jolt(sy, cy, 0.12); feel(p, 'end'); if (a.type === 'cut') throwCrescent(p, p.yaw, 3 + lvl('hare:cut'), true, 1.7, g); if (a.type === 'sweep') { wave(x, z, 4.2, g ? HUE[g.id] : 0xffe2b0); mist.part(x, z, 4, 1); for (let i = 0; i < 14; i++) petals.stir(x + Math.sin(i * 0.45) * 2, z + Math.cos(i * 0.45) * 2, 6, Math.cos(i * 0.45) * 9, -Math.sin(i * 0.45) * 9); }
+  if (!g) return; const id = g.id, lv = g.lv;
+  if (id === 'fox') near(4.6).forEach(e => spirits.enter(e, 'fox', p, lv, 0)); if (id === 'crane') near(4.6).forEach(e => { spirits.enter(e, 'crane', p, lv, 0); if (!e.dead) { e.stagger = Math.max(e.stagger, e.K.poise ? 0.8 : 1.7); e.atk = null; e.tok = false; } });
+  if (id === 'tiger') near(7).slice(0, 2 + lv).forEach((e, i) => after(0.08 + i * 0.09, () => { if (!e.gone) spirits.strike(e, 1 + lv, p); }));
+  if (id === 'hare') after(0.42, () => { if (!alive(p)) return; SFX.moon(); for (const k of a.type === 'sweep' ? [0, 1.571, 3.142, 4.712] : [0]) throwCrescent({ pos: { x, z } }, Math.atan2(sy, cy) + k, 1 + lv, true, 1.4, null, p); });
 }
 // a stroke that somebody is open to is another stroke altogether
 function ending(p, a) {
@@ -844,17 +874,17 @@ function coming(p) {
 const palms = () => players.filter(alive).map(p => { const h = p.pup.bone('handL'), at = (p.palm ||= new V3()); if (h) h.getWorldPosition(at); else at.set(p.pos.x, 1.2, p.pos.z); return { at, x: p.pos.x, z: p.pos.z, r: run.phase === 'won' ? 60 : p.atk || p.evT > 0 || p.stagger > 0 ? 1.1 : (p.guarding ? 2.2 : 3.4) * (root('far') || 1), on: () => { p.catchT = 0.42; }, take: (ki, pink, n) => { p.catchT = 0.42; p.tookT = 0; carry(n); if (ki) gainKi(p, ki * (root('far') ? 1.3 : 1)); if (pink) { heal(p, 1); SFX.boon(); } else SFX.light(p.ki / 100); feel(p, 'light'); } }; });
 // ---- crescents: a cut that leaves the blade. Yours pass through foes, theirs can be parried
 const crescents = [], moonMats = [true, false].map(sickle);
-function throwCrescent(by, yaw, n, mine) {
+function throwCrescent(by, yaw, n, mine, big = 1, g = null, who = by) {
   const m = new THREE.Mesh(sickleG, moonMats[mine ? 0 : 1]); m.position.set(by.pos.x + Math.sin(yaw) * 0.8, 0.95, by.pos.z + Math.cos(yaw) * 0.8); m.rotation.y = yaw; scene.add(m);
-  crescents.push({ m, by, yaw, n, mine, t: 0, sp: mine ? 15 : 7.5, life: mine ? 0.6 : 1.7, done: new Set() }); SFX.moon();
+  crescents.push({ m, by: who, big, g, yaw, n, mine, t: 0, sp: mine ? 15 : 7.5, life: mine ? big > 1 ? 0.85 : 0.6 : 1.7, done: new Set() }); SFX.moon();
 }
 function updateCrescents(dt) {
   for (let i = crescents.length - 1; i >= 0; i--) {
-    const c = crescents[i], q = c.m.position; c.t += dt; q.x += Math.sin(c.yaw) * c.sp * dt; q.z += Math.cos(c.yaw) * c.sp * dt; c.m.scale.setScalar(0.7 + Math.min(0.5, c.t * 2)); c.m.rotation.y = c.yaw; c.m.material.uniforms.t.value = c.t;
+    const c = crescents[i], q = c.m.position; c.t += dt; q.x += Math.sin(c.yaw) * c.sp * dt; q.z += Math.cos(c.yaw) * c.sp * dt; c.m.scale.setScalar((0.7 + Math.min(0.5, c.t * 2)) * c.big); c.m.rotation.y = c.yaw; c.m.material.uniforms.t.value = c.t;
     for (const f of c.mine ? [...enemies] : players) {
-      if (f.dead || f.down || c.done.has(f) || Math.hypot(f.pos.x - q.x, f.pos.z - q.z) > 1.1) continue;
+      if (f.dead || f.down || c.done.has(f) || Math.hypot(f.pos.x - q.x, f.pos.z - q.z) > 1.1 * c.big) continue;
       c.done.add(f);
-      if (c.mine) { counted(c.by, f); wound(f, c.n, c.by, { mid: new V3(f.pos.x, 1.1, f.pos.z), dirv: new V3(Math.sin(c.yaw), 0, Math.cos(c.yaw)), push: 2.5 }); }
+      if (c.mine) { if (c.g) spirits.touch(f, 'cut', c.by); if (f.dead) continue; counted(c.by, f); wound(f, c.n, c.by, { mid: new V3(f.pos.x, 1.1, f.pos.z), dirv: new V3(Math.sin(c.yaw), 0, Math.cos(c.yaw)), push: 2.5 }); }
       else if (f.evT <= 0) { if (turned(f, q, c.by)) c.t = 9; else harm(f, 'moon', new V3(q.x - Math.sin(c.yaw), 0, q.z - Math.cos(c.yaw)), 1, c.by.kind); }
     }
     if (c.t > c.life) { scene.remove(c.m); crescents.splice(i, 1); }
@@ -1972,7 +2002,7 @@ function setPause(on) {
   if (!on && document.activeElement?.closest('button')) document.activeElement.blur();
   if (on) { renderBook(); padcards(); } document.body.classList.toggle('playing', !on && mode === 'play'); paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second · ${canvas.width} × ${canvas.height}`;
   document.body.classList.toggle('still', on); if (on) { still = 0; const p = players.find(alive) || players[0]; if (p) spreadFrom(p.pos); } else if (still > 0.3) paper = 0.17;
-  if (on) { $('pauseSeed').textContent = gameMode === 'horde' ? `seed ${run.seed}` : ''; keys.clear(); inp.tx = inp.tz = 0; inp.guard = inp.mouse = false; $('knob').style.transform = ''; }
+  if (on) { $('pauseSeed').textContent = gameMode === 'horde' ? `seed ${run.seed}` : ''; keys.clear(); inp.tx = inp.tz = 0; inp.guard = inp.mouse = inp.left = false; $('knob').style.transform = ''; }
   $('touch').classList.toggle('title-hide', on || mode !== 'play');
 }
 // what you know of them: a question for each one met, an answer for each one read
@@ -2017,15 +2047,15 @@ addEventListener('keydown', e => {
   if (!kbPlayer()) { if (e.code === 'Enter' || e.code === 'Space') joinPlayer({ kind: 'kb' }); return; }
   if (KEYMAP[e.code]) actions.push(KEYMAP[e.code]);
 });
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); inp.mouse = false; });
+addEventListener('keyup', e => keys.delete(e.code)); const downOn = p => p.input.kind === 'pad' ? p.pad.on || [] : [...[...keys].map(k => KEYMAP[k]), ...inp.on ? inp.on() : [], inp.left ? 'cut' : ''];
+addEventListener('blur', () => { keys.clear(); inp.mouse = inp.left = false; });
 for (const id of ['title', 'over']) $(id).addEventListener('pointerdown', e => { if (!e.target.closest('button, details, a')) anyStart({ kind: 'kb' }); });
 canvas.addEventListener('pointerdown', e => {
   if (mode !== 'play') return anyStart({ kind: 'kb' });
   if (e.pointerType !== 'mouse' || paused) return;
-  if (e.button === 0) actions.push('cut'); else if (e.button === 2) { actions.push('guard'); inp.mouse = true; } else if (e.button === 1) actions.push('sweep');
+  if (e.button === 0) { actions.push('cut'); inp.left = true; } else if (e.button === 2) { actions.push('guard'); inp.mouse = true; } else if (e.button === 1) actions.push('sweep');
 });
-addEventListener('pointerup', e => { if (e.button === 2) inp.mouse = false; });
+addEventListener('pointerup', e => { if (e.button === 2) inp.mouse = false; else if (e.button === 0) inp.left = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.querySelectorAll('.modeBtn').forEach(b => {
   b.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2039,7 +2069,7 @@ document.querySelectorAll('.modeBtn').forEach(b => {
   const up = e => { if (e.pointerId !== id) return; id = null; fingers--; fingerT = performance.now(); inp.tx = inp.tz = 0; kb.style.transform = ''; };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   // each finger holds one button, and takes the next when it slides onto it: cut, roll the thumb up, sweep
-  const arc = [...document.querySelectorAll('#btns button')], held = new Map();
+  const arc = [...document.querySelectorAll('#btns button')], held = new Map(); inp.on = () => [...held.values()].map(b => b.dataset.a);
   const press = b => { const a = b.dataset.a; if (mode !== 'play' || paused) return; b.classList.add('on'); if (a === 'guard') inp.guard = true; actions.push(a); buzz(8); };
   const let_go = (id, to) => { const b = held.get(id); held.delete(id); if (to) held.set(id, to); if (b && ![...held.values()].includes(b)) { b.classList.remove('on'); if (b.dataset.a === 'guard') inp.guard = false; } };
   const over = e => arc.find(b => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .55; });
@@ -2072,12 +2102,12 @@ function pollPads() {
       if (!me) { if (i === 0) joinPlayer({ kind: 'pad', index: gp.index }); return; }
       if (PADMAP[i]) me.acts.push(PADMAP[i]);
     });
-    if (me) { me.pad.x = x; me.pad.z = z; me.pad.guard = !!(gp.buttons[4]?.pressed || gp.buttons[6]?.pressed); if (l > 0.3) hold('pad', gp.id); }
+    if (me) { me.pad.x = x; me.pad.z = z; me.pad.on = gp.buttons.map((b, i) => b.pressed ? PADMAP[i] : '').filter(Boolean); me.pad.guard = !!(gp.buttons[4]?.pressed || gp.buttons[6]?.pressed); if (l > 0.3) hold('pad', gp.id); }
     else if (l > 0.5 && mode === 'play' && !paused) pickUp(gp);
   }
 }
 // ---- what each button is for, said once, when it would help
-const LESSON = { cut: ['J', 'X', '斬', 'cut'], sweep: ['K', 'Y', '薙', 'sweep, through a guard'], thrust: ['L', 'B', '突', 'thrust, across the gap'], dodge: ['Shift', 'A', '避', 'dodge out of the red'], guard: ['Space', 'LB', '受', 'guard as it lands, to turn it aside'], turn: ['J', 'X', '返', 'behind your guard, strike as his blow lands'], end: ['J', 'X', '決', ''], kiai: ['G', 'RB', '気', 'kiai: clears everything around you'] };
+const LESSON = { cut: ['J', 'X', '斬', 'cut'], sweep: ['K', 'Y', '薙', 'sweep, through a guard'], thrust: ['L', 'B', '突', 'thrust, across the gap'], dodge: ['Shift', 'A', '避', 'dodge out of the red'], guard: ['Space', 'LB', '受', 'guard as it lands, to turn it aside'], turn: ['J', 'X', '返', 'behind your guard, strike as his blow lands'], end: ['J', 'X', '決', ''], kiai: ['G', 'RB', '気', 'kiai: clears everything around you'], held: ['J', 'X', '溜', ''] };
 const known = new Set(store('sange-known') || []);
 function taught(a) { if (!known.has(a)) { known.add(a); store('sange-known', [...known]); } }
 
@@ -2112,7 +2142,7 @@ function playerControl(p, dt) {
   if (!hold) p.hold = false;
   if (p.sheath && (p.acts.length || hold || len > 0.3 && !(p.sheathed && run.phase === 'fight'))) { if (p.acts.length && run.phase === 'won' && run.t < 2.1) run.t = Math.min(run.t, 0.25); if (!p.sheathed || run.phase === 'fight') { p.sheath = false; p.outT = 0; } }      // you may be in a hurry
   for (const a of p.acts) {
-    if (a === 'dodge') { if (FLASH.by === p) flashOut(); p.evWait = 0.24; }
+    if (a === 'dodge') { if (p.atk && p.atk.hold && p.atk.phase === 'w') { p.atk = null; p.spin = 0; } if (FLASH.by === p) flashOut(); p.evWait = 0.24; }
     else if (FLASH.by === p && FLASH.to && a !== 'kiai' && a !== 'guard') flashGo(p, a);
     else if (FLASH.by === p && p.atk && p.atk.flash && !p.atk.gone) FLASH.again = a;
     else if (a === 'guard') { p.want = 0.3; p.buffer = null; }
@@ -2141,7 +2171,7 @@ function separate() {
   const all = [...players, ...folk, ...enemies].filter(f => !f.dead && !f.down && f.state !== 'rise');
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j], need = 0.42 * (a.S + b.S), dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
-    if (d >= need || d < 1e-4 || a.atk && (a.atk.fin === b || a.atk.flash) || a.evT > 0 && a.isPlayer || b.evT > 0 && b.isPlayer) continue;
+    if (d >= need || d < 1e-4 || a.atk && (a.atk.fin === b || a.atk.flash || a.atk.big && a.atk.type === 'thrust') || a.evT > 0 && a.isPlayer || b.evT > 0 && b.isPlayer) continue;
     // a player is not shoved about by a crowd, and a crowd does not stop a player
     const w = a.isPlayer === b.isPlayer ? 0.5 : a.isPlayer ? 0.12 : 0.88, k = need - d;
     a.move(-dx / d * k * w, -dz / d * k * w); b.move(dx / d * k * (1 - w), dz / d * k * (1 - w));
@@ -2219,9 +2249,9 @@ function updateHud() {
   $('boss').classList.toggle('on', !!b); if (b) $('bossBar').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; put('bossCuts', wrath.e && b === wrath.e ? wrath.ids.map((id, i) => { const n = wrath.ids.length + 1, M = maskOf(id); return `<b style="left:${100 - i / n * 100 - 50 / n}%;--hue:${M.hex}" class="${i < wrath.i || i === wrath.i && !wrath.now ? 'off' : i === wrath.i ? 'on' : ''}">${M.k}</b><s style="left:${100 - (i + 1) / n * 100}%"></s>`; }).join('') : '');
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0, down = players.find(p => p.down); let hint = '', want = null;
   if (down && players.some(alive)) hint = `Stand beside <span style="color:${PCOLS[down.slot]}">${PNAMES[down.slot]}</span> to raise them`;
-  else { want = lesson(); if (want) hint = want === 'end' ? `He is open: ${['cut', 'sweep', 'thrust'].map(m => `<b>${keyFor(m)}</b>`).join(' ')} ends it` : want === 'turn' ? `Hold <b>${keyFor('guard')}</b>, and <b>${keyFor('cut')}</b> as it lands` : `<b>${keyFor(want)}</b> ${LESSON[want][3]}`; }
+  else { want = lesson(); if (want) hint = want === 'end' ? `He is open: ${['cut', 'sweep', 'thrust'].map(m => `<b>${keyFor(m)}</b>`).join(' ')} ends it` : want === 'held' ? `Hold <b>${keyFor('cut')}</b> down, and let go: breath makes it bigger` : want === 'turn' ? `Hold <b>${keyFor('guard')}</b>, and <b>${keyFor('cut')}</b> as it lands` : `<b>${keyFor(want)}</b> ${LESSON[want][3]}`; }
   if (!hint && players.length < 4 && mode === 'play' && !panel && (pads > players.filter(q => q.input.kind === 'pad').length || !kbPlayer() && !touch)) hint = device === 'touch' ? '' : `<b>${padSign(joiner(), 0)}</b>${kbPlayer() || touch ? '' : ' or <b>Enter</b>'} to join`;
-  if (panel || cardT > 0) hint = ''; put('prompt', hint); point(hint ? want === 'turn' || want === 'end' ? 'cut' : want : null);
+  if (panel || cardT > 0) hint = ''; put('prompt', hint); point(hint ? want === 'turn' || want === 'end' || want === 'held' ? 'cut' : want : null);
   if (device === 'pad') quiet('padkey', `${run.stage > 0}/${mode}`, 14, !!(panel && panel.moves) || !!want);
 }
 // One button at a time, at the moment it is the right one, until it has been used
@@ -2230,7 +2260,7 @@ function lesson() {
   if (p.ki >= 100 && !known.has('kiai')) return 'kiai'; if (!known.has('end') && enemies.some(e => e.openT > 0.3 && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 3.4)) return 'end'; if (run.stage > 2) return null;
   let close = 99, coming = false, guarding = false, far = false; for (const e of enemies) { if (e.dead || e.state !== 'fight') continue; const d = e.pos.distanceTo(p.pos); close = Math.min(close, d); if (e.atk && e.atk.phase === 'w' && d < 4) coming = true; if (e.guarding && d < 3.4) guarding = true; if (d > 3 && d < 5) far = true; }
   if (coming && !known.has('dodge')) return 'dodge'; if (coming && !known.has('guard')) return 'guard'; if (coming && p.guarding && known.has('guard') && !known.has('turn')) return 'turn';
-  if (close < 4 && !known.has('cut')) return 'cut'; if ((guarding || run.stage) && close < 3.4 && !known.has('sweep')) return 'sweep'; if (known.has('cut') && far && close > 2.6 && !known.has('thrust')) return 'thrust';
+  if (close < 4 && !known.has('cut')) return 'cut'; if ((guarding || run.stage) && close < 3.4 && !known.has('sweep')) return 'sweep'; if (known.has('cut') && far && close > 2.6 && !known.has('thrust')) return 'thrust'; if (known.has('cut') && known.has('sweep') && p.ki >= 45 && !known.has('held')) return 'held';
   return null;
 }
 hold(touch ? 'touch' : 'kb');
@@ -2267,9 +2297,9 @@ function frame(now) {
       p.tag.visible = players.length > 1 && !p.dead; p.tag.position.set(p.pos.x, 2.3 + ground(p.pos.x, p.pos.z), p.pos.z);
       // the ring at your feet is who you are, and how much guard you have left
       if (p.sheath && p.notoT >= 1.93 && p.click !== run.stage) { p.click = run.stage; SFX.home(); feel(p, 'tick'); } if (p.drawn) { p.drawn = false; SFX.out(); }
-      const n = p.down ? clamp(p.downT / DOWN_T, 0, 1) : p.guardP; p.ring.visible = !p.dead && (p.down || p.guarding || p.guardP < 0.98); p.ring.position.set(p.pos.x, 0.035, p.pos.z); p.ring.geometry.setDrawRange(0, Math.max(1, Math.round(36 * n)) * 6);
+      const held9 = p.atk && p.atk.phase === 'w' && p.atk.hold > 0.1 ? Math.min(1, p.atk.hold / HOLD_T) : 0, n = p.down ? clamp(p.downT / DOWN_T, 0, 1) : held9 || p.guardP; p.ring.visible = !p.dead && (held9 > 0 || p.down || p.guarding || p.guardP < 0.98); p.ring.position.set(p.pos.x, 0.035, p.pos.z); p.ring.geometry.setDrawRange(0, Math.max(1, Math.round(36 * n)) * 6);
       p.twig.update(rdt, p, petalsMax(), VIEW.yaw, !p.dead && !p.down && run.phase !== 'travel');
-      p.ring.scale.setScalar(p.down ? 1.9 - 0.5 * Math.min(1, (p.raiseT || 0) / 1.7) : 1); p.ring.material.opacity = p.down ? 0.6 + 0.3 * Math.sin(time * 7) : p.guarding ? 1 : 0.55;
+      p.ring.scale.setScalar(p.down ? 1.9 - 0.5 * Math.min(1, (p.raiseT || 0) / 1.7) : 1); p.ring.material.opacity = p.down ? 0.6 + 0.3 * Math.sin(time * 7) : p.guarding || held9 ? 1 : 0.55;
     }
     for (const e of enemies) if (e.sign) e.sign.position.set(e.pos.x, 2.5 + ground(e.pos.x, e.pos.z) + Math.sin(time * 3) * 0.05, e.pos.z);
     if (players.some(alive) && mode === 'play') {
