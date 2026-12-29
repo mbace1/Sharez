@@ -46,7 +46,8 @@ export class View {
     for (let y = 0, r = 0; y < 1024; y += 128, r++) for (let x = r % 2 ? -110 : 0; x < 1024; x += 220) { const v = Math.random(); g.fillStyle = `hsl(265,8%,${34 + v * 22}%)`; g.beginPath(); g.roundRect(x + 5, y + 5, 210, 118, 12); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 14, y + 7, 190, 5); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 9; i++) g.fillRect(x + rnd(10, 190), y + rnd(12, 100), rnd(3, 24), rnd(2, 6)); }
     stone.map = tex(c, { wrapS: 1000, wrapT: 1000 }); stone.map.repeat.set(3, 1.5); stone.bumpMap = stone.map; stone.bumpScale = 3;
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(420, 210), stone); wall.position.set(2, 152, 40); wall.rotation.x = Math.PI / 2 - 0.12; s.add(wall);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(420, 320), this.floorMat = std('#1b1026', 0.1, 0.6)); floor.position.set(2, 20, -46); s.add(floor);
+    const sh = new THREE.Shape([[-210, -160], [210, -160], [210, 160], [-210, 160]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path([[-25, -121], [-25, -71], [25, -71], [25, -121]].map(p => new THREE.Vector2(...p))));
+    const floor = new THREE.Mesh(new THREE.ShapeGeometry(sh), this.floorMat = std('#1b1026', 0.1, 0.6)); floor.position.set(2, 20, -46); s.add(floor); this.trap(stone);
     // the vault door
     const D = this.vault = new THREE.Group(); D.position.set(2, 148, 44); D.rotation.x = Math.PI / 2 - 0.12; s.add(D);
     const steel = std('#8d93a6', 0.9, 0.36), brass = std('#e2a032', 1, 0.3), black = std('#0b0810', 0.4, 0.6);
@@ -65,6 +66,14 @@ export class View {
     s.add(heap);
   }
 
+  // the hatch you stand on, and the shaft under it
+  trap(stone) {
+    const g = this.pit = new THREE.Group(); g.position.set(2, -76, -46); this.scene.add(g); const [c, q] = A.mk(256, 512); q.fillStyle = '#d9a013'; q.fillRect(0, 0, 256, 512); q.fillStyle = '#120a14'; for (let i = -4; i < 12; i += 2) { q.beginPath(); q.moveTo(0, i * 64); q.lineTo(256, i * 64 - 256); q.lineTo(256, i * 64 - 192); q.lineTo(0, i * 64 + 64); q.fill(); } q.fillStyle = '#4b4358'; q.fillRect(34, 34, 188, 444); q.fillStyle = 'rgba(0,0,0,.3)'; for (let y = 48; y < 470; y += 24) for (let x = 46; x < 210; x += 24) q.fillRect(x, y, 13, 5); for (let i = 0; i < 260; i++) { q.fillStyle = 'rgba(0,0,0,.3)'; q.fillRect(rnd(0, 256), rnd(0, 512), rnd(2, 12), rnd(1, 4)); }
+    const m = std('#ffffff', 0.4, 0.5, { map: tex(c) }); this.leaves = [-1, 1].map(k => { const h = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(24.7, 49.6, 1.6), m); h.position.x = 25 * k; b.position.set(-12.35 * k, 0, -0.4); if (k > 0) b.rotation.z = Math.PI; h.add(b); g.add(h); return h; });
+    const deep = this.deep = new THREE.Group(); deep.visible = false; g.add(deep); const wall = new THREE.Mesh(new THREE.CylinderGeometry(35.4, 35.4, 760, 4, 1, true).rotateY(Math.PI / 4).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4a2438', roughness: 0.9, side: THREE.BackSide, map: stone.map.clone() })); wall.material.map.repeat.set(3, 11); wall.position.z = -380; deep.add(wall);
+    const sky = this.sky = new THREE.Mesh(new THREE.PlaneGeometry(260, 260).rotateX(Math.PI), glow('#ffffff', 1, { fog: false })); sky.position.z = 210; deep.add(sky);   // the room, seen from under it
+    for (let i = 1; i < 11; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(34.4, 0.7, 6, 4), glow('#ff2430', 2.4 * 0.86 ** i)); r.rotation.z = Math.PI / 4; r.position.z = -i * 58; deep.add(r); }
+  }
   cabinet() {
     const g = this.box = new THREE.Group(); this.bed.add(g); const wood = this.wood = std('#25102f', 0.1, 0.62), trim = this.trim = std('#b9782a', 1, 0.36, { envMapIntensity: 0.8 });
     const add = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -214,8 +223,11 @@ export class View {
     // three places to stand: the table, the door at the end of it, and a look around from the title
     const to = this.lens === 'door' ? 1 : 0, E = this.snap ? 1 : e; this.mix += (to - this.mix) * E; this.near = (this.near ?? 1) + ((this.lens === 'title' ? 1 : 0) - (this.near ?? 1)) * E; const k = this.mix, d = F.d * (1 - k * 0.12), look = new V3().copy(F.look).lerp(new V3(2, 146, 40), k), dir = new V3().copy(F.dir).lerp(new V3(0, -0.985, 0.17), k).normalize();
     const n = this.near, tall = this.H > this.W * 1.05; if (n > 0.001) { dir.lerp(new V3(calm ? 0.1 : Math.sin(T0 * 0.3) * 0.26, -0.74, 0.66), n).normalize(); look.lerp(new V3(0, tall ? 58 : 60, 2), n); }
-    const j = calm ? 0 : this.shake ** 2 * 1.5; cam.position.copy(look).addScaledVector(dir, M.lerp(k > 0.02 ? M.lerp(d, tall ? 300 : 170, k) : d, tall ? 122 : 86, n)); if (this.drop > 0) cam.position.z -= this.drop ** 2 * 240; cam.position.x += Math.sin(T0 * 67) * j; cam.position.y += Math.cos(T0 * 59) * j; look.x += Math.sin(T0 * 67) * j * 0.6; if (this.drop > 0) look.z -= this.drop * 40;
+    const j = calm ? 0 : this.shake ** 2 * 1.5; cam.position.copy(look).addScaledVector(dir, M.lerp(k > 0.02 ? M.lerp(d, tall ? 300 : 170, k) : d, tall ? 122 : 86, n)); cam.position.x += Math.sin(T0 * 67) * j; cam.position.y += Math.cos(T0 * 59) * j; look.x += Math.sin(T0 * 67) * j * 0.6;
     cam.up.set(0, 1 - k, 0.4 + k * 0.6).normalize(); cam.lookAt(look); const q = (1 - k) * (1 - n); cam.setViewOffset(this.W, this.H, F.ox * q + n * (tall ? 0 : this.W * 0.2), F.oy * q + n * (tall ? this.H * 0.14 : -this.H * 0.02), this.W, this.H); cam.updateMatrixWorld(); this.snap = false;
+    // not enough: the eye goes to the hatch, the hatch goes, and you go after it, looking up
+    const f = this.drop, ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; this.deep.visible = f > 0; this.sky.material.color.copy(this.a).lerp(this.b, 0.25).multiplyScalar(1.5); this.leaves.forEach((h, i) => { h.rotation.y = (i ? 1 : -1) * -1.52 * Math.min(1, Math.max(0, f - 1) / 0.2) ** 2; });
+    if (f > 0) { const a = ez(f / 0.85), u = Math.max(0, f - 1.12); cam.clearViewOffset(); cam.position.lerp(new V3(2, -76, 96), a); cam.quaternion.slerp(new THREE.Quaternion(), a); cam.position.z -= 400 * u * u; if (u > 0) cam.rotation.set(Math.PI * ez((u - 0.42) / 0.5), 0, Math.sin(u * 3) * 0.16); cam.updateMatrixWorld(); }
     // the door
     this.hinge.rotation.y = -this.door * 1.9; this.wheel.rotation.z = -this.doorTurn * 5 || 0; this.beyond.material.color.set('#ffe9b0').multiplyScalar(this.door * 2.6);
   }

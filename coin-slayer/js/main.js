@@ -149,8 +149,8 @@ function phone() {
   });
 }
 function dead() {
-  store.set('run', null); closePanel(); at = 'door'; document.body.dataset.at = 'door'; play('floor'); buzz([40, 200, 400]); view.kick(1); dropT = 0; after(1.5, () => { view.fadeTo = 0; });
-  after(2.3, () => panel('dead', `<h2>THE FLOOR OPENS</h2><p class="sub">Vault ${run.d + 1}, <b>${run.vault.name}</b>. You were <b>${fmt(run.debt - run.bank)}</b> short.</p><div class="lines"><div><span>Coins taken</span><b>${fmt(run.earned)}</b></div><div><span>Best round</span><b>${fmt(run.best)}</b></div><div><span>Balls fired</span><b>${run.shots}</b></div></div><button class="btn" data-first data-do="again">AGAIN</button><button class="btn soft" data-do="menu">TITLE</button>`, { again() { rise(); begin(new Run({ seed: seed() })); }, menu() { rise(); title(); } }));
+  store.set('run', null); closePanel(); at = 'door'; document.body.dataset.at = 'door'; say('SHORT', `by ${fmt(run.debt - run.bank)}`, 'bad', 0.9); dropT = 0; after(0.5, () => { play('floor'); }); after(1, () => { buzz([40, 60, 400]); view.kick(1); }); after(2.35, () => { view.fadeTo = 0; });
+  after(2.9, () => panel('dead', `<h2>THE FLOOR OPENS</h2><p class="sub">Vault ${run.d + 1}, <b>${run.vault.name}</b>. You were <b>${fmt(run.debt - run.bank)}</b> short.</p><div class="lines"><div><span>Coins taken</span><b>${fmt(run.earned)}</b></div><div><span>Best round</span><b>${fmt(run.best)}</b></div><div><span>Balls fired</span><b>${run.shots}</b></div></div><button class="btn" data-first data-do="again">AGAIN</button><button class="btn soft" data-do="menu">TITLE</button>`, { again() { rise(); begin(new Run({ seed: seed() })); }, menu() { rise(); title(); } }));
 }
 let dropT = null; const rise = () => { dropT = null; view.drop = 0; view.fadeTo = 1; };
 function free() {
@@ -211,7 +211,7 @@ function step(dt) {
   if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; } if (tipT > 0 && !paused && (tipT -= dt) <= 0) $('tip').hidden = true;
   if (run && !paused) { run.update(dt * slow); for (const e of run.drain()) hear(e); }
   if (doorT !== null) { doorT += dt; const e = x => x * x * (3 - 2 * x); view.doorTurn = e(Math.min(1, doorT / 1.8)); view.door = e(Math.max(0, Math.min(1, (doorT - 1.9) / 1.9))); }
-  if (dropT !== null) { dropT += dt; view.drop = Math.max(0, dropT - 0.5) / 1.4; }
+  if (dropT !== null) { dropT += dt; view.drop = view.calm ? 0 : dropT; }
 }
 function frame(now) {
   requestAnimationFrame(frame); if (!pacer.due(now)) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); view.sign.visible = !['play', 'wait', 'title'].includes(at); hud(); view.update(run ?? idle, paused ? 0 : dt * (slowT > 0 ? 0.5 : 1), charge); view.render();
