@@ -4,10 +4,10 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, LIE, STAINS, WHO, few, ground, pall } from './place.js?v=17';
-import { forged, loadWardrobe, loadMoves, teach, Body } from './body.js?v=17';
-import { Stroke } from './ink.js?v=17';
-import { HUE } from './spirits.js?v=17';
+import { COLS, LIE, STAINS, WHO, few, ground, pall } from './place.js?v=18';
+import { forged, loadWardrobe, loadMoves, teach, Body } from './body.js?v=18';
+import { Stroke } from './ink.js?v=18';
+import { HUE } from './spirits.js?v=18';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -48,7 +48,7 @@ const DEAD = {
   ghost: () => ({ wear: [...RIBS, 'skull', 'shroud', 'shroudbelt', 'longhair'], torn: .4, dye: { sash: [1.25, 1.32, 1.4], collar: [.7, .75, .8], hair: [.55, .6, .7] } }),
   troll: () => ({ of: 'troll', wear: [...BIG, 'moss', 'twig', 'bloom', 'stuck', 'log'], torn: 0, dye: { hide: [.86, .9, .86] } }),
   oni: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip'], torn: 0, dye: { hide: some(.5) ? [.92, .40, .32] : [.42, .52, .74] } }),
-  lord: () => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip', 'stuck'], torn: 0, dye: { hide: [.98, .30, .22] } }),
+  lord: f => ({ of: 'troll', wear: [...BIG, 'horn', 'mane', 'kanabo', 'kstud', 'kgrip', 'stuck'], torn: 0, dye: { hide: f && f.blue ? [.26, .42, .86] : [.98, .30, .22] } }),
   marked: f => ({ ...f && f.iron && { dark: .5, dye: IRON }, wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...HELM, 'crest'], torn: .3, eyes: 3 }),
 };
 // the players: the same man in four hats. You look for yourself by the hat, the scarf and the petals at your feet, and all three say the same
