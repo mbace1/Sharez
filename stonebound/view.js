@@ -1,0 +1,642 @@
+import { atmosphere, glow, heraldry, dressing, villagers, shadows } from './finish.js'
+import { transform, bake } from './models.js'
+import * as T from './vendor/three.module.min.js'
+import {
+  Kit,
+  dispose,
+  stronghold,
+  artillery,
+  hostile,
+  mill,
+  ramparts,
+  outposts,
+  blue,
+  cream,
+  red,
+  gold,
+  iron,
+  PI,
+  sin,
+  cos,
+  tau,
+} from './models.js'
+import { sites, X, Z, N, arms } from './campaign.js'
+import { buildWorld, sea } from './world.js'
+import { physics } from './effects.js'
+const view = document.querySelector('#view'),
+  ink = document.querySelector('#ink'),
+  ctx = ink.getContext('2d')
+const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
+export const scene = new T.Scene(),
+  camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 157)
+const sunlight = new T.DirectionalLight(0xffedcd, 2.38)
+sunlight.position.set(-13, 19, 6)
+scene.add(sunlight, new T.HemisphereLight(0xfffcfa, 0xd1bbd3, 1.43))
+renderer.shadowMap.enabled = true
+renderer.shadowMap.autoUpdate = false
+renderer.shadowMap.type = T.PCFShadowMap
+sunlight.castShadow = true
+Object.assign(sunlight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.1, far: 66 })
+sunlight.shadow.camera.updateProjectionMatrix()
+sunlight.shadow.mapSize.set(1024, 1024)
+sunlight.shadow.bias = -0.00022
+sunlight.shadow.normalBias = 0.018
+const land = new T.Group(),
+  town = new T.Group(),
+  keep = stronghold(),
+  houses = new T.Group(),
+  ocean = sea(),
+  rotor = mill()
+rotor.position.set(0, 1.56, -4.21)
+keep.add(dressing())
+scene.add(land, town, keep, houses, ocean, rotor)
+const drift = atmosphere(),
+  flame = glow(),
+  lanterns = [flame.clone(), flame.clone()]
+flame.position.set(0, 2.25, 5)
+lanterns.forEach((s, i) => s.position.set(i ? -0.62 : 0.62, 1.58, 1.63))
+scene.add(flame, ...lanterns, drift.points)
+const ao = shadows()
+const tiles = new T.InstancedMesh(
+  new T.PlaneGeometry(1, 1),
+  new T.MeshBasicMaterial({ transparent: true, opacity: 0.59, depthWrite: false }),
+  361,
+)
+tiles.frustumCulled = false
+tiles.count = 0
+tiles.renderOrder = 2
+scene.add(ao, tiles)
+const person = bake(villagers()),
+  locals = [person, person.clone(), person.clone()]
+scene.add(...locals)
+const banners = new Map([
+  [blue, heraldry(blue)],
+  [red, heraldry(red)],
+])
+ocean.renderOrder = 10
+const grid = new T.GridHelper(N, N, 0xfffce5, 0xfffce5)
+grid.material.transparent = true
+grid.material.opacity = 0.31
+grid.position.y = 0.045
+scene.add(grid)
+const shotGeometry = new T.IcosahedronGeometry(0.15, 1),
+  hot = new T.MeshBasicMaterial({ color: 0xff763e }),
+  cold = new T.MeshBasicMaterial({ color: 0xffdf8d })
+const shots = new Map(),
+  units = new Map(),
+  guns = new Map(),
+  flags = [],
+  birds = []
+const models = new Map()
+function prefab(key, builder) {
+  if (!models.has(key)) models.set(key, bake(builder()))
+  const m = models.get(key).clone()
+  scene.add(m)
+  return m
+}
+function release(m) {
+  dispose(m)
+  scene.remove(m)
+}
+function flag(x, y, z, colour, len) {
+  const geo = new T.PlaneGeometry(len, len * 0.55, 9, 3)
+  geo.translate(len / 2, 0, 0)
+  const flag = new T.Mesh(geo, new T.MeshLambertMaterial({ map: banners.get(colour), side: T.DoubleSide }))
+  flag.userData.own = true
+  flag.position.set(x, y, z)
+  flags.push(flag)
+  scene.add(flag)
+}
+for (let j = 0; j < 7; j++) {
+  const bird = new T.Group()
+  for (let dir of [-1, 1]) {
+    const wing = new T.Mesh(
+      new T.ConeGeometry(0.126, 0.68, 3),
+      new T.MeshBasicMaterial({ color: 0xfff7dc }),
+    )
+    wing.geometry.translate(0, 0.3, 0)
+    wing.rotation.z = dir * 1.45
+    bird.add(wing)
+  }
+  birds.push(bird)
+  scene.add(bird)
+}
+export const fx = await physics(scene)
+export function clean() {
+  for (let m of units.values()) release(m)
+  units.clear()
+  for (let m of shots.values()) scene.remove(m)
+  shots.clear()
+  fx.reset()
+}
+let activeTerrain = -1
+export function rebuild(g) {
+  clean()
+  if (activeTerrain === g.realm) return showWalls(g)
+  activeTerrain = g.realm
+  dispose(land)
+  buildWorld(land, g.realm)
+  ocean.material.uniforms.lava.value = Number(g.realm === 4)
+  const k = new Kit()
+  k.round(0, 5.86, -0.43, 0.045, 2.21, iron, 1, 7)
+  k.rock(0, 7, -0.43, 0.155, 0.19, 0.155, gold)
+  k.make(land)
+  showWalls(g)
+}
+let cached = ''
+export function showWalls(g) {
+  fx.sync(g)
+  dispose(town)
+  const b = new Kit()
+  ramparts(g, b)
+  b.make(town)
+  let n = 0
+  const tint = new T.Color()
+  for (const i of g.held)
+    if (g.available(i)) {
+      tiles.setMatrixAt(n, transform(X(i), 0.04, Z(i), 0.935, 0.935, 1, 0, -PI / 2))
+      tiles.setColorAt(n++, tint.set(0x28cede))
+    }
+  tiles.count = n
+  tiles.instanceMatrix.needsUpdate = true
+  if (n) tiles.instanceColor.needsUpdate = true
+  const sig = sites.map((_, n) => +g.has(n)).join('')
+  if (sig !== cached) {
+    cached = sig
+    dispose(houses)
+    houses.add(outposts(g.held))
+    for (let m of flags) {
+      m.geometry.dispose()
+      m.material.dispose()
+      scene.remove(m)
+    }
+    flags.length = 0
+    flag(0, 6.45, -0.43, blue, 1.83)
+    flag(5, 3.98, 0, g.has(0) ? blue : red, 0.94)
+  }
+  for (let [i, m] of guns)
+    if (!g.guns.has(i) || g.guns.get(i) !== m.userData.arm) {
+      release(m)
+      guns.delete(i)
+    }
+  for (let [i, t] of g.guns)
+    if (!guns.has(i)) {
+      const m = prefab('g' + t, () => artillery(t))
+      m.userData.arm = t
+      m.position.set(X(i), 0, Z(i))
+      m.rotation.y = Math.atan2(X(i), Z(i))
+      guns.set(i, m)
+    }
+  renderer.shadowMap.needsUpdate = true
+}
+const aim = new T.Vector3(),
+  ray = new T.Raycaster(),
+  ground = new T.Plane(new T.Vector3(0, 1, 0), 0)
+let W,
+  H,
+  dpr,
+  px,
+  py,
+  scale,
+  fit,
+  close,
+  facing = 0.45,
+  direction = 0.45,
+  height = 0.8,
+  panX = 0,
+  panZ = 0,
+  clock = 0,
+  punch = 0,
+  cineX = 0,
+  cineZ = 0,
+  shake = 0
+export let cinema = false
+export function toggleCinema() {
+  cinema = !cinema
+}
+export function stats() {
+  return [renderer.info.render.calls, renderer.info.render.triangles, scale, renderer.getPixelRatio()]
+}
+let home = true,
+  autoFit = false,
+  targetRatio = 1,
+  frames = 0,
+  total = 0,
+  hudLimit,
+  barLimit
+function project() {
+  const a = facing + (home ? 0.069 * sin(clock * 0.21) : 0),
+    y = home ? 0.56 : height
+  const s = scale * (1 + punch * 0.36)
+  camera.left = -px / s
+  camera.right = (W - px) / s
+  camera.top = py / s
+  camera.bottom = (py - H) / s
+  camera.updateProjectionMatrix()
+  let x = panX + (cineX - panX) * punch * 0.46,
+    z = panZ + (cineZ - panZ) * punch * 0.46
+  camera.position.set(x + 38 * sin(a), 38 * y, z + 38 * cos(a))
+  camera.lookAt(x + shake * sin(clock * 124), home ? 1.67 : 0, z)
+  camera.updateMatrixWorld()
+}
+export function resize() {
+  W = innerWidth
+  H = innerHeight
+  dpr = Math.min(devicePixelRatio, 2)
+  const ratio = (targetRatio = Math.min(dpr, Math.sqrt(1760000 / (W * H))))
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
+  if (view.width !== Math.floor(W * ratio) || view.height !== Math.floor(H * ratio))
+    renderer.setSize(W, H, false)
+  ink.width = W * dpr
+  ink.height = H * dpr
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const wide = H <= 580 && W > H
+  const old = close
+  const hud = document.querySelector('header').getBoundingClientRect()
+  const bar = document.querySelector('#bottom').getBoundingClientRect()
+  const top = home ? 0 : hud.bottom + 4,
+    bottom = home || wide ? H : bar.top - 4
+  const left = wide && !home ? 62 : 0,
+    right = wide && !home ? bar.left - 8 : W
+  hudLimit = top + 20
+  barLimit = bottom - 17
+  px = (left + right) * 0.5
+  py = (top + bottom) * 0.5
+  fit = Math.min((right - left) / 29, (bottom - top) / 23.2)
+  close = Math.min((right - left) / 10.7, (bottom - top) / 9.45)
+  if (home) {
+    px = wide ? W * 0.727 : W * 0.5
+    py = H * (wide ? 0.575 : 0.525)
+    scale = wide ? Math.min(W * 0.054, H * 0.119) : Math.min(W * 0.101, H * 0.079)
+  } else scale = autoFit ? fit : Math.max(fit, close * (old ? scale / old : 1))
+  project()
+}
+export function center(mode) {
+  home = mode === 'home'
+  autoFit = mode === 'fit'
+  close = 0
+  panX = panZ = 0
+  direction = home ? 0.42 : 0.52
+  facing = direction
+  height = mode === 'fit' ? 1.27 : 1.55
+  shake = punch = 0
+  resize()
+  if (mode === 'combat') {
+    scale = Math.min(close, fit * 1.42)
+    height = 1.13
+    project()
+  }
+}
+export function zoomMap(amount, x = px, y = py) {
+  if (home) return
+  const before = unproject(x, y)
+  scale = Math.max(fit, Math.min(Math.max(103, close * 2.7), scale * amount))
+  autoFit = scale === fit
+  project()
+  pan(before, unproject(x, y))
+}
+export function pan(a, b) {
+  panX = T.MathUtils.clamp(panX + a.x - b.x, -10, 10)
+  panZ = T.MathUtils.clamp(panZ + a.z - b.z, -10, 10)
+  project()
+}
+export function frame(x, z, level = 1) {
+  autoFit = false
+  panX = x
+  panZ = z
+  scale = close * level
+  project()
+}
+export function turn() {
+  direction += PI / 4
+}
+export function unproject(x, y) {
+  ray.setFromCamera(new T.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), camera)
+  return ray.ray.intersectPlane(ground, new T.Vector3())
+}
+export function screen(x, z, y = 0) {
+  aim.set(x, y, z).project(camera)
+  return [((aim.x + 1) * W) / 2, ((1 - aim.y) * H) / 2]
+}
+export function react(kind, data) {
+  if (kind === 'crack') {
+    fx.crack(data)
+    shake = data.broken ? 0.115 : 0.045
+    if (cinema && data.broken) {
+      cineX = X(data.i)
+      cineZ = Z(data.i)
+      punch = 1
+    }
+  }
+  if (kind === 'build') for (let i of data) fx.pop(X(i), 0.55, Z(i), 9, false)
+  if (kind === 'wound') shake = 0.18
+  if (kind === 'destroy') fx.destroy(data)
+  if (kind === 'fire') {
+    const g = guns.get(180 + data.x + 19 * data.z)
+    if (data.t >= 0 && g) {
+      g.rotation.y = Math.atan2(data.target.x - data.x, data.target.z - data.z)
+      g.userData.kick = 1
+    }
+    fx.pop(data.x, 0.86, data.z, 5)
+  }
+  if (kind === 'impact') fx.pop(data.target.x, 0.53, data.target.z, data.t === 1 ? 4 : 12)
+}
+function live(g, dt) {
+  for (const [u, m] of units)
+    if (!g.units.includes(u)) {
+      release(m)
+      units.delete(u)
+    }
+  for (const u of g.units) {
+    if (!units.has(u))
+      units.set(
+        u,
+        prefab('u' + u.type, () => hostile(u.type)),
+      )
+    const m = units.get(u)
+    const walk = u.walk ? sin(clock * 12 + u.i) * 0.075 : 0
+    m.position.set(u.x, u.type === 0 ? -0.75 + 0.085 * cos(clock * 2 + u.x) : Math.abs(walk), u.z)
+    m.rotation.z = u.type === 0 ? 0.054 * sin(clock * 2 + u.x) : walk * 0.78
+    if (u.type !== 0 && u.aim != null) m.rotation.y = Math.atan2(X(u.aim) - u.x, Z(u.aim) - u.z)
+    m.scale.setScalar((u.type === 4 ? 1.3 : 1) * (1 + u.flash * 0.47))
+  }
+  for (const [s, m] of shots)
+    if (!g.shots.includes(s)) {
+      scene.remove(m)
+      shots.delete(s)
+    }
+  for (const s of g.shots) {
+    if (!shots.has(s)) {
+      const m = new T.Mesh(shotGeometry, s.t === -1 ? hot : cold)
+      shots.set(s, m)
+      scene.add(m)
+    }
+    const a = s.age / s.duration,
+      m = shots.get(s)
+    m.position.set(
+      s.x + (s.target.x - s.x) * a,
+      0.83 + sin(a * PI) * (s.t === 1 ? 0.4 : s.t === 5 ? 5 : s.duration * 2.53),
+      s.z + (s.target.z - s.z) * a,
+    )
+    if (Math.random() < dt * 14) fx.pop(m.position.x, m.position.y, m.position.z, 1, s.t !== 1)
+  }
+  for (let [i, m] of guns) {
+    const k = m.userData.kick || 0
+    m.position.set(X(i) - 0.23 * k * sin(m.rotation.y), 0.1 * k, Z(i) - 0.23 * k * cos(m.rotation.y))
+    m.userData.kick = Math.max(0, k - dt * 4)
+  }
+}
+export let indicators = []
+function path(points, fill, stroke, width = 1) {
+  ctx.beginPath()
+  points.forEach((p) => ctx.lineTo(...p))
+  ctx.closePath()
+  if (fill) {
+    ctx.fillStyle = fill
+    ctx.fill()
+  }
+  if (stroke) {
+    ctx.lineWidth = width
+    ctx.strokeStyle = stroke
+    ctx.stroke()
+  }
+}
+function cell(i, c, edge, width) {
+  let x = X(i),
+    z = Z(i)
+  path(
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]) => screen(x + 0.48 * a, z + 0.48 * b, 0.045)),
+    c,
+    edge,
+    width,
+  )
+}
+function range(x, z, r, c, line) {
+  const p = screen(x, z, 0.1)
+  ctx.beginPath()
+  ctx.ellipse(...p, r * scale, (r * scale * height) / Math.hypot(height, 1), 0, 0, tau)
+  ctx.fillStyle = c
+  ctx.fill()
+  if (line) {
+    ctx.lineWidth = 1.7
+    ctx.strokeStyle = line
+    ctx.stroke()
+  }
+}
+function tag(x, y, s, fill, text) {
+  ctx.font = '600 15px Barlow, sans-serif'
+  ctx.textAlign = 'center'
+  let w = ctx.measureText(s).width + 14
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  ctx.roundRect(x - w / 2, y - 12, w, 24, 7)
+  ctx.fill()
+  ctx.fillStyle = text
+  ctx.fillText(s, x, y + 5)
+}
+function overlay(g, state) {
+  ctx.clearRect(0, 0, W, H)
+  indicators = []
+  if (home || state.hidden) return
+  ctx.lineJoin = 'round'
+  const build = g.phase === 'build',
+    arm = g.phase === 'arm'
+  if (build || arm) {
+    for (let i of g.breaches) if (!g.walls.has(i)) cell(i, '#ffb313ce', '#fff6ae', 2.4)
+    if (arm && g.stock) {
+      // Ground targets can sit behind a tall turret. Mark the exact tap point.
+      for (const i of g.held)
+        if (g.available(i)) {
+          const [x, y] = screen(X(i), Z(i))
+          const radius = Math.min(7, 0.22 * scale)
+          ctx.beginPath()
+          ctx.arc(x, y, radius, 0, tau)
+          ctx.fillStyle = '#175876'
+          ctx.fill()
+          ctx.strokeStyle = '#95ffff'
+          ctx.lineWidth = 1.35
+          ctx.stroke()
+          ctx.beginPath()
+          ctx.moveTo(x - radius * 0.54, y)
+          ctx.lineTo(x + radius * 0.54, y)
+          ctx.moveTo(x, y - radius * 0.54)
+          ctx.lineTo(x, y + radius * 0.54)
+          ctx.stroke()
+        }
+    }
+    if (arm && state.cell != null) {
+      const i = state.cell
+      range(X(i), Z(i), arms[state.weapon].range + g.reach, '#c7ffff0e', '#fff9bd')
+    }
+    if (state.cell != null) {
+      for (let i of state.preview) cell(i, state.valid ? '#3ae4a8d0' : '#e73536b0', '#fffbd7', 2)
+    }
+    for (const [n, s] of sites.entries()) {
+      const vx = X(s.id),
+        vz = Z(s.id)
+      let [x, y] = screen(vx * 1.19, vz * 1.19, 0.25)
+      const [cx, cy] = screen(0, 0, 0)
+      const [bx, by] = screen(vx, vz, 1)
+      if (y < cy) y = by - [3.4, 1.3, 1.77, 1.33][n] * scale * 0.56 - 21
+      else y += 12
+      if (arm || scale < 18 || (Math.abs(x - cx) < 6 && Math.abs(y - cy) < 40)) continue
+      if (
+        x < 37 ||
+        x > W - 37 ||
+        y < 78 ||
+        y > H - 121 ||
+        (x > W - 92 && y < 290) ||
+        [...g.breaches].some((i) => {
+          let [a, b] = screen(X(i), Z(i))
+          return !g.walls.has(i) && Math.hypot(a - x, b - y) < 49
+        })
+      )
+        continue
+      tag(x, y, (g.has(n) ? '✓ ' : '') + s.name, g.has(n) ? '#12685b' : '#112d3ded', '#ffedbf')
+      indicators.push({ x, y, site: n })
+    }
+  } else {
+    for (const gun of g.battery) {
+      const [x, y] = screen(X(gun.i), Z(gun.i), 1.37)
+      const length = 19
+      ctx.fillStyle = '#172c42'
+      ctx.fillRect(x - length / 2, y, length, 4)
+      ctx.fillStyle = gun.cd > 0 ? '#62d8ff' : '#fff4c0'
+      ctx.fillRect(
+        x - length / 2 + 1,
+        y + 1,
+        (length - 2) * (1 - (Math.max(0, gun.cd) * g.rate) / arms[gun.t].delay),
+        2,
+      )
+    }
+    for (const p of g.pools) range(p.x, p.z, 2.6, '#25163794', '#a796a7')
+    for (const s of g.shots)
+      if (s.t === -1 || s.t === 5) range(s.target.x, s.target.z, 1, '#e735363a', '#ffbb77')
+    for (const i of g.breaches)
+      if (!g.walls.has(i))
+        cell(i, state.cast === 2 ? '#e65332a8' : '#e944261f', '#ffc160', state.cast === 2 ? 3 : 1.5)
+    if (state.cast === 2) for (let [i, h] of g.walls) if (h < g.strength) cell(i, '#ffbb47cc', '#fff', 1.8)
+    const compact = H <= 580 && W > H
+    for (const u of g.units) {
+      let [x, y] = screen(u.x, u.z, [2.52, 2.18, 2.32, 2.42, 5.25][u.type])
+      const active = u === g.lock
+      const left = compact ? 75 : 22,
+        right = compact ? W - 185 : y < 294 ? W - 80 : W - 22
+      const tx = Math.max(left, Math.min(right, x)),
+        ty = Math.max(hudLimit, Math.min(barLimit, y))
+      const edge = tx !== x || ty !== y
+      if (edge) {
+        const a = Math.atan2(y - ty, x - tx)
+        ctx.save()
+        ctx.translate(tx, ty)
+        ctx.rotate(a)
+        path(
+          [
+            [13, 0],
+            [-7, -9],
+            [-7, 9],
+          ],
+          active ? '#ffe047' : '#ce2e27',
+          '#fff5dc',
+          2,
+        )
+        ctx.restore()
+      } else {
+        ctx.fillStyle = '#2e1724'
+        ctx.fillRect(x - 17, y - 4, 34, 8)
+        ctx.fillStyle = u.slow ? '#87e2ff' : active ? '#ffde65' : '#ff5844'
+        ctx.fillRect(x - 15, y - 2, (30 * u.hp) / u.max, 4)
+        path(
+          [
+            [x - 4, y + 6],
+            [x + 4, y + 6],
+            [x, y + 11],
+          ],
+          '#ffd598',
+        )
+      }
+      if (active) range(u.x, u.z, 1.02, '#ffc84424', '#ffe96e')
+      indicators.push({ x: tx, y: ty, unit: u, edge })
+    }
+  }
+}
+export function draw(g, state, dt) {
+  // Trim only WebGL resolution on slow devices. Text and touch mapping stay in CSS pixels.
+  if (dt > 0) {
+    frames++
+    total += dt
+    if (frames >= 60) {
+      const avg = total / frames,
+        ratio = renderer.getPixelRatio()
+      const next =
+        avg > 0.036
+          ? Math.max(0.88, ratio * 0.84)
+          : avg < 0.02
+            ? Math.min(targetRatio, ratio + 0.08)
+            : ratio
+      if (Math.abs(ratio - next) > 0.05) renderer.setPixelRatio(next)
+      frames = total = 0
+    }
+  }
+  clock += dt
+  facing += (direction - facing) * Math.min(1, dt * 9)
+  punch = Math.max(0, punch - dt * 1.55)
+  shake *= Math.exp(-dt * 11)
+  project()
+  fx.tick(dt)
+  drift.step(clock, g.realm, scale)
+  flame.scale.setScalar(1.5 + 0.22 * sin(clock * 13) + 0.14 * sin(clock * 19))
+  lanterns.forEach((s, i) => s.scale.setScalar(0.41 + 0.08 * sin(clock * 11 + i)))
+  rotor.rotation.z = clock * 0.46
+  const arm = !home && g.phase === 'arm'
+  tiles.visible = !home && !state.hidden && (arm || g.phase === 'build')
+  tiles.material.opacity = arm ? 0.86 : 0.33
+  flags[0].visible = !arm
+  let n = 0
+  function shadow(x, z, w, d = w) {
+    if (n < 440) ao.setMatrixAt(n++, transform(x, 0.025, z, w, d, 1, 0, -PI / 2))
+  }
+  shadow(0, 0, 5.25)
+  for (let site of sites) shadow(X(site.id), Z(site.id), 2.6)
+  for (let i of g.walls.keys()) shadow(X(i), Z(i), 2.05)
+  for (let i of g.guns.keys()) shadow(X(i), Z(i), 1.98)
+  for (let u of g.units) if (u.type !== 0) shadow(u.x, u.z, u.type === 1 ? 1.42 : 2.55)
+  for (let j = 0; j < locals.length; j++) {
+    const m = locals[j],
+      a = j * 2.08,
+      d = 5.81 + 1.09 * sin(clock * 0.62 + j)
+    m.visible = home || g.phase === 'build'
+    m.position.set(sin(a) * d, 0.04 * Math.abs(sin(clock * 6 + j)), cos(a) * d)
+    const i = 180 + Math.round(m.position.x) + 19 * Math.round(m.position.z)
+    if (g.walls.has(i) || sites.some((s) => s.id === i)) m.visible = false
+    if (m.visible) shadow(m.position.x, m.position.z, 0.72)
+  }
+  ao.count = n
+  ao.instanceMatrix.needsUpdate = true
+  for (const m of flags) {
+    const pos = m.geometry.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      pos.setZ(i, 0.14 * x * sin(6 * x - clock * 4 + pos.getY(i)))
+    }
+    pos.needsUpdate = true
+  }
+  birds.forEach((bird, j) => {
+    const angle = clock * 0.16 + j * 1.93
+    bird.position.set(7 * sin(angle), 6.75 + j * 0.47, 7 * cos(angle))
+    bird.rotation.y = angle + PI / 2
+    bird.children[0].rotation.z = 1.31 + sin(5 * clock + j) * 0.5
+    bird.children[1].rotation.z = -bird.children[0].rotation.z
+    bird.visible = home
+  })
+  ocean.material.uniforms.t.value = clock
+  grid.visible = !home && !state.hidden && ['build', 'arm'].includes(g.phase)
+  live(g, dt)
+  renderer.render(scene, camera)
+  overlay(g, state)
+}
