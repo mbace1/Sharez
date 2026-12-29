@@ -1,6 +1,7 @@
 // The page: hands in, words out. The rules are run.js, the picture is view.js;
 // this file stands between them and a person.
 import { createInput } from '../../lib/input.js';
+import { rumble } from '../../lib/rumble.js';
 import { touch, goFull, keepAwake, buzz, createPacer } from '../../lib/phone.js';
 import { Run } from './run.js?v=2';
 import { CHARMS, DEALS, RARITY, ROUNDS, SYMBOLS, TICKETS, VAULTS } from './data.js?v=2';
@@ -21,7 +22,14 @@ view.calm = calm.matches; calm.addEventListener?.('change', () => { view.calm = 
 let kit = null, band = null;
 function wake() { if (kit) { if (kit.ctx.state === 'suspended') kit.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { kit = new Kit(new AC()); band = new Conductor(kit); if (muted) kit.master.gain.value = 0; } catch { kit = null; } }
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wake, { passive: true });
-const play = (n, ...a) => { if (kit && !muted && kit.ctx.state === 'running') kit.play(n, kit.ctx.currentTime + 0.002, ...a); };
+// in the hands: the flippers are coils, the nails are pins, the skull is heavy. The same names as the sounds
+const FEEL = {
+  fire: p => ['thud', .6 + (p || 0) * .8], load: () => ['tick', .8], flip: () => [[[0, .3, .6, 24, 'flat'], [24, .22, .1, 60, 'hit']]], shot: v => ['tap', (v || 60) / 110], nail: (x, v) => ['tick', (v || 10) / 40], knock: (x, v) => ['tick', (v || 20) / 45],
+  bumper: () => ['hit', .8], sling: () => ['clash', .7], target: () => ['click', 1.1], lane: () => ['coin', .7], teeth: () => ['hit', 1.1], crown: () => ['swish'], over: () => ['rise', .8], spit: () => ['thud'], eaten: () => ['heavy', .7], spin: () => ['rattle', .5], stop: () => ['thud', .9],
+  reach: () => ['rise', .7], match: () => ['heavy', 1.1], mult: () => ['good', 1.1], jaws: on => [on ? 'heavy' : 'thud'], jackpot: () => ['win', 1.3], curse: () => ['lose', .8], coin: () => ['tick', .5], drain: () => ['soft'], back: () => ['good', .7], buy: () => ['coin'], sell: () => ['tap'], no: () => ['soft'], pick: () => ['tick', .7],
+  phone: () => ['rattle', .7], clunk: () => ['thud'], door: () => ['rails'], floor: () => ['heavy', 1.2],
+};
+const play = (n, ...a) => { const f = FEEL[n]?.(...a); if (f) rumble.play(...f); if (kit && !muted && kit.ctx.state === 'running') kit.play(n, kit.ctx.currentTime + 0.002, ...a); };
 function mute(on = !muted) { muted = on; store.set('muted', on); if (kit) kit.master.gain.setTargetAtTime(on ? 0 : 0.72, kit.ctx.currentTime, 0.03); }
 const after = (s, f) => later.push({ s, f });
 
@@ -163,7 +171,8 @@ let from = 'play';
 function pause(shopping = false) {
   if (!shopping && at !== 'play') return; from = at; paused = true; for (const s of [0, 1]) run.hold(s, false); down.clear(); charge = chargeT = 0; held.fire = tapped = false;
   const rows = () => Object.entries(SYMBOLS).map(([s, d]) => `<img src="${pic(s)}" alt=""><span><b>THREE ${d.name}</b> ${s === 'sword' ? 'JACKPOT: 12 balls, MULT +2, jaws open, double pay' : d.does}</span>`).join('');
-  panel('pause', `<h2>${shopping ? 'HOW IT WORKS' : 'PAUSED'}</h2><div class="how">${rows()}</div><p>${touch ? 'FIRE shoots. Tap left or right to flip.' : input.device === 'pad' ? `${input.glyph('a')} shoots. ${input.glyph('lb')} and ${input.glyph('rb')} flip.` : 'SPACE shoots. ← and → flip. P pauses, M mutes.'} Light the three lanes for MULT. Spell SLAYER to open the jaws.</p><button class="btn" data-first data-do="back">${shopping ? 'BACK' : 'GO ON'}</button><div class="two"><button class="btn soft" data-do="mute">SOUND: ${muted ? 'OFF' : 'ON'}</button><button class="btn soft" data-do="quit">TITLE</button></div>`, {
+  panel('pause', `<h2>${shopping ? 'HOW IT WORKS' : 'PAUSED'}</h2><div class="how">${rows()}</div><p>${touch ? 'FIRE shoots. Tap left or right to flip.' : input.device === 'pad' ? `${input.glyph('a')} shoots. ${input.glyph('lb')} and ${input.glyph('rb')} flip.` : 'SPACE shoots. ← and → flip. P pauses, M mutes.'} Light the three lanes for MULT. Spell SLAYER to open the jaws.</p><button class="btn" data-first data-do="back">${shopping ? 'BACK' : 'GO ON'}</button><div class="two"><button class="btn soft" data-do="mute">SOUND: ${muted ? 'OFF' : 'ON'}</button>${input.device === 'pad' ? `<button class="btn soft" data-do="rumble">RUMBLE: ${rumble.isOn() ? 'ON' : 'OFF'}</button>` : ''}<button class="btn soft" data-do="quit">TITLE</button></div>`, {
+    rumble(v, b) { rumble.setOn(!rumble.isOn()); b.textContent = `RUMBLE: ${rumble.isOn() ? 'ON' : 'OFF'}`; },
     back: unpause, mute(v, b) { mute(); b.textContent = `SOUND: ${muted ? 'OFF' : 'ON'}`; }, quit() { paused = false; title(); },
   });
 }

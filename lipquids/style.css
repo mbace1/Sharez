@@ -113,3 +113,6 @@ body:is([data-drink=mojito], [data-drink=cosmo], [data-drink=lagoon], [data-drin
 #trip { display: flex; flex-wrap: wrap; gap: 6px; } #trip:empty { display: none; } #trip i { font-style: normal; font-size: 13px; letter-spacing: .03em; padding: 5px 11px; border: 2px solid rgba(255, 255, 255, .5); border-radius: 16px; } #trip i.been { background: #ffe27a; border-color: #ffe27a; color: #3a0a5a; text-shadow: none; } #trip p { flex-basis: 100%; font-size: 17px; margin-top: 4px; }
 @media (max-height: 480px) { #trip i { padding: 3px 9px; font-size: 12px; } #trip p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #line.on { animation: none; } }
+/* rumble, under the sound switch: there when a pad is */
+#rumble { display: none; position: fixed; right: max(14px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 106px); z-index: 12; font: inherit; font-size: 13px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; color: #fff; background: rgba(20, 0, 60, .4); cursor: pointer; } .show ~ #rumble, .held #rumble { display: block; } #rumble:focus-visible { outline: 3px solid #ffe27a; outline-offset: 4px; }
+@media (max-width: 640px) { #rumble { top: calc(max(12px, env(safe-area-inset-top)) + 152px); } }

@@ -5,6 +5,7 @@ import { createWorld } from './world.js?v=1';
 import { createFriends } from './friends.js?v=1';
 import { createCast } from './cast.js?v=1';
 import { createSound } from './sound.js?v=1';
+import { rumble } from '../../../lib/rumble.js';
 import { place, heightAt, big } from '../../js/space.js?v=1';
 
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search), body = document.body;
@@ -165,6 +166,7 @@ function pad() {
 }
 function mute(m) { sound?.setMuted(m); store.set('muted', m ? '1' : ''); $('sound').setAttribute('aria-pressed', String(!m)); $('sound').textContent = m ? '♪ off' : '♪ on'; }
 mute(store.get('muted') === '1');
+rumble.button($('sound'));
 $('sound').addEventListener('click', () => { wake(); mute(!sound?.muted); if (hand !== 'key') $('sound').blur(); });
 
 // ── the loop ─────────────────────────────────────────────────────────────────
@@ -174,9 +176,15 @@ function pace(dt) {                                             // a slow machin
   slow = slow * .96 + (dt > .024 ? .04 : 0);
   if (slow > .7) { quality = 'low'; world.setQuality('low'); friends.setQuality('low'); cast.setQuality('low'); resize(); }
 }
+// in the hands: glasses clink fine and light, spilled ones are heavy
+const FEEL = {
+  start: () => ['good'], lit: () => ['coin'], collect: () => ['tick'], clink: () => ['clash', .6], jump: () => ['lift', .8], boost: () => ['swish'], land: () => ['thud', .7], stomp: () => ['hit'], near: () => ['swish', .9], miss: () => ['soft'], hurt: () => ['hurt'],
+  full: () => ['rise', .8], wash: () => ['heavy'], water: () => ['swish', 1.2], toast: () => ['good', 1.2], firework: () => ['thud', .8], surge: () => ['rise'], perfect: () => ['win'], peakjump: () => ['good', .8], wave: () => ['good'], end: () => ['win'],
+};
+function hands(S) { for (const e of S.events || []) { const f = FEEL[e.type]?.(e); if (f) rumble.play(...f); } }
 function advance(dt, input, draw = true) {
   level.step(dt, input); const S = level.state(dt, quality);
-  if (window.__xmasHold) walk(dt); events(S); hud(S);
+  if (window.__xmasHold) walk(dt); events(S); hud(S); hands(S);
   if (S.mode === 'end' && S.end > 6.5 && !carded) card();
   world.update(S); cast.update(S); friends.update(S); sound?.update(S); if (draw) world.render();
 }

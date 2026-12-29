@@ -3,6 +3,7 @@
 import { createWorld } from './world.js?v=3';
 import { createCast } from './cast.js?v=3';
 import { createCourse } from './course.js?v=2';
+import { rumble } from '../../lib/rumble.js';
 import { createSound } from './sound.js?v=3';
 import { place, laneOf, depthOf, K, narrow } from './space.js?v=3';
 import { createRun, step, copy, drinkOf, DRINKS, FRUIT, GAP, SOLID, PLACES, TRICKS, FLIP, STAY } from './run.js?v=2';
@@ -76,6 +77,7 @@ const TRICKS_FREE = 5; let newFar = false;
 const LAND = { hit: 'hurt', over: 'over', jump: 'jump', land: 'land', fizz: 'collect', fruit: 'lit', stomp: 'stomp', drink: 'cheer', dive: 'dive', near: 'near' };
 function heard() {
   for (const e of R.events) {
+    { const f = FEEL[e.type]?.(e); if (f) rumble.play(...f); }
     if (['trick', 'grind', 'bank', 'flip'].includes(e.type)) S.events.push({ ...e, lane: laneOf(R.x) });
     if (e.type === 'trick' && (e.n > 1 || e.how !== 'shelf')) { const el = $('lt'); el.textContent = TRICKS[e.how].name; el.className = ''; void el.offsetWidth; el.className = 'go'; }
     if (e.type === 'bank' && e.n > 1) { $('lp').textContent = num(e.points); HUD.lp = ''; lineEl.className = 'banked'; HUD.ln = 0; buzz(20); }
@@ -137,7 +139,17 @@ const PAD = {}; function pads() {
   for (const k in now) if (now[k] && !PAD[k]) { via = 'pad'; if (k === 'start') { PAD.t = performance.now(); } else if (riding()) { if (k === 'a') press.up = 1; else if (k === 'b') press.down = 1; else press[k] = 1; } else if (k === 'a') ok(); else if (k === 'b') { if (held) hold(false); } else ask(k); }
   if (!now.start && PAD.start && performance.now() - PAD.t < 600) { if (mode === 'play') hold(!held); else ok(); } const hold_ = PAD.t; Object.assign(PAD, now); PAD.t = hold_; padDown = now.down || now.b;
 }
-const button = $('sound'); let muted = !!get('lipquids.muted'); const setMuted = m => { muted = m; sound?.setMuted(m); put('lipquids.muted', m ? '1' : ''); button.setAttribute('aria-pressed', String(!m)); button.textContent = m ? '♪ off' : '♪ on'; }, mute = () => setMuted(!muted); setMuted(muted); button.addEventListener('click', mute);
+const button = $('sound'); let muted = !!get('lipquids.muted'); const setMuted = m => { muted = m; sound?.setMuted(m); put('lipquids.muted', m ? '1' : ''); button.setAttribute('aria-pressed', String(!m)); button.textContent = m ? '♪ off' : '♪ on'; }, mute = () => setMuted(!muted); setMuted(muted); button.addEventListener('click', mute); rumble.button(button);
+
+// ── in the hands ── what you hear, and under it the river: fine and quick, heavier up on the rails
+const FEEL = {
+  jump: () => ['lift', .9], land: e => [e.hard ? 'hit' : 'thud', e.top ? .6 : .9], dive: () => ['swish', 1.2], steer: () => ['tick', .7], fruit: () => ['tick', 1.1], drink: () => ['good', 1.2], dry: () => ['soft'],
+  fizz: () => ['swish'], flip: () => ['swish', 1.1], trick: e => ['tap', .8 + Math.min(.6, (e.n || 0) * .1)], bank: e => ['good', .8 + Math.min(.6, (e.n || 0) * .08)], spill: () => ['thud', .8], grind: () => ['clash', .8], rise: () => ['lift', 1.2],
+  near: () => ['swish', .9], smash: () => ['hit', 1.1], stomp: () => ['hit'], saved: () => ['heavy', .8], hit: e => ['hurt', e.soft ? .7 : 1.2], place: () => ['rise', .7], house: () => ['good', .8], over: () => ['lose', 1.1],
+};
+function hands() {
+  if (mode === 'play' && R) rumble.bed(R.rail ? .2 : 0, R.rail ? .26 : R.ground ? .06 : 0);
+}
 
 // ── the clock ──
 const STEP = 1 / 120, none = {};
@@ -155,7 +167,7 @@ function advance(dt) {
 
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now; pads(); pace(dt);
-  if (held) { world.render(); return; } advance(dt); hand(freeze > 0 ? dt * .15 : dt); course.update(S, R); world.update(S); cast.update(S); sound?.update(heardOnly.length ? { ...S, events: S.events.concat(heardOnly) } : S); heardOnly.length = 0; world.render();
+  if (held) { world.render(); return; } advance(dt); hand(freeze > 0 ? dt * .15 : dt); hands(); course.update(S, R); world.update(S); cast.update(S); sound?.update(heardOnly.length ? { ...S, events: S.events.concat(heardOnly) } : S); heardOnly.length = 0; world.render();
 }
 const resize = () => world.resize(innerWidth, innerHeight); addEventListener('resize', resize); resize();
 $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
