@@ -1,5 +1,6 @@
 // A World Tour level in Compatible 3D: the same part lists as level-look.js, as flat polygons.
-import { placed, quat, qmul, turn } from './parts.js?v=55';
+import { where, parts as sheet } from './ghost.js?v=56';
+import { placed, quat, qmul, turn } from './parts.js?v=56';
 
 const BOX = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], BOX_F = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2], [0, 1, 5, 4]];
 const OCT = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, -1, 0]], OCT_F = [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]];
@@ -29,6 +30,12 @@ function thing(v, parts, x, y, z, q, k = 1, far = 0, sea = -1e9) {
     v.mesh(pts, faces, X, Y, Z, p.sx * k, p.sy * k, p.sz * k, lit(v, p.c, depth, p.glow), qmul(q, p.q));
     if (p.k === 'sign') { const c = turn(q, 0, 0, p.sz * k + .1), t = v.toScreen(X + c.x, Y + c.y, Z + c.z), size = v.focal * Math.min(p.sy * 1.4, p.sx * 2.6 / p.text.length) * k / t.depth; if (t.on && size > 6 && c.z > 0) v.labels.push({ p: t, size, text: p.text, max: 60, ink: p.ink }); }
   }
+}
+/** your own best run, going by (ghost.js) */
+export function haunt(v) {
+  const { sim, ghostRun: g } = v; if (!g || v.ghostOff || sim.time > g.time + 1 || sim.phase === 'done') return;
+  const q = where(g, sim.time), x = sim.river.cx(q.s) + q.u, z = -q.s, me = sim.tubers[0].rider.translation(); if (Math.hypot(me.x - x, me.z - z) < 1.5) return;
+  thing(v, sheet, x, sim.water.height(x, z) + Math.max(-.1, q.h) - .3, z, quat(0, Math.atan2(me.x - x, me.z - z), 0));
 }
 export function dress(v) {
   const { sim } = v, R = sim.river, D = placed(R), s0 = -v.camera.z, W = sim.water; v.hour = Math.round(s0 / 12);

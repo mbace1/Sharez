@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v56 — 2026-12-30
+
+**Race your own ghost**
+
+- **Your quickest run comes back.** Race alone and the best you have ever been down that river goes down it again beside you, as an old bed sheet in a swim ring. It touches nobody.
+- One for every river at every speed of water, and one for today's Daily Rush. The strip at the top says how many seconds are between you, and it has a mark of its own on it.
+- It says something when it passes you. So do you.
+- **Your ghost: on or off**, in the options.
+
 ## v55 — 2026-12-30
 
 **Vang Vieng, with more swing in it**

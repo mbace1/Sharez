@@ -1,34 +1,35 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Beat } from './beat.js?v=55';
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=55';
-import { ViewCompatible } from './view-lite.js?v=55';
-import { COLORS, CREW } from './palette.js?v=55';
-import { Input } from './input.js?v=55';
-import { Audio, LEVELS } from './audio.js?v=55';
-import { Fear } from './fear.js?v=55';
-import { Voices } from './voice.js?v=55';
-import { CouchHud, SHORT } from './couch-hud.js?v=55';
-import { SHOUTS, shouts } from './shouts.js?v=55';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=55';
-import { homeLeft } from './homecoming.js?v=55';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=55';
-import { COURSES as LIST, TOUR, trip } from './tour.js?v=55';
-import { Ease } from './ease.js?v=55';
-import { award, count, finest, medal, verdict } from './medals.js?v=55';
-import { Front } from './front.js?v=55';
-import { Wipe } from './wipe.js?v=55';
-import { ORD, cupTable, table } from './results.js?v=55';
-import { icon } from './icons.js?v=55';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=55';
-import { TWISTS, tonight, worth } from './night.js?v=55';
-import { Grudge } from './grudge.js?v=55';
-import { Lesson, pond } from './lesson.js?v=55';
-import { Coach } from './coach.js?v=55';
-import { Behind } from './behind.js?v=55';
+import { Beat } from './beat.js?v=56';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=56';
+import { ViewCompatible } from './view-lite.js?v=56';
+import { COLORS, CREW } from './palette.js?v=56';
+import { Input } from './input.js?v=56';
+import { Audio, LEVELS } from './audio.js?v=56';
+import { Fear } from './fear.js?v=56';
+import { Voices } from './voice.js?v=56';
+import { CouchHud, SHORT } from './couch-hud.js?v=56';
+import { SHOUTS, shouts } from './shouts.js?v=56';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=56';
+import { homeLeft } from './homecoming.js?v=56';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=56';
+import { COURSES as LIST, TOUR, trip } from './tour.js?v=56';
+import { Ease } from './ease.js?v=56';
+import { award, count, finest, medal, verdict } from './medals.js?v=56';
+import { Front } from './front.js?v=56';
+import { Wipe } from './wipe.js?v=56';
+import { ORD, cupTable, table } from './results.js?v=56';
+import { icon } from './icons.js?v=56';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=56';
+import { TWISTS, tonight, worth } from './night.js?v=56';
+import { Grudge } from './grudge.js?v=56';
+import { Lesson, pond } from './lesson.js?v=56';
+import { Coach } from './coach.js?v=56';
+import { Behind } from './behind.js?v=56';
+import { Taking, keep, nameOf as ghostName, recall, when, where } from './ghost.js?v=56';
 
-export const VERSION = 55;
+export const VERSION = 56;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -50,7 +51,7 @@ let heard = 0;                            // the last thunder we played
 let pendingAct = '';                     // a tapped menu line, handled on the next frame
 let optFrom = 'lobby';                   // the screen the options go back to
 const sel = { pause: 0, options: 0, results: 0 };    // the highlighted line of each menu
-const pref = { post: true, shake: true, flash: true, left: false, large: false };
+const pref = { post: true, shake: true, flash: true, ghost: true, left: false, large: false };
 for (const k in pref) try { const v = localStorage.getItem('tooberz:' + k); if (v !== null) pref[k] = v !== '0'; } catch { /* defaults */ }
 const THUMBS = ['small', 'normal', 'big'];         // the buttons on the glass
 pref.thumbs = 'normal'; try { const t = localStorage.getItem('tooberz:thumbs'); if (THUMBS.includes(t)) pref.thumbs = t; } catch { /* default */ }
@@ -71,7 +72,7 @@ let R = couchCourse;
 // how fast the water runs, in a race and in LAST ONE AFLOAT. The clock and the points keep to Whitewater
 const SPEEDS = Object.keys(PACES);
 let pace = SPEEDS.includes(qs.get('water')) ? qs.get('water') : 'white';
-let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
+let raceType = 'classic', trial = null, taking = null, haunted = null, resultsAt = 0, splitUntil = 0, dayBest = null;
 // A cup keeps the same seats (including CPU ids) across its heats: five for the Float Night, and the
 // WORLD TOUR is one too, down all of its rivers: in their own order for somebody who has never raced, and after
 // that in a new one every time (tour.js, trip).
@@ -154,6 +155,17 @@ function trackRun() {
     try { localStorage.setItem(dailyKey, JSON.stringify(dayBest)); } catch { /* session only */ }
   }
 }
+// what your ghost needs to know: where you are, six times a second, and how it ended
+function written() {
+  const me = sim.tubers[0]; taking.see(sim, me); if (!me.finished || taking.over) return;
+  taking.over = true; taking.beat = haunted && pref.ghost && me.finishT > 0 ? haunted.time - me.finishT : null; if (me.finishT > 0) keep(taking.name, taking.done(me.finishT, R), R);
+}
+// going past it, and it going past you: said once each time, and not while the two of you are neck and neck
+function overtaken(gap) {
+  const now = gap > .35 ? 1 : gap < -.35 ? -1 : 0; if (!now || now === haunted.up) return;
+  const was = haunted.up; haunted.up = now; if (!was || sim.time < 4 || sim.time < (haunted.said || 0) + 5) return;
+  haunted.said = sim.time; const p = sim.tubers[0].rider.translation(); pop(now > 0 ? 'SEE YA, GHOST!' : 'BOO!', { x: p.x, y: p.y + .6, z: p.z }, now > 0 ? 'gold' : 'dim');
+}
 function paceAt(b, t) {
   if (t >= b.time) return R.LENGTH;
   const i = Math.floor(t * 2), here = b.trace[i] ?? R.LENGTH;
@@ -191,7 +203,8 @@ function courseHud() {
     const gate = R.activeGate(s), pace = $('pace');
     const status = gate && R.gateState(gate, sim.water.t);
     const heat = cup ? `${raceType === 'tour' ? 'TOUR' : 'ROUND'} ${cup.round + 1}/${heatsOf().length}` : '';
-    pace.textContent = !status || end ? heat : status.open ? 'SURGE RIGHT' : 'BYPASS LEFT';
+    let ghost = ''; if (haunted && pref.ghost && !cup) { const gap = when(haunted, s) - sim.time, at = when(haunted, R.LENGTH); $('ghost').style.left = progress(sim.time >= at ? R.LENGTH : where(haunted, sim.time).s); if (!end) overtaken(gap); const g = end && taking?.beat != null ? taking.beat : gap; ghost = sim.phase !== 'run' && !end ? 'YOUR GHOST IS HERE' : Math.abs(g) < .05 ? 'LEVEL WITH GHOST' : `${Math.abs(g).toFixed(1)} s ${g > 0 ? 'AHEAD OF' : 'BEHIND'} GHOST`; }
+    pace.textContent = !status || end ? heat || ghost : status.open ? 'SURGE RIGHT' : 'BYPASS LEFT';
     if (status && !end) pace.textContent += ' · ' + Math.ceil(status.seconds) + 's';
     pace.classList.toggle('release', !!status?.open);
     pace.classList.toggle('bypass', !!status && !status.open);
@@ -273,7 +286,7 @@ function drawMenu(m = mode) {
   // phones and Compatible 3D have no finishing pass, and Compatible 3D never shakes
   $('o-post').parentElement.hidden = !view.post;
   $('o-shake').parentElement.hidden = !!view.compatible;
-  $('o-flash').textContent = onOff(pref.flash); $('o-large').textContent = pref.large ? 'BIG' : 'NORMAL'; $('o-left').textContent = pref.left ? 'LEFT' : 'RIGHT'; $('o-thumbs').textContent = pref.thumbs.toUpperCase();
+  $('o-flash').textContent = onOff(pref.flash); $('o-ghost').textContent = onOff(pref.ghost); $('o-large').textContent = pref.large ? 'BIG' : 'NORMAL'; $('o-left').textContent = pref.left ? 'LEFT' : 'RIGHT'; $('o-thumbs').textContent = pref.thumbs.toUpperCase();
   // only what there is something to do about: a glass, a controller, a couch
   const glass = input.touch.seen, pad = input.pads.some(Boolean); $('o-left').parentElement.hidden = $('o-thumbs').parentElement.hidden = !glass; $('o-rumble').parentElement.hidden = !pad; if (glass && !pad) $('o-couch').parentElement.hidden = true;
   $('options').style.setProperty('--rows', Math.ceil((lines('options').length - 1) / 2));
@@ -299,6 +312,7 @@ const wantsOptions = act => act === 'options' || input.hit.has('KeyO') || input.
 function openOptions() { optFrom = mode; show('options'); }
 function setPref(k, v) { pref[k] = v; try { localStorage.setItem('tooberz:' + k, v ? '1' : '0'); } catch { /* session only */ } applyPrefs(); }
 function applyPrefs() {
+  if (view.ghost) view.ghost.on = pref.ghost; view.ghostOff = !pref.ghost; if (haunted) $('ghost').hidden = !pref.ghost && !trial?.best;
   view.shakeOn = pref.shake; view.flashOn = pref.flash; input.touch.mirror = pref.left;
   const c = document.body.classList; c.toggle('lefty', pref.left); c.toggle('large', pref.large); for (const t of THUMBS) c.toggle('thumbs-' + t, t === pref.thumbs);
   if (view.panes) view.panes.pref = pref.couch;
@@ -314,6 +328,7 @@ function option(act) {
   else if (act === 'o-fill') fill();
   else if (act === 'o-shake') setPref('shake', !pref.shake);
   else if (act === 'o-flash') setPref('flash', !pref.flash);
+  else if (act === 'o-ghost') setPref('ghost', !pref.ghost);
   else if (act === 'o-left') setPref('left', !pref.left);
   else if (act === 'o-large') setPref('large', !pref.large);
   else if (act === 'o-thumbs') { pref.thumbs = THUMBS[(THUMBS.indexOf(pref.thumbs) + 1) % THUMBS.length]; try { localStorage.setItem('tooberz:thumbs', pref.thumbs); } catch { /* session only */ } applyPrefs(); }
@@ -341,8 +356,11 @@ function newSim(players, countdown, seed = seedN) {
   { const w = TWISTS[twistNow()]; $('twist').hidden = !w; if (w) $('twist').innerHTML = `<small>Round ${cup.round + 1} of ${heatsOf().length}</small><b>${w.name}</b><span>${w.say}</span>`; }
   // HOLD ON: in the canyon one button does everything a hand does
   const hands = !!sim.scuffle; $('tgrab').hidden = !sim.rowdy || hands; thumb(hands ? 'HANDS' : 'USE'); $('thop').textContent = 'HOP'; ashore = false; document.body.classList.remove('ashore'); document.body.classList.toggle('hands', hands);
+  // alone, in a race of its own or the Daily Rush: this run is written down, and the best one there is comes along (ghost.js)
+  const alone = players.filter(p => !p.bot).length === 1 && !learning && !cup && !sim.last, name = alone && (trial ? ghostName('daily', 'white', trial.day) : ghostName(R.id, R.pace || 'white'));
+  taking = alone ? new Taking() : null; if (taking) taking.name = name; haunted = alone ? recall(name, R) : null; if (haunted) haunted.up = haunted.said = 0; view.ghostRun = haunted; view.ghostOff = !pref.ghost; $('ghost').hidden = !trial?.best && !(haunted && pref.ghost);
   fear = view.fear = new Fear(sim);
-  try { view.setSim(sim); }
+  try { view.setSim(sim); if (view.ghost) view.ghost.on = pref.ghost; }
   catch (error) {
     if (view.compatible) throw error;
     console.warn('Tooberz switched to compatible 3D:', error);
@@ -380,7 +398,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=55'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=56'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -504,7 +522,6 @@ function startRun() {
   trial = raceType === 'daily' ? makeTrial() : null;
   splitUntil = resultsAt = 0;
   $('big').textContent = $('big').style.color = '';
-  $('ghost').hidden = !trial?.best;
   const nb = trial ? 2 : cpuCount();
   for (let i = 0; i < nb; i++) players.push({ color: rest[i], name: 'CPU', bot: true });
   const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
@@ -591,7 +608,7 @@ function showResults() {
     if (fresh) try { localStorage.setItem(record, quick.finishT.toFixed(2)); } catch { /* storage disabled */ }
     $('res-title').textContent = !me || !me.finished && !me.out ? nameOf(win).toUpperCase() + ' WINS!' : me === win ? 'YOU WIN!' : 'YOU CAME ' + ORD[me.place - 1].toUpperCase();
     $('res-title').style.color = COLORS[(me && (me.finished || me.out) ? me : win).color % COLORS.length];
-    $('res-team').textContent = water + (sim.last ? 'Last one afloat of ' + rows.length : fresh ? `${best ? 'New river record' : 'First time down'}: ${fmt2(quick.finishT)}` : best ? 'River record ' + fmt2(best) : 'Nobody on the couch got home');
+    $('res-team').textContent = water + (sim.last ? 'Last one afloat of ' + rows.length : fresh ? `${best ? 'New river record' : 'First time down'}: ${fmt2(quick.finishT)}` : best ? 'River record ' + fmt2(best) + (taking?.beat < 0 ? ` · Your ghost beat you by ${(-taking.beat).toFixed(1)} s` : '') : 'Nobody on the couch got home');
   }
   $('res-table').innerHTML = table(rows, { nameOf, clock: sim.last ? fmt : hundredths, last: !!sim.last, says: t => grudge.says(t.id) });
   show('results');
@@ -873,6 +890,7 @@ function advance(steps) {
     }
     sim.step(inputs); lesson?.see(inputs[0], sim.events);
     if (trial && mode === 'play') trackRun();
+    if (taking && mode === 'play') written();
     drain();
     fear.step(DT);
   }
@@ -995,7 +1013,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=55'),
+      import('./view.js?v=56'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
