@@ -357,3 +357,25 @@ body.solo .card .ic { width: calc(var(--h) * .72); height: calc(var(--h) * .72);
 .medalled:not([data-m="0"])::before { content: ''; display: inline-block; width: 1em; height: 1em; margin-right: .35em; vertical-align: -.12em; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--m); }
 .medalled.won { font-size: max(15px, calc(var(--q) * .46)); } [data-m="1"] { --m: #ffcf2e; } [data-m="2"] { --m: #dbe6f0; } [data-m="3"] { --m: #e99a55; }
 @media (max-height: 500px) { .medalled, .medalled.won { font-size: 11px; line-height: 1; margin: -2px 0 1px; } }
+/* what your hands do, on the pause card (v36) */
+#pause-keys { margin-top: 14px; font-size: 14px; line-height: 1.5; text-align: center; } #pause-keys div { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; } #pause-keys b { color: #c41d63; }
+@media (max-height: 500px) { #pause-keys { margin-top: 7px; font-size: 12px; } }
+@media (max-height: 420px) { #pause .menu-help { display: none; } #pause .item { margin-top: 7px; } #pause h2 { font-size: 24px; margin: 0; } }
+/* the options (v37): two columns wherever there is width for them, down the first and then down the second */
+@media (min-width: 600px) { #options:not([hidden]) { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(var(--rows, 5), auto) auto; gap: 11px 14px; width: min(760px, 92vw); }
+  #options h2 { grid-area: 1 / 1 / auto / -1; } #options [data-act="o-back"] { grid-area: calc(var(--rows, 5) + 2) / 1 / auto / -1; } #options .menu-help { grid-area: calc(var(--rows, 5) + 3) / 1 / auto / -1; margin: 0; } #options .item { margin: 0; } }
+@media (max-height: 500px) and (min-width: 600px) { #options:not([hidden]) { gap: 9px 12px; } }
+/* a left hand: the glass turned round, and what is written on it turned back. Pause stays where it was */
+body.lefty #touch { transform: scaleX(-1); } body.lefty .tbtn { scale: -1 1; } body.lefty #tpause { right: auto; left: max(12px, env(safe-area-inset-right)); }
+body.lefty #coach.glass { left: 45%; right: 0; }
+body.thumbs-small :is(#tuse, #thop, #tgrab) { zoom: .84; } body.thumbs-big :is(#tuse, #thop, #tgrab) { zoom: 1.22; }
+/* words for somebody further away, or with other eyes */
+body.large .tag { font-size: 19px; } body.large .pop { font-size: 34px; } body.large .pop.gold { font-size: 42px; } body.large .pop.dim { font-size: 22px; } body.large .wob { font-size: 32px; } body.large .wob.last { font-size: 38px; } body.large #coach { font-size: clamp(19px, 3.4vh, 34px); }
+@media (max-width: 599px) and (max-height: 740px) { #options { padding: 6px 12px 10px; } #options h2 { font-size: 26px; margin: 0; } #options .item { margin-top: 5px; } }
+/* who is behind you (behind.js) */
+.behind { position: absolute; left: 0; top: 0; width: 40px; height: 40px; } .behind[hidden] { display: none; }
+.behind b { position: absolute; inset: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--ink); padding: 3px; } .behind b svg { background: var(--paper); border-radius: 50%; }
+.behind i { position: absolute; inset: 0; } .behind i::after { content: ''; position: absolute; left: calc(100% - 2px); top: 50%; translate: 0 -50%; border: 9px solid transparent; border-left: 13px solid var(--c); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)); }
+.behind.duck { animation: duck .25s ease-in-out infinite alternate; } @keyframes duck { to { scale: 1.25; } } body.large .behind { zoom: 1.35; }
+@media (prefers-reduced-motion: reduce) { .behind.duck { animation: none; } }
+.behind.bare b::before, .behind.bare b::after { content: ''; position: absolute; top: 9px; width: 9px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 50% 65%, var(--ink) 0 2.4px, #fff 3px); } .behind.bare b::before { left: 7px; } .behind.bare b::after { right: 7px; }

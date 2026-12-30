@@ -1,5 +1,46 @@
 # TOOBERZ
 
+## v40 — 2026-12-30
+
+**Quicker to the river**
+
+- **A faster start.** The game asks for all of its parts at once instead of one after the other: about a fifth sooner to
+  the title on a slow phone connection.
+- **Swept for bugs** on all seven rivers.
+
+## v39 — 2026-12-30
+
+**Better endings**
+
+- **Next river**, one press from the results: straight on down the World Tour.
+- **How close you were.** Short of a medal, the card says by how much.
+- **Skip ahead.** Once you are home, a press or a tap runs the rest of the race through quickly.
+
+## v38 — 2026-12-30
+
+**Clearer races**
+
+- **Who is behind you.** A mark under your tube for each rival close behind: their colour, their side, and what they are
+  holding. It flashes red for a duck that is coming for you.
+- **Who got you.** When somebody knocks you in, it says who.
+
+## v37 — 2026-12-30
+
+**Fits your hands**
+
+- **Left-handed?** The touch buttons can stand on the left, and there are three sizes of them.
+- **Bigger words** on the river, and **no bright flashes**, in the options.
+- **The options fit on one screen**, two columns wide, and only show what you can use.
+
+## v36 — 2026-12-30
+
+**Picks up where you left off**
+
+- **It remembers.** Your river, your speed, the kind of race and how many computers you like are there again next time.
+- **READY?** Coming back from a pause, the river waits a second while you find your hands.
+- **The controls are on the pause card**, for whatever you are holding.
+- **Full screen**, in the options or with F, where the browser allows it.
+
 ## v35 — 2026-12-30
 
 **Something to win**
