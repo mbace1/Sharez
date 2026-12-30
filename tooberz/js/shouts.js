@@ -7,6 +7,8 @@
 export const LONG = 16;
 
 export const SHOUTS = {
+  // Mama Duck (boss.js): here she is, she means you, that hurt, and good riddance
+  mama: ['MAMA DUCK!', 'IT’S MAMA!', 'BIG DUCK!'], lookout: ['LOOK OUT!', 'MOVE!', 'SHE’S COMING!'], quack: ['QUACK!', 'BONK!', 'HONK!'], burst: ['DUCK DOWN!', 'PFFFFFT!', 'BYE, MAMA!'],
   // over the edge of the Big Falls, and down in a ring (leap.js)
   leap: ['WHEEEEE!', 'GERONIMO!', 'WE CAN FLY!', 'OH NOOOO!'], bull: ['BULLSEYE!', 'PERFECT!', 'IN THE RING!'], flat: ['NICE LANDING!', 'SMOOTH!', 'STUCK IT!'],
   // you put in somebody who had put you in (grudge.js)

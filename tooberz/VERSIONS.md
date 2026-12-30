@@ -1,5 +1,21 @@
 # TOOBERZ
 
+## v48 — 2026-12-30
+
+**Mama Duck**
+
+- **Mama Duck.** Now and then a duck the size of a van comes up and goes for whoever is winning.
+- **A red ring** on the water shows where she will land. Get out of it.
+- **Ram her while she sees stars**, or throw something at her. Everybody who helps to beat her gets a push.
+- She has her own round in Float Night.
+
+## v47 — 2026-12-30
+
+**Fair races**
+
+- **The pack stays behind you** when you ride well, so first, second and third are yours to lose.
+- One bad dunk no longer means coming last.
+
 ## v46 — 2026-12-30
 
 **The Leap**

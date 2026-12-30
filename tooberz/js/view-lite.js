@@ -1,13 +1,13 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=46';
-import { HOLD, alone } from './homecoming.js?v=46';
-import { BANK } from './last.js?v=46';
-import { friend, leant } from './holding.js?v=46';
-import { adrift, climb, gear, line } from './lite-toys.js?v=46';
-import { tourAir, tourGear } from './lite-tour-toys.js?v=46';
-import { chase, river, water, walls, trees, rain } from './lite-canyon.js?v=46';
+import { COLORS, CREW } from './palette.js?v=48';
+import { HOLD, alone } from './homecoming.js?v=48';
+import { BANK } from './last.js?v=48';
+import { friend, leant } from './holding.js?v=48';
+import { adrift, climb, gear, line } from './lite-toys.js?v=48';
+import { mama, tourAir, tourGear } from './lite-tour-toys.js?v=48';
+import { chase, river, water, walls, trees, rain } from './lite-canyon.js?v=48';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;
@@ -368,7 +368,7 @@ export class ViewCompatible {
       }
     }
     if(sim.scuffle){for(const t of sim.tubers)line(this,t);adrift(this,visible);}
-    if(sim.scuffle?.extra)tourAir(this);
+    if(sim.scuffle?.extra){tourAir(this);mama(this);}
     this.faces.sort((a,b)=>b.d-a.d);
     // a river that goes over an edge: what stands below it first, then the water on this side of it once more
     const lip=sim.river.level?.lip, over=lip+camera.z>1&&lip+camera.z<115?this.toScreen(sim.river.cx(lip),sim.river.surfY(lip),-lip).depth:0;let under=0;
