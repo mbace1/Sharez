@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c4253">
+<title>MISSILES WITH LOVE — SHAREZ</title>
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body class="title">
+<canvas id="c" aria-label="A map of Finland, Lake Ladoga and Russia"></canvas>
+
+<div id="hud">
+  <div id="day"></div>
+  <div id="score">0</div>
+</div>
+<button id="pauseBtn" type="button" aria-label="Pause">II</button>
+
+<div id="call" aria-live="polite">
+  <canvas id="face" width="168" height="168"></canvas>
+  <div><b id="who"></b><p id="say"></p></div>
+</div>
+
+<div id="banner"><b></b><span></span></div>
+
+<main id="title">
+  <h1><span>MISSILES</span><i>with</i><span>L<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 90C-34 40 14-22 50 18 86-22 134 40 50 90Z"/></svg>VE</span></h1>
+  <div class="foot">
+    <p id="best"></p>
+    <button id="launch" class="big" type="button">LAUNCH</button>
+    <a class="other" href="./">FLY THE MISSILE</a>
+  </div>
+</main>
+
+<section id="pause" hidden>
+  <h2>COFFEE BREAK</h2>
+  <button id="resume" class="big" type="button">CARRY ON</button>
+  <button id="sound" type="button">SOUND ON</button>
+  <button id="restart" type="button">START AGAIN</button>
+</section>
+
+<section id="over" hidden>
+  <h2>FINLAND IS OUT OF SAUNAS</h2>
+  <p id="sum"></p>
+  <button id="again" class="big" type="button">LAUNCH AGAIN</button>
+</section>
+
+<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="../hub/shell.js"></script>
+</body>
+</html>
