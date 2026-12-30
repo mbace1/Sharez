@@ -7,7 +7,7 @@ const DESK = process.argv.includes('--desk'), CALLS = DESK ? 190 : 107, TRIANGLE
 const serve = () => new Promise(done => { const s = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f.endsWith(path.sep) ? f + 'index.html' : f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || (f.endsWith(path.sep) ? 'text/html' : 'application/octet-stream') }); r.end(d); }); }); s.listen(0, () => done(s)); });
 (async () => {
   const s = await serve(), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
-  const named = process.argv.slice(2).filter(a => a !== '--desk'), rivers = named.length ? named : ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'venice', 'the-big-falls'];
+  const named = process.argv.slice(2).filter(a => a !== '--desk'), rivers = named.length ? named : ['vang-vieng', 'west-coast', 'flooded-town', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'venice', 'the-big-falls'];
   const one = async id => {
     const p = await b.newPage(DESK ? { viewport: { width: 1280, height: 720 } } : { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), errors = []; p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { if (/Tooberz look/.test(m.text()) && errors.length < 2) errors.push(m.text().slice(0, 160).replace(/\s+/g, ' ')); });      // a look that breaks shows the plain drawing and says so here, and nowhere else

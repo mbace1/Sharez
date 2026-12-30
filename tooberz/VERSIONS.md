@@ -1,5 +1,13 @@
 # TOOBERZ
 
+## v53 — 2026-12-30
+
+**A new way round the world**
+
+- **The World Tour starts somewhere else.** Vang Vieng, the West Coast and Portofino come first; then Kalja Kellunta, Dinosaur Valley, the Nile, Venice and the Big Falls. A new player's first race is Vang Vieng.
+- The river painted on the globe goes the new way too.
+- **First place is easier to win.** The two rivals drop back when you ride well, and get no help in the last stretch.
+
 ## v52 — 2026-12-30
 
 **Easy to learn**

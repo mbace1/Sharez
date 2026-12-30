@@ -3,7 +3,7 @@
 import { Sim, initPhysics, CLASSIC, WHITEWATER, load, suite, bots } from './_game.mjs';
 const { ok, part, end } = suite('TRICKS'), { TOUR } = await load('tour'), { TRICK } = await load('tricks');
 await initPhysics();
-const hand = o => ({ mx: 0, mz: 0, ax: 0, az: 0, fire: false, hop: false, grab: false, ...o }), KALJA = TOUR[0].river;
+const hand = o => ({ mx: 0, mz: 0, ax: 0, az: 0, fire: false, hop: false, grab: false, ...o }), KALJA = TOUR[3].river;
 const race = (seed, river = KALJA, n = 1) => new Sim({ seed, players: [{}, ...bots(n)], countdown: 0, river, rowdy: true });
 const speed = t => { const v = t.tube.body.linvel(); return Math.hypot(v.x, v.z); };
 

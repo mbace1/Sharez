@@ -3,7 +3,7 @@
 import { Sim, initPhysics, noInput, load, suite } from './_game.mjs';
 const { TOUR } = await load('tour'), { HOSE } = await load('hose'), { RIVAL, rivalry, rivalsOf } = await load('rivals'), { atPace } = await load('river');
 await initPhysics(); const { ok, part, end } = suite('hose');
-const R = TOUR[0].river;
+const R = TOUR[3].river;
 function duel(far, side = 0, seed = 3) {
   const s = new Sim({ seed, players: [{}, {}, {}], river: R, countdown: 0, rowdy: true }), [a, b, c] = s.tubers, at = 120, x = R.cx(at), log = [];
   s.crates.length = s.mines.length = s.floats.length = s.rocks.length = 0; const put = () => { s.teleport(a, x, -at, { x: 0, y: 0, z: -5 }); s.teleport(b, x + side, -at - far, { x: 0, y: 0, z: -5 }); a.safeT = b.safeT = 0; }; s.teleport(c, x, -at - 60, { x: 0, y: 0, z: -5 }); put(); s.step([]); s._give(a, 'squirt'); a.cool = 0; s.events.length = 0;
