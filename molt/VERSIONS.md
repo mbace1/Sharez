@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.18.0 — 2026-12-30
+
+- The robots are dressed for their jobs: a radio man with a whip aerial, a scout with ears, a boxer in gauntlets and a jaw guard, a gas carrier with bottles and a beacon, a heavy with a crest and a reactor on its back. 47 new sculpted parts.
+- The brute robot has exhaust stacks, side plates, an ammo box and belt, and a cage over its face. Lurkers have grown over: vines, moss, mushrooms, hanging cables, torn shoulder plates.
+- Shoot a robot and it shows: parts are knocked off one by one, soot spreads, seams glow, and a badly hurt one sparks and smokes.
+
 ## v0.17.0 — 2026-12-30
 
 - All six guns are modelled again with about twice the detail, stencilled names and warnings, and parts that move: the riveter's drum turns with every shot, bolts and hammers snap, rotors spin up, the gravity hand's claws open and close.
