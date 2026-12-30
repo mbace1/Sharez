@@ -8,12 +8,12 @@
 // The world is brought up to date once a frame. What depends on WHERE YOU LOOK FROM lives in an
 // Eye, and the view reads whichever Eye it has been handed.
 
-import { keep, ceiling } from './ceilings.js?v=34';
+import { keep, ceiling } from './ceilings.js?v=45';
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=34';
-import { COLORS } from './palette.js?v=34';
-import { tied } from './holding.js?v=34';
-import { ashore, bankSeat } from './last-view.js?v=34';
+import { createPost } from './post.js?v=45';
+import { COLORS } from './palette.js?v=45';
+import { tied } from './holding.js?v=45';
+import { ashore, bankSeat } from './last-view.js?v=45';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -78,7 +78,7 @@ export class Panes {
   }
   get thin() { return this.on && STEPS[this.level].thin; }
   _grade() {
-    const v = this.view, r = v.renderer, k = this.people.length > 1 ? this.ratio * STEPS[this.level].res : this.ratio;
+    const v = this.view, r = v.renderer, k = this.people.length > 1 ? this.ratio * STEPS[this.level].res : this.ratio * (v.ease?.now.res ?? 1);
     if (Math.abs(r.getPixelRatio() - k) > .01) { r.setPixelRatio(k); const e = v.eye; v.eye = this.main; v.resize(); v.eye = e; } else this.resize();
   }
   // Exactly as long a frame with more or fewer lenses is the display, not the work: no need to try it all again.

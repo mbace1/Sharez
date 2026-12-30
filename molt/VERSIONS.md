@@ -1,5 +1,95 @@
 # MOLT — versions
 
+## v0.25.0 — 2026-12-30
+
+- Frozen creatures look like cracked ice, not white plaster.
+- Fog has a soft top instead of a straight edge.
+- The lamp dims when you point it at something close, so you can see what it is.
+- Walls keep their brush strokes, chips and cracks when you stand right in front of them.
+- Creatures stand out better in the dark, colours are a little calmer, and the ammunition corner is easier to read.
+
+## v0.24.0 — 2026-12-30
+
+- The wind comes in gusts, and drops dead just before an attack.
+- Fireflies at night. They go out when something is coming.
+- Rain splashes on the ground and on the backs of creatures, beams go on dripping after it stops, and sheets of it cross the bay.
+- Night fog is greyer and lets you see further into it.
+- Fixed: the giant in the trees kept stamping through the silence before an attack. It stands still now.
+
+## v0.23.0 — 2026-12-30
+
+- Lightning can take one of the pines outside, and it burns for most of a minute.
+- A swarm goes over the roof when winged ones are on the way.
+- When the puddles shake before a heavy wave, look at the trees: something taller than they are is walking there.
+- Fixed: a power cell, crate or barrel that was set down could jump four metres sideways.
+
+## v0.22.0 — 2026-12-30
+
+- Bodies move with weight: tails trail and swing past, feelers taste the air, jaws chatter, a spitter's sac pumps up before it lets go, landings press them flat.
+- Robots put their heads on one side when they look at you, their gun arm kicks when it fires, and hurt ones twitch.
+- The culture tanks break. Shoot one, or blow one up, and what was asleep in it gets up. At night one of them may not wait.
+- Leaping creatures land in front of you, no longer inside your view. The shot ones slide and turn as they fall.
+
+## v0.21.0 — 2026-12-30
+
+- Fungus grows in the damp: clusters under the broken roof, shelves on the walls and tree trunks. In the dark it glows amber and blue and lights the floor around it.
+- Big ribbed leaves in the shade, indoors and out, each one bending on its own stalk.
+- Rubble and stones have real broken faces instead of flat triangles.
+
+## v0.20.0 — 2026-12-30
+
+- A working laboratory: server racks still ticking over, culture tanks with something asleep in them, gas bottles, centrifuges, microscopes, glassware, trolleys and stools, 17 pieces in five rooms.
+- Real glass and liquid: the tanks bubble, and glow green when the light goes.
+- Daylight and rain now fall through the holes in the roof.
+
+## v0.19.0 — 2026-12-30
+
+- The insects are no longer copies of each other. Every kind has up to four looks: thorns, horns, feelers, tusks, wing cases, neck frills, moss and stones on the back, mushrooms, hair. 33 new sculpted parts.
+- Pouncers dress in leaves to hide. Spitters carry glowing sacs of what they spit. Wasps have fur, a real sting and jaws.
+- Shells shimmer at the edges, and the hard triangles in their shading are gone.
+
+## v0.18.0 — 2026-12-30
+
+- The robots are dressed for their jobs: a radio man with a whip aerial, a scout with ears, a boxer in gauntlets and a jaw guard, a gas carrier with bottles and a beacon, a heavy with a crest and a reactor on its back. 47 new sculpted parts.
+- The brute robot has exhaust stacks, side plates, an ammo box and belt, and a cage over its face. Lurkers have grown over: vines, moss, mushrooms, hanging cables, torn shoulder plates.
+- Shoot a robot and it shows: parts are knocked off one by one, soot spreads, seams glow, and a badly hurt one sparks and smokes.
+
+## v0.17.0 — 2026-12-30
+
+- All six guns are modelled again with about twice the detail, stencilled names and warnings, and parts that move: the riveter's drum turns with every shot, bolts and hammers snap, rotors spin up, the gravity hand's claws open and close.
+- Your left hand has a life of its own: it takes the drum away and brings a new one, feeds shells one by one, pushes when you shove, throws flares, and goes down on what you climb over.
+- The gun dips when you land, tilts when you slide or run along a wall, and you look it over when nothing happens for a while.
+
+## v0.16.0 — 2026-12-30
+
+The first of ten versions that are only about how it looks and moves.
+
+- Enemies come apart. Robots lose a head, a forearm or a shin that flies off and rolls to a stop with its eyes flickering; insects lose legs, claws and wings; a frozen one breaks into its own frozen pieces.
+- New small models that fall and lie about: chips of wall, splinters, shell, bent plates, bolts, springs and spent cases from the guns.
+- Fire, smoke and dust are painted now: lumpy, lit from above, and they thin out instead of fading. Blasts push dust along the floor.
+
+## v0.15.0 — 2026-12-30
+
+- Parkour. Shove while you run and you slide, low and fast, taking the legs from under what is in the way. Jump at something low and you go over it; jump at something higher and you pull yourself up. Run, jump beside a wall and you run along it; jump again and you kick off.
+- The big-head robots do it too. All of them vault what is in their way, and Scouts and Boxers run up a wall, plant a foot and come down on you from there.
+- Two new steps in the practice. Fall somewhere you cannot climb out of and you are put back.
+
+## v0.14.0 — 2026-12-30
+
+- Portals are doors now, with round corners and a frame that stands out from the wall. The first is lilac, the second is mint. They slide open from a slit of light, a thin film moves inside, light falls on the floor, and the film ripples when something steps through.
+- Some robots leap high on the jets in their backs and land on two feet and a fist. A ring on the floor shows where. The Scout and the Boxer leap, and the Guard comes down hardest.
+- Scouts and Boxers dash, and Scouts, Poppers and plain Robots slide in low.
+
+## v0.13.0 — 2026-12-30
+
+- A new look: painted, with low amber sun, teal shade, drifting fog and calmer, more pastel colours. The flashlight is softer and wider, and every body throws a soft shadow.
+- The lab robots come in five kinds now, all the same big head. The Robot walks round you while it shoots. The Scout is small and rolls out of your aim. The Boxer has no gun and weaves in. The Popper runs at you and blows up, and takes its neighbours with it. The Guard is slow with a plate in front.
+- Insects climb the walls. The small ones run along them and drop on you. Reapers and stalkers creep, hold still while you look, and pounce when you turn away or reload.
+- Some old robots lie on the floor as if finished. Not all of them are.
+- Everyone carries the portal gun. Z (Create or View on a pad, PORTAL on glass) opens the first and then the second with any gun in hand. Walk in at one, out of the other. The practice teaches it.
+- People and robots move better: new runs, falls, rolls and punches, legs that keep walking while the arms aim. Robots no longer slide and snap back as they walk.
+- Shots at the top of a robot's head count.
+
 ## v0.12.0 — 2026-12-30
 
 - Less to draw on medium quality: about a tenth to a fifth fewer triangles per frame, and a third fewer in the floor's reflection. Plants thin out with distance instead of being drawn whole.

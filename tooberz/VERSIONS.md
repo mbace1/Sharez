@@ -1,5 +1,98 @@
 # TOOBERZ
 
+## v45 — 2026-12-30
+
+**Polish**
+
+- **Float Night** says what the next round is while its river loads.
+- Simple 3D on a phone held sideways shows what the World Tour and Float Night are again.
+- The water gun's picture is the colour of the water gun.
+
+## v44 — 2026-12-30
+
+**Float Night**
+
+- **Five quick sprints** down the last stretch of five rivers, with a new twist in every one: paddles that never run
+  out, a storm of homing ducks, balloons, rockets for everybody, wave after wave, points for dunks.
+- **The last round counts double.** Every night is a different five. It takes the place of the Float Cup.
+
+## v43 — 2026-12-30
+
+**Grudges**
+
+- **PAYBACK!** Somebody put you in the river? Put them in and you are even. The mark behind you is red for anybody you owe.
+- **The results remember** who got you, and how often.
+
+## v42 — 2026-12-30
+
+**The big one**
+
+- **A big wave** comes down every World Tour river from behind you, up to three times a race. It lifts whoever is last
+  first. Keep paddling and it takes you along; hop off the top for a trick.
+
+## v41 — 2026-12-30
+
+**Something to earn**
+
+- **Six new tubes** for your medals: Candy stripe, Bumblebee, Watermelon, Donut, Rainbow and, for all twenty-one,
+  Solid gold. Medals you already have count. Pick one where you choose who you are.
+
+## v40 — 2026-12-30
+
+**Quicker to the river**
+
+- **A faster start.** The game asks for all of its parts at once instead of one after the other: about a fifth sooner to
+  the title on a slow phone connection.
+- **Swept for bugs** on all seven rivers.
+
+## v39 — 2026-12-30
+
+**Better endings**
+
+- **Next river**, one press from the results: straight on down the World Tour.
+- **How close you were.** Short of a medal, the card says by how much.
+- **Skip ahead.** Once you are home, a press or a tap runs the rest of the race through quickly.
+
+## v38 — 2026-12-30
+
+**Clearer races**
+
+- **Who is behind you.** A mark under your tube for each rival close behind: their colour, their side, and what they are
+  holding. It flashes red for a duck that is coming for you.
+- **Who got you.** When somebody knocks you in, it says who.
+
+## v37 — 2026-12-30
+
+**Fits your hands**
+
+- **Left-handed?** The touch buttons can stand on the left, and there are three sizes of them.
+- **Bigger words** on the river, and **no bright flashes**, in the options.
+- **The options fit on one screen**, two columns wide, and only show what you can use.
+
+## v36 — 2026-12-30
+
+**Picks up where you left off**
+
+- **It remembers.** Your river, your speed, the kind of race and how many computers you like are there again next time.
+- **READY?** Coming back from a pause, the river waits a second while you find your hands.
+- **The controls are on the pause card**, for whatever you are holding.
+- **Full screen**, in the options or with F, where the browser allows it.
+
+## v35 — 2026-12-30
+
+**Something to win**
+
+- **A fight for first.** On the World Tour two of the computers are your rivals, and they stay close to the end. A fair run
+  comes second or third; first has to be won in the last stretch. Lazy River is as easy as it was.
+- **Medals.** Gold, silver and bronze on every river at every speed, twenty-one in all, shown on the globe.
+- **A new water gun.** A fat jet of water you can see from behind, and one good squeeze puts somebody in the river.
+- **Every crate changes what you hold.**
+- **All weapons tried, four of them stronger.** The air horn makes everybody close drop what they have, the noodle sends
+  people round and round, the paddle hits harder and the Fizz Rocket goes further.
+- **New sounds for everything**: splashes, bumps, creaks, wood, foam, the water gun. The music is as it was.
+- **Flooded Town is called Portofino now.**
+- **Runs smoothly on more machines.** A slow computer or phone gets a plainer picture by itself, a step at a time.
+
 ## v34 — 2026-12-29
 
 A better picture on a computer. (A phone and Compatible look as they did.)

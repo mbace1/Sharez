@@ -45,6 +45,9 @@ new colours and shading.
 - **Flying insect** from "Real-time Refraction Demo: Mosquito in Amber" by Loïc Norgeot, scan by
   Geoffrey Marchal (Sketchfab), by way of https://github.com/BabylonJS/Assets.
   Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/.
+- **Movements** of the crew and the robots (runs, falls, rolls, punches, kneeling and others) from
+  the Universal Animation Library by Quaternius, https://quaternius.com, by way of
+  https://github.com/J-Ponzo/gltf-universal-animation-library. CC0, public domain. Fitted to our own bodies.
 
 ## Surfaces
 
