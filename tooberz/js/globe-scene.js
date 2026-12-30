@@ -7,13 +7,13 @@
 // It borrows the river's renderer and finishing pass, gives both back as they were, and frees everything it
 // made. Everything that moves is a function of its own clock: tick(dt) steps it, render() draws it.
 import * as THREE from '../vendor/three.module.min.js';
-import { View, printLabel } from './view.js?v=42';
-import { OneDraw } from './one-draw.js?v=42';
-import { REST } from './face.js?v=42';
-import { COLORS, CREW } from './palette.js?v=42';
-import { Kit, K, kitMat, U, NOISE, PI, TAU, clamp, mix, ease } from './globe-kit.js?v=42';
-import { R, dir, buildBall, valve, ribbon, MAP, G, letGo } from './globe-ball.js?v=42';
-import { STOPS, TOUR, WAY } from './globe-stops.js?v=42';
+import { View, printLabel } from './view.js?v=43';
+import { OneDraw } from './one-draw.js?v=43';
+import { REST } from './face.js?v=43';
+import { COLORS, CREW } from './palette.js?v=43';
+import { Kit, K, kitMat, U, NOISE, PI, TAU, clamp, mix, ease } from './globe-kit.js?v=43';
+import { R, dir, buildBall, valve, ribbon, MAP, G, letGo } from './globe-ball.js?v=43';
+import { STOPS, TOUR, WAY } from './globe-stops.js?v=43';
 
 const SEA = -4.6, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** the stops in the order the ball turns: { id, no } by level id */

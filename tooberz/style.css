@@ -379,3 +379,4 @@ body.large .tag { font-size: 19px; } body.large .pop { font-size: 34px; } body.l
 .behind.duck { animation: duck .25s ease-in-out infinite alternate; } @keyframes duck { to { scale: 1.25; } } body.large .behind { zoom: 1.35; }
 @media (prefers-reduced-motion: reduce) { .behind.duck { animation: none; } }
 .behind.bare b::before, .behind.bare b::after { content: ''; position: absolute; top: 9px; width: 9px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 50% 65%, var(--ink) 0 2.4px, #fff 3px); } .behind.bare b::before { left: 7px; } .behind.bare b::after { right: 7px; }
+/* one you owe */ .behind.owed b { border-color: #ff3b30; box-shadow: 0 0 0 2px #fff; } .behind.owed.bare b::before { rotate: 22deg; border-top: 3px solid var(--ink); } .behind.owed.bare b::after { rotate: -22deg; border-top: 3px solid var(--ink); }

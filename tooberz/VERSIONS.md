@@ -1,5 +1,12 @@
 # TOOBERZ
 
+## v43 — 2026-12-30
+
+**Grudges**
+
+- **PAYBACK!** Somebody put you in the river? Put them in and you are even. The mark behind you is red for anybody you owe.
+- **The results remember** who got you, and how often.
+
 ## v42 — 2026-12-30
 
 **The big one**

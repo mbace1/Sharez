@@ -7,6 +7,8 @@
 export const LONG = 16;
 
 export const SHOUTS = {
+  // you put in somebody who had put you in (grudge.js)
+  payback: ['PAYBACK!', 'EVEN!', 'REVENGE!'],
   // the big wave is right behind you (bore.js)
   bigone: ['BIG WAVE!', 'SURF IT!', 'HERE IT COMES!', 'PADDLE!'],
   // over whoever a shove would put in. The first one is what the help calls it, so that is said first
