@@ -44,8 +44,10 @@ let heard = 0;                            // the last thunder we played
 let pendingAct = '';                     // a tapped menu line, handled on the next frame
 let optFrom = 'lobby';                   // the screen the options go back to
 const sel = { pause: 0, options: 0, results: 0 };    // the highlighted line of each menu
-const pref = { post: true, shake: true };
-for (const k in pref) try { pref[k] = localStorage.getItem('tooberz:' + k) !== '0'; } catch { /* defaults */ }
+const pref = { post: true, shake: true, flash: true, left: false, large: false };
+for (const k in pref) try { const v = localStorage.getItem('tooberz:' + k); if (v !== null) pref[k] = v !== '0'; } catch { /* defaults */ }
+const THUMBS = ['small', 'normal', 'big'];         // the buttons on the glass
+pref.thumbs = 'normal'; try { const t = localStorage.getItem('tooberz:thumbs'); if (THUMBS.includes(t)) pref.thumbs = t; } catch { /* default */ }
 const COUCH = ['auto', 'split', 'shared'];         // how two or more people share the screen (panes.js)
 pref.couch = 'auto'; try { const c = localStorage.getItem('tooberz:couch'); if (COUCH.includes(c)) pref.couch = c; } catch { /* default */ }
 let grabbed = false;                     // somebody on this couch has grabbed somebody: no more telling how
@@ -230,9 +232,9 @@ function show(m) {
 }
 
 // what your hands do, for whoever is on this couch, on the pause card
-const DOES = { kb1: ['WASD', 'Space', 'Q'], kb2: ['Arrows', 'Enter', '.'], pad: ['Left stick', 'RT', 'A'], touch: ['Drag on the left', 'HANDS', 'HOP'] };
+const DOES = { kb1: ['WASD', 'Space', 'Q'], kb2: ['Arrows', 'Enter', '.'], pad: ['Left stick', 'RT', 'A'], touch: ['', 'HANDS', 'HOP'] };
 function holding() {
-  return [...new Set(seats.map(d => d.startsWith('pad') ? 'pad' : d))].map(d => { const [go, hand, hop] = DOES[d];
+  return [...new Set(seats.map(d => d.startsWith('pad') ? 'pad' : d))].map(d => { const [, hand, hop] = DOES[d], go = DOES[d][0] || 'Drag on the ' + (pref.left ? 'right' : 'left');
     return sim.scuffle ? `<span><b>${go}</b> paddle</span><span><b>${hand}</b> tap: use, hold: grab</span><span><b>${hop}</b> hop</span>` : `<span><b>${go}</b> paddle</span><span><b>${d === 'touch' ? 'USE' : hand}</b> use</span><span><b>${hop}</b> hop</span>`; }).map(l => `<div>${l}</div>`).join('');
 }
 // the whole screen, where the page is allowed to ask for it (a phone's browser and some pages are not)
@@ -257,6 +259,10 @@ function drawMenu(m = mode) {
   // phones and Compatible 3D have no finishing pass, and Compatible 3D never shakes
   $('o-post').parentElement.hidden = !view.post;
   $('o-shake').parentElement.hidden = !!view.compatible;
+  $('o-flash').textContent = onOff(pref.flash); $('o-large').textContent = pref.large ? 'BIG' : 'NORMAL'; $('o-left').textContent = pref.left ? 'LEFT' : 'RIGHT'; $('o-thumbs').textContent = pref.thumbs.toUpperCase();
+  // only what there is something to do about: a glass, a controller, a couch
+  const glass = input.touch.seen, pad = input.pads.some(Boolean); $('o-left').parentElement.hidden = $('o-thumbs').parentElement.hidden = !glass; $('o-rumble').parentElement.hidden = !pad; if (glass && !pad) $('o-couch').parentElement.hidden = true;
+  $('options').style.setProperty('--rows', Math.ceil((lines('options').length - 1) / 2));
   if (!(m in sel)) return;
   const items = lines(m); if (!items.length) return;
   sel[m] = Math.min(sel[m], items.length - 1);
@@ -265,7 +271,10 @@ function drawMenu(m = mode) {
 }
 // what was picked this frame, if anything. Enter and Space on the focused line arrive as a click.
 function menu(m, act) {
-  const items = lines(m), step = input.navStep();
+  const items = lines(m); let step = input.navStep();
+  if (!step && m === 'options' && getComputedStyle($(m)).display === 'grid') {      // two columns: across is the same line in the other one
+    const side = input.devices().reduce((s, d) => s || (d === 'touch' ? 0 : input.sideStep(d)), 0), rows = Math.ceil((items.length - 1) / 2), at = sel[m], to = at + side * rows; if (side && at < items.length - 1 && to >= 0 && to < items.length - 1) step = side * rows;
+  }
   if (step) { sel[m] = (sel[m] + step + items.length) % items.length; drawMenu(m); audio.event({ t: 'plop' }); }
   if (!act && (input.hit.has('Enter') || input.hit.has('Space') || input.padHit.some(h => h[0]))) act = items[sel[m]].dataset.act;
   const i = items.findIndex(el => el.dataset.act === act);
@@ -276,7 +285,8 @@ const wantsOptions = act => act === 'options' || input.hit.has('KeyO') || input.
 function openOptions() { optFrom = mode; show('options'); }
 function setPref(k, v) { pref[k] = v; try { localStorage.setItem('tooberz:' + k, v ? '1' : '0'); } catch { /* session only */ } applyPrefs(); }
 function applyPrefs() {
-  view.shakeOn = pref.shake;
+  view.shakeOn = pref.shake; view.flashOn = pref.flash; input.touch.mirror = pref.left;
+  const c = document.body.classList; c.toggle('lefty', pref.left); c.toggle('large', pref.large); for (const t of THUMBS) c.toggle('thumbs-' + t, t === pref.thumbs);
   if (view.panes) view.panes.pref = pref.couch;
 }
 function option(act) {
@@ -289,6 +299,10 @@ function option(act) {
   else if (act === 'o-post') { setPref('post', view.wantsPost = !view.post.on); view.ease = new Ease(view.phone); view._eased(); }
   else if (act === 'o-fill') fill();
   else if (act === 'o-shake') setPref('shake', !pref.shake);
+  else if (act === 'o-flash') setPref('flash', !pref.flash);
+  else if (act === 'o-left') setPref('left', !pref.left);
+  else if (act === 'o-large') setPref('large', !pref.large);
+  else if (act === 'o-thumbs') { pref.thumbs = THUMBS[(THUMBS.indexOf(pref.thumbs) + 1) % THUMBS.length]; try { localStorage.setItem('tooberz:thumbs', pref.thumbs); } catch { /* session only */ } applyPrefs(); }
   else if (act === 'o-rumble') { input.rumbleOn = !input.rumbleOn; for (let i = 0; i < 4; i++) input.rumble('pad' + i, 160, .5); }
   else if (act === 'o-couch') {
     pref.couch = COUCH[(COUCH.indexOf(pref.couch) + 1) % COUCH.length];
@@ -593,7 +607,7 @@ function hitStop(s) { if (freezeCool <= 0 && mode === 'play') { freeze = Math.ma
 // a blast near somebody on this couch: light round the edge of the picture, never a white screen, and not again for a second
 let flashed = -9;
 function flash(e) {
-  const near = by(e); if (!(near < 12) || sim.clock - flashed < 1 && sim.clock >= flashed) return;
+  const near = by(e); if (!pref.flash || !(near < 12) || sim.clock - flashed < 1 && sim.clock >= flashed) return;
   flashed = sim.clock; const f = $('flash'); f.style.setProperty('--k', (1 - near / 14).toFixed(2)); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
 }
 const nameOf = t => t.bot ? CREW[t.color % CREW.length].name : seats.length === 1 ? 'You' : t.name;      // the computers go by who they are
