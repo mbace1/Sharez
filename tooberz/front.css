@@ -155,7 +155,7 @@
   .gflag br { display: inline; } .gflag span { text-align: center; line-height: .95; font-size: 13px; } #front.wide .gflag.here span { font-size: 18px; }
   #front.wide.pick:not(.flat) #f-brief { display: none; } #front.wide:not(.pick, .flat) #f-name { font-size: calc(var(--u) * 2.8); } #front.wide:not(.pick, .flat) #f-brief { margin-top: 2px !important; line-height: 1.05; }
   #front.flat #f-heads { inset: calc(var(--t) + 52px) calc(var(--u) * 12) auto; gap: 6px; } #front.flat .head { height: calc(var(--u) * 11); } .head .pic svg { height: calc(var(--u) * 9); }
-  #front.flat #f-dots { left: calc(var(--l) + 10px); right: auto; width: calc(100vw - var(--u) * 30 - 30px); top: calc(var(--t) + 58px); gap: 4px 6px; grid-template-columns: repeat(3, 1fr); } #front.flat #f-river .mid { visibility: hidden; }
+  #front.flat #f-dots { left: calc(var(--l) + 10px); right: auto; width: calc(100vw - var(--u) * 30 - 30px); top: calc(var(--t) + 58px); gap: 4px 6px; grid-template-columns: repeat(3, 1fr); } #front.flat.pick #f-river .mid { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { #front *, #front *::before { transition: none !important; animation: none !important; } }
 

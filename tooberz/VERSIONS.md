@@ -1,5 +1,13 @@
 # TOOBERZ
 
+## v45 — 2026-12-30
+
+**Polish**
+
+- **Float Night** says what the next round is while its river loads.
+- Simple 3D on a phone held sideways shows what the World Tour and Float Night are again.
+- The water gun's picture is the colour of the water gun.
+
 ## v44 — 2026-12-30
 
 **Float Night**

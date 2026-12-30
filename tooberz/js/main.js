@@ -1,32 +1,32 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=44';
-import { ViewCompatible } from './view-lite.js?v=44';
-import { COLORS, CREW } from './palette.js?v=44';
-import { Input } from './input.js?v=44';
-import { Audio, LEVELS } from './audio.js?v=44';
-import { Fear } from './fear.js?v=44';
-import { Voices } from './voice.js?v=44';
-import { CouchHud, SHORT } from './couch-hud.js?v=44';
-import { SHOUTS, shouts } from './shouts.js?v=44';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=44';
-import { homeLeft } from './homecoming.js?v=44';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=44';
-import { COURSES as LIST, TOUR } from './tour.js?v=44';
-import { Ease } from './ease.js?v=44';
-import { award, count, finest, medal, verdict } from './medals.js?v=44';
-import { Front } from './front.js?v=44';
-import { Wipe } from './wipe.js?v=44';
-import { ORD, cupTable, table } from './results.js?v=44';
-import { icon } from './icons.js?v=44';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=44';
-import { TWISTS, tonight, worth } from './night.js?v=44';
-import { Grudge } from './grudge.js?v=44';
-import { Coach } from './coach.js?v=44';
-import { Behind } from './behind.js?v=44';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=45';
+import { ViewCompatible } from './view-lite.js?v=45';
+import { COLORS, CREW } from './palette.js?v=45';
+import { Input } from './input.js?v=45';
+import { Audio, LEVELS } from './audio.js?v=45';
+import { Fear } from './fear.js?v=45';
+import { Voices } from './voice.js?v=45';
+import { CouchHud, SHORT } from './couch-hud.js?v=45';
+import { SHOUTS, shouts } from './shouts.js?v=45';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=45';
+import { homeLeft } from './homecoming.js?v=45';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=45';
+import { COURSES as LIST, TOUR } from './tour.js?v=45';
+import { Ease } from './ease.js?v=45';
+import { award, count, finest, medal, verdict } from './medals.js?v=45';
+import { Front } from './front.js?v=45';
+import { Wipe } from './wipe.js?v=45';
+import { ORD, cupTable, table } from './results.js?v=45';
+import { icon } from './icons.js?v=45';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=45';
+import { TWISTS, tonight, worth } from './night.js?v=45';
+import { Grudge } from './grudge.js?v=45';
+import { Coach } from './coach.js?v=45';
+import { Behind } from './behind.js?v=45';
 
-export const VERSION = 44;
+export const VERSION = 45;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -369,7 +369,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=44'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=45'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -421,7 +421,9 @@ const TIPS = ['Hold HANDS by somebody to grab them. Let go when a pink word like
 const named = s => { const d = seats[0]; return !d || seats.includes('touch') ? s : s.replace('HANDS', input.name(d)).replace(/^HOP/, `HOP (${input.hopName(d)})`); };
 function pass(then, { ready = () => true, up = () => true, ...o } = {}) { if (passage) return; passage = { then, ready, up, read: o.title ? .9 : 0 }; wipe.shut(o); }
 const toMenus = step => pass(() => toLobby(step), { up: () => flat() || front?.ball?.shown > 1 });
-const toRace = (then = startRun, o = {}) => pass(then, { title: sim && !front && !hop ? '' : selectedRiver().name, tip: named(TIPS[tipN++ % TIPS.length]), ready: () => drawn(), up: () => !view.cold && !view.warming, ...o });
+// a Float Night says what the round is while its river is being drawn
+const tonightSays = then => { const w = raceType === 'cup' && TWISTS[heatsOf()[cup ? cup.round + (then === nextCupHeat) : 0]?.twist]; return w ? { title: w.name, tip: w.say } : {}; };
+const toRace = (then = startRun, o = {}) => pass(then, { title: sim && !front && !hop ? '' : selectedRiver().name, tip: named(TIPS[tipN++ % TIPS.length]), ready: () => drawn(), up: () => !view.cold && !view.warming, ...o, ...tonightSays(then) });
 function passing(dt) {
   wipe.tick(dt);
   if (passage && wipe.shutNow && passage.ready()) { const { then, up, read } = passage; passage = null; opening = { up, read, t: 0, seen: 0 }; then(); }
@@ -943,7 +945,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=44'),
+      import('./view.js?v=45'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
