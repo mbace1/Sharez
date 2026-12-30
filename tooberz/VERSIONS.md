@@ -1,5 +1,42 @@
 # TOOBERZ
 
+## v45 — 2026-12-30
+
+**Polish**
+
+- **Float Night** says what the next round is while its river loads.
+- Simple 3D on a phone held sideways shows what the World Tour and Float Night are again.
+- The water gun's picture is the colour of the water gun.
+
+## v44 — 2026-12-30
+
+**Float Night**
+
+- **Five quick sprints** down the last stretch of five rivers, with a new twist in every one: paddles that never run
+  out, a storm of homing ducks, balloons, rockets for everybody, wave after wave, points for dunks.
+- **The last round counts double.** Every night is a different five. It takes the place of the Float Cup.
+
+## v43 — 2026-12-30
+
+**Grudges**
+
+- **PAYBACK!** Somebody put you in the river? Put them in and you are even. The mark behind you is red for anybody you owe.
+- **The results remember** who got you, and how often.
+
+## v42 — 2026-12-30
+
+**The big one**
+
+- **A big wave** comes down every World Tour river from behind you, up to three times a race. It lifts whoever is last
+  first. Keep paddling and it takes you along; hop off the top for a trick.
+
+## v41 — 2026-12-30
+
+**Something to earn**
+
+- **Six new tubes** for your medals: Candy stripe, Bumblebee, Watermelon, Donut, Rainbow and, for all twenty-one,
+  Solid gold. Medals you already have count. Pick one where you choose who you are.
+
 ## v40 — 2026-12-30
 
 **Quicker to the river**

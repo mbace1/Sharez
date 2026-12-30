@@ -1,4 +1,4 @@
-// Float Cup in a browser. Use the actual keyboard, touch and scoring paths.
+// Float Night in a browser. Use the actual keyboard, touch and scoring paths.
 // node test/cup.cjs [cup tour] [--webgl]      (nothing: both, one after the other)
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -58,35 +58,36 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
     const menu = require('./_menu.cjs')(p), thumb = require('./_menu.cjs')(p, { tap: true });
     if (want('cup')) {
     await menu.game('cup'); await menu.ready(['Enter']);
-    assert.equal(await p.locator('#f-marks span').count(), 3); assert.equal(await p.locator('#f-name').textContent(), 'Float Cup');
+    assert.equal(await p.locator('#f-marks span').count(), 5); assert.equal(await p.locator('#f-name').textContent(), 'Float Night');
+    // what a night should add up to, kept here by hand from who came where
+    const SIX = [8, 5, 4, 3, 2, 1], night = () => p.evaluate(() => __tz.front.host.route());
+    let route = await night(), sum = [0, 0, 0, 0, 0, 0], names = [];
+    const round = async (n, order, check = true) => {
+      if (check) await heat(n, route[n - 1], sum); else await mode('play');
+      const name = await p.locator('#twist b').textContent(); names.push(name); assert.match(await p.locator('#twist small').textContent(), new RegExp(`Round ${n} of 5`));
+      await finish(order); assert(await p.evaluate(() => document.getElementById('twist').hidden), 'the card goes when they do');
+      const got = await p.evaluate(n => __tz.cup.heats[n - 1], n);      // the people somebody put in: one each, which only the game was there to count
+      sum = sum.map((v, id) => { const at = order.indexOf(id), place = (at < 0 ? 0 : SIX[at]) * (name === 'Double Points' ? 2 : 1); assert(name === 'Dunk Derby' ? got[id] >= place : got[id] === place, `${name}: ${got}`); return v + got[id]; });
+      assert.deepEqual(await p.locator('#res-table td:last-child').allTextContents(), sum.slice().sort((x, y) => y - x).map(String), name);
+      const box = await p.evaluate(() => { const r = document.getElementById('results'); return r.scrollWidth <= r.clientWidth; }); assert(box, 'the table fits');
+    };
     await menu.hit('f:go');
-    await heat(1, 'dam-break', [0, 0, 0, 0]);
-    await finish([0, 1, 2, 3]);
+    await round(1, [0, 1, 2, 3, 4, 5]);
     await p.evaluate(() => __tz.debug.results()); // redisplaying scores cannot add them twice
     await press('Space');
-    await heat(2, 'classic', [8, 5, 4, 3]);
-    await press('Escape'); await mode('pause'); await press('KeyR');
-    await heat(2, 'classic', [8, 5, 4, 3]);
-    assert(await p.evaluate(() => !document.body.classList.contains('couch') && !__tz.view.panes?.on));    // the cup's rivers keep their own camera
-    await finish([1, 2, 0, 3]);
-    await p.locator('#rematch').click();
-    await heat(3, 'dam-break', [12, 13, 9, 6]);
-    await finish([2, 0, 1, 3]);
-    assert.match(await p.locator('#res-title').textContent(), /TIE/);
-    assert.deepEqual(await p.locator('.cup-leader td:last-child').allTextContents(), ['17', '17', '17']);
+    await mode('play'); await press('Escape'); await mode('pause'); await press('KeyR');      // starting a round again keeps what you had
+    await round(2, [1, 2, 0, 3, 5, 4]);
+    await p.locator('#rematch').click(); await round(3, [2, 0, 1, 3, 4, 5]);
     await p.setViewportSize({ width: 360, height: 740 });
-    assert(await p.evaluate(() => document.getElementById('results').scrollWidth <= document.getElementById('results').clientWidth));
-    await p.locator('#rematch').tap();
-    await heat(1, 'dam-break', [0, 0, 0, 0]);
-    for (let i = 0; i < 3; i++) {
-      if (i) { await press('Space'); await mode('play'); }
-      await finish([1, 0, 2]);
-    }
-    assert.equal(await p.locator('#res-title').textContent(), 'P2 WINS!');
-    assert.deepEqual(await p.locator('#res-table td:last-child').allTextContents(), ['24', '15', '12', '0']);
-    assert.equal(await p.locator('#res-table tr:last-child td.current').textContent(), 'DNF');
+    await p.locator('#rematch').tap(); await round(4, [1, 0, 2, 3, 4]);                               // one of them never comes home
+    await p.locator('#rematch').tap(); await round(5, [1, 0, 2, 3, 4, 5]);
+    assert.equal(names.at(-1), 'Double Points'); assert.equal(new Set(names).size, 5);
+    const top = Math.max(...sum); assert.match(await p.locator('#res-title').textContent(), sum.filter(v => v === top).length > 1 ? /TIE/ : new RegExp(`P?${sum.indexOf(top) + 1}? ?WINS!`)); assert.match(await p.locator('#rematch').textContent(), /New night/);
+    // another night: other rounds, nothing carried over; and a tie is a tie
+    await p.locator('#rematch').tap(); await mode('play'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.cup-score')].map(e => parseInt(e.textContent))), [0, 0, 0, 0, 0, 0]);
+    sum = [0, 0, 0, 0, 0, 0]; await round(1, [0, 1, 2, 3, 4, 5], false);
     assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime')), null);
-    assert.equal(await p.evaluate(() => localStorage.getItem('tooberzBestTime:canyon')), null);
+    assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => /BestTime|medal/i.test(k))), [], 'a sprint is no record and no medal');
     await press('KeyQ'); assert.equal(await p.evaluate(() => __tz.mode), 'results');      // Q is HOP: it never leaves anything
     await press('Escape'); await menu.at('game');
     await thumb.hit('f:g-classic'); await menu.at('who'); assert.deepEqual(await p.evaluate(() => __tz.seats), ['kb1', 'kb2'], 'a thumb on the menu takes nobody\'s seat and none of its own'); await press('Space'); await press('Enter'); await menu.at('where');
@@ -96,7 +97,7 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
     assert.equal(await p.evaluate(() => document.body.classList.contains('couch')), webgl);
     assert.equal(await p.locator('.cup-score').count(), 0);
     await press('Escape'); await mode('pause'); await p.locator('[data-act=lobby]:visible').click(); await menu.at('where');
-    console.log('Float Cup: two complete series, both rivers, points, restart, tie, DNF, rematch and return to couch passed.');
+    console.log('Float Night: five rounds and five twists, points, a round again, somebody who never comes home, the double one, another night and return to couch passed.');
     }
     if (want('tour')) {
     // THE WORLD TOUR: the same table over all of its rivers, in order, on the water you picked

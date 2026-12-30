@@ -14,8 +14,8 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import { CLASSIC } from './river.js?v=40';
-import { Surge } from './surge.js?v=40';
+import { CLASSIC } from './river.js?v=45';
+import { Surge } from './surge.js?v=45';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 40;
@@ -51,6 +51,7 @@ export class Water {
     // The grid is laid from the current at t = 0, whenever a row is first needed: the view may
     // look at far water before the race gets there, and that must not change the race.
     const calm = (x, z, out) => { const t = this.t; this.t = 0; this._flow(x, z, out); this.t = t; return out; };
+    this.bore = null;                                    // the big one (bore.js), where there is one
     this.surge = river.canyon ? new Surge(river, rocks, calm) : null;
   }
   // which stretch of the river is worth simulating: from the last racer to the first
@@ -68,6 +69,7 @@ export class Water {
     this.t += dt;
     if (this.surge) this.surge.step(dt);
     if (this.surge && this.river.SEA) for (const [, s, u, h] of this.river.breakersAt(this.t)) this.surge.crest(s, u, this.river.SEA.w, h, dt);
+    if (this.bore?.on && this.surge) { const b = this.bore, w = this.river.halfW(b.s); for (const k of [-.66, 0, .66]) this.surge.crest(b.s + 1.4, k * w, w * .42, b.h * 1.1, dt); }
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const r = this.ripples[i];
       r.age += dt;
@@ -117,6 +119,7 @@ export class Water {
       h += r.lift * Math.exp(-q * q) / (1 + 0.15 * d);
     }
     if (this.surge) h += this.surge.height(x, z);
+    if (this.bore?.on) h += this.bore.height(x - this.river.cx(s), s);
     return h;
   }
   // Slope of the surface with the river's own fall taken out: what is left is
@@ -134,6 +137,7 @@ export class Water {
   flow(x, z, out) {
     this._flow(x, z, out);
     if (this.surge && (out.x !== 0 || out.z !== 0)) this.surge.push(x, z, out);
+    if (this.bore?.on && (out.x !== 0 || out.z !== 0)) { const s = -z, k = this.bore.push(s); if (k) { out.x += k * this.river.dcx(s); out.z -= k; } }
     return out;
   }
   _flow(x, z, out) {

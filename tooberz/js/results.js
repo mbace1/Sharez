@@ -1,8 +1,8 @@
 // THE END OF A RACE: who came where, with a face, and what each of them will be remembered for.
 // Only words and markup, from what the river counted (sim.js: t.stats); main.js puts it on the page, and
 // the lens (view.js) keeps the podium in whatever part of the screen the card leaves free.
-import { COLORS, CREW } from './palette.js?v=40';
-import { portrait } from './portrait.js?v=40';
+import { COLORS, CREW } from './palette.js?v=45';
+import { portrait } from './portrait.js?v=45';
 
 export const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -29,23 +29,24 @@ export function fame(tubers) {
   return got;
 }
 
-const line = (t, got) => {
+const line = (t, got, says) => {
+  const s = says?.(t); if (s) return s;                // what there is between the two of you comes before anything else
   const f = got.get(t.id);
   return f ? `<b>${f[0]}</b> ${f[1]}` : `${some(t.stats.dunks, 'dunk')} · ${some(t.stats.swims, 'swim')}`;
 };
 /** the start of everybody's line: the place, the face, the name, and what they did */
-function who(t, k, { place, name, got, more = '' }) {
+function who(t, k, { place, name, got, more = '', says }) {
   return `<tr style="--c:${COLORS[t.color % COLORS.length]};--i:${k}" class="${[t.bot ? '' : 'me', more].join(' ').trim()}"><td class="pl"><b>${place}</b></td>` +
-    `<td class="who"><span class="pic">${portrait(t.color % CREW.length, { bust: true })}</span><span><strong>${name}</strong> <small>${line(t, got)}</small></span></td>`;
+    `<td class="who"><span class="pic">${portrait(t.color % CREW.length, { bust: true })}</span><span><strong>${name}</strong> <small>${line(t, got, says)}</small></span></td>`;
 }
 
 /** a race down one river. `clock` writes a time; `last` is Last One Afloat, where the time is how long you lasted */
-export function table(rows, { nameOf, clock, last = false }) {
+export function table(rows, { nameOf, clock, last = false, says }) {
   const got = fame(rows), first = rows[0]?.finishT;
   return rows.map((t, k) => {
     const time = last ? clock(t.out ? t.outT : t.finishT) : t.finishT > 0 ? clock(t.finishT) : 'DNF';
     const small = last ? t.out ? some(t.stats.hits - t.stats.before, 'bank hit') : 'last afloat' : k && t.finishT > 0 && first > 0 ? '+' + (t.finishT - first).toFixed(2) : '';
-    return who(t, k, { place: ORD[t.place - 1] || '–', name: nameOf(t), got }) + `<td class="tm"><b>${time}</b>${small ? `<small>${small}</small>` : ''}</td></tr>`;
+    return who(t, k, { place: ORD[t.place - 1] || '–', name: nameOf(t), got, says }) + `<td class="tm"><b>${time}</b>${small ? `<small>${small}</small>` : ''}</td></tr>`;
   }).join('');
 }
 

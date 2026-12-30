@@ -56,6 +56,7 @@ const CUES = {
   // ── places ──
   rope: e => e.what === 'on' ? [['creak', .24, .8], ['grip', .2, .9]] : e.what === 'off' ? [['fling', e.good ? .34 : .16, e.good ? 1.1 : .9]] : [],
   party: e => e.what === 'bounce' ? [['boing', .36, e.high ? 1.2 : .95], ['wood', .12, .7]] : e.what === 'deck' ? [['wood', .3, .6], ['creak', .12, .7, .08]] : e.what === 'fling' ? [['fling', .34, 1.15]] : [],
+  bore: e => e.what === 'up' ? [] : [['splash', .4, .55], ['fling', .2, .6]],                 // the big one, right behind you
   trick: e => e.what === 'lip' ? [] : e.what === 'up' ? [['fling', .26, 1 + .07 * Math.min(3, (e.n || 1) - 1)]] : e.clean ? [['splash', .28, 1.15], ...notes([C, 4, 7, 12, 16].slice(0, 1 + Math.min(4, e.n || 1)).map(n => n + 2 * Math.min(3, (e.n || 1) - 1)), .14, .055)] : [['splash', .3, .85], ['thud', .2, .9]],
   rescue: () => [['flap', .22, 1.1], ...notes([C, 7], .13, .1, .04)],
   // ── the race ──
