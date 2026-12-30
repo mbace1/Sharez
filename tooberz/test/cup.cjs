@@ -104,7 +104,7 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
     await menu.game('tour'); if (await p.evaluate(() => __tz.seats.length) < 2) await press('Enter'); await press('Space'); await press('Enter'); await menu.at('where'); await press('KeyV');
     assert.match(await p.locator('#f-brief').textContent(), /^8 rivers/);
     await thumb.hit('f:go');
-    const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'venice', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
+    const TOUR = ['vang-vieng', 'west-coast', 'flooded-town', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'venice', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
     for (const [i, id] of TOUR.entries()) {
       await p.waitForFunction(id => __tz.mode === 'play' && __tz.R.id === id, id, { timeout: 60000 });
       assert.equal(await p.evaluate(() => __tz.R.pace), 'flood');
@@ -116,7 +116,7 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
     }
     assert.match(await p.locator('#res-team').textContent(), new RegExp(`World Tour champion · ${8 * TOUR.length} points`));
     assert.match(await p.locator('#rematch').textContent(), /New tour/);
-    await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'kalja-kellunta');
+    await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'vang-vieng');
     assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 0);
     console.log('World Tour: eight stops in order, points carried, the picked water kept, a champion and a new tour passed.');
     }

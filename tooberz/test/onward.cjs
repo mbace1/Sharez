@@ -23,7 +23,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
     const s = await p.evaluate(() => { const c = document.getElementById('results'), r = c.getBoundingClientRect(), b = [...c.querySelectorAll('.replay button')].map(e => ({ t: e.textContent, h: e.offsetHeight, over: e.scrollWidth - e.clientWidth })); return { medal: document.getElementById('res-medal').textContent, b, over: [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth], in: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; });
     ok(/^(Only )?[\d.]+ s from bronze$/.test(s.medal), `${k}: how close it was (${s.medal})`); ok(s.b.length === 3 && s.b.every(b => b.h >= 44 && b.over <= 0) && s.in && s.over.every(o => o <= 1), `${k}: three buttons fit (${JSON.stringify(s.b)}, ${s.over})`);
     if (glass) await p.locator('#results-next').tap(); else { await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => document.querySelector('#results .sel').id === 'results-next'); await p.keyboard.press('Space'); }
-    await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'venice', null, { polling: 100 }); ok(await p.evaluate(() => JSON.parse(localStorage.getItem('tooberz:last')).river === 'venice'), `${k}: Next river is the next river, and it is remembered`);
+    await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'kalja-kellunta', null, { polling: 100 }); ok(await p.evaluate(() => JSON.parse(localStorage.getItem('tooberz:last')).river === 'kalja-kellunta'), `${k}: Next river is the next river, and it is remembered`);
     ok(!errors.length, `${k}: no errors ${errors.slice(0, 2)}`);
   }));
   await browser.close(); server.close(); process.exit(bad ? 1 : 0);

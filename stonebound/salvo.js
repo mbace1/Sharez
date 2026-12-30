@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
-import { sin, cos, PI, tau, seedRandom } from './models.js?v=6'
-import { texture } from './world.js?v=6'
-import { X, Z } from './campaign.js?v=6'
+import { sin, cos, PI, tau, seedRandom } from './models.js?v=6.5'
+import { texture } from './world.js?v=6.5'
+import { X, Z } from './campaign.js?v=6.5'
 
 // Small reusable brushes for the three planes of a battle: the air, ground and sea.
 function flare() {
@@ -97,8 +97,9 @@ function path(s, a, v) {
   const offset = s.t === 0 ? 0.73 : s.t === 1 ? 0.79 : 0
   const r = offset / Math.max(0.92, Math.hypot(dx, dz))
   const f = r + (1 - r) * a
-  const lift = s.t === 1 ? 0.64 : s.t === 5 ? 5.8 : s.duration * 2.7
-  const h = s.t === 2 || s.t === 3 || s.sourceType === 2 ? 1.69 : s.sourceType === 0 ? 0.26 : 0.95
+  const lift = s.t === 4 ? 1.84 : s.t === 1 ? 0.64 : s.t === 5 ? 5.8 : s.duration * 2.7
+  const h =
+    s.t === 4 ? 2.9 : s.t === 2 || s.t === 3 || s.sourceType === 2 ? 1.69 : s.sourceType === 0 ? 0.26 : 0.95
   return v.set(s.x + dx * f, h * (1 - a) + 0.79 * a + 4 * a * (1 - a) * lift, s.z + dz * f)
 }
 export function salvo(scene) {
@@ -158,8 +159,8 @@ export function salvo(scene) {
       // A ram strikes with its swinging beam, and infantry make contact in person.
       if (s.t === -1 && s.duration <= 0.33) continue
       const a = s.age / s.duration
-      const r = s.t === 1 ? 0.067 : s.t === 2 || s.t === 3 ? 0.201 : 0.15
-      const hot = s.t === -1 || s.t === 5
+      const r = s.t === 4 ? 0.24 : s.t === 1 ? 0.067 : s.t === 2 || s.t === 3 ? 0.201 : 0.15
+      const hot = s.t === 4 || s.t === -1 || s.t === 5
       path(s, a, tip)
       last.copy(tip)
       const span = Math.min(0.23, 0.18 / s.duration, a)

@@ -1,73 +1,122 @@
-// The tutorial advances only from live simulation state. It has no separate
-// placement rules, scripted hits, timers for reading, or persistent rewards.
+// Three real actions, using the same walls, ammunition and guns as a campaign.
 export const lessons = [
-  ['stone', 'Tap a gold gap', 'Complete the ring to protect the keep.'],
-  ['hammer', 'Press Build', 'The preview shows where the stones go.'],
-  ['tower', 'Press Deploy', 'You can place guns inside sealed walls.'],
-  ['ball', 'Tap a blue +', 'Choose a firing position for your cannon.'],
-  ['ball', 'Press Place', 'Your cannon will fire automatically.'],
-  ['sword', 'Press Fight', 'Time will stop while you learn to aim.'],
-  ['target', 'Tap the white sail', 'Focus your guns for +1 damage per hit.'],
-  ['arrows', 'Press Barrage', 'Aim a volley at a group of enemies.'],
-  ['target', 'Tap the ship again', 'Fire the volley. The clock will start.'],
-  ['arrows', 'Volley away!', 'The number on Barrage counts down to reuse.'],
+  ['arrows', 'Tap the ship', 'One shot will sink it.', 'Fire'],
+  ['hammer', 'Tap the gold gap', 'Seal both stones with one tap.', 'Repair'],
+  ['ball', 'Tap the blue +', 'Station a cannon inside the wall.', 'Place'],
 ]
-export function lessonStep(g, state) {
-  if (g.phase === 'build') return g.secure ? 2 : state.cell == null ? 0 : 1
-  if (g.phase === 'arm') return !g.stock ? 5 : state.cell == null ? 3 : 4
-  if (g.cool[0] > 0) return 9
-  if (!g.lock) return 6
-  return state.cast === 0 ? 8 : 7
+export function opening(Campaign, send) {
+  const g = new Campaign()
+  g.build([...g.breaches])
+  g.arm()
+  g.fight()
+  g.raid()
+  g.battery = []
+  g.units[0].cd = 10
+  g.send = send
+  return g
+}
+export function lessonStep(game) {
+  return game.phase === 'battle' ? 0 : game.phase === 'build' ? 1 : 2
 }
 export const guide = [
   [
-    'pad',
-    'Controller and keyboard',
-    'Move the cursor with the left stick or arrows. Use the bottom button or Space to select. Shoulders or Q and E cycle commands. Use the left face button or C to run the highlighted command, the right button or X to cancel and the top button or V for the main action. Pan with the right stick or WASD. Triggers or − and + zoom. Use Select or F for the whole map, and left stick click or R to turn. Press Start or Enter to pause.',
-  ],
-  [
-    'stone',
     'Fortify',
-    'Tap a gold gap, check the preview and press Build. Tap the same tile twice for a shortcut. Swap changes the piece, Rotate turns it and Patch selects one block. Undo refunds stones.',
+    [
+      [
+        'hammer',
+        'Close the gold gaps',
+        'Tap a gap or choose Repair all. A sealed wall protects the keep. Undo refunds the stone.',
+      ],
+      [
+        'mill',
+        'Spend spare stone',
+        'Outposts can add a gun, strengthen walls, supply stone or speed up skills.',
+      ],
+      [
+        'stone',
+        'Shape a wall',
+        'Choose Walls, tap ground, rotate the piece and press Build. Use Single for a tight spot.',
+      ],
+    ],
   ],
   [
-    'ball',
     'Deploy',
-    'Choose a weapon and tap a blue +. Check its range, then press Place. Auto puts your selected weapon on a free tile. Press Fight to start the siege.',
+    [
+      [
+        'ball',
+        'Place a gun',
+        'Select a weapon and tap a blue + inside the wall. Undo returns it. Auto fight places all spare guns.',
+      ],
+      [
+        'arrow',
+        'Pick a crew',
+        'Cannons hit hard. Ballistas fire quickly. Catapults scatter packed troops. Trebuchets reach farther.',
+      ],
+      [
+        'sword',
+        'Start the siege',
+        'Press Fight. Your crews shoot automatically. Some crews follow you to the next landscape.',
+      ],
+    ],
   ],
   [
-    'target',
-    'Aim',
-    'Guns fire on their own. Tap a foe or its red marker to focus fire for +1 damage. Tap open ground to clear focus. A red edge arrow points to a foe off screen.',
+    'Defend',
+    [
+      [
+        'target',
+        'Fire from the keep',
+        'Tap a foe or red arrow, or press Fire for a target. Land three hits for a shield. Survive until the timer ends.',
+      ],
+      [
+        'arrows',
+        'Slow time to aim',
+        'Choose a skill, then tap the map. Barrage blasts a group. Tar pit slows it. Mend repairs a wall. Tap the skill again to cancel.',
+      ],
+      [
+        'medal',
+        'Chain your shots',
+        'Defeat foes within 3.5 seconds of each other to cut two seconds off skill cooldowns.',
+      ],
+    ],
   ],
   [
-    'arrows',
-    'Barrage',
-    'Choose Barrage, then tap a target or the ground. You can also drag from an ability to preview its area, then release to fire. Drag back to cancel. A number on a button shows seconds until it is ready again.',
+    'Controls',
+    [
+      [
+        'overview',
+        'Touch or mouse',
+        'Drag to pan. Pinch or scroll to zoom. The brackets fit the island. Drag a skill onto the map to preview its reach.',
+      ],
+      [
+        'pad',
+        'Controller',
+        'Left stick aims. Right stick pans. Triggers zoom. Bottom selects, top runs the main action. Shoulders cycle tools, left uses one and right cancels. Start pauses.',
+      ],
+      [
+        'book',
+        'Keyboard',
+        'Arrows aim. Space selects. V runs the main action. Q and E cycle tools, C uses one and X cancels. WASD pan, − and + zoom. Enter pauses.',
+      ],
+    ],
   ],
   [
-    'drop',
-    'Tar pit',
-    'Tap Tar pit, then a group to slow it. Tap the same ability button again to cancel before aiming.',
-  ],
-  [
-    'hammer',
-    'Mend',
-    'Choose Mend, then tap a highlighted wall or gap to restore one section. Keep enemies outside for 56 seconds and repair before the next siege.',
-  ],
-  [
-    'overview',
-    'Move the camera',
-    'Drag to pan and pinch to zoom. The corner brackets fit the entire island. Tap again to return. The curved arrow rotates the view.',
-  ],
-  [
-    'mill',
-    'Expand',
-    'Enclose a watchtower for another gun, a quarry for stronger walls, a mill for eight stones or a beacon for faster ability recovery.',
-  ],
-  [
-    'shield',
-    'Survive nine sieges',
-    'Threat targets enemies near the keep. Tap to switch to Nearest or Siege. From siege two, the 45-second building clock starts with your first stone. Each siege saves a checkpoint on this device.',
+    'Pace',
+    [
+      [
+        'leaf',
+        'Relaxed',
+        'Build without a timer. Recover one missing shield after a win, up to seven. Switch pace in Pause.',
+      ],
+      [
+        'sword',
+        'Standard',
+        'From siege two, your first stone starts a 45-second clock. Protect the gate against extra rams.',
+      ],
+      [
+        'tower',
+        'Return to a siege',
+        'Retry a defeat with your upgrades. The game saves each siege and unclaimed rewards in this browser.',
+      ],
+    ],
   ],
 ]

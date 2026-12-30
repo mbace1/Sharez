@@ -1,6 +1,6 @@
-import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6'
-import { salvo } from './salvo.js?v=6'
-import { transform, bake, beamHead } from './models.js?v=6'
+import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6.5'
+import { salvo } from './salvo.js?v=6.5'
+import { transform, bake, beamHead } from './models.js?v=6.5'
 import * as T from './vendor/three.module.min.js'
 import {
   Kit,
@@ -15,10 +15,10 @@ import {
   sin,
   cos,
   tau,
-} from './models.js?v=6'
-import { sites, X, Z, N, arms } from './campaign.js?v=6'
-import { buildWorld, sea } from './world.js?v=6'
-import { physics } from './effects.js?v=6'
+} from './models.js?v=6.5'
+import { sites, X, Z, N, arms, tile } from './campaign.js?v=6.5'
+import { buildWorld, sea } from './world.js?v=6.5'
+import { physics } from './effects.js?v=6.5'
 const view = document.querySelector('#view'),
   ink = document.querySelector('#ink'),
   ctx = ink.getContext('2d')
@@ -112,6 +112,7 @@ function release(m) {
 }
 export const fx = await physics(scene)
 export function clean() {
+  scores.length = 0
   for (let m of units.values()) release(m)
   units.clear()
   volleys.reset()
@@ -230,7 +231,7 @@ export function resize() {
   ink.width = W * dpr
   ink.height = H * dpr
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  const wide = H <= 580 && W > H
+  const wide = H <= 580 && W > H && !document.body.classList.contains('training')
   const old = close
   const hud = document.querySelector('header').getBoundingClientRect()
   const bar = document.querySelector('#bottom').getBoundingClientRect()
@@ -252,7 +253,17 @@ export function resize() {
   } else scale = autoFit ? fit : Math.max(fit, close * (old ? scale / old : 1))
   project()
 }
+let followingRiver = false
+export function river() {
+  // Keep the first sail inside the play area. A manual camera gesture takes over.
+  followingRiver = true
+  const shift = Math.max(0, 12.5 - (py - hudLimit - 40) / (scale * 0.685))
+  panX = -0.48 * shift
+  panZ = -0.88 * shift
+  project()
+}
 export function center(mode) {
+  followingRiver = false
   home = mode === 'home'
   autoFit = mode === 'fit'
   close = 0
@@ -277,11 +288,13 @@ export function zoomMap(amount, x = px, y = py) {
   pan(before, unproject(x, y))
 }
 export function pan(a, b) {
+  followingRiver = false
   panX = T.MathUtils.clamp(panX + a.x - b.x, -10, 10)
   panZ = T.MathUtils.clamp(panZ + a.z - b.z, -10, 10)
   project()
 }
 export function frame(x, z, level = 1) {
+  followingRiver = false
   autoFit = false
   panX = x
   panZ = z
@@ -289,6 +302,7 @@ export function frame(x, z, level = 1) {
   project()
 }
 export function turn() {
+  followingRiver = false
   direction += PI / 4
 }
 export function unproject(x, y) {
@@ -302,12 +316,19 @@ export function screen(x, z, y = 0) {
   aim.set(x, y, z).project(camera)
   return [((aim.x + 1) * W) / 2, ((1 - aim.y) * H) / 2]
 }
+const scores = []
 export function react(kind, data) {
+  if (kind === 'direct') {
+    scores.push({ ...data, born: clock })
+    if (scores.length > 12) scores.shift()
+    return
+  }
+  if (kind === 'chain') return
   volleys.event(kind, data)
   if (kind === 'crack') {
     fx.crack(data)
     shake = data.broken ? 0.115 : 0.045
-    if (cinema && data.broken) {
+    if (!quiet && cinema && data.broken) {
       cineX = X(data.i)
       cineZ = Z(data.i)
       punch = 1
@@ -491,11 +512,11 @@ function overlay(g, state) {
     arm = g.phase === 'arm'
   if (build || arm) {
     for (let i of g.breaches) if (!g.walls.has(i)) cell(i, '#ffb313ce', '#fff6ae', 2.4)
-    if (state.tutorial && state.step === 0) cue(...screen(0, 3, 0.07))
+    if (state.tutorial && state.step === 1) cue(...screen(0.5, 3, 0.07))
     if (arm && g.stock) {
       // Ground targets can sit behind a tall turret. Mark the exact tap point.
       for (const i of g.held)
-        if (g.available(i) && i !== state.cell) {
+        if (g.available(i) && i !== state.cell && (!state.tutorial || i === tile(2, 1))) {
           const [x, y] = screen(X(i), Z(i))
           const radius = Math.min(12, 0.32 * scale)
           ctx.beginPath()
@@ -513,7 +534,7 @@ function overlay(g, state) {
           ctx.stroke()
         }
     }
-    if (state.tutorial && state.step === 3) cue(...screen(2, 1))
+    if (state.tutorial && state.step === 2) cue(...screen(2, 1))
     if (arm && state.cell != null) {
       const i = state.cell
       range(X(i), Z(i), arms[state.weapon].range + g.reach, '#c7ffff0e', '#fff9bd')
@@ -532,7 +553,7 @@ function overlay(g, state) {
       const [bx, by] = screen(vx, vz, 1)
       if (y < cy) y = by - [3.4, 1.3, 1.77, 1.33][n] * scale * 0.56 - 21
       else y += 12
-      if (arm || scale < 18 || (Math.abs(x - cx) < 6 && Math.abs(y - cy) < 40)) continue
+      if (state.tutorial || arm || scale < 18 || (Math.abs(x - cx) < 6 && Math.abs(y - cy) < 40)) continue
       if (
         x < 37 ||
         x > W - 37 ||
@@ -558,7 +579,7 @@ function overlay(g, state) {
       ctx.fillRect(
         x - length / 2 + 1,
         y + 1,
-        (length - 2) * (1 - (Math.max(0, gun.cd) * g.rate) / arms[gun.t].delay),
+        (length - 2) * Math.max(0, 1 - (Math.max(0, gun.cd) * g.rate) / arms[gun.t].delay),
         2,
       )
     }
@@ -570,7 +591,16 @@ function overlay(g, state) {
         cell(i, state.cast === 2 ? '#e65332a8' : '#e944261f', '#ffc160', state.cast === 2 ? 3 : 1.5)
     if (state.cast === 2 || state.aim?.index === 2)
       for (let [i, h] of g.walls) if (h < g.strength) cell(i, '#ffbb47cc', '#fff', 1.8)
-    const compact = H <= 580 && W > H
+    const compact = H <= 580 && W > H && !state.tutorial
+    const first =
+      !state.tutorial &&
+      g.wave === 1 &&
+      !g.manualShots &&
+      g.time > g.duration - 7 &&
+      !state.aim &&
+      state.cast < 0
+        ? g.priority()
+        : null
     for (const u of g.units) {
       let [x, y] = screen(u.x, u.z, [3.37, 1.36, 2.02, 2.14, 3.78][u.type])
       const active = u === g.lock
@@ -578,7 +608,14 @@ function overlay(g, state) {
         right = compact ? W - 185 : y < 294 ? W - 80 : W - 22
       const tx = Math.max(left, Math.min(right, x)),
         ty = Math.max(hudLimit, Math.min(barLimit, y))
-      const edge = tx !== x || ty !== y
+      const center = screen(u.x, u.z, 1)
+      const visible =
+        center[0] >= left && center[0] <= right && center[1] >= hudLimit && center[1] <= barLimit
+      const edge = !visible && (tx !== x || ty !== y)
+      if (!edge) {
+        x = tx
+        y = ty
+      }
       if (edge) {
         const a = Math.atan2(y - ty, x - tx)
         ctx.save()
@@ -609,9 +646,21 @@ function overlay(g, state) {
           '#ffd598',
         )
       }
-      if (state.tutorial && [6, 8].includes(state.step)) cue(...(edge ? [tx, ty] : screen(u.x, u.z, 1)))
+      if (state.tutorial && !state.volley && state.step === 0) cue(...(edge ? [tx, ty] : screen(u.x, u.z, 1)))
+      if (u === first) cue(...(edge ? [tx, ty] : screen(u.x, u.z, 1)))
       if (active) range(u.x, u.z, 1.02, '#ffc84424', '#ffe96e')
       indicators.push({ x: tx, y: ty, unit: u, edge })
+    }
+    while (scores.length && clock - scores[0].born > 1) scores.shift()
+    for (const score of scores) {
+      const age = clock - score.born
+      const [x, y] = screen(score.x, score.z, 1.45)
+      ctx.save()
+      ctx.globalAlpha = Math.min(1, 2 * (1 - age))
+      const labelX = Math.max(25, Math.min(W - 25, x))
+      const labelY = Math.max(hudLimit, Math.min(barLimit, y - (quiet ? 10 : 28 * age)))
+      tag(labelX, labelY, '−' + score.power, '#53331cf2', '#ffecad')
+      ctx.restore()
     }
     if (state.aim) {
       const { x, y, index } = state.aim
@@ -654,10 +703,16 @@ export function draw(g, state, dt) {
       frames = total = 0
     }
   }
+  if (followingRiver && g.time < g.duration - 2 && !g.units.some((u) => u.type === 0)) {
+    const f = quiet ? 0 : Math.exp(-dt * 3.2)
+    panX *= f
+    panZ *= f
+    if (Math.abs(panZ) < 0.01) followingRiver = false
+  }
   clock += dt
   facing += (direction - facing) * Math.min(1, dt * 9)
   punch = Math.max(0, punch - dt * 1.55)
-  shake *= Math.exp(-dt * 11)
+  shake = quiet ? 0 : shake * Math.exp(-dt * 11)
   project()
   garden.orient(camera)
   ivy.orient(camera)
@@ -667,7 +722,7 @@ export function draw(g, state, dt) {
   lanterns.forEach((s, i) => s.scale.setScalar(0.37 + 0.04 * sin(clock * 11 + i)))
   rotor.rotation.z = clock * 0.46
   const arm = !home && g.phase === 'arm'
-  tiles.visible = !home && !state.hidden && (arm || g.phase === 'build')
+  tiles.visible = !home && !state.hidden && !state.tutorial && (arm || g.phase === 'build')
   tiles.material.opacity = arm ? 0.73 : 0.24
   wallIvy.orient(camera)
   let n = 0

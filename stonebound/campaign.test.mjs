@@ -160,42 +160,178 @@ test('the first cog crosses open water, slows in tar and launches from its movin
   assert.ok(u.x > x && u.x - x < speed * 0.3)
 })
 
-import { lessonStep, lessons } from './lessons.js'
-test('the tutorial follows real actions and ends after the barrage removes its target', () => {
-  const game = new Campaign()
-  const cursor = { cell: null, cast: -1 }
-  const steps = []
-  function mark() {
-    steps.push(lessonStep(game, cursor))
-  }
-  mark()
-  cursor.cell = tile(0, 3)
-  mark()
-  game.build([...game.breaches])
-  cursor.cell = null
-  mark()
-  game.arm()
-  mark()
-  cursor.cell = tile(2, 1)
-  mark()
-  game.deploy(cursor.cell, 0)
-  cursor.cell = null
-  mark()
-  game.fight()
-  game.raid()
-  mark()
-  game.lock = game.units[0]
-  mark()
-  cursor.cast = 0
-  mark()
-  const target = game.lock
-  game.cast(cursor.cast, target.x, target.z)
-  cursor.cast = -1
-  for (let n = 0; n < 56; n++) game.step(1 / 30)
-  assert.ok(!game.units.includes(target))
-  mark()
-  assert.deepEqual(
-    steps,
-    lessons.map((_, n) => n),
-  )
+import { lessonStep, lessons, opening } from './lessons.js'
+test('the first tap sinks a real ship, then one repair and a gun complete training', () => {
+  const g = opening(Campaign, () => {})
+  const u = g.units[0]
+  assert.equal(lessonStep(g), 0)
+  assert.ok(g.cast(0, u.x, u.z))
+  for (let i = 0; i < 52; i++) g.step(1 / 30)
+  assert.equal(g.kills, 1)
+  assert.equal(g.units.length, 0)
+  const town = new Campaign()
+  assert.equal(lessonStep(town), 1)
+  town.build([...town.breaches])
+  assert.ok(town.arm())
+  assert.equal(lessonStep(town), lessons.length - 1)
+  assert.ok(town.deploy(tile(2, 1), 0))
+  town.fight()
+  assert.equal(town.battery.length, 2)
+})
+
+test('repair a connected gap, repair all or buy an outpost and undo the exact cost', () => {
+  const g = new Campaign()
+  const rear = tile(-3, -2)
+  g.breaches.add(rear)
+  g.walls.delete(rear)
+  assert.equal(g.gaps(tile(1, 3)).length, 2)
+  assert.equal(g.gaps().length, 3)
+  assert.ok(g.build(g.gaps()))
+  assert.ok(g.secure)
+  const before = g.supply
+  assert.ok(g.build(g.outpost(0)))
+  assert.equal(g.supply, before - 4)
+  assert.ok(g.has(0))
+  assert.deepEqual(g.outpost(0), [])
+  g.rollback()
+  assert.equal(g.supply, before)
+  assert.ok(!g.has(0))
+  g.rollback()
+  assert.equal(g.gaps().length, 3)
+})
+test('auto deployment never overwrites a gun, and recall only returns a new gun', () => {
+  const g = fresh()
+  g.build(g.outpost(0))
+  g.arm()
+  assert.equal(g.stock, 2)
+  g.reserves(1)
+  assert.equal(g.stock, 0)
+  assert.equal(g.guns.size, 3)
+  assert.ok(g.recall())
+  assert.ok(g.recall())
+  assert.ok(!g.recall())
+  assert.equal(g.stock, 2)
+  assert.equal(g.guns.size, 1)
+  g.reserves(2)
+  g.fight()
+  assert.ok(!g.recall())
+  assert.equal(g.battery.length, 3)
+})
+
+test('the keep cannon rewards a direct hit, clears adjacent enemies and cannot be spammed', () => {
+  const g = fresh()
+  g.arm()
+  g.fight()
+  g.next = 60
+  g.battery = []
+  const a = g.spawn(1, tile(6, 0)),
+    b = g.spawn(1, tile(7, 0))
+  assert.equal(g.priority(), a)
+  g.cool[0] = 10
+  assert.ok(g.command(a))
+  assert.ok(!g.command(b))
+  assert.equal(g.shots.length, 1)
+  for (let i = 0; i < 20; i++) g.step(0.03)
+  assert.equal(g.kills, 2)
+  assert.equal(g.bestChain, 2)
+  assert.ok(g.cool[0] < 8)
+  assert.ok(!g.command(a))
+  const ram = g.spawn(3, tile(8, 4))
+  for (let i = 0; i < 80; i++) g.step(0.03)
+  assert.ok(g.command(ram))
+  assert.equal(g.manualShots, 2)
+  const before = g.hp
+  for (let i = 0; i < 20; i++) g.step(0.03)
+  assert.equal(g.hits, 3)
+  assert.equal(g.hp, before + 1)
+})
+test('new landscapes retain experienced crews and lengthen the battles gradually', () => {
+  const g = fresh()
+  g.arm()
+  g.reserves(1)
+  g.fight()
+  assert.equal(g.duration, 25)
+  g.advance()
+  g.arm()
+  g.reserves(2)
+  g.fight()
+  assert.equal(g.duration, 39)
+  g.advance()
+  assert.equal(g.guns.size, 2)
+  assert.ok([...g.guns.values()].includes(2))
+  assert.equal(g.realm, 1)
+})
+
+test('Relaxed waits indefinitely after a repair and restores one missing shield', () => {
+  const g = fresh()
+  g.wave = 2
+  g.hp = 3
+  g.calm = true
+  g.step(800)
+  assert.equal(g.phase, 'build')
+  assert.equal(g.time, 45)
+  g.advance()
+  assert.equal(g.hp, 4)
+  assert.ok(!g.secure)
+})
+test('unclaimed upgrades survive a reload and apply exactly once, including a forced recovery choice', () => {
+  const g = fresh()
+  g.arm()
+  g.fight()
+  g.hp = 2
+  g.hits = 5
+  g.kills = 13
+  g.bestChain = 4
+  g.end(true)
+  const packed = checkpoint(g),
+    loaded = restore(packed)
+  assert.ok(loaded.offer().includes(2))
+  assert.equal(loaded.phase, 'reward')
+  assert.deepEqual(g.offer(), loaded.offer())
+  assert.deepEqual([loaded.hits, loaded.kills, loaded.bestChain], [5, 13, 4])
+  assert.ok(!loaded.accept(17))
+  assert.ok(loaded.accept(2))
+  assert.equal(loaded.hp, 5)
+  assert.equal(loaded.wave, 2)
+  assert.ok(!loaded.accept(2))
+  assert.equal(restore(checkpoint(loaded)).phase, 'build')
+})
+test('a v6.0 checkpoint can retry a lost battle without losing upgrades', () => {
+  const g = fresh()
+  g.damage = 4
+  g.wave = 3
+  const raw = JSON.parse(checkpoint(g))
+  delete raw.pending
+  g.arm()
+  g.fight()
+  g.hp = 0
+  g.step(0.05)
+  assert.equal(g.phase, 'lost')
+  const retry = restore(JSON.stringify(raw))
+  assert.deepEqual([retry.wave, retry.hp, retry.damage, retry.phase], [3, 7, 4, 'build'])
+})
+
+test('a player who takes three seconds to aim can still sink the first sail', () => {
+  const g = fresh()
+  g.arm()
+  g.deploy(tile(2, 1), 0)
+  g.fight()
+  for (let n = 0; n < 90; n++) g.step(1 / 30)
+  assert.ok(g.command())
+  for (let n = 0; n < 17; n++) g.step(1 / 30)
+  assert.equal(g.hits, 1)
+  assert.equal(g.kills, 1)
+})
+test('a friendly shot arriving first refunds the keep cannon immediately', () => {
+  const g = fresh()
+  g.arm()
+  g.fight()
+  g.next = 15
+  const u = g.spawn(1, tile(6, 0))
+  assert.ok(g.command(u))
+  g.hit(u, 20)
+  for (let n = 0; n < 16; n++) g.step(1 / 30)
+  assert.equal(g.reload, 0)
+  assert.equal(g.hits, 0)
+  assert.equal(g.kills, 1)
 })
