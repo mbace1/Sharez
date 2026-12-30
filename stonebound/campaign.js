@@ -80,6 +80,7 @@ export class Campaign {
     this.reach = 0
     this.skill = 1
     this.order = 0
+    this.calm = false
     this.load(realm)
   }
   load(realm) {
@@ -287,6 +288,7 @@ export class Campaign {
     this.spawn(t, entry(pos))
     if (t === 1 || (w >= 3 && r % 2 === 0)) this.spawn(1, entry(pos + 1))
     if (w >= 6 && r % 3 === 0) this.spawn(1, entry(pos - 1))
+    if (!this.calm && w >= 3 && r % 3 === 2 && !boss) this.spawn(3, entry(pos - 2))
     this.next = w === 1 ? 3.7 : w === 2 ? 4.25 : 4.83 - w * 0.18
   }
   // The keep has a separate player-controlled shot. The other guns keep firing.
@@ -480,7 +482,26 @@ export class Campaign {
     this.phase = win ? 'reward' : 'lost'
     this.send('end', win)
   }
+  offer() {
+    if (this.phase !== 'reward' || this.wave === 9) return []
+    if (!this.rewards) {
+      const picks = upgrades.map((_, n) => n)
+      while (picks.length > 3) picks.splice(Math.floor(Math.random() * picks.length), 1)
+      if (this.hp < 4 && !picks.includes(2)) picks[0] = 2
+      this.rewards = picks
+    }
+    return this.rewards
+  }
+  accept(id) {
+    if (this.phase !== 'reward' || !this.rewards?.includes(id)) return false
+    const [, , , stat, buff] = upgrades[id]
+    this[stat] += buff
+    this.advance()
+    return true
+  }
   advance() {
+    this.rewards = null
+    if (this.calm && this.hp < 7) this.hp++
     if (++this.wave % 2 === 1) {
       // Crews travel with the expedition. Leave at least one spot for a fresh choice.
       const crews = [...this.guns.values()].slice(1).slice(this.wave >= 5 ? -2 : -1)
@@ -489,7 +510,7 @@ export class Campaign {
     } else this.plan()
   }
   step(dt) {
-    if (this.phase === 'build' && this.started && this.wave > 1) {
+    if (this.phase === 'build' && !this.calm && this.started && this.wave > 1) {
       this.time -= dt
       if (this.time <= 0 && !this.arm()) this.end(false)
     }
@@ -546,6 +567,11 @@ export class Campaign {
 export function checkpoint(g) {
   return JSON.stringify({
     version: 3,
+    // Keep an unclaimed reward with the finished board, never the transient combat state.
+    pending:
+      g.phase === 'reward' && g.wave < 9
+        ? { picks: g.offer(), kills: g.kills, hits: g.hits, best: g.bestChain }
+        : null,
     wave: g.wave,
     realm: g.realm,
     hp: g.hp,
@@ -573,5 +599,21 @@ export function restore(data, send) {
   g.guns = new Map(o.guns)
   g.breaches = new Set(o.breaches)
   g.plan()
+  if (o.pending) {
+    const { picks, kills, hits, best } = o.pending
+    if (
+      g.wave >= 9 ||
+      !Array.isArray(picks) ||
+      picks.length !== 3 ||
+      new Set(picks).size !== 3 ||
+      !picks.every((n) => Number.isSafeInteger(n) && upgrades[n])
+    )
+      throw Error('Invalid rewards')
+    g.phase = 'reward'
+    g.rewards = picks
+    g.kills = Number(kills) || 0
+    g.hits = Number(hits) || 0
+    g.bestChain = Number(best) || 0
+  }
   return g
 }

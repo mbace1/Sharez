@@ -1,3 +1,8 @@
+## v6.4 — 2026-12-30
+A second chance
+
+Start in Relaxed with unlimited building time and one shield restored toward seven after each win. Change to Standard from Pause for timed repairs and extra rams. Retry a lost siege with your upgrades intact. A reward left unclaimed stays available after leaving the game.
+
 ## v6.3 — 2026-12-30
 The keep cannon
 

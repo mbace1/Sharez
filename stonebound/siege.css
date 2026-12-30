@@ -903,7 +903,7 @@ footer button.aiming {
 #title {
   background:
     linear-gradient(90deg, #232e25e8 0%, #24352bbc 23%, #1e2b2122 53%, transparent 78%),
-    url('./art/harbor.webp?v=6.3') 64% center/cover no-repeat;
+    url('./art/harbor.webp?v=6.4') 64% center/cover no-repeat;
 }
 .home .wordmark,
 .home .menu {
@@ -1076,7 +1076,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 58%, #21382eb8 78%, #21382e 100%),
-      url('./art/citadel.webp?v=6.3') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.4') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
   .home .wordmark {
@@ -1103,7 +1103,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 61%, #243429cf 74%, #21342b 82%),
-      url('./art/citadel.webp?v=6.3') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.4') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1111,7 +1111,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 52%, #243429ee 68%, #21342b 71%),
-      url('./art/citadel.webp?v=6.3') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.4') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1305,4 +1305,80 @@ footer button:disabled em:not(:empty) {
   right: 2px;
   background: #1a302b;
   color: #fff4d8;
+}
+
+.report {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 13px 0;
+  padding: 10px 0;
+  border-block: 1px solid #e8dfb935;
+}
+.report span {
+  font-size: 15px;
+  color: #e3ddc8;
+}
+.report span + span {
+  border-left: 1px solid #e8dfb935;
+}
+.report strong {
+  display: block;
+  color: #ffdea0;
+  font:
+    normal 24px Georgia,
+    serif;
+}
+.nextStop {
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  color: #e0e6d5;
+  text-align: center;
+  margin: 10px 0;
+}
+#panel button.gold small {
+  color: #523d29;
+}
+#panel .kicker {
+  letter-spacing: 0.17em;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #panel:has(.report) {
+    width: min(97%, 740px);
+    display: grid;
+    align-content: center;
+    align-content: safe center;
+    grid-template-columns: 0.94fr 1.06fr;
+    column-gap: 20px;
+    align-items: center;
+  }
+  #panel:has(.report) > :not(button) {
+    grid-column: 1;
+  }
+  #panel:has(.report) > button {
+    grid-column: 2;
+    grid-row: auto;
+  }
+  #panel:has(.report) > button:nth-of-type(1) {
+    grid-row: 1;
+  }
+  #panel:has(.report) > button:nth-of-type(2) {
+    grid-row: 2;
+  }
+  #panel:has(.report) > button:nth-of-type(3) {
+    grid-row: 3;
+  }
+  #panel:has(.report) > button:nth-of-type(4) {
+    grid-row: 4;
+  }
+  #panel:has(.report) .kicker::before,
+  #panel:has(.report) .kicker::after {
+    display: none;
+  }
+  #panel:has(.report) h2 {
+    font-size: 23px;
+  }
+  #panel:has(.report) .report,
+  #panel:has(.report) .nextStop {
+    margin: 0;
+  }
 }

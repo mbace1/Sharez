@@ -1,6 +1,6 @@
-import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6.3'
-import { salvo } from './salvo.js?v=6.3'
-import { transform, bake, beamHead } from './models.js?v=6.3'
+import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6.4'
+import { salvo } from './salvo.js?v=6.4'
+import { transform, bake, beamHead } from './models.js?v=6.4'
 import * as T from './vendor/three.module.min.js'
 import {
   Kit,
@@ -15,10 +15,10 @@ import {
   sin,
   cos,
   tau,
-} from './models.js?v=6.3'
-import { sites, X, Z, N, arms } from './campaign.js?v=6.3'
-import { buildWorld, sea } from './world.js?v=6.3'
-import { physics } from './effects.js?v=6.3'
+} from './models.js?v=6.4'
+import { sites, X, Z, N, arms } from './campaign.js?v=6.4'
+import { buildWorld, sea } from './world.js?v=6.4'
+import { physics } from './effects.js?v=6.4'
 const view = document.querySelector('#view'),
   ink = document.querySelector('#ink'),
   ctx = ink.getContext('2d')

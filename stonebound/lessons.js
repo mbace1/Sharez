@@ -67,6 +67,6 @@ export const guide = [
   [
     'shield',
     'Survive nine sieges',
-    'Pause to switch automatic aim between the keep, the nearest foe and siege engines. From siege two, the 45-second building clock starts with your first stone. Each siege saves a checkpoint on this device.',
+    'Pause to switch automatic aim between the keep, the nearest foe and siege engines. Relaxed has no build timer and restores one missing shield after a victory. In Standard from siege two, your first stone starts a 45-second timer. Switch in Pause. Lost sieges can be retried.',
   ],
 ]

@@ -1,5 +1,5 @@
-import { controller } from './commands.js?v=6.3'
-import { guide, lessons, lessonStep, opening } from './lessons.js?v=6.3'
+import { controller } from './commands.js?v=6.4'
+import { guide, lessons, lessonStep, opening } from './lessons.js?v=6.4'
 import {
   Campaign,
   checkpoint,
@@ -15,13 +15,16 @@ import {
   Z,
   tile,
   R,
-} from './campaign.js?v=6.3'
-import { icon } from './icons.js?v=6.3'
-import * as V from './view.js?v=6.3'
+} from './campaign.js?v=6.4'
+import { icon } from './icons.js?v=6.4'
+import * as V from './view.js?v=6.4'
 const $ = (s) => document.querySelector(s),
   footer = $('footer'),
   panel = $('#panel'),
   canvas = $('#view')
+let slotData = null,
+  relaxed = true,
+  durable = true
 let game,
   honors = 0,
   home = true,
@@ -36,6 +39,8 @@ let game,
   fast = false
 try {
   honors = Number(localStorage.stonebound) || 0
+  slotData = localStorage.getItem('stonebound.siege')
+  relaxed = localStorage.sbPace !== 'standard'
   muted = localStorage.sbMute === 'yes'
 } catch {}
 const state = {
@@ -105,11 +110,29 @@ function tip(text, ms = 2400) {
   $('#tip').textContent = text
   toastUntil = performance.now() + ms
 }
+function toggleMode() {
+  relaxed = !relaxed
+  game.calm = relaxed
+  try {
+    localStorage.sbPace = relaxed ? 'relaxed' : 'standard'
+  } catch {}
+  previous = ''
+  update()
+  pauseMenu()
+}
 function pause() {
   if (home || paused) return
   pointers.clear()
   modal('Siege paused', realms[game.realm])
   option('Resume', 'next', resume, 'gold')
+  if (!state.tutorial)
+    option(
+      relaxed ? 'Relaxed' : 'Standard',
+      'shield',
+      toggleMode,
+      '',
+      relaxed ? 'Untimed builds · Tap for Standard' : 'Timed builds · Tap for Relaxed',
+    )
   option('Field guide', 'book', () => help(pauseMenu))
   if (game.phase === 'battle' && !state.tutorial)
     option('Auto aim · ' + ['Protect keep', 'Nearest', 'Siege engines'][game.order], 'target', () => {
@@ -133,9 +156,12 @@ function pause() {
     return
   }
   option('Leave campaign', 'close', () => {
-    modal('Leave campaign?', 'Resume from the start of this siege')
+    modal(
+      'Leave campaign?',
+      durable ? 'Saved at the start of this siege' : 'This tab only · Storage unavailable',
+    )
     option('Continue playing', 'next', resume, 'gold')
-    option('Save siege & exit', 'tower', title)
+    option('Main menu', 'tower', title)
     option(
       'Abandon run',
       'close',
@@ -200,7 +226,7 @@ function completeLesson() {
   )
   const slot = saved()
   option(
-    slot ? 'Resume siege ' + slot.wave : 'Defend Willowford',
+    slot ? resumeName(slot) : 'Defend Willowford',
     'sword',
     () => {
       state.tutorial = false
@@ -274,24 +300,32 @@ function showLesson() {
   else if (game.phase === 'build') V.frame(0.3, 1.72, 1.23)
 }
 function writeCheckpoint(g) {
+  slotData = checkpoint(g)
   try {
-    localStorage.setItem('stonebound.siege', checkpoint(g))
-  } catch {}
+    localStorage.setItem('stonebound.siege', slotData)
+    durable = true
+  } catch {
+    durable = false
+  }
 }
 function save() {
   if (!state.tutorial) writeCheckpoint(game)
 }
 function forget() {
+  slotData = null
   try {
     localStorage.removeItem('stonebound.siege')
   } catch {}
 }
 function saved() {
   try {
-    return restore(localStorage.getItem('stonebound.siege'), event)
+    return restore(slotData, event)
   } catch {
     return null
   }
+}
+function resumeName(slot) {
+  return slot.phase === 'reward' ? 'Choose reward' : 'Resume siege ' + slot.wave
 }
 function title() {
   state.tutorial = false
@@ -318,7 +352,7 @@ function title() {
     learn = learn && localStorage.sbIntro !== 'done'
   } catch {}
   $('#start').innerHTML =
-    icon('sword') + (slot ? 'Resume siege ' + slot.wave : learn ? 'Play & learn' : 'Begin campaign')
+    icon('sword') + (slot ? resumeName(slot) : learn ? 'Play & learn' : 'Begin campaign')
   $('#start').onclick = slot
     ? () => {
         game = slot
@@ -358,50 +392,99 @@ function begin(captain, realm) {
   enter()
 }
 function enter() {
+  game.calm = relaxed
+  pointers.clear()
   home = false
   $('#title').hidden = true
   $('#play').hidden = false
   document.body.className = ''
   V.rebuild(game)
+  if (game.phase === 'reward') {
+    V.center('build')
+    $('#play').hidden = true
+    rewardMenu()
+    return
+  }
   phase()
+}
+function report() {
+  const stats = [
+    [game.kills || 0, 'Repelled'],
+    [game.hits || 0, 'Direct hits'],
+    [game.bestChain || 0, 'Best streak'],
+  ]
+  panel.insertAdjacentHTML(
+    'beforeend',
+    '<div class="report">' +
+      stats.map(([value, name]) => '<span><strong>' + value + '</strong>' + name + '</span>').join('') +
+      '</div>',
+  )
+}
+function retry() {
+  const slot = saved()
+  if (!slot) return title()
+  game = slot
+  enter()
 }
 function end(win) {
   if (state.tutorial) return
-  forget()
-  if (win) {
-    honors++
-    try {
-      localStorage.stonebound = honors
-    } catch {}
+  if (!win) {
+    modal('Try another defense', 'Siege ' + game.wave + ' of 9')
+    const reason = game.hp
+      ? 'The build timer ran out. Relaxed gives you all the time you need.'
+      : 'The keep lost its last shield. Try a ballista for fast foes or slow a group with Tar pit.'
+    panel.insertAdjacentHTML('beforeend', '<p>' + reason + '</p>')
+    option('Retry siege ' + game.wave, 'undo', retry, 'gold')
+    if (!relaxed)
+      option('Retry in Relaxed', 'shield', () => {
+        relaxed = true
+        try {
+          localStorage.sbPace = 'relaxed'
+        } catch {}
+        retry()
+      })
+    option('Main menu', 'tower', title)
+    return
   }
-  if (!win || game.wave === 9) {
-    modal(win ? 'Kingdom held' : 'Keep fallen', 'Siege ' + game.wave + ' of 9')
+  honors++
+  if (game.wave === 9) forget()
+  else save()
+  try {
+    localStorage.stonebound = honors
+  } catch {}
+  if (game.wave === 9) {
+    modal('Willowford stands', 'All nine sieges held')
+    report()
     panel.insertAdjacentHTML('beforeend', '<p>' + honors + ' honors earned across campaigns.</p>')
     option('Play again', 'sword', start, 'gold')
     option('Main menu', 'tower', title)
     return
   }
-  modal('Choose a reward', 'Siege ' + game.wave + ' held')
-  const pool = upgrades.slice()
-  while (pool.length > 3) pool.splice(Math.floor(Math.random() * pool.length), 1)
-  for (const [name, desc, key, stat, buff] of pool)
+  rewardMenu()
+}
+function rewardMenu() {
+  modal('Choose a reward', 'Siege ' + game.wave + ' held · +1 honor')
+  report()
+  const next = game.wave % 2 === 0 ? realms[(game.realm + 1) % 5] : realms[game.realm]
+  panel.insertAdjacentHTML(
+    'beforeend',
+    '<div class="nextStop">Next · ' + next + ' · Siege ' + (game.wave + 1) + ' of 9</div>',
+  )
+  for (const id of game.offer()) {
+    const [name, desc, key] = upgrades[id]
     option(
       name,
       key,
       () => {
-        game[stat] += buff
-        game.advance()
+        if (!game.accept(id)) return
         save()
-        if (game.wave % 2 === 1) V.rebuild(game)
-        else {
-          V.clean()
-          V.showWalls(game)
-        }
-        phase()
+        enter()
       },
       '',
       desc,
     )
+  }
+  option('Save for later', 'tower', title)
 }
 function event(kind, data) {
   V.react(kind, data)
@@ -443,7 +526,8 @@ function phase() {
         : 'Arrows to aim · Space to select · Q/E to cycle · C to use',
       3900,
     )
-  } else if (game.phase === 'build' && game.wave === 1) tip('Drag to pan · Pinch to zoom', 3500)
+  } else if (game.phase === 'build' && game.wave === 2)
+    tip(relaxed ? 'Relaxed · Build at your own pace' : '45s from the first stone', 2600)
   else tip('')
 }
 function shape() {
@@ -582,7 +666,7 @@ function quickBuild(ids) {
   }
   state.cell = null
   state.manual = false
-  tip(game.secure ? 'Gate sealed · Ready to deploy' : game.gaps().length + ' gaps left')
+  tip('')
   controls()
 }
 function claim(n) {
@@ -772,7 +856,7 @@ function fireAt(enemy) {
   update()
 }
 function update() {
-  const t = game.phase === 'battle' || (game.phase === 'build' && game.started && game.wave > 1)
+  const t = game.phase === 'battle' || (game.phase === 'build' && !game.calm && game.started && game.wave > 1)
   const status = state.tutorial ? '' : t ? Math.ceil(game.time) + 's' : ''
   const sig = [
     status,

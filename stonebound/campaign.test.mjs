@@ -261,3 +261,52 @@ test('new landscapes retain experienced crews and lengthen the battles gradually
   assert.ok([...g.guns.values()].includes(2))
   assert.equal(g.realm, 1)
 })
+
+test('Relaxed waits indefinitely after a repair and restores one missing shield', () => {
+  const g = fresh()
+  g.wave = 2
+  g.hp = 3
+  g.calm = true
+  g.step(800)
+  assert.equal(g.phase, 'build')
+  assert.equal(g.time, 45)
+  g.advance()
+  assert.equal(g.hp, 4)
+  assert.ok(!g.secure)
+})
+test('unclaimed upgrades survive a reload and apply exactly once, including a forced recovery choice', () => {
+  const g = fresh()
+  g.arm()
+  g.fight()
+  g.hp = 2
+  g.hits = 5
+  g.kills = 13
+  g.bestChain = 4
+  g.end(true)
+  const packed = checkpoint(g),
+    loaded = restore(packed)
+  assert.ok(loaded.offer().includes(2))
+  assert.equal(loaded.phase, 'reward')
+  assert.deepEqual(g.offer(), loaded.offer())
+  assert.deepEqual([loaded.hits, loaded.kills, loaded.bestChain], [5, 13, 4])
+  assert.ok(!loaded.accept(17))
+  assert.ok(loaded.accept(2))
+  assert.equal(loaded.hp, 5)
+  assert.equal(loaded.wave, 2)
+  assert.ok(!loaded.accept(2))
+  assert.equal(restore(checkpoint(loaded)).phase, 'build')
+})
+test('a v6.0 checkpoint can retry a lost battle without losing upgrades', () => {
+  const g = fresh()
+  g.damage = 4
+  g.wave = 3
+  const raw = JSON.parse(checkpoint(g))
+  delete raw.pending
+  g.arm()
+  g.fight()
+  g.hp = 0
+  g.step(0.05)
+  assert.equal(g.phase, 'lost')
+  const retry = restore(JSON.stringify(raw))
+  assert.deepEqual([retry.wave, retry.hp, retry.damage, retry.phase], [3, 7, 4, 'build'])
+})
