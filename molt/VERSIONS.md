@@ -1,5 +1,12 @@
 # MOLT — versions
 
+## v0.27.0 — 2026-12-30
+
+- The freight yard: timber crates, rusted drums, an old hoist with its hook, rubble in the corners, ivy over the walls and weeds in the joints.
+- Moss is part of the stone on the broken column, not lumps stuck on it.
+- Shed skins have dark banded backs and pale bellies.
+- Small plants added in v0.26 were never drawn. They are now, in every room.
+
 ## v0.26.0 — 2026-12-30
 
 The place itself, rebuilt.
