@@ -1,9 +1,9 @@
 // THE FIRST FLOAT (v52): a minute on flat water with one friend who does not fight back. One thing to do at a time, the
 // thing itself and not a page about it, and it only goes on when you have done it. Rules only: main.js draws the card.
 //   see(input, events) once a step. `at` is the row we are on, `n` how often it has changed, `done` when that was all
-import { addCourse } from './river.js?v=53';
-import { HOLD } from './scuffle.js?v=53';
-import kellunta from './levels/kalja-kellunta.js?v=53';
+import { addCourse } from './river.js?v=54';
+import { HOLD } from './scuffle.js?v=54';
+import kellunta from './levels/kalja-kellunta.js?v=54';
 
 /** key, what it says, what it says when you are in the water instead of on it. HANDS and HOP become the key in your hand */
 export const ROWS = [

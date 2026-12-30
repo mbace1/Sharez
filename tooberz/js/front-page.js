@@ -1,10 +1,10 @@
 // THE MENUS' PAGE: everything you can read or press between the title and the race. One section that says
 // which step it is at; front.js decides what is on it, the ball (globe-scene.js) is behind it all, and
 // front.css has the look. Every button is a data-act, so a tap goes the same way as everywhere (main.js).
-import { METALS } from './medals.js?v=53';
-import { logo, ring, INK } from './logo.js?v=53';
-import { portrait } from './portrait.js?v=53';
-import { COLORS, CREW } from './palette.js?v=53';
+import { METALS } from './medals.js?v=54';
+import { logo, ring, INK } from './logo.js?v=54';
+import { portrait } from './portrait.js?v=54';
+import { COLORS, CREW } from './palette.js?v=54';
 
 const icon = (s, x = '') => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" ${x}>${s}</svg>`;
 const BALL = icon('<circle cx="32" cy="32" r="27" fill="#17b3aa"/><path d="M34 10c9-4 21 3 23 14l-4 9c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-16 8-20z" fill="#ff5fa2" stroke-width="3"/><path d="M9 34c7-5 19-3 21 3 3 5-3 8-4 13-1 6-6 5-8 1-3-6-10-9-9-17z" fill="#ff8a2e" stroke-width="3"/><path d="M14 21c2-5 5-8 9-10" stroke="#fff"/><circle cx="32" cy="32" r="27"/>');
@@ -89,10 +89,12 @@ export function makePage({ rivers, waters }) {
     /** the tube you have on: a picture, its name, and how many medals off the next one is */
     tube(t) { const e = q('#f-ring'); e.hidden = !t; if (!t) return; const { name, svg, hint, many } = t, i = e.firstChild; if (i.dataset.h !== name + svg) { i.dataset.h = name + svg; i.innerHTML = svg; } set(e.querySelector('b'), name + ' tube'); set(e.querySelector('small'), hint); e.classList.toggle('one', !many); e.setAttribute('aria-label', `Your tube: ${name}. ${many ? 'Change it. ' : ''}${hint}`); },
     /** pick: is there a river to choose · i: where the ball is · best: a time for each water, '' for none, null for no waters at all */
-    where({ pick, i, name, brief, marks, best, water, go, raced, medals = [], here = [] }) {
+    where({ pick, i, route, name, brief, marks, best, water, go, raced, medals = [], here = [] }) {
       cls.toggle('pick', pick); set(q('#f-name'), name); set(q('#f-brief'), brief); page.go(go); q('#f-water').hidden = !best;
       q('#f-marks').replaceChildren(...marks.flatMap(m => { const e = document.createElement('span'); e.textContent = m; return [e, ' ']; }));
       if (best) speeds.forEach((b, k) => { set(b.lastChild, best[k] || (pick ? '–' : '')); b.setAttribute('aria-pressed', k === water); const m = here[k] || 0, e = b.querySelector('.medal'); e.hidden = !m; e.dataset.m = m; b.setAttribute('aria-label', `${waters[k].name}: ${m ? METALS[m] + ' medal, ' : ''}${best[k] ? 'your best is ' + best[k] : 'no time yet'}`); });
+      // on a tour the numbers are the order you go in, which is a new one every time
+      rivers.forEach((s, k) => { const n = route && s.no ? String(route.indexOf(s.id) + 1) : num(s); for (const e of [flags[k], dots[k]]) if (s.no) set(e.firstChild, n); });
       dots.forEach((d, k) => { d.setAttribute('aria-current', pick && k === i); d.classList.toggle('done', raced[k]); d.dataset.m = medals[k] || 0; }); flags.forEach((f, k) => { f.classList.toggle('here', pick && k === i); f.classList.toggle('done', raced[k]); f.dataset.m = medals[k] || 0; });
       page.fit();
     },
