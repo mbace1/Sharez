@@ -124,7 +124,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
       const w = await open({ viewport: { width: 640, height: 400 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); await w.ball(); await w.menu.game('tour'); await w.menu.ready(); await w.menu.go(); assert.equal(await w.at(), 'kalja-kellunta');
       const finish = async () => { await w.evaluate(() => { const { sim, R, debug } = __tz; debug.advance(200); for (const t of sim.tubers) { sim.teleport(t, R.cx(R.LENGTH) + 1, -R.LENGTH - 2); debug.advance(1); } }); await w.menu.mode('results'); };
       await finish(); await w.locator('#rematch').tap(); await w.is(() => __tz.mode === 'map' && document.querySelector('#hop.up')); note('on the way to stop two');
-      assert.equal(await w.locator('#hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 7 DINOSAUR VALLEY');
+      assert.equal(await w.locator('#hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 8 DINOSAUR VALLEY');
       assert.equal(await w.evaluate(() => [...document.querySelectorAll('#labels, #couch')].some(e => e.checkVisibility())), false, 'the river\'s name tags stay behind');
       await w.is(() => __tz.hop?.g.state.moving || __tz.mode === 'play'); await w.menu.mode('play'); assert.equal(await w.at(), 'dinosaur-valley'); note('and it gets there by itself');
       await finish(); await w.locator('#rematch').tap(); await w.menu.mode('map'); const at = Date.now(); await w.press('KeyX'); await w.menu.mode('play'); assert.equal(await w.at(), 'the-nile'); assert.deepEqual(w.errors, []); await w.close(); note(`any key skips it (${((Date.now() - at) / 1000).toFixed(1)} s)`);
