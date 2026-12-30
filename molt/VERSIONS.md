@@ -1,5 +1,13 @@
 # MOLT — versions
 
+## v0.25.0 — 2026-12-30
+
+- Frozen creatures look like cracked ice, not white plaster.
+- Fog has a soft top instead of a straight edge.
+- The lamp dims when you point it at something close, so you can see what it is.
+- Walls keep their brush strokes, chips and cracks when you stand right in front of them.
+- Creatures stand out better in the dark, colours are a little calmer, and the ammunition corner is easier to read.
+
 ## v0.24.0 — 2026-12-30
 
 - The wind comes in gusts, and drops dead just before an attack.
