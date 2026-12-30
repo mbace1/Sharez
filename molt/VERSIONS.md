@@ -1,5 +1,19 @@
 # MOLT — versions
 
+## v0.17.0 — 2026-12-30
+
+- All six guns are modelled again with about twice the detail, stencilled names and warnings, and parts that move: the riveter's drum turns with every shot, bolts and hammers snap, rotors spin up, the gravity hand's claws open and close.
+- Your left hand has a life of its own: it takes the drum away and brings a new one, feeds shells one by one, pushes when you shove, throws flares, and goes down on what you climb over.
+- The gun dips when you land, tilts when you slide or run along a wall, and you look it over when nothing happens for a while.
+
+## v0.16.0 — 2026-12-30
+
+The first of ten versions that are only about how it looks and moves.
+
+- Enemies come apart. Robots lose a head, a forearm or a shin that flies off and rolls to a stop with its eyes flickering; insects lose legs, claws and wings; a frozen one breaks into its own frozen pieces.
+- New small models that fall and lie about: chips of wall, splinters, shell, bent plates, bolts, springs and spent cases from the guns.
+- Fire, smoke and dust are painted now: lumpy, lit from above, and they thin out instead of fading. Blasts push dust along the floor.
+
 ## v0.15.0 — 2026-12-30
 
 - Parkour. Shove while you run and you slide, low and fast, taking the legs from under what is in the way. Jump at something low and you go over it; jump at something higher and you pull yourself up. Run, jump beside a wall and you run along it; jump again and you kick off.
