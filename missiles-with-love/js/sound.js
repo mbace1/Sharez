@@ -16,13 +16,13 @@ export const CUES = {
   sweden: { t: 6.42, cues: [[0.28, "Finland is not responding."], [3.16, "Oh well."], [4.36, "Inform Sweden."]] },
 };
 
-export function createSound() {
+export function createSound({ cues = CUES, dir = '../audio/' } = {}) {
   const sfx = createAudio({ volume: 0.6 }), { ctx, master } = sfx, bufs = {};
-  let out = null, ear = null, data = null, now = null, bed = null;
+  let out = null, ear = null, data = null, now = null, bed = null, air = null, hum = null;
   if (ctx) {
     out = ctx.createGain(); out.gain.value = 1.15; ear = ctx.createAnalyser(); ear.fftSize = 256; data = new Uint8Array(128); out.connect(ear).connect(master);
     bed = ctx.createGain(); bed.gain.value = 0; bed.connect(master);
-    for (const k of Object.keys(CUES)) fetch(new URL(`../audio/${k}.mp3`, import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[k] = b; }).catch(() => {});
+    for (const k of Object.keys(cues)) fetch(new URL(`${dir}${k}.mp3`, import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[k] = b; }).catch(() => {});
   }
   const hush = () => { if (now) try { now.stop(); } catch { /* it had finished */ } now = null; };
   // ── the tune: a small tired march of our own, bass and chord, with a trembling string on top ──
@@ -46,9 +46,37 @@ export function createSound() {
   const b = sfx.beep, z = sfx.noise;
   return {
     sfx, tick,
-    music(v) { on = v; if (!v && bed) bed.gain.setTargetAtTime(0, ctx.currentTime, 0.1); },
+    music(v) { on = v; if (v) { at = 0; n = 0; } if (!v && bed) bed.gain.setTargetAtTime(0, ctx.currentTime, 0.1); },
     say(k, from = 0) { hush(); if (!ctx || !bufs[k] || from >= bufs[k].duration) return; const s = ctx.createBufferSource(); s.buffer = bufs[k]; s.connect(out); s.start(0, from); s.onended = () => { if (now === s) now = null; }; now = s; },
     hush,
+    /** the air going past, and the weather: rain drums, snow is only wind */
+    air(speed, fall = null) {
+      if (!ctx || ctx.state !== 'running') return;
+      if (!air) { const n = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const lane = (type, f) => { const src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = n; src.loop = true; flt.type = type; flt.frequency.value = f; g.gain.value = 0; src.connect(flt).connect(g).connect(master); src.start(); return { flt, g }; }; air = { wind: lane('bandpass', 400), rain: lane('highpass', 2600) }; }
+      const t = ctx.currentTime; air.wind.g.gain.setTargetAtTime(speed * (fall === 'snow' ? 0.13 : 0.09), t, 0.15); air.wind.flt.frequency.setTargetAtTime(240 + speed * 420, t, 0.2); air.rain.g.gain.setTargetAtTime(fall === 'rain' && speed ? 0.045 : 0, t, 0.3);
+    },
+    /** the control room, before you leave it: a hum, a clock and a radar going round */
+    room(on) { if (!ctx) return; if (!hum) { hum = ctx.createGain(); hum.gain.value = 0; hum.connect(master); for (const [f, v] of [[50, 0.5], [100, 0.28], [151, 0.1]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(hum); o.start(); } } hum.gain.setTargetAtTime(on ? 0.075 : 0, ctx.currentTime, 0.25); },
+    ping(v = 1) { b({ freq: 1320, dur: 0.5, type: 'sine', vol: 0.09 * v }); b({ freq: 1320, dur: 0.34, type: 'sine', vol: 0.03 * v, when: 0.26 }); },
+    tock() { b({ freq: 2100, dur: 0.018, type: 'square', vol: 0.025 }); },
+    /** falling into the map */
+    dive() { if (!ctx) return; const t = ctx.currentTime, n = ctx.createBuffer(1, ctx.sampleRate * 2.4, ctx.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = n; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(3200, t + 1.9); f.frequency.exponentialRampToValueAtTime(500, t + 2.35); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 1.85); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.35); s.connect(f).connect(g).connect(master); s.start(t); b({ freq: 45, to: 170, dur: 1.9, type: 'sawtooth', vol: 0.1 }); b({ freq: 98, to: 40, dur: 0.7, type: 'sine', vol: 0.6, when: 1.9 }); },
+    /** something going past an ear: a treetop, a roof */
+    pass(v = 1) { z({ dur: 0.2, vol: 0.13 * v, cutoff: 1500 }); },
+    /** water on the stones */
+    steam() { for (let i = 0; i < 3; i++) z({ dur: 0.7 - i * 0.12, vol: 0.12, cutoff: 9000, when: i * 0.09 }); },
+    splash() { z({ dur: 0.35, vol: 0.2, cutoff: 3000 }); b({ freq: 420, to: 900, dur: 0.09, type: 'sine', vol: 0.16, when: 0.08 }); },
+    horn() { for (const f of [349, 440]) b({ freq: f, dur: 0.24, type: 'sawtooth', vol: 0.035 }); },
+    /** the tune running down */
+    unwind() { for (const f of [294, 220, 147]) b({ freq: f, to: f / 5, dur: 0.9, type: 'triangle', vol: 0.16 }); },
+    /** touching the ground, and what you can hear once it is quiet */
+    settle() { b({ freq: 120, to: 48, dur: 0.2, type: 'sine', vol: 0.5 }); z({ dur: 0.3, vol: 0.14, cutoff: 1200 }); },
+    quiet(layer) { if (layer === 'summer') for (let i = 0; i < 3; i++) { b({ freq: 659, dur: 0.17, type: 'sine', vol: 0.13, when: i * 1.15 }); b({ freq: 523, dur: 0.3, type: 'sine', vol: 0.13, when: i * 1.15 + 0.3 }); } else if (layer === 'rain') for (let i = 0; i < 16; i++) b({ freq: 1500 + Math.random() * 1400, to: 900, dur: 0.05, type: 'sine', vol: 0.05, when: Math.random() * 3.6 }); else for (const [w, f] of [[0.4, 392], [1.7, 440]]) b({ freq: f, to: f * 1.25, dur: 1.1, type: 'sine', vol: 0.035, when: w }); },
+    thunder(far = 0.5) { z({ dur: 1.9, vol: 0.4 - far * 0.2, cutoff: 260, when: far * 1.5 }); b({ freq: 60, to: 30, dur: 1.3, type: 'sine', vol: 0.4, when: far * 1.5 }); },
+    thunk() { z({ dur: 0.18, vol: 0.4, cutoff: 900 }); b({ freq: 190, to: 70, dur: 0.16, type: 'triangle', vol: 0.4 }); },
+    pick() { b({ freq: 880, to: 1175, dur: 0.09, type: 'triangle', vol: 0.18 }); },
+    alarm() { for (let i = 0; i < 4; i++) b({ freq: i % 2 ? 620 : 830, dur: 0.13, type: 'square', vol: 0.07, when: i * 0.15 }); },
+    works() { for (let i = 0; i < 9; i++) { z({ dur: 0.12, vol: 0.28, cutoff: 1800 + i * 500, when: i * 0.11 }); b({ freq: 392 * 2 ** ([0, 4, 7, 12, 7, 12, 16, 19, 24][i] / 12), dur: 0.22, type: 'triangle', vol: 0.24, when: i * 0.11 }); } },
     /** 0..1: how open his mouth is */
     mouth() { if (!now || !ear || ctx.state !== 'running') return -1; ear.getByteTimeDomainData(data); let p = 0; for (const v of data) p = Math.max(p, Math.abs(v - 128)); return Math.min(1, p / 70); },
     launch() { z({ dur: 0.9, vol: 0.32, cutoff: 2600 }); b({ freq: 70, to: 190, dur: 0.8, type: 'sawtooth', vol: 0.12 }); },

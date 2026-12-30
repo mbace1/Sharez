@@ -68,7 +68,7 @@ export class Input {
   // main.js owns the elements; this only reads fingers off them.
   attachTouch({ zone, base, knob, use, hop, grab, pause }) {
     const T = this.touch, R0 = 56;
-    const place = (x, y) => { knob.style.transform = `translate(${x}px, ${y}px)`; };
+    const place = (x, y) => { knob.style.transform = `translate(${T.mirror ? -x : x}px, ${y}px)`; };      // the whole glass is turned round for a left hand (style.css)
     const end = e => {
       for (const c of e.changedTouches) if (c.identifier === T.id) { T.id = null; T.mx = T.mz = 0; base.style.opacity = 0; place(0, 0); }
     };
@@ -77,7 +77,7 @@ export class Input {
       if (T.id !== null) return;
       const c = e.changedTouches[0];
       T.id = c.identifier; T.ox = c.clientX; T.oy = c.clientY;
-      base.style.left = c.clientX + 'px'; base.style.top = c.clientY + 'px'; base.style.opacity = 1;
+      base.style.left = (T.mirror ? innerWidth - c.clientX : c.clientX) + 'px'; base.style.top = c.clientY + 'px'; base.style.opacity = 1;
     }, { passive: false });
     zone.addEventListener('touchmove', e => {
       e.preventDefault();

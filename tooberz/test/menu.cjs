@@ -53,9 +53,10 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   ok(await until(() => __tz.audio.score?.on && __tz.audio.score.mood === 'lobby'), 'the menu music plays');
 
   await pad(8); await pad(13); await stick(1); ok(await at('options') === 'o-mute', 'SELECT opens; d-pad and stick step one line a push');
-  await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.post.on), 'A turns the screen effects off');
-  await stick(1); await pad(0); ok(await p.evaluate(() => !__tz.view.shakeOn && !__tz.view.post.on), 'camera shake off, and the effects stay off');
-  await stick(1); const views = []; for (let i = 0; i < 3; i++) { await pad(0); views.push(await p.locator('#o-couch').textContent()); }
+  const down = async to => { for (let i = 0; i < 14 && await at('options') !== to; i++) await stick(1); };      // one line a push, past whatever else is in the list
+  await down('o-post'); await pad(0); ok(await p.evaluate(() => !__tz.view.post.on), 'A turns the screen effects off');
+  await stick(1); await pad(0); ok(await at('options') === 'o-shake' && await p.evaluate(() => !__tz.view.shakeOn && !__tz.view.post.on), 'camera shake off, and the effects stay off');
+  await down('o-couch'); const views = []; for (let i = 0; i < 3; i++) { await pad(0); views.push(await p.locator('#o-couch').textContent()); }
   ok(views.join() === 'SPLIT,SHARED,AUTO', 'the couch view goes split, shared and back to auto'); await pad(0);
   await pad(1); ok(await mode() === 'lobby' && await p.evaluate(() => __tz.seats.length) === 0, 'B goes back, and nobody joined by accident');
   await boot(); await key('KeyX'); await menu.at('game');

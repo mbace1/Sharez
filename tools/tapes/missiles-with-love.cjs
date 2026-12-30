@@ -1,20 +1,19 @@
-// MISSILES WITH LOVE on the TV: over Ladoga with the officer on the line, then a busy
-// night with a bot that waits for a crowd. The bot and the seed decide what is filmed.
-const bot = () => {
-  window.__play = () => {
-    const G = __mwl.G; if (!G || __mwl.mode !== 'play') return; window.__n = (window.__n || 0) + 1; if (__n % 9) return;
-    const ms = G.missiles.filter((m) => m.lost && !m.shock && m.kind !== 'back' && m.travelled > 60 && !G.hearts.some((h) => Math.hypot(h.tx - m.x, h.ty - m.y) < 45) && !G.blooms.some((b) => Math.hypot(b.x - m.x, b.y - m.y) < 40));
-    let best = null, n = 0; for (const m of ms) { const c = ms.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < 60).length + (m.to && Math.hypot(m.to.x - m.x, m.to.y - m.y) < 70 ? 3 : 0); if (c > n) { n = c; best = m; } }
-    if (best && n > 1) __mwl.tap(best.x + Math.cos(best.a) * best.speed * 0.35, best.y + Math.sin(best.a) * best.speed * 0.35);
-  };
-};
+// MISSILES WITH LOVE on the TV: a launch seen on the map, a summer depot, a snow cabin
+// under the northern lights. The game's own pilot flies; the page and the picture are the game's.
+const cut = (layer, kind, low, frames) => ({
+  frames,
+  async setup(p) {
+    await p.eval(([layer, kind]) => {
+      __fly.sky(layer); __fly.start(); const F = __fly.F; F.mode = 'free'; const s = F.places.filter((x) => x.kind === kind)[kind === 'sauna' ? 2 : 0]; F.x = s.x - 120; F.z = s.z + 190; F.y = 50; F.h = 0.56; F.v = 88; F.fuel = 30; F.aim = s; __fly.W.map(0, true);
+      for (const m of F.strays.slice(0, 3)) { m.with = ++F.friends; m.x = F.x; m.z = F.z + 20; m.y = 50; }
+    }, [layer, kind]); await p.run(60);
+  },
+  frame: (p) => p.eval((low) => { const c = __fly.pilot(__fly.F, { low }), k = (code, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code })); k('ArrowLeft', c.x < -0.15); k('ArrowRight', c.x > 0.15); k('ArrowUp', c.y > 0.2); k('ArrowDown', c.y < -0.2); }, low),
+});
 module.exports = {
-  url: '?seed=11',
-  async ready(p) { await p.page.waitForFunction(() => window.__mwl); await p.page.evaluate(() => localStorage.setItem('missilesLove.taught', '1')); await p.page.reload(); await p.page.waitForFunction(() => window.__mwl); },
-  async start(p) { await p.hide('.arcade-home, #pauseBtn'); await p.eval(bot); await p.eval(() => __mwl.start()); await p.run(2700); },
-  shots: [
-    { frames: 105, frame: (p) => p.eval(() => __play()) },
-    { frames: 135, async setup(p) { await p.eval(() => { const G = __mwl.G; G.day = 11; G.queue = []; G.missiles.length = 0; }); for (let i = 0; i < 330; i++) await p.eval(() => { __play(); __tape.step(1000 / 30); }); }, frame: (p) => p.eval(() => __play()) },
-  ],
-  still: 190,
+  url: '?layer=summer',
+  async ready(p) { await p.page.waitForFunction(() => window.__fly); },
+  async start(p) { await p.hide('.arcade-home, #pauseBtn, .pad, #map, #hint, #mark, #call'); },
+  shots: [{ frames: 80, async setup(p) { await p.eval(() => __fly.start()); await p.run(270); } }, cut('summer', 'depot', 30, 85), cut('snow', 'sauna', 34, 90)],
+  still: 205,
 };
