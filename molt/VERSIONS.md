@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.21.0 — 2026-12-30
+
+- Fungus grows in the damp: clusters under the broken roof, shelves on the walls and tree trunks. In the dark it glows amber and blue and lights the floor around it.
+- Big ribbed leaves in the shade, indoors and out, each one bending on its own stalk.
+- Rubble and stones have real broken faces instead of flat triangles.
+
 ## v0.20.0 — 2026-12-30
 
 - A working laboratory: server racks still ticking over, culture tanks with something asleep in them, gas bottles, centrifuges, microscopes, glassware, trolleys and stools, 17 pieces in five rooms.
