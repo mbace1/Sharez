@@ -16,9 +16,9 @@ const course = withPool({
   fall: [.013, .08], current: [4.5, 11.4], chop: [.05, .25], bed: 3, squeeze: 1.2, rocky: 0, bends: true,
   width: s => (7.7 + 2.9 * grand(s) + 4.4 * smooth(556, 584, s)) * wide(s),
   names: [[14, 'RIO PICCOLO'], [62, 'MIND YOUR HEAD'], [196, 'RIO DEI GATTI'], [262, 'THE GRAND CANAL'], [342, 'THE BIG BRIDGE'], [492, 'THE HOST'], [548, 'THE LAGOON']],
-  RAPIDS: [[88, 134, .8], [178, 236, .95], [262, 322, .6], [354, 402, .95], [466, 500, .85], [530, 572, .9]],
+  RAPIDS: [[88, 134, .8], [178, 236, .95], [262, 322, .6], [354, 402, .95], [470, 500, .85], [530, 572, .9]],
   // water gates, one lower than the last: the tide is a long way out tonight
-  DROPS: [[92, 1.7], [146, 1.5], [184, 2.2], [240, 1.5], [360, 2.6], [462, 1.5], [482, 1.5], [534, 2.5]],
+  DROPS: [[92, 1.7], [146, 1.5], [184, 2.2], [240, 1.5], [360, 2.6], [472, 1.6], [489, 1.4], [534, 2.5]],
   TRAINS: [{ s: 100, uf: 0, w: 4, n: 2, L: 8.5, A: .95 }, { s: 192, uf: 0, w: 4.2, n: 2, L: 9, A: 1.15 }, { s: 276, uf: 0, w: 5, n: 4, L: 10, A: .8 }, { s: 368, uf: 0, w: 4.2, n: 3, L: 9, A: 1.25 }, { s: 542, uf: 0, w: 5, n: 3, L: 9.5, A: 1.2 }],
   HOLES: [{ s: 153, uf: .45, w: 2, k: .85, z: 1.2 }, { s: 248, uf: -.45, w: 2, k: .85, z: 1.2 }, { s: 392, uf: .45, w: 2, k: .85, z: 1.2 }],
   BOILS: [{ s: 206, uf: .3, r: 2.6 }, { s: 384, uf: -.3, r: 2.6 }],
@@ -53,7 +53,7 @@ const gondola = c => [box(0, .16, 0, .66, .3, 2.5, '#17181f', { hard: 1 }), box(
 const stall = c => [box(0, .1, 0, 1.6, .22, 1, '#6a4a34'), box(0, .65, .5, 1.35, .32, .3, c), box(0, 2.7, 0, 1.6, .1, 1.1, c), limb([-1.45, 0, 0], [-1.45, 2.7, 0], .05, CREAM), limb([1.45, 0, 0], [1.45, 2.7, 0], .05, CREAM), ball(0, 1.45, -.3, .3, .34, .3, '#f0b890'), box(0, .85, -.3, .32, .4, .24, CREAM), ...glow([ball(-1.1, 2.3, 1, .2, .24, .2, LIT), ball(1.1, 2.3, 1, .2, .24, .2, LIT)])];
 
 export default {
-  id: 'venice', look: () => import('./venice-look.js?v=51'), ropes: [{ s: 52, u: 1.8, side: 1, tree: 'hoist', c: '#5a3a3a', leaf: '#2f3a44' }], noArch: [...LOWS.map(s => [s - 9, s + 9]), [GRAND[0] + 2, 364], [MASK - 9, MASK + 9], POOL.shut], name: 'Venice', short: 'Venice', place: 'Italy, on the last night of carnival', sign: 'VENICE', bank: '#ffb03a',
+  id: 'venice', look: () => import('./venice-look.js?v=51'), ropes: [{ s: 52, u: 1.8, side: 1, tree: 'hoist', c: '#5a3a3a', leaf: '#2f3a44' }], noArch: [...LOWS.map(s => [s - 9, s + 9]), [GRAND[0] + 16, 329], [BIG - 9, 364], [MASK - 9, MASK + 9], POOL.shut], name: 'Venice', short: 'Venice', place: 'Italy, on the last night of carnival', sign: 'VENICE', bank: '#ffb03a',
   brief: 'The last night of carnival. Sit down for the low bridges, mind the gondolas coming the other way, and stay for the fireworks.',
   pool: POOL, pads: POOL.pads, course, light, ground, fronts: () => true, stones: '#5f6a80', moss: 9, flat: 1, low: LOWS.map(s => ({ s })),
 
@@ -71,7 +71,7 @@ export default {
 
   pieces(R) {
     // the gondolas are going home, and home is behind you: three of them, up the canal one after the other, weaving
-    const [A, B] = GRAND, WARN = 2.6, V = 3.4, GAP = 13, RUN = (B - A + 2 * GAP) / V + WARN + 1, pose = n => (t, a, run) => {
+    const [A, B] = [GRAND[0] + 16, 330], WARN = 2.6, V = 3.4, GAP = 13, RUN = (B - A + 2 * GAP) / V + WARN + 1, pose = n => (t, a, run) => {
       const k = Math.max(0, t - WARN), s = B - 6 - V * k + n * GAP, on = s < B - 4 && s > A + 2 && t > 0, hw = R.halfW(clamp(s, A, B)) - 2.6, u = hw * .72 * Math.sin(s * .062 + n * 2.1 + run * 1.7), du = hw * .72 * .062 * Math.cos(s * .062 + n * 2.1 + run * 1.7);
       a.x = R.cx(s) + u; a.z = -s; a.y = R.surfY(s) + .12 + .07 * Math.sin(t * 2.2 + n) - (on ? 4 * (1 - smooth(A + 2, A + 8, s)) + 4 * smooth(B - 9, B - 4, s) : 40); a.yaw = Math.PI + heading(R, s) - Math.atan(du); a.pitch = .03 * Math.sin(t * 1.9 + n); a.roll = .05 * Math.sin(t * 1.4 + n * 2); };
     const afloat = [[104, 3.2, .4, 'boat', .7, 2.6, 20, '#c9304a'], [134, -3.2, -.4, 'masks', 1.6, 1, 22, '#7a4fb0'], [200, 3.2, .3, 'boat', .7, 2.6, 22, '#2f6fc0'], [226, -3.2, .4, 'lemons', 1.6, 1, 20, '#ffcf4a'], [380, 3.2, -.3, 'band', 1.7, 1.3, 24, '#c9304a'], [474, -3.2, .3, 'boat', .7, 2.6, 22, '#2c9a6a'], [546, 4, -.4, 'masks', 1.6, 1, 22, '#c9304a']]

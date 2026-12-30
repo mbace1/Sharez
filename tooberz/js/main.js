@@ -979,7 +979,7 @@ async function setup3D() {
 }
 const physics = initPhysics();                                  // on its own thread, while the picture is made here
 await setup3D();
-if (flat()) await view.fetchLook?.(selectedRiver()); else view.fetchLook?.(selectedRiver());      // the ball does not need it, and a race waits for its own
+const dressed = Promise.resolve(view.fetchLook?.(selectedRiver())).catch(() => {}); if (flat()) await dressed;      // the ball does not need it, and a race waits for its own
 await physics;
 const beat = new Beat(!!view.phone);
 addEventListener('resize', () => { view.resize(); makeRoom(); });
@@ -1012,7 +1012,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // The seam the gates drive. `advance` steps the SIM, not the clock: a
 // software-rendered frame takes most of a second, and a river cannot be
 // tested at four frames a second.
-window.__tz = {
+dressed.then(() => { window.__tz = {      // once the river is dressed: a test starts a race without waiting for anything
   VERSION, get R() { return front ? selectedRiver() : R; }, COLORS, input, audio,
   get sim() { return sim; }, get cup() { return cup; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get stopped() { return { for: freeze, again: Math.max(0, freezeCool) }; }, get front() { return front; }, get hop() { return hop; }, wipe, get busy() { return !!(passage || opening || wipe.busy); }, get seats() { return seats; }, get crew() { return dress(); },
   debug: {
@@ -1022,4 +1022,4 @@ window.__tz = {
     lobby(step) { passage = opening = null; wipe.clear(); toLobby(step); },
     results: showResults,
   },
-};
+}; });
