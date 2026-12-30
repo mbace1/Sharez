@@ -71,6 +71,11 @@ the rules.
   from Suds-Jack:
   `git archive origin/gh-pages toko-drop-2/index.html toko-drop-2/js toko-drop-2/levels toko-drop-2/vendor toko-drop-2/VERSIONS.md toko-drop-2/DESIGN.md | tar -x`
   (keep its `sharez.json` and `cover.js`).
+  Construction Karts from Suds-Jack:
+  `git archive <ref> construction-karts/{index.html,style.css,js,assets,vendor,VERSIONS.md,DESIGN.md} | tar -x`,
+  then take the Toko badge out of its page (there is no `toko/` here):
+  `sed -i '/^<script type="module">$/,/^<\/script>$/d' construction-karts/index.html`.
+  Its tape script names the game's `?v=`: move that with it.
 - **Every program plays on a phone held upright** (owner, 2026-12-22: *"Mobile
   9:16 version needed (for all games in Sharez) with onscreen controls and pixel
   10 pro optimization"*). 9:16 at least, 9:20 on a Pixel 10 Pro; fill the glass,
