@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v55 — 2026-12-30
+
+**Vang Vieng, with more swing in it**
+
+- **It starts with a throw.** Two springboards and a swinging deck in the first fifty metres, and the deck lets you go in front of the first rope.
+- **Two long ropes, side by side,** out over the highest drop in the jungle: twice as high as the others, and two of you can go at once. They always set you down the right way up.
+- **Everybody through the saloon doors.** A row of springboards right across the street, just before them, and the lamps are on inside.
+- The morning clears sooner.
+
 ## v54 — 2026-12-30
 
 **A different tour every time**

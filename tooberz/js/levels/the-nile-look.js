@@ -1,11 +1,11 @@
 // What the Nile looks like up close. Manual: LOOKS.md. Who is in it: the-nile-cast.js. The gate and the tomb: the-nile-tomb.js.
 // This file puts them where the level says they are, and moves what moves by the race's own clocks.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, palm, reeds, pads, tuft, boulder, Buf, limb as bufLimb, clamp, mix } from '../look-kit.js?v=54';
-import { heading, smooth } from '../parts.js?v=54';
-import { IN, OUT, HALL, HIGH, SPHINX, ROWERS, TORCHES, inHall, roofOver } from './the-nile.js?v=54';
-import { SAND, SHADE, BLUE, GOLD, INK, CREAM, RED, GREEN, WHO, head, sphinxHead, sphinxBody, sphinxLeg, sphinxArm, sphinxPaw, rower, rowerEyes, oar, hippo, folk, camel, mudhouse, jar, hull, felucca } from './the-nile-cast.js?v=54';
-import { signs, tiled, pyramid, gate, tomb, lit, lamp, fires, daylightAt, glareAt, doorSeen, gloomAt, HOLES } from './the-nile-tomb.js?v=54';
+import { KIND, palm, reeds, pads, tuft, boulder, Buf, limb as bufLimb, clamp, mix } from '../look-kit.js?v=55';
+import { heading, smooth } from '../parts.js?v=55';
+import { IN, OUT, HALL, HIGH, SPHINX, ROWERS, TORCHES, inHall, roofOver } from './the-nile.js?v=55';
+import { SAND, SHADE, BLUE, GOLD, INK, CREAM, RED, GREEN, WHO, head, sphinxHead, sphinxBody, sphinxLeg, sphinxArm, sphinxPaw, rower, rowerEyes, oar, hippo, folk, camel, mudhouse, jar, hull, felucca } from './the-nile-cast.js?v=55';
+import { signs, tiled, pyramid, gate, tomb, lit, lamp, fires, daylightAt, glareAt, doorSeen, gloomAt, HOLES } from './the-nile-tomb.js?v=55';
 const { TRIM, CLAY, WOOD, PLANK, CLOTH, GOLD: SHINY, PAINT, LOG, STONE } = KIND, PI = Math.PI, { sin, cos } = Math;
 const STONES = '#dcae6c', PINK = '#cf8a68', PINK2 = '#b87058';
 

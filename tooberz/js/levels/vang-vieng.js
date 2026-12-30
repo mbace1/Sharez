@@ -1,8 +1,8 @@
 // VANG VIENG — a green river between limestone towers, and more bars on it than anybody has counted. Bamboo boards
 // throw you up on swinging decks, the jungle closes in, it rains, the bank gives way, and the last of the river runs
 // down the main street of a mud town and in through the doors of the saloon.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=54';
-import { between, bush, fern, people, reeds, shore, stone } from './kit.js?v=54';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=55';
+import { between, bush, fern, people, reeds, shore, stone } from './kit.js?v=55';
 
 export const BARS = [98, 236], BRIDGE = 250, SLIDE = 456, STREET = 482, SALOON = 625, LEDGE = 4.4, ROOF = 9.4;
 const party = s => between(s, BARS[0] + 8, BARS[1] - 10, 26), jungle = s => between(s, 262, SLIDE - 8, 22);
@@ -12,9 +12,11 @@ const TURN = s => .26 * Math.sin(s * .034 + .5) * (1 - smooth(BARS[0] - 6, BARS[
   + .34 * (smooth(518, 534, s) - smooth(552, 568, s)) - .3 * (smooth(568, 582, s) - smooth(594, 606, s));
 
 // springboards, in runs: each one points at the next thing in line
-const pads = [[47, 3.1], [57, 3.3], [115, -5.6], [126, -6], [157, -4.6], [168, 5.2], [173.5, 5.4], [205, 4.6], [216, 3.4], [318, -2.6], [328, -2.2], [425.5, 0], [548, -3.4], [557, -3.2], [604, 3], [613, 2]].map(([s, u]) => ({ s, u }));
-const decks = [{ s: 139, u: -6 }, { s: 186.5, u: 5.4 }, { s: 438.5, u: 0 }];
-const ropes = [{ s: 76, u: 3, side: 1, c: '#7a6248', leaf: '#4f8a34' }, { s: 208, u: -7.4, side: -1, c: '#7a6248', leaf: '#5c9a38' }, { s: 372, u: -1.8, side: -1, c: '#6a5642', leaf: '#3f7a34' }];
+const pads = [[23, 3.6], [33.5, 3.6], [47, -4.6], [57, -4], [115, -5.6], [126, -6], [157, -4.6], [168, 5.2], [173.5, 5.4], [205, 4.6], [216, 3.4], [318, -2.6], [328, -2.2], [425.5, 0], [548, -3.4], [557, -3.2], [603.5, -3.5], [603.5, 3.5], [613, -5], [613, 0], [613, 5]].map(([s, u]) => ({ s, u }));
+const decks = [{ s: 46, u: 3.6 }, { s: 139, u: -6 }, { s: 186.5, u: 5.4 }, { s: 438.5, u: 0 }];
+// and the big ones: two of them side by side, out over the highest drop in the jungle
+const LONG = { H: 10.6, L: 9.1, fling: 14.5, lift: 6, c: '#6a5642' };
+const ropes = [{ s: 76, u: 3, side: 1, c: '#7a6248', leaf: '#4f8a34' }, { s: 208, u: -7.4, side: -1, c: '#7a6248', leaf: '#5c9a38' }, { s: 340.5, u: -1.7, side: -1, leaf: '#3f7a34', ...LONG }, { s: 340.5, u: 2.6, side: 1, leaf: '#4c8a38', ...LONG }, { s: 384, u: -1.8, side: -1, c: '#6a5642', leaf: '#3f7a34' }];
 
 const course = {
   LENGTH: 640, ...walk(TURN, 640),
@@ -43,17 +45,17 @@ const course = {
 };
 
 // mist with the sun behind it; a turquoise noon; a green tunnel; the monsoon; and an orange evening on brown water
-const MIST = { sun: '#ffdf9c', si: 4.6, dir: [14, 17, -16], h1: '#d8e2d0', h2: '#8f8a4e', hi: 1.3, lift: 1.05, env: .6, fog: '#eadfbe', fn: 26, ff: 210, w1: '#74d8b0', w2: '#1f6f5e', exp: 1.02, sky: ['#6fb0cc', '#d9dcc0', '#fff0c4'], cloud: '#fff8e4', puff: 1, rain: 0, shaft: 1 };
+const MIST = { sun: '#ffdf9c', si: 4.6, dir: [14, 17, -16], h1: '#d8e2d0', h2: '#8f8a4e', hi: 1.3, lift: 1.05, env: .6, fog: '#f0d8a8', fn: 34, ff: 240, w1: '#62dcb4', w2: '#14705f', exp: 1, sky: ['#4f9cc8', '#e4d4a8', '#ffe2a4'], cloud: '#fff8e4', puff: 1, rain: 0, shaft: 1 };
 const NOON = { sun: '#fff4d2', si: 5.4, dir: [12, 26, -10], h1: '#c4ecf4', h2: '#8a9a48', hi: 1.25, lift: 1, env: .6, fog: '#c6ead8', fn: 46, ff: 270, w1: '#48e0b8', w2: '#0c7c74', exp: 1, sky: ['#1f8fd8', '#7fd0e6', '#dff4d8'], cloud: '#ffffff', puff: .7, rain: 0, shaft: .3 };
 const GREEN = { sun: '#fff08c', si: 4.8, dir: [14, 26, -12], h1: '#a4dca8', h2: '#5f6a2a', hi: 1.1, lift: 1.05, env: .5, fog: '#8fc88a', fn: 20, ff: 120, w1: '#52cc94', w2: '#0c4a3a', exp: 1, sky: ['#4aa0a8', '#a4dcaa', '#ecf4a4'], cloud: '#f8fcd8', puff: .5, rain: 0, shaft: 1.5 };
 const RAIN = { sun: '#d4e4d4', si: 1.8, dir: [-12, 22, -8], h1: '#9fb8ac', h2: '#5a6048', hi: 1.5, lift: 1.1, env: .55, fog: '#728c80', fn: 14, ff: 100, w1: '#8ab48c', w2: '#2c4a38', exp: 1.02, sky: ['#3a4e4c', '#5c746c', '#8ea296'], cloud: '#52645e', puff: 1.8, rain: 1, shaft: 0 };
 // and what the bank does to the colour of it
 const SLIP = { ...RAIN, h2: '#7a5a38', fog: '#84807a', w1: '#b88a58', w2: '#5e3c20' };
 const DUSK = { sun: '#ff9f48', si: 5, dir: [15, 12, -18], h1: '#c0a0c4', h2: '#a45c2c', hi: 1.3, lift: 1.08, env: .5, fog: '#f0a468', fn: 34, ff: 190, w1: '#d89c5e', w2: '#7a4a26', exp: 1.02, sky: ['#3f4a94', '#e07a72', '#ffc066'], cloud: '#ffb488', puff: .8, rain: 0, shaft: .7 };
-const LAMPS = { sun: '#ff8a4a', si: 2.9, dir: [12, 12, -18], h1: '#8a7ccc', h2: '#c8703a', hi: 1.8, lift: 1.12, env: .45, fog: '#a05a6a', fn: 24, ff: 150, w1: '#cc8c56', w2: '#6a3e24', exp: 1.05, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: .7, rain: 0, shaft: .2 };
+const LAMPS = { sun: '#ff9a5a', si: 3.4, dir: [12, 12, -18], h1: '#a08cd8', h2: '#d8804a', hi: 2.2, lift: 1.12, env: .45, fog: '#a05a6a', fn: 24, ff: 150, w1: '#cc8c56', w2: '#6a3e24', exp: 1.05, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: .7, rain: 0, shaft: .2 };
 // indoors: every lamp in the place is on
-const INDOORS = { sun: '#ffb45a', si: 3.4, dir: [4, 22, 10], h1: '#ffcf98', h2: '#c06a34', hi: 2.1, lift: 1.15, env: .5, fog: '#8a4630', fn: 26, ff: 130, w1: '#c88a54', w2: '#4a2818', exp: 1.12, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: 0, rain: 0, shaft: 0 };
-const light = [[24, MIST], [104, NOON], [232, NOON], [276, GREEN], [326, GREEN], [362, RAIN], [436, RAIN], [456, SLIP], [466, SLIP], [492, DUSK], [566, DUSK], [606, LAMPS], [622, LAMPS], [634, INDOORS], [720, INDOORS]];
+const INDOORS = { sun: '#ffd28a', si: 4.2, dir: [4, 22, 10], h1: '#ffe6bc', h2: '#d08a4c', hi: 2.9, lift: 1.2, env: .55, fog: '#c07a48', fn: 30, ff: 150, w1: '#e0a868', w2: '#6a4024', exp: 1.2, sky: ['#1c1c50', '#7a3a7c', '#ff8a5a'], cloud: '#a05a80', puff: 0, rain: 0, shaft: 0 };
+const light = [[14, MIST], [70, NOON], [232, NOON], [276, GREEN], [326, GREEN], [362, RAIN], [436, RAIN], [456, SLIP], [466, SLIP], [492, DUSK], [566, DUSK], [604, LAMPS], [616, LAMPS], [625, INDOORS], [720, INDOORS]];
 
 function ground(s, d, h) {
   if (inside(s) > .5) return d < 0 ? '#4a3524' : d < LEDGE ? (Math.floor(s * 1.2) % 2 ? '#8a5c38' : '#7c5230') : h > 5 ? '#6a3a26' : '#8a4e30';
@@ -104,8 +106,8 @@ export default {
   id: 'vang-vieng', name: 'Vang Vieng', short: 'Vang Vieng', place: 'Nam Song, Laos', sign: 'TUBES THIS WAY', bank: '#ff4f9a',
   brief: 'Bars, bamboo and rope swings, and a muddy street with a saloon at the end of it.',
   course, light, ground, stones: '#8f9a90', moss: 2.4, pads, decks, ropes, doors: [{ s: SALOON + 1.6, w: 8.6, gap: 8.75, y: 2.5, h: 2.1, m: 10 }],
-  look: () => import('./vang-vieng-look.js?v=54'),
-  noArch: [[128, 144], [176, 192], [BRIDGE - 5, BRIDGE + 5], [426, STREET], [SALOON - 6, 680]],
+  look: () => import('./vang-vieng-look.js?v=55'),
+  noArch: [[36, 56], [128, 144], [176, 192], [BRIDGE - 5, BRIDGE + 5], [426, STREET], [SALOON - 6, 680]],
 
   dress(R) {
     const marks = [], bank = (s, side, d, yaw, parts, o) => marks.push({ s, side, d, yaw: -side * yaw, parts, ...o });

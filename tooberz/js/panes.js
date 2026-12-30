@@ -8,12 +8,12 @@
 // The world is brought up to date once a frame. What depends on WHERE YOU LOOK FROM lives in an
 // Eye, and the view reads whichever Eye it has been handed.
 
-import { keep, ceiling } from './ceilings.js?v=54';
+import { keep, ceiling } from './ceilings.js?v=55';
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=54';
-import { COLORS } from './palette.js?v=54';
-import { tied } from './holding.js?v=54';
-import { ashore, bankSeat } from './last-view.js?v=54';
+import { createPost } from './post.js?v=55';
+import { COLORS } from './palette.js?v=55';
+import { tied } from './holding.js?v=55';
+import { ashore, bankSeat } from './last-view.js?v=55';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold

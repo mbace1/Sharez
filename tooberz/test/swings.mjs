@@ -36,4 +36,11 @@ const asTold = (t, r) => t.rope ? t.rope.th < .75 : go.sim.pieces.swings.near(t)
 { const L = TOUR[5], s = new Sim({ seed: 5, players: [{ bot: true }], countdown: 0, river: L.river, rowdy: true }), t = s.tubers[0], r = s.pieces.swings.list[0], at = r.s - 7;
   s.pieces.swings.fancies = () => true; s.teleport(t, L.river.cx(r.s - 14) + r.u + .4, -(r.s - 14), { x: 0, y: 0, z: -5 }); t.safeT = 0; for (const c of s.crates) c.respawn = 1e9;
   const to = s._bot(t).mx, duck = { body: { translation: () => ({ x: L.river.cx(at) + r.u, y: 0, z: -at }) } }; s.mines.push(duck); const away = s._bot(t).mx; ok(away > to + .5, `a computer rider steers round a duck on the way to the rope (${to.toFixed(2)}, with a duck ${away.toFixed(2)})`); s.mines.pop(); s.free(); }
+// the long pair in Vang Vieng, out over the highest drop in the jungle
+for (const pace of ['lazy', 'white', 'flood']) { const R = atPace(TOUR[0].river, pace), up = []; let clean = 0;
+  for (const i of [0, 1]) { const sim = new Sim({ seed: 5, players: [{ bot: false }], countdown: 0, river: R, rowdy: true }), t = sim.tubers[0], r = sim.pieces.swings.list.filter(r => r.L > 7)[i]; for (const m of sim.mines) m.alive = false;
+    sim.teleport(t, R.cx(r.s - 12) + r.u, -(r.s - 12), { x: 0, y: 0, z: { lazy: -5, white: -8, flood: -12 }[pace] }); t.safeT = 0; let top = 0, off = 0, wet = 0;
+    for (let k = 0; k < 270; k++) { for (const m of sim.mines) m.alive = false; const u = t.rider.translation().x - R.cx(t.s), h = t.rope ? t.rope.th < .75 : !off && sim.pieces.swings.near(t); sim.step([{ mx: Math.max(-1, Math.min(1, ((t.s < r.s ? r.u : 0) - u) * .5)), mz: 0, ax: 0, az: 0, fire: false, grab: !!h, hop: false }]); const p = t.rider.translation(); top = Math.max(top, p.y - sim.water.height(p.x, p.z)); for (const e of sim.events) { if (e.t === 'rope' && e.what === 'off') off = e.good ? 1 : 2; if (e.t === 'dunk') wet = 1; } sim.events.length = 0; }
+    up.push(top); clean += off === 1 && !wet; sim.free(); }
+  ok(clean === 2 && Math.min(...up) > 6, `the long ropes (${pace}): ${up.map(x => x.toFixed(1)).join(' and ')} m up, and down again the right way up`); }
 console.log(bad ? `${bad} of ${n} swing checks FAILED` : `all ${n} swing checks passed`); process.exitCode = +!!bad;
