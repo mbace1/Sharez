@@ -18,8 +18,8 @@
 <meta property="og:video:height" content="960">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="./font/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=35">
-<link rel="stylesheet" href="./front.css?v=35">
+<link rel="stylesheet" href="./style.css?v=36">
+<link rel="stylesheet" href="./front.css?v=36">
 </head>
 <body>
 <div id="world"></div>
@@ -63,6 +63,7 @@
   <button class="item" data-act="restart">Restart the race <small>R / Y</small></button>
   <button class="item" data-act="options">Options <small>O / SELECT</small></button>
   <button class="item" data-act="lobby"><span id="leave">Back to the menu</span></button>
+  <div id="pause-keys" aria-label="Controls"></div>
   <p class="keys menu-help">↑ ↓ or d-pad to choose · ENTER / A to pick</p>
 </section>
 
@@ -71,6 +72,7 @@
   <button class="item" data-act="o-music">Music <b id="o-music"></b></button>
   <button class="item" data-act="o-sfx">Sound effects <b id="o-sfx"></b></button>
   <button class="item" data-act="o-mute">All sound <b id="mute"></b></button>
+  <button class="item" data-act="o-fill">Full screen <b id="o-fill"></b></button>
   <button class="item" data-act="o-post">Screen effects <b id="o-post"></b></button>
   <button class="item" data-act="o-shake">Camera shake <b id="o-shake"></b></button>
   <button class="item" data-act="o-couch">Couch view <b id="o-couch"></b></button>
@@ -94,7 +96,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=35"></script>
+<script type="module" src="./js/boot.js?v=36"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

@@ -3,10 +3,10 @@
 // A river only says what it wears: pike, longneck, croc, hotdog, dragon or falls. Nothing here may be put over the
 // chute: riding it, the lens is right behind you and the whole river is in front.
 import * as THREE from '../vendor/three.module.min.js';
-import { KIND, PI, clamp } from './look-kit.js?v=35';
-import { heading, smooth } from './parts.js?v=35';
-import { GIANT, lift } from './pool.js?v=35';
-import { guest, tin, bucket, small } from './levels/vang-vieng-things.js?v=35';
+import { KIND, PI, clamp } from './look-kit.js?v=36';
+import { heading, smooth } from './parts.js?v=36';
+import { GIANT, lift } from './pool.js?v=36';
+import { guest, tin, bucket, small } from './levels/vang-vieng-things.js?v=36';
 const { TRIM, PLANK, WOOD, CLOTH, CLAY, PAINT, NEON, RUBBER, TOY, BIRCH } = KIND, { sin, cos } = Math, WHITE = '#fffaf0', INK = '#1c1820';
 const SKINS = ['#f2b48e', '#e58a68', '#c98a5c', '#8a5232', '#a86a42', '#f4c6a4'], pick = (r, a) => a[r() * a.length | 0], _c = new THREE.Color(), rgb = c => _c.set(c).toArray();
 

@@ -16,12 +16,12 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=35';
-import { Water } from './water.js?v=35';
-import { Scuffle, HOLD } from './scuffle.js?v=35';
-import { Last } from './last.js?v=35';
-import { Tricks } from './tricks.js?v=35';
-import { Pieces } from './pieces.js?v=35';
+import { CLASSIC } from './river.js?v=36';
+import { Water } from './water.js?v=36';
+import { Scuffle, HOLD } from './scuffle.js?v=36';
+import { Last } from './last.js?v=36';
+import { Tricks } from './tricks.js?v=36';
+import { Pieces } from './pieces.js?v=36';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -91,9 +91,9 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=35';
-import { rivalry } from './rivals.js?v=35';
-import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=35';
+import { MORE } from './tour-toys.js?v=36';
+import { rivalry } from './rivals.js?v=36';
+import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=36';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 

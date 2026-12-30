@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v36 — 2026-12-30
+
+**Picks up where you left off**
+
+- **It remembers.** Your river, your speed, the kind of race and how many computers you like are there again next time.
+- **READY?** Coming back from a pause, the river waits a second while you find your hands.
+- **The controls are on the pause card**, for whatever you are holding.
+- **Full screen**, in the options or with F, where the browser allows it.
+
 ## v35 — 2026-12-30
 
 **Something to win**

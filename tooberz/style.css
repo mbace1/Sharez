@@ -357,3 +357,9 @@ body.solo .card .ic { width: calc(var(--h) * .72); height: calc(var(--h) * .72);
 .medalled:not([data-m="0"])::before { content: ''; display: inline-block; width: 1em; height: 1em; margin-right: .35em; vertical-align: -.12em; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--m); }
 .medalled.won { font-size: max(15px, calc(var(--q) * .46)); } [data-m="1"] { --m: #ffcf2e; } [data-m="2"] { --m: #dbe6f0; } [data-m="3"] { --m: #e99a55; }
 @media (max-height: 500px) { .medalled, .medalled.won { font-size: 11px; line-height: 1; margin: -2px 0 1px; } }
+/* what your hands do, on the pause card (v36) */
+#pause-keys { margin-top: 14px; font-size: 14px; line-height: 1.5; text-align: center; } #pause-keys div { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; } #pause-keys b { color: #c41d63; }
+@media (max-height: 500px) { #pause-keys { margin-top: 7px; font-size: 12px; } }
+@media (max-height: 420px) { #pause .menu-help { display: none; } #pause .item { margin-top: 7px; } #pause h2 { font-size: 24px; margin: 0; } }
+/* a phone on its side: the options stand in two columns, all in one look */
+@media (max-height: 500px) and (min-width: 600px) { #options:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; width: min(760px, 92vw); } #options h2, #options [data-act="o-back"], #options .menu-help { grid-column: 1 / -1; } #options .item { margin: 0; } }
