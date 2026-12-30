@@ -1,33 +1,34 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=36';
-import { ViewCompatible } from './view-lite.js?v=36';
-import { COLORS, CREW } from './palette.js?v=36';
-import { Input } from './input.js?v=36';
-import { Audio, LEVELS } from './audio.js?v=36';
-import { Fear } from './fear.js?v=36';
-import { Voices } from './voice.js?v=36';
-import { CouchHud, SHORT } from './couch-hud.js?v=36';
-import { SHOUTS, shouts } from './shouts.js?v=36';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=36';
-import { homeLeft } from './homecoming.js?v=36';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=36';
-import { COURSES as LIST, TOUR } from './tour.js?v=36';
-import { Ease } from './ease.js?v=36';
-import { award, count, finest, medal, verdict } from './medals.js?v=36';
-import { Front } from './front.js?v=36';
-import { Wipe } from './wipe.js?v=36';
-import { ORD, cupTable, table } from './results.js?v=36';
-import { icon } from './icons.js?v=36';
-import { Coach } from './coach.js?v=36';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=39';
+import { ViewCompatible } from './view-lite.js?v=39';
+import { COLORS, CREW } from './palette.js?v=39';
+import { Input } from './input.js?v=39';
+import { Audio, LEVELS } from './audio.js?v=39';
+import { Fear } from './fear.js?v=39';
+import { Voices } from './voice.js?v=39';
+import { CouchHud, SHORT } from './couch-hud.js?v=39';
+import { SHOUTS, shouts } from './shouts.js?v=39';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=39';
+import { homeLeft } from './homecoming.js?v=39';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=39';
+import { COURSES as LIST, TOUR } from './tour.js?v=39';
+import { Ease } from './ease.js?v=39';
+import { award, count, finest, medal, verdict } from './medals.js?v=39';
+import { Front } from './front.js?v=39';
+import { Wipe } from './wipe.js?v=39';
+import { ORD, cupTable, table } from './results.js?v=39';
+import { icon } from './icons.js?v=39';
+import { Coach } from './coach.js?v=39';
+import { Behind } from './behind.js?v=39';
 
-export const VERSION = 36;
+export const VERSION = 39;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
 const input = new Input(), audio = new Audio(), voices = new Voices(audio), wipe = new Wipe();
-const coach = new Coach($('coach')); const couchHud = new CouchHud($('world'));   // panes, cards, tags and drop warnings for two or more in the canyon
+const coach = new Coach($('coach')), behind = new Behind($('labels')); const couchHud = new CouchHud($('world'));   // panes, cards, tags and drop warnings for two or more in the canyon
 let view, sim = null, mode = 'boot';     // lobby (the menus) | play | pause | options | results | map (on the way to the next stop of a tour)
 let fear = null;                         // how scared everybody is (fear.js); the faces and the voices read it
 let seats = [];                          // device ids, in the order they sat down
@@ -197,7 +198,9 @@ function lastHud(p, s) {
 }
 
 // the two buttons under the results, and the part of the screen the card leaves to the podium
-function lit(i) { sel.results = i; ['rematch', 'results-lobby'].forEach((id, k) => $(id).classList.toggle('sel', k === i)); }
+const REPLAY = ['rematch', 'results-next', 'results-lobby'];          // left to right; the middle one is only there after a single race of the tour's
+function lit(i) { sel.results = i; REPLAY.forEach((id, k) => $(id).classList.toggle('sel', k === i)); }
+const after = () => { const i = STOPS.indexOf(R.id); return !cup && !trial && R.level && i >= 0 && TOUR[(i + 1) % STOPS.length] || null; };
 function makeRoom() {
   const on = mode === 'results', r = on && $('results').getBoundingClientRect(), beside = r && r.left > innerWidth * .3;
   view.beside = !on ? null : beside ? { x: r.left / innerWidth, y: 1 } : { x: 1, y: Math.max(.2, r.top / innerHeight) };       // the left of it, or the top
@@ -312,6 +315,8 @@ function option(act) {
   drawMenu('options');
 }
 
+let hurry = false; const waiting = () => sim.phase === 'run' && !sim.last && seats.length > 0 && sim.tubers.every(t => t.bot || t.finished) && sim.tubers.some(t => !t.finished);
+let got = null;                                    // who put you in the river last, alone on the couch
 let ashore = false, bigUntil = 0, ready = 0;                  // the thumbs on this glass belong to somebody on the bank; and when the big word goes
 const late = new Map(), tight = new Set();        // drain(): cups that break when they come off, and cords already heard
 function newSim(players, countdown, seed = seedN) {
@@ -361,7 +366,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=36'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=39'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -450,7 +455,7 @@ function startRun() {
   const nb = trial ? 2 : cpuCount();
   for (let i = 0; i < nb; i++) players.push({ color: rest[i], name: 'CPU', bot: true });
   const seed = cup ? seedN + cup.round : trial?.seed ?? seedN;
-  newSim(players, 3, seed); bigUntil = ready = 0;
+  newSim(players, 3, seed); bigUntil = ready = 0; got = null; hurry = false;
   $('gates').innerHTML = (sim.last ? sim.last.arches.slice(0, -1).map(r => [r.s, 'arch']) : R.DROPS.map(([s]) => [s, ''])).map(([s, c]) => `<i class="${c}" style="left:${progress(s)}"></i>`).join('');
   $('leave').textContent = cup ? `Leave ${raceType === 'tour' ? 'the tour' : 'cup'} and clear points` : 'Back to the menu';
   lastCount = 9; freezeCool = freeze = slow = 0; prevRank = []; rankPopT = [];
@@ -501,13 +506,16 @@ function showCup(rows) {
 }
 
 // what a button does, and what else does it: on glass there is nothing else
-function label(id, text, keys) { $(id).textContent = text; if (!seats.includes('touch')) { const k = document.createElement('small'); k.textContent = keys; $(id).append(k); } }
+function label(id, text, keys) { $(id).textContent = text; if (id === 'results-next' || !seats.includes('touch')) { const k = document.createElement('small'); k.textContent = keys; $(id).append(k); } }
+// how far off the next medal was: the time between you and whoever stood where it is
+const short = (rows, me, got) => { const at = me && got && (got.now || 4) - 1, him = at > 0 && at < me.place && rows.find(t => t.place === at); return him && him.finishT > 0 ? me.finishT - him.finishT : 0; };
 function showResults() {
   const rows = sim.standings(), win = rows[0], me = seats.length === 1 && sim.tubers.find(t => !t.bot);
   $('recap').hidden = !trial;
   // a medal for the best of the couch, on a World Tour river, tour or not
-  const mine = rows.find(t => !t.bot && t.finished), toured = R.level && !trial && !sim.last, got = toured ? award(R.id, R.pace, mine?.place || 0, rows.filter(t => t.bot).length) : null, line = verdict(got, medals(), STOPS.length * SPEEDS.length);
+  const mine = rows.find(t => !t.bot && t.finished), toured = R.level && !trial && !sim.last, got = toured ? award(R.id, R.pace, mine?.place || 0, rows.filter(t => t.bot).length) : null, line = verdict(got, medals(), STOPS.length * SPEEDS.length, short(rows, mine, got));
   $('res-medal').hidden = !line; $('res-medal').textContent = line; $('res-medal').dataset.m = got?.now || 0; $('res-medal').classList.toggle('won', !!got?.won);
+  const next = after(); $('results-next').hidden = !next; if (next) label('results-next', 'Next river', next.short || next.name);
   $('results').classList.toggle('cup-results', !!cup); $('results').classList.toggle('long', heatsOf()?.length > 3);
   if (cup) { showCup(rows); show('results'); return; }
   label('results-lobby', open() ? 'Another river' : 'Menu', 'ESC / B');
@@ -627,6 +635,7 @@ function drain() {
       if (devOf[e.id]) input.rumble(devOf[e.id], 420, 1);
       if (e.left > 1) { big(solo ? "YOU'RE OUT!" : nameOf(t).toUpperCase() + ' IS OUT!'); $('big').classList.add('winner'); $('big').style.color = COLORS[t.color % COLORS.length]; bigUntil = sim.time + 1.7; }
     }
+    if (e.t === 'dunk' && devOf[e.id] && seats.length === 1) got = e.by >= 0 && e.by !== e.id && !sim.last ? { id: e.id, who: nameOf(sim.tubers[e.by]).toUpperCase(), at: sim.time } : null;
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : by(e) < 6 ? .035 : 0); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
     else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'toss' && !e.in && (devOf[e.id] || devOf[e.by])) { hitStop(.05); for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 150, .6); }
@@ -728,7 +737,7 @@ function hud() {
     const raw = couch ? couchHud.word(t) : t.out ? bankWord(sim, t) : t.finished ? 'FINISHED' : t.bubbleT > 0 ? 'BUBBLED!' : urgent(sim, t) || sim.pieces?.swings?.word(t) || sim.pieces?.party?.word(t) || (t.grip ? (sim.scuffle ? sim.scuffle.card(t) : t.grip.brace >= .24 ? 'RELEASE TO TOSS!' : 'PADDLE AWAY') : t.grippedBy ? (sim.scuffle && t.hopCool > 0 ? 'HANG ON!' : 'HOP TO BREAK!') : !t.seated ? 'SWIMMING!' : t.climbT > 0 ? 'CLIMBING IN' : sim.scuffle?.ready(t) ? 'TIPPY!' : t.dizzyT > 0 ? 'DIZZY!' : t.surgeT > 0 ? 'SPLASH RIDE!' : t.wakeSurf > 0.1 ? 'WAKE SURF!' : '') || idle(sim, t);
     // what it says on the card: until they know, the key that throws; alone, TIPPY! stands over your own head already
     const st = $('st' + i), line = raw === 'THROW!' && t.out && devOf[i] && devOf[i] !== 'touch' && (t.stats.lobs || 0) < 2 ? input.name(devOf[i]) + ' THROWS'
-      : raw === 'TIPPY!' ? solo && devOf[i] ? '' : shouts.hold(t.id, 'tippy', t.tippyAt) : raw === 'SWIMMING!' ? shouts.hold(t.id, 'swim', t.stats.swims) : raw;
+      : raw === 'FINISHED' && solo && devOf[i] && waiting() ? hurry ? 'HERE THEY COME' : (devOf[i] === 'touch' ? 'TAP' : input.name(devOf[i])) + ' = SKIP AHEAD' : raw === 'TIPPY!' ? solo && devOf[i] ? '' : shouts.hold(t.id, 'tippy', t.tippyAt) : raw === 'SWIMMING!' && got && got.id === i && sim.time - got.at < 2 ? got.who + ' GOT YOU!' : raw === 'SWIMMING!' ? shouts.hold(t.id, 'swim', t.stats.swims) : raw;
     if (st.textContent !== line) st.textContent = line; if (solo && devOf[i]) st.classList.toggle('soft', SOFT.has(raw)); if (couch) st.classList.toggle('long', line.length > 12);
     $('pl' + i).style.width = (effort(t) * 100 | 0) + '%';
     $('dt' + i).style.left = progress(t.finished ? R.LENGTH : t.s);
@@ -789,6 +798,7 @@ function placeTags() {
     el.style.left = scr.x + 'px'; el.style.top = scr.y + 'px';
   });
   wobbly();
+  behind.see(view, sim, mode === 'play' && seats.length === 1 && !flat() ? sim.tubers.find(t => !t.bot) : null, COLORS);
 }
 
 // ── the loop ───────────────────────────────────────────────────────────────
@@ -856,8 +866,8 @@ function turn(now) {
   } else if (mode === 'results') {
     // two buttons side by side: any stick or arrow steps between them, and the ordinary press takes the one that is lit
     const by = input.navStep() || input.devices().reduce((s, d) => s || (d === 'touch' ? 0 : input.sideStep(d)), 0), go = input.devices().some(d => d !== 'touch' && input.pressed(d, 'join'));
-    if (by) { lit(by > 0 ? 1 : 0); audio.event({ t: 'plop' }); }
-    const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]) || go && !sel.results, leave = act === 'lobby' || input.hit.has('Escape') || input.hit.has('Backspace') || input.padHit.some(h => h[1]) || go && !!sel.results;
+    if (by) { const on = REPLAY.map((id, k) => $(id).hidden ? -1 : k).filter(k => k >= 0); lit(on[Math.max(0, Math.min(on.length - 1, on.indexOf(sel.results) + by))]); audio.event({ t: 'plop' }); }
+    const proceed = act === 'restart' || input.hit.has('KeyR') || input.padHit.some(h => h[3]) || go && !sel.results, leave = act === 'lobby' || input.hit.has('Escape') || input.hit.has('Backspace') || input.padHit.some(h => h[1]) || go && sel.results === 2, onward = after() && (act === 'next' || input.hit.has('KeyN') || go && sel.results === 1);
     if (cup) {
       if (leave) toMenus();
       else if (going ||= proceed) {
@@ -865,6 +875,7 @@ function turn(now) {
         going = false; if (hopping()) openHop(next); else toRace(nextCupHeat, { title: next.name, ready: () => drawn(next) });
       }
     } else if (proceed) toRace();
+    else if (onward) { couchCourse = after().river; remember(); toRace(); }
     else if (leave) toMenus();
   }
 
@@ -875,8 +886,11 @@ function turn(now) {
     else if (freeze > 0 && mode === 'play') { freeze -= dt; vdt = 0; }
     else if (slow > 0 && mode === 'play') vdt = dt * 0.35;
     acc += vdt;
-    const steps = Math.min(4, Math.floor(acc / DT));
+    let steps = Math.min(4, Math.floor(acc / DT));
     acc -= steps * DT;
+    // you are home and they are not: a press runs the rest of it through quickly, every step of it
+    if (mode === 'play' && waiting() && !hurry && (input.touch.tap || input.devices().some(d => d !== 'touch' && input.pressed(d, 'join')))) hurry = true;
+    if (hurry && steps && waiting()) steps = 8;
     if (acc > DT * 2) acc = 0;
     advance(steps);
   }
@@ -919,7 +933,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=36'),
+      import('./view.js?v=39'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

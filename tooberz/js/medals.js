@@ -20,8 +20,10 @@ export function award(river, water, place, computers) {
   return { won, was, now: won ? got : was };
 }
 /** what the results say about it, in one line */
-export function verdict(a, total, all) {
+export function verdict(a, total, all, short = 0) {
   if (!a) return '';
   if (a.won) return `${METALS[a.now]} medal${a.was ? ', up from ' + METALS[a.was].toLowerCase() : ''}! ${total} of ${all}`;
+  const near = short > 0 && short < 10 ? `${short < 1 ? 'Only ' : ''}${short.toFixed(short < 1 ? 2 : 1)} s from ` : '';
+  if (near) return near + (a.now ? METALS[a.now - 1].toLowerCase() : 'bronze') + (a.now ? `. Your medal here: ${METALS[a.now]}` : '');
   return a.now === 1 ? '' : a.now ? `Your medal here: ${METALS[a.now]}. ${a.now === 2 ? 'Win' : 'Come second'} to beat it` : 'Finish in the first three for a medal';
 }

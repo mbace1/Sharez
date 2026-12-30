@@ -18,8 +18,8 @@
 <meta property="og:video:height" content="960">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="./font/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=36">
-<link rel="stylesheet" href="./front.css?v=36">
+<link rel="stylesheet" href="./style.css?v=39">
+<link rel="stylesheet" href="./front.css?v=39">
 </head>
 <body>
 <div id="world"></div>
@@ -93,6 +93,7 @@
   <div id="recap" hidden></div>
   <div class="replay">
     <button type="button" data-act="restart" id="rematch">Rematch</button>
+    <button type="button" id="results-next" data-act="next" hidden>Next river</button>
     <button type="button" id="results-lobby" data-act="lobby">Another river</button>
   </div>
 </section>
@@ -100,7 +101,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=36"></script>
+<script type="module" src="./js/boot.js?v=39"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

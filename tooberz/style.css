@@ -372,3 +372,10 @@ body.thumbs-small :is(#tuse, #thop, #tgrab) { zoom: .84; } body.thumbs-big :is(#
 /* words for somebody further away, or with other eyes */
 body.large .tag { font-size: 19px; } body.large .pop { font-size: 34px; } body.large .pop.gold { font-size: 42px; } body.large .pop.dim { font-size: 22px; } body.large .wob { font-size: 32px; } body.large .wob.last { font-size: 38px; } body.large #coach { font-size: clamp(19px, 3.4vh, 34px); }
 @media (max-width: 599px) and (max-height: 740px) { #options { padding: 6px 12px 10px; } #options h2 { font-size: 26px; margin: 0; } #options .item { margin-top: 5px; } }
+/* who is behind you (behind.js) */
+.behind { position: absolute; left: 0; top: 0; width: 40px; height: 40px; } .behind[hidden] { display: none; }
+.behind b { position: absolute; inset: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--ink); padding: 3px; } .behind b svg { background: var(--paper); border-radius: 50%; }
+.behind i { position: absolute; inset: 0; } .behind i::after { content: ''; position: absolute; left: calc(100% - 2px); top: 50%; translate: 0 -50%; border: 9px solid transparent; border-left: 13px solid var(--c); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)); }
+.behind.duck { animation: duck .25s ease-in-out infinite alternate; } @keyframes duck { to { scale: 1.25; } } body.large .behind { zoom: 1.35; }
+@media (prefers-reduced-motion: reduce) { .behind.duck { animation: none; } }
+.behind.bare b::before, .behind.bare b::after { content: ''; position: absolute; top: 9px; width: 9px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 50% 65%, var(--ink) 0 2.4px, #fff 3px); } .behind.bare b::before { left: 7px; } .behind.bare b::after { right: 7px; }

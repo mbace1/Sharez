@@ -10,27 +10,27 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=36';
-import { ceiling, keep } from './ceilings.js?v=36';
+import { Ease } from './ease.js?v=39';
+import { ceiling, keep } from './ceilings.js?v=39';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=36';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=36';
-import { createPost } from './post.js?v=36';
-import { Face, faceSeen, REST } from './face.js?v=36';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=36';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=36';
-import { Weather } from './weather.js?v=36';
-import { Whitewater } from './whitewater.js?v=36';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=36';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=36';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=36';
-import { Toybox } from './toybox.js?v=36';
-import { Jet } from './jet.js?v=36';
-import { OneDraw } from './one-draw.js?v=36';
-import { TourBox } from './tour-box.js?v=36';
-import { Eye, EYE, Panes } from './panes.js?v=36';
+import { CLASSIC } from './river.js?v=39';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=39';
+import { createPost } from './post.js?v=39';
+import { Face, faceSeen, REST } from './face.js?v=39';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=39';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=39';
+import { Weather } from './weather.js?v=39';
+import { Whitewater } from './whitewater.js?v=39';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=39';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=39';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=39';
+import { Toybox } from './toybox.js?v=39';
+import { Jet } from './jet.js?v=39';
+import { OneDraw } from './one-draw.js?v=39';
+import { TourBox } from './tour-box.js?v=39';
+import { Eye, EYE, Panes } from './panes.js?v=39';
 
-import { COLORS, CREW } from './palette.js?v=36';
+import { COLORS, CREW } from './palette.js?v=39';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
