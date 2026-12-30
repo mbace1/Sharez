@@ -5,14 +5,14 @@
 // pieces are put wherever pieces.js says they are. It knows no level by name. Compatible draws
 // the same lists in level-lite.js.
 //
-// A level may bring a drawing of its own (`look: () => import('./<id>-look.js?v=49')`, manual in LOOKS.md).
+// A level may bring a drawing of its own (`look: () => import('./<id>-look.js?v=50')`, manual in LOOKS.md).
 // What it draws is drawn instead, at the same place every frame; what it leaves out stays as it is here.
 import * as THREE from '../vendor/three.module.min.js';
-import { placed, quat } from './parts.js?v=49';
-import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=49';
-import { LookKit } from './look-kit.js?v=49';
-import { ropeTree } from './rope-tree.js?v=49';
-import { PoolLook } from './pool-look.js?v=49';
+import { placed, quat } from './parts.js?v=50';
+import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=50';
+import { LookKit } from './look-kit.js?v=50';
+import { ropeTree } from './rope-tree.js?v=50';
+import { PoolLook } from './pool-look.js?v=50';
 
 // ── fetching a level's own drawing ─────────────────────────────────────────
 const LOOKS = new Map(), COMING = new Map(), PATIENCE = 8000;

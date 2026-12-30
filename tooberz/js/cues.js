@@ -8,7 +8,7 @@ const PICK = {                                     // a crate says what was in i
   sling: ['twang', .2, 1.3], plunger: ['suck', .28, 1.2], balloon: ['slosh', .3, 1.5], paddle: ['wood', .28, .9], noodle: ['foam', .3, 1], squirt: ['shake', .4, .9], mine: ['duck', .24, 1], homing: ['duck', .28, 1.25],
   horn: ['honk', .12, 1.5], bubble: ['gurgle', .22, 1.7], fizz: ['shake', .4, 1.2], brolly: ['flap', .3, 1.2], bun: ['splat', .2, .8], whisk: ['leaves', .3, 1],
 };
-const WHY = { squirt: [['splat', .4]], paddle: [['wood', .3, .9]], mine: [], noodle: [['foam', .4, .8]], mama: [['thump', .4, .7], ['duck', .2, .5, .12]], sling: [['bonk', .3, .9]], crash: [['thump', .4]], toss: [['fling', .24]] };
+const WHY = { squirt: [['splat', .4]], paddle: [['wood', .3, .9]], mine: [], bridge: [['thump', .3]], noodle: [['foam', .4, .8]], mama: [['thump', .4, .7], ['duck', .2, .5, .12]], sling: [['bonk', .3, .9]], crash: [['thump', .4]], toss: [['fling', .24]] };
 
 const CUES = {
   // ── hands and tubes ──
@@ -58,6 +58,7 @@ const CUES = {
   rope: e => e.what === 'on' ? [['creak', .24, .8], ['grip', .2, .9]] : e.what === 'off' ? [['fling', e.good ? .34 : .16, e.good ? 1.1 : .9]] : [],
   party: e => e.what === 'bounce' ? [['boing', .36, e.high ? 1.2 : .95], ['wood', .12, .7]] : e.what === 'deck' ? [['wood', .3, .6], ['creak', .12, .7, .08]] : e.what === 'fling' ? [['fling', .34, 1.15]] : [],
   boss: e => ({ up: [['duck', .45, .42], ['splash', .3, .6]], aim: [['duck', .5, .5]], jump: [['whoosh', .4, .6]], hit: [['duck', .45, .62], ['thump', .3, 1]], beaten: [['duck', .4, .8], ['whoosh', .3, .5, .2], ...notes([C, C + 4, C + 7, C + 12], .14, .09)] })[e.what] || [],      // Mama Duck: a duckling's squeak, an octave and more down
+  low: e => e.what === 'bonk' ? [['bonk', .4, .7], ['thump', .4, .8, .02]] : e.what === 'under' ? [['whoosh', .2, .6]] : [],
   leap: e => e.what === 'off' ? [['fling', .4, .7]] : [['splash', .5, .6], ...(e.what === 'bull' ? notes([C + 4, C + 7, C + 12, C + 16], .2, .07) : [])],      // over the edge, and down
   bore: e => e.what === 'up' ? [] : [['splash', .4, .55], ['fling', .2, .6]],                 // the big one, right behind you
   trick: e => e.what === 'lip' ? [] : e.what === 'up' ? [['fling', .26, 1 + .07 * Math.min(3, (e.n || 1) - 1)]] : e.clean ? [['splash', .28, 1.15], ...notes([C, 4, 7, 12, 16].slice(0, 1 + Math.min(4, e.n || 1)).map(n => n + 2 * Math.min(3, (e.n || 1) - 1)), .14, .055)] : [['splash', .3, .85], ['thud', .2, .9]],

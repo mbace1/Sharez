@@ -1,13 +1,13 @@
 // Compatible 3D: world-space meshes projected through a chase camera and
 // rasterized with Canvas, without asking the browser for a WebGL context.
 // This view does not own the race. It reads the same rigid bodies and river.
-import { COLORS, CREW } from './palette.js?v=49';
-import { HOLD, alone } from './homecoming.js?v=49';
-import { BANK } from './last.js?v=49';
-import { friend, leant } from './holding.js?v=49';
-import { adrift, climb, gear, line } from './lite-toys.js?v=49';
-import { mama, tourAir, tourGear } from './lite-tour-toys.js?v=49';
-import { chase, river, water, walls, trees, rain } from './lite-canyon.js?v=49';
+import { COLORS, CREW } from './palette.js?v=50';
+import { HOLD, alone } from './homecoming.js?v=50';
+import { BANK } from './last.js?v=50';
+import { friend, leant } from './holding.js?v=50';
+import { adrift, climb, gear, line } from './lite-toys.js?v=50';
+import { mama, tourAir, tourGear } from './lite-tour-toys.js?v=50';
+import { chase, river, water, walls, trees, rain } from './lite-canyon.js?v=50';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TAU = PI * 2;

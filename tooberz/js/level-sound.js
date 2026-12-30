@@ -7,7 +7,7 @@
 //            so a level can change its clock and the sound follows. An id nobody has met gets a fair one.
 //
 // Every note goes to the music gain, everything else to the effects gain. Synthesised, nothing sampled.
-import { LOOP, STEP, Score } from './music.js?v=49';
+import { LOOP, STEP, Score } from './music.js?v=50';
 
 // ── THE TUNES ──────────────────────────────────────────────────────────────
 // form    [metres, part]: the part from there on. It changes on a bar line; `now` cuts in at once,
@@ -200,6 +200,35 @@ const floodedTown = {
   },
 };
 
+// a squeeze box that has heard everything, then a slow one for the boats, then the whole square at once
+const TANGO = [[0, 0, .36, 3], [3, 0, .22, 1], [4, 7, .3, 2], [8, 0, .34, 2], [12, 7, .3, 2]];
+const venice = {
+  scale: [2, 4, 5, 7, 9, 10, 1],
+  form: [[0, 'canal'], [262, 'grand'], [400, 'carnival']],
+  parts: {
+    canal: {
+      prog: [[38, [62, 65, 69]], [38, [62, 65, 69]], [43, [62, 67, 70]], [45, [61, 64, 69]], [38, [62, 65, 69]], [43, [62, 67, 70]], [45, [61, 64, 69]], [38, [62, 65, 69]]],
+      house: { kick: .7, shaker: .7, clap: .35, pan: .4 }, bass: ['bass', ...TANGO], chop: ['accordion', '..x...x...x...x.', .02, 1], drums: [['snare', 0, 'x..ox.o.x..ox.oo', .045, .3]], lead: ['accordion', .07], second: ['strings', 'third', .03],
+      hook: [[74, _, _, 73, 74, _, 77, _, 81, _, _, _, 77, _, _, _], [74, _, _, 73, 74, _, 77, _, 74, _, _, _, 69, _, _, _], [79, _, _, 77, 79, _, 82, _, 79, _, _, _, 74, _, _, _], [76, _, _, 74, 73, _, 76, _, 81, _, _, _, Z, _, _, _],
+        [81, _, _, 79, 77, _, 74, _, 77, _, _, _, 74, _, _, _], [82, _, _, 81, 79, _, 74, _, 70, _, _, _, 74, _, _, _], [73, _, 76, _, 81, _, 79, _, 76, _, _, _, 73, _, _, _], [74, _, _, _, 69, _, _, _, 74, _, _, _, Z, _, _, _]],
+      calm: [[74, _, _, _, _, _, _, _, 77, _, _, _, _, _, _, _], [69, _, _, _, _, _, _, _, Z, _, _, _, _, _, _, _], [70, _, _, _, _, _, _, _, 74, _, _, _, _, _, _, _], [73, _, _, _, _, _, _, _, Z, _, _, _, _, _, _, _],
+        [77, _, _, _, _, _, _, _, 74, _, _, _, _, _, _, _], [74, _, _, _, 70, _, _, _, _, _, _, _, _, _, _, _], [69, _, _, _, _, _, _, _, 73, _, _, _, _, _, _, _], [74, _, _, _, _, _, _, _, Z, _, _, _, _, _, _, _]],
+    },
+    grand: {
+      open: [['crash', 0, .05, 0]], prog: [[38, [62, 65, 69]], [46, [62, 65, 70]], [43, [62, 67, 70]], [45, [61, 64, 69]]],
+      house: { kick: .85, shaker: .6, clap: .4, pan: .35 }, bass: ['bass', [0, 0, .36, 4], [8, 7, .28, 3], [12, 12, .24, 2]], pad: .04, arp: ['twang', [0, N, 1, N, 2, N, 3, N, 2, N, 1, N, 2, N, 1, N], .03], lead: ['reed', .06], second: ['horn', -12, .03],
+      hook: [[81, _, _, _, _, _, 77, _, 74, _, _, _, 77, _, _, _], [82, _, _, _, _, _, 81, _, 77, _, _, _, 74, _, _, _], [79, _, _, _, _, _, 82, _, 79, _, _, _, 74, _, _, _], [76, _, _, _, 73, _, _, _, 69, _, _, _, Z, _, _, _]],
+      calm: [[69, _, _, _, _, _, _, _, 74, _, _, _, _, _, _, _], [70, _, _, _, _, _, _, _, 77, _, _, _, _, _, _, _], [74, _, _, _, _, _, _, _, 70, _, _, _, _, _, _, _], [73, _, _, _, _, _, _, _, Z, _, _, _, _, _, _, _]],
+    },
+    carnival: {
+      open: [['crash', 0, .07, 0]], prog: [[38, [62, 65, 69]], [43, [62, 67, 70]], [45, [61, 64, 69]], [38, [62, 65, 69]]],
+      house: { kick: 1.1, shaker: 1, clap: 1, pan: .5 }, bass: ['tuba', ...OOMPAH], chop: ['accordion', '..x...x...x...x.', .026, 1], drums: [['snare', 0, 'x.oox.oox.oox.oo', .06], ['crash', 0, 'x...............', .03, .55]], lead: ['cornet', .05], second: ['accordion', 'third', .05],
+      hook: [[74, _, 77, _, 81, _, 77, _, 74, _, 77, _, 81, _, _, _], [82, _, 79, _, 74, _, 79, _, 82, _, 79, _, 74, _, _, _], [81, _, 79, _, 76, _, 73, _, 76, _, 79, _, 81, _, _, _], [74, _, 77, _, 74, _, 69, _, 74, _, _, _, Z, _, _, _]],
+      calm: [[74, _, _, _, 77, _, _, _, 81, _, _, _, _, _, _, _], [79, _, _, _, 74, _, _, _, 70, _, _, _, _, _, _, _], [76, _, _, _, 73, _, _, _, 69, _, _, _, _, _, _, _], [74, _, _, _, _, _, _, _, Z, _, _, _, _, _, _, _]],
+    },
+  },
+};
+
 // one little tune, too calm; then the same river with less and less room in it; then nothing at all; then everybody
 const TOY = [[76, _, _, _, 79, _, _, _, 84, _, _, _, 79, _, _, _], [81, _, _, _, 77, _, _, _, 72, _, _, _, _, _, 74, _], [76, _, _, _, 79, _, _, _, 76, _, _, _, 72, _, _, _], [74, _, _, _, _, _, _, _, 67, _, _, _, _, _, _, _],
   [76, _, _, _, 81, _, _, _, 84, _, _, _, 81, _, _, _], [84, _, _, _, 81, _, _, _, 77, _, _, _, 81, _, _, _], [79, _, _, _, 83, _, _, _, 86, _, _, _, 83, _, _, _], [84, _, _, _, _, _, _, _, 79, _, _, _, _, _, _, _]];
@@ -299,7 +328,7 @@ const vangVieng = {
   },
 };
 
-export const TUNES = { 'kalja-kellunta': kellunta, 'dinosaur-valley': dinosaurs, 'the-nile': nile, 'west-coast': westCoast, 'flooded-town': floodedTown, 'the-big-falls': bigFalls, 'vang-vieng': vangVieng };
+export const TUNES = { 'kalja-kellunta': kellunta, 'dinosaur-valley': dinosaurs, 'the-nile': nile, 'west-coast': westCoast, 'flooded-town': floodedTown, venice, 'the-big-falls': bigFalls, 'vang-vieng': vangVieng };
 
 // ── WHO SITS IN ────────────────────────────────────────────────────────────
 // Players the house band (music.js) has not got: the Score asks here first, and everybody it does know it still plays itself.
@@ -411,6 +440,9 @@ export const PLACES = {
   'flooded-town': [
     row(0, [130, .008], [620, .034], [4200, .004], { gull: 9, crowd: 9, bike: 4 }), row(200, [130, .01], [620, .03], [4200, .004], { gull: 8, crowd: 8, bike: 5 }), row(268, [110, .02], [480, .014], [4200, .006], { gull: 4 }),
     row(330, [90, .045], [340, .026], [2600, .013], { gutter: 40, shutter: 7 }), row(430, [90, .04], [340, .022], [2600, .013], { gutter: 44, shutter: 6 }), row(490, [100, .022], [620, .02], [2600, .006], { gutter: 16, hum: 9, arcade: 10, crowd: 5 }), row(640, [100, .018], [620, .03], [2600, .004], { gutter: 9, hum: 9, arcade: 12, crowd: 9 })],
+  venice: [
+    row(0, [120, .012], [520, .018], [3800, .003], { bells: 3, crowd: 5, slap: 8 }), row(180, [110, .016], [480, .014], [3800, .003], { bells: 2, cat: 4, slap: 10, crowd: 3 }), row(262, [120, .014], [560, .024], [3800, .003], { bells: 3, crowd: 8, slap: 9 }),
+    row(400, [120, .012], [620, .05], [3600, .003], { crowd: 15, woo: 6, clink: 8 }), row(470, [120, .014], [600, .034], [3600, .003], { crowd: 10, woo: 4, firework: 4 }), row(620, [110, .014], [620, .044], [3600, .003], { crowd: 14, woo: 7, firework: 14, bells: 3 })],
   // the falls are in it from the first metre, and by the lip there is nothing else
   'the-big-falls': [
     row(0, [70, .02], [420, .007], [5200, .004], { finch: 12, dove: 5 }), row(110, [80, .06], [420, .008], [5200, .004], { finch: 9, dove: 3 }), row(214, [95, .14], [440, .012], [5200, .003], { finch: 4 }), row(320, [120, .28], [460, .02], [4000, .003]),
@@ -478,6 +510,11 @@ export const CALLS = {
   tokay(k, o, t) { for (let i = 0; i < 9; i++) k.tone(o, 'triangle', 300 + i * 14, 240, t + i * .05, .03, .014, .003); for (let i = 0; i < 5; i++) { const at = t + .75 + i * .62, v = 1 - i * .13; k.tone(o, 'sawtooth', 450, 540, at, .08, .016 * v, .01, 1300, 3); k.tone(o, 'sawtooth', 640, 350, at + .14, .22, .019 * v, .01, 1200, 3); } },
   eung(k, o, t) { for (const d of [0, 1.15]) { k.tone(o, 'sawtooth', 122, 114, t + d, .42, .022, .05, 380, 5); k.tone(o, 'sawtooth', 156, 146, t + d + .52, .42, .02, .05, 460, 5); } },          // two fat frogs with one conversation
   moped(k, o, t) { k.tone(o, 'sawtooth', 36, 62, t, .9, .03, .2, 760, 3); k.tone(o, 'sawtooth', 62, 41, t + .86, 1.5, .024, .05, 560, 3); },                                          // slow enough to count
+  // a tower a few canals over, then a smaller one that disagrees about the time
+  bells(k, o, t) { for (const [d, f] of [[0, 294], [1.1, 294], [1.7, 440], [2.2, 294], [2.6, 440]]) k.bell(o, f, t + d, .012); },
+  slap(k, o, t) { for (const d of [0, .32]) k.puff(o, 'lowpass', 620, 240, .9, t + d, .12, .03, .01); },
+  cat(k, o, t) { k.tone(o, 'triangle', 520, 780, t, .16, .013, .05, 2200, 3); k.tone(o, 'triangle', 780, 430, t + .16, .4, .013, .02, 1800, 3); },
+  firework(k, o, t) { k.tone(o, 'sine', 620, 1500, t, .55, .008, .1); k.tone(o, 'sine', 90, 42, t + .7, .5, .05, .004); k.puff(o, 'lowpass', 900, 180, .6, t + .7, .5, .045, .004); for (let i = 0; i < 7; i++) k.puff(o, 'highpass', 4200, 3600, .8, t + 1 + rnd(0, .7), .02, .016, .001); },
   clink(k, o, t) { k.bell(o, rnd(2100, 2500), t, .009); k.bell(o, rnd(2600, 2900), t + .07, .008); },
 };
 
@@ -621,6 +658,13 @@ export const BIG = {
     tune(v, m) { const go = clamp(m.speed / 6, 0, 1); v.level(.25 + 1.4 * go); v.pitch((58 + 62 * go) * m.doppler); },
     beat(k, o, t) { for (const d of [0, .28, .56, 1.2, 1.48]) k.bell(o, 1175, t + d, .3); },
     hit(k, o, t) { k.puff(o, 'bandpass', 1200, 500, 1.6, t, .22, .34, .003); k.tone(o, 'square', 196, 88, t, .2, .16, .003, 1300); for (const d of [.05, .2, .35]) k.bell(o, 1175, t + d, .12); },
+  },
+  // an oar in its lock, and somebody who has right of way and says so
+  gondola: {
+    reach: 60, ref: 12, voice: 5, live: 'air',
+    tune(v, m) { v.level(.12 + .2 * clamp(m.speed / 4, 0, 1)); v.pitch(170 * m.doppler); },
+    say(k, o, t) { k.tone(o, 'sawtooth', 196, 262, t, .3, .05, .05, 900, 3); k.tone(o, 'sawtooth', 262, 220, t + .3, .55, .05, .03, 800, 3); },
+    hit(k, o, t) { k.tone(o, 'triangle', 240, 96, t, .16, .3, .003); k.puff(o, 'bandpass', 900, 380, 1.4, t, .12, .28, .002); k.tone(o, 'sawtooth', 230, 330, t + .16, .18, .06, .02, 1000, 3); k.tone(o, 'sawtooth', 330, 180, t + .34, .3, .06, .02, 900, 3); },
   },
   cruise: {
     reach: 130, before: 1, ref: 20, live: 'motor', voice: 11, soon: 1,

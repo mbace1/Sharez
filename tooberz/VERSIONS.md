@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v50 — 2026-12-30
+
+**Venice at night**
+
+- **Venice**, a new river on the World Tour: small canals at dusk, the Grand Canal, a party on the water and fireworks at the finish.
+- **Low bridges.** Sit down and you go under. Hop at one and it has you.
+- **Gondolas coming the other way.** They have right of way and they know it.
+- You ride through the mouth of the carnival's host.
+
 ## v49 — 2026-12-30
 
 **Hits you can feel**

@@ -10,30 +10,30 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=49';
-import { ceiling, keep } from './ceilings.js?v=49';
+import { Ease } from './ease.js?v=50';
+import { ceiling, keep } from './ceilings.js?v=50';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=49';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=49';
-import { createPost } from './post.js?v=49';
-import { Face, faceSeen, REST } from './face.js?v=49';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=49';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=49';
-import { Weather } from './weather.js?v=49';
-import { Whitewater } from './whitewater.js?v=49';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=49';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=49';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=49';
-import { BossView } from './boss-view.js?v=49';
-import { Pow } from './pow.js?v=49';
-import { LeapView } from './leap-view.js?v=49';
-import { Toybox } from './toybox.js?v=49';
-import { Jet } from './jet.js?v=49';
-import { OneDraw } from './one-draw.js?v=49';
-import { TourBox } from './tour-box.js?v=49';
-import { Eye, EYE, Panes } from './panes.js?v=49';
+import { CLASSIC } from './river.js?v=50';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=50';
+import { createPost } from './post.js?v=50';
+import { Face, faceSeen, REST } from './face.js?v=50';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=50';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=50';
+import { Weather } from './weather.js?v=50';
+import { Whitewater } from './whitewater.js?v=50';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=50';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=50';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=50';
+import { BossView } from './boss-view.js?v=50';
+import { Pow } from './pow.js?v=50';
+import { LeapView } from './leap-view.js?v=50';
+import { Toybox } from './toybox.js?v=50';
+import { Jet } from './jet.js?v=50';
+import { OneDraw } from './one-draw.js?v=50';
+import { TourBox } from './tour-box.js?v=50';
+import { Eye, EYE, Panes } from './panes.js?v=50';
 
-import { COLORS, CREW } from './palette.js?v=49';
+import { COLORS, CREW } from './palette.js?v=50';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1779,6 +1779,7 @@ void main(){
     else if (e.t === 'boss' && e.what === 'hit') { P.at('mama', e.x, e.y + 1, e.z + 1.6); this.shake = Math.max(this.shake, .6); this.burst(e.x, e.y, e.z, 24, 6, .2, '#ffd21f', 1.4); }
     else if (e.t === 'boss' && e.what === 'down') { this.shake = Math.max(this.shake, 1); this.kick = Math.max(this.kick, 1); for (let i = 0; i < 5; i++) this._crown(e.x + 2.2 * Math.cos(i * 1.26), e.z + 2.2 * Math.sin(i * 1.26), 1); }
     else if (e.t === 'boss' && e.what === 'beaten') { P.at('mama', e.x, e.y + 1, e.z + 1.6, 1.4); this.burst(e.x, e.y + 1, e.z, 60, 9, .22, '#ffd21f', 1.6); }
+    else if (e.t === 'low') { if (e.what === 'bonk') { P.at('toss', e.x, e.y + .7, e.z); this.burst(e.x, e.y + .8, e.z, 14, 4, .12, '#e8dcc4'); this.shake = Math.max(this.shake, .6); } if (e.what !== 'soon') this.riders[e.id].squash = 1.3; }
     else if (e.t === 'leap') { const y = this.sim.water.height(e.x, e.z); if (e.what === 'off') this.burst(e.x, e.y, e.z, 18, 4.5, .15); else { this._crown(e.x, e.z, 1); this.burst(e.x, y, e.z, 44, 8, .2, '#ffffff', 1.4); this.ring(e.x, y + .08, e.z, 3.6, .8); this.shake = Math.max(this.shake, .7); this.riders[e.id].squash = 1.2; if (e.what === 'bull') this.burst(e.x, y + .4, e.z, 36, 7, .16, '#ffd23a', 1.5); } }
   }
 

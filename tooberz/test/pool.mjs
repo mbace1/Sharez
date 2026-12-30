@@ -6,7 +6,7 @@ await initPhysics();
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, seeds = +arg('seeds', 6), pace = arg('pace', 'white');
 const ids = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !/^--/.test(all[i - 1] || '')); process.argv.length = 2; const { ok, part, end } = suite('pool');
 // metres a second over the same water before there was a pool in it, eight whole races each
-const WAS = { 'kalja-kellunta': 5.7, 'dinosaur-valley': 5.3, 'the-nile': 5.5, 'west-coast': 6.5, 'flooded-town': 6.1, 'the-big-falls': 4.7 };
+const WAS = { 'kalja-kellunta': 5.7, 'dinosaur-valley': 5.3, 'the-nile': 5.5, 'west-coast': 6.5, 'flooded-town': 6.1, venice: 7.0, 'the-big-falls': 4.7 };
 const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), at = t => -t.rider.translation().z;
 
 ok(TOUR.every(l => !!l.pool === (l.id !== 'vang-vieng')) && !WHITEWATER.pool && !WHITEWATER.level, 'a pool on every tour river but Vang Vieng, which has its bars');

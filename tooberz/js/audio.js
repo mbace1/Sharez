@@ -1,10 +1,10 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=49';
-import { Place, tuneOf } from './level-sound.js?v=49';
-import { make, takesOf, SOUNDS } from './foley.js?v=49';
-import { cues } from './cues.js?v=49';
+import { Score } from './music.js?v=50';
+import { Place, tuneOf } from './level-sound.js?v=50';
+import { make, takesOf, SOUNDS } from './foley.js?v=50';
+import { cues } from './cues.js?v=50';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids

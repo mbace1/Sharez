@@ -1,7 +1,7 @@
-// The ball behind the menus, in a browser: ten rivers on it, by keys, pad and thumb; what it costs, and that it lets go.
+// The ball behind the menus, in a browser: eleven rivers on it, by keys, pad and thumb; what it costs, and that it lets go.
 //   NODE_PATH=$(npm root -g) node test/globe.cjs [desk names pad phone calm slow lite tour]      (nothing: all of them, one after the other)
 const assert = require('node:assert/strict'), path = require('node:path'), { chromium } = require('playwright');
-const ORDER = ['canyon', 'classic', 'dam-break', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'the-big-falls'];
+const ORDER = ['canyon', 'classic', 'dam-break', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'venice', 'the-big-falls'];
 const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(3)} s  ${s}`);
 const only = process.argv.slice(2).map(a => a.replace(/^--/, '')), want = k => !only.length || only.includes(k);
 const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 250000 };      // under what a race may cost (LOOKS.md): this is what is on the screen the longest
@@ -23,7 +23,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
         window.__mem = () => { const { memory: m, programs } = __tz.view.renderer.info; return { geometries: m.geometries, textures: m.textures, programs: programs.length }; };
         // the dearest picture of all: every step, every river, close by and the whole of it
         window.__dearest = () => { const { front } = __tz, { g } = front, most = { calls: 0, triangles: 0 }, look = () => { for (let i = 0; i < 30; i++) g.tick(.05); const c = g.info(); for (const k in most) most[k] = Math.max(most[k], c[k]); };
-          for (const seat of ['title', 'game', 'who', 'where']) { g.seat(seat, { snap: true }); for (let i = 0; i < 10; i++) { g.go(i, { snap: true, wide: seat === 'title' || seat === 'who' ? 1 : 0 }); look(); if (seat === 'title' || seat === 'who') { if (i > 2) break; } } } g.go(0, { snap: true, wide: 1 }); look(); return most; };
+          for (const seat of ['title', 'game', 'who', 'where']) { g.seat(seat, { snap: true }); for (let i = 0; i < 11; i++) { g.go(i, { snap: true, wide: seat === 'title' || seat === 'who' ? 1 : 0 }); look(); if (seat === 'title' || seat === 'who') { if (i > 2) break; } } } g.go(0, { snap: true, wide: 1 }); look(); return most; };
       });
       await p.goto('http://localhost/Sharez/tooberz/index.html?seed=11&course=canyon' + query); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { timeout: 60000 });
       const menu = p.menu = require('./_menu.cjs')(p, { tap: !!options.hasTouch }); p.is = menu.is; p.turn = menu.turn; p.press = menu.press; p.at = () => p.evaluate(() => __tz.R.id);
@@ -34,15 +34,15 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
 
     if (want('desk')) {
       const p = await open({ viewport: { width: 700, height: 440 } }); await p.ball();
-      assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=49'))); assert.equal(new Set(p.asked).size, p.asked.length, 'nothing is asked for twice'); note('the ball is there at the title');
+      assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=50'))); assert.equal(new Set(p.asked).size, p.asked.length, 'nothing is asked for twice'); note('the ball is there at the title');
       await p.menu.game(); await p.menu.ready(); await p.press('KeyG'); assert(await p.evaluate(() => __tz.front.g.state.wideTo === 1), 'G is the whole ball'); await p.press('KeyG'); assert(await p.evaluate(() => __tz.front.g.state.wideTo === 0));
       const seen = []; for (let i = 0; i < ORDER.length; i++) {
         await p.press('ArrowRight'); const id = await p.at(); seen.push(id);
-        assert.deepEqual(await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=49'), { ORDER } = await import('./js/globe.js?v=49'), c = COURSES.find(c => c.id === __tz.R.id), q = s => document.querySelector(s).textContent; return [q('#f-name') === c.name, q('#f-brief') === c.brief, ORDER[__tz.front.g.state.i].id === c.id]; }), [true, true, true], id + ': its name, what it is, and the ball at it');
+        assert.deepEqual(await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=50'), { ORDER } = await import('./js/globe.js?v=50'), c = COURSES.find(c => c.id === __tz.R.id), q = s => document.querySelector(s).textContent; return [q('#f-name') === c.name, q('#f-brief') === c.brief, ORDER[__tz.front.g.state.i].id === c.id]; }), [true, true, true], id + ': its name, what it is, and the ball at it');
       }
       assert.deepEqual(seen, [...ORDER.slice(1), ORDER[0]], 'all of them to the right is once round');
       // held down it goes on by itself, let go it stops
-      const from = () => p.evaluate(() => __tz.front.i); const i0 = await from(); await p.keyboard.down('ArrowRight'); await p.is(i => (__tz.front.i - i + 10) % 10 >= 3, i0); await p.keyboard.up('ArrowRight'); await p.turn(); const i1 = await from(); await p.waitForTimeout(900); assert.equal(await from(), i1, 'and it stops'); while (await p.at() !== 'canyon') await p.press('ArrowLeft'); note('ten rivers round it, and a held key goes on by itself');
+      const from = () => p.evaluate(() => __tz.front.i); const i0 = await from(); await p.keyboard.down('ArrowRight'); await p.is(i => (__tz.front.i - i + 10) % 10 >= 3, i0); await p.keyboard.up('ArrowRight'); await p.turn(); const i1 = await from(); await p.waitForTimeout(900); assert.equal(await from(), i1, 'and it stops'); while (await p.at() !== 'canyon') await p.press('ArrowLeft'); note('eleven rivers round it, and a held key goes on by itself');
       const times = () => p.locator('#f-water b').allTextContents(); assert.deepEqual(await times(), ['–', '1:18.4', '–']); await p.press('ArrowRight'); assert.equal(await p.at(), 'classic'); assert.deepEqual(await times(), ['–', '1:39.0', '–']); await p.press('ArrowLeft');
       assert.equal(await p.evaluate(() => __tz.sim), null, 'nothing races behind the ball');
       await p.menu.hit('f:back'); await p.menu.at('who'); await p.menu.ready(); assert.equal(await p.at(), 'canyon', 'back changes nothing');
@@ -111,7 +111,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
     if (want('slow')) {      // the net is slow: the menus do not wait for the ball, and it comes in behind whatever is open
       let let_go; const s = await open({ viewport: { width: 480, height: 360 } }, '', new Promise(r => { let_go = r; })), flat = () => s.evaluate(() => document.querySelector('#front').classList.contains('flat'));
       assert(await flat()); await s.menu.game(); await s.menu.ready(); await s.press('ArrowRight'); await s.press('KeyG'); assert.equal(await s.at(), 'classic'); await s.menu.go(); note('raced before it came');
-      await s.evaluate(() => __tz.debug.lobby()); await s.menu.at('where'); assert(await flat()); let_go(); await s.ball(); assert.deepEqual(await s.evaluate(async () => { const { ORDER } = await import('./js/globe.js?v=49'), { state } = __tz.front.g; return [__tz.front.step, ORDER[state.i].id, state.seat, __tz.seats.join()]; }), ['where', 'classic', 'where', 'kb1']); assert.deepEqual(s.errors, []); await s.close(); note('and there it is, at the river you are at');
+      await s.evaluate(() => __tz.debug.lobby()); await s.menu.at('where'); assert(await flat()); let_go(); await s.ball(); assert.deepEqual(await s.evaluate(async () => { const { ORDER } = await import('./js/globe.js?v=50'), { state } = __tz.front.g; return [__tz.front.step, ORDER[state.i].id, state.seat, __tz.seats.join()]; }), ['where', 'classic', 'where', 'kb1']); assert.deepEqual(s.errors, []); await s.close(); note('and there it is, at the river you are at');
     }
 
     if (want('lite')) {      // Compatible: no ball, and a list does the job

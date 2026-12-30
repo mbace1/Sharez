@@ -58,7 +58,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     ok(await river() === 'canyon', 'you get the canyon without asking: ' + await river());
     const seen = []; for (let i = 0; i < 10; i++) { await key('ArrowRight'); seen.push(await river()); }
     ok(seen[0] === 'classic' && seen[1] === 'dam-break' && seen[9] === 'canyon', 'to the right it goes canyon, original, dam ... and round again');
-    ok(seen.slice(2, 9).join() === 'kalja-kellunta,dinosaur-valley,the-nile,vang-vieng,west-coast,flooded-town,the-big-falls', 'and past the seven stops of the World Tour: ' + seen.slice(2, 9).join(' '));
+    ok(seen.slice(2, 10).join() === 'kalja-kellunta,dinosaur-valley,the-nile,vang-vieng,west-coast,flooded-town,venice,the-big-falls', 'and past the eight stops of the World Tour: ' + seen.slice(2, 10).join(' '));
     await p.evaluate(() => __plug(0)); await pump(2); await press(0, 15); ok(await river() === 'classic', 'the cross does the same from a pad'); await press(0, 14); ok(await river() === 'canyon', 'and back');
     await menu.hit('f:r-2'); ok(await river() === 'dam-break' && await p.locator('[data-act="f:r-2"][aria-current=true]').count() > 0, 'and so does pressing one'); await menu.hit('f:r-0'); ok(await river() === 'canyon', 'either way');
     await pump(3); ok(await p.evaluate(() => __tz.sim.river === __tz.R && __tz.view.sim === __tz.sim), 'the river behind the menu is the one you picked');

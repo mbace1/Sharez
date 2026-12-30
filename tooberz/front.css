@@ -133,8 +133,8 @@
   #f-river { left: calc(50% - var(--u) * 19); width: calc(var(--u) * 38); bottom: calc(var(--b) + var(--u) * 2.6); grid-template-columns: max(48px, calc(var(--u) * 6.4)) 1fr max(48px, calc(var(--u) * 6.4)); } #front .arrow { height: max(56px, calc(var(--u) * 6.8)); } #f-river .mid { position: absolute; left: 0; right: 0; bottom: calc(max(56px, var(--u) * 6.8) + max(48px, var(--u) * 5) + var(--u) * 4.4); } #f-river .arrow:last-child { grid-column: 3; } #front[data-step=where]:not(.pick) .mid { bottom: calc(max(56px, var(--u) * 6.8) + max(48px, var(--u) * 5) + var(--u) * 4.4); }
   #f-name { font-size: calc(var(--u) * 5); } #f-brief { font-size: max(14px, calc(var(--u) * 1.75)); } #f-marks { font-size: max(11px, calc(var(--u) * 1.25)); }
   #f-water { left: calc(50% - var(--u) * 19); right: auto; width: calc(var(--u) * 38); grid-template-columns: repeat(3, 1fr); bottom: calc(var(--b) + max(56px, var(--u) * 6.8) + var(--u) * 4.4); gap: calc(var(--u) * .8); } #front #f-water .puff { flex-direction: column; justify-content: center; gap: 1px; min-height: max(48px, calc(var(--u) * 5.6)); padding: 3px 2px 5px; font-size: max(12px, calc(var(--u) * 1.45)); } #f-water b { margin: 0; font-size: max(13px, calc(var(--u) * 1.6)); line-height: 1; } #f-water b:empty { display: none; } #f-water .drops { display: none; }
-  /* ten thumbs' worth do not go in one row: the three signs, and the seven stops of the tour under them */
-  #f-dots { top: calc(var(--t) + 66px); display: grid; grid-template-columns: repeat(7, minmax(44px, 48px)); } #f-dots button:first-child { grid-column: 3; } #front #f-dots .first { grid-column: 1; margin: 0; } #f-dots i { width: 27px; height: 27px; font-size: 15px; } #f-dots [aria-current=true] i { width: 34px; height: 34px; font-size: 19px; }
+  /* ten thumbs' worth do not go in one row: the three signs, and the eight stops of the tour under them */
+  #f-dots { top: calc(var(--t) + 66px); display: grid; grid-template-columns: repeat(8, minmax(44px, 48px)); } #f-dots button:first-child { grid-column: 3; } #f-dots button:nth-child(-n+3) { transform: translateX(50%); } #front #f-dots .first { grid-column: 1; margin: 0; } #f-dots i { width: 27px; height: 27px; font-size: 15px; } #f-dots [aria-current=true] i { width: 34px; height: 34px; font-size: 19px; }
   #front #f-dots button { width: auto; height: 44px; }
   #front::after { height: calc(var(--u) * 44); }
   #front .gflag { left: -45px; width: 90px; gap: 0; top: -14px; transform-origin: 50% 14px; } .gflag i { width: 27px; height: 27px; font-size: 15px; border-width: 2.5px; } .gflag span { font-size: 12.5px; line-height: .95; text-align: center; white-space: normal; -webkit-text-stroke-width: 4px; } .gflag br { display: inline; } #front .gflag.on { pointer-events: none; } .gflag.on :is(i, span) { pointer-events: auto; } #front.wide .gflag.here i { width: 32px; height: 32px; font-size: 18px; margin-top: -5px; }
@@ -142,7 +142,7 @@
   #front.flat #f-heads { inset: calc(var(--t) + max(110px, var(--u) * 12)) calc(var(--u) * 1.6) auto; } #front.flat .head { height: calc(var(--u) * 13); } .head .pic svg { height: calc(var(--u) * 10.4); } #front.flat .head .nm { display: block; font-size: calc(var(--u) * 1.35); }
   #front.flat #f-dots { left: calc(var(--u) * 1.6); right: calc(var(--u) * 1.6); top: calc(var(--t) + max(110px, var(--u) * 12)); grid-template-columns: 1fr 1fr; gap: 6px; } #front.flat #f-dots button { grid-column: auto; height: auto; }
 }
-@media (max-width: 339px) { #front:not(.flat) #f-dots { display: none; } }
+@media (max-width: 355px) { #front:not(.flat) #f-dots { display: none; } }
 /* ── a phone lying down: no room for anything twice ── */
 @media (max-height: 500px) and (min-aspect-ratio: 105/100) {
   #front { --u: min(1.05vw, 2.05vh); }

@@ -14,8 +14,8 @@
 // and drags them with flow(); the view draws the same two functions, so what
 // rocks your tube is what you saw coming.
 
-import { CLASSIC } from './river.js?v=49';
-import { Surge } from './surge.js?v=49';
+import { CLASSIC } from './river.js?v=50';
+import { Surge } from './surge.js?v=50';
 
 const BUCKET = 8;
 const MAX_RIPPLES = 40;

@@ -16,16 +16,17 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=49';
-import { Water } from './water.js?v=49';
-import { Scuffle, HOLD } from './scuffle.js?v=49';
-import { Last } from './last.js?v=49';
-import { Tricks } from './tricks.js?v=49';
-import { Leap } from './leap.js?v=49';
-import { Boss } from './boss.js?v=49';
-import { Night, TWISTS } from './night.js?v=49';
-import { Bore } from './bore.js?v=49';
-import { Pieces } from './pieces.js?v=49';
+import { CLASSIC } from './river.js?v=50';
+import { Water } from './water.js?v=50';
+import { Scuffle, HOLD } from './scuffle.js?v=50';
+import { Last } from './last.js?v=50';
+import { Tricks } from './tricks.js?v=50';
+import { Leap } from './leap.js?v=50';
+import { Low } from './low.js?v=50';
+import { Boss } from './boss.js?v=50';
+import { Night, TWISTS } from './night.js?v=50';
+import { Bore } from './bore.js?v=50';
+import { Pieces } from './pieces.js?v=50';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -95,9 +96,9 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=49';
-import { rivalry } from './rivals.js?v=49';
-import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=49';
+import { MORE } from './tour-toys.js?v=50';
+import { rivalry } from './rivals.js?v=50';
+import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=50';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -175,6 +176,7 @@ export class Sim {
     this.tricks = this.scuffle ? new Tricks(this) : null;      // hop on the lip of a wave, land it flat
     this.pieces = river.level ? new Pieces(this, RAPIER, G_PROP) : null;      // a World Tour level's set pieces
     this.leap = this.scuffle?.extra && river.level?.leap ? new Leap(this, river.level.leap) : null;      // THE LEAP: over the edge of the Big Falls
+    this.low = this.scuffle?.extra && river.level?.low ? new Low(this, river.level.low) : null;      // LOW BRIDGES
     this.boss = this.scuffle?.extra && river.level && !last ? new Boss(this, !!TWISTS[night]?.boss) : null;      // MAMA DUCK
     this.night = night ? new Night(this, night) : null;      // FLOAT NIGHT: what is different this round
     this.last = last ? new Last(this) : null;      // LAST ONE AFLOAT: the arches, and the bank
@@ -1458,7 +1460,7 @@ export class Sim {
     for (const t of this.tubers) {
       if (t.out) { this.last.hands(t, inputs[t.id] || noInput()); continue; }
       const live = this.phase !== 'count' && !t.finished;
-      this._control(t, t.bot ? this._bot(t) : (inputs[t.id] || noInput()), live);
+      const i = t.bot ? this._bot(t) : (inputs[t.id] || noInput()); if (t.bot && !t.grip && this.low?.near(t)) i.hop = false; this._control(t, i, live);
     }
     if (this.rowdy && run) this._clinch();
     if (this.rowdy) for (const t of this.tubers) {
@@ -1480,7 +1482,7 @@ export class Sim {
       }
     }
     if (run) for (const t of this.tubers) this._surf(t);
-    this.tricks?.step(); if (run) { this.leap?.step(); this.boss?.step(); }
+    this.tricks?.step(); if (run) { this.leap?.step(); this.low?.step(); this.boss?.step(); }
     for (const t of this.tubers) {
       if (t.bubbleT > 0) {
         // in a bubble: lifted clear of the water and going nowhere much

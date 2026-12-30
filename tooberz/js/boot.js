@@ -1,9 +1,9 @@
 // Keep the loading and recovery UI independent of the physics/graphics imports.
-import { logo } from './logo.js?v=49';
+import { logo } from './logo.js?v=50';
 const status = document.getElementById('boot-status');
 document.getElementById('boot-logo').innerHTML = logo();
 // the ball is what the title is about: all of it at once, not one file after the other. Compatible 3D has none
-const SCENE = ['./js/view.js?v=49', './js/ceilings.js?v=49', './vendor/three.module.min.js', './vendor/three.core.min.js?v=185', './js/post.js?v=49', './js/face.js?v=49', './js/gorge.js?v=49', './js/level-look.js?v=49', './js/look-kit.js?v=49', './js/rope-tree.js?v=49', './js/pool-look.js?v=49', './js/levels/vang-vieng-things.js?v=49', './js/weather.js?v=49', './js/whitewater.js?v=49', './js/last-view.js?v=49', './js/boss-view.js?v=49', './js/pow.js?v=49', './js/leap-view.js?v=49', './js/toybox.js?v=49', './js/jet.js?v=49', './js/one-draw.js?v=49', './js/tour-box.js?v=49', './js/panes.js?v=49', './js/globe.js?v=49', './js/globe-scene.js?v=49', './js/globe-kit.js?v=49', './js/globe-ball.js?v=49', './js/globe-stops.js?v=49'];       // written by test/graph.mjs --write
+const SCENE = ['./js/view.js?v=50', './js/ceilings.js?v=50', './vendor/three.module.min.js', './vendor/three.core.min.js?v=185', './js/post.js?v=50', './js/face.js?v=50', './js/gorge.js?v=50', './js/level-look.js?v=50', './js/look-kit.js?v=50', './js/rope-tree.js?v=50', './js/pool-look.js?v=50', './js/levels/vang-vieng-things.js?v=50', './js/weather.js?v=50', './js/whitewater.js?v=50', './js/last-view.js?v=50', './js/boss-view.js?v=50', './js/pow.js?v=50', './js/leap-view.js?v=50', './js/toybox.js?v=50', './js/jet.js?v=50', './js/one-draw.js?v=50', './js/tour-box.js?v=50', './js/panes.js?v=50', './js/globe.js?v=50', './js/globe-scene.js?v=50', './js/globe-kit.js?v=50', './js/globe-ball.js?v=50', './js/globe-stops.js?v=50'];       // written by test/graph.mjs --write
 if (!/graphics=compatible|lite=1/.test(location.search)) for (const href of SCENE) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
 const copy = document.getElementById('boot-copy');
 const actions = document.getElementById('boot-actions');
@@ -17,7 +17,7 @@ const slow = setTimeout(() => {
   actions.hidden = false;
 }, 8000);
 try {
-  await import('./main.js?v=49');
+  await import('./main.js?v=50');
   status.hidden = true;
 } catch (error) {
   console.warn('Tooberz could not start', error);

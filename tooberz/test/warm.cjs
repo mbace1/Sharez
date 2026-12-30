@@ -2,7 +2,7 @@
 //   NODE_PATH=$(npm root -g) node test/warm.cjs [river ...]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..', '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
-const RIVERS = process.argv.length > 2 ? process.argv.slice(2) : ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'the-big-falls', 'canyon']; let bad = 0; const ok = (on, what) => { console.log((on ? '  ok   ' : '  FAIL ') + what); if (!on) bad++; };
+const RIVERS = process.argv.length > 2 ? process.argv.slice(2) : ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'venice', 'the-big-falls', 'canyon']; let bad = 0; const ok = (on, what) => { console.log((on ? '  ok   ' : '  FAIL ') + what); if (!on) bad++; };
 (async () => {
   const server = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); });
   await new Promise(r => server.listen(0, r)); const base = `http://localhost:${server.address().port}/tooberz/`;
@@ -14,7 +14,7 @@ const RIVERS = process.argv.length > 2 ? process.argv.slice(2) : ['kalja-kellunt
     const r = await p.evaluate(async () => {
       const { view, sim, R, debug } = __tz, G = view.renderer, frame = () => new Promise(r => setTimeout(r, 0)).then(() => new Promise(requestAnimationFrame)), have = () => G.info.programs.map(q => q.cacheKey), two = async () => { await frame(); await frame(); };
       await two(); const had = new Set(have()), late = []; const look = where => { for (const q of G.info.programs) if (!had.has(q.cacheKey)) { had.add(q.cacheKey); late.push(where + ' ' + (q.name || q.type)); } };
-      debug.advance(60 * 4); const W = Object.keys((await import('./js/sim.js?v=49')).WEAPONS); let k = 0;
+      debug.advance(60 * 4); const W = Object.keys((await import('./js/sim.js?v=50')).WEAPONS); let k = 0;
       for (let s = 40; s < R.LENGTH - 12; s += 34) { sim.tubers.forEach((t, i) => sim.teleport(t, R.cx(s - i * 2) + (i % 3 - 1) * 2.4, -(s - i * 2), { x: 0, y: 0, z: -5 })); debug.give(k % 2, W[k++ % W.length]); debug.advance(24); sim.tubers[k % 2].item && (sim.tubers[k % 2].charge = 1); debug.advance(6); await two(); look(Math.round(s)); }
       for (const t of sim.tubers) { sim.teleport(t, R.cx(R.LENGTH) + 1, -R.LENGTH - 2); debug.advance(1); } for (let n = 0; n < 200 && __tz.mode !== 'results'; n++) await frame(); for (let n = 0; n < 6; n++) await frame(); look('the podium');
       return { late, n: had.size, mode: __tz.mode };

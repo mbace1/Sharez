@@ -56,16 +56,16 @@ camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original Riv
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
-The **World Tour** is seven more, each a real place with one big thing that moves and
+The **World Tour** is eight more, each a real place with one big thing that moves and
 is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
-Nile**, **Vang Vieng** (Laos), **West Coast**, **Portofino** (`flooded-town`) and **The Big Falls**.
+Nile**, **Vang Vieng** (Laos), **West Coast**, **Portofino** (`flooded-town`), **Venice** and **The Big Falls**.
 **The menu is the world**: a beach ball with every river floating on it, behind three short steps. What to
 play, who you are (everybody presses their own button to sit down, and again when they are ready), and
 where you go: left and right for the river, up and down for the water, `G` / `Y` or a pinch for the whole ball.
 `?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
-`dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `the-big-falls`.
+`dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `venice`, `the-big-falls`.
 How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
-**World Tour**, as a race type, is all seven of its rivers in order with the same crew:
+**World Tour**, as a race type, is all eight of its rivers in order with the same crew:
 points by place carried from stop to stop, at the speed of water you picked.
 
 **Float Night** is five sprints down the last stretch of five World Tour rivers, with one thing changed in each (`js/night.js`) and the last one worth double. The same crew throughout; points carry, not finishing scores zero, and tied leaders share the win.
