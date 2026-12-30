@@ -1,5 +1,13 @@
 # MOLT — versions
 
+## v0.24.0 — 2026-12-30
+
+- The wind comes in gusts, and drops dead just before an attack.
+- Fireflies at night. They go out when something is coming.
+- Rain splashes on the ground and on the backs of creatures, beams go on dripping after it stops, and sheets of it cross the bay.
+- Night fog is greyer and lets you see further into it.
+- Fixed: the giant in the trees kept stamping through the silence before an attack. It stands still now.
+
 ## v0.23.0 — 2026-12-30
 
 - Lightning can take one of the pines outside, and it burns for most of a minute.
