@@ -217,3 +217,47 @@ test('auto deployment never overwrites a gun, and recall only returns a new gun'
   assert.ok(!g.recall())
   assert.equal(g.battery.length, 3)
 })
+
+test('the keep cannon rewards a direct hit, clears adjacent enemies and cannot be spammed', () => {
+  const g = fresh()
+  g.arm()
+  g.fight()
+  g.next = 60
+  g.battery = []
+  const a = g.spawn(1, tile(6, 0)),
+    b = g.spawn(1, tile(7, 0))
+  assert.equal(g.priority(), a)
+  g.cool[0] = 10
+  assert.ok(g.command(a))
+  assert.ok(!g.command(b))
+  assert.equal(g.shots.length, 1)
+  for (let i = 0; i < 20; i++) g.step(0.03)
+  assert.equal(g.kills, 2)
+  assert.equal(g.bestChain, 2)
+  assert.ok(g.cool[0] < 8)
+  assert.ok(!g.command(a))
+  const ram = g.spawn(3, tile(8, 4))
+  for (let i = 0; i < 80; i++) g.step(0.03)
+  assert.ok(g.command(ram))
+  assert.equal(g.manualShots, 2)
+  const before = g.hp
+  for (let i = 0; i < 20; i++) g.step(0.03)
+  assert.equal(g.hits, 3)
+  assert.equal(g.hp, before + 1)
+})
+test('new landscapes retain experienced crews and lengthen the battles gradually', () => {
+  const g = fresh()
+  g.arm()
+  g.reserves(1)
+  g.fight()
+  assert.equal(g.duration, 25)
+  g.advance()
+  g.arm()
+  g.reserves(2)
+  g.fight()
+  assert.equal(g.duration, 39)
+  g.advance()
+  assert.equal(g.guns.size, 2)
+  assert.ok([...g.guns.values()].includes(2))
+  assert.equal(g.realm, 1)
+})

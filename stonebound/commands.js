@@ -186,7 +186,7 @@ export function controller(dispatch) {
       if (guided) command(guided)
       else dispatch.select(x, y)
     } else if (hit(2)) command(focus || tray[0])
-    else if (hit(3)) command(guided || $('footer button:last-child'))
+    else if (hit(3)) command($('#fire') || $('footer button:last-child'))
     finish()
   }
 }

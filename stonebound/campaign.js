@@ -206,7 +206,13 @@ export class Campaign {
   fight() {
     if (this.phase !== 'arm') return
     this.phase = 'battle'
-    this.time = 56
+    this.time = this.duration = [25, 39, 48, 50, 52, 54, 56, 56, 56][this.wave - 1]
+    this.manualShots = 0
+    this.hits = 0
+    this.reload = 0
+    this.chain = 0
+    this.chainTime = 0
+    this.bestChain = 0
     this.next = 0
     this.round = 0
     this.kills = 0
@@ -281,14 +287,47 @@ export class Campaign {
     this.spawn(t, entry(pos))
     if (t === 1 || (w >= 3 && r % 2 === 0)) this.spawn(1, entry(pos + 1))
     if (w >= 6 && r % 3 === 0) this.spawn(1, entry(pos - 1))
-    this.next = w === 1 ? 5.42 : 4.83 - w * 0.18
+    this.next = w === 1 ? 3.7 : w === 2 ? 4.25 : 4.83 - w * 0.18
   }
-  hit(u, power) {
+  // The keep has a separate player-controlled shot. The other guns keep firing.
+  get reloadTime() {
+    return 2.6 / Math.sqrt(this.rate)
+  }
+  priority() {
+    if (this.units.includes(this.lock) && this.lock.hp > 0) return this.lock
+    const score = (u) => Math.hypot(u.x, u.z) - (u.type === 4 ? 8 : u.type === 2 || u.type === 0 ? 5 : 0)
+    return this.units.reduce((best, u) => (u.hp > 0 && (!best || score(u) < score(best)) ? u : best), null)
+  }
+  command(enemy = this.priority()) {
+    if (this.phase !== 'battle' || !enemy || enemy.hp <= 0 || !this.units.includes(enemy)) return false
+    this.lock = enemy
+    if (this.reload > 0) return false
+    this.reload = this.reloadTime
+    this.manualShots++
+    this.fire({ x: 0, z: 0 }, enemy, 8 + this.damage, 1.52, 0.46, 4)
+    return true
+  }
+  hit(u, power, player = false) {
     if (u.hp <= 0) return
     u.hp -= power
     u.flash = 0.2
+    if (player) {
+      this.hits++
+      this.send('direct', { x: u.x, z: u.z, power })
+      if (this.hits === 3) {
+        this.hp++
+        this.send('shield')
+      }
+    }
     if (u.hp <= 0) {
       this.kills++
+      this.chain = this.chainTime > 0 ? this.chain + 1 : 1
+      this.chainTime = 3.5
+      this.bestChain = Math.max(this.bestChain, this.chain)
+      if (this.chain > 1) {
+        this.cool = this.cool.map((n) => Math.max(0, n - 2))
+        this.send('chain', this.chain)
+      }
       if (this.lock === u) this.lock = null
       this.send('destroy', u)
     }
@@ -370,9 +409,9 @@ export class Campaign {
     for (const u of this.units) {
       const d = Math.hypot(u.x - X(g.i), u.z - Z(g.i))
       if (d > arms[g.t].range + this.reach || u.hp <= 0) continue
-      if (this.lock === u) return u
       const incoming = this.shots.reduce((v, s) => (s.target === u ? v + s.power : v), 0)
       if (incoming >= u.hp) continue
+      if (this.lock === u) return u
       const score =
         this.order === 0 ? Math.hypot(u.x, u.z) : this.order === 1 ? d : [2, 3, 1, 1, 0][u.type] * 20 + d
       if (score < best) {
@@ -442,8 +481,12 @@ export class Campaign {
     this.send('end', win)
   }
   advance() {
-    if (++this.wave % 2 === 1) this.load((this.realm + 1) % 5)
-    else this.plan()
+    if (++this.wave % 2 === 1) {
+      // Crews travel with the expedition. Leave at least one spot for a fresh choice.
+      const crews = [...this.guns.values()].slice(1).slice(this.wave >= 5 ? -2 : -1)
+      this.load((this.realm + 1) % 5)
+      crews.forEach((gun, index) => this.guns.set(index ? tile(2, 1) : tile(-2, -1), gun))
+    } else this.plan()
   }
   step(dt) {
     if (this.phase === 'build' && this.started && this.wave > 1) {
@@ -452,6 +495,8 @@ export class Campaign {
     }
     if (this.phase !== 'battle') return
     this.time -= dt
+    this.reload = Math.max(0, this.reload - dt)
+    this.chainTime = Math.max(0, this.chainTime - dt)
     this.next -= dt
     if (this.next <= 0 && this.time > 4 && this.units.length < 22) this.raid()
     this.cool = this.cool.map((n) => Math.max(0, n - dt * (this.skill + (this.has(3) ? 0.45 : 0))))
@@ -479,7 +524,8 @@ export class Campaign {
       if (s.t === -1) this.strike(s.cell, s.power, s)
       else
         for (const u of this.units)
-          if (u === s.target || Math.hypot(u.x - s.target.x, u.z - s.target.z) <= s.area) this.hit(u, s.power)
+          if (u === s.target || Math.hypot(u.x - s.target.x, u.z - s.target.z) <= s.area)
+            this.hit(u, s.power, s.t === 4)
       this.send('impact', s)
       return false
     })

@@ -37,7 +37,7 @@ export const guide = [
   [
     'target',
     'Aim',
-    'Guns fire on their own. Tap a foe or its red marker to focus fire for +1 damage. Tap open ground to clear focus. A red edge arrow points to a foe off screen.',
+    'Tap an enemy or a red edge arrow to fire the keep cannon. Fire chooses a threat for you. Other guns fire on their own and deal +1 against your target. Three direct hits earn one shield each siege. Quick consecutive kills cut two seconds off skill cooldowns.',
   ],
   [
     'arrows',
@@ -52,7 +52,7 @@ export const guide = [
   [
     'hammer',
     'Mend',
-    'Choose Mend, then tap a highlighted wall or gap to restore one section. Keep enemies outside for 56 seconds and repair before the next siege.',
+    'Choose Mend, then tap a highlighted wall or gap to restore one section. Keep enemies outside until time runs out.',
   ],
   [
     'overview',
@@ -67,6 +67,6 @@ export const guide = [
   [
     'shield',
     'Survive nine sieges',
-    'Threat targets enemies near the keep. Tap to switch to Nearest or Siege. From siege two, the 45-second building clock starts with your first stone. Each siege saves a checkpoint on this device.',
+    'Pause to switch automatic aim between the keep, the nearest foe and siege engines. From siege two, the 45-second building clock starts with your first stone. Each siege saves a checkpoint on this device.',
   ],
 ]

@@ -6,7 +6,7 @@ const load = (name) =>
     const image = new Image()
     image.onload = () => resolve(image)
     image.onerror = () => resolve(null)
-    image.src = new URL('./art/' + name + '.webp?v=6.2', import.meta.url)
+    image.src = new URL('./art/' + name + '.webp?v=6.3', import.meta.url)
   })
 const [atlas, foliage, field] = await Promise.all(['masonry', 'copse', 'meadow'].map(load))
 export const meadow = field

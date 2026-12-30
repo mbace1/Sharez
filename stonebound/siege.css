@@ -903,7 +903,7 @@ footer button.aiming {
 #title {
   background:
     linear-gradient(90deg, #232e25e8 0%, #24352bbc 23%, #1e2b2122 53%, transparent 78%),
-    url('./art/harbor.webp?v=6.2') 64% center/cover no-repeat;
+    url('./art/harbor.webp?v=6.3') 64% center/cover no-repeat;
 }
 .home .wordmark,
 .home .menu {
@@ -1076,7 +1076,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 58%, #21382eb8 78%, #21382e 100%),
-      url('./art/citadel.webp?v=6.2') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.3') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
   .home .wordmark {
@@ -1103,7 +1103,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 61%, #243429cf 74%, #21342b 82%),
-      url('./art/citadel.webp?v=6.2') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.3') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1111,7 +1111,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 52%, #243429ee 68%, #21342b 71%),
-      url('./art/citadel.webp?v=6.2') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.3') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1279,4 +1279,30 @@ body[data-controls='pad'] :is(.menu, #panel) .padFocus::after {
   .training #assist {
     min-width: 56px;
   }
+}
+
+/* Keep the time to next shot visible without covering the gun. */
+footer button[id^='ability']::before,
+#fire::before {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 8%;
+  width: 84%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #ffe0a2 var(--ready, 100%), #0d191b77 0);
+}
+footer button[id^='ability']:disabled,
+#fire:disabled {
+  opacity: 0.76;
+}
+#fire::before {
+  background: linear-gradient(to right, #8b552b var(--ready, 100%), #67462135 0);
+}
+footer button:disabled em:not(:empty) {
+  top: 0;
+  right: 2px;
+  background: #1a302b;
+  color: #fff4d8;
 }

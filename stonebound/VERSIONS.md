@@ -1,3 +1,8 @@
+## v6.3 — 2026-12-30
+The keep cannon
+
+Tap a raider or its edge marker to fire an extra shot. Fire picks a threat for you. Foes caught close together take splash damage. Land three hits to earn a shield. Chain defeats within 3.5 seconds to recharge your abilities faster. Time slows while you aim a skill. Your first defense lasts 25 seconds and trained crews follow you to new landscapes.
+
 ## v6.2 — 2026-12-30
 A quicker rebuild
 
