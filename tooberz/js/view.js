@@ -12,6 +12,7 @@
 
 import { Ease } from './ease.js?v=52';
 import { ceiling, keep } from './ceilings.js?v=52';
+import { overBack } from './pool.js?v=52';
 import * as THREE from '../vendor/three.module.min.js';
 import { CLASSIC } from './river.js?v=52';
 import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=52';
@@ -1811,7 +1812,7 @@ void main(){
     this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.fly = first ? 0 : (this.fly || 0) + ((tu.leap ? 1 : 0) - (this.fly || 0)) * e(tu.leap ? 6 : 2.5); this.focus.y += (p.y - this.focus.y) * e(5.5 + 14 * this.fly);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
     const hw = R.halfW(-z) - keep(R.id, -z, tall), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z) + 40 * this.fly), floor);      // THE LEAP: up there with you, and looking down to where it ends
+    const big = this.sim.pieces?.pool?.giant, floor = Math.max(W.height(x, z) + .95, big ? overBack(big, x, z, p) : -Infinity), want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z) + 40 * this.fly), floor);      // THE LEAP: up there with you, and looking down to where it ends
     this.camera.position.x = x; this.camera.position.z = z;
     this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e((want > this.camera.position.y ? 7 : 5) + 14 * this.fly));
     this.shake = Math.max(0, this.shake - dt * 1.6);

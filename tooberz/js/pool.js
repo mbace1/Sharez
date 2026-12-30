@@ -12,6 +12,12 @@ export const GIANT = {
 };
 /** how high the chute is, f metres from its tail */
 export const lift = f => f < GIANT.top ? GIANT.H * smooth(0, GIANT.top, f) : GIANT.lip + (GIANT.H - GIANT.lip) * (1 - smooth(GIANT.top, GIANT.L, f));
+/** how high a lens at (x, z) has to be to see somebody at p over the giant's back, or -Infinity where it is not in the way (v53) */
+export function overBack(g, x, z, p) {
+  let y = -Infinity;
+  for (let k = 0; k < .85; k += .12) { const X = x + (p.x - x) * k - g.x, Z = z + (p.z - z) * k - g.z, f = X * g.fx + Z * g.fz, o = X * g.fz - Z * g.fx; if (f < -1 || f > GIANT.L || Math.abs(o) > GIANT.wall) continue; const h = g.y + lift(Math.max(0, f)) + 1.05 * (1 - k); y = Math.max(y, k ? (h - (p.y + .3) * k) / (1 - k) : h); }
+  return Math.min(y, g.y + GIANT.H + 4);
+}
 /** its hard sides, for pieces(): two bolsters and a pointed bow each side of the way in. Local -z is downstream. */
 export const giantWalls = c => { const G = GIANT, out = []; for (const k of [-1, 1]) { for (let i = 0; i < 4; i++) { const f = 2.6 + i * 2.7, h = lift(f) * .5 + .45; out.push(box(k * (G.wall - .45), h, -f, .45, h, 1.4, c, { hard: 1 })); } out.push(ball(k * (G.wall - .4), .3, -1, .6, .6, .9, c, { hard: 1 })); } return out; };
 /** and the rest of it, the plain way: the belt, the bumps and the eyes. Its real clothes are pool-look.js */

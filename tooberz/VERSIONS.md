@@ -8,6 +8,7 @@
 - It is on the menu until you have won something, and under How to play after that. Skip it any time.
 - The buttons you need next light up on a phone.
 - Fewer words on the menus and in How to play.
+- The camera keeps you in sight over the top of a party slide.
 
 ## v51 — 2026-12-30
 

@@ -35,8 +35,14 @@ for (const L of TOUR.filter(l => l.pool && (!ids.length || ids.includes(l.id))))
   ok([-1.2, -.4, .4, 1.2].filter(d => ride(d, 4, false).got).length >= 3, 'a swimmer gets a lift too, from wherever they drift in');
   const twice = () => { const s = new Sim({ seed: 9, players: bots(4), river: R, countdown: 0, rowdy: true }); s.tubers.forEach((t, i) => s.teleport(t, R.cx(P.s - 10 - 4 * i), -(P.s - 10 - 4 * i), { x: 0, y: 0, z: -5 })); for (let k = 0; k < 900; k++) { s.step(); s.events.length = 0; } const h = s.tubers.map(t => t.rider.translation().x + ',' + t.rider.translation().z).join(); s.free(); return h; }; ok(twice() === twice(), 'the same seed is the same party');
 });
+// ── the lens on the way over a giant's back: it can see you from there, and it is not in the way anywhere else (v53) ──
+if (!ids.length || ids.includes('all')) await part('lens', async () => {
+  const { giantAt, overBack, lift, GIANT } = await load('pool'), g = giantAt(TOUR.find(l => l.pool).river), at = f => ({ x: g.x + g.fx * f, y: g.y + lift(Math.max(0, Math.min(GIANT.L, f))) + .6, z: g.z + g.fz * f }); let hid = 0;
+  for (let f = 0; f <= 18; f += .5) { const p = at(f), c = at(f - 6.4), y = Math.max(overBack(g, c.x, c.z, p), g.y + 1); for (let k = 0; k < .85; k += .05) { const q = f - 6.4 * (1 - k); if (q > 0 && q < GIANT.L && y + (p.y + .3 - y) * k < g.y + lift(q)) hid++; } }
+  ok(!hid, `nobody goes behind its back (${hid})`); ok(overBack(g, at(-20).x, at(-20).z, at(-14)) === -Infinity && overBack(g, at(30).x, at(30).z, at(36)) === -Infinity, 'and away from it the lens is where it was');
+});
 // ── all of them together: a party is where the river is wildest, and the crowd says so ──
-if (!ids.length) await part('party', () => {
+if (!ids.length || ids.includes('all')) await part('party', () => {
   let grabs = 0, n = 0; for (const L of TOUR.filter(l => l.pool)) for (const seed of [1, 2]) { const R = L.river, P = L.pool, s = new Sim({ seed, players: bots(8), river: R, countdown: 0, rowdy: true }); s.tubers.forEach((t, i) => { const k = P.s - 26 - 4 * ((i * 5 + seed) % 8); s.teleport(t, R.cx(k) + (i % 3 - 1) * 2.4, -k, { x: 0, y: 0, z: -5 }); });
     for (let k = 0; k < 60 * 30 && s.tubers.some(t => at(t) < P.to); k++) { s.step(); for (const e of s.events) if (e.t === 'grab' && -e.z > P.s - 6 && -e.z < P.to) grabs++; s.events.length = 0; } n++; s.free(); }
   ok(grabs / n >= 2.5, `eight at a party: ${(grabs / n).toFixed(1)} grabs each time`);
