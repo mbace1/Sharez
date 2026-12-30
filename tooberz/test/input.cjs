@@ -67,16 +67,16 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   ok(await p.evaluate(() => __tz.mode) === 'pause', 'ESC pauses');
   await p.evaluate(() => { __log.length = 0; }); await p.keyboard.press('KeyQ'); await pump(2);
   ok(await p.evaluate(() => __tz.mode) === 'pause', 'Q is HOP and does not leave the pause menu');
-  await p.keyboard.down('Space'); await pump(8); await p.keyboard.up('Space'); await pump(8);
+  await p.keyboard.down('Space'); await pump(8); await p.keyboard.up('Space'); await pump(80);      // and the second of READY?, when the river stands still
   let l = await seen(); ok(await p.evaluate(() => __tz.mode) === 'play' && l.steps > 5 && !l.hop && !l.down && !l.grab, `the SPACE that resumes fires nothing, and no hop came along (${JSON.stringify(l)})`);
-  await p.keyboard.down('Space'); await pump(4); await p.keyboard.press('Escape'); await pump(2); await p.keyboard.up('Space'); await pump(2); await p.keyboard.press('Escape'); await pump(6);
+  await p.keyboard.down('Space'); await pump(4); await p.keyboard.press('Escape'); await pump(2); await p.keyboard.up('Space'); await pump(2); await p.keyboard.press('Escape'); await pump(80);
   l = await seen(); ok(l.down === 1 && l.up === 1, `an item held into the pause and let go there is let go once on the way back (${JSON.stringify(l)})`);
   await start('pad0');
   await p.evaluate(() => { __tz.debug.lobby(); }); await pump(2);
   await hands.pad0.hop[0](); await pump(2); await hands.pad0.hop[1](); await pump(1); await start('pad0'); await pump(6);
   l = await seen(); ok(!l.hop && !l.down, 'the A that joined is not a hop in the race');
   await p.evaluate(() => { __pads[0].buttons[9] = { pressed: true, value: 1 }; }); await pump(1); await p.evaluate(() => { __pads[0].buttons[9] = { pressed: false, value: 0 }; __log.length = 0; }); await pump(2);
-  await hands.pad0.hop[0](); await pump(5); await hands.pad0.hop[1](); await pump(3);
+  await hands.pad0.hop[0](); await pump(5); await hands.pad0.hop[1](); await pump(80);
   l = await seen(); ok(await p.evaluate(() => __tz.mode) === 'play' && l.steps > 3 && !l.hop, 'nor is the A that resumes');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await b.close(); console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} input checks passed`); process.exit(bad ? 1 : 0);
