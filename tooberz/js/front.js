@@ -6,13 +6,13 @@
 // itself: frame() says 'go', and main.js has the wipe closed before anything is torn down.
 //
 //   title → game → who → where → go         help lies over game
-import { makePage, GAMES } from './front-page.js?v=43';
+import { makePage, GAMES } from './front-page.js?v=44';
 
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that
 const GONE = 1.5;                                     // a pad may drop out for a moment and still have its seat
 const CHEER = .55;                                    // everybody is ready: long enough to see them be glad about it
 const ROWS = [[0], [1], [2], [3, 4], [5, 6]];         // how the games lie on the page
-const LOOKS_AT = { classic: null, last: 'flooded-town', daily: 'classic', cup: 'dam-break' };      // the river the ball shows for each; the tour is all of them
+const LOOKS_AT = { classic: null, last: 'flooded-town', daily: 'classic', cup: null };      // the river the ball shows for each; the tour is all of them
 const HEADS = { title: '', game: '', who: 'Who are you?', where: '', go: '', help: '' };
 
 export class Front {

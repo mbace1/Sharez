@@ -6,6 +6,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { co
 export const BORE = {
   at: [.16, .46, .74],       // how far down the river the last of you is when one sets off
   lazy: [.3, .68],           // fewer on Lazy River
+  sprint: [.42],             // one in a Float Night sprint, or one after another when that is the twist
   back: 26, past: 16,        // m behind the last of you it stands up, and in front of the first it lies down again
   high: { lazy: .8, white: 1.25, flood: 1.45 },
   wide: 3,                 // m from the top of it to the bottom
@@ -14,13 +15,13 @@ export const BORE = {
   soon: 7,                   // m behind you at which it is said
 };
 export class Bore {
-  constructor(sim) { this.sim = sim; this.R = sim.river; this.n = 0; this.on = false; this.s = 0; this.h = 0; this.c = 0; this.told = new Set(); this.plan = this.R.pace === 'lazy' ? BORE.lazy : BORE.at; this.high = BORE.high[this.R.pace] || BORE.high.white; }
+  constructor(sim) { this.sim = sim; this.R = sim.river; this.n = 0; this.on = false; this.s = 0; this.h = 0; this.c = 0; this.told = new Set(); this.often = false; this.plan = this.R.sprint ? BORE.sprint : this.R.pace === 'lazy' ? BORE.lazy : BORE.at; this.high = BORE.high[this.R.pace] || BORE.high.white; }
   step(dt) {
     const { sim, R } = this; if (sim.phase !== 'run') return;
     let first = -1e9, last = 1e9; for (const t of sim.tubers) if (!t.finished && !t.out) { first = Math.max(first, t.s); last = Math.min(last, t.s); }
     if (first < -1e8) { this.on = false; this.h = 0; return; }
     if (!this.on) {
-      if (this.n < this.plan.length && last > R.LENGTH * this.plan[this.n]) { this.n++; if (first < R.LENGTH - 45) { this.on = true; this.s = last - BORE.back; this.from = this.s; this.gone = 0; this.told.clear(); sim.events.push({ t: 'bore', what: 'up', x: R.cx(this.s), y: R.surfY(this.s), z: -this.s }); } }
+      if (this.often ? sim.time > 2 : this.n < this.plan.length && last > R.START_S + (R.LENGTH - R.START_S) * this.plan[this.n]) { this.n++; if (first < R.LENGTH - 45) { this.on = true; this.s = last - (this.often ? BORE.back * .55 : BORE.back); this.from = this.s; this.gone = 0; this.told.clear(); sim.events.push({ t: 'bore', what: 'up', x: R.cx(this.s), y: R.surfY(this.s), z: -this.s }); } }
       return;
     }
     this.c = R.speed(this.s) + BORE.fast; this.s += this.c * dt;

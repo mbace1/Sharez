@@ -1,7 +1,7 @@
 // what the end of a race says: node test/results.mjs
 import assert from 'node:assert/strict';
-import { ORD, cupTable, fame, table } from '../js/results.js?v=43';
-import { CREW } from '../js/palette.js?v=43';
+import { ORD, cupTable, fame, table } from '../js/results.js?v=44';
+import { CREW } from '../js/palette.js?v=44';
 
 const rider = (id, stats = {}, more = {}) => ({ id, color: id, bot: id > 0, place: id + 1, finished: true, finishT: 80 + id, stats: { dunks: 0, swims: 1, hits: 0, crates: 0, saves: 0, before: 0, ...stats }, ...more });
 const nameOf = t => t.bot ? CREW[t.color].name : 'You';

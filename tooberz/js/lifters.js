@@ -9,7 +9,7 @@
 //     deep, high   where its middle is, from the surface: waiting, and all the way up
 //   gives a set piece for a level's pieces(): bodies[i] is one of them, and piece.jets says which are up now, for the view.
 // Events: { t: 'piece', id, what: 'rises' | 'blows' | 'thrown', who }.
-import { heading, smooth, mix, clamp } from './parts.js?v=43';
+import { heading, smooth, mix, clamp } from './parts.js?v=44';
 const G = 14;                                      // the sim's (sim.js says so too; importing it from there would go round in a circle)
 
 export function lifters(R, { id, at, warn = 1.2, hold = .9, again = 4, up = 7.6, on = 1.4, r = 2, reach = 3, deep = -5, high = 0, parts }) {

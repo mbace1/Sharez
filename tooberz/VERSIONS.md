@@ -1,5 +1,13 @@
 # TOOBERZ
 
+## v44 — 2026-12-30
+
+**Float Night**
+
+- **Five quick sprints** down the last stretch of five rivers, with a new twist in every one: paddles that never run
+  out, a storm of homing ducks, balloons, rockets for everybody, wave after wave, points for dunks.
+- **The last round counts double.** Every night is a different five. It takes the place of the Float Cup.
+
 ## v43 — 2026-12-30
 
 **Grudges**
