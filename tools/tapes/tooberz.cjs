@@ -10,18 +10,19 @@
 
 const SHOTS = [
   { frames: 26, title: true },                                              // the world is the menu
-  { frames: 32, course: 'kalja-kellunta', seed: 205, at: 3990 },            // Finland: the birds take the castle on
-  { frames: 32, course: 'dinosaur-valley', seed: 202, at: 870, who: 7 },    // under the long necks
-  { frames: 32, course: 'the-nile', seed: 202, at: 1610 },                  // the Sphinx puts a paw in
-  { frames: 32, course: 'vang-vieng', seed: 203, at: 1130 },                // off a springboard, between the bars
-  { frames: 32, course: 'west-coast', seed: 203, at: 3430 },                // the big trees and the whale
-  { frames: 32, course: 'flooded-town', seed: 206, at: 4500, who: 3 },      // the town has gone neon
-  { frames: 32, course: 'the-big-falls', seed: 205, at: 4200 },             // over the big one
+  { frames: 28, course: 'kalja-kellunta', seed: 205, at: 3990 },            // Finland: the birds take the castle on
+  { frames: 28, course: 'dinosaur-valley', seed: 202, at: 870, who: 7 },    // under the long necks
+  { frames: 28, course: 'the-nile', seed: 202, at: 1610 },                  // the Sphinx puts a paw in
+  { frames: 28, course: 'vang-vieng', seed: 203, at: 1130 },                // off a springboard, between the bars
+  { frames: 28, course: 'west-coast', seed: 203, at: 3430 },                // the big trees and the whale
+  { frames: 28, course: 'flooded-town', seed: 206, at: 4500, who: 3 },      // the town has gone neon
+  { frames: 28, course: 'venice', seed: 301, at: 4240 },                    // the party in Venice
+  { frames: 28, course: 'the-big-falls', seed: 205, at: 5890 },             // over the edge, steering in the air
 ];
 const LEAD = 40;                              // pictures run unfilmed first, so spray and camera settle
 
 // everything but the river, and the words the game shouts over a hit
-const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #graphics-mode, .tag, .wob, .panel';
+const HIDE = '.arcade-home, #hud, #cards, .card, #big, #split, #flash, #touch, #recovery, #results, #coach, .behind, #graphics-mode, .tag, .wob, .panel';
 
 // the title: the ball, and the logo in front of it
 async function title(p) {

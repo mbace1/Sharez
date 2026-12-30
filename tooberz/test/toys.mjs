@@ -113,11 +113,11 @@ await part('pick', () => {
 
 await part('crate', () => {
   const at = (kind, wear) => { const p = pair({ gap: 6, kind }), it = p.a.item; if (wear !== undefined) { it.wear = wear; it.uses = it.max * (1 - wear); } const t = p.a.tube.body.translation(); p.s.crates.push({ id: 0, s: -t.z, u: 0, x: t.x, z: t.z, respawn: 0 }); p.it = it; p.go(1); return p; };
-  for (const kind of KEEP) {
-    let p = at(kind, 5 / 7); ok(p.a.item === p.it && near(5 / 7 - p.it.wear, 1 / 3, .08) && p.saw('mend')[0]?.kind === kind && p.s.crates[0].respawn > 6 && !p.saw('pickup').length, `a crate mends a worn ${kind} by a third (${p.it.wear.toFixed(2)})`); ok(near(p.it.wear, 1 - p.it.uses / p.it.max, 1e-9), 'and both ways of reading it agree'); p.s.free();
-    p = at(kind, .3); ok(p.it.wear === .3 && p.s.crates[0].respawn <= 0 && !p.saw('mend').length, `a good ${kind} leaves it for somebody else`); p.s.free();
+  // v35: a crate always changes what you hold, for something else, however good what you had was
+  for (const kind of [...KEEP, 'horn', 'balloon']) for (const wear of KEEP.includes(kind) ? [5 / 7, 0] : [undefined]) {
+    const p = at(kind, wear), got = p.saw('pickup')[0]; ok(p.a.item && p.a.item !== p.it && p.a.item.kind !== kind && got?.kind === p.a.item.kind && got.was === kind && p.s.crates[0].respawn > 6 && !p.saw('mend').length, `a crate swaps a ${wear ? 'worn ' : ''}${kind} for a ${p.a.item?.kind}`); p.s.free();
   }
-  const p = at('horn'); ok(p.a.item.kind === 'horn' && p.s.crates[0].respawn <= 0, 'and so does a horn'); p.s.free();
+  { const p = at('paddle', 0); p.s.free(); const q = pair({ gap: 6, kind: 'squirt' }), t = q.a.tube.body.translation(); q.a.item.tank = 1; q.go(4, { ax: -1, fire: true }); const it = q.a.item; const w = q.a.tube.body.translation(); q.s.crates.push({ id: 0, s: -w.z, u: 0, x: w.x, z: w.z, respawn: 0 }); q.go(1, { ax: -1, fire: true }); ok(q.a.item === it && q.s.crates[0].respawn <= 0, 'but never out of your hands in the middle of using it'); q.s.free(); }
   const q = pair({ gap: 6 }), t = q.a.tube.body.translation(); q.s.crates.push({ id: 0, s: -t.z, u: 0, x: t.x, z: t.z, respawn: 0 }); q.go(1); ok(q.a.item && q.saw('pickup')[0] && !q.saw('pickup')[0].from, 'empty hands get a toy, as ever'); q.s.free();
 });
 

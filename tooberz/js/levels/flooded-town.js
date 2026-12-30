@@ -1,11 +1,11 @@
-// FLOODED TOWN — the river has taken the high street. Eight tight corners, three flights of steps,
+// PORTOFINO (flooded-town in the code, and in everybody's saved times) — the river has taken the high street. Eight tight corners, three flights of steps,
 // a storm half way and every neon sign still on at the end.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=34';
-import { partyPool, withPool } from '../pool.js?v=34';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, walk, heading, clamp, mix } from '../parts.js?v=53';
+import { partyPool, withPool } from '../pool.js?v=53';
 // the bend before it throws everybody to the left at 13 m/s: that is where the boards are, and the loot is as far down on the right as it will go
-const POOL = partyPool({ name: 'THE STREET PARTY', wear: 'dragon', s: 460, to: 501, hw: 13, pour: .045, pads: [[467, -5.6], [475.5, -3.6]], giant: 484.5, train: 466, waves: 2, treats: [[482, 6], [482, 8.4]], boats: [[490, 9.5, .1]] });
-import { between, people } from './kit.js?v=34';
-import { passed } from '../pieces.js?v=34';
+const POOL = partyPool({ name: 'LA FESTA', wear: 'dragon', s: 460, to: 501, hw: 13, pour: .045, pads: [[467, -5.6], [475.5, -3.6]], giant: 484.5, train: 466, waves: 2, treats: [[482, 6], [482, 8.4]], boats: [[490, 9.5, .1]] });
+import { between, people } from './kit.js?v=53';
+import { passed } from '../pieces.js?v=53';
 
 const STREET = [[42, 66, .42], [100, 128, -.84], [148, 174, .68], [228, 252, -.6], [300, 326, .8], [364, 390, -.92], [438, 464, .86], [520, 548, -.4]];
 const TURN = s => STREET.reduce((n, [a, b, k]) => n + k * smooth(a, b, s), 0), wide = s => Math.sqrt(1 + TURN(s) ** 2);
@@ -18,7 +18,7 @@ const course = withPool({
   LENGTH: 600, ...walk(TURN, 600),
   fall: [.014, .085], current: [4.3, 11.6], chop: [.05, .27], bed: 3, squeeze: 1.2, rocky: 0, bends: true,
   width: s => (7.9 + 4.4 * Math.exp(-(((s - JUNCTION) / 12) ** 2)) + 2 * smooth(552, 576, s)) * wide(s),
-  names: [[14, 'LOW STREET'], [84, 'FISH MARKET'], [194, 'THE STEPS'], [262, 'TRAM CROSSING'], [340, 'STORM DRAIN'], [408, 'MORE STEPS'], [504, 'NEON MILE']],
+  names: [[14, 'VIA BASSA'], [84, 'PESCHERIA'], [194, 'LA SCALINATA'], [262, 'PIAZZA DEL TRAM'], [340, 'PONTE ALTO'], [408, 'MORE STEPS'], [504, 'VIA NEON']],
   RAPIDS: [[86, 134, .8], [196, 246, .95], [340, 396, 1], [408, 462, .9], [502, 566, .8]],
   // three flights of steps, and two weirs where a wall gave way
   DROPS: [[92, 1.8], [198, 1.4], [206, 1.4], [214, 1.4], [346, 2.6], [410, 1.4], [418, 1.4], [426, 1.4], [504, 2.4], [560, 1.6]],
@@ -66,8 +66,8 @@ const stall = (look, hx, hz) => { const c = { fruit: '#d9492c', fish: '#3f8fc1',
 const names = [['BREAD', 'FISH', 'SHOES', 'BOOKS', 'TEA', 'HATS', 'BANK', 'POST'], ['NOODLES', 'JAZZ', 'BINGO', 'HOTEL', 'DISCO', '24 H', 'PIZZA', 'KARAOKE']];
 
 export default {
-  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=34'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], POOL.shut], name: 'Flooded Town', short: 'Flooded Town', place: 'High street, high tide', sign: 'HIGH STREET', bank: '#ff4fb0',
-  brief: 'Tight corners, three flights of steps, a storm half way, and a tram that is still running.',
+  id: 'flooded-town', look: () => import('./flooded-town-look.js?v=53'), ropes: [{ s: 74, u: 1.8, side: 1, tree: 'hoist', c: '#7a4a30', leaf: '#2f3a44' }], noArch: [[96, 116], [JUNCTION - 14, JUNCTION + 16], [326, 350], POOL.shut], name: 'Portofino', short: 'Portofino', place: 'Italy, at a very high tide', sign: 'PORTOFINO', bank: '#ff4fb0',
+  brief: 'An Italian harbour town with the sea in its streets. Tight corners, three flights of steps, and a tram that is still running.',
   pool: POOL, pads: POOL.pads, course, light, ground, fronts: s => side(s) < .5, stones: '#7a7f88', moss: 9, flat: 1,
 
   dress(R) {
@@ -86,7 +86,7 @@ export default {
       for (const far of [16, 24, 32]) for (const e of [-1, 1]) marks.push({ s: JUNCTION + e * 9.6, side: sd, d: far - 7, wet: 1, yaw: e > 0 ? 0 : Math.PI, parts: front(WALLS[(far + e + sd + 9) % 7], 3.8, 2 + far % 3, far + e, 0, '') }); }
     marks.push({ s: JUNCTION, u: 0, reach: 30, parts: [limb([-36, 5.6, 0], [36, 5.6, 0], .04, '#23262c')] });
     marks.push({ s: JUNCTION - 3, u: 0, reach: 30, parts: [limb([-16, 7, 0], [16, 7, 0], .04, '#23262c'), box(0, 5.4, 0, 2.1, .6, .12, '#ffd23f'), sign(0, 5.4, .14, 1.9, .48, 'TRAM!', '#17181e', '#ffd23f'), ...glow([ball(-2.6, 5.4, .1, .44, .44, .2, '#ff3a2a'), ball(2.6, 5.4, .1, .44, .44, .2, '#ff3a2a')])] });      // the one signal a tall narrow picture can see
-    marks.push({ s: 511, u: 0, parts: [...glow([box(0, 8.2, 0, 5.6, .09, .1, PINK), box(0, 10.4, 0, 5.6, .09, .1, CYAN), box(-5.6, 9.3, 0, .09, 1.15, .1, PINK), box(5.6, 9.3, 0, .09, 1.15, .1, CYAN)]), sign(0, 9.3, .05, 5.2, .85, 'NEON MILE', '#1c1430', '#ff8ad8'), limb([-5.6, 9.3, 0], [-9, 9.3, 0], .08, '#3a4048'), limb([5.6, 9.3, 0], [9, 9.3, 0], .08, '#3a4048')] });
+    marks.push({ s: 511, u: 0, parts: [...glow([box(0, 8.2, 0, 5.6, .09, .1, PINK), box(0, 10.4, 0, 5.6, .09, .1, CYAN), box(-5.6, 9.3, 0, .09, 1.15, .1, PINK), box(5.6, 9.3, 0, .09, 1.15, .1, CYAN)]), sign(0, 9.3, .05, 5.2, .85, 'VIA NEON', '#1c1430', '#ff8ad8'), limb([-5.6, 9.3, 0], [-9, 9.3, 0], .08, '#3a4048'), limb([5.6, 9.3, 0], [9, 9.3, 0], .08, '#3a4048')] });
     return { marks, scatter: [] };
   },
 

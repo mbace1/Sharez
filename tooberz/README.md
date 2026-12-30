@@ -5,6 +5,9 @@ against your friends, and use whatever the floating crates hand you: slingshot,
 water balloon, paddle, squirt gun, duck mine, pool noodle, air horn, bubble
 wand, homing duck. First across wins. The ducks are mines.
 
+**Trailer:** [trailer.mp4](https://mbace1.github.io/Sharez/tooberz/trailer.mp4) (1280 x 960, 25 seconds, with sound) · **Still:** [trailer.jpg](https://mbace1.github.io/Sharez/tooberz/trailer.jpg)
+**Play:** [in your browser](https://mbace1.github.io/Sharez/tooberz/) · [on Patch](https://patch.gg/games/toko-midori/tooberz)
+
 ## Last Call Float Club
 
 Tooberz is a rowdy after-work float trip: eight regulars, faded life vests,
@@ -14,7 +17,7 @@ and grabs send cans spinning in a spray of foam. Paddling, tussles, items and th
 
 ## Grab, brace, toss
 
-In **Couch Race** and **Float Cup**, hold grab close to a rival. Paddle away
+In **Couch Race** and **Float Night**, hold grab close to a rival. Paddle away
 until the HUD says **Release to toss!** Letting go early just releases your
 grip. A longer brace gives more lift; flick sideways as you release to sweep. If someone grabs you, hop to break free. Grabs are short and don't
 target recently remounted riders. **Daily Rush** keeps its existing rules.
@@ -34,7 +37,7 @@ A glancing hit spins a tube; a hard hit can carry through to another rider.
 A pitched landing bites the low rim and throws you sideways. Flat landings
 still skim. You keep steering during a wobble. Grab timing and the direction
 you release affect the throw; the attacker feels the recoil too. These
-changes are in Couch Race and Float Cup only, not Daily Rush.
+changes are in Couch Race and Float Night only, not Daily Rush.
 
 ## Play
 
@@ -47,25 +50,26 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has ten rivers for up to four people. **Whitewater Canyon**
+**Couch Race** has eleven rivers for up to four people. **Whitewater Canyon**
 comes first: 560 m of rapids and drops, from dawn into a storm, with a close
 camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:
 left is the steady bypass; on the right, a green lamp means the gate is
 releasing a faster but rougher pulse. Amber means slack water on the right.
-The **World Tour** is seven more, each a real place with one big thing that moves and
-is solid where you see it: **Kalja Kellunta** (Finland), **Dinosaur Valley**, **The
-Nile**, **Vang Vieng** (Laos), **West Coast**, **Flooded Town** and **The Big Falls**.
+The **World Tour** is eight more, each a real place with one big thing that moves and
+is solid where you see it: **Vang Vieng** (Laos), **West
+Coast**, **Portofino** (`flooded-town`), **Kalja Kellunta** (Finland), **Dinosaur Valley**,
+**The Nile**, **Venice** and **The Big Falls**.
 **The menu is the world**: a beach ball with every river floating on it, behind three short steps. What to
 play, who you are (everybody presses their own button to sit down, and again when they are ready), and
 where you go: left and right for the river, up and down for the water, `G` / `Y` or a pinch for the whole ball.
 `?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
-`dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `the-big-falls`.
+`dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `venice`, `the-big-falls`.
 How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
-**World Tour**, as a race type, is all seven of its rivers in order with the same crew:
+**World Tour**, as a race type, is all eight of its rivers in order with the same crew:
 points by place carried from stop to stop, at the speed of water you picked.
 
-**Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
+**Float Night** is five sprints down the last stretch of five World Tour rivers, with one thing changed in each (`js/night.js`) and the last one worth double. The same crew throughout; points carry, not finishing scores zero, and tied leaders share the win.
 
 **Last one afloat** (any river, 3 to 6 riders with the CPUs, up to 8 on the World Tour): an arch
 hangs over the river for all but one of you, and whoever is last when the others are
@@ -122,7 +126,7 @@ node test/fear.mjs                              # faces and voices
 node test/rowdy.mjs                             # grappling physics and counterplay
 node test/impact.mjs                            # contact chains and impact tuning
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
-NODE_PATH=$(npm root -g) node test/cup.cjs        # the Float Cup and the World Tour, whole; [cup tour] runs a part
+NODE_PATH=$(npm root -g) node test/cup.cjs        # the Float Night and the World Tour, whole; [cup tour] runs a part
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk daily phone] runs a part
 NODE_PATH=$(npm root -g) node test/menu.cjs     # the steps of the menu and the options, keyboard and pad
 NODE_PATH=$(npm root -g) node test/globe.cjs    # the ball behind them; [desk names pad phone calm slow lite tour] runs a part

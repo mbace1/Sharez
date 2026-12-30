@@ -1,6 +1,6 @@
 // WHAT IS IN YOUR HAND, AS A PICTURE: one drawing for everything a crate can hold, in the menus' line.
 // Text says it too (main.js), so nobody has to know a drawing to play.
-import { INK } from './logo.js?v=34';
+import { INK } from './logo.js?v=53';
 
 const svg = s => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
 const duck = (body, more = '') => `<path d="M8 40q3 16 24 16t25-17q-7 4-14-1q4-4 3-11a12 12 0 0 0-24 0q0 6 4 10q-9 5-18 3z" fill="${body}"/><path d="M22 24L10 27q2 7 12 5z" fill="#ff8a2e"/><path d="M32 22v.2" stroke-width="7"/>${more}`;
@@ -9,7 +9,7 @@ export const ICONS = {
   plunger: '<path d="M31 34L54 10" stroke-width="13"/><path d="M31 34L54 10" stroke="#f0c27e" stroke-width="5"/><path d="M8 40Q15 20 35 29Q44 48 25 56Q8 56 8 40z" fill="#f0374a"/><path d="M8 40Q23 38 25 56" stroke-width="3.6"/>',
   balloon: '<path d="M32 8c13 9 21 19 21 30a21 20 0 0 1-42 0C11 27 19 17 32 8z" fill="#35b6ff"/><path d="M20 38q1 9 9 11" stroke="#fff"/><path d="M27 8l5-4 5 4-5 4z" fill="#ff5fa2"/>',
   paddle: '<path d="M24 40L52 12" stroke-width="12"/><path d="M24 40L52 12" stroke="#f0c27e" stroke-width="4.5"/><path d="M47 7l10 10" stroke-width="8"/><path d="M27 29Q9 35 8 56Q29 55 35 37z" fill="#ff7a4a"/>',
-  squirt: '<path d="M8 24h40v11H33l-3 21H17l2-21H8z" fill="#3ddc84"/><path d="M48 26h8v6h-8z" fill="#ff8a2e"/><path d="M15 12h20v12H15z" fill="#35b6ff"/><path d="M34 35q8 1 6 9h-7" />',
+  squirt: '<path d="M8 24h40v11H33l-3 21H17l2-21H8z" fill="#ff8a2e"/><path d="M48 26h8v6h-8z" fill="#ffd23f"/><path d="M15 12h20v12H15z" fill="#35b6ff"/><path d="M34 35q8 1 6 9h-7" />',
   mine: duck('#ffd23f', '<path d="M46 14l9-8M47 22l11-1M39 9l2-6" stroke="#f0374a" stroke-width="4.6"/>'),
   noodle: '<path d="M12 54Q8 30 28 32T52 10" stroke-width="18"/><path d="M12 54Q8 30 28 32T52 10" stroke="#ff5fa2" stroke-width="9.5"/><path d="M52 10v.2" stroke="#fff" stroke-width="4"/>',
   horn: '<path d="M27 24L56 9v32L27 31z" fill="#f0374a"/><path d="M11 25h16v31H11z" fill="#fff"/><path d="M11 40h16" stroke="#35b6ff" stroke-width="7"/><path d="M15 25v-7h8v7" fill="#ffd23f"/>',

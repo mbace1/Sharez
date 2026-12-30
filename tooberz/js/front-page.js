@@ -1,9 +1,10 @@
 // THE MENUS' PAGE: everything you can read or press between the title and the race. One section that says
 // which step it is at; front.js decides what is on it, the ball (globe-scene.js) is behind it all, and
 // front.css has the look. Every button is a data-act, so a tap goes the same way as everywhere (main.js).
-import { logo, ring, INK } from './logo.js?v=34';
-import { portrait } from './portrait.js?v=34';
-import { COLORS, CREW } from './palette.js?v=34';
+import { METALS } from './medals.js?v=53';
+import { logo, ring, INK } from './logo.js?v=53';
+import { portrait } from './portrait.js?v=53';
+import { COLORS, CREW } from './palette.js?v=53';
 
 const icon = (s, x = '') => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" ${x}>${s}</svg>`;
 const BALL = icon('<circle cx="32" cy="32" r="27" fill="#17b3aa"/><path d="M34 10c9-4 21 3 23 14l-4 9c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-16 8-20z" fill="#ff5fa2" stroke-width="3"/><path d="M9 34c7-5 19-3 21 3 3 5-3 8-4 13-1 6-6 5-8 1-3-6-10-9-9-17z" fill="#ff8a2e" stroke-width="3"/><path d="M14 21c2-5 5-8 9-10" stroke="#fff"/><circle cx="32" cy="32" r="27"/>');
@@ -26,11 +27,11 @@ const SIGN = { classic: signed('<path d="M2.5 8q3.7-5 7.5 0t7.5 0M2.5 14.5q3.7-5
 const drops = n => `<span class="drops" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 
 export const GAMES = [
-  { id: 'classic', name: 'Race', say: 'One river. First tube home wins.', c: '#ff5fa2' },
-  { id: 'tour', name: 'World Tour', say: 'Seven rivers, points in every one.', c: '#19c3b5' },
-  { id: 'last', name: 'Last One Afloat', say: 'Last to each arch is out.', c: '#ff8a2e' },
-  { id: 'daily', name: 'Daily Rush', say: 'On your own, against the clock.', c: '#35a6ff' },
-  { id: 'cup', name: 'Float Cup', say: 'Three short heats.', c: '#8f6bff' },
+  { id: 'classic', name: 'Race', say: 'First one home wins.', c: '#ff5fa2' },
+  { id: 'tour', name: 'World Tour', say: 'Eight rivers, one winner.', c: '#19c3b5' },
+  { id: 'last', name: 'Last One Afloat', say: 'Last to an arch is out.', c: '#ff8a2e' },
+  { id: 'daily', name: 'Daily Rush', say: 'You against the clock.', c: '#35a6ff' },
+  { id: 'cup', name: 'Float Night', say: 'Five rounds, five twists.', c: '#8f6bff' },
   { id: 'options', name: 'Options', c: '#fffdf6' }, { id: 'help', name: 'How to play', c: '#fffdf6' },
 ];
 
@@ -44,23 +45,25 @@ export function makePage({ rivers, waters }) {
 <h1 id="f-logo">${logo()}</h1>
 <p id="f-press"><span class="k">Press anything</span><span class="t">Tap to play</span></p>
 <h2 id="f-head" class="inked" aria-live="polite"></h2>
+<button type="button" id="f-learn" class="puff" data-act="f:learn"><b>New here?</b><span>Play the one minute first float</span><i>L / X</i></button>
 <nav id="f-games" aria-label="What to play">${GAMES.slice(0, 3).map(game).join('')}<div class="pair">${GAMES.slice(3, 5).map((g, i) => game(g, i + 3)).join('')}</div><div class="pair slim">${GAMES.slice(5).map((g, i) => game(g, i + 5)).join('')}</div><i id="f-tube">${TUBE}</i></nav>
 <div id="f-heads" role="group" aria-label="Who to be">${CREW.map((c, i) => `<button type="button" class="head" data-act="f:c-${i}" aria-label="${c.name}" style="--c:${COLORS[i]}" tabindex="-1"><span class="pic">${portrait(i)}</span><span class="chip" hidden></span><span class="nm">${c.name}</span></button>`).join('')}</div>
 <div id="f-seats"></div>
 <div id="f-cpu" role="group" aria-label="Computer riders"><span>CPU riders</span><button type="button" class="puff" data-act="f:less" aria-label="One less">−</button><b aria-live="polite"></b><button type="button" class="puff" data-act="f:more" aria-label="One more">+</button></div>
+<button type="button" id="f-ring" class="puff" data-act="f:tube"><i></i><span><b></b><small></small></span></button>
 <div id="f-flags" role="group" aria-label="Every river on the ball">${rivers.map((s, i) => `<button type="button" class="gflag" data-act="f:r-${i}" aria-label="${s.name}" tabindex="-1"><i>${num(s)}</i><span>${s.name.replace(/ (?=\S+$)/, ' <br>')}</span></button>`).join('')}</div>
 <div id="f-river"><button type="button" class="puff arrow" data-act="f:prev" aria-label="The river before">${LEFT}</button><div class="mid"><h2 id="f-name" class="inked" aria-live="polite"></h2><p id="f-brief"></p><p id="f-marks"></p></div><button type="button" class="puff arrow" data-act="f:next" aria-label="The next river">${RIGHT}</button></div>
 <div id="f-dots">${rivers.map((s, i) => `<button type="button" data-act="f:r-${i}" aria-label="${s.name}"${s.no === 1 ? ' class="first"' : ''}><i>${num(s)}</i><span>${s.name}</span></button>`).join('')}</div>
-<div id="f-water" role="group" aria-label="How fast the water runs, and your best time on it">${waters.map((w, i) => `<button type="button" class="puff" data-act="f:w-${w.id}">${drops(i)}<span>${w.name}</span><b></b></button>`).join('')}</div>
+<div id="f-water" role="group" aria-label="How fast the water runs, and your best time on it">${waters.map((w, i) => `<button type="button" class="puff" data-act="f:w-${w.id}">${drops(i)}<span>${w.name}</span><em class="medal" hidden></em><b></b></button>`).join('')}</div>
 <button type="button" id="f-go" class="puff" data-act="f:go"></button>
 <div id="f-top"><button type="button" id="f-world" class="puff" data-act="f:world" aria-label="See the whole ball" aria-pressed="false">${BALL}${LENS}</button><button type="button" id="f-back" class="puff" data-act="f:back"><span class="ic">${LEFT}</span>Back</button></div>
 <p id="f-keys" aria-hidden="true"></p>
 <div id="f-help" role="dialog" aria-label="How to play"><div class="card"><h2>How to play</h2>
 <dl><dt>Paddle</dt><dd><span class="k"><b>WASD</b> or <b>ARROWS</b>, or a stick.</span><span class="t">Drag anywhere on the left side of the screen.</span></dd>
-<dt>Hands</dt><dd><span class="k"><b>SPACE</b> / <b>ENTER</b> / <b>RT</b>. </span><span class="t">The big <b>HANDS</b> button. </span>Hold it by somebody to grab them, pull away and let go to shove. A pink word, like <b>TIPPY!</b>: they are going in. Tap it to use what you hold.</dd>
-<dt>Hop</dt><dd><span class="k"><b>Q</b> / <b>.</b> / <b>A</b>. </span>Onto a deck, or out of somebody's grip. As a wave throws you up it is a <b>TRICK</b>: land it flat and you shoot forward.</dd>
-<dt>Overboard?</dt><dd>Swim to any tube and hold <b>HANDS</b> to take it.</dd></dl>
-<p class="old">On Original River and Dam Break, <b>USE</b> is for things and <b>GRAB</b> <span class="k">(<b>E</b> / <b>/</b> / <b>LT</b>) </span>is for people.</p><button type="button" class="puff" data-act="f:back" style="--c:#ffd23f">Got it</button></div></div>
+<dt>Hands</dt><dd><span class="k"><b>SPACE</b> / <b>ENTER</b> / <b>RT</b>. </span><span class="t">The big <b>HANDS</b> button. </span><b>Hold</b> it to grab somebody. Pull away, let go at <b>TIPPY!</b> <b>Tap</b> it to use what you hold.</dd>
+<dt>Hop</dt><dd><span class="k"><b>Q</b> / <b>.</b> / <b>A</b>. </span>Out of a grip, onto a deck. On a wave it is a <b>TRICK</b>.</dd>
+<dt>Overboard?</dt><dd>Swim to any tube. Hold <b>HANDS</b>.</dd></dl>
+<p class="old">On Original River and Dam Break, <b>USE</b> is for things and <b>GRAB</b> <span class="k">(<b>E</b> / <b>/</b> / <b>LT</b>) </span>is for people.</p><div class="two"><button type="button" class="puff" data-act="f:learn" style="--c:#ff5fa2">Try it</button><button type="button" class="puff" data-act="f:back" style="--c:#ffd23f">Got it</button></div></div></div>
 <p id="graphics-mode" hidden>COMPATIBLE 3D</p>`;
   document.body.append(root);
   const games = all('#f-games .puff'), heads = all('.head'), flags = all('.gflag'), dots = all('#f-dots button'), speeds = all('#f-water button'), cls = root.classList, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
@@ -70,7 +73,9 @@ export function makePage({ rivers, waters }) {
     step(name) { root.dataset.step = name; },
     /** is there a ball to stand in front of. Without one there is a list of rivers and a row of faces */
     flat(on) { cls.toggle('flat', on); },
+    fresh(on) { cls.toggle('fresh', on); },
     head(text) { set(q('#f-head'), text); },
+    tally(text) { q('#f-water').dataset.tally = text; },
     keys(html) { const e = q('#f-keys'); if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; } },
     game(sel) { games.forEach((b, i) => b.classList.toggle('sel', i === sel)); const b = games[sel], t = q('#f-tube'), n = q('#f-games').getBoundingClientRect(), r = b.getBoundingClientRect(); t.style.transform = `translate(${(r.left - n.left).toFixed(1)}px, ${(r.top - n.top + r.height / 2).toFixed(1)}px)`; },
     /** seats: [{ crew, ready, label, keys }] · open: how many more can sit down · bots: a number, or null where there is no choice */
@@ -81,12 +86,14 @@ export function makePage({ rivers, waters }) {
       q('#f-cpu').hidden = bots === null; if (bots !== null) set(q('#f-cpu b'), String(bots)); page.go(go);
     },
     go(text) { set(q('#f-go'), text); },
+    /** the tube you have on: a picture, its name, and how many medals off the next one is */
+    tube(t) { const e = q('#f-ring'); e.hidden = !t; if (!t) return; const { name, svg, hint, many } = t, i = e.firstChild; if (i.dataset.h !== name + svg) { i.dataset.h = name + svg; i.innerHTML = svg; } set(e.querySelector('b'), name + ' tube'); set(e.querySelector('small'), hint); e.classList.toggle('one', !many); e.setAttribute('aria-label', `Your tube: ${name}. ${many ? 'Change it. ' : ''}${hint}`); },
     /** pick: is there a river to choose · i: where the ball is · best: a time for each water, '' for none, null for no waters at all */
-    where({ pick, i, name, brief, marks, best, water, go, raced }) {
+    where({ pick, i, name, brief, marks, best, water, go, raced, medals = [], here = [] }) {
       cls.toggle('pick', pick); set(q('#f-name'), name); set(q('#f-brief'), brief); page.go(go); q('#f-water').hidden = !best;
       q('#f-marks').replaceChildren(...marks.flatMap(m => { const e = document.createElement('span'); e.textContent = m; return [e, ' ']; }));
-      if (best) speeds.forEach((b, k) => { set(b.lastChild, best[k] || (pick ? '–' : '')); b.setAttribute('aria-pressed', k === water); b.setAttribute('aria-label', `${waters[k].name}: ${best[k] ? 'your best is ' + best[k] : 'no time yet'}`); });
-      dots.forEach((d, k) => { d.setAttribute('aria-current', pick && k === i); d.classList.toggle('done', raced[k]); }); flags.forEach((f, k) => { f.classList.toggle('here', pick && k === i); f.classList.toggle('done', raced[k]); });
+      if (best) speeds.forEach((b, k) => { set(b.lastChild, best[k] || (pick ? '–' : '')); b.setAttribute('aria-pressed', k === water); const m = here[k] || 0, e = b.querySelector('.medal'); e.hidden = !m; e.dataset.m = m; b.setAttribute('aria-label', `${waters[k].name}: ${m ? METALS[m] + ' medal, ' : ''}${best[k] ? 'your best is ' + best[k] : 'no time yet'}`); });
+      dots.forEach((d, k) => { d.setAttribute('aria-current', pick && k === i); d.classList.toggle('done', raced[k]); d.dataset.m = medals[k] || 0; }); flags.forEach((f, k) => { f.classList.toggle('here', pick && k === i); f.classList.toggle('done', raced[k]); f.dataset.m = medals[k] || 0; });
       page.fit();
     },
     // a long name on a narrow glass

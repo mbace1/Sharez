@@ -1,9 +1,9 @@
 // WORDS FOR THE CARDS: the one thing a player in the canyon has to know about a rim, a cord or a
 // toy, and how worn what they are holding is. It reads the sim and never writes to it. One place,
 // so the card alone, the couch and the flat renderer can never say different things.
-import { HOLD } from './scuffle.js?v=34';
-import { PLUNGE } from './plunger.js?v=34';
-import { BUN, FIZZ } from './tour-toys.js?v=34';
+import { HOLD } from './scuffle.js?v=53';
+import { PLUNGE } from './plunger.js?v=53';
+import { BUN, FIZZ } from './tour-toys.js?v=53';
 
 const FISH = 7;                   // m off at which a toy adrift is worth a word
 
@@ -32,6 +32,7 @@ export function urgent(sim, t, short) {
   if (t.guest) return t.hopCool > 0 ? 'HANG ON!' : short ? 'HOP THEM OFF!' : 'HOP TO SHAKE THEM OFF!';
   if (t.grip || t.grippedBy) return '';
   if (t.bun) return t.bun.age < BUN.set ? short ? 'PADDLE TOGETHER!' : 'STUCK! PADDLE TOGETHER!' : t.bun.same ? 'HOP FIRST!' : short ? 'SAME WAY!' : 'PADDLE THE SAME WAY!';
+  if (t.soakT > .3 && t.spray > 0) return short ? 'SOAKED! MOVE!' : "YOU'RE GETTING SOAKED! MOVE!";
   if (t.fizz) return t.fizz.phase === 'shake' ? 'SHAKE IT!' : short ? 'LEAN!' : 'LEAN TO STEER!';
   const c = t.line;
   if (c?.phase === 'stuck') {

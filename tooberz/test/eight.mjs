@@ -21,7 +21,7 @@ await part('rules', () => {
   for (const { name, river: R } of TOUR) {
     const S = new Sim({ seed: 3, players: bots(8), countdown: 3, river: R, rowdy: true }), at = S.tubers.map(t => t.tube.body.translation());
     ok(at.every((p, i) => Math.abs(p.x - R.cx(-p.z)) + 1.05 < R.halfW(-p.z) && at.every((q, j) => i === j || Math.hypot(p.x - q.x, p.z - q.z) > 2.1)), `${name}: eight on the start line, all in the water, nobody in a lap`);
-    if (name === TOUR[0].name) {
+    if (name === TOUR[3].name) {
       const [a, b] = [S.tubers[6], S.tubers[7]], K = S.scuffle, R2 = K.rim; ok(K._key(a, b) < K.pair.length && K._key(S.tubers[0], a) !== K._key(S.tubers[1], S.tubers[0]), 'seven and eight fit in the book of who fought whom');
       const keys = new Set(); for (const p of S.tubers) for (const q of S.tubers) if (p.id < q.id) keys.add(K._key(p, q)); ok(keys.size === 28, 'and every pair has a page of its own', keys.size);
       a.seated = false; a.bubbleT = 0; a.overT = 99; b.safeT = 0; ok(!!R2._open(a, b), 'seven may take eight\'s tube'); }

@@ -9,6 +9,8 @@
 //
 // A toy adrift is a point on the water, not a body: it bumps into nothing.
 
+import { HOSE } from './hose.js?v=53';
+
 const DT = 1 / 60, G = 14;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -63,7 +65,7 @@ export class Toys {
   }
   // the squirt gun: run it dry and the trigger has to come up before it will go again
   wet(t) { const it = t.item; it.tank ??= 1; return it.tank > 0 && !it.dry; }
-  pour(t) { const it = t.item; if ((it.tank -= DT / TOYS.tank) <= 0) { it.tank = 0; it.dry = true; } this.wear(t, 'squirt', DT); }
+  pour(t, tank = TOYS.tank, k = 1) { const it = t.item; if ((it.tank -= DT / tank) <= 0) { it.tank = 0; it.dry = true; } this.wear(t, 'squirt', DT * k); }
 
   // ── adrift ───────────────────────────────────────────────────────────────
   /** in they go, still holding it. A swing that was on its way is over */
@@ -80,7 +82,7 @@ export class Toys {
   _sink(i) { const [o] = this.list.splice(i, 1); this.sim.events.push({ t: 'plop', x: o.x, y: o.y, z: o.z }); }
   step() {
     const sim = this.sim;
-    for (const t of sim.tubers) { const it = t.item; if (it?.kind !== 'squirt') continue; it.tank ??= 1; if (!t.fireWas) it.dry = false; if (!t.squirting) it.tank = Math.min(1, it.tank + DT / TOYS.refill); }
+    for (const t of sim.tubers) { const it = t.item; if (it?.kind !== 'squirt') continue; it.tank ??= 1; if (!t.fireWas) it.dry = false; if (!t.squirting) it.tank = Math.min(1, it.tank + DT / (this.S.extra ? HOSE.refill : TOYS.refill)); }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const o = this.list[i]; o.age += DT;
       if (o.age > TOYS.afloat || -o.z > sim.river.LENGTH + 30) { this._sink(i); continue; }
@@ -117,7 +119,7 @@ export class Toys {
   landed(t, o) { if (t.bot && !o.bot && !(this.sim.clock - o.toyAt < TOYS.rests)) { o.toyAt = this.sim.clock; o.toyBy = t.id; } }
   fair(t, o) {
     if (o.bot || !t.item || !(t.item.kind in TOYS.rest || t.item.kind === 'squirt')) return true;
-    const ago = this.sim.clock - o.toyAt; return !(ago < TOYS.rests) || t.item.kind === 'squirt' && o.toyBy === t.id && ago < TOYS.tank;      // a squeeze already begun
+    const ago = this.sim.clock - o.toyAt; return !(ago < TOYS.rests) || t.item.kind === 'squirt' && o.toyBy === t.id && ago < (this.S.extra ? HOSE.tank : TOYS.tank);      // a squeeze already begun
   }
   /** the one a bot with nothing in its hands would go for, if there is one a little way ahead */
   spot(t, s) {

@@ -7,13 +7,13 @@
 // It borrows the river's renderer and finishing pass, gives both back as they were, and frees everything it
 // made. Everything that moves is a function of its own clock: tick(dt) steps it, render() draws it.
 import * as THREE from '../vendor/three.module.min.js';
-import { View, printLabel } from './view.js?v=34';
-import { OneDraw } from './one-draw.js?v=34';
-import { REST } from './face.js?v=34';
-import { COLORS, CREW } from './palette.js?v=34';
-import { Kit, K, kitMat, U, NOISE, PI, TAU, clamp, mix, ease } from './globe-kit.js?v=34';
-import { R, dir, buildBall, valve, ribbon, MAP, G, letGo } from './globe-ball.js?v=34';
-import { STOPS, TOUR, WAY } from './globe-stops.js?v=34';
+import { View, printLabel } from './view.js?v=53';
+import { OneDraw } from './one-draw.js?v=53';
+import { REST } from './face.js?v=53';
+import { COLORS, CREW } from './palette.js?v=53';
+import { Kit, K, kitMat, U, NOISE, PI, TAU, clamp, mix, ease } from './globe-kit.js?v=53';
+import { R, dir, buildBall, valve, ribbon, MAP, G, letGo } from './globe-ball.js?v=53';
+import { STOPS, TOUR, WAY } from './globe-stops.js?v=53';
 
 const SEA = -4.6, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** the stops in the order the ball turns: { id, no } by level id */
@@ -143,7 +143,7 @@ for (const k of ['mine', 'balloon', 'homing', 'skull', 'slick', 'whirl']) crew.g
 const SIZE = 1.75, LEGS = .28;
 function boater(who) {
   const g = new THREE.Group(), add = o => (g.add(o), o), p = CREW[who], col = COLORS[who], tube = View.prototype._tube.call(crew, add, col), v = View.prototype._rider.call(crew, add, col, p);
-  for (const k of ['rip', 'wake']) if (tube[k]) tube[k].visible = false; for (const k of ['band', 'pouch', 'arrow', 'stream', 'swoosh', 'bubble', 'stars']) v[k].visible = false; for (const k in v.held) v.held[k].visible = false;
+  for (const k of ['rip', 'wake']) if (tube[k]) tube[k].visible = false; for (const k of ['band', 'pouch', 'arrow', 'swoosh', 'bubble', 'stars']) v[k].visible = false; for (const k in v.held) v.held[k].visible = false;
   v.legs.position.y += .24; v.legs.position.z += .36;      // knees over the front of the tube, heels in the water
   g.scale.setScalar(SIZE); scene.add(g); crew.riders.push(v); v.g.position.y = .40; const i = crew.riders.length - 1; return { g, v, tube, i, k: 0, up: 0, tu: { id: i, seated: true, reelT: 0, tippy: 0, swingT: 0, charge: 0, move: { x: 0, y: 0 } }, f: { ...REST, look: { k: 'ahead' } } };
 }

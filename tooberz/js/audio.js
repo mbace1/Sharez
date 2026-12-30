@@ -1,8 +1,10 @@
 // AUDIO — synthesised, nothing sampled, every voice through one master gain
 // so mute really mutes. Off until the first key or button, as browsers insist.
 
-import { Score } from './music.js?v=34';
-import { Place, tuneOf } from './level-sound.js?v=34';
+import { Score } from './music.js?v=53';
+import { Place, tuneOf } from './level-sound.js?v=53';
+import { make, takesOf, SOUNDS } from './foley.js?v=53';
+import { cues } from './cues.js?v=53';
 
 // v18: MUSIC and SFX are separate buses under the master, each with a remembered volume.
 const MUSIC = 0.9;                      // about -29 dB in a race: over the calm river, level with the rapids
@@ -40,6 +42,32 @@ export class Audio {
     white.frequency.value = 2050; white.Q.value = .73;
     src.connect(f).connect(g).connect(this.sfx);
     src.connect(white).connect(froth).connect(this.sfx); src.start();
+    this._bake();
+  }
+  // v35: the sounds of things (foley.js), made a few at a time so nothing stutters; one wanted sooner is made there and then
+  _bake() {
+    const c = this.ctx, todo = SOUNDS.flatMap(n => Array.from({ length: takesOf(n) }, (_, k) => [n, k])); this.waves = new Map();
+    const go = () => { const t = performance.now(); while (todo.length && performance.now() - t < 6) this._wave(...todo.shift()); if (todo.length) setTimeout(go, 30); }; setTimeout(go, 60);
+    this.last = new Map();
+  }
+  _wave(name, take) {
+    const key = name + take; let b = this.waves.get(key); if (b) return b;
+    const w = make(name, take, 32000); b = this.ctx.createBuffer(1, w.length, 32000); b.getChannelData(0).set(w); this.waves.set(key, b); return b;
+  }
+  /** play one: `rate` is how high (1 as made), `loose` how much that may wander */
+  play(name, vol = .3, { rate = 1, delay = 0, loose = .06 } = {}) {
+    vol *= this.loud ?? 1; if (!this.ctx || vol < .004) return;
+    const c = this.ctx, n = takesOf(name), take = n < 2 ? 0 : ((this.last.get(name) ?? Math.floor(Math.random() * n)) + 1 + Math.floor(Math.random() * (n - 1))) % n; this.last.set(name, take);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = this._wave(name, take); s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * loose); g.gain.value = vol;
+    s.connect(g).connect(this._out()); s.start(c.currentTime + delay);
+  }
+  // the water guns: k is how loud the nearest one is (0 none), hit whether it is landing on somebody
+  setHose(k, hit) {
+    if (!this.ctx || (!this.hose && !(k > 0))) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!this.hose) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this._wave('hose', 0); s.loop = true; f.type = 'lowpass'; g.gain.value = 0; s.connect(f).connect(g).connect(this.sfx); s.start(); this.hose = { s, f, g, on: false }; }
+    const h = this.hose; h.g.gain.setTargetAtTime(k * .3, t, k > 0 ? .02 : .05); h.f.frequency.setTargetAtTime(hit ? 2300 : 6500, t, .05); h.s.playbackRate.setTargetAtTime(hit ? .82 : 1.06, t, .05);
+    if (k > 0 && !h.on) { this.loud = k; this.play('spurt', .34); this.loud = 1; } h.on = k > 0;
   }
   setMusic(v) { this.musicVol = v; keep('tooberzMusic', v); if (this.mus) this.mus.gain.setTargetAtTime(v * MUSIC, this.ctx.currentTime, 0.05); }
   setSfx(v) { this.sfxVol = v; keep('tooberzSfx', v); if (this.sfx) this.sfx.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
@@ -132,89 +160,6 @@ export class Audio {
     this.loud = loud; this.side = Math.abs(side) > .12 ? side : 0; this.at = null;
     this._say(e); this.loud = 1; this.side = 0; this.at = null;
   }
-  _say(e) {
-    switch (e.t) {
-      case 'twang': this.tone('triangle', 520 + 500 * e.power, 130, 0.16, 0.22); break;
-      case 'plop': this.tone('sine', 620, 160, 0.09, 0.14); break;
-      case 'skip': this.tone('sine', 900, 500, 0.05, 0.1); break;
-      // HOLD ON: a wet rubber squeak as the hand lands, and a pop as it comes off
-      case 'tell': this.tone('sine', 300, 470, .1, .05); break;
-      case 'snap': case 'ungrab': this.tone('sine', 520, 190, .07, .12); break;
-      case 'armsout': this.tone('triangle', 640, 150, .4, .16); this.tone('sine', 300, 90, .3, .14, .05); break;
-      case 'grab': this.tone('triangle', 240, 560, .12, .15); this.hiss(550, .12, .12); this.tone('sawtooth', 780, 1240, .07, .035, .03); this.tone('sawtooth', 1180, 860, .06, .03, .1); break;
-      case 'slipgrip': this.tone('sine', 420, 810, .16, .15); break;
-      case 'toss': this.tone('sine', 880, 170, .09, .2); this.hiss(1450, .24, .26); this.tone('triangle', 270, 114, .22, .25);
-        this.tone('sine', 608, 364, .14, .12, .035); break;
-      // TAKING A TUBE: two wet slaps, and the pop and gulp of changing places
-      case 'rim': for (const d of [0, .07]) { this.hiss(900, .07, .34, d); this.tone('sine', 230, 95, .08, .22, d); } break;
-      case 'rimoff': this.tone('triangle', 520, 190, .12, .13); this.hiss(1500, .16, .16, .04); break;
-      case 'steal': this.tone('sine', 190, 760, .1, .24); this.tone('triangle', 392, 392, .1, .16, .1); this.tone('triangle', 494, 494, .1, .16, .19); this.tone('triangle', 740, 700, .24, .18, .28); break;
-      case 'yank': this.tone('triangle', 700, 210, .13, .2); this.hiss(1200, .16, .2); break;
-      case 'freshtube': this.tone('sine', 170, 640, .14, .28); this.tone('sine', 900, 1300, .05, .16, .13); this.hiss(1300, .3, .22, .08); break;
-      // THE PLUNGER: a hollow puff, a thunk, two notes when the cord goes tight, and the cup coming off
-      case 'plunge': this.tone('sine', 340, 130, .1, .26); this.hiss(1900, .16, .14, .02); break;
-      case 'thunk': this.tone('sine', 175, 70, .13, .36); this.tone('square', 420, 150, .05, .1); this.tone('sine', 560, 240, .09, .16, .05); break;
-      case 'taut': this.tone('triangle', 196, 208, .12, .17); this.tone('triangle', 294, 277, .26, .19, .1); break;
-      case 'plungeoff': if (e.why === 'miss') this.tone('sine', 380, 240, .1, .07); else { this.tone('sine', 300, 1050, .07, .26); this.tone('sine', 700, 380, .06, .1, .07); } break;
-      // toys: one breaking, one afloat, one put right
-      case 'snapitem': if (e.kind === 'brolly') { this.tone('triangle', 700, 180, .3, .25); this.hiss(1200, .3, .25); } else if (e.kind === 'paddle') { this.tone('square', 1300, 180, .05, .22); this.hiss(3200, .09, .4); this.tone('triangle', 260, 90, .16, .2, .04); } else { this.tone('sawtooth', 420, 90, .22, .13); this.hiss(1100, .14, .2); } break;
-      // the tour's own: a rocket shaken and let off, an umbrella, a bun, a bunch of birch
-      case 'fizz': if (e.what === 'shake') { for (let i = 0; i < 5; i++) this.tone('square', 900 + 120 * i, 500, .04, .1, .13 * i); this.hiss(5200, .5, .1, .15); } else if (e.what === 'go') { this.hiss(2600, 1.4, .34); this.tone('sine', 180, 420, .5, .2); } else { this.tone('sawtooth', 600, 120, .35, .2); this.hiss(1800, .4, .3); } break;
-      case 'brolly': this.hiss(900, .09, .3); this.tone('triangle', 220, 520, .12, .25, .03); break;
-      case 'block': this.tone('sine', 520, 980, .1, .28); this.tone('sine', 980, 620, .16, .2, .09); break;
-      case 'stick': this.tone('sine', 260, 90, .22, .32); this.hiss(700, .25, .2); break;
-      case 'unstick': if (e.why === 'time') [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, .16, .18, i * .12)); else { this.tone('sine', 140, 900, .16, .3); this.hiss(1500, .12, .2); } break;
-      case 'whisk': this.hiss(3400, .08, .3); this.hiss(3000, .08, .26, .14); if (e.n) this.hiss(6000, .7, .12, .2); break;
-      case 'dropitem': this.tone('sine', 480, 210, .12, .12, .05); break;
-      case 'mend': [440, 587, 880].forEach((f, i) => this.tone('triangle', f, f, .08, .14, i * .055)); this.hiss(4200, .1, .1); break;
-      case 'beer': this.tone('triangle', 890, 530, .12, .11); this.hiss(6800, .42, .13, .03); [0, 1, 2].forEach(i => this.tone('sine', 1250 + 330 * i, 1900 + 330 * i, .05, .03, .16 + .07 * i)); break;      // a knock, the fizz, three bubbles
-      case 'bonk': this.tone('square', 240, 90, 0.12, 0.2); this.tone('sine', 880, 440, 0.1, 0.12); break;
-      case 'pickup': if (e.from === 'river') { this.hiss(1500, .14, .2); this.tone('sine', 260, 720, .11, .2); this.tone('triangle', 880, 990, .12, .14, .09); break; } [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.1, 0.18, i * 0.06)); break;
-      case 'boom': this.hiss(500, 0.7, 0.7); this.tone('sine', 160, 40, 0.5, 0.45); if (e.why !== 'balloon') this.tone('sawtooth', 700, 350, 0.12, 0.14); break;
-      case 'honk': this.tone('sawtooth', 311, 300, 0.45, 0.28); this.tone('sawtooth', 392, 380, 0.45, 0.24); break;
-      case 'whack': this.hiss(e.kind === 'paddle' ? 2400 : 1500, 0.14, 0.3); if (e.hit) this.tone('square', e.kind === 'paddle' ? 180 : 320, 80, 0.14, 0.24); break;
-      case 'bump': this.tone('sine', e.hard ? 150 : 210, 60, e.hard ? .25 : .14, e.hard ? .36 : .18);
-        this.tone('triangle', 420, 200, .08, .11);
-        if ((e.power??0)>.55) this.hiss(1720,.15,.13,.024);
-        break;
-      case 'pileup': {
-        const power=e.power??.5, depth=e.depth??2;
-        // A deeper chain has a brighter vinyl squeak but a lighter thump.
-        this.tone('sine',174-depth*9,55,.22,.21+.16*power);
-        this.tone('triangle',300+depth*54,172,.14,.12,.028);
-        this.hiss(1860,.25,.13+.14*power,.036);
-        break;
-      }
-      case 'windup': this.tone('sine', 260, 520, 0.11, 0.1); break;
-      case 'bubbled': this.tone('sine', 300, 1200, 0.3, 0.22); break;
-      case 'unbubble': this.tone('sine', 1400, 500, 0.06, 0.2); break;
-      case 'throw': this.tone('sine', 400, 700, 0.12, 0.14); if (e.kind === 'homing') this.tone('sawtooth', 500, 900, 0.3, 0.12, 0.05); break;
-      case 'drop': this.tone('sawtooth', 620, 480, 0.1, 0.14); this.tone('sawtooth', 480, 380, 0.1, 0.12, 0.1); break;
-      case 'dunk': this.hiss(1400, 0.5, 0.5); this.tone('sine', 500, 90, 0.35, 0.25); break;
-      case 'splash':
-        if ((e.slam??0)>.4) {
-          this.tone('sine',117,43,.23,.14+.23*e.slam);
-          this.hiss(1380,.39,.39); this.hiss(2570,.17,.13,.046);
-        } else this.hiss(e.big ? 1100 : 1800, e.big ? .45 : .22, e.big ? .45 : .22);
-        break;
-      case 'mount': this.tone('triangle', 330, 660, 0.12, 0.18); break;
-      case 'rope': if (e.what === 'on') { this.tone('triangle', 150, 90, .22, .2); this.hiss(700, .3, .1); this.tone('sawtooth', 210, 340, .5, .03, .08); } else if (e.what === 'off') { this.tone('sine', 330, e.good ? 1180 : 420, e.good ? .5 : .2, .16); this.hiss(1500, .45, e.good ? .14 : .06); } break;
-      // bamboo: a board that twangs, a deck that creaks when you land and lets go with a whoop
-      case 'party': if (e.what === 'bounce') { this.tone('triangle', 190, e.high ? 620 : 430, .2, .24); this.tone('sawtooth', 96, 150, .26, .05); for (let i = 0; i < 4; i++) this.tone('triangle', 240 + i * 24, 220, .05, .08, .05 + i * .06); } else if (e.what === 'deck') { this.tone('triangle', 170, 96, .16, .2); this.tone('sawtooth', 230, 300, .6, .02, .1); } else if (e.what === 'fling') { this.tone('sine', 360, 1240, .5, .15); this.hiss(1500, .45, .13); } break;      // the big blown-up animal and its crowd speak for themselves (level-sound.js)
-      // a trick goes up a scale: each one after another starts higher than the last
-      case 'trick': { if (e.what === 'lip') break; const k = [1, 1.122, 1.26, 1.498][Math.min(3, e.n - 1)]; if (e.what === 'up') { this.tone('triangle', 330 * k, 990 * k, .22, .17); this.hiss(2200, .16, .14); } else if (e.clean) { for (let i = 0; i < 1 + e.n; i++) this.tone('triangle', 523 * k * [1, 1.26, 1.498, 2, 2.52][i], 523 * k * [1, 1.26, 1.498, 2, 2.52][i], .13, .15, i * .055); this.hiss(1200, .3, .26); } else this.hiss(900, .25, .24); break; }
-      case 'hop': this.tone('sine', 260, 520, 0.12, 0.15); break;
-      case 'rescue': this.tone('triangle', 440, 880, 0.18, 0.18); this.tone('triangle', 660, 1320, 0.18, 0.14, 0.12); break;
-      case 'go': this.tone('square', 880, 880, 0.35, 0.2); break;
-      // LAST ONE AFLOAT: an arch is near, you are the one it would take, and somebody has gone
-      case 'arch': this.tone('triangle', 392, 392, .1, .16); this.tone('triangle', 523, 523, .16, .16, .12); break;
-      case 'danger': for (const d of [0, .16]) { this.tone('square', 330, 300, .1, .12, d); this.tone('sine', 165, 150, .12, .2, d); } break;
-      case 'through': this.tone('triangle', 660, 990, .1, .12); break;
-      case 'out': [392, 349, 311, 262].forEach((f, i) => this.tone('sawtooth', f, f * (i > 2 ? .82 : .98), i > 2 ? .5 : .16, .13, i * .17)); this.hiss(900, .5, .3, .5); break;
-      case 'split': this.tone('triangle', 660, 660, 0.13, 0.15); this.tone('triangle', 880, e.ahead ? 1320 : 880, 0.22, 0.16, 0.09); break;
-      case 'tick': this.tone('square', 440, 440, 0.12, 0.16); break;
-      case 'join': this.tone('triangle', 500, 1000, 0.12, 0.2); break;
-      case 'finish': [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.2, i * 0.1)); break;
-    }
-  }
+  // which sounds an event is made of is cues.js; nothing in the game makes a noise of its own
+  _say(e) { for (const [name, vol, rate = 1, delay = 0, loose] of cues(e)) this.play(name, vol, { rate, delay, loose }); }
 }

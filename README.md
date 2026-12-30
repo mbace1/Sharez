@@ -13,7 +13,8 @@ horde for one to four, a night against the dead in a blossom wood; `TOOBERZ.EXE`
 river of rapids with real water physics; `DUSTWAKE.EXE`, a
 creature feature in seven chapters, across a desert where the sand listens;
 `LIPQUIDS.EXE`, a run down a bar on a bar of soap, mixing drinks and minding the bouncer; `SLAYER.EXE`,
-pinball and pachinko round a three-eyed skull, with a debt due every third round; and `HOPE.EXE`, a first-person
+pinball and pachinko round a three-eyed skull, with a debt due every third round;
+and `HOPE.EXE`, a first-person
 story about one building, 220 years apart.
 
 **Adding yours: read [CONTRIBUTING.md](CONTRIBUTING.md).** The short version:

@@ -18,7 +18,7 @@ export const sites = [
   { id: tile(0, -5), name: 'Mill', perk: 'Eight more stones', icon: 'mill' },
   { id: tile(0, 5), name: 'Beacon', perk: 'Faster ability recovery', icon: 'fire' },
 ]
-export const realms = ['Saltwind Bay', 'Amberfields', 'Twin Bridges', 'Frostwatch', 'Crimson Citadel']
+export const realms = ['Willowford', 'Amberfields', 'Twin Bridges', 'Frostwatch', 'Crimson Citadel']
 export const patterns = [
   [
     [0, 0],
@@ -54,7 +54,7 @@ export const arms = [
   { name: 'Catapult', desc: 'Area damage', range: 13, power: 3, delay: 4.4, area: 2.5, icon: 'cat' },
   { name: 'Trebuchet', desc: 'Long range', range: 16, power: 6, delay: 6.5, area: 2, icon: 'tower' },
 ]
-export const enemies = ['War galley', 'Vanguard', 'Mangonel', 'Siege ram', 'Ironclad']
+export const enemies = ['War cog', 'Vanguard', 'Mangonel', 'Siege ram', 'Ironclad']
 export const abilities = [
   { name: 'Barrage', delay: 24, icon: 'arrows', tip: 'Tap to bombard a group' },
   { name: 'Tar pit', delay: 16, icon: 'drop', tip: 'Tap ground to slow troops' },
@@ -80,6 +80,7 @@ export class Campaign {
     this.reach = 0
     this.skill = 1
     this.order = 0
+    this.calm = false
     this.load(realm)
   }
   load(realm) {
@@ -146,6 +147,20 @@ export class Campaign {
     this.send('build', ids)
     return true
   }
+  // A connected breach is one undoable repair, even around a corner.
+  gaps(start) {
+    const missing = new Set([...this.breaches].filter((i) => !this.walls.has(i)))
+    if (start == null) return [...missing]
+    if (!missing.has(start)) return []
+    const group = new Set([start])
+    for (const i of group) for (const j of adjacent[i]) if (missing.has(j)) group.add(j)
+    return [...group]
+  }
+  outpost(n) {
+    if (!sites[n] || this.has(n)) return []
+    const cells = adjacent[sites[n].id].filter((i) => !this.walls.has(i))
+    return this.can(cells) ? cells : []
+  }
   rollback() {
     if (!this.undo.length || this.phase !== 'build') return
     const ids = this.undo.pop()
@@ -175,10 +190,30 @@ export class Campaign {
     this.send('map')
     return true
   }
+  recall() {
+    if (this.phase !== 'arm' || !this.deployed.length) return false
+    this.guns.delete(this.deployed.pop())
+    this.stock++
+    this.send('map')
+    return true
+  }
+  reserves(weapon) {
+    if (this.phase !== 'arm') return
+    for (const i of [tile(0, -2), tile(-2, 0), tile(2, 0), ...this.held]) {
+      if (!this.stock) break
+      this.deploy(i, weapon)
+    }
+  }
   fight() {
     if (this.phase !== 'arm') return
     this.phase = 'battle'
-    this.time = 56
+    this.time = this.duration = [25, 39, 48, 50, 52, 54, 56, 56, 56][this.wave - 1]
+    this.manualShots = 0
+    this.hits = 0
+    this.reload = 0
+    this.chain = 0
+    this.chainTime = 0
+    this.bestChain = 0
     this.next = 0
     this.round = 0
     this.kills = 0
@@ -210,7 +245,9 @@ export class Campaign {
     this.dirty = false
   }
   spawn(type, i) {
-    const max = [8, 3, 7, 9, 23][type] + Math.floor(this.wave * 0.69)
+    const max =
+      [8, 3, 7, 9, 23][type] +
+      Math.floor(this.wave * 0.69 + (this.calm ? 0 : Math.max(0, this.wave - 2) * 0.3))
     const u = {
       type,
       x: X(i),
@@ -250,17 +287,53 @@ export class Campaign {
           : sample(w < 3 ? [1, 1, 2, 3] : [1, 2, 3, 3])
     // Give the opening broadside a clear run between the northern headlands.
     if (t === 0 && w === 1 && r === 0) pos = -4
+    // Give the player first refusal on the opening shot. Crews take over if they wait.
+    if (w === 1 && r === 0) for (const gun of this.battery) gun.cd = 3.45
     this.spawn(t, entry(pos))
     if (t === 1 || (w >= 3 && r % 2 === 0)) this.spawn(1, entry(pos + 1))
     if (w >= 6 && r % 3 === 0) this.spawn(1, entry(pos - 1))
-    this.next = w === 1 ? 5.42 : 4.83 - w * 0.18
+    if (!this.calm && w >= 3 && r % 2 === 1 && !boss) this.spawn(3, entry(pos - 2))
+    this.next = w === 1 ? 3.7 : w === 2 ? 4.25 : 4.83 - w * 0.18
   }
-  hit(u, power) {
+  // The keep has a separate player-controlled shot. The other guns keep firing.
+  get reloadTime() {
+    return 2.6 / Math.sqrt(this.rate)
+  }
+  priority() {
+    if (this.units.includes(this.lock) && this.lock.hp > 0) return this.lock
+    const score = (u) => Math.hypot(u.x, u.z) - (u.type === 4 ? 8 : u.type === 2 || u.type === 0 ? 5 : 0)
+    return this.units.reduce((best, u) => (u.hp > 0 && (!best || score(u) < score(best)) ? u : best), null)
+  }
+  command(enemy = this.priority()) {
+    if (this.phase !== 'battle' || !enemy || enemy.hp <= 0 || !this.units.includes(enemy)) return false
+    this.lock = enemy
+    if (this.reload > 0) return false
+    this.reload = this.reloadTime
+    this.manualShots++
+    this.fire({ x: 0, z: 0 }, enemy, 8 + this.damage, 1.52, 0.46, 4)
+    return true
+  }
+  hit(u, power, player = false) {
     if (u.hp <= 0) return
     u.hp -= power
     u.flash = 0.2
+    if (player) {
+      this.hits++
+      this.send('direct', { x: u.x, z: u.z, power })
+      if (this.hits === 3) {
+        this.hp++
+        this.send('shield')
+      }
+    }
     if (u.hp <= 0) {
       this.kills++
+      this.chain = this.chainTime > 0 ? this.chain + 1 : 1
+      this.chainTime = 3.5
+      this.bestChain = Math.max(this.bestChain, this.chain)
+      if (this.chain > 1) {
+        this.cool = this.cool.map((n) => Math.max(0, n - 2))
+        this.send('chain', this.chain)
+      }
       if (this.lock === u) this.lock = null
       this.send('destroy', u)
     }
@@ -342,9 +415,9 @@ export class Campaign {
     for (const u of this.units) {
       const d = Math.hypot(u.x - X(g.i), u.z - Z(g.i))
       if (d > arms[g.t].range + this.reach || u.hp <= 0) continue
-      if (this.lock === u) return u
       const incoming = this.shots.reduce((v, s) => (s.target === u ? v + s.power : v), 0)
       if (incoming >= u.hp) continue
+      if (this.lock === u) return u
       const score =
         this.order === 0 ? Math.hypot(u.x, u.z) : this.order === 1 ? d : [2, 3, 1, 1, 0][u.type] * 20 + d
       if (score < best) {
@@ -413,17 +486,42 @@ export class Campaign {
     this.phase = win ? 'reward' : 'lost'
     this.send('end', win)
   }
+  offer() {
+    if (this.phase !== 'reward' || this.wave === 9) return []
+    if (!this.rewards) {
+      const picks = upgrades.map((_, n) => n)
+      while (picks.length > 3) picks.splice(Math.floor(Math.random() * picks.length), 1)
+      if (this.hp < 4 && !picks.includes(2)) picks[0] = 2
+      this.rewards = picks
+    }
+    return this.rewards
+  }
+  accept(id) {
+    if (this.phase !== 'reward' || !this.rewards?.includes(id)) return false
+    const [, , , stat, buff] = upgrades[id]
+    this[stat] += buff
+    this.advance()
+    return true
+  }
   advance() {
-    if (++this.wave % 2 === 1) this.load((this.realm + 1) % 5)
-    else this.plan()
+    this.rewards = null
+    if (this.calm && this.hp < 7) this.hp++
+    if (++this.wave % 2 === 1) {
+      // Crews travel with the expedition. Leave at least one spot for a fresh choice.
+      const crews = [...this.guns.values()].slice(1).slice(this.wave >= 5 ? -2 : -1)
+      this.load((this.realm + 1) % 5)
+      crews.forEach((gun, index) => this.guns.set(index ? tile(2, 1) : tile(-2, -1), gun))
+    } else this.plan()
   }
   step(dt) {
-    if (this.phase === 'build' && this.started && this.wave > 1) {
+    if (this.phase === 'build' && !this.calm && this.started && this.wave > 1) {
       this.time -= dt
       if (this.time <= 0 && !this.arm()) this.end(false)
     }
     if (this.phase !== 'battle') return
     this.time -= dt
+    this.reload = Math.max(0, this.reload - dt)
+    this.chainTime = Math.max(0, this.chainTime - dt)
     this.next -= dt
     if (this.next <= 0 && this.time > 4 && this.units.length < 22) this.raid()
     this.cool = this.cool.map((n) => Math.max(0, n - dt * (this.skill + (this.has(3) ? 0.45 : 0))))
@@ -449,10 +547,14 @@ export class Campaign {
       s.age += dt
       if (s.age < s.duration) return true
       if (s.t === -1) this.strike(s.cell, s.power, s)
-      else
+      else {
+        const before = this.hits
         for (const u of this.units)
           if (u === s.target || Math.hypot(u.x - s.target.x, u.z - s.target.z) <= s.area)
-            this.hit(u, s.power)
+            this.hit(u, s.power, s.t === 4)
+        // If a crew already killed this target, give the player their shot back.
+        if (s.t === 4 && this.hits === before) this.reload = 0
+      }
       this.send('impact', s)
       return false
     })
@@ -473,6 +575,11 @@ export class Campaign {
 export function checkpoint(g) {
   return JSON.stringify({
     version: 3,
+    // Keep an unclaimed reward with the finished board, never the transient combat state.
+    pending:
+      g.phase === 'reward' && g.wave < 9
+        ? { picks: g.offer(), kills: g.kills, hits: g.hits, best: g.bestChain }
+        : null,
     wave: g.wave,
     realm: g.realm,
     hp: g.hp,
@@ -500,5 +607,21 @@ export function restore(data, send) {
   g.guns = new Map(o.guns)
   g.breaches = new Set(o.breaches)
   g.plan()
+  if (o.pending) {
+    const { picks, kills, hits, best } = o.pending
+    if (
+      g.wave >= 9 ||
+      !Array.isArray(picks) ||
+      picks.length !== 3 ||
+      new Set(picks).size !== 3 ||
+      !picks.every((n) => Number.isSafeInteger(n) && upgrades[n])
+    )
+      throw Error('Invalid rewards')
+    g.phase = 'reward'
+    g.rewards = picks
+    g.kills = Number(kills) || 0
+    g.hits = Number(hits) || 0
+    g.bestChain = Number(best) || 0
+  }
   return g
 }

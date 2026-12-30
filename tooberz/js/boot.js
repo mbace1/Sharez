@@ -1,9 +1,10 @@
 // Keep the loading and recovery UI independent of the physics/graphics imports.
-import { logo } from './logo.js?v=34';
+import { logo } from './logo.js?v=53';
 const status = document.getElementById('boot-status');
 document.getElementById('boot-logo').innerHTML = logo();
 // the ball is what the title is about: all of it at once, not one file after the other. Compatible 3D has none
-if (!/graphics=compatible|lite=1/.test(location.search)) for (const m of ['globe', 'globe-scene', 'globe-kit', 'globe-ball', 'globe-stops']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `./js/${m}.js?v=34` }));
+const SCENE = ['./js/view.js?v=53', './js/ceilings.js?v=53', './vendor/three.module.min.js', './vendor/three.core.min.js?v=185', './js/post.js?v=53', './js/face.js?v=53', './js/gorge.js?v=53', './js/level-look.js?v=53', './js/look-kit.js?v=53', './js/rope-tree.js?v=53', './js/pool-look.js?v=53', './js/levels/vang-vieng-things.js?v=53', './js/weather.js?v=53', './js/whitewater.js?v=53', './js/last-view.js?v=53', './js/boss-view.js?v=53', './js/pow.js?v=53', './js/leap-view.js?v=53', './js/toybox.js?v=53', './js/jet.js?v=53', './js/one-draw.js?v=53', './js/tour-box.js?v=53', './js/panes.js?v=53', './js/globe.js?v=53', './js/globe-scene.js?v=53', './js/globe-kit.js?v=53', './js/globe-ball.js?v=53', './js/globe-stops.js?v=53'];       // written by test/graph.mjs --write
+if (!/graphics=compatible|lite=1/.test(location.search)) for (const href of SCENE) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
 const copy = document.getElementById('boot-copy');
 const actions = document.getElementById('boot-actions');
 const url = new URL(location.href);
@@ -16,7 +17,7 @@ const slow = setTimeout(() => {
   actions.hidden = false;
 }, 8000);
 try {
-  await import('./main.js?v=34');
+  await import('./main.js?v=53');
   status.hidden = true;
 } catch (error) {
   console.warn('Tooberz could not start', error);

@@ -5,8 +5,8 @@
 //   view.thunder   { n, near } n goes up by one each time thunder should be heard
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight, won } from './daylight.js?v=34';
-import { gorgeLight } from './gorge.js?v=34';
+import { daylight, won } from './daylight.js?v=53';
+import { gorgeLight } from './gorge.js?v=53';
 
 const BOX = [30, 17, 34], POCK_T = .42;
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
@@ -80,7 +80,7 @@ void main(){ float a = 0.; vec2 p = vec2(q.x - q.y * .3, q.y);
     this.flashT += dt;
     if (storm > .55 && (this.next -= dt) < 0) { this.next = 9 + Math.random() * 9; this.flashT = 0; v.thunder.near = .4 + Math.random() * .6; this.rumble = .5 + 1.6 * (1 - v.thunder.near); }
     if (this.rumble > 0 && (this.rumble -= dt) <= 0) v.thunder.n++;
-    const calm = !v.shakeOn || (this.calm ??= still()), f = this.flashT, flash = this.flash = calm ? 0 : (f < .09 ? f / .09 : Math.exp(-(f - .09) * 3.4)) * (.35 + .4 * v.thunder.near) * storm;
+    const calm = !v.shakeOn || v.flashOn === false || (this.calm ??= still()), f = this.flashT, flash = this.flash = calm ? 0 : (f < .09 ? f / .09 : Math.exp(-(f - .09) * 3.4)) * (.35 + .4 * v.thunder.near) * storm;
     gorgeLight(v, L, flash, this.at);
     const K = v.skyU, put = (u, c, k = 1) => u.value.setRGB(c[0] * k, c[1] * k, c[2] * k);
     put(K.uZen, L.sky[0], 1 + flash); put(K.uMid, L.sky[1], 1 + flash); put(K.uHor, L.sky[2], 1 + flash * .6); put(K.uPuff, L.cloud, 1 + flash * 1.6); put(K.uSunC, L.sun);

@@ -56,9 +56,9 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
   if (want('picker')) {
     const { p, errs, key, press, pump, river } = await open('?graphics=compatible'), menu = require('./_menu.cjs')(p, { pump }); await menu.game(); await menu.ready();
     ok(await river() === 'canyon', 'you get the canyon without asking: ' + await river());
-    const seen = []; for (let i = 0; i < 10; i++) { await key('ArrowRight'); seen.push(await river()); }
-    ok(seen[0] === 'classic' && seen[1] === 'dam-break' && seen[9] === 'canyon', 'to the right it goes canyon, original, dam ... and round again');
-    ok(seen.slice(2, 9).join() === 'kalja-kellunta,dinosaur-valley,the-nile,vang-vieng,west-coast,flooded-town,the-big-falls', 'and past the seven stops of the World Tour: ' + seen.slice(2, 9).join(' '));
+    const seen = []; for (let i = 0; i < 11; i++) { await key('ArrowRight'); seen.push(await river()); }
+    ok(seen[0] === 'classic' && seen[1] === 'dam-break' && seen[10] === 'canyon', 'to the right it goes canyon, original, dam ... and round again');
+    ok(seen.slice(2, 10).join() === 'vang-vieng,west-coast,flooded-town,kalja-kellunta,dinosaur-valley,the-nile,venice,the-big-falls', 'and past the eight stops of the World Tour: ' + seen.slice(2, 10).join(' '));
     await p.evaluate(() => __plug(0)); await pump(2); await press(0, 15); ok(await river() === 'classic', 'the cross does the same from a pad'); await press(0, 14); ok(await river() === 'canyon', 'and back');
     await menu.hit('f:r-2'); ok(await river() === 'dam-break' && await p.locator('[data-act="f:r-2"][aria-current=true]').count() > 0, 'and so does pressing one'); await menu.hit('f:r-0'); ok(await river() === 'canyon', 'either way');
     await pump(3); ok(await p.evaluate(() => __tz.sim.river === __tz.R && __tz.view.sim === __tz.sim), 'the river behind the menu is the one you picked');
@@ -182,7 +182,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
       const T = 1000 / 60, ms = () => Array.isArray(gain) ? Math.ceil(gain[q.level] / T - 1e-6) * T : 1000 / hz * gain ** q.level;     // a list: the work in each step, shown on a 60 Hz screen
       const pump = k => { while (k--) { clk += ms(); direct ? q._pace(0) : __pump(1); } };
       __tz.debug.start(['kb1', 'kb2', 'pad0', 'pad1'].slice(0, n), 2); if (direct) { __tz.debug.advance(200); __pump(3); } const from = q.level, seen = new Set(); for (const end = clk + 24000; clk < end && !(q.fixed[q.count] && q.level === from);) { pump(1); seen.add(q.level); }
-      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(direct ? 0 : 300); const post = v.post.on, slow = v.slowFrames;
+      const at = q.level, s = __tz.sim; s.phase = 'done'; s.tubers.forEach((t, i) => { t.finished = true; t.place = i + 1; t.finishT = 60 + i; }); pump(direct ? 0 : 300); const post = v.post.on, slow = v.ease.level;
       __tz.debug.lobby(); const lobby = q.level; __tz.debug.start(['kb1'], 2); return { from, at, most: Math.max(...seen), post, slow, kept: lobby === at && q.level === at };
     }, [hz, gain, n, direct]);
     const slow = await run(20, .75), four = await run(30, 1, 4, true), cap = await run(30, 1);
@@ -345,7 +345,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     await p.evaluate(() => { __pads[0].connected = false; }); await pump(3);
     const at = await clock(); await pump(10);
     ok(await mode() === 'pause' && await clock() === at, 'yours dropping out stops the river');
-    await p.keyboard.down('Escape'); await pump(2); await p.keyboard.up('Escape'); await pump(30);
+    await p.keyboard.down('Escape'); await pump(2); await p.keyboard.up('Escape'); await pump(80);
     ok(await mode() === 'play' && await clock() > at, 'you can go on without it, and it does not stop you again');
     await p.evaluate(() => __plug(0)); await pump(10);
     ok(await mode() === 'play', 'coming back does not stop it either');

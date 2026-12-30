@@ -66,18 +66,17 @@ export class Input {
   fresh() { for (const d of DEVICES) { const k = this.keep[d]; k.fire.reset(); k.grab.reset(); k.hop = false; } }
   // A floating stick on the left of the glass, two buttons on the right.
   // main.js owns the elements; this only reads fingers off them.
-  attachTouch({ zone, base, knob, use, hop, grab, pause }) {
+  attachTouch({ zone, miss, base, knob, use, hop, grab, pause }) {
     const T = this.touch, R0 = 56;
-    const place = (x, y) => { knob.style.transform = `translate(${x}px, ${y}px)`; };
+    const place = (x, y) => { knob.style.transform = `translate(${T.mirror ? -x : x}px, ${y}px)`; };      // the whole glass is turned round for a left hand (style.css)
+    const seat = () => { base.style.left = (T.mirror ? innerWidth - T.ox : T.ox) + 'px'; base.style.top = T.oy + 'px'; };
     const end = e => {
       for (const c of e.changedTouches) if (c.identifier === T.id) { T.id = null; T.mx = T.mz = 0; base.style.opacity = 0; place(0, 0); }
     };
     zone.addEventListener('touchstart', e => {
       e.preventDefault();
-      if (T.id !== null) return;
-      const c = e.changedTouches[0];
-      T.id = c.identifier; T.ox = c.clientX; T.oy = c.clientY;
-      base.style.left = c.clientX + 'px'; base.style.top = c.clientY + 'px'; base.style.opacity = 1;
+      const c = [...e.changedTouches].find(c => !near(c)); if (T.id !== null || !c) return;
+      T.id = c.identifier; T.ox = c.clientX; T.oy = c.clientY; seat(); base.style.opacity = 1;
     }, { passive: false });
     zone.addEventListener('touchmove', e => {
       e.preventDefault();
@@ -85,19 +84,30 @@ export class Input {
         if (c.identifier !== T.id) continue;
         let dx = (c.clientX - T.ox) / R0, dy = (c.clientY - T.oy) / R0;
         const l = Math.hypot(dx, dy);
-        if (l > 1) { dx /= l; dy /= l; }
+        // a thumb that has wandered off takes the ring with it, so turning back is a turn and not a journey
+        if (l > 1) { dx /= l; dy /= l; T.ox = c.clientX - dx * R0; T.oy = c.clientY - dy * R0; seat(); }
         T.mx = Math.abs(dx) < 0.15 ? 0 : dx; T.mz = Math.abs(dy) < 0.15 ? 0 : dy;
         place(dx * R0, dy * R0);
       }
     }, { passive: false });
     zone.addEventListener('touchend', end); zone.addEventListener('touchcancel', end);
     const hold = (el, on, off) => {
-      el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('on'); on(); }, { passive: false });
-      const up = e => { e.preventDefault(); el.classList.remove('on'); if (off) off(); };
-      el.addEventListener('touchend', up, { passive: false }); el.addEventListener('touchcancel', up, { passive: false });
+      const down = () => { el.classList.add('on'); on(); }, up = () => { el.classList.remove('on'); if (off) off(); };
+      el.addEventListener('touchstart', e => { e.preventDefault(); down(); }, { passive: false });
+      for (const what of ['touchend', 'touchcancel']) el.addEventListener(what, e => { e.preventDefault(); up(); }, { passive: false });
+      if (el !== pause) thumbs.push({ el, down, up });
     };
+    // NEARLY IS CLOSE ENOUGH: a thumb that comes down beside a button has pressed the nearest one. Nobody looks at their thumbs.
+    const thumbs = [], held = new Map(), REACH = 46;
+    const near = c => {
+      let best = null, d = REACH; for (const b of thumbs) { const r = b.el.getBoundingClientRect(); if (!r.width) continue; const k = Math.hypot(c.clientX - r.x - r.width / 2, c.clientY - r.y - r.height / 2) - r.width / 2; if (k < d) { d = k; best = b; } }
+      if (best) { held.set(c.identifier, best); best.down(); } return best;
+    };
+    miss.addEventListener('touchstart', e => { e.preventDefault(); for (const c of e.changedTouches) near(c); }, { passive: false });
+    const let_go = e => { for (const c of e.changedTouches) { held.get(c.identifier)?.up(); held.delete(c.identifier); } };
+    for (const el of [zone, miss]) for (const what of ['touchend', 'touchcancel']) el.addEventListener(what, let_go);
     this.releaseTouch = () => {
-      T.id = null; T.mx = T.mz = 0;
+      T.id = null; T.mx = T.mz = 0; held.clear();
       T.tap = T.pause = false; this._hold('touch', 'fire', false); this._hold('touch', 'grab', false);
       base.style.opacity = 0; place(0, 0);
       for (const el of [use, hop, grab, pause]) el.classList.remove('on');

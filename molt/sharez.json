@@ -6,10 +6,10 @@
   "genre": "HORDE SURVIVAL",
   "players": "1",
   "line": "Hold the overgrown lab, day into night. You, an AI team, a lot of legs.",
-  "blurb": "Something has nested in the lab by the bay. Hold it against insects from hand-size to huge, raptors, robots, old robots that move when you look away, and one that puts your flashlight out. Between waves, pick upgrades and spend resin at a bench. Up to three AI teammates fight beside you. Day first, then evening when the power goes, then night with a flashlight. A first version: one place, no music.",
+  "blurb": "Something has nested in the lab by the bay. Hold it against insects from hand-size to huge, raptors, bugs that creep along the walls, and lab robots that dodge, box and blow up. Open two portals and step from one to the other. Improve your guns between waves. Up to three AI teammates go where you send them. Day, then evening when the power goes, then night with only a flashlight.",
   "keys": [
-    "WASD moves, SHIFT runs, SPACE jumps, the mouse aims and fires, RIGHT MOUSE aims closer",
-    "1 to 5 or the wheel changes gun, X the last one, T the scanner, F the flashlight, G a flare, Q your power, V shoves, E uses, R loads",
+    "WASD moves, SHIFT runs, SPACE jumps, climbs and kicks off walls, the mouse aims and fires, RIGHT MOUSE aims closer",
+    "1 to 6 or the wheel changes gun, X the last one, T the scanner, F the flashlight, Z a portal and then its other end, C sends your team (hold: come back), G a flare, Q your power, V shoves (while running: slide), E uses, R loads",
     "pad (DualSense, Xbox): R2 fires, L2 aims, the d-pad and shoulders do the rest; Controls in the menu shows your own pad",
     "touch: left thumb moves, right thumb looks, buttons for the rest. Slow? Options, Picture"
   ],

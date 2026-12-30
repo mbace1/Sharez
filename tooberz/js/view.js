@@ -10,25 +10,31 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { ceiling, keep } from './ceilings.js?v=34';
+import { Ease } from './ease.js?v=53';
+import { ceiling, keep } from './ceilings.js?v=53';
+import { overBack } from './pool.js?v=53';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=34';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=34';
-import { createPost } from './post.js?v=34';
-import { Face, faceSeen, REST } from './face.js?v=34';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=34';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=34';
-import { Weather } from './weather.js?v=34';
-import { Whitewater } from './whitewater.js?v=34';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=34';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=34';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=34';
-import { Toybox } from './toybox.js?v=34';
-import { OneDraw } from './one-draw.js?v=34';
-import { TourBox } from './tour-box.js?v=34';
-import { Eye, EYE, Panes } from './panes.js?v=34';
+import { CLASSIC } from './river.js?v=53';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=53';
+import { createPost } from './post.js?v=53';
+import { Face, faceSeen, REST } from './face.js?v=53';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=53';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=53';
+import { Weather } from './weather.js?v=53';
+import { Whitewater } from './whitewater.js?v=53';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=53';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=53';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=53';
+import { BossView } from './boss-view.js?v=53';
+import { Pow } from './pow.js?v=53';
+import { LeapView } from './leap-view.js?v=53';
+import { Toybox } from './toybox.js?v=53';
+import { Jet } from './jet.js?v=53';
+import { OneDraw } from './one-draw.js?v=53';
+import { TourBox } from './tour-box.js?v=53';
+import { Eye, EYE, Panes } from './panes.js?v=53';
 
-import { COLORS, CREW } from './palette.js?v=34';
+import { COLORS, CREW } from './palette.js?v=53';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -200,7 +206,7 @@ export class View {
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
     // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
     this.post = !phone && new URLSearchParams(location.search).get('post') !== '0' ? createPost(r, { mobile: false }) : null;
-    this.punch = 0; this.bars = 0; this.frameMs = 16; this.slowFrames = 0;
+    this.punch = 0; this.bars = 0; this.ease = new Ease(phone); this.ease.done = /[?&]post=1/.test(location.search); this.ratio0 = r.getPixelRatio();
     this.sunDir = new THREE.Vector3(4, 17, -32).normalize();
 
     // sky: a vertical ramp, pale at the horizon
@@ -281,6 +287,12 @@ export class View {
     return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
   }
 
+  // what a slow machine gives up, in order (ease.js). Whoever turned the finishing pass off by hand keeps it off
+  _eased() {
+    const now = this.ease.now, r = this.renderer, k = this.ratio0 * now.res;
+    if (this.post) { this.post.fine = !!now.fine; this.post.on = this.wantsPost !== false && !!now.post; }
+    if (Math.abs(r.getPixelRatio() - k) > .01) { r.setPixelRatio(k); this.resize(); }
+  }
   resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     this.renderer.setSize(w, h);
@@ -741,7 +753,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const R = sim.river;
     this.levelLook?.free(); this.levelLook = null;
     this.sim = sim;
-    this.panes?.begin(sim); this.cold = true; this.warming = false; this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
+    this.panes?.begin(sim); this.cold = true; this.warming = false; this._last = 0; if (this.ease.begin()) this._eased(); this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -1375,7 +1387,10 @@ void main(){
     // tubes and the beans in them
     this.tourBox = sim.scuffle?.extra ? new TourBox(this, add, merge, at) : null;
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
-    this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
+    this.pow?.dispose(); this.pow = new Pow(this.scene);
+    this.mama?.dispose(); this.mama = sim.boss?.comes ? new BossView(this.scene, sim, this.phone) : null;
+    this.leaps?.dispose(); this.leaps = sim.leap ? new LeapView(this.scene, sim) : null;
+    this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length], i === 0 && this.skin));      // the first seat may have earned another (skins.js)
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
     add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
@@ -1387,15 +1402,19 @@ void main(){
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
   }
 
-  _tube(add, color) {
+  _tube(add, color, skin) {
     const g = add(new THREE.Group());
     // Vinyl sidewall, contrasting safety panels, dark piping and twin
     // grab handles share a draw. Keep the outside diameter of the collider.
     const many = this.phone && this.sim.tubers?.length > 6, ink = '#343136', parts = [
-      [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
+      [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), skin?.base || color, at(0,0,0,1,1,1,Math.PI / 2)],
       [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, many ? 4 : 5, many ? 28 : 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
     ];
-    for (let k = 0; k < 4; k++) {
+    if (skin?.need) {
+      for (const [from, arc, paint] of skin.arcs || []) parts.push([new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, Math.max(2, Math.ceil(arc * (many ? 4 : 6))), arc).rotateZ(from).rotateX(Math.PI / 2), paint || color]);
+      if (skin.icing !== undefined) parts.push([new THREE.TorusGeometry(TUBE_R, TUBE_TUBE * .9, many ? 8 : 11, many ? 24 : 34), skin.icing || color, at(0, TUBE_TUBE * .19, 0, 1, 1, 1, Math.PI / 2)]);
+      if (skin.bits) for (let k = 0; k < 26; k++) { const a = k * 2.4, r = TUBE_R + TUBE_TUBE * .62 * Math.sin(k * 1.7), y = TUBE_TUBE * (.19 + .9 * Math.sqrt(1 - .384 * Math.sin(k * 1.7) ** 2)); parts.push([new THREE.OctahedronGeometry(.05), skin.bits[k % skin.bits.length], at(Math.cos(a) * r, y, Math.sin(a) * r, 1.5, .5, .75, 0, a * 3, 0)]); }
+    } else for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + .47;
       for (const [offset, arc, paint] of [[0, .39, '#fff8dc'], [.46, .095, ink]]) {
         const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, many ? 3 : 4, arc);
@@ -1603,7 +1622,7 @@ void main(){
     const models = {
       paddle: [[new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), '#b7783f', at(0, -0.45, 0)], [new THREE.BoxGeometry(0.36, 0.52, 0.05), '#ff5a4d', at(0, -1.1, 0)], [new THREE.BoxGeometry(0.36, 0.1, 0.055), '#ffffff', at(0, -1.0, 0)]],
       noodle: [[new THREE.CapsuleGeometry(0.075, 2.3, 4, 8), '#ff7ad1', at(0, -1.2, 0)], [new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), '#ffffff', at(0, -0.4, 0)], [new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), '#ffffff', at(0, -2.0, 0)]],
-      squirt: [[new THREE.BoxGeometry(0.13, 0.36, 0.13), '#5fe08a', at(0, -0.14, 0)], [new THREE.SphereGeometry(0.13, 10, 8), '#ff9a4d', at(0, -0.04, 0.15)], [new THREE.CylinderGeometry(0.035, 0.05, 0.22, 8), '#ff9a4d', at(0, -0.42, 0)]],
+      squirt: [[new THREE.CapsuleGeometry(.105, .42, 3, 10), '#ff7a1f', at(0, -.3, 0)], [new THREE.BoxGeometry(.225, .3, .07), '#ffd52e', at(0, -.3, 0)], [new THREE.CylinderGeometry(.062, .062, .4, 10), '#ffffff', at(0, -.76, 0)], [new THREE.CylinderGeometry(.075, .115, .13, 12), '#ff3f6e', at(0, -.98, 0)], [new THREE.CylinderGeometry(.155, .155, .44, 12), '#45b4ff', at(0, -.29, .23)]],
       horn: [[new THREE.CylinderGeometry(0.085, 0.085, 0.28, 10), '#ffffff', at(0, -0.02, 0)], [new THREE.ConeGeometry(0.24, 0.34, 12, 1, true), '#ff3b4e', at(0, -0.34, 0)]],
       bubble: [[new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), '#b28dff', at(0, -0.25, 0)], [new THREE.TorusGeometry(0.15, 0.03, 6, 16), '#ff7ad1', at(0, -0.64, 0)]],
     };
@@ -1617,9 +1636,7 @@ void main(){
       if (k === 'horn') m.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide });
       held[k] = m; armHeld.add(m);
     }
-    // the squirt gun's stream, a swing's swoosh, the bubble you are stuck in, the stars you see
-    const stream = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.75, depthWrite: false })));
-    stream.geometry.rotateX(Math.PI / 2); stream.geometry.translate(0, 0, 0.5); stream.visible = false;
+    // a swing's swoosh, the bubble you are stuck in, the stars you see
     const swoosh = add(new THREE.Mesh(new THREE.RingGeometry(0.6, 1, 24, 1, 0, 2.2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
     swoosh.geometry.rotateX(-Math.PI / 2); swoosh.visible = false;
     const bubble = add(new THREE.Mesh(new THREE.SphereGeometry(1.45, 24, 16), this.bubMat)); bubble.visible = false;
@@ -1657,7 +1674,7 @@ void main(){
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
     const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children]), ...(tour?.all || [])];
-    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, jet: new Jet(add), swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1752,7 +1769,19 @@ void main(){
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
       case 'rescue': this.puff(e.x, e.y, e.z, 6, 1.5, 0.6, 0.5); break;
     }
-    this.box?.event(e); this.panes?.felt(e);
+    this._pow(e); this.box?.event(e); this.panes?.felt(e); this.leaps?.event(e);
+  }
+
+  /** the star where it hit, and what comes down out of the sky (v49) */
+  _pow(e) {
+    const P = this.pow; if (e.t === 'bonk') { P.at(e.kind, e.x, e.y + .5, e.z); this.kick = Math.max(this.kick, .35); if (e.kind !== 'pebble') this._crown(e.x, e.z, .5); }
+    else if (e.t === 'dunk' && e.by >= 0) P.at('dunk', e.x, e.y + .6, e.z); else if (e.t === 'toss' && e.in !== true) P.at('toss', e.x, e.y + .6, e.z, .7 + .5 * (e.power ?? .6)); else if (e.t === 'thunk') P.at('thunk', e.x, e.y + .3, e.z);
+    else if (e.t === 'bump' && e.hard || e.t === 'pileup' && (e.power ?? 0) > .5) P.at('bump', e.x, e.y + .4, e.z, .6 + .7 * (e.power ?? .5));
+    else if (e.t === 'boss' && e.what === 'hit') { P.at('mama', e.x, e.y + 1, e.z + 1.6); this.shake = Math.max(this.shake, .6); this.burst(e.x, e.y, e.z, 24, 6, .2, '#ffd21f', 1.4); }
+    else if (e.t === 'boss' && e.what === 'down') { this.shake = Math.max(this.shake, 1); this.kick = Math.max(this.kick, 1); for (let i = 0; i < 5; i++) this._crown(e.x + 2.2 * Math.cos(i * 1.26), e.z + 2.2 * Math.sin(i * 1.26), 1); }
+    else if (e.t === 'boss' && e.what === 'beaten') { P.at('mama', e.x, e.y + 1, e.z + 1.6, 1.4); this.burst(e.x, e.y + 1, e.z, 60, 9, .22, '#ffd21f', 1.6); }
+    else if (e.t === 'low') { if (e.what === 'bonk') { P.at('toss', e.x, e.y + .7, e.z); this.burst(e.x, e.y + .8, e.z, 14, 4, .12, '#e8dcc4'); this.shake = Math.max(this.shake, .6); } if (e.what !== 'soon') this.riders[e.id].squash = 1.3; }
+    else if (e.t === 'leap') { const y = this.sim.water.height(e.x, e.z); if (e.what === 'off') this.burst(e.x, e.y, e.z, 18, 4.5, .15); else { this._crown(e.x, e.z, 1); this.burst(e.x, y, e.z, 44, 8, .2, '#ffffff', 1.4); this.ring(e.x, y + .08, e.z, 3.6, .8); this.shake = Math.max(this.shake, .7); this.riders[e.id].squash = 1.2; if (e.what === 'bull') this.burst(e.x, y + .4, e.z, 36, 7, .16, '#ffd23a', 1.5); } }
   }
 
   _inLens(body) {
@@ -1780,16 +1809,16 @@ void main(){
     // somebody floating between you and the lens: it goes up and looks over them, and comes back down when they have gone
     let over = 0; if (!(two?.k > .5)) for (const o of this.sim.tubers) if (o !== tu && !o.out) { const q = o.rider.translation(), bx = p.x - q.x, bz = p.z - q.z, far = bx * this.head.x + bz * this.head.z, off = Math.abs(bx * this.head.z - bz * this.head.x); over = Math.max(over, smooth(.5, 1.5, far) * (1 - smooth(back + .3, back + 1.6, far)) * (1 - smooth(1, 2.1, off))); }
     this.eye.over = first ? 0 : (this.eye.over || 0) + (over - (this.eye.over || 0)) * e(over > (this.eye.over || 0) ? 5 : 1.6);
-    this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
+    this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.fly = first ? 0 : (this.fly || 0) + ((tu.leap ? 1 : 0) - (this.fly || 0)) * e(tu.leap ? 6 : 2.5); this.focus.y += (p.y - this.focus.y) * e(5.5 + 14 * this.fly);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
     const hw = R.halfW(-z) - keep(R.id, -z, tall), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z)), floor);
+    const big = this.sim.pieces?.pool?.giant, floor = Math.max(W.height(x, z) + .95, big ? overBack(big, x, z, p) : -Infinity), want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z) + 40 * this.fly), floor);      // THE LEAP: up there with you, and looking down to where it ends
     this.camera.position.x = x; this.camera.position.z = z;
-    this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
+    this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e((want > this.camera.position.y ? 7 : 5) + 14 * this.fly));
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const s2 = this.shakeOn ? this.shake * this.shake * .5 : 0, a = 7, ls = s + a;
-    const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35;
-    this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6);
+    const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35 + (this.focus.y - 1.9 - (R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35)) * this.fly;
+    this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6 + 14 * this.fly);
     this.camera.up.set(this.shakeOn ? Math.sin(this.yaw) * 0 - R.tilt(s) * .8 : 0, 1, 0).normalize();
     this.camera.lookAt(this.focus.x + sx + this.head.x * a + Math.sin(t * 61) * s2, this.lookY + Math.cos(t * 47) * s2, this.focus.z + sz + this.head.z * a);
     this.camera.up.set(0, 1, 0);
@@ -1902,13 +1931,8 @@ void main(){
       if (v.tour) this.tourBox.hold(v, tu, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
-      v.stream.visible = tu.squirting;
-      if (tu.squirting) {
-        v.stream.position.set(p.x + tu.aim.x * 0.9, p.y + 0.35, p.z + tu.aim.z * 0.9);
-        v.stream.rotation.set(-0.06, Math.atan2(tu.aim.x, tu.aim.z), 0, 'YXZ');
-        v.stream.scale.set(1 + 0.3 * Math.sin(t * 40), 1 + 0.3 * Math.cos(t * 33), 8.5);
-        if (Math.random() < 0.6) { const d = 3 + Math.random() * 6; this.burst(p.x + tu.aim.x * d, p.y + 0.2, p.z + tu.aim.z * d, 1, 1.5, 0.07, '#bfefff'); }
-      }
+      v.jet.update(this, v, tu, dt, t);
+      if (tu.soakT > .15 && Math.random() < dt * 26 * tu.soakT) this.burst(p.x + (Math.random() - .5) * .5, p.y + .3, p.z, 1, .7, .06, '#45b4ff', .4);      // dripping
       v.swooshT -= dt;
       v.swoosh.visible = v.swooshT > 0;
       if (v.swoosh.visible && this.sim.river.canyon) {
@@ -1941,7 +1965,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update();
+    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update(); this.leaps?.update(sim.tubers.find(q => !q.bot && q.leap) || null, dt); this.mama?.update(this.camera); this.pow.update(this.camera, dt);
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -2130,15 +2154,8 @@ void main(){
     const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
     // two or more people have a pace of their own (panes.js), podium and all: this one judges a picture for one
-    if (this.panes?.people.length > 1) { this.slowFrames = 0; this.frameMs = 16; this._last = 0; }
-    else if (this.post && this.post.on) {
-      const now = performance.now();
-      if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
-      this._last = now;
-      this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
-      if (this.slowFrames > 120 && this.post.fine && !/[?&]post=1/.test(location.search)) { this.post.fine = false; this.slowFrames = 0; }
-      if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
-    }
+    if (this.panes?.people.length > 1 || this.unhurried) this._last = 0;
+    else { const now = performance.now(); if (this._last && this.ease.tick(now - this._last)) this._eased(); this._last = now; }
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);
     this._sun(this.focus);
