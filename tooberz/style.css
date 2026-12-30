@@ -388,3 +388,14 @@ body.large .tag { font-size: 19px; } body.large .pop { font-size: 34px; } body.l
 #twist { position: fixed; left: 50%; top: 54%; translate: -50% 0; display: grid; justify-items: center; gap: 2px; width: max-content; max-width: min(88vw, 560px); padding: 10px 22px 13px; border: 4px solid var(--ink); border-radius: 22px; background: #8f6bff; color: #fff; text-align: center; pointer-events: none; z-index: 5; animation: bump .5s ease-out; }
 #twist[hidden] { display: none; } #twist small { font-size: 14px; opacity: .9; } #twist b { font-size: clamp(24px, 6vh, 46px); line-height: 1.05; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; } #twist span { font-size: clamp(14px, 2.6vh, 19px); text-wrap: balance; }
 @media (max-height: 480px) { #twist { top: 50%; padding: 6px 18px 8px; } } body:has(#front:not([hidden])) #twist { display: none; }
+
+/* THE FIRST FLOAT (v52): one card, one thing to do */
+#lesson { position: fixed; left: 0; right: 0; top: max(14vh, calc(env(safe-area-inset-top) + 84px)); z-index: 7; display: grid; justify-items: center; gap: 10px; pointer-events: none; } #lesson[hidden] { display: none; }
+#lesson > div { background: var(--paper); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); padding: .5em 1.3em .7em; text-align: center; font-size: clamp(16px, 2.6vmin, 26px); color: var(--ink); max-width: min(92vw, 26em); } #lesson .new { animation: lesson .45s cubic-bezier(.3, 1.7, .5, 1); } @keyframes lesson { from { transform: scale(.7); } }
+#lesson h2 { font-size: 1.75em; line-height: 1.05; margin: 0; color: var(--pink); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; } #lesson p { margin: .3em 0 .45em; font-weight: 700; line-height: 1.35; } #lesson p b { background: var(--ink); color: #fff; border-radius: .35em; padding: .04em .4em .08em; }
+#lesson-dots { display: flex; justify-content: center; gap: .45em; } #lesson-dots i { width: .7em; height: .7em; border-radius: 50%; border: 2.5px solid var(--ink); background: #fff; } #lesson-dots i.on { background: var(--sun); }
+#lesson-skip { pointer-events: auto; min-height: 44px; min-width: 88px; border: 3px solid var(--ink); border-radius: 22px; background: rgba(255, 255, 255, .85); color: var(--ink); font: 700 16px Fredoka, ui-rounded, system-ui, sans-serif; } #lesson-skip[hidden] { display: none; }
+body.lesson :is(#hud, #cards, #rank, #coach) { visibility: hidden; }
+body.lesson[data-teach=hop] #thop, body.lesson:is([data-teach=grab], [data-teach=shove], [data-teach=throw], [data-teach=swim]) #tuse { animation: press 1s ease-in-out infinite; } @keyframes press { 50% { box-shadow: 0 6px 0 var(--ink), 0 0 0 12px rgba(255, 255, 255, .75); } }
+@media (max-height: 520px) { #lesson { top: 8px; grid-auto-flow: column; justify-content: center; align-items: center; } #lesson > div { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { #lesson .new, body.lesson .tbtn { animation: none !important; } }

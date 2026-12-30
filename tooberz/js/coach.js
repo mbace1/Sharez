@@ -24,5 +24,7 @@ export class Coach {
       if (!e.hidden) up++; }
     if (!up) { this.on = false; this.root.hidden = true; }
   }
+  /** they have been shown everything, or say so */
+  all() { for (const k of ['paddle', 'hands', 'hop', 'float']) this.knows.add(k); try { localStorage.setItem(KEY, [...this.knows].join(' ')); } catch { /* until the tab closes */ } }
   end() { this.on = false; this.root.hidden = true; }
 }

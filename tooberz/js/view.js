@@ -10,30 +10,30 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=51';
-import { ceiling, keep } from './ceilings.js?v=51';
+import { Ease } from './ease.js?v=52';
+import { ceiling, keep } from './ceilings.js?v=52';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=51';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=51';
-import { createPost } from './post.js?v=51';
-import { Face, faceSeen, REST } from './face.js?v=51';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=51';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=51';
-import { Weather } from './weather.js?v=51';
-import { Whitewater } from './whitewater.js?v=51';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=51';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=51';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=51';
-import { BossView } from './boss-view.js?v=51';
-import { Pow } from './pow.js?v=51';
-import { LeapView } from './leap-view.js?v=51';
-import { Toybox } from './toybox.js?v=51';
-import { Jet } from './jet.js?v=51';
-import { OneDraw } from './one-draw.js?v=51';
-import { TourBox } from './tour-box.js?v=51';
-import { Eye, EYE, Panes } from './panes.js?v=51';
+import { CLASSIC } from './river.js?v=52';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=52';
+import { createPost } from './post.js?v=52';
+import { Face, faceSeen, REST } from './face.js?v=52';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=52';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=52';
+import { Weather } from './weather.js?v=52';
+import { Whitewater } from './whitewater.js?v=52';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=52';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=52';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=52';
+import { BossView } from './boss-view.js?v=52';
+import { Pow } from './pow.js?v=52';
+import { LeapView } from './leap-view.js?v=52';
+import { Toybox } from './toybox.js?v=52';
+import { Jet } from './jet.js?v=52';
+import { OneDraw } from './one-draw.js?v=52';
+import { TourBox } from './tour-box.js?v=52';
+import { Eye, EYE, Panes } from './panes.js?v=52';
 
-import { COLORS, CREW } from './palette.js?v=51';
+import { COLORS, CREW } from './palette.js?v=52';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();

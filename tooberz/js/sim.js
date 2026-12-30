@@ -16,17 +16,17 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=51';
-import { Water } from './water.js?v=51';
-import { Scuffle, HOLD } from './scuffle.js?v=51';
-import { Last } from './last.js?v=51';
-import { Tricks } from './tricks.js?v=51';
-import { Leap } from './leap.js?v=51';
-import { Low } from './low.js?v=51';
-import { Boss } from './boss.js?v=51';
-import { Night, TWISTS } from './night.js?v=51';
-import { Bore } from './bore.js?v=51';
-import { Pieces } from './pieces.js?v=51';
+import { CLASSIC } from './river.js?v=52';
+import { Water } from './water.js?v=52';
+import { Scuffle, HOLD } from './scuffle.js?v=52';
+import { Last } from './last.js?v=52';
+import { Tricks } from './tricks.js?v=52';
+import { Leap } from './leap.js?v=52';
+import { Low } from './low.js?v=52';
+import { Boss } from './boss.js?v=52';
+import { Night, TWISTS } from './night.js?v=52';
+import { Bore } from './bore.js?v=52';
+import { Pieces } from './pieces.js?v=52';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -96,9 +96,9 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=51';
-import { rivalry } from './rivals.js?v=51';
-import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=51';
+import { MORE } from './tour-toys.js?v=52';
+import { rivalry } from './rivals.js?v=52';
+import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=52';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -1460,7 +1460,7 @@ export class Sim {
     for (const t of this.tubers) {
       if (t.out) { this.last.hands(t, inputs[t.id] || noInput()); continue; }
       const live = this.phase !== 'count' && !t.finished;
-      const i = t.bot ? this._bot(t) : (inputs[t.id] || noInput()); if (t.bot && !t.grip && this.low?.near(t)) i.hop = false; this._control(t, i, live);
+      const i = t.idle ? noInput() : t.bot ? this._bot(t) : (inputs[t.id] || noInput()); if (t.bot && !t.grip && this.low?.near(t)) i.hop = false; this._control(t, i, live);
     }
     if (this.rowdy && run) this._clinch();
     if (this.rowdy) for (const t of this.tubers) {

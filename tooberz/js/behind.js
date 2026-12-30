@@ -2,7 +2,7 @@
 // Under your own tube, on the side they are on, a mark for each rival close enough to matter who is not in the
 // picture: their colour, what they are holding, and red when it is a duck that has your name on it.
 // It only reads the sim. One player only: in a couch picture everybody can see everybody.
-import { icon } from './icons.js?v=51';
+import { icon } from './icons.js?v=52';
 
 const NEAR = 10, MOST = 3, DUCK = 26;                 // metres; how many marks at once; how far off a homing duck is said
 

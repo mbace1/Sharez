@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v52 — 2026-12-30
+
+**Easy to learn**
+
+- **The first float.** One minute on flat water with a friend who does not mind: paddle, hop, grab, tip them in, throw something. Each step waits until you have done it.
+- It is on the menu until you have won something, and under How to play after that. Skip it any time.
+- The buttons you need next light up on a phone.
+- Fewer words on the menus and in How to play.
+
 ## v51 — 2026-12-30
 
 **Smooth on phones**

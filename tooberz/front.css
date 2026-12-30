@@ -186,3 +186,10 @@
 #f-ring { position: absolute; left: calc(var(--l) + 12px); top: calc(var(--t) + var(--u) * 9); display: flex; align-items: center; gap: calc(var(--u) * .8); padding: 4px 14px 7px 6px; min-height: 52px; text-align: left; } #f-ring i { width: 44px; height: 44px; flex: none; } #f-ring svg { display: block; width: 100%; height: 100%; }
 #f-ring b, #f-ring small { display: block; line-height: 1.15; } #f-ring b { font-size: max(14px, calc(var(--u) * 1.5)); } #f-ring small { font-size: max(11px, calc(var(--u) * 1.1)); opacity: .8; } #f-ring.one { pointer-events: none; } #front #f-ring[hidden] { display: none; }
 @media (max-aspect-ratio: 1/1) { #f-ring { left: calc(var(--l) + 66px); top: calc(var(--t) + 10px); min-height: 46px; padding: 2px 12px 5px 4px; } #f-ring i { width: 36px; height: 36px; } #f-ring small { display: none; } }
+
+/* somebody who has never been in the water (v52): one offer over the games, gone once it has been taken or raced past */
+#front #f-learn { position: absolute; pointer-events: auto; --c: #ffd23f; left: calc(var(--l) + var(--u) * 42); top: calc(var(--t) + var(--u) * 20.3); width: calc(var(--u) * 24); min-height: max(56px, calc(var(--u) * 7)); flex-direction: column; justify-content: center; gap: .1em; padding: calc(var(--u) * .6) calc(var(--u) * 1.2) calc(var(--u) * .9); font-size: max(13px, calc(var(--u) * 1.4)); } #f-learn b { font-size: 1.6em; line-height: 1; }
+#front:not(.fresh) #f-learn, #front:not([data-step=game]) #f-learn { display: none; }
+#f-help .two { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); }
+@media (max-aspect-ratio: 105/100) { #front #f-learn { left: calc(50% - var(--u) * 19); width: calc(var(--u) * 38); top: calc(var(--t) + max(66px, var(--u) * 7)); } }
+#f-learn i { font-style: normal; font-size: .8em; padding: .05em .45em; border-radius: .4em; background: var(--ink); color: #fff; margin-top: .25em; } @media (pointer: coarse) { #f-learn i { display: none; } }
