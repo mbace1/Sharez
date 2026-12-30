@@ -6,9 +6,20 @@
 <meta name="theme-color" content="#35b6ff">
 <link rel="icon" href="data:,">
 <title>TOOBERZ — couch tube racing</title>
+<meta name="description" content="A silly rubber-tube race for one to four on one screen, eight in a race. Grab your friends, throw them in the river, win.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TOOBERZ">
+<meta property="og:description" content="A silly rubber-tube race for one to four on one screen, eight in a race. Grab your friends, throw them in the river, win.">
+<meta property="og:url" content="https://mbace1.github.io/Sharez/tooberz/">
+<meta property="og:image" content="https://mbace1.github.io/Sharez/tooberz/trailer.jpg">
+<meta property="og:video" content="https://mbace1.github.io/Sharez/tooberz/trailer.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1280">
+<meta property="og:video:height" content="960">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="./font/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=34">
-<link rel="stylesheet" href="./front.css?v=34">
+<link rel="stylesheet" href="./style.css?v=35">
+<link rel="stylesheet" href="./front.css?v=35">
 </head>
 <body>
 <div id="world"></div>
@@ -71,6 +82,7 @@
 <section id="results" class="panel" aria-labelledby="res-title" hidden>
   <h2 id="res-title">WASHED UP!</h2>
   <p class="line strong" id="res-team"></p>
+  <p id="res-medal" class="medalled" hidden></p>
   <table id="res-table"></table>
   <div id="recap" hidden></div>
   <div class="replay">
@@ -82,7 +94,7 @@
 <div id="recovery" role="alert" hidden>
   <div class="panel"><h2>RIVER PAUSED</h2><p>Waiting for the picture to return.</p><div class="boot-actions"><button data-act="reload">Reload game</button><button data-act="compatible">Compatible 3D</button></div></div>
 </div>
-<script type="module" src="./js/boot.js?v=34"></script>
+<script type="module" src="./js/boot.js?v=35"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>

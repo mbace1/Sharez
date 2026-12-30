@@ -7,7 +7,7 @@
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-export const FIZZ = { shake: .7, jet: 1.5, push: 80, fast: 12.5, turn: 1.8, loose: 7, cone: 3.8, kick: 40, spin: 34 };
+export const FIZZ = { shake: .7, jet: 2, push: 88, fast: 13.6, turn: 1.8, loose: 7, cone: 3.8, kick: 40, spin: 34 };
 export const BROLLY = { open: 2.6, arc: .26, near: 6, bounce: 20, give: 7, idle: .5 };
 export const BUN = { range: 7, speed: 13, hit: 1.15, last: 6, set: 1.5, reel: 1, len: 2.12, pull: 66, ride: .3, together: .4, tear: 5, high: 5, slow: .8, kick: 24, back: 10, thanks: 1.2, near: 2, far: 6.5 };
 export const WHISK = { reach: 2.6, lift: 1.2, alone: .6, rest: 2 };
@@ -20,7 +20,7 @@ export const MORE = {                                     // odds: in the lead, 
 
 export class TourToys {
   constructor(S) { this.S = S; this.sim = S.sim; this.flying = []; const id = this.sim.river.level.id; this.kinds = Object.keys(MORE).filter(k => !MORE[k].only || MORE[k].only === id); }
-  arm(t) { t.fizz = t.brolly = t.bun = null; t.lift = 0; }
+  arm(t) { t.fizz = t.brolly = t.bun = t.jet = null; t.lift = t.spray = 0; }
   _say(kind, t, x = {}, p = t.rider.translation()) { this.sim.events.push({ t: kind, id: t.id, x: p.x, y: p.y, z: p.z, ...x }); }
   _dir(t) { const m = t.move, l = Math.hypot(m.x, m.z); if (l > .3) return { x: m.x / l, z: m.z / l }; const s = t.s + 6, x = this.sim.river.cx(s) - this.sim.river.cx(t.s), d = Math.hypot(x, 6); return { x: x / d, z: -6 / d }; }
 

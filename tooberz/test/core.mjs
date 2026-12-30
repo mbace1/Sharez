@@ -228,7 +228,7 @@ const duel = (seed = 5, gap = 2.6) => {
   const kind = a.item.kind;
   sim.teleport(a, sim.crates[1].x, sim.crates[1].z + 1);
   run(sim, 1);
-  ok(a.item && a.item.kind === kind && sim.crates[1].respawn <= 0, 'one weapon at a time: a second crate is left alone');
+  ok(a.item && a.item.kind !== kind && sim.crates[1].respawn > 0, 'one weapon at a time: a second crate swaps it for another (v35)');
   let back = false;                       // somebody else may drift over it the moment it is back
   for (let i = 0; i < 60 * 8; i++) { sim.step(); sim.events.length = 0; if (c.respawn <= 0) back = true; }
   ok(back, 'and a crate comes back for whoever is next');

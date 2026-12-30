@@ -2,8 +2,8 @@
 // plunger's cord and its cup; whatever is adrift on the water; and the bits that fly when one goes.
 // It reads the sim (toys.js, plunger.js) and never writes to it. Only there when sim.scuffle is.
 import * as THREE from '../vendor/three.module.min.js';
-import { COLORS } from './palette.js?v=34';
-import { cord, belly } from './holding.js?v=34';
+import { COLORS } from './palette.js?v=35';
+import { cord, belly } from './holding.js?v=35';
 
 const INK = '#2b2229', WOOD = '#c98a45', RED = '#ee2f2f', PINK = '#ff7ad1', WATER = '#2a9dff';
 const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Quaternion(), OUT = new THREE.Vector3(0, -1, 0);
@@ -41,12 +41,15 @@ export class Toybox {
       stub: merge([pole(.036, .34, -.14, WOOD), spike(.02, -.36, .16, '#f0c98c'), spike(-.018, -.34, .11, '#f0c98c'), spike(0, -.38, .2, WOOD)]),
       stick: merge([pole(.036, .72, -.34, WOOD), pole(.05, .07, .02, '#8d5a28'), pole(.05, .05, -.7, '#8d5a28')]),
       cup: merge([[cup, RED, null], [new THREE.TorusGeometry(.232, .026, 5, 16), '#b51c25', at(0, -.265, 0, 1, 1, 1, Math.PI / 2)], [new THREE.CylinderGeometry(.055, .075, .07, 8), '#8d5a28', at(0, .04, 0)]]),
-      gun: merge([box(0, -.16, 0, .13, .4, .14, '#5fe08a'), box(0, -.02, -.12, .09, .1, .2, '#35b866'), [new THREE.CylinderGeometry(.05, .035, .22, 8), '#ff9a4d', at(0, -.46, 0)], [new THREE.CylinderGeometry(.115, .115, .04, 10), '#ff9a4d', at(0, .04, .17)], [new THREE.CylinderGeometry(.115, .115, .04, 10), '#ff9a4d', at(0, -.34, .17)]]),
-      tank: new THREE.CylinderGeometry(.115, .115, .36, 10).translate(0, -.15, .17), fill: new THREE.CylinderGeometry(.098, .098, .34, 10).translate(0, .17, 0),
+      gun: merge([
+        [new THREE.CapsuleGeometry(.105, .42, 3, 10), '#ff7a1f', at(0, -.3, 0)], box(0, -.3, 0, .225, .3, .07, '#ffd52e'), box(0, -.02, -.13, .1, .13, .24, '#2d3350'),
+        [new THREE.CylinderGeometry(.062, .062, .4, 10), '#ffffff', at(0, -.76, 0)], [new THREE.CylinderGeometry(.095, .095, .2, 10), '#ffd52e', at(0, -.68, -.02)], [new THREE.CylinderGeometry(.075, .115, .13, 12), '#ff3f6e', at(0, -.98, 0)],
+        [new THREE.CylinderGeometry(.165, .165, .06, 12), '#ff3f6e', at(0, -.08, .23)], [new THREE.CylinderGeometry(.165, .165, .06, 12), '#ff3f6e', at(0, -.5, .23)], [new THREE.CylinderGeometry(.06, .075, .08, 8), '#ffd52e', at(0, .0, .23)]]),      // v35: a proper soaker, twice the size of the old one
+      tank: new THREE.CylinderGeometry(.155, .155, .38, 14).translate(0, -.29, .23), fill: new THREE.CylinderGeometry(.13, .13, .36, 12).translate(0, .18, 0),
       chips: { paddle: [merge([box(0, 0, 0, .38, .3, .055, '#ff5a4d'), box(0, .13, 0, .38, .07, .06, '#ffffff')]), merge([box(0, 0, 0, .05, .34, .04, WOOD)]), merge([box(0, 0, 0, .1, .2, .05, '#ff5a4d')]), merge([box(0, 0, 0, .04, .2, .04, '#f0c98c')])],
         noodle: [0, 1, 2, 3].map(i => merge([pole(.085, .42 - .06 * i, 0, i % 2 ? '#ffffff' : PINK)])),
         plunger: [merge([[cup, RED, null]]), merge([pole(.036, .5, 0, WOOD)]), merge([box(0, 0, 0, .16, .12, .04, RED)]), merge([box(0, 0, 0, .1, .1, .04, '#b51c25')])],
-        squirt: [merge([box(0, 0, 0, .13, .3, .14, '#5fe08a')]), merge([box(0, 0, 0, .1, .16, .1, '#ff9a4d')]), merge([box(0, 0, 0, .1, .1, .1, '#35b866')]), merge([box(0, 0, 0, .08, .12, .05, '#e9fbff')])] },
+        squirt: [merge([box(0, 0, 0, .2, .4, .18, '#ff7a1f')]), merge([box(0, 0, 0, .13, .2, .13, '#ffd52e')]), merge([box(0, 0, 0, .1, .22, .1, '#ff3f6e')]), merge([box(0, 0, 0, .08, .12, .05, '#e9fbff')])] },
     };
     // patches: a square of tape with a cross on it, each a little further round
     this.G.patches = [[.35, .6], [2.3, -.4], [4.2, .3]].map(([turn, roll]) => merge([box(0, 0, 0, .15, .13, .016, '#ffd24a'), box(0, 0, .006, .1, .022, .016, INK, .7), box(0, 0, .006, .1, .022, .016, INK, -.7)]).applyMatrix4(new THREE.Matrix4().makeRotationZ(roll)).applyMatrix4(new THREE.Matrix4().makeRotationX(-.62)).applyMatrix4(new THREE.Matrix4().makeTranslation(0, -.13, .212)).applyMatrix4(new THREE.Matrix4().makeRotationY(turn)));
@@ -70,7 +73,7 @@ export class Toybox {
     } else if (kind === 'plunger') {
       const c = this.cup(); c.position.y = -.74; g.add(this.mesh(G.stick), c); g.userData.cup = c; g.userData.wear = k => c.userData.wear(k);
     } else {
-      const fill = new THREE.Mesh(G.fill, this.blue), tank = new THREE.Mesh(G.tank, this.shell); fill.position.set(0, -.32, .17); g.add(this.mesh(G.gun), fill, tank); g.userData.wear = () => {};
+      const fill = new THREE.Mesh(G.fill, this.blue), tank = new THREE.Mesh(G.tank, this.shell); fill.position.set(0, -.47, .23); g.add(this.mesh(G.gun), fill, tank); g.userData.wear = () => {};
       g.userData.level = k => { fill.scale.y = Math.max(.01, k); fill.visible = k > .02; };
     }
     return g;
@@ -128,7 +131,7 @@ export class Toybox {
   // ── adrift: half as big again as life, one end up, on a ring you can steer for ──
   _float(add) {
     const g = add(new THREE.Group()), kinds = {}, n = 30, geo = new THREE.BufferGeometry(), ix = [], col = [];
-    for (const k of ['paddle', 'noodle', 'plunger', 'squirt', ...(this.view.tourBox ? ['brolly'] : [])]) { const lie = new THREE.Group(), m = this.make(k); lie.add(m); g.add(lie); kinds[k] = { lie, m }; lie.scale.setScalar(k === 'noodle' ? 1.15 : k === 'squirt' ? 2 : 1.5); }
+    for (const k of ['paddle', 'noodle', 'plunger', 'squirt', ...(this.view.tourBox ? ['brolly'] : [])]) { const lie = new THREE.Group(), m = this.make(k); lie.add(m); g.add(lie); kinds[k] = { lie, m }; lie.scale.setScalar(k === 'noodle' ? 1.15 : k === 'squirt' ? 1.35 : 1.5); }
     // half under, blade or cup in the air; the noodle lies along the top in a bow
     if (kinds.brolly) { kinds.brolly.lie.rotation.set(-2.2, 0, 0); kinds.brolly.m.position.y = .5; }
     kinds.paddle.lie.rotation.set(-2.25, 0, 0); kinds.paddle.m.position.y = .5; kinds.plunger.lie.rotation.set(-2.3, 0, 0); kinds.plunger.m.position.y = .3; kinds.squirt.lie.rotation.set(-1.9, 0, 0); kinds.squirt.m.position.y = .15; kinds.noodle.lie.rotation.set(-Math.PI / 2, 0, 0); kinds.noodle.m.position.set(-.35, 1, .12);

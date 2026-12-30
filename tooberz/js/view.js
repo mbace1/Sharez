@@ -10,25 +10,27 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { ceiling, keep } from './ceilings.js?v=34';
+import { Ease } from './ease.js?v=35';
+import { ceiling, keep } from './ceilings.js?v=35';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=34';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=34';
-import { createPost } from './post.js?v=34';
-import { Face, faceSeen, REST } from './face.js?v=34';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=34';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=34';
-import { Weather } from './weather.js?v=34';
-import { Whitewater } from './whitewater.js?v=34';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=34';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=34';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=34';
-import { Toybox } from './toybox.js?v=34';
-import { OneDraw } from './one-draw.js?v=34';
-import { TourBox } from './tour-box.js?v=34';
-import { Eye, EYE, Panes } from './panes.js?v=34';
+import { CLASSIC } from './river.js?v=35';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=35';
+import { createPost } from './post.js?v=35';
+import { Face, faceSeen, REST } from './face.js?v=35';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=35';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=35';
+import { Weather } from './weather.js?v=35';
+import { Whitewater } from './whitewater.js?v=35';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=35';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=35';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=35';
+import { Toybox } from './toybox.js?v=35';
+import { Jet } from './jet.js?v=35';
+import { OneDraw } from './one-draw.js?v=35';
+import { TourBox } from './tour-box.js?v=35';
+import { Eye, EYE, Panes } from './panes.js?v=35';
 
-import { COLORS, CREW } from './palette.js?v=34';
+import { COLORS, CREW } from './palette.js?v=35';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -200,7 +202,7 @@ export class View {
     this.shake = 0; this.kick = 0; this.fov0 = 45; this.winT = 0; this.confT = 0;
     // the finishing pass (v15): desktop only, and it steps aside if the frame rate cannot carry it
     this.post = !phone && new URLSearchParams(location.search).get('post') !== '0' ? createPost(r, { mobile: false }) : null;
-    this.punch = 0; this.bars = 0; this.frameMs = 16; this.slowFrames = 0;
+    this.punch = 0; this.bars = 0; this.ease = new Ease(phone); this.ease.done = /[?&]post=1/.test(location.search); this.ratio0 = r.getPixelRatio();
     this.sunDir = new THREE.Vector3(4, 17, -32).normalize();
 
     // sky: a vertical ramp, pale at the horizon
@@ -281,6 +283,12 @@ export class View {
     return this.podium = { g, spots, face, look: { x, y: y + 1.6, z } };
   }
 
+  // what a slow machine gives up, in order (ease.js). Whoever turned the finishing pass off by hand keeps it off
+  _eased() {
+    const now = this.ease.now, r = this.renderer, k = this.ratio0 * now.res;
+    if (this.post) { this.post.fine = !!now.fine; this.post.on = this.wantsPost !== false && !!now.post; }
+    if (Math.abs(r.getPixelRatio() - k) > .01) { r.setPixelRatio(k); this.resize(); }
+  }
   resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     this.renderer.setSize(w, h);
@@ -741,7 +749,7 @@ roughnessFactor = mix(.17 + .13*wS, .95, wFoam);`);
     const R = sim.river;
     this.levelLook?.free(); this.levelLook = null;
     this.sim = sim;
-    this.panes?.begin(sim); this.cold = true; this.warming = false; this.slowFrames = 0; this.frameMs = 16; this._last = 0; this.cut = false;
+    this.panes?.begin(sim); this.cold = true; this.warming = false; this._last = 0; if (this.ease.begin()) this._eased(); this.cut = false;
     const dam = R.GATES.length > 0;
     if (this.phone) {
       this.scene.fog.color.set(dam ? '#d9e7f2' : '#cceef9');
@@ -1603,7 +1611,7 @@ void main(){
     const models = {
       paddle: [[new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), '#b7783f', at(0, -0.45, 0)], [new THREE.BoxGeometry(0.36, 0.52, 0.05), '#ff5a4d', at(0, -1.1, 0)], [new THREE.BoxGeometry(0.36, 0.1, 0.055), '#ffffff', at(0, -1.0, 0)]],
       noodle: [[new THREE.CapsuleGeometry(0.075, 2.3, 4, 8), '#ff7ad1', at(0, -1.2, 0)], [new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), '#ffffff', at(0, -0.4, 0)], [new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), '#ffffff', at(0, -2.0, 0)]],
-      squirt: [[new THREE.BoxGeometry(0.13, 0.36, 0.13), '#5fe08a', at(0, -0.14, 0)], [new THREE.SphereGeometry(0.13, 10, 8), '#ff9a4d', at(0, -0.04, 0.15)], [new THREE.CylinderGeometry(0.035, 0.05, 0.22, 8), '#ff9a4d', at(0, -0.42, 0)]],
+      squirt: [[new THREE.CapsuleGeometry(.105, .42, 3, 10), '#ff7a1f', at(0, -.3, 0)], [new THREE.BoxGeometry(.225, .3, .07), '#ffd52e', at(0, -.3, 0)], [new THREE.CylinderGeometry(.062, .062, .4, 10), '#ffffff', at(0, -.76, 0)], [new THREE.CylinderGeometry(.075, .115, .13, 12), '#ff3f6e', at(0, -.98, 0)], [new THREE.CylinderGeometry(.155, .155, .44, 12), '#45b4ff', at(0, -.29, .23)]],
       horn: [[new THREE.CylinderGeometry(0.085, 0.085, 0.28, 10), '#ffffff', at(0, -0.02, 0)], [new THREE.ConeGeometry(0.24, 0.34, 12, 1, true), '#ff3b4e', at(0, -0.34, 0)]],
       bubble: [[new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), '#b28dff', at(0, -0.25, 0)], [new THREE.TorusGeometry(0.15, 0.03, 6, 16), '#ff7ad1', at(0, -0.64, 0)]],
     };
@@ -1617,9 +1625,7 @@ void main(){
       if (k === 'horn') m.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide });
       held[k] = m; armHeld.add(m);
     }
-    // the squirt gun's stream, a swing's swoosh, the bubble you are stuck in, the stars you see
-    const stream = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.75, depthWrite: false })));
-    stream.geometry.rotateX(Math.PI / 2); stream.geometry.translate(0, 0, 0.5); stream.visible = false;
+    // a swing's swoosh, the bubble you are stuck in, the stars you see
     const swoosh = add(new THREE.Mesh(new THREE.RingGeometry(0.6, 1, 24, 1, 0, 2.2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
     swoosh.geometry.rotateX(-Math.PI / 2); swoosh.visible = false;
     const bubble = add(new THREE.Mesh(new THREE.SphereGeometry(1.45, 24, 16), this.bubMat)); bubble.visible = false;
@@ -1657,7 +1663,7 @@ void main(){
     const arrow = add(new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })));
     arrow.geometry.rotateX(Math.PI / 2);          // lie flat, pointing +z
     const solid = [body, headM, hatM, legs, ...cup.children, ...sling.children, ...arms.flatMap(a => a.children.filter(m => m.isMesh)), ...(limbs || []).flatMap(l => [l.arm, ...l.hand.children]), ...(tour?.all || [])];
-    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, stream, swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
+    return { solid, limb: limbs && limbs[0], limbs, toys, tour, fizz: profile.cup, g, bean, face, legs, cup, sipAt, handAt, band, pouch, arms, arrow, held, jet: new Jet(add), swoosh, bubble, stars, squash: 0, swooshT: 0, wakeT: 0 };
   }
 
   // ── events from the sim → particles and shake ────────────────────────────
@@ -1902,13 +1908,8 @@ void main(){
       if (v.tour) this.tourBox.hold(v, tu, t);
       v.band.visible = kind === 'sling';
       v.pouch.position.set(0, 0.3, pull); v.pouch.visible = tu.charging && kind === 'sling';
-      v.stream.visible = tu.squirting;
-      if (tu.squirting) {
-        v.stream.position.set(p.x + tu.aim.x * 0.9, p.y + 0.35, p.z + tu.aim.z * 0.9);
-        v.stream.rotation.set(-0.06, Math.atan2(tu.aim.x, tu.aim.z), 0, 'YXZ');
-        v.stream.scale.set(1 + 0.3 * Math.sin(t * 40), 1 + 0.3 * Math.cos(t * 33), 8.5);
-        if (Math.random() < 0.6) { const d = 3 + Math.random() * 6; this.burst(p.x + tu.aim.x * d, p.y + 0.2, p.z + tu.aim.z * d, 1, 1.5, 0.07, '#bfefff'); }
-      }
+      v.jet.update(this, v, tu, dt, t);
+      if (tu.soakT > .15 && Math.random() < dt * 26 * tu.soakT) this.burst(p.x + (Math.random() - .5) * .5, p.y + .3, p.z, 1, .7, .06, '#45b4ff', .4);      // dripping
       v.swooshT -= dt;
       v.swoosh.visible = v.swooshT > 0;
       if (v.swoosh.visible && this.sim.river.canyon) {
@@ -2130,15 +2131,8 @@ void main(){
     const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
     // two or more people have a pace of their own (panes.js), podium and all: this one judges a picture for one
-    if (this.panes?.people.length > 1) { this.slowFrames = 0; this.frameMs = 16; this._last = 0; }
-    else if (this.post && this.post.on) {
-      const now = performance.now();
-      if (this._last) this.frameMs += (Math.min(100, now - this._last) - this.frameMs) * 0.05;
-      this._last = now;
-      this.slowFrames = this.frameMs > 30 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
-      if (this.slowFrames > 120 && this.post.fine && !/[?&]post=1/.test(location.search)) { this.post.fine = false; this.slowFrames = 0; }
-      if (this.slowFrames > 240 && !/[?&]post=1/.test(location.search)) this.post.on = false;   // a machine that cannot carry it plays without it
-    }
+    if (this.panes?.people.length > 1) this._last = 0;
+    else { const now = performance.now(); if (this._last && this.ease.tick(now - this._last)) this._eased(); this._last = now; }
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);
     this._sun(this.focus);
