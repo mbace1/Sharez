@@ -1,5 +1,22 @@
 # Missiles with Love
 
+## v3 — 2026-12-30
+
+The whole thing is one minute, with a beginning and an end.
+
+- **It starts on the map.** Control clears Missile Seven for Europe; it draws a line to
+  Ladoga and goes round in circles. "Oh darn." Then the view falls into the map and you
+  are behind the missile, thirty-two seconds, in third person or from the nose.
+- **It ends on a parachute.** "It has landed. Everyone is fine." A pause. "This time."
+  Control says sorry, and the next missile is cleared. The number goes up every time you
+  play, on your own machine. After twelve, control stops counting.
+- **A clock instead of a fuel tank.** It was a longer game; now it is a sketch you can fly.
+- **More to hear:** the control room's hum, clock and radar; the fall into the map; treetops
+  going past; water on the sauna stones; a car horn from a village you have been to; the
+  tune running down as you land, and then a cuckoo, or rain, or ice.
+- **The film.** `tools/film.cjs` renders the minute as a 1080x1920 video with its sound, for
+  cutting into clips. `clean` leaves out the score.
+
 ## v2 — 2026-12-30
 
 You are the missile. Launch, lose contact over Lake Ladoga, and then nobody is flying you
@@ -8,7 +25,7 @@ with flowers for everybody. The first game is still here, behind *Defend Finland
 
 - **The country is the same real map**, about six kilometres from end to end, standing up:
   forests, birches, fells, villages, a main road with traffic, moose, three ships.
-- **24 places in four kinds.** Homes heat your fuel. Ammo depots go up as flowers and throw
+- **24 places in four kinds.** Homes put the water on. Ammo depots go up as flowers and throw
   you forward. NATO camps pay double if you come in under the radar. Fishermen think you
   are a pike.
 - **Weather is a layer** over that map: summer night, rain (gusts, autumn birches, lake

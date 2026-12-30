@@ -4,9 +4,10 @@
 import MAP from './map.js?v=1';
 import { LAYERS } from './layers.js?v=1';
 
-export const K = 560, FULL = 60;
+// The whole thing is a minute: UP on the map, LOST over the lake, FREE in your hands, DOWN.
+export const K = 560, CLOCK = { up: 5.4, lost: 10.2, free: 32, down: 4 };
 export const at = (lon, lat) => [(lon - 27.5) * 0.46 * K, (62 - lat) * K];
-export const FLY = { speed: 88, boost: 1.6, turn: 1.45, climb: 0.62, roof: 170, floor: 5, start: 50, heart: 0.6, low: 24, radar: 210, seen: 46 };
+export const FLY = { speed: 88, boost: 1.6, turn: 1.45, climb: 0.62, roof: 170, floor: 5, low: 24, radar: 210, seen: 46 };
 
 export const TOWNS = [['LAPPEENRANTA', 28.1, 61.03], ['SAVONLINNA', 28.7, 61.95], ['JOENSUU', 29.85, 62.62], ['KUOPIO', 27.25, 62.98], ['KAJAANI', 27.9, 64.15], ['OULU', 25.75, 64.95], ['ROVANIEMI', 25.8, 66.5], ['INARI', 26.6, 68.75], ['VAASA', 22.0, 62.98], ['JYVASKYLA', 25.5, 62.35], ['TAMPERE', 23.6, 61.6], ['TURKU', 22.6, 60.6], ['HELSINKI', 24.9, 60.38], ['KOTKA', 26.8, 60.65]];
 // what a place wants of you: how near, and how low
@@ -62,12 +63,12 @@ export function createFlight({ layer = 'summer' } = {}) {
   const hearts = []; saunas.forEach((s, i) => { const n = saunas[(i + 1) % saunas.length], d = Math.hypot(n.x - s.x, n.z - s.z), c = Math.min(9, Math.round(d / 75)); for (let k = 1; k <= c; k++) { const u = 0.5 + (k - (c + 1) / 2) * 34 / d, side = Math.sin(k / (c + 1) * Math.PI * 2) * 22; hearts.push({ x: s.x + (n.x - s.x) * u - (n.z - s.z) / d * side, z: s.z + (n.z - s.z) * u + (n.x - s.x) / d * side, y: 0, got: false }); } });
   for (const [i, h] of hearts.entries()) h.y = ground(h.x, h.z) + 30 + Math.sin(i * 0.9) * 8;
   const strays = [[28.5, 61.5], [28.9, 62.35], [26.9, 63.6], [26.4, 65.8], [26.3, 67.6], [23.8, 62.6], [24.6, 61.9], [23.7, 60.9], [26.0, 60.8], [24.7, 64.2]].map(([lon, lat], i) => { const [cx, cz] = at(lon, lat); return { cx, cz, x: cx, y: 45, z: cz, h: 0, a: i, r: 48 + i % 3 * 14, w: i % 2 ? 1 : -1, with: 0 }; });
-  return { layer, rules: LAYERS[layer].rules, places, windX: 0, windZ: 0, free: 0, km: 0, t: 0, mode: 'launch', x, y: 4, z, h: -1.5, p: 0.5, roll: 0, v: 40, fuel: FLY.start, score: 0, best: 1, hearts, strays, friends: 0, got: 0, stun: 0, shock: 0, boost: false, past: [], events: [], end: '', on: 2, told: {}, chute: 0 };
+  return { layer, rules: LAYERS[layer].rules, places, windX: 0, windZ: 0, free: 0, km: 0, t: 0, mode: 'launch', x, y: 60, z, h: -1.5, p: 0, roll: 0, v: 60, fuel: CLOCK.free, score: 0, best: 1, hearts, strays, friends: 0, got: 0, stun: 0, shock: 0, boost: false, past: [], events: [], end: '', on: 2, told: {}, chute: 0 };
 }
 const wrap = (a) => ((a + Math.PI) % 6.283185 + 6.283185) % 6.283185 - Math.PI;
 export const bearing = (f, o) => wrap(Math.atan2(o.x - f.x, f.z - o.z) - f.h);
 export const nearest = (f) => f.places.filter((s) => !s.got).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0] || null;
-function land(f, end) { if (f.end) return; f.end = end; f.mode = 'land'; f.chute = 0; if (end === 'all') f.score += Math.round(f.fuel) * 50; if (end === 'home') f.score += 1500; f.events.push({ type: 'land', end }); }
+function land(f, end) { if (f.end) return; f.end = end; f.mode = 'land'; f.chute = 0; if (end === 'home') f.score += 1500; f.events.push({ type: 'land', end }); }
 
 /** input: x and y from -1 to 1 (y up climbs), boost */
 export function fly(f, dt, input = {}) {
@@ -75,26 +76,26 @@ export function fly(f, dt, input = {}) {
   let sx = Math.max(-1, Math.min(1, input.x || 0)), sy = Math.max(-1, Math.min(1, input.y || 0)); f.boost = false;
   const [lx] = at(31.7, 60.9), [, lz] = at(31.7, 60.9);
   if (f.mode === 'over') return f;
-  if (f.mode === 'launch') {                                    // under control: it goes where it was told, near enough
-    sx = sx * 0.35 + Math.max(-1, Math.min(1, bearing(f, { x: lx, z: lz }) * 2)); sy = f.t < 2.2 ? 0.9 : (62 - f.y) / 40 + sy * 0.3;
-    if (f.x < lx + 90) { f.mode = 'lost'; f.shock = 2.6; ev('lost'); }
-  } else if (f.mode === 'lost') {                               // nobody is flying it
-    f.shock -= dt; sx = Math.max(-1, Math.min(1, bearing(f, f.places[0]))) * 0.6 + Math.sin(f.t * 5) * 0.8; sy = (60 - f.y) / 50 + Math.sin(f.t * 7) * 0.7;
+  if (f.mode === 'launch') {                                    // under control: it goes where it was told
+    sx = Math.max(-1, Math.min(1, bearing(f, { x: lx, z: lz }) * 2)); sy = (62 - f.y) / 40;
+    if (f.t >= CLOCK.up) { f.mode = 'lost'; f.shock = CLOCK.lost; ev('lost'); }
+  } else if (f.mode === 'lost') {                               // nobody is flying it: round and round over the lake, then off towards Finland
+    f.shock -= dt; const away = f.shock < 3.2, off = bearing(f, away ? f.places[0] : { x: lx, z: lz }); sx = away ? Math.max(-1, Math.min(1, off * 2)) : 0.62 + Math.sin(f.t * 2.1) * 0.5; sy = (60 - f.y) / 50 + Math.sin(f.t * 7) * (away ? 0.15 : 0.5);
     if (f.shock <= 0) { f.mode = 'free'; ev('free'); }
-  } else if (f.mode === 'free') { f.boost = !!input.boost || f.free > 0; f.fuel -= f.free > 0 ? 0 : dt * (f.boost ? 2 : 1) * f.rules.burn; f.free = Math.max(0, f.free - dt); if (f.fuel <= 0) { f.fuel = 0; land(f, 'fuel'); } }
+  } else if (f.mode === 'free') { f.boost = !!input.boost || f.free > 0; f.fuel -= dt; f.free = Math.max(0, f.free - dt); if (f.fuel <= 0) { f.fuel = 0; land(f, 'fuel'); } }
   // a light hand on the stick: nearly pointing at a place is pointing at it
   if (f.mode === 'free' && Math.abs(sx) < 0.6) for (const s of f.places) { if (s.got) continue; const d = Math.hypot(s.x - f.x, s.z - f.z); if (d > 420 || d < 60) continue; const b = bearing(f, s); if (Math.abs(b) < 0.3) { sx += b * 1.3; break; } }
   if (f.stun > 0) { f.stun -= dt; sy = 0.9; }
 
   const g0 = ground(f.x, f.z);
   if (f.mode === 'land') {
-    f.chute += dt; f.v += (16 - f.v) * 2.2 * dt; f.h += 0.25 * dt; f.p += (-0.1 - f.p) * 2 * dt; f.roll *= 1 - 2 * dt; f.y += (g0 + 7 - f.y) * Math.min(1, 0.75 * dt) - 3 * dt; if (f.y < g0 + 5) f.y = g0 + 5;
-    if (f.chute > 5.2) { f.mode = 'over'; ev('over'); }
+    f.chute += dt; f.v += (16 - f.v) * 2.2 * dt; f.h += 0.25 * dt; f.p += (-0.1 - f.p) * 2 * dt; f.roll *= 1 - 2 * dt; f.y += (g0 + 7 - f.y) * Math.min(1, 0.95 * dt) - 4 * dt; if (f.y < g0 + 5) f.y = g0 + 5;
+    if (f.chute > CLOCK.down) { f.mode = 'over'; ev('over'); }
   } else {
     // the map ends in weather: it turns you round
     const [w, n] = at(14, 70.6), [e, s] = at(38.5, 59.0); if (f.mode === 'free' && (f.x < w || f.x > e || f.z < n || f.z > s)) { const b = bearing(f, { x: 0, z: -500 }); if (Math.abs(b) > 0.5) sx = Math.sign(b) * 1.3; if (!f.edge) { f.edge = true; ev('edge'); } } else f.edge = false;
-    f.h = wrap(f.h + sx * FLY.turn * dt * (f.boost ? 0.8 : 1)); f.roll += (sx * 0.85 - f.roll) * 5 * dt; f.p += (sy * FLY.climb - f.p) * 4.5 * dt;
-    f.v += (FLY.speed * (f.boost ? FLY.boost : 1) * (f.stun > 0 ? 0.6 : 1) - f.v) * (f.mode === 'launch' ? 0.9 : 3) * dt; f.y += Math.sin(f.p) * f.v * dt;
+    f.h = wrap(f.h + sx * FLY.turn * f.rules.turn * dt * (f.boost ? 0.8 : 1)); f.roll += (sx * 0.85 - f.roll) * 5 * dt; f.p += (sy * FLY.climb - f.p) * 4.5 * dt;
+    f.v += ((f.mode === 'launch' ? 175 : FLY.speed) * (f.boost ? FLY.boost : 1) * (f.stun > 0 ? 0.55 : 1) - f.v) * (f.mode === 'launch' ? 1.6 : 3) * dt; f.y += Math.sin(f.p) * f.v * dt;
     const g = ground(f.x, f.z) + FLY.floor; if (f.y < g) { f.y = g; f.p = Math.max(f.p, 0); } if (f.y > FLY.roof) { f.y = FLY.roof; f.p = Math.min(f.p, 0); }
   }
   const c = f.mode === 'land' ? 1 : Math.cos(f.p); f.x += Math.sin(f.h) * c * f.v * dt; f.z -= Math.cos(f.h) * c * f.v * dt; if (f.mode === 'free') f.km += f.v * dt * 0.22;
@@ -115,13 +116,13 @@ export function fly(f, dt, input = {}) {
     if (s.kind === 'camp' && !s.seen && d < FLY.radar && f.y > FLY.seen) { s.seen = true; ev('seen', { s }); }
     if (d > k.reach || f.y > k.high) continue;
     s.got = true; f.got++; const low = s.kind === 'sauna' && f.y < FLY.low, sneak = s.kind === 'camp' && !s.seen, pts = (k.pts * (sneak ? 2 : 1) + (low ? 250 : 0)) * (1 + f.friends); f.score += pts;
-    f.fuel = Math.min(FULL, f.fuel + (s.kind === 'fisher' ? 7 : s.kind === 'sauna' ? f.rules.warm : 3)); if (s.kind === 'depot') f.free = 4;
+    if (s.kind === 'depot') f.free = 4;
     ev('place', { s, pts, low, sneak }); if (f.got === f.places.length) { land(f, 'all'); return f; }
   }
-  for (const h of f.hearts) if (!h.got && Math.abs(h.x - f.x) < 15 && Math.abs(h.z - f.z) < 15 && Math.abs(h.y - f.y) < 15) { h.got = true; f.score += 50; f.fuel = Math.min(FULL, f.fuel + FLY.heart); ev('heart', { h }); }
+  for (const h of f.hearts) if (!h.got && Math.abs(h.x - f.x) < 15 && Math.abs(h.z - f.z) < 15 && Math.abs(h.y - f.y) < 15) { h.got = true; f.score += 50; ev('heart', { h }); }
   if (f.y < 30 + g0 && f.stun <= 0) {
     const i = Math.floor(f.x / WOOD), j = Math.floor(f.z / WOOD);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = tree(i + a, j + b); if (t && f.stun <= 0 && f.y < t.y + t.h && Math.hypot(t.x - f.x, t.z - f.z) < 2.2 + (1 - (f.y - t.y) / t.h) * 2.6) { f.stun = 0.7; f.fuel = Math.max(0.1, f.fuel - f.rules.tree); const m = f.strays.find((q) => q.with === f.friends && q.with); if (m) { m.with = 0; m.cx = f.x; m.cz = f.z; m.wait = f.t + 4; f.friends--; } ev('tree', { t, lost: !!m }); } }
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = tree(i + a, j + b); if (t && f.stun <= 0 && f.y < t.y + t.h && Math.hypot(t.x - f.x, t.z - f.z) < 2.2 + (1 - (f.y - t.y) / t.h) * 2.6) { f.stun = 0.7; const m = f.strays.find((q) => q.with === f.friends && q.with); if (m) { m.with = 0; m.cx = f.x; m.cz = f.z; m.wait = f.t + 4; f.friends--; } ev('tree', { t, lost: !!m }); } }
   }
   if (f.got && f.x > at(33.4, 61)[0] && f.on === 2) land(f, 'home');
   return f;

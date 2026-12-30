@@ -56,7 +56,7 @@ section .big { margin: 10px 0; }
 #fuel { width: min(210px, 46vw); height: 12px; margin: 5px auto 0; border: 3px solid var(--ink); background: var(--ink); }
 #fuel i { display: block; height: 100%; background: var(--sun, #ffb52e); transform-origin: 0 50%; }
 #fuel.low i { background: var(--red); }
-.fly #hud.launching #fuel, .fly #hud.launching #day { visibility: hidden; }
+.fly.held :is(#hud, #map, .pad, #knob, #mark) { visibility: hidden; }
 #mark { position: fixed; left: 0; top: 0; width: 170px; margin-left: -85px; text-align: center; font-size: 13px; line-height: 1.25; pointer-events: none; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
 #mark svg { display: block; width: 26px; height: 26px; margin: 0 auto 1px; fill: var(--love); stroke: var(--ink); stroke-width: 3; }
 #mark b { font-weight: 400; display: block; }
@@ -80,9 +80,16 @@ body:not(.play) #hint { display: none; }
 #skies button[aria-pressed=true] { background: var(--birch); border-color: var(--birch); color: var(--ink); }
 .fly .foot { bottom: calc(var(--foot) + 5vh); }
 .fly .foot #best { font-size: 15px; min-height: 1.4em; }
-.fly.title #title { background: linear-gradient(rgb(12 40 54 / .5), rgb(12 40 54 / 0) 42%, rgb(12 40 54 / 0) 62%, rgb(12 40 54 / .55)); }
+
 #over #skies2 { pointer-events: auto; }
 @media (max-height: 480px) { .fly #title h1 { font-size: 13vh; } .fly .foot { bottom: 6px; } .fly .foot button.big { margin: 4px 0 8px; } #map { width: 68px; height: 102px; } #boost { right: 92px; } #eye { right: 184px; } #hint { bottom: 20px; } #pts { top: 60px; } .fly #call { top: 70px; } }
 @media (prefers-reduced-motion: reduce) { #pts.on { animation-timing-function: steps(1, end); } }
 body.title:not(.fly) .other, .fly .foot #best { background: rgb(20 33 46 / .82); display: inline-flex; }
 .fly .foot #best { padding: 4px 12px; margin: 0 0 8px; }
+#words { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+#words span { position: absolute; left: 0; top: 0; font-size: clamp(15px, 4.6vw, 30px); letter-spacing: .08em; color: rgb(20 33 46 / .72); }
+#words .ru { color: rgb(243 236 216 / .8); } #words .la, #words .eu, #words .se { color: rgb(243 236 216 / .9); font-size: clamp(12px, 3.2vw, 20px); }
+.fly.title #words .fi, .fly.title #words .se { visibility: hidden; }
+#number { font-size: 22px !important; }
+.fly.over #over { background: linear-gradient(rgb(12 40 54 / 0) 38%, rgb(12 40 54 / .94) 66%); }
+.fly #over { gap: 10px; } #pointsum { opacity: .8; font-size: 14px !important; } .fly #over .big { font-size: 23px; padding: 15px 24px; margin: 6px 0; }

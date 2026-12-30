@@ -1,6 +1,6 @@
 // node missiles-with-love/test/fly.mjs — the flight, by itself and with three pilots
 import { createFlight, fly, pilot as auto, under, at, tree, TOWNS, SPOTS } from '../js/flysim.js?v=1';
-import { createRadio, nextLine, CUES, APOLOGY } from '../js/radio.js?v=1';
+import { createRadio, nextLine, CUES, clearance } from '../js/radio.js?v=1';
 import { ORDER, LAYERS } from '../js/layers.js?v=1';
 let ok = 0, bad = 0; const is = (n, c, i = '') => { c ? ok++ : bad++; console.log(c ? '  ok  ' : '  FAIL', n, c ? '' : i); };
 const u = (lon, lat) => under(...at(lon, lat)), D = 1 / 60;
@@ -22,13 +22,15 @@ function pilot(o = {}, layer = 'summer') {
 const hands = { asleep: { idle: true }, wobbly: { wobble: 0.6 }, fair: { wobble: 0.3 }, clumsy: { wobble: 0.7, low: 44, late: 20, gain: 1.1 }, low: { low: 15 }, sharp: { boost: true }, home: { home: true } }, all = {};
 for (const l of ORDER) { const T = all[l] = Object.fromEntries(Object.entries(hands).map(([k, o]) => [k, pilot(o, l)])); console.log(LAYERS[l].name); console.table(T); }
 const every = (fn) => ORDER.every((l) => fn(all[l]));
-is('it stops answering over Ladoga, soon', every((T) => T.fair.lost > 4 && T.fair.lost < 13));
+is('it stops answering over Ladoga, soon', every((T) => T.fair.lost > 4 && T.fair.lost < 7));
+is('nobody flies for more than a minute', every((T) => Object.values(T).every((t) => t.secs <= 53)));
 is('every flight ends', every((T) => Object.values(T).every((t) => t.mode === 'over')));
 is('doing nothing delivers next to nothing', every((T) => T.asleep.got <= 3));
 is('a clumsy pilot still delivers something, a fair one far more', every((T) => T.clumsy.got >= 2 && T.clumsy.got <= 20 && T.fair.got > T.clumsy.got));
 is('it can go home', every((T) => T.home.end === 'home'));
 is('flying low means trees', every((T) => T.low.trees > 0));
 { const { existsSync } = await import('node:fs'); is('every line has its recording', Object.keys(CUES).every((k) => existsSync(new URL(`../audio/radio/${k}.mp3`, import.meta.url))));
-  for (const l of ORDER) { const r = createRadio(l), first = [], later = []; for (let t = 0; t < APOLOGY; t += 7) { const k = nextLine(r, t); if (k) first.push(k); } for (let t = APOLOGY; t < 170; t += 6) { r.quiet += 6; const k = nextLine(r, t, t > 60 && t < 90 ? ['depot', 'camp'] : []); if (k) later.push(k); }
-    is(`${l}: first Finland asks, then control only apologises`, first.filter((k) => CUES[k].who === 'fi').length >= 3 && !first.some((k) => k.startsWith('sorry')) && later.length > 4 && later.every((k) => k.startsWith('sorry')), `${first} / ${later}`); } }
+  for (const l of ORDER) { const r = createRadio(l), said = []; let t = 2.4; while (t < 32) { const k = nextLine(r, t, t > 18 ? ['camp', 'depot'] : []); if (k) said.push([k, t]); t += k ? CUES[k].t + (CUES[k].who === 'fi' ? 2 : 0.35) : 0.1; } const names = said.map((x) => x[0]), sorry = names.findIndex((k) => k.startsWith('sorry'));
+    is(`${l}: Finland asks twice, then control only apologises, and all of it fits`, sorry >= 2 && names.slice(0, sorry).every((k) => k.startsWith('fi')) && names.slice(sorry).every((k) => k.startsWith('sorry')) && names.at(-1) === 'sorry4' && said.every(([k, t]) => t + CUES[k].t <= 32.6), said.map(([k, t]) => `${k}@${t.toFixed(1)}`).join(' ')); }
+  is('they stop counting after twelve', clearance(12) === 'clear12' && clearance(13) === 'clearmany' && [7, 8, 9, 10, 11, 12, 13].every((n) => CUES[clearance(n)])); }
 console.log(`${ok} ok, ${bad} failed`); process.exit(bad ? 1 : 0);

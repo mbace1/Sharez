@@ -5,7 +5,7 @@ laid over it. It changes three things and nothing else:
 
 | part | read by | what it holds |
 |---|---|---|
-| `rules` | `flysim.js` | wind, how fast fuel burns, what a tree costs, how much a home warms you |
+| `rules` | `flysim.js` | wind, and how tightly the missile turns |
 | `look` | `world.js` | sky bands, haze, light, every ground and tree colour, what falls (`rain`, `snow`) |
 | `home`, `homes`, `fisher` | `props.js`, the HUD | what stands at a home, and which fisherman |
 
@@ -14,7 +14,7 @@ laid over it. It changes three things and nothing else:
 | homes | red saunas | lake cottages, an umbrella | log cabins, a snowman |
 | fisherman | in a boat | in a boat | on the ice, tent and snowmobile |
 | camps, depots | olive | olive, wet light | white canvas, snowed over |
-| flying | plain | gusts push you | fuel burns 18% faster, homes warm you more |
+| flying | plain | gusts push you | thin air, wide turns |
 | sky | a sun that does not set | lightning | moon, stars, northern lights |
 
 ## Adding one
