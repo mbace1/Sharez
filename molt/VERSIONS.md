@@ -1,5 +1,15 @@
 # MOLT — versions
 
+## v0.26.0 — 2026-12-30
+
+The place itself, rebuilt.
+
+- The atrium: a broken column with its steel showing, bitten roof beams, moss that grows along every ledge, a floor cast in slabs with open joints, cracks and rubble.
+- Reception, archive, service way and yard: render fallen off the walls down to the mesh, rubble under it, growth along the foot of the walls.
+- A new cool storm sky for the day. Dusk is lighter. The service way no longer glares.
+- The Riveter has a wrapped stock, worn edges and dirt; the gloves have seams. The flash is burning gas instead of a disc.
+- Vines hang from torn, uneven tops, and leaves no longer burn white beside a lamp.
+
 ## v0.25.0 — 2026-12-30
 
 - Frozen creatures look like cracked ice, not white plaster.
