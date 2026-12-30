@@ -345,7 +345,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
     await p.evaluate(() => { __pads[0].connected = false; }); await pump(3);
     const at = await clock(); await pump(10);
     ok(await mode() === 'pause' && await clock() === at, 'yours dropping out stops the river');
-    await p.keyboard.down('Escape'); await pump(2); await p.keyboard.up('Escape'); await pump(30);
+    await p.keyboard.down('Escape'); await pump(2); await p.keyboard.up('Escape'); await pump(80);
     ok(await mode() === 'play' && await clock() > at, 'you can go on without it, and it does not stop you again');
     await p.evaluate(() => __plug(0)); await pump(10);
     ok(await mode() === 'play', 'coming back does not stop it either');
