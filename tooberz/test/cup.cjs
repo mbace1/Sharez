@@ -102,7 +102,7 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
     if (want('tour')) {
     // THE WORLD TOUR: the same table over all of its rivers, in order, on the water you picked
     await menu.game('tour'); if (await p.evaluate(() => __tz.seats.length) < 2) await press('Enter'); await press('Space'); await press('Enter'); await menu.at('where'); await press('KeyV');
-    assert.match(await p.locator('#f-brief').textContent(), /^7 rivers/);
+    assert.match(await p.locator('#f-brief').textContent(), /^8 rivers/);
     await thumb.hit('f:go');
     const TOUR = ['kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'venice', 'the-big-falls'], n = await p.evaluate(() => __tz.sim.tubers.length);
     for (const [i, id] of TOUR.entries()) {

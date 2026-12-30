@@ -140,7 +140,7 @@
   #front .gflag { left: -45px; width: 90px; gap: 0; top: -14px; transform-origin: 50% 14px; } .gflag i { width: 27px; height: 27px; font-size: 15px; border-width: 2.5px; } .gflag span { font-size: 12.5px; line-height: .95; text-align: center; white-space: normal; -webkit-text-stroke-width: 4px; } .gflag br { display: inline; } #front .gflag.on { pointer-events: none; } .gflag.on :is(i, span) { pointer-events: auto; } #front.wide .gflag.here i { width: 32px; height: 32px; font-size: 18px; margin-top: -5px; }
   #f-help dl { grid-template-columns: 1fr; gap: 0; } #f-help dt { margin-top: .5em; }
   #front.flat #f-heads { inset: calc(var(--t) + max(110px, var(--u) * 12)) calc(var(--u) * 1.6) auto; } #front.flat .head { height: calc(var(--u) * 13); } .head .pic svg { height: calc(var(--u) * 10.4); } #front.flat .head .nm { display: block; font-size: calc(var(--u) * 1.35); }
-  #front.flat #f-dots { left: calc(var(--u) * 1.6); right: calc(var(--u) * 1.6); top: calc(var(--t) + max(110px, var(--u) * 12)); grid-template-columns: 1fr 1fr; gap: 6px; } #front.flat #f-dots button { grid-column: auto; height: auto; }
+  #front.flat #f-dots { left: calc(var(--u) * 1.6); right: calc(var(--u) * 1.6); top: calc(var(--t) + max(110px, var(--u) * 12)); grid-template-columns: 1fr 1fr; gap: 6px; } #front.flat #f-dots button { grid-column: auto; height: auto; transform: none; }
 }
 @media (max-width: 355px) { #front:not(.flat) #f-dots { display: none; } }
 /* ── a phone lying down: no room for anything twice ── */
