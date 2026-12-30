@@ -1,5 +1,17 @@
 # MOLT — versions
 
+## v0.20.0 — 2026-12-30
+
+- A working laboratory: server racks still ticking over, culture tanks with something asleep in them, gas bottles, centrifuges, microscopes, glassware, trolleys and stools, 17 pieces in five rooms.
+- Real glass and liquid: the tanks bubble, and glow green when the light goes.
+- Daylight and rain now fall through the holes in the roof.
+
+## v0.19.0 — 2026-12-30
+
+- The insects are no longer copies of each other. Every kind has up to four looks: thorns, horns, feelers, tusks, wing cases, neck frills, moss and stones on the back, mushrooms, hair. 33 new sculpted parts.
+- Pouncers dress in leaves to hide. Spitters carry glowing sacs of what they spit. Wasps have fur, a real sting and jaws.
+- Shells shimmer at the edges, and the hard triangles in their shading are gone.
+
 ## v0.18.0 — 2026-12-30
 
 - The robots are dressed for their jobs: a radio man with a whip aerial, a scout with ears, a boxer in gauntlets and a jaw guard, a gas carrier with bottles and a beacon, a heavy with a crest and a reactor on its back. 47 new sculpted parts.
