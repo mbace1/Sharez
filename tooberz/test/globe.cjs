@@ -1,7 +1,7 @@
 // The ball behind the menus, in a browser: eleven rivers on it, by keys, pad and thumb; what it costs, and that it lets go.
 //   NODE_PATH=$(npm root -g) node test/globe.cjs [desk names pad phone calm slow lite tour]      (nothing: all of them, one after the other)
 const assert = require('node:assert/strict'), path = require('node:path'), { chromium } = require('playwright');
-const ORDER = ['canyon', 'classic', 'dam-break', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'vang-vieng', 'west-coast', 'flooded-town', 'venice', 'the-big-falls'];
+const ORDER = ['canyon', 'classic', 'dam-break', 'vang-vieng', 'west-coast', 'flooded-town', 'kalja-kellunta', 'dinosaur-valley', 'the-nile', 'venice', 'the-big-falls'];
 const root = path.resolve(__dirname, '../..'), t0 = Date.now(), note = s => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(3)} s  ${s}`);
 const only = process.argv.slice(2).map(a => a.replace(/^--/, '')), want = k => !only.length || only.includes(k);
 const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 250000 };      // under what a race may cost (LOOKS.md): this is what is on the screen the longest
@@ -34,11 +34,11 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
 
     if (want('desk')) {
       const p = await open({ viewport: { width: 700, height: 440 } }); await p.ball();
-      assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=52'))); assert.equal(new Set(p.asked).size, p.asked.length, 'nothing is asked for twice'); note('the ball is there at the title');
+      assert(p.asked.filter(u => /globe/.test(u)).every(u => u.endsWith('?v=53'))); assert.equal(new Set(p.asked).size, p.asked.length, 'nothing is asked for twice'); note('the ball is there at the title');
       await p.menu.game(); await p.menu.ready(); await p.press('KeyG'); assert(await p.evaluate(() => __tz.front.g.state.wideTo === 1), 'G is the whole ball'); await p.press('KeyG'); assert(await p.evaluate(() => __tz.front.g.state.wideTo === 0));
       const seen = []; for (let i = 0; i < ORDER.length; i++) {
         await p.press('ArrowRight'); const id = await p.at(); seen.push(id);
-        assert.deepEqual(await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=52'), { ORDER } = await import('./js/globe.js?v=52'), c = COURSES.find(c => c.id === __tz.R.id), q = s => document.querySelector(s).textContent; return [q('#f-name') === c.name, q('#f-brief') === c.brief, ORDER[__tz.front.g.state.i].id === c.id]; }), [true, true, true], id + ': its name, what it is, and the ball at it');
+        assert.deepEqual(await p.evaluate(async () => { const { COURSES } = await import('./js/tour.js?v=53'), { ORDER } = await import('./js/globe.js?v=53'), c = COURSES.find(c => c.id === __tz.R.id), q = s => document.querySelector(s).textContent; return [q('#f-name') === c.name, q('#f-brief') === c.brief, ORDER[__tz.front.g.state.i].id === c.id]; }), [true, true, true], id + ': its name, what it is, and the ball at it');
       }
       assert.deepEqual(seen, [...ORDER.slice(1), ORDER[0]], 'all of them to the right is once round');
       // held down it goes on by itself, let go it stops
@@ -94,10 +94,10 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
       await swipe(320, 90); assert.equal(await q.at(), 'classic', 'a finger to the left brings the next one'); await swipe(90, 320); assert.equal(await q.at(), 'canyon'); assert.equal(await q.menu.step(), 'where', 'and a swipe is not a tap');
       const two = async (a, b) => { const at = d => [{ x: 206 - d, y: 300, id: 1 }, { x: 206 + d, y: 320, id: 2 }]; await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(a).slice(0, 1) }); await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(a) }); for (let i = 1; i < 6; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(a + (b - a) * i / 5) }); await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: at(b).slice(0, 1) }); await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await q.turn(); return q.evaluate(() => [__tz.R.id, __tz.front.g.state.wideTo]); };
       assert.deepEqual(await two(120, 40), ['canyon', 1], 'two fingers together: the whole ball'); assert.deepEqual(await two(40, 130), ['canyon', 0], 'and apart: back in, at the same river'); note('swipe and pinch');
-      for (let i = 0; i < 3; i++) await q.menu.hit('f:next'); assert.equal(await q.at(), 'kalja-kellunta');
+      for (let i = 0; i < 3; i++) await q.menu.hit('f:next'); assert.equal(await q.at(), 'vang-vieng');
       const light = await q.evaluate(() => { const c = __dearest(); __tz.front.go('where'); return c; }); assert(light.calls <= PHONE.calls && light.triangles <= PHONE.triangles, JSON.stringify(light)); note('the dearest costs ' + JSON.stringify(light));
       // a tap on the place you are at is GO
-      await q.evaluate(() => { const { g } = __tz.front; g.go(g.state.i, { snap: true, wide: 0 }); for (let i = 0; i < 40; i++) g.tick(.05); }); await q.turn(); const at = await q.evaluate(() => { const s = __tz.front.g.state; return { x: s.cx, y: s.cy }; }); await q.touchscreen.tap(at.x, at.y); await q.menu.mode('play'); assert.deepEqual(await q.evaluate(() => [__tz.R.id, __tz.seats.join()]), ['kalja-kellunta', 'touch']); assert.deepEqual(q.errors, []); await q.close(); note('and a tap on the place is GO');
+      await q.evaluate(() => { const { g } = __tz.front; g.go(g.state.i, { snap: true, wide: 0 }); for (let i = 0; i < 40; i++) g.tick(.05); }); await q.turn(); const at = await q.evaluate(() => { const s = __tz.front.g.state; return { x: s.cx, y: s.cy }; }); await q.touchscreen.tap(at.x, at.y); await q.menu.mode('play'); assert.deepEqual(await q.evaluate(() => [__tz.R.id, __tz.seats.join()]), ['vang-vieng', 'touch']); assert.deepEqual(q.errors, []); await q.close(); note('and a tap on the place is GO');
     }
 
     if (want('calm')) {      // less motion: no journeys, no dive
@@ -111,7 +111,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
     if (want('slow')) {      // the net is slow: the menus do not wait for the ball, and it comes in behind whatever is open
       let let_go; const s = await open({ viewport: { width: 480, height: 360 } }, '', new Promise(r => { let_go = r; })), flat = () => s.evaluate(() => document.querySelector('#front').classList.contains('flat'));
       assert(await flat()); await s.menu.game(); await s.menu.ready(); await s.press('ArrowRight'); await s.press('KeyG'); assert.equal(await s.at(), 'classic'); await s.menu.go(); note('raced before it came');
-      await s.evaluate(() => __tz.debug.lobby()); await s.menu.at('where'); assert(await flat()); let_go(); await s.ball(); assert.deepEqual(await s.evaluate(async () => { const { ORDER } = await import('./js/globe.js?v=52'), { state } = __tz.front.g; return [__tz.front.step, ORDER[state.i].id, state.seat, __tz.seats.join()]; }), ['where', 'classic', 'where', 'kb1']); assert.deepEqual(s.errors, []); await s.close(); note('and there it is, at the river you are at');
+      await s.evaluate(() => __tz.debug.lobby()); await s.menu.at('where'); assert(await flat()); let_go(); await s.ball(); assert.deepEqual(await s.evaluate(async () => { const { ORDER } = await import('./js/globe.js?v=53'), { state } = __tz.front.g; return [__tz.front.step, ORDER[state.i].id, state.seat, __tz.seats.join()]; }), ['where', 'classic', 'where', 'kb1']); assert.deepEqual(s.errors, []); await s.close(); note('and there it is, at the river you are at');
     }
 
     if (want('lite')) {      // Compatible: no ball, and a list does the job
@@ -121,13 +121,13 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
     }
 
     if (want('tour')) {
-      const w = await open({ viewport: { width: 640, height: 400 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); await w.ball(); await w.menu.game('tour'); await w.menu.ready(); await w.menu.go(); assert.equal(await w.at(), 'kalja-kellunta');
+      const w = await open({ viewport: { width: 640, height: 400 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); await w.ball(); await w.menu.game('tour'); await w.menu.ready(); await w.menu.go(); assert.equal(await w.at(), 'vang-vieng');
       const finish = async () => { await w.evaluate(() => { const { sim, R, debug } = __tz; debug.advance(200); for (const t of sim.tubers) { sim.teleport(t, R.cx(R.LENGTH) + 1, -R.LENGTH - 2); debug.advance(1); } }); await w.menu.mode('results'); };
       await finish(); await w.locator('#rematch').tap(); await w.is(() => __tz.mode === 'map' && document.querySelector('#hop.up')); note('on the way to stop two');
-      assert.equal(await w.locator('#hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 8 DINOSAUR VALLEY');
+      assert.equal(await w.locator('#hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 8 WEST COAST');
       assert.equal(await w.evaluate(() => [...document.querySelectorAll('#labels, #couch')].some(e => e.checkVisibility())), false, 'the river\'s name tags stay behind');
-      await w.is(() => __tz.hop?.g.state.moving || __tz.mode === 'play'); await w.menu.mode('play'); assert.equal(await w.at(), 'dinosaur-valley'); note('and it gets there by itself');
-      await finish(); await w.locator('#rematch').tap(); await w.menu.mode('map'); const at = Date.now(); await w.press('KeyX'); await w.menu.mode('play'); assert.equal(await w.at(), 'the-nile'); assert.deepEqual(w.errors, []); await w.close(); note(`any key skips it (${((Date.now() - at) / 1000).toFixed(1)} s)`);
+      await w.is(() => __tz.hop?.g.state.moving || __tz.mode === 'play'); await w.menu.mode('play'); assert.equal(await w.at(), 'west-coast'); note('and it gets there by itself');
+      await finish(); await w.locator('#rematch').tap(); await w.menu.mode('map'); const at = Date.now(); await w.press('KeyX'); await w.menu.mode('play'); assert.equal(await w.at(), 'flooded-town'); assert.deepEqual(w.errors, []); await w.close(); note(`any key skips it (${((Date.now() - at) / 1000).toFixed(1)} s)`);
     }
     console.log(`The ball (${only.join(' ') || 'all of it'}): passed.`);
   } finally { await b.close(); }

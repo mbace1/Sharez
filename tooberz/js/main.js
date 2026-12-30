@@ -1,34 +1,34 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Beat } from './beat.js?v=52';
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=52';
-import { ViewCompatible } from './view-lite.js?v=52';
-import { COLORS, CREW } from './palette.js?v=52';
-import { Input } from './input.js?v=52';
-import { Audio, LEVELS } from './audio.js?v=52';
-import { Fear } from './fear.js?v=52';
-import { Voices } from './voice.js?v=52';
-import { CouchHud, SHORT } from './couch-hud.js?v=52';
-import { SHOUTS, shouts } from './shouts.js?v=52';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=52';
-import { homeLeft } from './homecoming.js?v=52';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=52';
-import { COURSES as LIST, TOUR } from './tour.js?v=52';
-import { Ease } from './ease.js?v=52';
-import { award, count, finest, medal, verdict } from './medals.js?v=52';
-import { Front } from './front.js?v=52';
-import { Wipe } from './wipe.js?v=52';
-import { ORD, cupTable, table } from './results.js?v=52';
-import { icon } from './icons.js?v=52';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=52';
-import { TWISTS, tonight, worth } from './night.js?v=52';
-import { Grudge } from './grudge.js?v=52';
-import { Lesson, pond } from './lesson.js?v=52';
-import { Coach } from './coach.js?v=52';
-import { Behind } from './behind.js?v=52';
+import { Beat } from './beat.js?v=53';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=53';
+import { ViewCompatible } from './view-lite.js?v=53';
+import { COLORS, CREW } from './palette.js?v=53';
+import { Input } from './input.js?v=53';
+import { Audio, LEVELS } from './audio.js?v=53';
+import { Fear } from './fear.js?v=53';
+import { Voices } from './voice.js?v=53';
+import { CouchHud, SHORT } from './couch-hud.js?v=53';
+import { SHOUTS, shouts } from './shouts.js?v=53';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=53';
+import { homeLeft } from './homecoming.js?v=53';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=53';
+import { COURSES as LIST, TOUR } from './tour.js?v=53';
+import { Ease } from './ease.js?v=53';
+import { award, count, finest, medal, verdict } from './medals.js?v=53';
+import { Front } from './front.js?v=53';
+import { Wipe } from './wipe.js?v=53';
+import { ORD, cupTable, table } from './results.js?v=53';
+import { icon } from './icons.js?v=53';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=53';
+import { TWISTS, tonight, worth } from './night.js?v=53';
+import { Grudge } from './grudge.js?v=53';
+import { Lesson, pond } from './lesson.js?v=53';
+import { Coach } from './coach.js?v=53';
+import { Behind } from './behind.js?v=53';
 
-export const VERSION = 52;
+export const VERSION = 53;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -372,7 +372,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=52'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=53'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -986,7 +986,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=52'),
+      import('./view.js?v=53'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

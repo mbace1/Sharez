@@ -1,7 +1,7 @@
 // THE BIG ONE (js/bore.js): it comes, it lifts, it carries, it is over; and only on the World Tour.   node test/bore.mjs
 import { Sim, initPhysics, WHITEWATER, CLASSIC, load, suite, bots } from './_game.mjs';
 const { ok, part, end } = suite('bore'), { TOUR } = await load('tour'); await initPhysics();
-const hand = { mx: 0, mz: -1, ax: 0, az: 0, fire: false, hop: false, grab: false }, race = (o = {}) => new Sim({ seed: 4, players: [{}, ...bots(4)], countdown: 0, river: TOUR[2].river, rowdy: true, ...o });
+const hand = { mx: 0, mz: -1, ax: 0, az: 0, fire: false, hop: false, grab: false }, race = (o = {}) => new Sim({ seed: 4, players: [{}, ...bots(4)], countdown: 0, river: TOUR[5].river, rowdy: true, ...o });
 await part('where', () => {
   for (const [river, what] of [[WHITEWATER, 'the canyon'], [CLASSIC, 'the old river']]) { const s = race({ river }); ok(!s.water.bore, `none on ${what}`); s.free(); }
   for (const l of TOUR) { const s = race({ river: l.river }); ok(s.water.bore, `one on ${l.name}`); s.free(); } const s = race({ last: true }); ok(!s.water.bore, 'and none in Last One Afloat'); s.free();

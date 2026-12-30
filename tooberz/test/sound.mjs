@@ -2,9 +2,9 @@
 // Every tune is good data on every step of the loop, for every stretch and every heat; the old rivers' score has not
 // moved by a note; every level has a tune and a place; and the set pieces speak, stay few, and stop.
 import { createHash } from 'node:crypto';
-import { notes, LOOP, STEP, Score } from '../js/music.js?v=52';
-import { TUNES, PLACES, CALLS, BIG, bigOf, airAt, partAt, levelNotes, tuneOf, Place } from '../js/level-sound.js?v=52';
-import { TOUR, COURSES } from '../js/tour.js?v=52';
+import { notes, LOOP, STEP, Score } from '../js/music.js?v=53';
+import { TUNES, PLACES, CALLS, BIG, bigOf, airAt, partAt, levelNotes, tuneOf, Place } from '../js/level-sound.js?v=53';
+import { TOUR, COURSES } from '../js/tour.js?v=53';
 import { suite } from './_game.mjs';
 const T0 = suite('SOUND'), end = T0.end, part = name => console.log('  ' + name), ok = (yes, msg, why) => T0.ok(yes, why && !yes ? `${msg}: ${why}` : msg);
 const IDS = TOUR.map(l => l.id), MOODS = ['lobby', 'race', 'done'], HEATS = [0, .2, .4, .7, 1];
@@ -59,8 +59,8 @@ for (const { id, river } of TOUR) {
 { const F = 'the-big-falls', edge = [450, 500, 560].map(s => partAt(F, s)); ok(edge.every(p => HEATS.every(h => Array.from({ length: LOOP }, (q, i) => levelNotes(F, i, 'race', h, p).length).every(n => n === 0))), 'over the edge of The Big Falls nobody plays at all'); const all = s => Array.from({ length: LOOP }, (q, i) => levelNotes(F, i, 'race', 1, partAt(F, s)).length).reduce((x, y) => x + y); ok(all(575) > 1.8 * all(20), `and at the bottom everybody does (${all(20)} notes a loop at the start, ${all(575)} there)`); }
 
 { // a gain left at 1 until its first event ticks when the source starts a sample early: on the tour every one starts from nothing
-  const c = deaf(), S = new Score(c, c.out, {}), river = TOUR[0].river, P = new Place(c, c.out, {}, { river, pieces: { list: [] } }), quiet = (what, f) => { c.gains = []; f(); const n = c.gains.filter(g => g.gain.first && g.gain.v !== 0 && g.gain.v !== .5).length; c.gains = null; ok(!n, what, n); };
-  S.update('race', .7, tuneOf(TOUR[0].id), 0); quiet('no note of the tour can tick', () => { for (const { id } of TOUR) for (const name in TUNES[id].parts) for (let i = 0; i < LOOP; i++) for (const n of levelNotes(id, i, 'race', .8, name)) S.play(n, 1); });
+  const c = deaf(), S = new Score(c, c.out, {}), river = TOUR[3].river, P = new Place(c, c.out, {}, { river, pieces: { list: [] } }), quiet = (what, f) => { c.gains = []; f(); const n = c.gains.filter(g => g.gain.first && g.gain.v !== 0 && g.gain.v !== .5).length; c.gains = null; ok(!n, what, n); };
+  S.update('race', .7, tuneOf(TOUR[3].id), 0); quiet('no note of the tour can tick', () => { for (const { id } of TOUR) for (const name in TUNES[id].parts) for (let i = 0; i < LOOP; i++) for (const n of levelNotes(id, i, 'race', .8, name)) S.play(n, 1); });
   quiet('nor anything that lives there', () => { for (const f of Object.values(CALLS)) f(P.kit, c.out, 1); for (const B of Object.values(BIG)) for (const k of ['beat', 'say', 'start', 'hit', 'thud', 'turn', 'toss', 'bump', 'flop', 'surface', 'up', 'out']) B[k]?.(P.kit, c.out, 1, 1); });
 }
 
@@ -90,7 +90,7 @@ for (const { id, river } of TOUR) {
   P.stop(); c.to(c.currentTime + 6); ok(c.live.size === 0, id + ': leave the race and nothing is left running', c.live.size);
 }
 {
-  const c = deaf(), river = TOUR[0].river, sim = { river, pieces: { list: [{ id: 'nobody-knows', s: 20, on: 0, tau: 0, run: 0, warn: 1, every: 0, bodies: [{ parts: [{}], at: { x: river.cx(20), y: 9, z: -20, yaw: 0 } }] }, { id: 'hollow', s: 20, on: 0, tau: 0, bodies: [] }] } }, P = new Place(c, c.out, {}, sim); let threw = '';
+  const c = deaf(), river = TOUR[3].river, sim = { river, pieces: { list: [{ id: 'nobody-knows', s: 20, on: 0, tau: 0, run: 0, warn: 1, every: 0, bodies: [{ parts: [{}], at: { x: river.cx(20), y: 9, z: -20, yaw: 0 } }] }, { id: 'hollow', s: 20, on: 0, tau: 0, bodies: [] }] } }, P = new Place(c, c.out, {}, sim); let threw = '';
   try { for (let k = 1; k < 300; k++) { c.to(k / 30); sim.pieces.list[0].bodies[0].at.y = 9 - (k % 60) * .15; P.update({ x: 0, y: 0, z: -15 }); } for (const what of ['starts', 'hit', 'bump', 'sings', 'reach', 'tune']) for (const id of ['nobody-knows', 'hollow', 'gone', undefined]) P.event({ t: 'piece', id, what }); } catch (e) { threw = e.message; }
   ok(!threw && !c.bad.length && c.made > 20, 'a set piece this file never heard of still sounds, and breaks nothing', threw || c.bad[0]); ok(bigOf('ice-cream-boat') === BIG.cruise && bigOf('zeppelin') === BIG['*'], 'a boat sounds like a boat, a stranger like a stranger');
 }

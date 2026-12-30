@@ -70,7 +70,7 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
   await pad(1); ok(await mode() === 'pause', '...and go back to it');
   await pad(0); ok(await mode() === 'play' && await p.evaluate(() => !document.activeElement.classList.contains('item')), 'A resumes, and no line is left holding the keyboard');
   await p.goto(url.replace('&course=canyon', '')); await until(() => window.__tz?.mode === 'lobby');
-  ok(await p.evaluate(() => __tz.R.id + ' ' + __tz.front.host.bots) === 'kalja-kellunta 7', 'nobody asked for a river: the first race is stop one of the tour, with eight in it');
+  ok(await p.evaluate(() => __tz.R.id + ' ' + __tz.front.host.bots) === 'vang-vieng 7', 'nobody asked for a river: the first race is stop one of the tour, with eight in it');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); server.close();
   console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} menu checks passed`); process.exit(bad ? 1 : 0);
