@@ -5,6 +5,9 @@ against your friends, and use whatever the floating crates hand you: slingshot,
 water balloon, paddle, squirt gun, duck mine, pool noodle, air horn, bubble
 wand, homing duck. First across wins. The ducks are mines.
 
+**Trailer:** [trailer.mp4](https://mbace1.github.io/Sharez/tooberz/trailer.mp4) (1280 x 960, 25 seconds, with sound) · **Still:** [trailer.jpg](https://mbace1.github.io/Sharez/tooberz/trailer.jpg)
+**Play:** [in your browser](https://mbace1.github.io/Sharez/tooberz/) · [on Patch](https://patch.gg/games/toko-midori/tooberz)
+
 ## Last Call Float Club
 
 Tooberz is a rowdy after-work float trip: eight regulars, faded life vests,
