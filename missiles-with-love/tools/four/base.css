@@ -1,2 +1,0 @@
-@font-face{font-family:Inter;font-weight:400;src:url(font/inter-latin-400-normal.woff2)}@font-face{font-family:Inter;font-weight:500;src:url(font/inter-latin-500-normal.woff2)}@font-face{font-family:Mono;src:url(font/ibm-plex-mono-latin-400-normal.woff2)}@font-face{font-family:News;src:url(font/newsreader-latin-400-normal.woff2)}@font-face{font-family:News;font-style:italic;src:url(font/newsreader-latin-400-italic.woff2)}
-*{margin:0;box-sizing:border-box}body{width:540px;height:960px;overflow:hidden;position:relative}canvas{position:absolute;inset:0;width:540px;height:960px}
