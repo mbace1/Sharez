@@ -1,5 +1,15 @@
 # MOLT — versions
 
+## v0.13.0 — 2026-12-30
+
+- A new look: painted, with low amber sun, teal shade, drifting fog and calmer, more pastel colours. The flashlight is softer and wider, and every body throws a soft shadow.
+- The lab robots come in five kinds now, all the same big head. The Robot walks round you while it shoots. The Scout is small and rolls out of your aim. The Boxer has no gun and weaves in. The Popper runs at you and blows up, and takes its neighbours with it. The Guard is slow with a plate in front.
+- Insects climb the walls. The small ones run along them and drop on you. Reapers and stalkers creep, hold still while you look, and pounce when you turn away or reload.
+- Some old robots lie on the floor as if finished. Not all of them are.
+- Everyone carries the portal gun. Z (Create or View on a pad, PORTAL on glass) opens the first and then the second with any gun in hand. Walk in at one, out of the other. The practice teaches it.
+- People and robots move better: new runs, falls, rolls and punches, legs that keep walking while the arms aim. Robots no longer slide and snap back as they walk.
+- Shots at the top of a robot's head count.
+
 ## v0.12.0 — 2026-12-30
 
 - Less to draw on medium quality: about a tenth to a fifth fewer triangles per frame, and a third fewer in the floor's reflection. Plants thin out with distance instead of being drawn whole.
