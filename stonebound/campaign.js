@@ -18,7 +18,7 @@ export const sites = [
   { id: tile(0, -5), name: 'Mill', perk: 'Eight more stones', icon: 'mill' },
   { id: tile(0, 5), name: 'Beacon', perk: 'Faster ability recovery', icon: 'fire' },
 ]
-export const realms = ['Saltwind Bay', 'Amberfields', 'Twin Bridges', 'Frostwatch', 'Crimson Citadel']
+export const realms = ['Willowford', 'Amberfields', 'Twin Bridges', 'Frostwatch', 'Crimson Citadel']
 export const patterns = [
   [
     [0, 0],
@@ -54,7 +54,7 @@ export const arms = [
   { name: 'Catapult', desc: 'Area damage', range: 13, power: 3, delay: 4.4, area: 2.5, icon: 'cat' },
   { name: 'Trebuchet', desc: 'Long range', range: 16, power: 6, delay: 6.5, area: 2, icon: 'tower' },
 ]
-export const enemies = ['War galley', 'Vanguard', 'Mangonel', 'Siege ram', 'Ironclad']
+export const enemies = ['War cog', 'Vanguard', 'Mangonel', 'Siege ram', 'Ironclad']
 export const abilities = [
   { name: 'Barrage', delay: 24, icon: 'arrows', tip: 'Tap to bombard a group' },
   { name: 'Tar pit', delay: 16, icon: 'drop', tip: 'Tap ground to slow troops' },
@@ -451,8 +451,7 @@ export class Campaign {
       if (s.t === -1) this.strike(s.cell, s.power, s)
       else
         for (const u of this.units)
-          if (u === s.target || Math.hypot(u.x - s.target.x, u.z - s.target.z) <= s.area)
-            this.hit(u, s.power)
+          if (u === s.target || Math.hypot(u.x - s.target.x, u.z - s.target.z) <= s.area) this.hit(u, s.power)
       this.send('impact', s)
       return false
     })

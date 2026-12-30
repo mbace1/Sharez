@@ -1,3 +1,12 @@
+## v6 — 2026-12-30
+Willowford
+
+Defend a slate-roofed tower house on a quiet river. Stand watch on the corner towers, reclaim the watermill and turn back armed trading cogs. Broken walls shed blocks, fine splinters and chalk dust.
+
+The game now accepts a controller or keyboard throughout the campaign and tutorial. Use the Field guide for the bindings. The touch controls and saved sieges carry over.
+
+The cover paintings, meadow, masonry, willow, apple and ivy textures were made with OpenAI image generation. The launcher preview shows the 3D game.
+
 ## v5 — 2026-12-29
 Learn the controls in a nine-step practice siege. The tutorial waits for you to aim, and your campaign save stays intact. Preview a wall, try Auto deployment and drag an ability onto the field to see its reach before firing.
 

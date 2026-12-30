@@ -12,14 +12,14 @@
 }
 :root {
   color: #fff4d7;
-  background: #132839;
+  background: #27382f;
   font:
     600 18px Barlow,
     system-ui;
-  --gold: #ffda8d;
+  --gold: #ecd7a8;
   --brass: #cb9146;
-  --ink: #11293a;
-  --navy: #0f2232f5;
+  --ink: #263731;
+  --navy: #23362ef2;
   --bottom: max(10px, env(safe-area-inset-bottom));
   --top: max(8px, env(safe-area-inset-top));
   --right: max(8px, env(safe-area-inset-right));
@@ -57,8 +57,8 @@ aside,
 }
 #glass {
   background:
-    linear-gradient(#0a1a2fc9, transparent 17%, transparent 73%, #091727ce),
-    radial-gradient(ellipse at center, transparent 54%, #14223938);
+    linear-gradient(#202e246e, transparent 14%, transparent 80%, #23281c88),
+    radial-gradient(ellipse at center, transparent 63%, #2e382c30);
 }
 .home #glass {
   background:
@@ -122,7 +122,7 @@ button {
   font:
     600 17px Barlow,
     system-ui;
-  background: linear-gradient(175deg, #375263, #152b3e);
+  background: #273c34ed;
   border: 1px solid #efc2758a;
   border-radius: 10px;
   box-shadow:
@@ -150,16 +150,12 @@ button:disabled {
 button.on {
   border-color: #ffdb91;
   box-shadow: inset 0 0 0 1.5px #f4c263;
-  background: linear-gradient(#2c777c, #195563);
+  background: #50735d;
 }
 button.gold {
-  background: linear-gradient(#ffebae, #efba63 80%, #d89a43);
+  background: #f0dfb8;
   color: #392113;
   border-color: #ffe8b4;
-  box-shadow:
-    inset 0 -4px #b97731,
-    0 2px 0 #673e27,
-    0 4px 12px #080f2570;
 }
 button.gold svg {
   color: #663812;
@@ -168,8 +164,8 @@ button.danger {
   background: #863232;
 }
 body .arcade-home {
-  background: #102436eb;
-  border-color: #efc27596;
+  background: #26362feb;
+  border-color: #f1e6c084;
   border-radius: 0 10px 10px 0;
   color: #ffe9b7;
   font:
@@ -213,14 +209,6 @@ h2 {
   margin: 0.1em 0;
   font-variant: small-caps;
   text-transform: uppercase;
-}
-h1 {
-  background: linear-gradient(#fffdf1 22%, #ffe8af 52%, #eba850 87%);
-  color: var(--gold);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px #915229) drop-shadow(0 3px #271928);
 }
 .kicker {
   display: flex;
@@ -341,7 +329,7 @@ header > div:first-child {
   gap: 6px;
 }
 #camera button {
-  background: #122c40ed;
+  background: #25372fe0;
   border-color: #ffdfa091;
 }
 #bottom {
@@ -382,7 +370,7 @@ header > div:first-child {
   width: max-content;
   color: #fff4cc;
   text-align: center;
-  background: #143850f5;
+  background: #304436f7;
 }
 #tip:empty {
   display: none;
@@ -392,7 +380,7 @@ footer {
   display: flex;
   gap: 5px;
   padding: 6px;
-  background: linear-gradient(#254159f5, #0b1c2bf8);
+  background: #23362ee8;
   border: 1px solid #f6c17799;
   box-shadow: 0 3px 12px #091a2e77;
   border-radius: 15px;
@@ -435,11 +423,11 @@ footer button em {
   box-shadow: inset 0 -2px #c38947;
 }
 #piece i.pivot {
-  background: #7fdfde;
+  background: #bbdbc2;
   box-shadow: inset 0 -2px #359d99;
 }
 aside {
-  background: #061424aa;
+  background: #0d1d16bf;
   z-index: 5;
   padding: calc(var(--top) + 4px) var(--right) var(--bottom) var(--left);
 }
@@ -450,9 +438,9 @@ aside {
   touch-action: pan-y;
   text-align: center;
   padding: 20px;
-  background: linear-gradient(145deg, #23485b, #0d2133 64%);
+  background: #24352efc;
   border: 3px double #e9bd7a;
-  border-radius: 18px;
+  border-radius: 9px;
   box-shadow: 0 16px 70px #0009;
 }
 #panel button {
@@ -629,7 +617,7 @@ aside {
 #instruction button {
   box-shadow: none;
   border: 0;
-  border-left: 1px solid #ffda8d55;
+  border-left: 1px solid #ecd7a855;
   gap: 4px;
   padding: 0 11px;
   font-size: 15px;
@@ -670,7 +658,7 @@ aside {
     grid-column: span 3;
     border: 0;
     width: 100%;
-    border-top: 1px solid #ffda8d44;
+    border-top: 1px solid #ecd7a844;
   }
 }
 @media (max-height: 380px) and (orientation: landscape) {
@@ -718,247 +706,10 @@ aside {
   top: calc(var(--top) + 10px);
   right: calc(var(--right) + 10px);
   font-size: 15px;
-  color: #ffe3a9;
+  color: #f4e8d1;
   text-shadow: 0 1px 5px #081925;
   letter-spacing: 0.06em;
 }
-/* Painted frontispieces use distinct compositions for tall and wide screens. */
-#title {
-  background:
-    linear-gradient(
-      180deg,
-      #06173766,
-      #18335e26 18%,
-      transparent 34%,
-      transparent 64%,
-      #10193067 77%,
-      #071328ea
-    ),
-    url('./art/citadel.webp') center 53% / cover no-repeat;
-}
-.home .wordmark {
-  top: calc(var(--top) + clamp(25px, 4.1vh, 61px));
-}
-.home .wordmark svg {
-  width: min(43vw, 21vh, 255px);
-}
-.home h1 {
-  font-size: min(11.45vw, 8.35vh, 120px);
-  letter-spacing: -0.05em;
-  background: linear-gradient(#fffdf2 13%, #fff5cd 39%, #ffc567 65%, #ffeb99 85%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  filter: drop-shadow(0 1px #be7028) drop-shadow(0 2px #4f2716) drop-shadow(0 3px 4px #17213a92);
-}
-.home .kicker {
-  color: #fff1b1;
-  text-shadow: 0 2px 4px #050e2f;
-}
-.menu button,
-#panel button {
-  border-radius: 8px;
-  outline: 1px solid #fcd78661;
-  outline-offset: -5px;
-}
-.menu button {
-  background: linear-gradient(#25425ff7, #0d2340f5);
-  border-color: #e4ba74;
-  box-shadow:
-    0 4px 0 #091d33,
-    0 6px 12px #100e2480;
-}
-.menu button.gold {
-  background: linear-gradient(#ffebae, #ffc96b 48%, #efa33e 96%);
-  box-shadow:
-    0 4px #774624,
-    0 6px 14px #180f2ba1;
-  outline-color: #a167345c;
-}
-.menu #start:after,
-.menu #start:before {
-  content: '';
-  position: absolute;
-  top: calc(50% - 3px);
-  width: 6px;
-  height: 6px;
-  transform: rotate(45deg);
-  background: #994914;
-  box-shadow: 1px 1px #fff2ae;
-  left: 14px;
-}
-.menu #start:after {
-  right: 14px;
-  left: auto;
-}
-.home .menu {
-  gap: 12px;
-}
-#panel,
-#instruction,
-header > div,
-#camera button,
-footer {
-  border-color: #f1ce7da6;
-  box-shadow:
-    0 2px 0 #091831ba,
-    0 4px 11px #101e3054,
-    inset 0 1px #fff2;
-}
-footer {
-  background: linear-gradient(#284260, #091531);
-  border: 3px double #f1c16d;
-}
-footer button {
-  border-radius: 7px;
-  background: linear-gradient(145deg, #416082, #1c3659 53%, #122742);
-  box-shadow:
-    inset 0 -3px #08163061,
-    inset 0 1px 1px #bbdef759,
-    0 1px #071020;
-}
-footer button.gold {
-  background: linear-gradient(#ffefa9, #ffca6c 48%, #d98d32);
-}
-#camera button,
-header > div {
-  background: linear-gradient(145deg, #213c5cfa, #0a1a33f5);
-}
-#camera button svg,
-footer svg {
-  filter: drop-shadow(0 2px #070d27a3);
-}
-footer .gold svg {
-  filter: drop-shadow(0 1px #fff8ac);
-}
-@media (orientation: landscape) {
-  #title {
-    background:
-      linear-gradient(90deg, #06162ae0 0%, #0d2038ad 29%, transparent 62%),
-      url('./art/harbor.webp') 66% center / cover no-repeat;
-  }
-  .home .menu,
-  .home .wordmark {
-    left: 25%;
-    width: 44%;
-  }
-  .home .wordmark {
-    top: calc(var(--top) + 15vh);
-  }
-  .home .wordmark svg {
-    width: min(22vw, 29vh);
-  }
-  .home h1 {
-    font-size: min(5.2vw, 9vh);
-  }
-  .home .menu {
-    bottom: calc(var(--bottom) + 16vh);
-  }
-  .home .menu button {
-    width: min(88%, 355px);
-  }
-  .home .kicker {
-    font-size: min(1.7vw, 2.4vh);
-  }
-}
-@media (orientation: landscape) and (max-height: 680px) {
-  .home .wordmark {
-    top: calc(var(--top) + 8.5vh);
-  }
-  .home .wordmark svg {
-    width: 26vh;
-  }
-  .home .menu {
-    gap: 8px;
-    bottom: calc(var(--bottom) + 4vh);
-  }
-  .home .menu button {
-    min-height: 44px;
-    font-size: min(2.42vw, 18px);
-  }
-  .home #start {
-    font-size: min(2.45vw, 18px);
-  }
-}
-@media (max-height: 360px) and (orientation: landscape) {
-  .home .wordmark {
-    top: calc(var(--top) + 8vh);
-  }
-  .home .menu {
-    bottom: var(--bottom);
-  }
-}
-
-/* The painted icons share one sheet. Controls stay in CSS pixels at every map zoom. */
-.miniature {
-  display: block;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  background: url('./art/armory.webp') no-repeat;
-  background-size: 300% 300%;
-  filter: drop-shadow(0 2px 1.5px #020e23b0);
-}
-#hp .miniature {
-  width: 24px;
-  height: 24px;
-}
-#instruction .miniature {
-  width: 22px;
-  height: 22px;
-}
-#panel .miniature,
-footer .miniature {
-  width: 38px;
-  height: 38px;
-}
-footer button:has(.miniature) {
-  gap: 2px;
-  padding: 2px 1px 5px;
-}
-footer button.on {
-  background: radial-gradient(ellipse at 50% 30%, #4397a7, #194e73 64%, #092c52);
-  box-shadow:
-    inset 0 0 0 1px #ffde82,
-    inset 0 0 9px #ffe2a969,
-    0 1px 0 #070f23;
-  color: #fff9dc;
-}
-footer button em:not(:empty) {
-  min-width: 20px;
-  border-radius: 6px;
-  background: #071127;
-  border: 1px solid #e2bc73;
-  color: #fff6c1;
-  padding: 0 2px;
-}
-footer button:disabled:has(em:not(:empty)) {
-  opacity: 1;
-}
-footer button:disabled .miniature {
-  filter: grayscale(0.86) brightness(0.66);
-}
-@media (max-width: 350px) {
-  footer .miniature {
-    width: 32px;
-    height: 32px;
-  }
-}
-@media (orientation: landscape) and (max-height: 580px) {
-  footer .miniature {
-    width: 27px;
-    height: 27px;
-  }
-  footer button:has(.miniature) {
-    padding: 1px;
-  }
-}
-@media (orientation: landscape) and (max-height: 360px) {
-  footer .miniature {
-    width: 24px;
-    height: 24px;
-  }
-}
-
 /* Training and the reference guide are both available without starting a run. */
 .learn {
   display: grid;
@@ -981,7 +732,7 @@ footer button:disabled .miniature {
   height: 26px;
 }
 .home .menu #tutorial {
-  background: linear-gradient(#2c6580, #123551);
+  background: #30483bee;
   color: #fff1b5;
 }
 @media (orientation: landscape) {
@@ -1015,7 +766,7 @@ footer button:disabled .miniature {
   display: flex;
   align-items: center;
   gap: 7px;
-  background: linear-gradient(138deg, #214362fb, #0b203afb);
+  background: #273a30f5;
   border: 3px double #f5cd7f;
   border-radius: 12px;
   width: 100%;
@@ -1057,17 +808,14 @@ footer button:disabled .miniature {
   margin-top: 3px;
 }
 #exitLesson {
-  background: #102542;
+  background: #36493d;
   color: #ffe8b7;
 }
 footer button.guided {
   color: #321a07;
-  background: linear-gradient(#fff5b7, #ffcb59 56%, #e69728);
+  background: #f0dfb8;
   border-color: #fff1b0;
-  box-shadow:
-    0 0 0 2px #fbb432,
-    inset 0 0 4px #fff8cc,
-    0 0 15px #ffd65f8f;
+  box-shadow: 0 0 0 2px #bf8d54;
 }
 footer button.guided::before {
   content: '';
@@ -1148,5 +896,343 @@ footer button.guided::before {
 }
 footer button.aiming {
   box-shadow: inset 0 0 0 2px var(--gold);
-  background: #206083;
+  background: #476755;
+}
+
+/* Willowford. Both formats keep the overcast light and hawthorn motif. */
+#title {
+  background:
+    linear-gradient(90deg, #232e25e8 0%, #24352bbc 23%, #1e2b2122 53%, transparent 78%),
+    url('./art/harbor.webp?v=6') 64% center/cover no-repeat;
+}
+.home .wordmark,
+.home .menu {
+  left: 23%;
+  width: 43%;
+}
+.home .wordmark {
+  top: calc(var(--top) + 15vh);
+  color: #fff3dc;
+}
+.wordmark img {
+  width: min(7vw, 12vh);
+  margin-bottom: 1vh;
+}
+.home h1 {
+  font:
+    bold min(5.3vw, 9vh)/1.07 Georgia,
+    'Times New Roman',
+    serif;
+  font-variant: small-caps;
+  letter-spacing: -0.036em;
+}
+.home .kicker {
+  color: #f4e9cf;
+  font: 600 min(1.38vw, 2.4vh) Barlow;
+}
+.home .kicker:after,
+.home .kicker:before {
+  width: min(4vw, 48px);
+  background: #efe5cc92;
+}
+.home .menu {
+  bottom: calc(var(--bottom) + 14vh);
+}
+.home .menu button {
+  font:
+    600 clamp(13px, 1.6vw, 19px) Georgia,
+    serif;
+  width: 100%;
+  border-radius: 5px;
+}
+.home .menu #start,
+.home .menu .learn {
+  width: min(94%, 338px);
+}
+.home .menu #start {
+  font-size: clamp(16px, 2.35vw, 22px);
+}
+.home .menu .learn button {
+  font:
+    600 clamp(12px, 1.5vw, 16px) Barlow,
+    sans-serif;
+  letter-spacing: 0.025em;
+}
+#honors {
+  color: #f0e2c7;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+#panel h2,
+#phase {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  text-transform: none;
+}
+#panel h2 {
+  color: #f7ecd5;
+}
+#panel .kicker,
+#panel b,
+#lesson b,
+#region {
+  color: #f8e6bf;
+}
+#panel button,
+header > div,
+#instruction,
+footer,
+footer button,
+#coach,
+#tip {
+  border: 1px solid #ebe4be69;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px #101e1640;
+}
+footer {
+  padding: 5px;
+}
+footer button {
+  border-color: transparent;
+  background: #1a302975;
+  box-shadow: none;
+}
+footer button.gold,
+button.gold {
+  background: #f1dfb8;
+  color: #393322;
+}
+footer button.on,
+footer button.aiming {
+  background: #55715e;
+  border-color: #ffe7b0;
+}
+footer button.guided {
+  background: #ffdf9a;
+  color: #402613;
+  border-color: #fff5cb;
+  box-shadow: 0 0 0 2px #c78446;
+}
+footer button.guided svg,
+button.gold svg {
+  color: #654a2d;
+}
+footer em:not(:empty) {
+  border-radius: 5px;
+  background: #1b3026;
+  padding: 1px 5px;
+}
+#camera button,
+#pause {
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #12241541;
+}
+#camera button svg,
+#pause svg {
+  color: #f9eed1;
+}
+#phase {
+  font-size: 17px;
+}
+#version {
+  font-size: 13px;
+  font-weight: 600;
+}
+#hp {
+  padding-inline: 10px;
+}
+#coach {
+  background: #243931f7;
+}
+#boot {
+  background: linear-gradient(transparent 62%, #23382f);
+  color: #fff4d8;
+}
+@media (orientation: landscape) and (max-height: 680px) {
+  .home .menu {
+    bottom: calc(var(--bottom) + 4vh);
+    gap: 7px;
+  }
+  .home .wordmark {
+    top: calc(var(--top) + 9vh);
+  }
+  .home .menu #start,
+  .home .menu button {
+    min-height: 44px;
+  }
+  .home .wordmark img {
+    width: min(7vw, 10vh);
+  }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .home .wordmark {
+    top: calc(var(--top) + 12vh);
+  }
+  .home .menu {
+    bottom: var(--bottom);
+  }
+}
+@media (orientation: portrait) {
+  #title {
+    background:
+      linear-gradient(transparent 58%, #21382eb8 78%, #21382e 100%),
+      url('./art/citadel.webp?v=6') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      #faf4e5;
+  }
+  .home .wordmark {
+    position: fixed;
+    left: -200vw;
+  }
+  .home .menu {
+    width: 93%;
+    left: 50%;
+    bottom: calc(var(--bottom) + 2.3vh);
+  }
+  .home .menu #start {
+    font-size: 19px;
+  }
+  .home .menu .learn button {
+    font-size: 16px;
+  }
+  #version {
+    color: #465341;
+    text-shadow: none;
+  }
+}
+@media (max-aspect-ratio: 9/17) {
+  #title {
+    background:
+      linear-gradient(transparent 61%, #243429cf 74%, #21342b 82%),
+      url('./art/citadel.webp?v=6') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      #faf4e5;
+  }
+}
+@media (max-aspect-ratio: 9/20) {
+  #title {
+    background:
+      linear-gradient(transparent 52%, #243429ee 68%, #21342b 71%),
+      url('./art/citadel.webp?v=6') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      #faf4e5;
+  }
+}
+@media (orientation: portrait) {
+  .home .wordmark {
+    display: none;
+  }
+}
+.wordmark img {
+  aspect-ratio: 1;
+}
+@media (orientation: landscape) and (max-height: 680px) {
+  .home .wordmark {
+    top: calc(var(--top) + 52px);
+  }
+  .home .wordmark img {
+    width: min(7vw, 10vh);
+  }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .home .wordmark img {
+    display: none;
+  }
+}
+.padFocus {
+  outline: 2px solid #fff4bc;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #4e573cba !important;
+}
+#pointer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #162c22);
+}
+#pointer::before,
+#pointer::after {
+  position: absolute;
+  content: '';
+  border-radius: 50%;
+  border: 2px solid #fff4ce;
+  transform: translate(-50%, -50%);
+}
+#pointer::before {
+  width: 26px;
+  height: 26px;
+  box-shadow:
+    0 0 0 1px #334438,
+    inset 0 0 0 1px #334438;
+}
+#pointer::after {
+  width: 2px;
+  height: 2px;
+  background: #fff0c1;
+}
+body[data-controls] footer .padFocus::after,
+body[data-controls] .menu .padFocus::after,
+body[data-controls] #panel .padFocus::after {
+  position: absolute;
+  content: 'C';
+  right: 3px;
+  top: -8px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff3d4;
+  color: #23372c;
+  font: 600 13px/1 Barlow;
+  box-shadow: 0 1px 4px #10241777;
+}
+body[data-controls='keys'] :is(.menu, #panel) .padFocus::after {
+  content: 'Space';
+  width: 38px;
+  border-radius: 4px;
+}
+body[data-controls='pad'] footer .padFocus::after {
+  content: '●';
+  color: #26372d;
+  text-shadow:
+    6px -4px #a4a493,
+    12px 0 #a4a493,
+    6px 5px #a4a493;
+  width: 24px;
+  text-indent: -11px;
+  font-size: 8px;
+}
+body[data-controls='pad'] :is(.menu, #panel) .padFocus::after {
+  content: '●';
+  color: #26372d;
+  text-shadow:
+    -5px -5px #a4a493,
+    5px -5px #a4a493,
+    0 -10px #a4a493;
+  width: 22px;
+  height: 22px;
+  padding-top: 8px;
+  box-sizing: border-box;
+  font-size: 8px;
+}
+.standalone header {
+  left: var(--left);
+}
+.standalone #version {
+  opacity: 0.82;
+}
+@media (orientation: portrait) {
+  .standalone #title {
+    background-position:
+      center,
+      center 0;
+  }
+  .standalone #version {
+    top: auto;
+    bottom: var(--bottom);
+    right: var(--right);
+    color: #e1dbbd;
+  }
 }

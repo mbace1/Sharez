@@ -7,7 +7,7 @@ export const lessons = [
   ['ball', 'Tap a blue +', 'Choose a firing position for your cannon.'],
   ['ball', 'Press Place', 'Your cannon will fire automatically.'],
   ['sword', 'Press Fight', 'Time will stop while you learn to aim.'],
-  ['target', 'Tap the striped ship', 'Focus your guns for +1 damage per hit.'],
+  ['target', 'Tap the white sail', 'Focus your guns for +1 damage per hit.'],
   ['arrows', 'Press Barrage', 'Aim a volley at a group of enemies.'],
   ['target', 'Tap the ship again', 'Fire the volley. The clock will start.'],
   ['arrows', 'Volley away!', 'The number on Barrage counts down to reuse.'],
@@ -20,6 +20,11 @@ export function lessonStep(g, state) {
   return state.cast === 0 ? 8 : 7
 }
 export const guide = [
+  [
+    'pad',
+    'Controller and keyboard',
+    'Move the cursor with the left stick or arrows. Use the bottom button or Space to select. Shoulders or Q and E cycle commands. Use the left face button or C to run the highlighted command, the right button or X to cancel and the top button or V for the main action. Pan with the right stick or WASD. Triggers or − and + zoom. Use Select or F for the whole map, and left stick click or R to turn. Press Start or Enter to pause.',
+  ],
   [
     'stone',
     'Fortify',
