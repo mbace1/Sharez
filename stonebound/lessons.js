@@ -27,12 +27,12 @@ export const guide = [
   [
     'stone',
     'Fortify',
-    'Tap a gold gap, check the preview and press Build. Tap the same tile twice for a shortcut. Swap changes the piece, Rotate turns it and Patch selects one block. Undo refunds stones.',
+    'Tap a gold gap to close it or choose Repair all. Outposts buy advantages with spare stone. For custom walls, choose Walls, tap ground, rotate the piece and press Build. Undo refunds the stone.',
   ],
   [
     'ball',
     'Deploy',
-    'Choose a weapon and tap a blue +. Check its range, then press Place. Auto puts your selected weapon on a free tile. Press Fight to start the siege.',
+    'Choose a weapon, then tap a blue +. Undo returns it to your supplies. Auto fight places any remaining guns and starts the siege.',
   ],
   [
     'target',

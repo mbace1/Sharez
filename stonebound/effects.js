@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import R from './vendor/rapier.js'
-import { blocks, corner, coping, paint, wood, iron, stone, red, cream } from './models.js?v=6.1'
-import { X, Z } from './campaign.js?v=6.1'
+import { blocks, corner, coping, paint, wood, iron, stone, red, cream } from './models.js?v=6.2'
+import { X, Z } from './campaign.js?v=6.2'
 export async function physics(scene) {
   await R.init()
   const world = new R.World({ x: 0, y: -16, z: 0 })

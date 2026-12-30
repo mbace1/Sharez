@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#283b30" />
-    <title>Stonebound 6.1 · The Nine Sieges</title>
-    <link rel="icon" type="image/svg+xml" href="./art/crest.svg?v=6.1" />
-    <link rel="stylesheet" href="./siege.css?v=6.1" />
-    <link rel="preload" as="image" href="./art/citadel.webp?v=6.1" media="(orientation: portrait)" />
-    <link rel="preload" as="image" href="./art/harbor.webp?v=6.1" media="(orientation: landscape)" />
-    <link rel="preload" as="image" href="./art/masonry.webp?v=6.1" />
-    <link rel="preload" as="image" href="./art/meadow.webp?v=6.1" />
-    <link rel="preload" as="image" href="./art/copse.webp?v=6.1" />
+    <title>Stonebound 6.2 · The Nine Sieges</title>
+    <link rel="icon" type="image/svg+xml" href="./art/crest.svg?v=6.2" />
+    <link rel="stylesheet" href="./siege.css?v=6.2" />
+    <link rel="preload" as="image" href="./art/citadel.webp?v=6.2" media="(orientation: portrait)" />
+    <link rel="preload" as="image" href="./art/harbor.webp?v=6.2" media="(orientation: landscape)" />
+    <link rel="preload" as="image" href="./art/masonry.webp?v=6.2" />
+    <link rel="preload" as="image" href="./art/meadow.webp?v=6.2" />
+    <link rel="preload" as="image" href="./art/copse.webp?v=6.2" />
     <script type="module" src="../hub/shell.js"></script>
   </head>
   <body class="home">
@@ -20,9 +20,9 @@
     <div id="glass"></div>
     <main>
       <section id="title">
-        <small id="version">v6.1</small>
+        <small id="version">v6.2</small>
         <div class="wordmark">
-          <img alt="" src="./art/crest.svg?v=6.1" />
+          <img alt="" src="./art/crest.svg?v=6.2" />
           <h1>Stonebound</h1>
           <div class="kicker">The Nine Sieges</div>
         </div>
@@ -62,7 +62,7 @@
     </main>
     <div id="pointer" hidden></div>
     <script type="module">
-      import('./game.js?v=6.1').catch((e) => {
+      import('./game.js?v=6.2').catch((e) => {
         document.querySelector('#boot').textContent = 'Stonebound needs WebGL 2 and WebAssembly. ' + e.message
         console.error(e)
       })

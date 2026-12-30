@@ -1,3 +1,8 @@
+## v6.2 — 2026-12-30
+A quicker rebuild
+
+Tap a gap to repair the whole break. Use Outposts to spend stone on a bonus or Walls to build by hand. Tap a plus to place a gun, undo a choice or use Auto fight to place the rest and start the siege.
+
 ## v6.1 — 2026-12-30
 First fire
 

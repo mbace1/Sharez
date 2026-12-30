@@ -903,7 +903,7 @@ footer button.aiming {
 #title {
   background:
     linear-gradient(90deg, #232e25e8 0%, #24352bbc 23%, #1e2b2122 53%, transparent 78%),
-    url('./art/harbor.webp?v=6.1') 64% center/cover no-repeat;
+    url('./art/harbor.webp?v=6.2') 64% center/cover no-repeat;
 }
 .home .wordmark,
 .home .menu {
@@ -1076,7 +1076,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 58%, #21382eb8 78%, #21382e 100%),
-      url('./art/citadel.webp?v=6.1') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.2') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
   .home .wordmark {
@@ -1103,7 +1103,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 61%, #243429cf 74%, #21342b 82%),
-      url('./art/citadel.webp?v=6.1') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.2') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1111,7 +1111,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 52%, #243429ee 68%, #21342b 71%),
-      url('./art/citadel.webp?v=6.1') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.2') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }

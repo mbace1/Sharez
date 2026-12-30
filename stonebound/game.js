@@ -1,5 +1,5 @@
-import { controller } from './commands.js?v=6.1'
-import { guide, lessons, lessonStep, opening } from './lessons.js?v=6.1'
+import { controller } from './commands.js?v=6.2'
+import { guide, lessons, lessonStep, opening } from './lessons.js?v=6.2'
 import {
   Campaign,
   checkpoint,
@@ -15,9 +15,9 @@ import {
   Z,
   tile,
   R,
-} from './campaign.js?v=6.1'
-import { icon } from './icons.js?v=6.1'
-import * as V from './view.js?v=6.1'
+} from './campaign.js?v=6.2'
+import { icon } from './icons.js?v=6.2'
+import * as V from './view.js?v=6.2'
 const $ = (s) => document.querySelector(s),
   footer = $('footer'),
   panel = $('#panel'),
@@ -43,6 +43,7 @@ const state = {
   joining: false,
   volley: false,
   step: -1,
+  manual: false,
   cell: null,
   preview: [],
   weapon: 0,
@@ -410,6 +411,7 @@ function phase() {
   state.aim = null
   state.cell = null
   state.cast = -1
+  state.manual = false
   state.weapon = 0
   rotation = 0
   pattern = 4
@@ -466,6 +468,7 @@ function commit() {
   const before = sites.map((_, n) => game.has(n))
   if (game.phase === 'build') {
     game.build(state.preview)
+    state.manual = false
     pattern =
       game.supply < 2 ? 5 : game.supply < 3 ? 4 : Math.floor(Math.random() * (game.supply >= 4 ? 4 : 2))
     rotation = 0
@@ -561,45 +564,65 @@ function dragAbility(button, index) {
     if (down) stop()
   }
 }
-function deployReserves() {
-  for (const i of [tile(0, -2), tile(-2, 0), tile(2, 0), ...game.held]) {
-    if (!game.stock) break
-    game.deploy(i, state.weapon)
-  }
-}
-function controls() {
-  preview()
-  footer.replaceChildren()
-  const build = game.phase === 'build',
-    arm = game.phase === 'arm',
-    selected = state.cell != null
-  if (state.tutorial) {
-    coach()
-    previous = ''
-    update()
+function quickBuild(ids) {
+  if (!game.build(ids)) {
+    tip('Need more stone · Undo a wall first')
     return
   }
-  const hint = (msg) => ($('#instruction').innerHTML = msg)
-  if (build) {
-    const note = selected
-      ? state.valid
-        ? 'Press Build to confirm'
-        : game.supply < shape().length
-          ? 'Swap to a smaller piece'
-          : 'Choose open ground'
-      : game.secure
-        ? 'Sealed · Expand or deploy'
-        : 'Select a gold gap'
-    hint(icon('stone') + '<strong>' + game.supply + '</strong>' + note)
-    if (!game.secure && !selected) {
-      const breach = [...game.breaches].find((i) => !game.walls.has(i))
-      if (breach != null)
-        button($('#instruction'), 'Find', 'target', () => {
-          V.frame(X(breach), Z(breach), 1.25)
-          fit = false
-          select(...V.screen(X(breach), Z(breach)))
-        })
-    }
+  state.cell = null
+  state.manual = false
+  tip(game.secure ? 'Gate sealed · Ready to deploy' : game.gaps().length + ' gaps left')
+  controls()
+}
+function claim(n) {
+  const plan = game.outpost(n)
+  if (!plan.length || !game.build(plan)) return
+  state.cell = null
+  state.manual = false
+  const site = sites[n]
+  tip(site.name + ' · ' + site.perk)
+  controls()
+}
+function outposts() {
+  modal('Enclose an outpost', game.supply + ' stones left')
+  for (const [n, site] of sites.entries()) {
+    const cost = game.outpost(n).length
+    const label = game.has(n) ? 'Held' : cost ? cost + ' stone' : 'Unavailable'
+    const slot = option(
+      site.name + ' · ' + label,
+      site.icon,
+      () => {
+        resume()
+        claim(n)
+      },
+      '',
+      site.perk,
+    )
+    slot.disabled = !cost
+  }
+  option('Back', 'undo', resume)
+}
+function undoWall() {
+  if (state.cell === null) game.rollback()
+  state.cell = null
+  state.manual = false
+  tip('')
+  controls()
+}
+function chooseGun(n) {
+  state.weapon = n
+  const arm = arms[n]
+  tip(arm.name + ' · ' + arm.desc + ' · Range ' + (arm.range + game.reach))
+  controls()
+}
+function controlsBuild(hint) {
+  const selected = state.cell != null,
+    gaps = game.gaps()
+  const stock = icon('stone') + '<strong>' + game.supply + '</strong>'
+  if (state.manual) {
+    hint(
+      stock + (selected ? (state.valid ? 'Build here?' : 'Blocked · Try another spot') : 'Tap empty ground'),
+    )
     tool('Swap', null, () => {
       pattern = (pattern + 1) % patterns.length
       rotation = 0
@@ -610,7 +633,7 @@ function controls() {
       controls()
     })
     tool(
-      'Patch',
+      'Single',
       'hammer',
       () => {
         pattern = 5
@@ -618,78 +641,79 @@ function controls() {
       },
       pattern === 5 ? 'on' : '',
     )
-    const undo = tool(selected ? 'Cancel' : 'Undo', selected ? 'close' : 'undo', () => {
-      if (!selected) game.rollback()
+    tool('Back', 'undo', () => {
       state.cell = null
+      state.manual = false
       controls()
     })
-    undo.disabled = !selected && !game.undo.length
-    const main = tool(
-      selected ? 'Build' : game.final ? 'Secure' : 'Deploy',
-      selected ? 'hammer' : 'ball',
-      selected ? commit : () => game.arm(),
-      'gold',
-    )
-    main.disabled = selected ? !state.valid : !game.secure
-  } else if (arm) {
-    if (!game.stock) hint('Guns ready · Press Fight')
-    else if (selected) hint(state.valid ? 'Press Place to confirm' : 'Choose a blue +')
-    else {
-      hint(icon('tower') + '<strong>' + game.stock + '</strong>Select a blue +')
-      button($('#instruction'), 'Auto', 'ball', () => {
-        deployReserves()
-        controls()
-      })
-    }
-    for (let n = 0; n < (honors >= 3 ? 4 : 3); n++) {
-      const u = tool(
-        arms[n].name,
-        arms[n].icon,
-        () => {
-          state.weapon = n
-          tip(arms[n].name + ' · ' + arms[n].desc + ' · Range ' + (arms[n].range + game.reach))
-          controls()
-        },
-        n === state.weapon ? 'on' : '',
-      )
-      u.disabled = !game.stock
-    }
-    const undo = tool(selected ? 'Cancel' : 'Undo', selected ? 'close' : 'undo', () => {
-      if (selected) state.cell = null
-      else {
-        game.guns.delete(game.deployed.pop())
-        game.stock++
-        V.showWalls(game)
-      }
-      controls()
-    })
-    undo.disabled = !selected && !game.deployed.length
-    const go = tool(
-      selected ? 'Place' : 'Fight',
-      selected ? 'check' : 'sword',
-      () => {
-        if (selected) commit()
-        else if (game.stock) {
-          modal('Deploy reserves?', 'Artillery')
-          option(
-            'Place automatically',
-            'tower',
-            () => {
-              deployReserves()
-              game.fight()
-            },
-            'gold',
-          )
-          option('Back', 'undo', resume)
-        } else {
-          writeCheckpoint(new Campaign())
-          game.fight()
-        }
-      },
-      'gold',
-    )
-    go.disabled = selected && !state.valid
-  } else {
+    tool('Build', 'check', commit, 'gold').disabled = !state.valid
+    return
+  }
+  const repair = !game.secure
+  const room = game.can(gaps)
+  hint(
+    stock +
+      (repair
+        ? room
+          ? 'Tap a gold gap or repair all'
+          : 'Undo to free stone'
+        : game.final
+          ? 'Gate sealed'
+          : 'Sealed · Ready for guns'),
+  )
+  if (game.secure && !game.final)
+    tool('Outposts', 'mill', outposts).disabled = sites.every((_, n) => !game.outpost(n).length)
+  tool('Walls', 'stone', () => {
+    state.manual = true
+    pattern = game.supply > 1 ? 4 : 5
+    rotation = 0
+    controls()
+  }).disabled = !game.supply
+  tool('Undo', 'undo', undoWall).disabled = !game.undo.length
+  const main = tool(
+    repair ? 'Repair all' : game.final ? 'Secure' : 'Deploy',
+    repair ? 'hammer' : 'next',
+    repair ? () => quickBuild(gaps) : () => game.arm(),
+    'gold',
+  )
+  main.disabled = repair && !room
+}
+function controlsArm(hint) {
+  if (game.stock) {
+    hint(icon('ball') + '<strong>' + game.stock + '</strong>Tap a blue + to place')
+    for (let n = 0; n < (honors >= 3 ? 4 : 3); n++)
+      tool(arms[n].name, arms[n].icon, () => chooseGun(n), n === state.weapon ? 'on' : '')
+  } else hint('Guns ready · They fire automatically')
+  tool('Undo', 'undo', () => {
+    game.recall()
+    tip('')
+    controls()
+  }).disabled = !game.deployed.length
+  tool(
+    game.stock ? 'Auto fight' : 'Fight',
+    'sword',
+    () => {
+      game.reserves(state.weapon)
+      game.fight()
+    },
+    'gold',
+  )
+}
+function controls() {
+  preview()
+  footer.replaceChildren()
+  const build = game.phase === 'build',
+    arm = game.phase === 'arm'
+  if (state.tutorial) {
+    coach()
+    previous = ''
+    update()
+    return
+  }
+  const hint = (msg) => ($('#instruction').innerHTML = msg)
+  if (build) controlsBuild(hint)
+  else if (arm) controlsArm(hint)
+  else {
     tool(['Threat', 'Nearest', 'Siege'][game.order], 'target', () => {
       game.order = (game.order + 1) % 3
       game.lock = null
@@ -772,67 +796,64 @@ function select(x, y) {
     }
     return
   }
-  // Snap a near miss to the closest playable mark. An explicit open build tile
-  // remains available for expansion, even next to an unrepaired breach.
   if (game.phase !== 'battle') {
     const build = game.phase === 'build'
-    const i = tile(u, v)
+    if (!build && !game.stock) {
+      tip('All guns placed · Press Fight')
+      return
+    }
+    const cell = tile(u, v)
     const onBoard = Math.max(Math.abs(u), Math.abs(v)) <= R
-    const usable = onBoard && (build ? game.can([i]) : game.available(i) && game.held.has(i))
-    if (!usable) {
-      let distance = 28,
-        closest = null
-      for (const j of build ? game.breaches : game.held) {
-        if (build ? game.walls.has(j) : !game.available(j)) continue
-        const [cx, cy] = V.screen(X(j), Z(j))
-        const d = Math.hypot(x - cx, y - cy)
-        if (d < distance) {
-          distance = d
-          closest = j
-        }
+    if (build && state.manual) {
+      if (onBoard) chooseCell(cell)
+      else tip('Choose a tile on the island')
+      return
+    }
+    // Screen-space hit testing matches the marks, including tiles behind the keep.
+    const options = build ? game.gaps() : game.held
+    let best = null,
+      near = 32
+    for (const i of options) {
+      if (!build && !game.available(i)) continue
+      const [cx, cy] = V.screen(X(i), Z(i))
+      const d = Math.hypot(x - cx, y - cy)
+      if (d < near) {
+        best = i
+        near = d
       }
-      if (closest != null) {
-        u = X(closest)
-        v = Z(closest)
-      }
-    }
-  }
-  if (game.phase !== 'battle') {
-    const label =
-      game.phase === 'build' &&
-      !game.breaches.has(tile(u, v)) &&
-      V.indicators.find((t) => t.site != null && Math.abs(t.x - x) < 34 && Math.abs(t.y - y) < 14)
-    if (label) {
-      tip(sites[label.site].name + ' · ' + sites[label.site].perk)
-      return
-    }
-    if (Math.max(Math.abs(u), Math.abs(v)) > R) {
-      state.cell = null
-      controls()
-      return
-    }
-    if (game.phase === 'arm' && !game.stock) {
-      tip('Tap Fight when ready')
-      return
     }
     if (
-      game.phase === 'build' &&
-      game.breaches.has(tile(u, v)) &&
-      !game.walls.has(tile(u, v)) &&
-      state.cell !== tile(u, v)
-    ) {
-      rotation = 0
-      pattern = 5
-      for (const [n, d] of [1, 19, -1, -19].entries()) {
-        let j = tile(u, v) + d
-        if (game.breaches.has(j) && !game.walls.has(j) && game.supply >= 2) {
-          rotation = n
-          pattern = 4
-          break
-        }
-      }
+      best === null &&
+      onBoard &&
+      (build ? options.includes(cell) : options.has(cell) && game.available(cell))
+    )
+      best = cell
+    if (!build) {
+      if (best != null && game.deploy(best, state.weapon)) {
+        state.cell = null
+        tip(arms[state.weapon].name + ' placed')
+        controls()
+      } else tip('Tap a blue + or use Auto fight')
+      return
     }
-    chooseCell(tile(u, v))
+    if (best !== null) return quickBuild(game.gaps(best))
+    const label = V.indicators.find((t) => t.site != null && Math.abs(t.x - x) < 40 && Math.abs(t.y - y) < 21)
+    const index = label?.site ?? sites.findIndex((site) => site.id === cell && onBoard)
+    if (index >= 0) {
+      if (game.has(index)) return tip(sites[index].perk)
+      if (!game.secure) return tip('Seal the gate first')
+      return outposts()
+    }
+    if (!game.secure) {
+      tip('Tap a gold gap or use Repair all')
+      return
+    }
+    if (onBoard && game.available(cell)) {
+      state.manual = true
+      pattern = game.supply >= 2 ? 4 : 5
+      rotation = 0
+      chooseCell(cell)
+    } else tip('Use Outposts to expand or Deploy to continue')
     return
   }
   let enemy = null,

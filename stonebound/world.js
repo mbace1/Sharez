@@ -1,7 +1,7 @@
-import { meadow, Garden } from './atelier.js?v=6.1'
+import { meadow, Garden } from './atelier.js?v=6.2'
 import * as T from './vendor/three.module.min.js'
-import { Kit, seedRandom, sin, cos, tau, PI, wood, stone, cream, red, iron, gold } from './models.js?v=6.1'
-import { sites, X, Z, N } from './campaign.js?v=6.1'
+import { Kit, seedRandom, sin, cos, tau, PI, wood, stone, cream, red, iron, gold } from './models.js?v=6.2'
+import { sites, X, Z, N } from './campaign.js?v=6.2'
 export function texture(size) {
   const c = document.createElement('canvas')
   c.width = c.height = size

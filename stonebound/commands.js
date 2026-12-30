@@ -176,7 +176,7 @@ export function controller(dispatch) {
           ? state.cast < 0
             ? null
             : $('#ability' + state.cast)
-          : state.cell != null
+          : state.manual
             ? $('footer button:nth-last-child(2)')
             : null
       if (cancel) command(cancel)

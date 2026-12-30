@@ -146,6 +146,20 @@ export class Campaign {
     this.send('build', ids)
     return true
   }
+  // A connected breach is one undoable repair, even around a corner.
+  gaps(start) {
+    const missing = new Set([...this.breaches].filter((i) => !this.walls.has(i)))
+    if (start == null) return [...missing]
+    if (!missing.has(start)) return []
+    const group = new Set([start])
+    for (const i of group) for (const j of adjacent[i]) if (missing.has(j)) group.add(j)
+    return [...group]
+  }
+  outpost(n) {
+    if (!sites[n] || this.has(n)) return []
+    const cells = adjacent[sites[n].id].filter((i) => !this.walls.has(i))
+    return this.can(cells) ? cells : []
+  }
   rollback() {
     if (!this.undo.length || this.phase !== 'build') return
     const ids = this.undo.pop()
@@ -174,6 +188,20 @@ export class Campaign {
     this.stock--
     this.send('map')
     return true
+  }
+  recall() {
+    if (this.phase !== 'arm' || !this.deployed.length) return false
+    this.guns.delete(this.deployed.pop())
+    this.stock++
+    this.send('map')
+    return true
+  }
+  reserves(weapon) {
+    if (this.phase !== 'arm') return
+    for (const i of [tile(0, -2), tile(-2, 0), tile(2, 0), ...this.held]) {
+      if (!this.stock) break
+      this.deploy(i, weapon)
+    }
   }
   fight() {
     if (this.phase !== 'arm') return
