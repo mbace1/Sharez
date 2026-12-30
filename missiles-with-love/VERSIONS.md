@@ -2,18 +2,22 @@
 
 ## v4 — 2026-12-30
 
-**Episode 2: PLEASE HOLD** (`hold.html`). Finland rings launch control to report a missile
-and gets a phone menu. You are the missile, and the numbers hang in your way.
+**The map says empty** (`empty.html`), a new game under the same name. Control sends the
+missile to an empty area. There are three on the map and none of them is empty. Come down
+as far from everybody as you can.
 
-- **A minute, with your answers in it.** Two menus, twelve ways through, and a recorded voice
-  that has something to say about each of them. The queue gets longer. June becomes December.
-- **A handmade world:** felt, painted wood, clay, cotton and varnish on a table, puppets
-  moved twelve times a second, a lens that is sharp in one place at a time. Two rooms, two
-  strips of country, a sauna you go through. All of it is made in code (`js/hold/`).
-- **Hold music** of our own, on a music box down a telephone line.
-- **SHARE MY CALL** keeps the last thirteen seconds as a vertical clip, on your own device.
-- **Voices:** the menu is RHVoice's *Elena*; the officer *Aleksandr*; Finland Suopuhe's *mv*.
-- `test/hold.mjs` plays every answer. `tools/film.cjs hold` films it.
+- **One minute, four pictures, no cuts:** a radar, the tower it hangs in, the country as
+  points of light, and a pen line that is the way you flew and ends in an apology.
+- **One rule that pulls both ways:** you always sink, only warm air lifts you, and warm air
+  comes from people. A pilot who dares gets about 80 metres; hands off gets about 30.
+- **Three evenings** (a wedding, a sauna night, a school trip), laid out anew every time.
+  Once you have been there the map stops calling it empty.
+- **Losing is quiet.** The line stops, and nobody says anything.
+- **Share my line** makes a picture on your own device.
+- New modern voices and three recordings of our own music in `audio/empty/`. Same voices as
+  v1 (RHVoice *Aleksandr*, CC BY-SA 4.0) and v3 (Suopuhe *mv*). Lettering: Inter, IBM Plex
+  Mono, Newsreader (SIL OFL 1.1).
+- `test/empty.mjs` flies 720 missiles to keep the rule honest.
 
 ## v3 — 2026-12-30
 
