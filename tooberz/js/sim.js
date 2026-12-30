@@ -16,16 +16,16 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=48';
-import { Water } from './water.js?v=48';
-import { Scuffle, HOLD } from './scuffle.js?v=48';
-import { Last } from './last.js?v=48';
-import { Tricks } from './tricks.js?v=48';
-import { Leap } from './leap.js?v=48';
-import { Boss } from './boss.js?v=48';
-import { Night, TWISTS } from './night.js?v=48';
-import { Bore } from './bore.js?v=48';
-import { Pieces } from './pieces.js?v=48';
+import { CLASSIC } from './river.js?v=49';
+import { Water } from './water.js?v=49';
+import { Scuffle, HOLD } from './scuffle.js?v=49';
+import { Last } from './last.js?v=49';
+import { Tricks } from './tricks.js?v=49';
+import { Leap } from './leap.js?v=49';
+import { Boss } from './boss.js?v=49';
+import { Night, TWISTS } from './night.js?v=49';
+import { Bore } from './bore.js?v=49';
+import { Pieces } from './pieces.js?v=49';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -95,9 +95,9 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=48';
-import { rivalry } from './rivals.js?v=48';
-import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=48';
+import { MORE } from './tour-toys.js?v=49';
+import { rivalry } from './rivals.js?v=49';
+import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=49';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -872,7 +872,7 @@ export class Sim {
       }
       if (more && o.reelT > 0) { o.reelT = Math.max(o.reelT, 1.7);
       }
-      this.events.push({ t: 'bonk', id: o.id, by: t.id, x: q.x, y: q.y, z: q.z });
+      this.events.push({ t: 'bonk', kind, id: o.id, by: t.id, x: q.x, y: q.y, z: q.z });
     }
     for (const m of this.mines) {                       // a mine can be batted away
       if (!m.body) continue;
@@ -1163,7 +1163,7 @@ export class Sim {
     if (u.bubbleT > 0) { this._unbubble(u); return; }
     const again = this.clock - u.lastBonk < 3.5;
     u.lastBonk = this.clock;
-    this.events.push({ t: 'bonk', id: u.id, by: by.id, x: p.x, y: p.y, z: p.z });
+    this.events.push({ t: 'bonk', kind: 'pebble', id: u.id, by: by.id, x: p.x, y: p.y, z: p.z });
     if (this.scuffle) { const l = Math.hypot(v.x, v.z) || 1; this.scuffle.knock(u, pb.power, v.x / l, v.z / l, { x: v.x * 0.12, y: 1, z: v.z * 0.12 }, by, 'shot'); }
     else if (u.seated && u.safeT <= 0 && !u.finished && (pb.power >= TUNE.dunkPower || again)) {
       this._unseat(u, { x: v.x * 0.12, y: 1, z: v.z * 0.12 }, by, 'shot');

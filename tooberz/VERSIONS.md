@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v49 — 2026-12-30
+
+**Hits you can feel**
+
+- **Every good hit lands with a star**, in its own colour for each weapon.
+- The noodle, the paddle and the slingshot each sound like themselves when they connect, and there is a chime when you put somebody in.
+- Go in head first and there is water on the glass.
+- Bigger splashes when Mama Duck or a leap comes down.
+
 ## v48 — 2026-12-30
 
 **Mama Duck**

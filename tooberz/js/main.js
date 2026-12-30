@@ -1,32 +1,32 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=48';
-import { ViewCompatible } from './view-lite.js?v=48';
-import { COLORS, CREW } from './palette.js?v=48';
-import { Input } from './input.js?v=48';
-import { Audio, LEVELS } from './audio.js?v=48';
-import { Fear } from './fear.js?v=48';
-import { Voices } from './voice.js?v=48';
-import { CouchHud, SHORT } from './couch-hud.js?v=48';
-import { SHOUTS, shouts } from './shouts.js?v=48';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=48';
-import { homeLeft } from './homecoming.js?v=48';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=48';
-import { COURSES as LIST, TOUR } from './tour.js?v=48';
-import { Ease } from './ease.js?v=48';
-import { award, count, finest, medal, verdict } from './medals.js?v=48';
-import { Front } from './front.js?v=48';
-import { Wipe } from './wipe.js?v=48';
-import { ORD, cupTable, table } from './results.js?v=48';
-import { icon } from './icons.js?v=48';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=48';
-import { TWISTS, tonight, worth } from './night.js?v=48';
-import { Grudge } from './grudge.js?v=48';
-import { Coach } from './coach.js?v=48';
-import { Behind } from './behind.js?v=48';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=49';
+import { ViewCompatible } from './view-lite.js?v=49';
+import { COLORS, CREW } from './palette.js?v=49';
+import { Input } from './input.js?v=49';
+import { Audio, LEVELS } from './audio.js?v=49';
+import { Fear } from './fear.js?v=49';
+import { Voices } from './voice.js?v=49';
+import { CouchHud, SHORT } from './couch-hud.js?v=49';
+import { SHOUTS, shouts } from './shouts.js?v=49';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=49';
+import { homeLeft } from './homecoming.js?v=49';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=49';
+import { COURSES as LIST, TOUR } from './tour.js?v=49';
+import { Ease } from './ease.js?v=49';
+import { award, count, finest, medal, verdict } from './medals.js?v=49';
+import { Front } from './front.js?v=49';
+import { Wipe } from './wipe.js?v=49';
+import { ORD, cupTable, table } from './results.js?v=49';
+import { icon } from './icons.js?v=49';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=49';
+import { TWISTS, tonight, worth } from './night.js?v=49';
+import { Grudge } from './grudge.js?v=49';
+import { Coach } from './coach.js?v=49';
+import { Behind } from './behind.js?v=49';
 
-export const VERSION = 48;
+export const VERSION = 49;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -369,7 +369,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=48'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=49'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -624,6 +624,8 @@ function sideOf(e) {
 function hitStop(s) { if (freezeCool <= 0 && mode === 'play') { freeze = Math.max(freeze, s); freezeCool = 0.35; } }
 // a blast near somebody on this couch: light round the edge of the picture, never a white screen, and not again for a second
 let flashed = -9;
+/** head first into the river, and the picture has been in it too: drops that run down the glass (one person at a time) */
+function wet() { const w = $('wet'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 function flash(e) {
   const near = by(e); if (!pref.flash || !(near < 12) || sim.clock - flashed < 1 && sim.clock >= flashed) return;
   flashed = sim.clock; const f = $('flash'); f.style.setProperty('--k', (1 - near / 14).toFixed(2)); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
@@ -647,7 +649,7 @@ function drain() {
     }
     let back = false;
     if (e.t === 'dunk' && seats.length === 1 && !sim.last && !trial) { const me = devOf.findIndex(Boolean), what = grudge.dunk(e, me); if (what === 'payback') { back = true; pop(say('payback'), e, 'gold'); audio.event({ t: 'mend', id: me, x: e.x, y: e.y, z: e.z }); } if (e.id === me) got = what ? { id: me, who: nameOf(sim.tubers[e.by]).toUpperCase(), again: what === 'again', at: sim.time } : null; }
-    if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : by(e) < 6 ? .035 : 0); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) input.rumble(devOf[e.by], 90, 0.4); }
+    if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : by(e) < 6 ? .035 : 0); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) { input.rumble(devOf[e.by], 90, 0.4); if (e.by !== e.id && !back) audio.event({ t: 'gotem' }); } if (devOf[e.id] && seats.length === 1) wet(); }
     else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'toss' && !e.in && (devOf[e.id] || devOf[e.by])) { hitStop(.05); for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 150, .6); }
     else if (e.t === 'tell' && devOf[e.to]) input.rumble(devOf[e.to], 60, .3);
@@ -947,7 +949,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=48'),
+      import('./view.js?v=49'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
