@@ -1,5 +1,24 @@
 # Missiles with Love
 
+## v4 — 2026-12-30
+
+**The map says empty** (`empty.html`), a new game under the same name. Control sends the
+missile to an empty area. There are three on the map and none of them is empty. Come down
+as far from everybody as you can.
+
+- **One minute, four pictures, no cuts:** a radar, the tower it hangs in, the country as
+  points of light, and a pen line that is the way you flew and ends in an apology.
+- **One rule that pulls both ways:** you always sink, only warm air lifts you, and warm air
+  comes from people. A pilot who dares gets about 80 metres; hands off gets about 30.
+- **Three evenings** (a wedding, a sauna night, a school trip), laid out anew every time.
+  Once you have been there the map stops calling it empty.
+- **Losing is quiet.** The line stops, and nobody says anything.
+- **Share my line** makes a picture on your own device.
+- New modern voices and three recordings of our own music in `audio/empty/`. Same voices as
+  v1 (RHVoice *Aleksandr*, CC BY-SA 4.0) and v3 (Suopuhe *mv*). Lettering: Inter, IBM Plex
+  Mono, Newsreader (SIL OFL 1.1).
+- `test/empty.mjs` flies 720 missiles to keep the rule honest.
+
 ## v3 — 2026-12-30
 
 The whole thing is one minute, with a beginning and an end.
