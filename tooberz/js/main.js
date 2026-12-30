@@ -1,34 +1,34 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Beat } from './beat.js?v=53';
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=53';
-import { ViewCompatible } from './view-lite.js?v=53';
-import { COLORS, CREW } from './palette.js?v=53';
-import { Input } from './input.js?v=53';
-import { Audio, LEVELS } from './audio.js?v=53';
-import { Fear } from './fear.js?v=53';
-import { Voices } from './voice.js?v=53';
-import { CouchHud, SHORT } from './couch-hud.js?v=53';
-import { SHOUTS, shouts } from './shouts.js?v=53';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=53';
-import { homeLeft } from './homecoming.js?v=53';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=53';
-import { COURSES as LIST, TOUR } from './tour.js?v=53';
-import { Ease } from './ease.js?v=53';
-import { award, count, finest, medal, verdict } from './medals.js?v=53';
-import { Front } from './front.js?v=53';
-import { Wipe } from './wipe.js?v=53';
-import { ORD, cupTable, table } from './results.js?v=53';
-import { icon } from './icons.js?v=53';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=53';
-import { TWISTS, tonight, worth } from './night.js?v=53';
-import { Grudge } from './grudge.js?v=53';
-import { Lesson, pond } from './lesson.js?v=53';
-import { Coach } from './coach.js?v=53';
-import { Behind } from './behind.js?v=53';
+import { Beat } from './beat.js?v=54';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=54';
+import { ViewCompatible } from './view-lite.js?v=54';
+import { COLORS, CREW } from './palette.js?v=54';
+import { Input } from './input.js?v=54';
+import { Audio, LEVELS } from './audio.js?v=54';
+import { Fear } from './fear.js?v=54';
+import { Voices } from './voice.js?v=54';
+import { CouchHud, SHORT } from './couch-hud.js?v=54';
+import { SHOUTS, shouts } from './shouts.js?v=54';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=54';
+import { homeLeft } from './homecoming.js?v=54';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=54';
+import { COURSES as LIST, TOUR, trip } from './tour.js?v=54';
+import { Ease } from './ease.js?v=54';
+import { award, count, finest, medal, verdict } from './medals.js?v=54';
+import { Front } from './front.js?v=54';
+import { Wipe } from './wipe.js?v=54';
+import { ORD, cupTable, table } from './results.js?v=54';
+import { icon } from './icons.js?v=54';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=54';
+import { TWISTS, tonight, worth } from './night.js?v=54';
+import { Grudge } from './grudge.js?v=54';
+import { Lesson, pond } from './lesson.js?v=54';
+import { Coach } from './coach.js?v=54';
+import { Behind } from './behind.js?v=54';
 
-export const VERSION = 53;
+export const VERSION = 54;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -73,12 +73,19 @@ const SPEEDS = Object.keys(PACES);
 let pace = SPEEDS.includes(qs.get('water')) ? qs.get('water') : 'white';
 let raceType = 'classic', trial = null, resultsAt = 0, splitUntil = 0, dayBest = null;
 // A cup keeps the same seats (including CPU ids) across its heats: five for the Float Night, and the
-// WORLD TOUR is one too, down all of its rivers in order.
+// WORLD TOUR is one too, down all of its rivers: in their own order for somebody who has never raced, and after
+// that in a new one every time (tour.js, trip).
 // Store each heat once, by racer id. Reopening the table never adds points.
+let toured = false; try { toured = !!localStorage.getItem('tooberz:last'); } catch { /* a first visit, then */ }
 const CUPS = {
   // five sprints, drawn again for every night (night.js)
   cup: { name: 'Float Night', get heats() { if (this.of !== seedN) { this.of = seedN; this.five = tonight(TOUR.map(l => l.river), seedN); } return this.five; } },
-  tour: { name: 'World Tour', heats: TOUR.map(l => ({ river: l.river, label: l.short === 'Dinosaurs' ? 'Dinos' : l.short.split(' ').pop(), short: l.short })) },
+  tour: {
+    name: 'World Tour', n: 0, legs: null,
+    get heats() { return this.legs ||= (toured ? trip(seedN + this.n * 977, this.from) : TOUR).map(l => ({ river: l.river, label: l.short === 'Dinosaurs' ? 'Dinos' : l.short.split(' ').pop(), short: l.short })); },
+    /** the next one goes another way */
+    again() { this.from = this.heats[0].river.id; this.n++; this.legs = null; toured = true; },
+  },
 };
 const heatsOf = () => CUPS[raceType]?.heats;                                // nothing unless a cup is on
 // one for whoever is last, one more for each place, and two more for winning. Six or fewer always count from six: 8 5 4 3 2 1
@@ -365,6 +372,7 @@ function noFront() { if (!front) return; const had = front.ball; front.close(); 
 function river() { attract = true; devOf = []; newSim([0, 1, 2, 3].map(color => ({ color, bot: true, name: 'CPU' })), 0); }
 /** step: title, or for somebody who has just raced, where to go next */
 function toLobby(step = open() ? 'where' : 'game') {
+  if (cup && raceType === 'tour') CUPS.tour.again();
   trial = null; cup = null; going = false; attract = false; schoolOut();
   if (sim && !qs.has('seed')) seedN = nextSeed(seedN);
   noFront(); front = new Front({ input, host: couch, step }); $('graphics-mode').hidden = !view.compatible; $('labels').innerHTML = '';
@@ -372,7 +380,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=53'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=54'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -384,7 +392,7 @@ function noBall(error) { console.warn('Tooberz has no ball today:', error); ball
 
 // what the menus may ask of the couch, and tell it
 const TRIPS = {
-  tour: () => ({ name: 'World Tour', brief: `${TOUR.length} rivers, one after the other. Points for every place, and most points wins.`, marks: [] }),
+  tour: () => ({ name: 'World Tour', brief: `${TOUR.length} rivers, a new way round every time, and the Big Falls to finish. Most points wins.`, marks: [] }),
   cup: () => ({ name: 'Float Night', brief: 'Five quick sprints, a new twist in every one. Most points wins.', marks: CUPS.cup.heats.map(h => TWISTS[h.twist].name) }),
   daily: () => { const best = bestToday(today()); return { name: 'Daily Rush', brief: best ? 'Chase the gold diamond to beat your ' + hundredths(best.time) + '.' : 'You and two CPUs down the Original River. Set the first time of the day.', marks: [today() + ' UTC'] }; },
 };
@@ -924,7 +932,8 @@ function turn(now) {
     if (cup) {
       if (leave) toMenus();
       else if (going ||= proceed) {
-        const next = heatsOf()[(cup.round + 1) % heatsOf().length].river;
+        const over = cup.round + 1 === heatsOf().length; if (over && raceType === 'tour') CUPS.tour.again();
+        const next = heatsOf()[over ? 0 : cup.round + 1].river;
         going = false; if (hopping()) openHop(next); else toRace(nextCupHeat, { title: next.name, ready: () => drawn(next) });
       }
     } else if (proceed) toRace();
@@ -986,7 +995,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=53'),
+      import('./view.js?v=54'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -1048,7 +1057,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // tested at four frames a second.
 dressed.then(() => { window.__tz = {      // once the river is dressed: a test starts a race without waiting for anything
   VERSION, get R() { return front ? selectedRiver() : R; }, COLORS, input, audio,
-  get sim() { return sim; }, get cup() { return cup; }, get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get stopped() { return { for: freeze, again: Math.max(0, freezeCool) }; }, get front() { return front; }, get hop() { return hop; }, wipe, get busy() { return !!(passage || opening || wipe.busy); }, get seats() { return seats; }, get crew() { return dress(); },
+  get sim() { return sim; }, get cup() { return cup; }, route: () => couch.route(), get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get stopped() { return { for: freeze, again: Math.max(0, freezeCool) }; }, get front() { return front; }, get hop() { return hop; }, wipe, get busy() { return !!(passage || opening || wipe.busy); }, get seats() { return seats; }, get crew() { return dress(); },
   debug: {
     start(humans = ['kb1'], nBots = 2, type = raceType, water = pace) { raceType = type; pace = water; seats = humans.slice(); bots = crowd = nBots; passage = opening = null; wipe.clear(); if (hop) { hop.close(); hop = null; } startRun(); },
     advance(n) { advance(n); },
