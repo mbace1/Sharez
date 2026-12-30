@@ -1,6 +1,6 @@
 // Who lives on the West Coast, and what they are made of: trunks, folk, sea lions, a whale, boats. Used by west-coast-look.js.
-import { KIND } from '../look-kit.js?v=39';
-import { WHALE as W } from './west-coast.js?v=39';
+import { KIND } from '../look-kit.js?v=40';
+import { WHALE as W } from './west-coast.js?v=40';
 const { TRIM, BOARD, PLANK, WOOD, CLOTH, CLAY, PAINT, NEON, RUBBER } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin;
 export const st = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
 

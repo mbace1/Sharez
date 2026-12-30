@@ -1,5 +1,13 @@
 # TOOBERZ
 
+## v40 — 2026-12-30
+
+**Quicker to the river**
+
+- **A faster start.** The game asks for all of its parts at once instead of one after the other: about a fifth sooner to
+  the title on a slow phone connection.
+- **Swept for bugs** on all seven rivers.
+
 ## v39 — 2026-12-30
 
 **Better endings**

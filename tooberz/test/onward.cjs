@@ -9,6 +9,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   await Promise.all([['desk', 1280, 720], ['side', 844, 390, 1], ['up', 360, 640, 1]].map(async ([k, width, height, glass]) => {
     const p = await (await browser.newContext({ viewport: { width, height }, hasTouch: !!glass, isMobile: !!glass })).newPage(), errors = []; p.setDefaultTimeout(70000); p.on('pageerror', e => errors.push(e.message));
     await p.goto(base); await p.waitForFunction(() => window.__tz?.mode === 'lobby', null, { polling: 100 }); await p.evaluate(t => __tz.debug.start([t], 5), glass ? 'touch' : 'kb1'); await p.waitForFunction(() => __tz.mode === 'play', null, { polling: 100 });
+    await p.evaluate(() => { const { sim, debug } = __tz; debug.advance(200); sim.tubers[0].safeT = 0; sim._unseat(sim.tubers[0], { x: 2, y: 1, z: 0 }, sim.tubers[2], 'crash'); });
+    const who = await p.waitForFunction(() => /^[A-Z ]+ GOT YOU!$/.test(document.getElementById('st0').textContent) && document.getElementById('st0').textContent, null, { polling: 30, timeout: 15000 }).then(h => h.jsonValue(), () => ''); ok(who, `${k}: it says who knocked you in (${who})`);
     // four of them home half a second before you, the last still far up the river
     await p.evaluate(() => { const { sim, R, debug } = __tz; debug.advance(200); const home = t => sim.teleport(t, R.cx(R.LENGTH) + 1, -R.LENGTH - 2), [me, a, b, c] = sim.tubers; for (const t of [a, b, c]) { home(t); debug.advance(1); } debug.advance(30); home(me); debug.advance(2); });
     await p.waitForFunction(() => /SKIP AHEAD/.test(document.getElementById('st0').textContent)); const t0 = await p.evaluate(() => __tz.sim.time); ok(true, `${k}: it offers to skip ahead`);

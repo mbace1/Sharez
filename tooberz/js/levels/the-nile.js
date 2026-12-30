@@ -1,11 +1,11 @@
 // THE NILE — wide and lazy between sandbanks, with something very old keeping up along the bank;
 // then the river goes underground through a tomb, and comes out at the top of the cataracts.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=39';
-import { partyPool, withPool } from '../pool.js?v=39';
-import { lifters } from '../lifters.js?v=39';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=40';
+import { partyPool, withPool } from '../pool.js?v=40';
+import { lifters } from '../lifters.js?v=40';
 const POOL = partyPool({ name: 'THE BOAT PARTY', wear: 'croc', s: 44, to: 102, hw: 16.5, pour: .01, pads: [[58, -9], [66.5, -7], [75, -4]], giant: 84, train: 55, treats: [[60, 8], [60, 10.4], [98, 7.5], [98, 10]], boats: [[66, 11.5, .2], [90, 11.5, -.2]] });
-import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=39';
-import { passed } from '../pieces.js?v=39';
+import { between, house, palm, people, reeds, shore, stone } from './kit.js?v=40';
+import { passed } from '../pieces.js?v=40';
 
 // The tomb: a painted corridor with a bend in it, the Hall of the Rowers (wide, high, a ledge down each side
 // where they sit), and one more bend with daylight at the end of it. The look reads all of this.
@@ -88,7 +88,7 @@ const boat = [box(0, .1, 0, 1.25, .35, 2.9, '#9a6a3c'), box(0, .3, -3.2, .8, .3,
 export default {
   id: 'the-nile', ropes: [{ s: 80, u: 6, side: 1, tree: 'shaduf', c: '#8a5f38', leaf: '#c9955c' }], noArch: [POOL.shut], name: 'The Nile', short: 'The Nile', place: 'Aswan, Egypt', sign: 'THE NILE', bank: '#f2c14e',
   brief: 'Lazy water, one dark tomb, two cataracts. Something on the bank likes moving toys.',
-  look: () => import('./the-nile-look.js?v=39'),          // LOOKS.md
+  look: () => import('./the-nile-look.js?v=40'),          // LOOKS.md
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#8a6a5a', isle: '#dfbd7c', isleMoss: 0, moss: 1.6,
 
   dress(R) {

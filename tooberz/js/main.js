@@ -1,29 +1,29 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=39';
-import { ViewCompatible } from './view-lite.js?v=39';
-import { COLORS, CREW } from './palette.js?v=39';
-import { Input } from './input.js?v=39';
-import { Audio, LEVELS } from './audio.js?v=39';
-import { Fear } from './fear.js?v=39';
-import { Voices } from './voice.js?v=39';
-import { CouchHud, SHORT } from './couch-hud.js?v=39';
-import { SHOUTS, shouts } from './shouts.js?v=39';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=39';
-import { homeLeft } from './homecoming.js?v=39';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=39';
-import { COURSES as LIST, TOUR } from './tour.js?v=39';
-import { Ease } from './ease.js?v=39';
-import { award, count, finest, medal, verdict } from './medals.js?v=39';
-import { Front } from './front.js?v=39';
-import { Wipe } from './wipe.js?v=39';
-import { ORD, cupTable, table } from './results.js?v=39';
-import { icon } from './icons.js?v=39';
-import { Coach } from './coach.js?v=39';
-import { Behind } from './behind.js?v=39';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=40';
+import { ViewCompatible } from './view-lite.js?v=40';
+import { COLORS, CREW } from './palette.js?v=40';
+import { Input } from './input.js?v=40';
+import { Audio, LEVELS } from './audio.js?v=40';
+import { Fear } from './fear.js?v=40';
+import { Voices } from './voice.js?v=40';
+import { CouchHud, SHORT } from './couch-hud.js?v=40';
+import { SHOUTS, shouts } from './shouts.js?v=40';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=40';
+import { homeLeft } from './homecoming.js?v=40';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=40';
+import { COURSES as LIST, TOUR } from './tour.js?v=40';
+import { Ease } from './ease.js?v=40';
+import { award, count, finest, medal, verdict } from './medals.js?v=40';
+import { Front } from './front.js?v=40';
+import { Wipe } from './wipe.js?v=40';
+import { ORD, cupTable, table } from './results.js?v=40';
+import { icon } from './icons.js?v=40';
+import { Coach } from './coach.js?v=40';
+import { Behind } from './behind.js?v=40';
 
-export const VERSION = 39;
+export const VERSION = 40;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -366,7 +366,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=39'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=40'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -933,7 +933,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=39'),
+      import('./view.js?v=40'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
