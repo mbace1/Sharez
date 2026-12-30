@@ -50,7 +50,7 @@ To run a local checkout, start at the Sharez repository root:
 node tools/serve.mjs 8000   # then open http://localhost:8000/tooberz/
 ```
 
-**Couch Race** has ten rivers for up to four people. **Whitewater Canyon**
+**Couch Race** has eleven rivers for up to four people. **Whitewater Canyon**
 comes first: 560 m of rapids and drops, from dawn into a storm, with a close
 camera and the fights (grab, lean back, wait for TIPPY!, let go). **Original River** is
 the 620 m classic. **Dam Break** is a 370 m sprint with two timed spillways:

@@ -10,30 +10,30 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=50';
-import { ceiling, keep } from './ceilings.js?v=50';
+import { Ease } from './ease.js?v=51';
+import { ceiling, keep } from './ceilings.js?v=51';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=50';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=50';
-import { createPost } from './post.js?v=50';
-import { Face, faceSeen, REST } from './face.js?v=50';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=50';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=50';
-import { Weather } from './weather.js?v=50';
-import { Whitewater } from './whitewater.js?v=50';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=50';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=50';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=50';
-import { BossView } from './boss-view.js?v=50';
-import { Pow } from './pow.js?v=50';
-import { LeapView } from './leap-view.js?v=50';
-import { Toybox } from './toybox.js?v=50';
-import { Jet } from './jet.js?v=50';
-import { OneDraw } from './one-draw.js?v=50';
-import { TourBox } from './tour-box.js?v=50';
-import { Eye, EYE, Panes } from './panes.js?v=50';
+import { CLASSIC } from './river.js?v=51';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=51';
+import { createPost } from './post.js?v=51';
+import { Face, faceSeen, REST } from './face.js?v=51';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=51';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=51';
+import { Weather } from './weather.js?v=51';
+import { Whitewater } from './whitewater.js?v=51';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=51';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=51';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=51';
+import { BossView } from './boss-view.js?v=51';
+import { Pow } from './pow.js?v=51';
+import { LeapView } from './leap-view.js?v=51';
+import { Toybox } from './toybox.js?v=51';
+import { Jet } from './jet.js?v=51';
+import { OneDraw } from './one-draw.js?v=51';
+import { TourBox } from './tour-box.js?v=51';
+import { Eye, EYE, Panes } from './panes.js?v=51';
 
-import { COLORS, CREW } from './palette.js?v=50';
+import { COLORS, CREW } from './palette.js?v=51';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -2153,7 +2153,7 @@ void main(){
     const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
     // two or more people have a pace of their own (panes.js), podium and all: this one judges a picture for one
-    if (this.panes?.people.length > 1) this._last = 0;
+    if (this.panes?.people.length > 1 || this.unhurried) this._last = 0;
     else { const now = performance.now(); if (this._last && this.ease.tick(now - this._last)) this._eased(); this._last = now; }
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);

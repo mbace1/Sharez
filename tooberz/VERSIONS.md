@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v51 — 2026-12-30
+
+**Smooth on phones**
+
+- **Close enough counts.** A thumb that lands beside HANDS or HOP presses it.
+- **The paddle ring follows your thumb**, so turning back is quick wherever you started.
+- Easier on the battery: a fast phone screen no longer draws every picture twice, and the menu and a pause rest when nobody touches them.
+- The menu is there sooner.
+
 ## v50 — 2026-12-30
 
 **Venice at night**

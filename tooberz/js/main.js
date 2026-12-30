@@ -1,32 +1,33 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=50';
-import { ViewCompatible } from './view-lite.js?v=50';
-import { COLORS, CREW } from './palette.js?v=50';
-import { Input } from './input.js?v=50';
-import { Audio, LEVELS } from './audio.js?v=50';
-import { Fear } from './fear.js?v=50';
-import { Voices } from './voice.js?v=50';
-import { CouchHud, SHORT } from './couch-hud.js?v=50';
-import { SHOUTS, shouts } from './shouts.js?v=50';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=50';
-import { homeLeft } from './homecoming.js?v=50';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=50';
-import { COURSES as LIST, TOUR } from './tour.js?v=50';
-import { Ease } from './ease.js?v=50';
-import { award, count, finest, medal, verdict } from './medals.js?v=50';
-import { Front } from './front.js?v=50';
-import { Wipe } from './wipe.js?v=50';
-import { ORD, cupTable, table } from './results.js?v=50';
-import { icon } from './icons.js?v=50';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=50';
-import { TWISTS, tonight, worth } from './night.js?v=50';
-import { Grudge } from './grudge.js?v=50';
-import { Coach } from './coach.js?v=50';
-import { Behind } from './behind.js?v=50';
+import { Beat } from './beat.js?v=51';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=51';
+import { ViewCompatible } from './view-lite.js?v=51';
+import { COLORS, CREW } from './palette.js?v=51';
+import { Input } from './input.js?v=51';
+import { Audio, LEVELS } from './audio.js?v=51';
+import { Fear } from './fear.js?v=51';
+import { Voices } from './voice.js?v=51';
+import { CouchHud, SHORT } from './couch-hud.js?v=51';
+import { SHOUTS, shouts } from './shouts.js?v=51';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=51';
+import { homeLeft } from './homecoming.js?v=51';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=51';
+import { COURSES as LIST, TOUR } from './tour.js?v=51';
+import { Ease } from './ease.js?v=51';
+import { award, count, finest, medal, verdict } from './medals.js?v=51';
+import { Front } from './front.js?v=51';
+import { Wipe } from './wipe.js?v=51';
+import { ORD, cupTable, table } from './results.js?v=51';
+import { icon } from './icons.js?v=51';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=51';
+import { TWISTS, tonight, worth } from './night.js?v=51';
+import { Grudge } from './grudge.js?v=51';
+import { Coach } from './coach.js?v=51';
+import { Behind } from './behind.js?v=51';
 
-export const VERSION = 50;
+export const VERSION = 51;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -369,7 +370,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=50'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=51'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -838,6 +839,7 @@ function advance(steps) {
 
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!beat.draw(now, mode === 'pause' || mode === 'options' && optFrom === 'pause' ? 'still' : mode === 'lobby' && !flat() ? 'ball' : 'race', !!(pendingAct || passage || opening || input.touch.tap || input.touch.pause || input.hit.size))) return; view.unhurried = beat.slow;
   try { turn(now); } finally { input.endFrame(); }     // whatever goes wrong in a picture, a pressed key is only pressed once
 }
 // the menus have a tune and the sound of nothing else
@@ -950,7 +952,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=50'),
+      import('./view.js?v=51'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -975,11 +977,13 @@ async function setup3D() {
     compatibleGraphics();
   } finally { clearTimeout(timeout); }
 }
-await initPhysics();
+const physics = initPhysics();                                  // on its own thread, while the picture is made here
 await setup3D();
-await view.fetchLook?.(selectedRiver());
+if (flat()) await view.fetchLook?.(selectedRiver()); else view.fetchLook?.(selectedRiver());      // the ball does not need it, and a race waits for its own
+await physics;
+const beat = new Beat(!!view.phone);
 addEventListener('resize', () => { view.resize(); makeRoom(); });
-input.attachTouch({ zone: $('tzone'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), grab: $('tgrab'), pause: $('tpause') });
+input.attachTouch({ zone: $('tzone'), miss: $('tmiss'), base: $('tbase'), knob: $('tknob'), use: $('tuse'), hop: $('thop'), grab: $('tgrab'), pause: $('tpause') });
 // The touch help is longer than the keyboard's, so showing it moves the buttons. On the first touch
 // ever that happened under the finger, and the click landed beside what was tapped: it waits for the click.
 input.onTouch = () => {

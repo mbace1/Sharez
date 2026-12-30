@@ -9,7 +9,7 @@
 //
 // A toy adrift is a point on the water, not a body: it bumps into nothing.
 
-import { HOSE } from './hose.js?v=50';
+import { HOSE } from './hose.js?v=51';
 
 const DT = 1 / 60, G = 14;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

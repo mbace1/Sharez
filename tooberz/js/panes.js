@@ -8,12 +8,12 @@
 // The world is brought up to date once a frame. What depends on WHERE YOU LOOK FROM lives in an
 // Eye, and the view reads whichever Eye it has been handed.
 
-import { keep, ceiling } from './ceilings.js?v=50';
+import { keep, ceiling } from './ceilings.js?v=51';
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=50';
-import { COLORS } from './palette.js?v=50';
-import { tied } from './holding.js?v=50';
-import { ashore, bankSeat } from './last-view.js?v=50';
+import { createPost } from './post.js?v=51';
+import { COLORS } from './palette.js?v=51';
+import { tied } from './holding.js?v=51';
+import { ashore, bankSeat } from './last-view.js?v=51';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -85,7 +85,7 @@ export class Panes {
   _cap(ms) { return Object.values(this.known).find(k => k?.end && Math.abs(ms / k.ms - 1) < .02); }
   // Only ever down during a race: a picture that keeps changing its mind is worse than a plain one.
   _pace(dt) {
-    const now = performance.now(), ms = Math.min(250, now - this.last); this.last = now; if (PINNED) return;     // one hiccup, or a hidden tab, is not a trend
+    const now = performance.now(), ms = Math.min(250, now - this.last); this.last = now; if (PINNED || this.view.unhurried) return;     // one hiccup, or a hidden tab, is not a trend
     // more or fewer lenses is a different amount of work: nothing measured before it counts,
     // and a step still on trial is taken back to be tried again
     const n = this.shown.length; if (n !== this.count) { this.count = n; if (this.trial) { this.level = this.trial.from; this.trial = null; this._grade(); } this.slow = 0; this.took = []; this.ms = 16; return; }
