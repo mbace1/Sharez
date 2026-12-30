@@ -1,5 +1,11 @@
 # MOLT — versions
 
+## v0.14.0 — 2026-12-30
+
+- Portals are doors now, with round corners and a frame that stands out from the wall. The first is lilac, the second is mint. They slide open from a slit of light, a thin film moves inside, light falls on the floor, and the film ripples when something steps through.
+- Some robots leap high on the jets in their backs and land on two feet and a fist. A ring on the floor shows where. The Scout and the Boxer leap, and the Guard comes down hardest.
+- Scouts and Boxers dash, and Scouts, Poppers and plain Robots slide in low.
+
 ## v0.13.0 — 2026-12-30
 
 - A new look: painted, with low amber sun, teal shade, drifting fog and calmer, more pastel colours. The flashlight is softer and wider, and every body throws a soft shadow.
