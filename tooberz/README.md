@@ -17,7 +17,7 @@ and grabs send cans spinning in a spray of foam. Paddling, tussles, items and th
 
 ## Grab, brace, toss
 
-In **Couch Race** and **Float Cup**, hold grab close to a rival. Paddle away
+In **Couch Race** and **Float Night**, hold grab close to a rival. Paddle away
 until the HUD says **Release to toss!** Letting go early just releases your
 grip. A longer brace gives more lift; flick sideways as you release to sweep. If someone grabs you, hop to break free. Grabs are short and don't
 target recently remounted riders. **Daily Rush** keeps its existing rules.
@@ -37,7 +37,7 @@ A glancing hit spins a tube; a hard hit can carry through to another rider.
 A pitched landing bites the low rim and throws you sideways. Flat landings
 still skim. You keep steering during a wobble. Grab timing and the direction
 you release affect the throw; the attacker feels the recoil too. These
-changes are in Couch Race and Float Cup only, not Daily Rush.
+changes are in Couch Race and Float Night only, not Daily Rush.
 
 ## Play
 
@@ -68,7 +68,7 @@ How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
 **World Tour**, as a race type, is all seven of its rivers in order with the same crew:
 points by place carried from stop to stop, at the speed of water you picked.
 
-**Float Cup** keeps the same crew for three heats, across both courses. Points carry across heats, DNFs score zero, and tied leaders share the win.
+**Float Night** is five sprints down the last stretch of five World Tour rivers, with one thing changed in each (`js/night.js`) and the last one worth double. The same crew throughout; points carry, not finishing scores zero, and tied leaders share the win.
 
 **Last one afloat** (any river, 3 to 6 riders with the CPUs, up to 8 on the World Tour): an arch
 hangs over the river for all but one of you, and whoever is last when the others are
@@ -125,7 +125,7 @@ node test/fear.mjs                              # faces and voices
 node test/rowdy.mjs                             # grappling physics and counterplay
 node test/impact.mjs                            # contact chains and impact tuning
 NODE_PATH=$(npm root -g) node test/rowdy.cjs      # keyboard and mobile grappling
-NODE_PATH=$(npm root -g) node test/cup.cjs        # the Float Cup and the World Tour, whole; [cup tour] runs a part
+NODE_PATH=$(npm root -g) node test/cup.cjs        # the Float Night and the World Tour, whole; [cup tour] runs a part
 NODE_PATH=$(npm root -g) node test/smoke.cjs    # a browser (needs Playwright); [desk daily phone] runs a part
 NODE_PATH=$(npm root -g) node test/menu.cjs     # the steps of the menu and the options, keyboard and pad
 NODE_PATH=$(npm root -g) node test/globe.cjs    # the ball behind them; [desk names pad phone calm slow lite tour] runs a part

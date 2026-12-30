@@ -10,27 +10,27 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=40';
-import { ceiling, keep } from './ceilings.js?v=40';
+import { Ease } from './ease.js?v=45';
+import { ceiling, keep } from './ceilings.js?v=45';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=40';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=40';
-import { createPost } from './post.js?v=40';
-import { Face, faceSeen, REST } from './face.js?v=40';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=40';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=40';
-import { Weather } from './weather.js?v=40';
-import { Whitewater } from './whitewater.js?v=40';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=40';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=40';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=40';
-import { Toybox } from './toybox.js?v=40';
-import { Jet } from './jet.js?v=40';
-import { OneDraw } from './one-draw.js?v=40';
-import { TourBox } from './tour-box.js?v=40';
-import { Eye, EYE, Panes } from './panes.js?v=40';
+import { CLASSIC } from './river.js?v=45';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=45';
+import { createPost } from './post.js?v=45';
+import { Face, faceSeen, REST } from './face.js?v=45';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=45';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=45';
+import { Weather } from './weather.js?v=45';
+import { Whitewater } from './whitewater.js?v=45';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=45';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=45';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=45';
+import { Toybox } from './toybox.js?v=45';
+import { Jet } from './jet.js?v=45';
+import { OneDraw } from './one-draw.js?v=45';
+import { TourBox } from './tour-box.js?v=45';
+import { Eye, EYE, Panes } from './panes.js?v=45';
 
-import { COLORS, CREW } from './palette.js?v=40';
+import { COLORS, CREW } from './palette.js?v=45';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1383,7 +1383,7 @@ void main(){
     // tubes and the beans in them
     this.tourBox = sim.scuffle?.extra ? new TourBox(this, add, merge, at) : null;
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
-    this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length]));
+    this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length], i === 0 && this.skin));      // the first seat may have earned another (skins.js)
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
     add(this.crewDraw = new OneDraw(THREE, this.crewMat).take(...this.riders.map(v => v.tour ? v.solid.slice(0, -v.tour.all.length) : v.solid), ...this.riders.flatMap(v => v.tour ? [v.tour.all] : [])).mesh());      // the tour's toys last, so that only the ones in a hand are drawn
@@ -1395,15 +1395,19 @@ void main(){
     this.camera.position.set(this.focus.x, this.focus.y + 15, this.focus.z + 14);
   }
 
-  _tube(add, color) {
+  _tube(add, color, skin) {
     const g = add(new THREE.Group());
     // Vinyl sidewall, contrasting safety panels, dark piping and twin
     // grab handles share a draw. Keep the outside diameter of the collider.
     const many = this.phone && this.sim.tubers?.length > 6, ink = '#343136', parts = [
-      [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), color, at(0,0,0,1,1,1,Math.PI / 2)],
+      [new THREE.TorusGeometry(TUBE_R, TUBE_TUBE, this.phone ? 9 : 14, this.phone ? 28 : 36), skin?.base || color, at(0,0,0,1,1,1,Math.PI / 2)],
       [new THREE.TorusGeometry(TUBE_R + TUBE_TUBE, .018, many ? 4 : 5, many ? 28 : 36), ink, at(0,0,0,1,1,1,Math.PI / 2)],
     ];
-    for (let k = 0; k < 4; k++) {
+    if (skin?.need) {
+      for (const [from, arc, paint] of skin.arcs || []) parts.push([new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, Math.max(2, Math.ceil(arc * (many ? 4 : 6))), arc).rotateZ(from).rotateX(Math.PI / 2), paint || color]);
+      if (skin.icing !== undefined) parts.push([new THREE.TorusGeometry(TUBE_R, TUBE_TUBE * .9, many ? 8 : 11, many ? 24 : 34), skin.icing || color, at(0, TUBE_TUBE * .19, 0, 1, 1, 1, Math.PI / 2)]);
+      if (skin.bits) for (let k = 0; k < 26; k++) { const a = k * 2.4, r = TUBE_R + TUBE_TUBE * .62 * Math.sin(k * 1.7), y = TUBE_TUBE * (.19 + .9 * Math.sqrt(1 - .384 * Math.sin(k * 1.7) ** 2)); parts.push([new THREE.OctahedronGeometry(.05), skin.bits[k % skin.bits.length], at(Math.cos(a) * r, y, Math.sin(a) * r, 1.5, .5, .75, 0, a * 3, 0)]); }
+    } else for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + .47;
       for (const [offset, arc, paint] of [[0, .39, '#fff8dc'], [.46, .095, ink]]) {
         const panel = new THREE.TorusGeometry(TUBE_R, TUBE_TUBE + .014, many ? 9 : 12, many ? 3 : 4, arc);
