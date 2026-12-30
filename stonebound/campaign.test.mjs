@@ -160,42 +160,21 @@ test('the first cog crosses open water, slows in tar and launches from its movin
   assert.ok(u.x > x && u.x - x < speed * 0.3)
 })
 
-import { lessonStep, lessons } from './lessons.js'
-test('the tutorial follows real actions and ends after the barrage removes its target', () => {
-  const game = new Campaign()
-  const cursor = { cell: null, cast: -1 }
-  const steps = []
-  function mark() {
-    steps.push(lessonStep(game, cursor))
-  }
-  mark()
-  cursor.cell = tile(0, 3)
-  mark()
-  game.build([...game.breaches])
-  cursor.cell = null
-  mark()
-  game.arm()
-  mark()
-  cursor.cell = tile(2, 1)
-  mark()
-  game.deploy(cursor.cell, 0)
-  cursor.cell = null
-  mark()
-  game.fight()
-  game.raid()
-  mark()
-  game.lock = game.units[0]
-  mark()
-  cursor.cast = 0
-  mark()
-  const target = game.lock
-  game.cast(cursor.cast, target.x, target.z)
-  cursor.cast = -1
-  for (let n = 0; n < 56; n++) game.step(1 / 30)
-  assert.ok(!game.units.includes(target))
-  mark()
-  assert.deepEqual(
-    steps,
-    lessons.map((_, n) => n),
-  )
+import { lessonStep, lessons, opening } from './lessons.js'
+test('the first tap sinks a real ship, then one repair and a gun complete training', () => {
+  const g = opening(Campaign, () => {})
+  const u = g.units[0]
+  assert.equal(lessonStep(g), 0)
+  assert.ok(g.cast(0, u.x, u.z))
+  for (let i = 0; i < 52; i++) g.step(1 / 30)
+  assert.equal(g.kills, 1)
+  assert.equal(g.units.length, 0)
+  const town = new Campaign()
+  assert.equal(lessonStep(town), 1)
+  town.build([...town.breaches])
+  assert.ok(town.arm())
+  assert.equal(lessonStep(town), lessons.length - 1)
+  assert.ok(town.deploy(tile(2, 1), 0))
+  town.fight()
+  assert.equal(town.battery.length, 2)
 })

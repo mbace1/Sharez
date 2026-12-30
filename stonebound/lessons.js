@@ -1,23 +1,22 @@
-// The tutorial advances only from live simulation state. It has no separate
-// placement rules, scripted hits, timers for reading, or persistent rewards.
+// Three real actions, using the same walls, ammunition and guns as a campaign.
 export const lessons = [
-  ['stone', 'Tap a gold gap', 'Complete the ring to protect the keep.'],
-  ['hammer', 'Press Build', 'The preview shows where the stones go.'],
-  ['tower', 'Press Deploy', 'You can place guns inside sealed walls.'],
-  ['ball', 'Tap a blue +', 'Choose a firing position for your cannon.'],
-  ['ball', 'Press Place', 'Your cannon will fire automatically.'],
-  ['sword', 'Press Fight', 'Time will stop while you learn to aim.'],
-  ['target', 'Tap the white sail', 'Focus your guns for +1 damage per hit.'],
-  ['arrows', 'Press Barrage', 'Aim a volley at a group of enemies.'],
-  ['target', 'Tap the ship again', 'Fire the volley. The clock will start.'],
-  ['arrows', 'Volley away!', 'The number on Barrage counts down to reuse.'],
+  ['arrows', 'Tap the ship', 'One shot will sink it.', 'Fire'],
+  ['hammer', 'Tap the gold gap', 'Seal both stones with one tap.', 'Repair'],
+  ['ball', 'Tap the blue +', 'Station a cannon inside the wall.', 'Place'],
 ]
-export function lessonStep(g, state) {
-  if (g.phase === 'build') return g.secure ? 2 : state.cell == null ? 0 : 1
-  if (g.phase === 'arm') return !g.stock ? 5 : state.cell == null ? 3 : 4
-  if (g.cool[0] > 0) return 9
-  if (!g.lock) return 6
-  return state.cast === 0 ? 8 : 7
+export function opening(Campaign, send) {
+  const g = new Campaign()
+  g.build([...g.breaches])
+  g.arm()
+  g.fight()
+  g.raid()
+  g.battery = []
+  g.units[0].cd = 10
+  g.send = send
+  return g
+}
+export function lessonStep(game) {
+  return game.phase === 'battle' ? 0 : game.phase === 'build' ? 1 : 2
 }
 export const guide = [
   [

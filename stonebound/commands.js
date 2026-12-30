@@ -142,6 +142,12 @@ export function controller(dispatch) {
       ;[x, y] = dispatch.anchor()
       light(null)
     }
+    if (state.tutorial) {
+      marker.hidden = true
+      if (hit(0) || hit(3)) command($('#assist'))
+      if (hit(1)) command($('#exitLesson'))
+      return finish()
+    }
     marker.hidden = false
     const bar = $('#bottom').getBoundingClientRect(),
       vertical = bar.width < 199

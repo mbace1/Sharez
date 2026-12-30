@@ -1,5 +1,5 @@
-import { controller } from './commands.js?v=6'
-import { guide, lessons, lessonStep } from './lessons.js?v=6'
+import { controller } from './commands.js?v=6.1'
+import { guide, lessons, lessonStep, opening } from './lessons.js?v=6.1'
 import {
   Campaign,
   checkpoint,
@@ -15,9 +15,9 @@ import {
   Z,
   tile,
   R,
-} from './campaign.js?v=6'
-import { icon } from './icons.js?v=6'
-import * as V from './view.js?v=6'
+} from './campaign.js?v=6.1'
+import { icon } from './icons.js?v=6.1'
+import * as V from './view.js?v=6.1'
 const $ = (s) => document.querySelector(s),
   footer = $('footer'),
   panel = $('#panel'),
@@ -40,6 +40,8 @@ try {
 } catch {}
 const state = {
   tutorial: false,
+  joining: false,
+  volley: false,
   step: -1,
   cell: null,
   preview: [],
@@ -144,7 +146,7 @@ function pauseMenu() {
 }
 function help(back) {
   modal('Field guide', 'The Nine Sieges')
-  if (home) option('Play tutorial', 'ball', train, 'gold', 'Practice without changing your save')
+  if (home) option('Play tutorial', 'ball', () => train(), 'gold', 'Practice without changing your save')
   panel.insertAdjacentHTML(
     'beforeend',
     guide
@@ -162,68 +164,115 @@ function help(back) {
   )
   option('Back', 'next', back, 'gold')
 }
-function train() {
+function train(joining = false) {
   state.tutorial = true
-  game = new Campaign(event)
+  state.joining = joining
+  state.volley = false
+  game = opening(Campaign, event)
   enter()
 }
-function finishTraining() {
-  modal('Ready for battle', 'Tutorial complete')
+function leaveLesson() {
+  const joining = state.joining
+  state.joining = state.tutorial = state.volley = false
+  if (joining) start()
+  else title()
+}
+function completeLesson() {
+  try {
+    localStorage.sbIntro = 'done'
+  } catch {}
+  if (state.joining) {
+    state.tutorial = state.joining = false
+    game.fight()
+    return
+  }
+  modal('Wall secured', 'Practice complete')
   panel.insertAdjacentHTML(
     'beforeend',
-    '<p>You sealed the wall, placed a cannon and called a barrage. Use <b>Tar pit</b> to slow enemies and <b>Mend</b> to repair a breach.</p>',
+    '<p>Your cannon fires on its own. Use Barrage against a group and Mend to close a breach.</p>',
   )
   const slot = saved()
   option(
-    slot ? 'Resume siege ' + slot.wave : 'Begin campaign',
+    slot ? 'Resume siege ' + slot.wave : 'Defend Willowford',
     'sword',
     () => {
       state.tutorial = false
       if (slot) {
         game = slot
         enter()
-      } else start()
+      } else {
+        writeCheckpoint(new Campaign())
+        game.fight()
+      }
     },
     'gold',
   )
-  option('Practice again', 'ball', train)
+  option('Practice again', 'ball', () => train())
   option('Main menu', 'tower', title)
+}
+function targetLesson() {
+  if (state.step === 0) {
+    const u = game.units[0]
+    return u ? V.screen(u.x, u.z, 1) : null
+  }
+  return state.step === 1 ? V.screen(0.5, 3) : V.screen(2, 1)
+}
+function enactLesson() {
+  if (paused || !state.tutorial || state.volley) return
+  if (state.step === 0) {
+    const ship = game.units[0]
+    if (!ship || !game.cast(0, ship.x, ship.z)) return
+    state.volley = true
+    sound(130, 0.4, 0.18)
+    coach()
+  } else if (state.step === 1) {
+    game.build([...game.breaches])
+    game.arm()
+  } else if (game.deploy(tile(2, 1), 0)) completeLesson()
+}
+function nextLesson() {
+  state.volley = false
+  game = new Campaign(event)
+  if (state.joining) writeCheckpoint(game)
+  enter()
 }
 function coach() {
   $('#instruction').hidden = state.tutorial
   $('#coach').hidden = !state.tutorial
+  document.body.classList.toggle('training', state.tutorial)
   if (!state.tutorial) {
     state.step = -1
     return
   }
-  state.step = lessonStep(game, state)
-  const [symbol, touchAction, detail] = lessons[state.step]
-  const action = touchAction.replace('Tap', 'Select')
-  $('#lesson').innerHTML = icon(symbol) + '<div><b>' + action + '</b><span>' + detail + '</span></div>'
-  // Leave the camera live, but never let an unrelated command strand the lesson.
-  const next =
-    state.step === 7 ? $('#ability0') : [1, 2, 4, 5].includes(state.step) ? footer.lastElementChild : null
-  for (const b of footer.children) {
-    b.disabled = b !== next
-    b.classList.toggle('guided', b === next)
-  }
-  previous = ''
-  update()
+  state.step = lessonStep(game)
+  const [symbol, action, detail, label] = lessons[state.step]
+  $('#lesson').innerHTML =
+    icon(symbol) +
+    '<div><b>' +
+    (state.volley ? 'Volley away!' : action) +
+    '</b><span>' +
+    (state.volley ? 'Watch the impact.' : detail) +
+    '</span></div>'
+  $('#exitLesson').textContent = state.joining ? 'Skip' : 'Exit'
+  const assist = $('#assist')
+  assist.textContent = label
+  assist.disabled = state.volley
+  assist.onclick = enactLesson
 }
 function showLesson() {
   if (!state.tutorial) return
   fit = false
-  if (game.phase === 'battle') {
-    const ship = game.units[0]
-    if (ship) V.frame(ship.x, ship.z + 1.54, 1.08)
-  } else V.center(game.phase)
+  V.center(game.phase)
+  if (game.phase === 'battle') V.frame(-4, -12.8, 1.22)
+  else if (game.phase === 'build') V.frame(0.3, 1.72, 1.23)
+}
+function writeCheckpoint(g) {
+  try {
+    localStorage.setItem('stonebound.siege', checkpoint(g))
+  } catch {}
 }
 function save() {
-  if (state.tutorial) return
-
-  try {
-    localStorage.setItem('stonebound.siege', checkpoint(game))
-  } catch {}
+  if (!state.tutorial) writeCheckpoint(game)
 }
 function forget() {
   try {
@@ -240,6 +289,7 @@ function saved() {
 function title() {
   state.tutorial = false
   state.step = -1
+  state.joining = state.volley = false
   home = true
   $('#play').hidden = true
   $('#title').hidden = false
@@ -256,13 +306,20 @@ function title() {
           ? 'Captain Ada at 6'
           : 'Trebuchet at 3')
   const slot = saved()
-  $('#start').innerHTML = icon('sword') + (slot ? 'Resume siege ' + slot.wave : 'Begin campaign')
+  let learn = !slot && !honors
+  try {
+    learn = learn && localStorage.sbIntro !== 'done'
+  } catch {}
+  $('#start').innerHTML =
+    icon('sword') + (slot ? 'Resume siege ' + slot.wave : learn ? 'Play & learn' : 'Begin campaign')
   $('#start').onclick = slot
     ? () => {
         game = slot
         enter()
       }
-    : start
+    : learn
+      ? () => train(true)
+      : start
   game = new Campaign()
   game.build([tile(0, 3), tile(1, 3)])
   for (let x of [-5, 0, 5]) game.spawn(0, tile(x, -9))
@@ -302,7 +359,7 @@ function enter() {
   phase()
 }
 function end(win) {
-  if (state.tutorial) return finishTraining()
+  if (state.tutorial) return
   forget()
   if (win) {
     honors++
@@ -359,7 +416,7 @@ function phase() {
   fast = false
   fit = false
   resume()
-  if (state.tutorial && game.phase === 'battle') game.raid()
+
   controls()
   V.center(game.phase === 'battle' ? 'combat' : game.phase)
   if (state.tutorial) {
@@ -516,6 +573,12 @@ function controls() {
   const build = game.phase === 'build',
     arm = game.phase === 'arm',
     selected = state.cell != null
+  if (state.tutorial) {
+    coach()
+    previous = ''
+    update()
+    return
+  }
   const hint = (msg) => ($('#instruction').innerHTML = msg)
   if (build) {
     const note = selected
@@ -618,7 +681,10 @@ function controls() {
             'gold',
           )
           option('Back', 'undo', resume)
-        } else game.fight()
+        } else {
+          writeCheckpoint(new Campaign())
+          game.fight()
+        }
       },
       'gold',
     )
@@ -655,7 +721,6 @@ function controls() {
     )
   }
   previous = ''
-  if (state.tutorial) tip('')
   coach()
   update()
 }
@@ -666,13 +731,13 @@ function update() {
   if (previous === sig) return
   previous = sig
   $('#region').textContent = state.tutorial
-    ? 'Tutorial · ' + Math.min(9, state.step + 1) + '/9'
+    ? 'Learn · ' + (state.step + 1) + '/3'
     : realms[game.realm] + ' · ' + game.wave + '/9'
   $('#phase').textContent = { build: 'Fortify', arm: 'Deploy', battle: 'Defend' }[game.phase] || ''
   $('#timer').textContent = status
   $('#timer').classList.toggle('low', t && game.time < 11)
   $('#hp').innerHTML = icon('shield') + game.hp
-  if (game.phase === 'battle') {
+  if (game.phase === 'battle' && !state.tutorial) {
     if (!state.aim)
       $('#instruction').textContent =
         state.cast >= 0
@@ -696,8 +761,17 @@ function select(x, y) {
   const p = V.unproject(x, y)
   let u = Math.round(p.x),
     v = Math.round(p.z)
-  const training = state.tutorial
-  if (training && ![0, 3, 6, 8].includes(state.step)) return
+  if (state.tutorial) {
+    const target = targetLesson()
+    if (state.volley || !target) return
+    if (Math.hypot(x - target[0], y - target[1]) < (state.step === 0 ? Math.max(60, V.hitSize(0) * 1.3) : 55))
+      enactLesson()
+    else {
+      showLesson()
+      tip('Follow the gold ring or press ' + lessons[state.step][3], 1650)
+    }
+    return
+  }
   // Snap a near miss to the closest playable mark. An explicit open build tile
   // remains available for expansion, even next to an unrepaired breach.
   if (game.phase !== 'battle') {
@@ -705,8 +779,8 @@ function select(x, y) {
     const i = tile(u, v)
     const onBoard = Math.max(Math.abs(u), Math.abs(v)) <= R
     const usable = onBoard && (build ? game.can([i]) : game.available(i) && game.held.has(i))
-    if (training || !usable) {
-      let distance = training ? 36 : 24,
+    if (!usable) {
+      let distance = 28,
         closest = null
       for (const j of build ? game.breaches : game.held) {
         if (build ? game.walls.has(j) : !game.available(j)) continue
@@ -720,9 +794,6 @@ function select(x, y) {
       if (closest != null) {
         u = X(closest)
         v = Z(closest)
-      } else if (training) {
-        showLesson()
-        return
       }
     }
   }
@@ -780,10 +851,7 @@ function select(x, y) {
       edge = t.edge
     }
   }
-  if (training && !enemy) {
-    showLesson()
-    return
-  }
+
   if (state.cast >= 0) {
     const snap = state.cast !== 2 && enemy
     if (game.cast(state.cast, snap ? enemy.x : p.x, snap ? enemy.z : p.z)) {
@@ -798,10 +866,7 @@ function select(x, y) {
       game.battery.every((b) => Math.hypot(X(b.i) - enemy.x, Z(b.i) - enemy.z) > arms[b.t].range + game.reach)
     )
       tip('Beyond gun range · Use Barrage')
-    if (training) {
-      controls()
-      return
-    }
+
     if (edge) {
       V.frame(enemy.x, enemy.z, 0.78)
       fit = false
@@ -865,8 +930,8 @@ bind('minus', () => {
 bind('turn', V.turn)
 
 $('#tutorial').innerHTML = icon('ball') + 'Tutorial'
-$('#tutorial').onclick = train
-$('#exitLesson').onclick = title
+$('#tutorial').onclick = () => train()
+$('#exitLesson').onclick = leaveLesson
 $('#help').innerHTML = icon('book') + 'Field guide'
 $('#help').onclick = () => help(resume)
 document.addEventListener('visibilitychange', () => {
@@ -881,7 +946,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!paused) pause()
     else if (home) resume()
-    else if (!state.tutorial || state.step !== 9 || game.time > 54.18) {
+    else if (!state.tutorial || game.stock !== 0 || game.phase !== 'arm') {
       if (!home && ['build', 'arm', 'battle'].includes(game.phase)) resume()
     }
   }
@@ -894,6 +959,7 @@ const pollControls = controller({
     update()
   },
   anchor() {
+    if (state.tutorial) return targetLesson() || [innerWidth / 2, innerHeight / 2]
     if (game.phase === 'battle') {
       const u = game.lock || game.units[0]
       if (u) return V.screen(u.x, u.z, 1)
@@ -932,13 +998,13 @@ function loop(now) {
   last = now
   pollControls(game, state, home, paused, dt, now)
   if (!paused && !home) {
-    const waiting = state.tutorial && state.step !== 9
+    const waiting = state.tutorial && !state.volley
     acc = waiting ? 0 : acc + dt * (fast ? 2 : 1)
     while (acc >= 1 / 30 && !paused) {
       game.step(1 / 30)
       acc -= 1 / 30
     }
-    if (state.tutorial && state.step === 9 && game.time <= 54.18 && !paused) finishTraining()
+    if (state.tutorial && state.volley && game.time <= 54.25 && !paused) nextLesson()
     if (!paused) update()
     if (toastUntil && now > toastUntil) {
       $('#tip').textContent = ''

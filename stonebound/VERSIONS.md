@@ -1,3 +1,8 @@
+## v6.1 — 2026-12-30
+First fire
+
+Sink a ship with your first tap. Follow the gold ring to close the gate and place a cannon, then carry that work straight into the campaign. The three lessons wait for your input. You can skip them or practice again without spending a saved siege.
+
 ## v6 — 2026-12-30
 Willowford
 

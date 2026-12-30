@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js'
-import { X, Z, sites } from './campaign.js?v=6'
+import { X, Z, sites } from './campaign.js?v=6.1'
 export const { sin, cos, PI } = Math,
   tau = 2 * PI
 export const blue = 0x587763,
