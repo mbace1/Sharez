@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=24';
-import { Fog } from './fog.js?v=24';
+import { LOOK } from './looks.js?v=25';
+import { Fog } from './fog.js?v=25';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -649,11 +649,11 @@ export const dust = new Motes(160, { size: .34, color: [.30, .27, .25], grav: -.
 const flakes = new Motes(light3D ? 500 : phone ? 850 : 1100, { size: .024, color: LOOK.flake.color, grav: LOOK.flake.grav, drag: 2.4, life: 7, leaf: 1, soft: 0, lit: 1 });
 let drift = 0;
 // `yaw` is the way it blows. Whoever calls it is saying something: see runUpdate in main.js
-export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2),
-  gale(yaw, hard = 1) { this.x = Math.sin(yaw); this.z = Math.cos(yaw); this.s = -17; this.hard = reduceMotion.matches ? hard * .35 : hard; if (fog) fog.pour(yaw + Math.PI, 1, 4); },
+export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2), push: new V3(), full: 0,          // `now` is what is seen, and calmer for whoever asked for less motion; `push` is what it does to a fight, the same for everybody
+  gale(yaw, hard = 1) { this.x = Math.sin(yaw); this.z = Math.cos(yaw); this.s = -17; this.full = hard; this.hard = reduceMotion.matches ? hard * .35 : hard; if (fog) fog.pour(yaw + Math.PI, 1, 4); },
   update(dt, at, t) {
     if (this.s < 24) { this.s += 10.5 * dt; petals.sweep(at, dt); } const d = this.s - (at.x * this.x + at.z * this.z), here = this.s < 24 && d > -2 ? this.hard * Math.exp(-Math.max(0, d) * .2) * Math.min(1, (d + 2) / 2.6) : 0;
-    gale.value.set(this.x, this.z, this.s, this.s < 24 ? this.hard : 0); this.now.set(.45 + Math.sin(t * .5) * .3 + Math.sin(t * 1.9) * .16 + this.x * here * 5.5, 0, .18 + Math.cos(t * .37) * .25 + this.z * here * 5.5); return here; } };
+    gale.value.set(this.x, this.z, this.s, this.s < 24 ? this.hard : 0); this.now.set(.45 + Math.sin(t * .5) * .3 + Math.sin(t * 1.9) * .16 + this.x * here * 5.5, 0, .18 + Math.cos(t * .37) * .25 + this.z * here * 5.5); const k = this.hard > 0 ? here * this.full / this.hard * 5.5 : 0; this.push.set(this.x * k, 0, this.z * k); return here; } };
 export const petals = { burst(x, y, z, n) { for (let i = 0; i < n * .55; i++) flakes.throw(x + rand(-.15, .15), y + rand(-.2, .2), z + rand(-.15, .15), rand(-2.6, 2.6), rand(.4, 3.4), rand(-2.6, 2.6), rand(3, 7), rand(.018, .034)); },
   // they come down all the time, and now and then the wind takes a tree at once
   update(dt, focus, t) { const gust = Math.max(0, Math.sin(t * .23) * Math.sin(t * .61 + 1)) ** 2, storm = clamp(sky2.fall - 1.4, 0, 2) / 2, c = Math.cos(VIEW.yaw), s = Math.sin(VIEW.yaw), W = .32 + storm * 2.0; BLOW.value.set(-c * W + s * W * .25, s * W + c * W * .25);

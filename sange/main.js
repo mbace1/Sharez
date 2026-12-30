@@ -1,22 +1,22 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, skyOf, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=24';
-import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=24';
-import { HUE, Spirits } from './spirits.js?v=24';
-import { faceOf } from './faces.js?v=24';
-import { Offers } from './offers.js?v=24';
-import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=24';
-import { Wrath } from './wrath.js?v=24';
+import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, skyOf, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=25';
+import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=25';
+import { HUE, Spirits } from './spirits.js?v=25';
+import { faceOf } from './faces.js?v=25';
+import { Offers } from './offers.js?v=25';
+import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=25';
+import { Wrath } from './wrath.js?v=25';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { drawing, family, glyph as padSign } from './pads.js?v=24';
-import { crows, fires, souls } from './wood.js?v=24';
-import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=24';
-import { litter, reap, smallThings } from './small.js?v=24';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=24';
-import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=24';
-import { Score, grove } from './score.js?v=24';
-import { Voices } from './voices.js?v=24';
-import { buildRyu } from './ryu.js?v=24';
+import { drawing, family, glyph as padSign } from './pads.js?v=25';
+import { crows, fires, souls } from './wood.js?v=25';
+import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=25';
+import { litter, reap, smallThings } from './small.js?v=25';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=25';
+import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=25';
+import { Score, grove } from './score.js?v=25';
+import { Voices } from './voices.js?v=25';
+import { buildRyu } from './ryu.js?v=25';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
@@ -129,12 +129,12 @@ let heat = 0;
 // the whole sky lights up, and for a moment every one of them has forgotten you
 function gawk() { let n = 0; for (const e of enemies) if (!e.dead && e.state === 'fight' && !e.atk && !BOSS.has(e.kind) && e.stagger <= 0 && !(e.callT > 0 || e.ringT > 0)) { e.offT = 0.85; e.guarding = e.tok = false; e.drawT = e.showT = 0; n++; } return n; }
 // the storm: a front crosses the clearing, and it takes everybody some way with it. The dead weigh less than you
-const blown = () => run.sky === 'wind' && wind.s < 24 && Math.hypot(WIND.x, WIND.z) > 1.6;
+const blown = () => run.sky === 'wind' && wind.s < 24 && Math.hypot(PUSH.x, PUSH.z) > 1.2;
 function weather(dt) {
   if (run.sky !== 'wind' || run.phase !== 'fight') return;
   if ((run.gustT = (run.gustT ?? 3) - dt) <= 0) { run.gustT = rand(5.5, 8.5); wind.gale(VIEW.yaw + (Math.random() < 0.5 ? 1 : -1) * rand(1, 2.1), 1); SFX.wind(1.1); }
-  if (!blown()) return; for (const f of [...players, ...enemies]) if (!f.dead && !f.down && f.state === 'fight' && !f.K?.poise) { const k = (f.isPlayer ? 0.10 : 0.30) * dt; f.move(WIND.x * k, WIND.z * k); }
-  for (const a of arrows) { a.m.position.x += WIND.x * 0.75 * dt; a.m.position.z += WIND.z * 0.75 * dt; }
+  if (!blown()) return; for (const f of [...players, ...enemies]) if (!f.dead && !f.down && f.state === 'fight' && !f.K?.poise) { const k = (f.isPlayer ? 0.10 : 0.30) * dt; f.move(PUSH.x * k, PUSH.z * k); }
+  for (const a of arrows) { a.m.position.x += PUSH.x * 0.75 * dt; a.m.position.z += PUSH.z * 0.75 * dt; }
 }
 let voices = null, boltT = 6;
 function wood(dt) {
@@ -194,7 +194,7 @@ const KIND = {
   master: { hp: 130, run: 2.0, push: 16, rush: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.9, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
 };
 
-const WIND = wind.now;
+const WIND = wind.now, PUSH = wind.push;
 // ---------- fighters ----------
 const ATK = {
   cut: { w: 0.26, a: 0.11, r: 0.36, reach: 2.0, arc: 0.6, lunge: 0.45 },
@@ -333,7 +333,7 @@ class Fighter {
     if (this.down) { this.downT -= dt; this.speedNow = 0; if (this.downT <= 0) bleedOut(this); return; }
     if (this.evT > 0) {
       this.evT -= dt;
-      const u = Math.max(0, this.evT / this.evTot), sp = (blown() ? 1 + clamp((WIND.x * this.evV.x + WIND.z * this.evV.z) * 0.09, -0.25, 0.45) : 1) * (this.isPlayer ? TUNE.dodgeSpeed * (1 + 0.06 * lvl('wind')) : this.evSp || 7) * (0.3 + 0.7 * u);
+      const u = Math.max(0, this.evT / this.evTot), sp = (blown() ? 1 + clamp((PUSH.x * this.evV.x + PUSH.z * this.evV.z) * 0.09, -0.25, 0.45) : 1) * (this.isPlayer ? TUNE.dodgeSpeed * (1 + 0.06 * lvl('wind')) : this.evSp || 7) * (0.3 + 0.7 * u);
       this.move(this.evV.x * sp * dt, this.evV.z * sp * dt); this.speedNow = sp;
       if (this.evHit) shadeCut(this);
       if (this.evT <= 0 && !this.isPlayer) this.offT = 0.42;          // he lands, and has to find his feet
@@ -1142,7 +1142,7 @@ function bleedOut(p) { p.down = false; die(p, { pos: p.pos.clone() }, new V3(p.p
 // he who told them what to do is gone, and for a moment none of them knows
 const PAIRS2 = new Set(['zombie', 'bandit', 'ronin', 'spear', 'glaive', 'gaki', 'shinobi']);
 function lost(c) {
-  let n = 0; for (const o of enemies) { if (o.dead || o.K.poise || o.kind === 'chief' || o.kind === 'monk' || Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) > 11) continue; o.both = null; o.tok = o.guarding = false; o.cd = Math.max(o.cd, rand(1.8, 3)); o.backT = rand(1.4, 2.4); if (o.atk && o.atk.phase === 'w') o.atk = null; o.plan.length = 0; if (n++ < 2) word(o, '怯'); }
+  let n = 0; for (const o of enemies) { if (o.dead || o.K.poise || o.kind === 'chief' || o.kind === 'monk' || Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) > 11) continue; o.both = null; o.tok = o.guarding = false; o.cd = Math.max(o.cd, rand(1.8, 3)); o.backT = rand(1.4, 2.4); o.drawT = o.showT = 0; if (o.atk && o.atk.phase === 'w') o.atk = null; o.plan.length = 0; if (n++ < 2) word(o, '怯'); }
   if (n) { SFX.sigh(); SFX.toll(); } return n;
 }
 function die(def, att, mid, dirv, a, final) {
@@ -1852,7 +1852,7 @@ function renderBest() {
 }
 function clearField() {
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; pall.k = run.fade = 0; $('fade').style.opacity = 0; if (run.phase === 'travel') run.phase = '';
-  if (dragon) { dragon.remove(); dragon = null; } folkGone(); run.oath = ''; run.debt = 0;
+  if (dragon) { dragon.remove(); dragon = null; } folkGone(); run.oath = ''; run.sky = ''; run.debt = 0;
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; quakes.clear(); wrath.clear(); for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   timers.length = 0; FLASH.by = FLASH.to = null; FLASH.cut = []; clearHeld(); drawMarks();
 }

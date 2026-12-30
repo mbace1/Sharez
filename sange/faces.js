@@ -1,6 +1,6 @@
 // The six of them, as the wood carved them: paper-white wood, black lacquer, one colour each.
 // Half of a face is written down and the other half is its mirror, which is how a mask is made.
-import { MASKS } from './run.js?v=24';
+import { MASKS } from './run.js?v=25';
 
 const INK = '#17110e', WOOD = '#f3ead8', SHADE = '#cdbfa6';
 const line = (d, w = 2.4, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, fill = (d, c) => `<path d="${d}" fill="${c}"/>`;

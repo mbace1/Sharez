@@ -1,5 +1,14 @@
 # SANGE — versions
 
+## v25 — 2026-12-30
+
+Four small things put right.
+
+- When the one with the banner falls, a bowman who was already drawing lets go of it too.
+- The weather of one night does not follow you into the next.
+- Somebody who asked for less motion sees a calmer storm, and fights in the same one as everybody.
+- The test page measures again if you look away, instead of counting it as a win.
+
 ## v24 — 2026-12-29
 
 No two nights have the same weather.

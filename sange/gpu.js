@@ -108,7 +108,7 @@ async function webgpu(cv) {
 }
 
 // ---------- the clock, and the comparison ----------
-const MAKE = { gl: webgl, gpu: webgpu }, NAME = { gl: 'WebGL', gpu: 'WebGPU' }, made = {}, why = {}; let api = '', load = 2, now = null, was = 0, clock = 0, gaps = [], busy = [], waiting = 0, shown = 0, run = 0;
+const MAKE = { gl: webgl, gpu: webgpu }, NAME = { gl: 'WebGL', gpu: 'WebGPU' }, made = {}, why = {}; let api = '', load = 2, now = null, was = 0, clock = 0, gaps = [], busy = [], waiting = 0, shown = 0, run = 0, left = false;
 const mid = (a, q = .5) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, s.length * q | 0)] : 0; };
 async function use(k, l = load) {
   const id = ++run; if (!made[k] && !why[k]) { const c = document.createElement('canvas'); c.hidden = true; document.body.prepend(c); try { made[k] = { cv: c, r: await MAKE[k](c) }; } catch (e) { why[k] = e.message || String(e); c.remove(); } } if (id !== run) return false; if (why[k]) { $('say').textContent = `${NAME[k]}: ${why[k]}`; return false; }
@@ -122,12 +122,13 @@ function frame(t) {
 }
 const sleep = s => new Promise(r => setTimeout(r, s * 1000));
 async function compare(each = 4) {
-  $('go').disabled = true; $('out').hidden = true; const R = {}; for (const l of LOADS) for (const k of l % 4 ? ['gl', 'gpu'] : ['gpu', 'gl']) { if (!await use(k, l)) continue; await sleep(each * .25); gaps = []; busy = []; await sleep(each * .75); (R[l] ||= {})[k] = { fps: Math.round(1000 / mid(gaps)), chip: mid(busy) }; }
+  $('go').disabled = true; $('out').hidden = true; const R = {}; for (const l of LOADS) for (const k of l % 4 ? ['gl', 'gpu'] : ['gpu', 'gl']) { if (!await use(k, l)) continue; for (let again = 0; again < 3; again += left ? 0 : 1) { while (document.hidden) await sleep(.3); left = false; await sleep(each * .25); gaps = []; busy = []; await sleep(each * .75); if (!left && gaps.length && busy.length) break; } if (!gaps.length || !busy.length) continue; /* looked away: that one is measured again */ (R[l] ||= {})[k] = { fps: Math.round(1000 / mid(gaps)), chip: mid(busy) }; }
   const cell = r => r ? `${r.fps} a second, ${r.chip.toFixed(1)} ms` : 'did not run', full = Math.max(...Object.values(R).flatMap(r => Object.values(r).map(q => q.fps))), most = k => Math.max(0, ...LOADS.filter(l => R[l] && R[l][k] && R[l][k].fps >= full * .92)), a = most('gl'), b = most('gpu'), last = R[8] || {}, x = last.gl && last.gpu ? last.gl.chip / last.gpu.chip : 0;
   const word = why.gpu ? why.gpu : a === b ? `Both keep up as far as load ${a || 'none'}. At load 8 WebGPU needs ${Math.round(100 / (x || 1))}% of the time WebGL does.` : `${a > b ? 'WebGL' : 'WebGPU'} keeps up as far as load ${Math.max(a, b)}, the other one as far as ${Math.min(a, b) || 'none'}.`;
   $('out').innerHTML = `<table><tr><th>Load</th><th>WebGL</th><th>WebGPU</th></tr>${LOADS.map(l => `<tr><td>${l}</td><td>${cell(R[l]?.gl)}</td><td>${cell(R[l]?.gpu)}</td></tr>`).join('')}</table><p></p>`; $('out').querySelector('p').textContent = word; $('out').hidden = false; $('go').disabled = false; await use(why.gpu ? 'gl' : 'gpu', 2); return { R, word };
 }
 $('bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('out').hidden = true; if (b.id === 'go') compare(); else use(b.dataset.api || api || 'gl', +b.dataset.load || load); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) left = true; });
 addEventListener('resize', () => now && !$('go').disabled && use(api));
 window.__gpu = { hold: false, use, compare, made, why, gaps: () => gaps, step(n, at = clock) { clock = at; for (let i = 0; i < n; i++) { clock += .033; now.r.draw(clock, .033); } return now.r.done(); } };
 await use('gl', 2); requestAnimationFrame(frame);
