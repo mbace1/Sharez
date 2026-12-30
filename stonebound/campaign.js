@@ -245,7 +245,9 @@ export class Campaign {
     this.dirty = false
   }
   spawn(type, i) {
-    const max = [8, 3, 7, 9, 23][type] + Math.floor(this.wave * 0.69)
+    const max =
+      [8, 3, 7, 9, 23][type] +
+      Math.floor(this.wave * 0.69 + (this.calm ? 0 : Math.max(0, this.wave - 2) * 0.3))
     const u = {
       type,
       x: X(i),
@@ -285,10 +287,12 @@ export class Campaign {
           : sample(w < 3 ? [1, 1, 2, 3] : [1, 2, 3, 3])
     // Give the opening broadside a clear run between the northern headlands.
     if (t === 0 && w === 1 && r === 0) pos = -4
+    // Give the player first refusal on the opening shot. Crews take over if they wait.
+    if (w === 1 && r === 0) for (const gun of this.battery) gun.cd = 3.45
     this.spawn(t, entry(pos))
     if (t === 1 || (w >= 3 && r % 2 === 0)) this.spawn(1, entry(pos + 1))
     if (w >= 6 && r % 3 === 0) this.spawn(1, entry(pos - 1))
-    if (!this.calm && w >= 3 && r % 3 === 2 && !boss) this.spawn(3, entry(pos - 2))
+    if (!this.calm && w >= 3 && r % 2 === 1 && !boss) this.spawn(3, entry(pos - 2))
     this.next = w === 1 ? 3.7 : w === 2 ? 4.25 : 4.83 - w * 0.18
   }
   // The keep has a separate player-controlled shot. The other guns keep firing.
@@ -543,10 +547,14 @@ export class Campaign {
       s.age += dt
       if (s.age < s.duration) return true
       if (s.t === -1) this.strike(s.cell, s.power, s)
-      else
+      else {
+        const before = this.hits
         for (const u of this.units)
           if (u === s.target || Math.hypot(u.x - s.target.x, u.z - s.target.z) <= s.area)
             this.hit(u, s.power, s.t === 4)
+        // If a crew already killed this target, give the player their shot back.
+        if (s.t === 4 && this.hits === before) this.reload = 0
+      }
       this.send('impact', s)
       return false
     })

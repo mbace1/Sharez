@@ -310,3 +310,28 @@ test('a v6.0 checkpoint can retry a lost battle without losing upgrades', () => 
   const retry = restore(JSON.stringify(raw))
   assert.deepEqual([retry.wave, retry.hp, retry.damage, retry.phase], [3, 7, 4, 'build'])
 })
+
+test('a player who takes three seconds to aim can still sink the first sail', () => {
+  const g = fresh()
+  g.arm()
+  g.deploy(tile(2, 1), 0)
+  g.fight()
+  for (let n = 0; n < 90; n++) g.step(1 / 30)
+  assert.ok(g.command())
+  for (let n = 0; n < 17; n++) g.step(1 / 30)
+  assert.equal(g.hits, 1)
+  assert.equal(g.kills, 1)
+})
+test('a friendly shot arriving first refunds the keep cannon immediately', () => {
+  const g = fresh()
+  g.arm()
+  g.fight()
+  g.next = 15
+  const u = g.spawn(1, tile(6, 0))
+  assert.ok(g.command(u))
+  g.hit(u, 20)
+  for (let n = 0; n < 16; n++) g.step(1 / 30)
+  assert.equal(g.reload, 0)
+  assert.equal(g.hits, 0)
+  assert.equal(g.kills, 1)
+})

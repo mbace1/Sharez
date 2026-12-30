@@ -41,7 +41,9 @@ export function controller(dispatch) {
     marker.hidden = true
     source = ''
     phase = ''
+    const changed = document.body.hasAttribute('data-controls')
     document.body.removeAttribute('data-controls')
+    if (changed) dispatch.changed()
   }
   window.addEventListener('keydown', (e) => {
     if (['KeyD', 'KeyS', 'KeyA', 'KeyW'].includes(e.code)) {
@@ -101,30 +103,27 @@ export function controller(dispatch) {
       if (source) clear()
       return finish()
     }
-    if (document.body.dataset.controls !== source) dispatch.ready()
-    document.body.dataset.controls = source
+    if (document.body.dataset.controls !== source) {
+      dispatch.ready()
+      document.body.dataset.controls = source
+      dispatch.changed()
+    }
     const menu = home || paused
     const u = sticks[0] + Number(down(15)) - Number(down(14)),
       v = sticks[1] + Number(down(13)) - Number(down(12))
-    if (hit(9) && !home) {
+    if (hit(9) && !home && (!paused || $('#panel button')?.textContent === 'Resume')) {
       dispatch.pause()
       return finish()
     }
     if (menu) {
       marker.hidden = true
       phase = ''
-      const list = enabled(paused ? '#panel button' : '.menu button')
-      if (!list.includes(focus)) light(list[0])
+      const list = paused ? enabled('#panel button') : [...enabled('.menu button'), ...enabled('#mode')]
+      if (!list.includes(focus)) light(list.find((b) => b.getAttribute('aria-pressed') === 'true') || list[0])
       const move = Math.abs(v) > 0.42 ? Math.sign(v) : Math.abs(u) > 0.42 ? Math.sign(u) : 0
       const edge = Number(hit(13) || hit(15)) - Number(hit(12) || hit(14))
       if (edge || (move && (lastMove !== move || now > repeat))) {
-        if (paused && $('#panel .guideEntry') && (edge || Math.abs(v) > 0.42)) {
-          const panel = $('#panel'),
-            dir = edge || Math.sign(v)
-          panel.scrollTop += dir * 96
-          if (panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2) light(list.at(-1))
-          if (panel.scrollTop === 0) light(list[0])
-        } else step(list, edge || move)
+        step(list, edge || move)
         repeat = now + (lastMove === move ? 154 : 350)
       }
       lastMove = move
@@ -168,8 +167,7 @@ export function controller(dispatch) {
     const tray = enabled('footer button')
     if (focus && !tray.includes(focus)) light(null)
     if (hit(5) || hit(4)) step(tray, hit(5) ? 1 : -1)
-    const guided = $('footer button.guided')
-    if (guided) light(guided)
+
     if (hit(1)) {
       const cancel =
         g.phase === 'battle'
@@ -183,8 +181,7 @@ export function controller(dispatch) {
       else if (g.phase === 'battle') dispatch.clearLock()
       light(null)
     } else if (hit(0)) {
-      if (guided) command(guided)
-      else dispatch.select(x, y)
+      dispatch.select(x, y)
     } else if (hit(2)) command(focus || tray[0])
     else if (hit(3)) command($('#fire') || $('footer button:last-child'))
     finish()

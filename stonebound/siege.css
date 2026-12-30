@@ -903,7 +903,7 @@ footer button.aiming {
 #title {
   background:
     linear-gradient(90deg, #232e25e8 0%, #24352bbc 23%, #1e2b2122 53%, transparent 78%),
-    url('./art/harbor.webp?v=6.4') 64% center/cover no-repeat;
+    url('./art/harbor.webp?v=6.5') 64% center/cover no-repeat;
 }
 .home .wordmark,
 .home .menu {
@@ -1076,7 +1076,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 58%, #21382eb8 78%, #21382e 100%),
-      url('./art/citadel.webp?v=6.4') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.5') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
   .home .wordmark {
@@ -1103,7 +1103,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 61%, #243429cf 74%, #21342b 82%),
-      url('./art/citadel.webp?v=6.4') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.5') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1111,7 +1111,7 @@ footer em:not(:empty) {
   #title {
     background:
       linear-gradient(transparent 52%, #243429ee 68%, #21342b 71%),
-      url('./art/citadel.webp?v=6.4') center calc(var(--top) + 46px) / 100% auto no-repeat,
+      url('./art/citadel.webp?v=6.5') center calc(var(--top) + 46px) / 100% auto no-repeat,
       #faf4e5;
   }
 }
@@ -1380,5 +1380,531 @@ footer button:disabled em:not(:empty) {
   #panel:has(.report) .report,
   #panel:has(.report) .nextStop {
     margin: 0;
+  }
+}
+/* A carved title control and brass inlay match the gatehouse. */
+#mode {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+  font-size: 16px;
+  min-height: 44px;
+  background: #23382ff2;
+  border-color: #f5e1b5b3;
+  padding: 5px 9px 5px 13px;
+  border-radius: 22px;
+  gap: 6px;
+}
+#mode svg {
+  width: 20px;
+}
+#mode svg:last-child {
+  width: 16px;
+}
+#version,
+.standalone #version {
+  top: auto;
+  bottom: var(--bottom);
+  right: calc(var(--right) + 6px);
+  color: #fff4d8;
+  text-shadow: 0 1px 3px #162b25;
+}
+.home #start {
+  padding: 9px 18px;
+  gap: 12px;
+  background: linear-gradient(115deg, #f7ebcd, #ebd1a3);
+  border: 1px solid #fff3d3;
+  box-shadow:
+    inset 0 0 0 3px #ffeed375,
+    inset 0 0 0 4px #90734477,
+    0 4px 16px #0f201c55;
+}
+.home #start svg:last-child {
+  width: 18px;
+}
+.home .menu .learn button {
+  background: #23382ef5;
+  font-size: clamp(15px, 1.8vw, 18px);
+}
+@media (orientation: portrait) {
+  #version,
+  .standalone #version {
+    display: none;
+  }
+  .standalone #title {
+    background-position:
+      center,
+      center 40px;
+  }
+}
+@media (orientation: landscape) and (max-width: 680px) {
+  .home .menu .learn button {
+    font-size: 14px;
+  }
+  .home #start {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .home #honors {
+    font-size: 14px;
+  }
+}
+/* Header and action palette */
+#chapter {
+  position: relative;
+  padding-inline: 12px;
+  min-width: 106px;
+  overflow: hidden;
+}
+#steps {
+  display: flex;
+  position: absolute;
+  bottom: 1px;
+  left: 8px;
+  right: 8px;
+  gap: 3px;
+}
+#steps i {
+  height: 3px;
+  flex: 1;
+  background: #ffffff30;
+  border-radius: 4px;
+}
+#steps .complete {
+  background: #afc2a4;
+}
+#steps .current {
+  background: #eebd70;
+}
+#hp small {
+  display: block;
+  color: #ffefcf;
+  font: 600 12px/1 Barlow;
+  letter-spacing: 0.03em;
+}
+#hp span {
+  text-align: center;
+  line-height: 1.04;
+}
+#hp.low {
+  color: #ffb198;
+}
+#timer:not(:empty) {
+  border: 0;
+  border-radius: 50%;
+  width: 50px;
+  min-width: 50px;
+  flex: none;
+  background:
+    radial-gradient(circle, #21382f 58%, transparent 61%), conic-gradient(#f4d18c var(--time), #20392cc9 0);
+  font-size: 18px;
+  text-shadow: 0 1px 3px #182619;
+  box-shadow:
+    0 0 0 2px #20352fcb,
+    0 2px 6px #121e19a6;
+}
+#timer.low:not(:empty) {
+  background:
+    radial-gradient(circle, #472c23 58%, transparent 61%), conic-gradient(#fca66f var(--time), #362b25bf 0);
+  color: #fff1d2;
+}
+#goal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 600;
+  background: #20382bef;
+  color: #fff4d7;
+  border: 1px solid #ebd6a86b;
+  border-radius: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+  box-shadow: 0 2px 5px #1a2e2259;
+}
+#goal i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #bcae85;
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+#goal .filled {
+  background: #f8d087;
+  box-shadow: 0 0 5px #ffd28360;
+}
+#goal span {
+  margin-right: 3px;
+}
+#goal b {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #ffdb97;
+  margin-left: 4px;
+}
+#goal.won {
+  border-color: #b9dfa8;
+  color: #d4f1c8;
+}
+#goal svg {
+  width: 18px;
+  height: 20px;
+}
+#bottom footer {
+  background: linear-gradient(#2c4238f7, #192e27fa);
+  border: 1px solid #efe2c684;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px #131c19a1;
+  padding: 6px;
+  gap: 5px;
+}
+#bottom footer button {
+  font-size: 16px;
+  background-color: #314a40;
+  border: 1px solid #ffefc62a;
+  border-radius: 7px;
+  color: #fff4d9;
+  min-height: 67px;
+}
+#bottom footer button.gold {
+  background: linear-gradient(#f9e9c2, #eed4a0);
+  color: #382c1e;
+  box-shadow: inset 0 0 0 2px #fff3d558;
+  border-color: #fbeac4;
+}
+#bottom footer button.on {
+  background: #506e55;
+  box-shadow: inset 0 0 0 1px #ffda8b;
+  border-color: #dbb971;
+}
+#bottom footer button:disabled:not(#fire, [id^='ability']) {
+  opacity: 0.64;
+}
+#bottom footer button:active:not(:disabled) {
+  filter: brightness(1.13);
+}
+#instruction {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff5da;
+  justify-content: center;
+  min-height: 38px;
+  text-align: center;
+  max-width: 100%;
+}
+#instruction strong {
+  font-size: 18px;
+  line-height: 1;
+}
+#bottom footer button em:not(:empty) {
+  font-size: 14px;
+  min-width: 20px;
+  right: 1px;
+  top: -3px;
+}
+#bottom footer button.aiming {
+  background-color: #536e59;
+  color: #fff1bc;
+}
+body[data-phase='battle'] #bottom {
+  gap: 4px;
+}
+@media (max-width: 390px) {
+  #bottom footer {
+    padding: 4px;
+    gap: 3px;
+  }
+  #bottom footer button {
+    font-size: 14px;
+    min-height: 62px;
+  }
+  #bottom footer button.gold {
+    flex: 1.17;
+  }
+  #hp {
+    padding-inline: 6px;
+  }
+  #chapter {
+    min-width: 98px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 350px) {
+  #bottom footer button {
+    font-size: 13px;
+  }
+  #hp small {
+    display: none;
+  }
+  #hp {
+    padding-inline: 4px;
+  }
+  #hp svg {
+    width: 16px;
+  }
+  #chapter {
+    min-width: 90px;
+    padding-inline: 7px;
+  }
+  #timer:not(:empty) {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  #instruction {
+    font-size: 15px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #bottom:not(:has(#coach:not([hidden]))) {
+    width: 166px;
+  }
+  #bottom footer {
+    padding: 5px;
+    gap: 4px;
+  }
+  #bottom footer button {
+    min-height: 53px;
+    font-size: 15px;
+  }
+  #bottom footer button svg {
+    height: 23px;
+  }
+  #instruction {
+    font-size: 16px;
+    line-height: 1.1;
+    min-height: 35px;
+    padding: 6px 5px;
+    width: 100%;
+    text-wrap: balance;
+    column-gap: 5px;
+  }
+  #goal {
+    width: 100%;
+    font-size: 15px;
+    padding: 4px;
+    gap: 5px;
+  }
+  #goal i {
+    width: 8px;
+    height: 8px;
+  }
+  #goal svg {
+    width: 16px;
+  }
+  #tip {
+    max-width: calc(100% - 285px);
+    left: 44%;
+    font-size: 15px;
+  }
+  #bottom footer:has(#fire) #fire {
+    grid-row: 3;
+    grid-column: span 2;
+    flex-direction: row;
+    gap: 9px;
+    font-size: 19px;
+  }
+  #bottom footer:has(#fire) button:last-child {
+    grid-column: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  #bottom footer button {
+    min-height: 44px;
+    font-size: 14px;
+    gap: 2px;
+  }
+  #bottom footer button svg {
+    height: 21px;
+  }
+  #bottom footer {
+    padding: 4px;
+    gap: 4px;
+  }
+  #instruction {
+    font-size: 15px;
+    padding: 4px;
+    min-height: 30px;
+  }
+  #goal {
+    min-height: 28px;
+    padding-block: 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  #goal {
+    min-height: 26px;
+  }
+  #bottom footer button:not(#fire) {
+    flex-direction: row;
+    gap: 3px;
+    padding: 2px;
+    font-size: 13px;
+  }
+  #bottom footer button:not(#fire) svg {
+    width: 17px;
+    height: 18px;
+  }
+  #piece {
+    transform: scale(0.75);
+  }
+  #instruction {
+    font-size: 14px;
+  }
+}
+#panel:has(.reference) {
+  width: min(96%, 540px);
+  padding: 16px;
+}
+#panel .pages {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+}
+#panel .pages button {
+  width: auto;
+  min-width: 44px;
+  padding: 4px 7px;
+  flex: 1;
+  min-height: 44px;
+  font-size: 16px;
+  margin-top: 8px;
+}
+#panel .pages button.on {
+  background: #ebd5a5;
+  color: #2c3628;
+}
+#panel .reference {
+  padding: 4px 0;
+}
+#panel .reference b {
+  font-size: 18px;
+}
+#panel .reference p {
+  font-size: 14px;
+  line-height: 1.33;
+  margin: 4px 0 0;
+}
+#panel .reference .guideEntry {
+  padding: 12px 0;
+}
+#panel:has(.reference) > button {
+  min-height: 46px;
+}
+@media (max-width: 410px) {
+  #panel:has(.reference) {
+    padding: 9px;
+  }
+  #panel .pages {
+    gap: 3px;
+  }
+  #panel .pages button {
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  #panel .reference .guideEntry {
+    gap: 9px;
+    padding-block: 9px;
+  }
+  #panel .reference svg {
+    width: 22px;
+    height: 25px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #panel:has(.reference) {
+    width: min(96%, 780px);
+    padding: 8px 14px;
+    display: grid;
+    grid-template-columns: 125px 1fr;
+    gap: 5px 16px;
+    align-content: start;
+  }
+  #panel:has(.reference) .kicker {
+    display: none;
+  }
+  #panel:has(.reference) h2 {
+    grid-area: 1 / 1;
+    font-size: 20px;
+  }
+  #panel .pages {
+    grid-area: 1 / 2;
+  }
+  #panel .pages button {
+    margin: 0;
+  }
+  #panel .reference {
+    grid-area: 2/2/6/3;
+    padding: 0;
+  }
+  #panel .reference .guideEntry {
+    padding: 7px 0;
+    gap: 10px;
+  }
+  #panel .reference .guideEntry b {
+    font-size: 16px;
+  }
+  #panel .reference .guideEntry p {
+    font-size: 13px;
+    line-height: 1.26;
+    margin-top: 1px;
+  }
+  #panel .reference svg {
+    width: 24px;
+  }
+  #panel:has(.reference) > button {
+    grid-column: 1;
+    align-self: start;
+    font-size: 16px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel,
+  #coach {
+    animation: appear 0.2s ease-out;
+  }
+  #goal .filled {
+    transition: background 0.2s;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.45;
+      transform: translateY(4px);
+    }
+  }
+}
+/* Leave the system return control clear when the guide covers a small screen. */
+@media (max-width: 600px) and (orientation: portrait) {
+  html:not(.standalone) aside {
+    padding-top: calc(var(--top) + 52px);
+  }
+  #panel:has(.reference) h2 {
+    font-size: 23px;
+  }
+}
+@media (orientation: landscape) and (max-width: 860px) {
+  html:not(.standalone) aside {
+    padding-left: calc(var(--left) + 48px);
+  }
+}
+@media (max-width: 370px) {
+  #bottom footer:has(button:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #bottom footer:has(button:nth-child(6)) button {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 4px;
+    padding-block: 4px;
+  }
+  #bottom footer:has(button:nth-child(6)) button svg {
+    width: 20px;
+    height: 20px;
   }
 }

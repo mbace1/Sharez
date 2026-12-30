@@ -1,6 +1,6 @@
-import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6.4'
-import { salvo } from './salvo.js?v=6.4'
-import { transform, bake, beamHead } from './models.js?v=6.4'
+import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6.5'
+import { salvo } from './salvo.js?v=6.5'
+import { transform, bake, beamHead } from './models.js?v=6.5'
 import * as T from './vendor/three.module.min.js'
 import {
   Kit,
@@ -15,10 +15,10 @@ import {
   sin,
   cos,
   tau,
-} from './models.js?v=6.4'
-import { sites, X, Z, N, arms } from './campaign.js?v=6.4'
-import { buildWorld, sea } from './world.js?v=6.4'
-import { physics } from './effects.js?v=6.4'
+} from './models.js?v=6.5'
+import { sites, X, Z, N, arms, tile } from './campaign.js?v=6.5'
+import { buildWorld, sea } from './world.js?v=6.5'
+import { physics } from './effects.js?v=6.5'
 const view = document.querySelector('#view'),
   ink = document.querySelector('#ink'),
   ctx = ink.getContext('2d')
@@ -328,7 +328,7 @@ export function react(kind, data) {
   if (kind === 'crack') {
     fx.crack(data)
     shake = data.broken ? 0.115 : 0.045
-    if (cinema && data.broken) {
+    if (!quiet && cinema && data.broken) {
       cineX = X(data.i)
       cineZ = Z(data.i)
       punch = 1
@@ -516,7 +516,7 @@ function overlay(g, state) {
     if (arm && g.stock) {
       // Ground targets can sit behind a tall turret. Mark the exact tap point.
       for (const i of g.held)
-        if (g.available(i) && i !== state.cell && (!state.tutorial || i === 2 + 19 + 180)) {
+        if (g.available(i) && i !== state.cell && (!state.tutorial || i === tile(2, 1))) {
           const [x, y] = screen(X(i), Z(i))
           const radius = Math.min(12, 0.32 * scale)
           ctx.beginPath()
@@ -579,7 +579,7 @@ function overlay(g, state) {
       ctx.fillRect(
         x - length / 2 + 1,
         y + 1,
-        (length - 2) * (1 - (Math.max(0, gun.cd) * g.rate) / arms[gun.t].delay),
+        (length - 2) * Math.max(0, 1 - (Math.max(0, gun.cd) * g.rate) / arms[gun.t].delay),
         2,
       )
     }
@@ -608,7 +608,14 @@ function overlay(g, state) {
         right = compact ? W - 185 : y < 294 ? W - 80 : W - 22
       const tx = Math.max(left, Math.min(right, x)),
         ty = Math.max(hudLimit, Math.min(barLimit, y))
-      const edge = tx !== x || ty !== y
+      const center = screen(u.x, u.z, 1)
+      const visible =
+        center[0] >= left && center[0] <= right && center[1] >= hudLimit && center[1] <= barLimit
+      const edge = !visible && (tx !== x || ty !== y)
+      if (!edge) {
+        x = tx
+        y = ty
+      }
       if (edge) {
         const a = Math.atan2(y - ty, x - tx)
         ctx.save()
@@ -705,7 +712,7 @@ export function draw(g, state, dt) {
   clock += dt
   facing += (direction - facing) * Math.min(1, dt * 9)
   punch = Math.max(0, punch - dt * 1.55)
-  shake *= Math.exp(-dt * 11)
+  shake = quiet ? 0 : shake * Math.exp(-dt * 11)
   project()
   garden.orient(camera)
   ivy.orient(camera)

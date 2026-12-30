@@ -1,3 +1,8 @@
+## v6.5 — 2026-12-30
+A clearer battlefield
+
+Pick Relaxed or Standard at the title screen. Watch the timer ring, follow the three-hit shield tracker and see which phase comes next. The Field guide opens to the current task. Practice prompts switch with your controls. Standard sends stronger late raids for players who want to take charge of each shot.
+
 ## v6.4 — 2026-12-30
 A second chance
 
