@@ -1,5 +1,19 @@
 # MOLT — versions
 
+## v0.23.0 — 2026-12-30
+
+- Lightning can take one of the pines outside, and it burns for most of a minute.
+- A swarm goes over the roof when winged ones are on the way.
+- When the puddles shake before a heavy wave, look at the trees: something taller than they are is walking there.
+- Fixed: a power cell, crate or barrel that was set down could jump four metres sideways.
+
+## v0.22.0 — 2026-12-30
+
+- Bodies move with weight: tails trail and swing past, feelers taste the air, jaws chatter, a spitter's sac pumps up before it lets go, landings press them flat.
+- Robots put their heads on one side when they look at you, their gun arm kicks when it fires, and hurt ones twitch.
+- The culture tanks break. Shoot one, or blow one up, and what was asleep in it gets up. At night one of them may not wait.
+- Leaping creatures land in front of you, no longer inside your view. The shot ones slide and turn as they fall.
+
 ## v0.21.0 — 2026-12-30
 
 - Fungus grows in the damp: clusters under the broken roof, shelves on the walls and tree trunks. In the dark it glows amber and blue and lights the floor around it.
