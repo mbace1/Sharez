@@ -1,8 +1,8 @@
 // THE END OF A RACE: who came where, with a face, and what each of them will be remembered for.
 // Only words and markup, from what the river counted (sim.js: t.stats); main.js puts it on the page, and
 // the lens (view.js) keeps the podium in whatever part of the screen the card leaves free.
-import { COLORS, CREW } from './palette.js?v=45';
-import { portrait } from './portrait.js?v=45';
+import { COLORS, CREW } from './palette.js?v=46';
+import { portrait } from './portrait.js?v=46';
 
 export const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;

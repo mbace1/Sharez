@@ -8,12 +8,12 @@
 // The world is brought up to date once a frame. What depends on WHERE YOU LOOK FROM lives in an
 // Eye, and the view reads whichever Eye it has been handed.
 
-import { keep, ceiling } from './ceilings.js?v=45';
+import { keep, ceiling } from './ceilings.js?v=46';
 import * as THREE from '../vendor/three.module.min.js';
-import { createPost } from './post.js?v=45';
-import { COLORS } from './palette.js?v=45';
-import { tied } from './holding.js?v=45';
-import { ashore, bankSeat } from './last-view.js?v=45';
+import { createPost } from './post.js?v=46';
+import { COLORS } from './palette.js?v=46';
+import { tied } from './holding.js?v=46';
+import { ashore, bankSeat } from './last-view.js?v=46';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180;
 const REACH = 26;                 // metres of river the shared lens will try to hold
@@ -358,12 +358,12 @@ export class Panes {
     if (!first) { E.focus.x += best.l.x * dt; E.focus.z += best.l.z * dt; }
     const fx = best.p.x - h.z * mid, fz = best.p.z + h.x * mid;
     const dx = fx - E.focus.x, dz = fz - E.focus.z, D = Math.hypot(dx, dz), m = first || D > REACH + 8 ? 1 : Math.min(e(4), 13 * dt / (D || 1));      // a rescue is a cut, anything less a slide
-    E.focus.x += dx * m; E.focus.z += dz * m; E.focus.y += (best.p.y - E.focus.y) * e(4.5);
+    E.focus.x += dx * m; E.focus.z += dz * m; const up1 = this.view.sim.tubers[best.id].leap ? 1 : 0; E.fly = first ? 0 : (E.fly || 0) + (up1 - (E.fly || 0)) * e(up1 ? 6 : 2.5); E.focus.y += (best.p.y - E.focus.y) * e(4.5 + 14 * E.fly);
     let x = E.focus.x - h.x * E.back, z = E.focus.z - h.z * E.back; const hw = R.halfW(-z) - keep(R.id, -z), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const up = 2.3 + .6 * E.tall + (E.back - 5) * .33 + E.span * .085, floor = W.height(x, z) + .95, want = Math.max(Math.min(E.focus.y + up, R.surfY(-z) + ceiling(R.id, -z)), floor), y0 = E.camera.position.y;
-    E.camera.position.set(x, Math.max(floor - .35, first ? want : y0 + (want - y0) * e(want > y0 ? 7 : 4)), z);
+    const up = 2.3 + .6 * E.tall + (E.back - 5) * .33 + E.span * .085, floor = W.height(x, z) + .95, want = Math.max(Math.min(E.focus.y + up, R.surfY(-z) + ceiling(R.id, -z) + 40 * E.fly), floor), y0 = E.camera.position.y;
+    E.camera.position.set(x, Math.max(floor - .35, first ? want : y0 + (want - y0) * e((want > y0 ? 7 : 4) + 14 * E.fly)), z);
     E.shake = Math.max(0, E.shake - dt * 1.6);
-    const q = v.shakeOn ? E.shake * E.shake * .5 : 0, a = 7 + E.span * .3, ly = R.surfY(s0 + a) + .9 + (E.focus.y - R.surfY(s0)) * .35;
+    const q = v.shakeOn ? E.shake * E.shake * .5 : 0, a = 7 + E.span * .3, ly = R.surfY(s0 + a) + .9 + (E.focus.y - R.surfY(s0)) * .35 * (1 - E.fly) + (E.focus.y - 2 - R.surfY(s0 + a) - .9) * E.fly;
     E.lookY = first ? ly : E.lookY + (ly - E.lookY) * e(5);
     E.camera.lookAt(E.focus.x + h.x * a + Math.sin(t * 61) * q, E.lookY + Math.cos(t * 47) * q, E.focus.z + h.z * a);
     v._fov(dt); if (first) E.y0 = undefined; this._place(E, men.map(m => T[m.id]), dt);

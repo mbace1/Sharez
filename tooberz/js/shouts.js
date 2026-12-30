@@ -7,6 +7,8 @@
 export const LONG = 16;
 
 export const SHOUTS = {
+  // over the edge of the Big Falls, and down in a ring (leap.js)
+  leap: ['WHEEEEE!', 'GERONIMO!', 'WE CAN FLY!', 'OH NOOOO!'], bull: ['BULLSEYE!', 'PERFECT!', 'IN THE RING!'], flat: ['NICE LANDING!', 'SMOOTH!', 'STUCK IT!'],
   // you put in somebody who had put you in (grudge.js)
   payback: ['PAYBACK!', 'EVEN!', 'REVENGE!'],
   // the big wave is right behind you (bore.js)
