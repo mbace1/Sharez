@@ -3,14 +3,14 @@
   "exe": "MISSILES.EXE",
   "author": "mbace1",
   "year": 2026,
-  "genre": "ONE-THUMB ARCADE",
+  "genre": "FLIGHT / ARCADE",
   "players": "1",
   "line": "Oh darn, it's not responding. Oh well. Inform Finland.",
-  "blurb": "Missiles leave Russia for Europe, get as far as Lake Ladoga and stop answering. Launch control rings Finland, again. Tap to send a heart where a missile is going and it comes down under a parachute, in flowers. Catch several with one heart for a chain, let the blue ones go home, and do not run out of saunas. A satire: nobody is hurt.",
+  "blurb": "You are the missile. Over Lake Ladoga launch control loses you, and now nobody is flying you but you: across all of Finland, low over the trees, with flowers for saunas, ammo depots, NATO camps and a fisherman who thinks you are a pike. Summer, rain or snow. Finland calls control and gets no answer; later control just apologises. The first game, defending Finland with hearts, is inside too. A satire: nobody is hurt.",
   "keys": [
-    "touch: tap ahead of a missile to send it a heart",
-    "mouse: click · keys: arrows aim, SPACE sends, P pauses, M mutes",
-    "pad: stick aims · A sends · START pauses"
+    "touch: drag to fly, BOOST and VIEW on the right",
+    "keys: arrows fly, SPACE boosts, C changes view, P pauses, M mutes",
+    "pad: stick flies · A boosts · X changes view · START pauses"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"

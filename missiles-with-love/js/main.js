@@ -5,7 +5,7 @@ import { run } from '../../lib/loop.js';
 import { touch, goFull, keepAwake, buzz, createPacer } from '../../lib/phone.js';
 import { createGame, step, tap, layout, heartsLeft, callFor, dayName, dayLine, HEARTS, LADOGA, project } from './sim.js?v=1';
 import * as D from './draw.js?v=1';
-import { createSound, CUES } from './sound.js?v=1';
+import { createSound, CUES } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id), cv = $('c'), g = cv.getContext('2d'), fg = $('face').getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), snd = createSound(), input = createInput(), TAU = Math.PI * 2;

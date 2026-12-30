@@ -16,13 +16,13 @@ export const CUES = {
   sweden: { t: 6.42, cues: [[0.28, "Finland is not responding."], [3.16, "Oh well."], [4.36, "Inform Sweden."]] },
 };
 
-export function createSound() {
+export function createSound({ cues = CUES, dir = '../audio/' } = {}) {
   const sfx = createAudio({ volume: 0.6 }), { ctx, master } = sfx, bufs = {};
-  let out = null, ear = null, data = null, now = null, bed = null;
+  let out = null, ear = null, data = null, now = null, bed = null, air = null;
   if (ctx) {
     out = ctx.createGain(); out.gain.value = 1.15; ear = ctx.createAnalyser(); ear.fftSize = 256; data = new Uint8Array(128); out.connect(ear).connect(master);
     bed = ctx.createGain(); bed.gain.value = 0; bed.connect(master);
-    for (const k of Object.keys(CUES)) fetch(new URL(`../audio/${k}.mp3`, import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[k] = b; }).catch(() => {});
+    for (const k of Object.keys(cues)) fetch(new URL(`${dir}${k}.mp3`, import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[k] = b; }).catch(() => {});
   }
   const hush = () => { if (now) try { now.stop(); } catch { /* it had finished */ } now = null; };
   // ── the tune: a small tired march of our own, bass and chord, with a trembling string on top ──
@@ -49,6 +49,17 @@ export function createSound() {
     music(v) { on = v; if (!v && bed) bed.gain.setTargetAtTime(0, ctx.currentTime, 0.1); },
     say(k, from = 0) { hush(); if (!ctx || !bufs[k] || from >= bufs[k].duration) return; const s = ctx.createBufferSource(); s.buffer = bufs[k]; s.connect(out); s.start(0, from); s.onended = () => { if (now === s) now = null; }; now = s; },
     hush,
+    /** the air going past, and the weather: rain drums, snow is only wind */
+    air(speed, fall = null) {
+      if (!ctx || ctx.state !== 'running') return;
+      if (!air) { const n = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const lane = (type, f) => { const src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = n; src.loop = true; flt.type = type; flt.frequency.value = f; g.gain.value = 0; src.connect(flt).connect(g).connect(master); src.start(); return { flt, g }; }; air = { wind: lane('bandpass', 400), rain: lane('highpass', 2600) }; }
+      const t = ctx.currentTime; air.wind.g.gain.setTargetAtTime(speed * (fall === 'snow' ? 0.13 : 0.09), t, 0.15); air.wind.flt.frequency.setTargetAtTime(240 + speed * 420, t, 0.2); air.rain.g.gain.setTargetAtTime(fall === 'rain' && speed ? 0.045 : 0, t, 0.3);
+    },
+    thunder(far = 0.5) { z({ dur: 1.9, vol: 0.4 - far * 0.2, cutoff: 260, when: far * 1.5 }); b({ freq: 60, to: 30, dur: 1.3, type: 'sine', vol: 0.4, when: far * 1.5 }); },
+    thunk() { z({ dur: 0.18, vol: 0.4, cutoff: 900 }); b({ freq: 190, to: 70, dur: 0.16, type: 'triangle', vol: 0.4 }); },
+    pick() { b({ freq: 880, to: 1175, dur: 0.09, type: 'triangle', vol: 0.18 }); },
+    alarm() { for (let i = 0; i < 4; i++) b({ freq: i % 2 ? 620 : 830, dur: 0.13, type: 'square', vol: 0.07, when: i * 0.15 }); },
+    works() { for (let i = 0; i < 9; i++) { z({ dur: 0.12, vol: 0.28, cutoff: 1800 + i * 500, when: i * 0.11 }); b({ freq: 392 * 2 ** ([0, 4, 7, 12, 7, 12, 16, 19, 24][i] / 12), dur: 0.22, type: 'triangle', vol: 0.24, when: i * 0.11 }); } },
     /** 0..1: how open his mouth is */
     mouth() { if (!now || !ear || ctx.state !== 'running') return -1; ear.getByteTimeDomainData(data); let p = 0; for (const v of data) p = Math.max(p, Math.abs(v - 128)); return Math.min(1, p / 70); },
     launch() { z({ dur: 0.9, vol: 0.32, cutoff: 2600 }); b({ freq: 70, to: 190, dur: 0.8, type: 'sawtooth', vol: 0.12 }); },

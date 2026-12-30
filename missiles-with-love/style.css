@@ -47,3 +47,42 @@ section .big { margin: 10px 0; }
 #over p { margin: 0; font-size: 19px; line-height: 1.45; white-space: pre-line; }
 @media (max-height: 480px) { #title h1 { font-size: 15vh; top: 14px; } .foot { bottom: 8px; } .foot button { padding: 8px 30px; font-size: 26px; margin: 6px 0 10px; } #banner { top: 38%; } #call { left: 10px; top: 64px; width: 290px; transform: translate(0, -14px); } #call.on { transform: none; } section { gap: 8px; padding-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { #call, #banner { transition: none; } }
+
+/* ── the flight ── */
+.other { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; color: var(--birch); font-size: 15px; text-shadow: 0 2px 0 var(--ink); text-underline-offset: 4px; }
+.other:focus-visible { outline: 3px solid var(--birch); outline-offset: 2px; }
+.fly #call { top: calc(max(10px, var(--top)) + 74px); }
+.fly #day { opacity: 1; }
+#fuel { width: min(210px, 46vw); height: 12px; margin: 5px auto 0; border: 3px solid var(--ink); background: var(--ink); }
+#fuel i { display: block; height: 100%; background: var(--sun, #ffb52e); transform-origin: 0 50%; }
+#fuel.low i { background: var(--red); }
+.fly #hud.launching #fuel, .fly #hud.launching #day { visibility: hidden; }
+#mark { position: fixed; left: 0; top: 0; width: 170px; margin-left: -85px; text-align: center; font-size: 13px; line-height: 1.25; pointer-events: none; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
+#mark svg { display: block; width: 26px; height: 26px; margin: 0 auto 1px; fill: var(--love); stroke: var(--ink); stroke-width: 3; }
+#mark b { font-weight: 400; display: block; }
+#mark span { font-size: 12px; opacity: .9; }
+#map { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--foot) + 14px); width: 92px; height: 138px; border: 3px solid var(--ink); background: var(--sea); pointer-events: none; }
+#pts { position: fixed; left: 0; right: 0; top: calc(max(10px, var(--top)) + 172px); text-align: center; font-size: 26px; line-height: 1.15; pointer-events: none; text-shadow: 0 3px 0 var(--ink), 0 0 8px rgb(20 33 46 / .6); opacity: 0; }
+#pts.on { animation: pts 1.7s both; }
+#pts small { display: block; font-size: 15px; color: #ffe2ea; }
+@keyframes pts { 0% { opacity: 0; transform: scale(.7); } 9% { opacity: 1; transform: scale(1.08); } 16%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-18px); } }
+.pad { position: fixed; border-radius: 50%; width: 84px; height: 84px; padding: 0; font-size: 16px; bottom: calc(var(--foot) + 22px); touch-action: none; }
+#boost { right: 118px; background: var(--red); }
+#boost.on { background: var(--love); }
+#eye { right: 206px; width: 58px; height: 58px; font-size: 13px; }
+#knob { position: fixed; width: 96px; height: 96px; margin: -48px 0 0 -48px; border: 3px solid var(--birch); border-radius: 50%; opacity: .75; pointer-events: none; }
+#knob i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: var(--birch); }
+body:not(.play) :is(#mark, #map, #pts, .pad, #knob) { display: none !important; }
+#hint { position: fixed; left: 0; right: 0; bottom: calc(var(--foot) + 176px); text-align: center; font-size: 16px; pointer-events: none; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); }
+body:not(.play) #hint { display: none; }
+#skies { display: flex; justify-content: center; gap: 6px; pointer-events: auto; margin: 0 0 4px; }
+#skies button { min-height: 48px; padding: 8px 14px; font-size: 16px; background: rgb(20 33 46 / .82); }
+#skies button[aria-pressed=true] { background: var(--birch); border-color: var(--birch); color: var(--ink); }
+.fly .foot { bottom: calc(var(--foot) + 5vh); }
+.fly .foot #best { font-size: 15px; min-height: 1.4em; }
+.fly.title #title { background: linear-gradient(rgb(12 40 54 / .5), rgb(12 40 54 / 0) 42%, rgb(12 40 54 / 0) 62%, rgb(12 40 54 / .55)); }
+#over #skies2 { pointer-events: auto; }
+@media (max-height: 480px) { .fly #title h1 { font-size: 13vh; } .fly .foot { bottom: 6px; } .fly .foot button.big { margin: 4px 0 8px; } #map { width: 68px; height: 102px; } #boost { right: 92px; } #eye { right: 184px; } #hint { bottom: 20px; } #pts { top: 60px; } .fly #call { top: 70px; } }
+@media (prefers-reduced-motion: reduce) { #pts.on { animation-timing-function: steps(1, end); } }
+body.title:not(.fly) .other, .fly .foot #best { background: rgb(20 33 46 / .82); display: inline-flex; }
+.fly .foot #best { padding: 4px 12px; margin: 0 0 8px; }

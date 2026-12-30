@@ -1,5 +1,28 @@
 # Missiles with Love
 
+## v2 — 2026-12-30
+
+You are the missile. Launch, lose contact over Lake Ladoga, and then nobody is flying you
+but you: a third-person flight (or from the nose, with VIEW) over the whole of Finland,
+with flowers for everybody. The first game is still here, behind *Defend Finland instead*.
+
+- **The country is the same real map**, about six kilometres from end to end, standing up:
+  forests, birches, fells, villages, a main road with traffic, moose, three ships.
+- **24 places in four kinds.** Homes heat your fuel. Ammo depots go up as flowers and throw
+  you forward. NATO camps pay double if you come in under the radar. Fishermen think you
+  are a pike.
+- **Weather is a layer** over that map: summer night, rain (gusts, autumn birches, lake
+  cottages, lightning), snow (frozen lakes, log cabins, ice fishermen, northern lights).
+  `LAYERS.md` is how they work and what could come next.
+- **The radio is a small play.** Control is professional and has no idea. Finland calls,
+  politely, and gets no answer. After a while control only apologises.
+- **Finland's voice** is Suopuhe's Finnish voice *mv* (University of Helsinki and University
+  of Joensuu; Nicholas Volk, Martti Vainio; LGPL) reading English spelled the Finnish way.
+  Control is RHVoice's *Aleksandr*, as before. The recordings are in `audio/radio/`.
+- three.js r167 (MIT) is in `vendor/`.
+- `node missiles-with-love/test/fly.mjs` flies whole flights with seven pilots in each
+  weather, and holds the radio to its script.
+
 ## v1 — 2026-12-29
 
 First build. Missiles leave Russia for Europe, stop answering over Lake Ladoga, and

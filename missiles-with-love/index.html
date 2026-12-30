@@ -5,29 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c4253">
 <title>MISSILES WITH LOVE — SHAREZ</title>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
-<body class="title">
-<canvas id="c" aria-label="A map of Finland, Lake Ladoga and Russia"></canvas>
+<body class="title fly">
+<canvas id="c" aria-label="A missile flying over Finland"></canvas>
 
+<div id="mark" hidden><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 24 23 13 18 2 23Z"/></svg><b></b><span></span></div>
 <div id="hud">
-  <div id="day"></div>
   <div id="score">0</div>
+  <div id="fuel"><i></i></div>
+  <div id="day"></div>
 </div>
 <button id="pauseBtn" type="button" aria-label="Pause">II</button>
+<div id="pts"></div>
+<div id="hint"></div>
+<canvas id="map" width="184" height="276" aria-hidden="true"></canvas>
+<div id="knob" hidden><i></i></div>
+<button id="eye" class="pad" type="button" aria-label="Change view">VIEW</button>
+<button id="boost" class="pad" type="button">BOOST</button>
 
 <div id="call" aria-live="polite">
   <canvas id="face" width="168" height="168"></canvas>
   <div><b id="who"></b><p id="say"></p></div>
 </div>
 
-<div id="banner"><b></b><span></span></div>
-
 <main id="title">
   <h1><span>MISSILES</span><i>with</i><span>L<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 90C-34 40 14-22 50 18 86-22 134 40 50 90Z"/></svg>VE</span></h1>
   <div class="foot">
     <p id="best"></p>
-    <button id="launch" class="big" type="button">LAUNCH</button>
+    <div id="skies" role="group" aria-label="Weather"></div>
+    <button id="launch" class="big" type="button">LAUNCH</button><br>
+    <a class="other" href="radar.html">DEFEND FINLAND INSTEAD</a>
   </div>
 </main>
 
@@ -35,16 +43,19 @@
   <h2>COFFEE BREAK</h2>
   <button id="resume" class="big" type="button">CARRY ON</button>
   <button id="sound" type="button">SOUND ON</button>
+  <button id="flip" type="button">DRAG UP TO CLIMB</button>
   <button id="restart" type="button">START AGAIN</button>
+  <button id="quit" type="button">CHANGE THE WEATHER</button>
 </section>
 
 <section id="over" hidden>
-  <h2>FINLAND IS OUT OF SAUNAS</h2>
+  <h2 id="end"></h2>
   <p id="sum"></p>
   <button id="again" class="big" type="button">LAUNCH AGAIN</button>
+  <button id="menu" type="button">CHANGE THE WEATHER</button>
 </section>
 
-<script type="module" src="js/main.js?v=1"></script>
+<script type="module" src="js/flight.js?v=1"></script>
 <script type="module" src="../hub/shell.js"></script>
 </body>
 </html>
