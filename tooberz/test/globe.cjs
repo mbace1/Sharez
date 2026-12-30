@@ -97,7 +97,7 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
       for (let i = 0; i < 3; i++) await q.menu.hit('f:next'); assert.equal(await q.at(), 'vang-vieng');
       const light = await q.evaluate(() => { const c = __dearest(); __tz.front.go('where'); return c; }); assert(light.calls <= PHONE.calls && light.triangles <= PHONE.triangles, JSON.stringify(light)); note('the dearest costs ' + JSON.stringify(light));
       // a tap on the place you are at is GO
-      await q.evaluate(() => { const { g } = __tz.front; g.go(g.state.i, { snap: true, wide: 0 }); for (let i = 0; i < 40; i++) g.tick(.05); }); await q.turn(); const at = await q.evaluate(() => { const s = __tz.front.g.state; return { x: s.cx, y: s.cy }; }); await q.touchscreen.tap(at.x, at.y); await q.menu.mode('play'); assert.deepEqual(await q.evaluate(() => [__tz.R.id, __tz.seats.join()]), ['kalja-kellunta', 'touch']); assert.deepEqual(q.errors, []); await q.close(); note('and a tap on the place is GO');
+      await q.evaluate(() => { const { g } = __tz.front; g.go(g.state.i, { snap: true, wide: 0 }); for (let i = 0; i < 40; i++) g.tick(.05); }); await q.turn(); const at = await q.evaluate(() => { const s = __tz.front.g.state; return { x: s.cx, y: s.cy }; }); await q.touchscreen.tap(at.x, at.y); await q.menu.mode('play'); assert.deepEqual(await q.evaluate(() => [__tz.R.id, __tz.seats.join()]), ['vang-vieng', 'touch']); assert.deepEqual(q.errors, []); await q.close(); note('and a tap on the place is GO');
     }
 
     if (want('calm')) {      // less motion: no journeys, no dive
@@ -126,8 +126,8 @@ const DESK = { calls: 130, triangles: 560000 }, PHONE = { calls: 65, triangles: 
       await finish(); await w.locator('#rematch').tap(); await w.is(() => __tz.mode === 'map' && document.querySelector('#hop.up')); note('on the way to stop two');
       assert.equal(await w.locator('#hop').innerText().then(s => s.replace(/\s+/g, ' ').toUpperCase()), 'STOP 2 OF 8 WEST COAST');
       assert.equal(await w.evaluate(() => [...document.querySelectorAll('#labels, #couch')].some(e => e.checkVisibility())), false, 'the river\'s name tags stay behind');
-      await w.is(() => __tz.hop?.g.state.moving || __tz.mode === 'play'); await w.menu.mode('play'); assert.equal(await w.at(), 'dinosaur-valley'); note('and it gets there by itself');
-      await finish(); await w.locator('#rematch').tap(); await w.menu.mode('map'); const at = Date.now(); await w.press('KeyX'); await w.menu.mode('play'); assert.equal(await w.at(), 'the-nile'); assert.deepEqual(w.errors, []); await w.close(); note(`any key skips it (${((Date.now() - at) / 1000).toFixed(1)} s)`);
+      await w.is(() => __tz.hop?.g.state.moving || __tz.mode === 'play'); await w.menu.mode('play'); assert.equal(await w.at(), 'west-coast'); note('and it gets there by itself');
+      await finish(); await w.locator('#rematch').tap(); await w.menu.mode('map'); const at = Date.now(); await w.press('KeyX'); await w.menu.mode('play'); assert.equal(await w.at(), 'flooded-town'); assert.deepEqual(w.errors, []); await w.close(); note(`any key skips it (${((Date.now() - at) / 1000).toFixed(1)} s)`);
     }
     console.log(`The ball (${only.join(' ') || 'all of it'}): passed.`);
   } finally { await b.close(); }

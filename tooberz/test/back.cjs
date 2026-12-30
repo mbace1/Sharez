@@ -11,14 +11,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   await p.goto(base + '?graphics=compatible'); await lobby();
   ok(await p.evaluate(() => __tz.front.host.river === 'vang-vieng' && __tz.front.host.water === 'white'), 'a first visit starts at stop one, on Whitewater');
   await p.keyboard.press('Space'); await step('game'); await p.keyboard.press('Space'); await step('who'); await p.keyboard.press('Space'); await step('where');
-  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300); await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => __tz.front.host.river === 'the-nile'); await p.keyboard.press('ArrowDown'); await p.waitForFunction(() => __tz.front.host.water === 'flood');
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300); await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => __tz.front.host.river === 'flooded-town'); await p.keyboard.press('ArrowDown'); await p.waitForFunction(() => __tz.front.host.water === 'flood');
   await p.keyboard.press('Space'); await p.waitForFunction(() => __tz.mode === 'play' && __tz.sim.phase === 'run', null, { polling: 100 });
   await p.keyboard.press('Escape'); await p.waitForFunction(() => __tz.mode === 'pause');
   ok(/WASD.*Space.*Q/s.test(await p.textContent('#pause-keys')), 'the pause card says what your hands do'); ok(await p.evaluate(() => { const e = document.getElementById('pause'); return e.scrollHeight <= e.clientHeight + 1; }), 'and all of it fits');
   const t = await p.evaluate(() => __tz.sim.clock); await p.keyboard.press('Escape'); await p.waitForFunction(() => __tz.mode === 'play');
   const held = await p.evaluate(() => new Promise(r => requestAnimationFrame(() => r([__tz.sim.clock, document.getElementById('big').textContent])))); ok(held[0] === t && held[1] === 'READY?', `the river waits for you (${held[1]})`);
   await p.waitForFunction(t => __tz.sim.clock > t + .1, t); ok(await p.evaluate(() => document.getElementById('big').textContent !== 'READY?'), 'and then goes on');
-  await p.goto(base + '?graphics=compatible'); await lobby(); ok(await p.evaluate(() => __tz.front.host.river === 'the-nile' && __tz.front.host.water === 'flood'), 'the next visit starts where this one was');
+  await p.goto(base + '?graphics=compatible'); await lobby(); ok(await p.evaluate(() => __tz.front.host.river === 'flooded-town' && __tz.front.host.water === 'flood'), 'the next visit starts where this one was');
   await p.goto(base + '?graphics=compatible&course=vang-vieng&water=lazy'); await lobby(); ok(await p.evaluate(() => __tz.front.host.river === 'vang-vieng' && __tz.front.host.water === 'lazy'), 'an address that names a river wins');
   await p.evaluate(() => localStorage.setItem('tooberz:last', '{"river":"gone","water":7,"bots":-3,"type":"x"}')); await p.goto(base + '?graphics=compatible'); await lobby(); ok(await p.evaluate(() => __tz.front.host.river === 'vang-vieng' && __tz.front.host.water === 'white'), 'and nonsense is forgotten');
   ok(!errors.length, 'no errors ' + errors.slice(0, 2)); await browser.close(); server.close(); process.exit(bad ? 1 : 0);
