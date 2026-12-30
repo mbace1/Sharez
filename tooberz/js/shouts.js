@@ -7,6 +7,8 @@
 export const LONG = 16;
 
 export const SHOUTS = {
+  // the big wave is right behind you (bore.js)
+  bigone: ['BIG WAVE!', 'SURF IT!', 'HERE IT COMES!', 'PADDLE!'],
   // over whoever a shove would put in. The first one is what the help calls it, so that is said first
   tippy: ['TIPPY!', 'WOBBLY!', 'WHOA!', 'GOING OVER!', 'UH-OH!', 'TEETERING!', 'NEARLY IN!', 'WIBBLE!'],
   grab: ['GRABBED!', 'GOTCHA!', 'COME HERE!', 'GOT YOU!', 'HUGS!'],

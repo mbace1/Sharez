@@ -1,9 +1,9 @@
 // What The Big Falls looks like up close. The falling water is in the-big-falls-water.js, the river in the-big-falls.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, clamp, mix } from '../look-kit.js?v=40';
-import { smooth } from '../parts.js?v=40';
-import { LIP, FOOT, BOAT, DOWN } from './the-big-falls.js?v=40';
-import { rush, curtains, plume, mist, rainbow, birds, rockAt } from './the-big-falls-water.js?v=40';
+import { KIND, clamp, mix } from '../look-kit.js?v=42';
+import { smooth } from '../parts.js?v=42';
+import { LIP, FOOT, BOAT, DOWN } from './the-big-falls.js?v=42';
+import { rush, curtains, plume, mist, rainbow, birds, rockAt } from './the-big-falls-water.js?v=42';
 const { CLAY, CLOTH, WOOD, LOG, STONE, NEON, PAINT, PLANK, TRIM, GLASS, RUBBER, SKIN, BOARD } = KIND, PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const DEEP = s => smooth(LIP + 2, LIP + 26, s), lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; }, blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 

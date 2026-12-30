@@ -25,7 +25,7 @@
 
 /* which step shows what */
 #front:not([data-step=title]) :is(#f-any, #f-press), #front:not([data-step=title], [data-step=game], [data-step=help]) #f-logo,
-#front:not([data-step=game], [data-step=help]) #f-games, #front:not([data-step=who]) :is(#f-heads, #f-seats, #f-cpu),
+#front:not([data-step=game], [data-step=help]) #f-games, #front:not([data-step=who]) :is(#f-heads, #f-seats, #f-cpu, #f-ring),
 #front:not([data-step=where]) :is(#f-river, #f-dots, #f-water, #f-world, #f-flags), #front:not([data-step=who], [data-step=where]) #f-go,
 #front:is([data-step=title], [data-step=go]) :is(#f-top, #f-keys, #f-head), #front:not([data-step=help]) #f-help { display: none !important; }
 
@@ -181,3 +181,8 @@
 .gflag.done i, #f-dots .done i { background: #bfeaf2; } :is(.gflag, #f-dots button):not([data-m="0"])[data-m] i { background: var(--m); } .gflag.here i, #f-dots [aria-current=true] i { background: var(--pink); } :is(.gflag.here, #f-dots [aria-current=true]):not([data-m="0"])[data-m] i { background: var(--pink); box-shadow: 0 0 0 3.5px var(--m); }
 #f-water[data-tally]:not([data-tally=""])::before { content: attr(data-tally); position: absolute; left: 0; right: 0; bottom: calc(100% + var(--u) * .7); text-align: center; color: #fff; font-size: max(14px, calc(var(--u) * 1.6)); line-height: 1; -webkit-text-stroke: .22em var(--ink); paint-order: stroke fill; pointer-events: none; }
 @media (orientation: portrait) { #f-water[data-tally]::before { display: none; } #front #f-water .puff { position: relative; } #f-water .medal { position: absolute; top: -7px; right: -5px; margin: 0; } }
+
+/* the tube you have earned (skins.js), in the picture where you choose who you are */
+#f-ring { position: absolute; left: calc(var(--l) + 12px); top: calc(var(--t) + var(--u) * 9); display: flex; align-items: center; gap: calc(var(--u) * .8); padding: 4px 14px 7px 6px; min-height: 52px; text-align: left; } #f-ring i { width: 44px; height: 44px; flex: none; } #f-ring svg { display: block; width: 100%; height: 100%; }
+#f-ring b, #f-ring small { display: block; line-height: 1.15; } #f-ring b { font-size: max(14px, calc(var(--u) * 1.5)); } #f-ring small { font-size: max(11px, calc(var(--u) * 1.1)); opacity: .8; } #f-ring.one { pointer-events: none; } #front #f-ring[hidden] { display: none; }
+@media (max-aspect-ratio: 1/1) { #f-ring { left: calc(var(--l) + 66px); top: calc(var(--t) + 10px); min-height: 46px; padding: 2px 12px 5px 4px; } #f-ring i { width: 36px; height: 36px; } #f-ring small { display: none; } }

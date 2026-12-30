@@ -16,12 +16,13 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=40';
-import { Water } from './water.js?v=40';
-import { Scuffle, HOLD } from './scuffle.js?v=40';
-import { Last } from './last.js?v=40';
-import { Tricks } from './tricks.js?v=40';
-import { Pieces } from './pieces.js?v=40';
+import { CLASSIC } from './river.js?v=42';
+import { Water } from './water.js?v=42';
+import { Scuffle, HOLD } from './scuffle.js?v=42';
+import { Last } from './last.js?v=42';
+import { Tricks } from './tricks.js?v=42';
+import { Bore } from './bore.js?v=42';
+import { Pieces } from './pieces.js?v=42';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -91,9 +92,9 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=40';
-import { rivalry } from './rivals.js?v=40';
-import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=40';
+import { MORE } from './tour-toys.js?v=42';
+import { rivalry } from './rivals.js?v=42';
+import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=42';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -167,6 +168,7 @@ export class Sim {
     this.tubers = [];
     const n = Math.min(MAX_TUBERS, players.length);
     for (let i = 0; i < n; i++) this._makeTuber(i, n, players[i]);
+    if (this.scuffle?.extra && river.level && !last) this.water.bore = new Bore(this);
     this.tricks = this.scuffle ? new Tricks(this) : null;      // hop on the lip of a wave, land it flat
     this.pieces = river.level ? new Pieces(this, RAPIER, G_PROP) : null;      // a World Tour level's set pieces
     this.last = last ? new Last(this) : null;      // LAST ONE AFLOAT: the arches, and the bank
@@ -299,6 +301,7 @@ export class Sim {
     const S = this.water.surge, e = 0.3, h0 = S.height(x, z);
     const gx = (S.height(x + e, z) - h0) / e, gz = (S.height(x, z + e) - h0) / e;
     const R = this.river; if (R.SEA) heave += R.seaAt(x - R.cx(-z), -z, this.water.t).up * TUNE.heave;      // a wave off the sea is on its way up whatever the river does
+    if (this.water.bore?.on) heave += this.water.bore.climb(x - R.cx(-z), -z) * TUNE.heave;
     return clamp(heave - (_f.x * gx + _f.z * gz) * TUNE.heave, -4, 4) + clamp(S.climb(x, z), -3, 3);
   }
 
@@ -1440,7 +1443,7 @@ export class Sim {
     const run = this.phase === 'run', still = this.phase === 'count';
     this.clock += DT;
     if (this.river.canyon) this._press();
-    this.water.step(DT);
+    this.water.bore?.step(DT); this.water.step(DT);
     if (still) { this.countT -= DT; if (this.countT <= 0) { this.phase = 'run'; this.events.push({ t: 'go' }); } }
     if (run) this.time += DT;
 

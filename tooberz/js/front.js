@@ -6,7 +6,7 @@
 // itself: frame() says 'go', and main.js has the wipe closed before anything is torn down.
 //
 //   title → game → who → where → go         help lies over game
-import { makePage, GAMES } from './front-page.js?v=40';
+import { makePage, GAMES } from './front-page.js?v=42';
 
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that
 const GONE = 1.5;                                     // a pad may drop out for a moment and still have its seat
@@ -58,6 +58,7 @@ export class Front {
     if (step === 'game' || step === 'help') page.game(this.sel);
     if (step === 'who') {
       const worn = host.cast(), seats = host.seats.map((d, i) => ({ crew: worn[i], ready: this.ready.has(d), keys: input.keys(d) })), all = seats.length > 0 && seats.every(s => s.ready);
+      page.tube(host.tube);
       page.who({ seats, open: host.room - seats.length, join: touch ? 'Another pad or keyboard: press to join' : 'Press <b>SPACE</b>, <b>ENTER</b> or <b>A</b> to join', bots: host.hasBots ? host.bots : null, go: all ? 'Here we go!' : seats.length ? "I'm ready" : 'Join in' });
     }
     if (step === 'where') {
@@ -66,7 +67,7 @@ export class Front {
       page.where({ pick: open, i: this.i, medals: open ? this.rivers.map(x => host.finest(x.id)) : [], here: open ? host.waters.map(y => host.medal(r.id, y.id)) : [], raced: this.rivers.map(x => host.waters.some(y => host.best(x.id, y.id))), water: w, go: open ? 'GO!' : host.type === 'tour' ? 'Start the tour' : host.type === 'cup' ? 'Start the cup' : 'GO!',
         ...(open ? { name: r.name, brief: host.type === 'last' ? 'An arch for all but one of you. Last to each is out, and throws things from the bank.' : r.brief, marks: r.marks, best: host.waters.map(x => host.best(r.id, x.id)) } : { ...host.trip(), best: host.type === 'tour' ? host.waters.map(() => '') : null }) });
     }
-    page.keys({ game: '<b>↑ ↓</b> choose · <b>SPACE</b> / <b>A</b> pick · <b>O</b> options', who: '<b>← →</b> who you are · <b>SPACE</b> / <b>ENTER</b> / <b>A</b> ready · <b>B</b> CPU riders', where: (host.open() ? '<b>← →</b> river · ' : '') + (host.type === 'daily' || host.type === 'cup' ? '' : '<b>↑ ↓</b> water · ') + '<b>G</b> / <b>Y</b> whole ball · <b>SPACE</b> / <b>A</b> go' }[step] || '');
+    page.keys({ game: '<b>↑ ↓</b> choose · <b>SPACE</b> / <b>A</b> pick · <b>O</b> options', who: '<b>← →</b> who you are · <b>SPACE</b> / <b>ENTER</b> / <b>A</b> ready · <b>B</b> CPU riders · <b>T</b> / <b>RB</b> tube', where: (host.open() ? '<b>← →</b> river · ' : '') + (host.type === 'daily' || host.type === 'cup' ? '' : '<b>↑ ↓</b> water · ') + '<b>G</b> / <b>Y</b> whole ball · <b>SPACE</b> / <b>A</b> go' }[step] || '');
   }
 
   // ── what was pressed ──────────────────────────────────────────────────────
@@ -147,6 +148,7 @@ export class Front {
       if (!seats.includes(d) || ready.has(d) || d === 'touch') return; const solo = host.seats.length === 1 && d.startsWith('kb'), of = f => f(d) || (solo ? f(d === 'kb1' ? 'kb2' : 'kb1') : 0), two = !this.page.root.classList.contains('flat') && this.g?.rows === 2 || this.page.root.classList.contains('flat');
       const step = of(x => input.sideStep(x)) || (two ? 4 * of(x => input.rowStep(x)) : 0); if (step) { host.change(i, step); host.say('plop'); this.dirty = true; this._cast(); }
     });
+    if (host.tube?.many && (act === 'f:tube' || input.hit.has('KeyT') || input.padHit.some(h => h[5]))) { host.retube(); host.say('join'); this.dirty = true; }
     const n = act === 'f:less' ? -1 : act === 'f:more' ? 1 : input.anyPressed('bot') ? 0 : null; if (n !== null && host.hasBots) { host.count(n); host.say('plop'); this.dirty = true; }
     if (host.seats.length && host.seats.every(d => ready.has(d))) { if ((this.cheer += dt) > CHEER) this._to('where', 'step'); } else this.cheer = 0;
   }

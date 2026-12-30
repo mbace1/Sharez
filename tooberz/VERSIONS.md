@@ -1,5 +1,19 @@
 # TOOBERZ
 
+## v42 — 2026-12-30
+
+**The big one**
+
+- **A big wave** comes down every World Tour river from behind you, up to three times a race. It lifts whoever is last
+  first. Keep paddling and it takes you along; hop off the top for a trick.
+
+## v41 — 2026-12-30
+
+**Something to earn**
+
+- **Six new tubes** for your medals: Candy stripe, Bumblebee, Watermelon, Donut, Rainbow and, for all twenty-one,
+  Solid gold. Medals you already have count. Pick one where you choose who you are.
+
 ## v40 — 2026-12-30
 
 **Quicker to the river**
