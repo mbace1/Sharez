@@ -1,6 +1,6 @@
 // The tour's toys for the flat renderer (tour-box.js does the real picture): the same shapes and colours as tour-box.js, in flat strips.
-import { COLORS } from './palette.js?v=45';
-import { strip, spin } from './lite-toys.js?v=45';
+import { COLORS } from './palette.js?v=52';
+import { strip, spin } from './lite-toys.js?v=52';
 const INK = '#2b2229', WOOD = '#c98a45', DOUGH = '#e0a05a', CRUST = '#a8622c', ICING = '#fff6ea', TAU = Math.PI * 2;
 export function tourGear(v, t, turn) {
   const it = t.item, sim = v.sim, p = t.rider.translation();
@@ -16,5 +16,12 @@ export function tourGear(v, t, turn) {
   const P = t.bun; if (P && P.a === t) { const q = P.b.rider.translation(), x = (p.x + q.x) / 2, y = (p.y + q.y) / 2, z = (p.z + q.z) / 2, d = Math.hypot(q.x - p.x, q.z - p.z) || 1, nx = -(q.z - p.z) / d, nz = (q.x - p.x) / d;
     for (let s = -2; s <= 2; s++) { const w = s * .28, a = { x: p.x + (x - p.x) * .5 + nx * w, y: p.y + .1, z: p.z + (z - p.z) * .5 + nz * w }, b = { x: q.x + (x - q.x) * .5 + nx * w, y: q.y + .1, z: q.z + (z - q.z) * .5 + nz * w }, m = { x: x + nx * w, y: y - .1, z: z + nz * w }; strip(v, a, m, .06, ICING, .1); strip(v, m, b, .06, ICING, .1); }
     v.mesh(...v.BALL, x, y + .2, z, .5, .3, .5, DOUGH); v.mesh(...v.BALL, x, y + .36, z, .38, .18, .38, ICING); }
+}
+/** Mama Duck: a body, a head, a beak, a cap and two brows; and the ring she will land in */
+export function mama(v) {
+  const b = v.sim.boss; if (!b?.here) return; const k = b.phase === 'gone' ? Math.max(.12, 1 - b.t * .42) : 1, s = Math.sin(b.yaw), c = Math.cos(b.yaw), hot = b.sore > 0 || b.phase === 'aim' && Math.sin(b.t * 22) > 0;
+  const q = { x: 0, y: Math.sin(b.yaw / 2), z: 0, w: Math.cos(b.yaw / 2) }, put = (g, x, y, z, sx, sy, sz, col) => v.mesh(...g, b.x + (x * c + z * s) * k, b.y - .3 + y * k, b.z + (z * c - x * s) * k, sx * k, sy * k, sz * k, col, q);
+  put(v.BALL, 0, .8, 0, 1.9, 1.3, 2.3, hot ? '#ff9a2a' : '#ffd21f'); put(v.BALL, 0, 2.75, .9, 1.25, 1.2, 1.2, hot ? '#ff9a2a' : '#ffd21f'); put(v.BALL, 0, 2.45, 2.1, .8, .24, .7, '#ff7a1f'); put(v.BALL, 0, 3.45, .7, 1.35, .75, 1.3, '#ff7fb4'); for (const e of [-1, 1]) { put(v.BALL, .5 * e, 2.95, 1.95, .28, .34, .2, '#ffffff'); put(v.BALL, .45 * e, 2.93, 2.12, .14, .18, .1, '#1d1b2a'); put(v.BALL, .5 * e, 3.32, 2.05, .4, .1, .12, '#1d1b2a'); }
+  const m = b.mark; if (m) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = m.x + 3.4 * Math.cos(a), z = m.z + 3.4 * Math.sin(a); v.mesh(...v.BALL, x, v.sim.water.height(x, z) + .3, z, .4, .14, .4, '#ff2a3c'); }
 }
 export function tourAir(v) { for (const h of v.sim.scuffle.extra.flying) { v.mesh(...v.BALL, h.x, h.y, h.z, .42, .3, .42, DOUGH); v.mesh(...v.BALL, h.x, h.y + .14, h.z, .32, .17, .32, ICING); } }

@@ -4,10 +4,10 @@
 // a hand's width in front of the wall the river really has. Everything solid in it is one material
 // (flooded-town-house.js), cut into stretches; people, stalls and boards are in flooded-town-things.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { U, UNI } from '../gorge.js?v=45';
-import { JUNCTION as J, SHED, CARS, roadAt } from './flooded-town.js?v=45';
-import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, COBBLE, IRON, NEON, TILE, LEAF, SIGNS, STRIPES, BLOOM, leaves, parasol, chair, crate, car, skiff, tower, arrow, scooter, cypress, rope, flags, washing, sagAt } from './flooded-town-house.js?v=45';
-import { BOARDS, DAYS, LONGS, TALLS, PICS, RAFTS, HOLD, unpack, signal, tram, wheel, person, glowAt, PINK, CYAN, LIME, AMBER, RED, VIOLET } from './flooded-town-things.js?v=45';
+import { U, UNI } from '../gorge.js?v=52';
+import { JUNCTION as J, SHED, CARS, roadAt } from './flooded-town.js?v=52';
+import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, COBBLE, IRON, NEON, TILE, LEAF, SIGNS, STRIPES, BLOOM, leaves, parasol, chair, crate, car, skiff, tower, arrow, scooter, cypress, rope, flags, washing, sagAt } from './flooded-town-house.js?v=52';
+import { BOARDS, DAYS, LONGS, TALLS, PICS, RAFTS, HOLD, unpack, signal, tram, wheel, person, glowAt, PINK, CYAN, LIME, AMBER, RED, VIOLET } from './flooded-town-things.js?v=52';
 
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const PLACES = [
@@ -57,7 +57,7 @@ export function build(view, add, R, kit) {
 }
 
 // a neon board lies down in the water as a long shaking streak of its own colour
-function shine(mat, uL, uC, N, uWarn, uBeam) {
+export function shine(mat, uL, uC, N, uWarn, uBeam) {
   const before = mat.onBeforeCompile, key = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (key ? key() : '') + 'neon' + N;
   mat.onBeforeCompile = (s, r) => { before.call(mat, s, r); const mark = '// ── foam'; if (!s.fragmentShader.includes(mark)) return; s.uniforms.uNeon = uL; s.uniforms.uNeonC = uC; s.uniforms.uWarn = uWarn; s.uniforms.uBeam = uBeam;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uNeon[${N}], uWarn, uBeam; uniform vec3 uNeonC[${N}];`).replace(mark, `{ float band = smoothstep(uWarn.y, uWarn.y * .6, abs(vWp.z + uWarn.x)) * uWarn.z; water = mix(water, vec3(.95, .05, .04) * (.55 + .9 * clamp(rip.x + rip.y + .5, 0., 1.)), band * .62);
@@ -192,9 +192,9 @@ function crossing(b, R, r, AT, phone, X, afar, nameAt) {
 }
 
 // ── light in the air, and water coming off the roofs ───────────────────────
-function hazeGeo(lamps) { const p = [], q = [], c = [], ix = [], C = new THREE.Color(); lamps.forEach((l, i) => { C.set(l.c); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(l.x, l.y, l.z); q.push(x, y, l.r); c.push(C.r * l.k, C.g * l.k, C.b * l.k); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+export function hazeGeo(lamps) { const p = [], q = [], c = [], ix = [], C = new THREE.Color(); lamps.forEach((l, i) => { C.set(l.c); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(l.x, l.y, l.z); q.push(x, y, l.r); c.push(C.r * l.k, C.g * l.k, C.b * l.k); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g; }
-const hazeMat = phone => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+export const hazeMat = phone => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'attribute vec3 aQ; attribute vec3 color; varying vec2 vQ; varying vec3 vC; void main(){ vQ = aQ.xy; vec4 m = modelViewMatrix * vec4(position, 1.); float d = -m.z; m.xy += aQ.xy * aQ.z; m.z += .7; vC = color * smoothstep(170., 60., d) * smoothstep(2., 9., d); gl_Position = projectionMatrix * m; if (d > 175. || d < 1.) gl_Position = vec4(2., 2., 2., 1.); }',
   fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main(){ float a = max(0., 1. - length(vQ)); gl_FragColor = vec4(vC * a * a * ' + (phone ? '.42, 1.); }' : '.34, 1.);\n#include <colorspace_fragment>\n}') });
 function spoutGeo(R, X) { const pos = [], uv = [], ix = []; let base = 0; for (const [s, side, h, w] of SPOUTS) { const surf = R.surfY(s), T = Math.sqrt(h / 4.9), n = 13; for (let i = 0; i < n; i++) { const t = i / (n - 1) * (T + .06), d = -.1 - 2 * t, y = surf + h - 4.9 * t * t, f = i / (n - 1); for (let c = 0; c <= 6; c++) { const u = c / 6 - .5; pos.push(X(s, side, d) - side * (1 - 4 * u * u) * .25, y, -s + u * w * (.8 + .5 * f)); uv.push(u * w, f * 3.5, c / 6, f + .06); } } for (let i = 0; i < n - 1; i++) for (let c = 0; c < 6; c++) { const a = base + i * 7 + c; ix.push(a, a + 1, a + 7, a + 1, a + 8, a + 7); } base += n * 7; }

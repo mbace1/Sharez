@@ -1,7 +1,7 @@
 // THE BALL, ON ITS WAY AND ON THE SCREEN. globe-scene.js makes it; this blows it up without holding up the
 // page, keeps it going on a machine that is slow, and lets go of it. The menus (front.js) stand in front of
 // it, and Hop is the three seconds between two stops of a World Tour.
-import { makeGlobe, ORDER } from './globe-scene.js?v=45';
+import { makeGlobe, ORDER } from './globe-scene.js?v=52';
 export { ORDER };
 
 const HOP = 3.3;                                      // seconds, from one stop of the tour to the next
@@ -10,7 +10,7 @@ export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export class Ball {
   /** cast: who is in, by their number in CREW · ready(g): it is there, and has not been drawn yet */
   constructor(view, { cast, ready = () => {} }) {
-    this.g = null; this.failed = null; this.shown = 0; this.still = calm();
+    this.view = view; this.g = null; this.failed = null; this.shown = 0; this.still = calm();
     const breathe = async () => { await new Promise(r => setTimeout(r)); if (this.closed) throw Error('the ball was let go'); };
     makeGlobe(view, { still: this.still, cast, breathe }).then(g => { if (this.closed) return g.dispose(); this.g = g; ready(g); g.tick(0); }).catch(e => { if (!this.closed) this.failed = e; });
   }
@@ -19,7 +19,7 @@ export class Ball {
   frame(dt) {
     const { g } = this; if (!g) return;
     g.tick(Math.min(.05, dt)); if (dt > .05) for (let left = Math.min(.25, dt) - .05; left > 0; left -= .05) g.tick(Math.min(.05, left));      // a slow machine sees fewer pictures of the same journey
-    g.render(this.shown > 4 ? dt * 1000 : 0); this.shown++;
+    g.render(this.shown > 4 && !this.view.unhurried ? dt * 1000 : 0); this.shown++;
   }
   close() { if (this.closed) return; this.closed = true; this.g?.dispose(); this.g = null; }
 }

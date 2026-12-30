@@ -2,10 +2,10 @@
 // worth double. A minute a round, points for every place. The stretch is the river itself with the start moved down it, so
 // the finish, the crowd and everything on the way are the ones that river has always had. The rules are here, and hang
 // off the sim as sim.night: nothing outside a Float Night can have one.
-import { DT } from './sim.js?v=45';
-import { WHITEWATER } from './river.js?v=45';
+import { DT } from './sim.js?v=52';
+import { WHITEWATER } from './river.js?v=52';
 // where each sprint starts: wide quiet water, 220 to 300 m from home (test/night.mjs)
-export const FROM = { 'kalja-kellunta': 306, 'dinosaur-valley': 300, 'the-nile': 340, 'vang-vieng': 402, 'west-coast': 372, 'flooded-town': 358, 'the-big-falls': 392 };
+export const FROM = { 'kalja-kellunta': 306, 'dinosaur-valley': 300, 'the-nile': 340, 'vang-vieng': 402, 'west-coast': 372, 'flooded-town': 358, venice: 372, 'the-big-falls': 392 };
 export const TWISTS = {
   paddle: { name: 'Paddle Fight', tag: 'Paddles', say: 'Everybody gets a paddle. It never runs out.', kind: 'paddle' },
   homing: { name: 'Duck Storm', tag: 'Ducks', say: 'Nothing but homing ducks.', kind: 'homing' },
@@ -13,6 +13,7 @@ export const TWISTS = {
   fizz: { name: 'Rocket Race', tag: 'Rockets', say: 'Everybody gets fizz rockets. Hold on tight.', kind: 'fizz' },
   waves: { name: 'Wave After Wave', tag: 'Waves', say: 'The big one, over and over. Surf it.', waves: true },
   dunks: { name: 'Dunk Derby', tag: 'Dunks', say: 'One more point for everybody you put in.', dunks: true },
+  mama: { name: 'Mama Duck', tag: 'Mama', say: 'She is furious. Ram her when she is dizzy.', boss: true },
   final: { name: 'Double Points', tag: 'x2', say: 'Last round. Everything counts twice.', twice: true },
 };
 export const NIGHT = { rounds: 5, first: 1, again: 1.1 };       // s after GO that everybody has one, and before the next
