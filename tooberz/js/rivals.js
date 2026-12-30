@@ -8,8 +8,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const RIVAL = {
   want: [4, .5],              // m in front of you each would like to be
   near: 6,                    // m out of place at which they get all of the help
-  help: .5,  ease: .42,       // of the current: the most more they get, and the most less
-  pack: .42, slack: 2.5, by: 7,      // the others: how much less in front of you, from how many metres on, and over how many
+  help: .5,  ease: .5,        // of the current: the most more they get, and the most less
+  pack: .58, slack: -5, by: 7,     // the others: how much less in front of you, from how many metres on, and over how many
   sprint: 70, fair: .7,      // the last metres, and what is left of the rivals' help in them
   flood: 1.25,                // Flash Flood: this much more of everything the rivals do
 };

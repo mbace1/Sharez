@@ -1,14 +1,14 @@
 // THE BIG FALLS — a river that only ever gets faster, a sign every so often saying so, and then a
 // hundred and twenty metres of falling that is long enough to have a fight on.
-import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=45';
-import { partyPool, withPool } from '../pool.js?v=45';
+import { box, ball, cyl, cone, limb, sign, at, hard, glow, smooth, near, island, walk, heading, clamp, mix } from '../parts.js?v=52';
+import { partyPool, withPool } from '../pool.js?v=52';
 const POOL = partyPool({ name: 'PRACTICE FALLS', wear: 'falls', s: 60, to: 120, hw: 15, pour: .01, pads: [[74, -8.5], [82.5, -6.5], [91, -4]], giant: 99.5, train: 71, treats: [[76, 7.5], [76, 9.9], [116, 7], [116, 9.4]], boats: [[82, 10.5, .2], [106, 10.5, -.2]] });
-import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=45';
+import { between, bush, palm, people, reeds, shore, steam, stone } from './kit.js?v=52';
 
-export const LIP = 446, FOOT = 566, BOAT = 408;
+export const LIP = 446, FOOT = 566, BOAT = 408, EDGE = 532, LAND = 577, RINGS = [-7.5, 0, 7.5];
 const fall = s => between(s, LIP, FOOT, 14), gorge = s => smooth(LIP - 6, LIP + 26, s);
-// quicker and quicker, then flat and glassy for the last thirty metres, so the river has an edge; then three plunges
-const pour = s => .092 * smooth(10, LIP - 60, s) * (1 - smooth(FOOT - 8, FOOT + 4, s)) * (1 - .75 * between(s, 372, 392, 12)) * (1 - .9 * between(s, LIP - 26, LIP - 1, 10)) + .3 * fall(s) + .24 * between(s, LIP + 3, LIP + 27, 9) + .2 * between(s, LIP + 44, LIP + 76, 14) + .2 * between(s, LIP + 90, FOOT - 3, 10);
+// quicker and quicker, then flat and glassy for the last thirty metres, so the river has an edge; then two plunges, a shelf, and the leap (leap.js)
+const pour = s => .092 * smooth(10, LIP - 60, s) * (1 - smooth(FOOT - 8, FOOT + 4, s)) * (1 - .75 * between(s, 372, 392, 12)) * (1 - .9 * between(s, LIP - 26, LIP - 1, 10)) + .3 * between(s, LIP, EDGE - 15, 12) + .24 * between(s, LIP + 3, LIP + 27, 9) + .22 * between(s, LIP + 42, LIP + 66, 12) + .14 * between(s, EDGE - 15, EDGE + 1, 5) + 1.4 * between(s, EDGE + 1.5, EDGE + 16, 4) + .22 * between(s, EDGE + 16, FOOT - 2, 6);
 // how far below the plateau the water has got: what the walls of the gorge are as high as
 export const DOWN = (() => { const out = [0]; for (let s = LIP; s < 760; s++) out.push(out[out.length - 1] + pour(s + .5)); return s => { const f = clamp(s - LIP, 0, 312), i = Math.floor(f); return mix(out[i], out[Math.min(313, i + 1)], f - i); }; })();
 const TURN = s => .3 * Math.sin(s * .021 + .3) * (1 - smooth(LIP - 40, LIP - 6, s));
@@ -17,14 +17,14 @@ const course = withPool({
   LENGTH: 640, ...walk(TURN, 640),
   fall: [.012, .05], current: [3.4, 18.5], chop: [.05, .26], bed: 3, squeeze: .8, rocky: .7, bends: true, pour,
   width: s => 12.4 + 2.2 * smooth(300, LIP, s) - 1.6 * fall(s) + 3.4 * smooth(FOOT - 4, FOOT + 16, s) * (1 - smooth(FOOT + 36, 634, s)),
-  names: [[14, 'CALM. TOO CALM'], [126, 'A BIT QUICK'], [214, 'QUICKER'], [312, 'LAST CHANCE TO LEAVE'], [LIP - 8, 'THE BIG FALLS'], [FOOT + 4, 'STILL HERE']],
+  names: [[14, 'CALM. TOO CALM'], [126, 'A BIT QUICK'], [214, 'QUICKER'], [312, 'LAST CHANCE TO LEAVE'], [LIP - 8, 'THE BIG FALLS'], [EDGE - 16, 'THE LEAP'], [FOOT + 4, 'STILL HERE']],
   RAPIDS: [[132, 176, .55], [226, 286, .7], [324, 370, .9], [LIP + 2, FOOT - 4, .8]],
   DROPS: [[142, 1.4], [236, 1.8], [332, 2.4]],
-  TRAINS: [{ s: 150, uf: 0, w: 4.4, n: 2, L: 9, A: .8 }, { s: 246, uf: -.1, w: 4.6, n: 3, L: 9.5, A: 1.1 }, { s: 342, uf: .1, w: 4.8, n: 3, L: 10, A: 1.35 }, { s: LIP + 26, uf: 0, w: 5.4, n: 4, L: 12, A: .7 }, { s: LIP + 76, uf: 0, w: 5.4, n: 3, L: 12, A: .8 }],
+  TRAINS: [{ s: 150, uf: 0, w: 4.4, n: 2, L: 9, A: .8 }, { s: 246, uf: -.1, w: 4.6, n: 3, L: 9.5, A: 1.1 }, { s: 342, uf: .1, w: 4.8, n: 3, L: 10, A: 1.35 }, { s: LIP + 26, uf: 0, w: 5.4, n: 4, L: 12, A: .7 }],
   HOLES: [{ s: 270, uf: .5, w: 2.3, k: .9, z: 1.3 }, { s: 360, uf: -.5, w: 2.3, k: 1, z: 1.4 }],
   BOILS: [{ s: 186, uf: .3, r: 3 }, { s: FOOT + 10, uf: -.4, r: 4.2 }, { s: FOOT + 14, uf: .45, r: 4.2 }, { s: FOOT + 28, uf: 0, r: 4.4 }],
   isles: [...island(192, 214, -.42, 2.3), ...island(200, 222, .46, 2.3), { s: 296, uf: 0, r: 2.8, y: -.8 }, { s: 306, uf: -.6, r: 2.4, y: -.8 }, { s: 314, uf: .58, r: 2.4, y: -.8 },
-    { s: BOAT + 1, uf: -1.04, r: 3, y: .2 }, { s: LIP + 58, uf: -.9, r: 2.4, y: -.6 }, { s: LIP + 70, uf: .9, r: 2.4, y: -.6 }],
+    { s: BOAT + 1, uf: -1.04, r: 3, y: .2 }, { s: LIP + 58, uf: -.9, r: 2.4, y: -.6 }, { s: LIP + 66, uf: .9, r: 2.4, y: -.6 }],
   thal: s => .5 * Math.sin(s * .03 + .6) * (1 - smooth(300, LIP, s)),
   bare: s => s > 60 && s < 130 || s > 184 && s < 226 || s > 372,
   swell: (x, s, t) => { const k = smooth(FOOT - 2, FOOT + 8, s) * (1 - smooth(FOOT + 20, FOOT + 60, s)); return k < .01 ? 0 : k * .5 * Math.sin((s - FOOT) * .5 - t * 3.2 + .1 * x); },
@@ -57,8 +57,8 @@ const plank = [box(0, .05, 0, 1.5, .2, 1.1, '#a9794a'), cyl(-1, .35, 0, .42, .9,
 const arc = (r, c, n = 14) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI; return limb([-Math.cos(a) * r, Math.sin(a) * r, 0], [-Math.cos(b) * r, Math.sin(b) * r, 0], .55, c); });
 
 export default {
-  id: 'the-big-falls', lip: LIP, ropes: [{ s: 96, u: 5.5, side: 1, c: '#d8c09a', leaf: 'none' }, { s: 194, u: -1.6, side: -1, c: '#d8c09a', leaf: 'none' }], noArch: [POOL.shut, [306, 330], [LIP - 10, FOOT + 14]],
-  look: () => import('./the-big-falls-look.js?v=45'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
+  id: 'the-big-falls', lip: LIP, ropes: [{ s: 96, u: 5.5, side: 1, c: '#d8c09a', leaf: 'none' }, { s: 194, u: -1.6, side: -1, c: '#d8c09a', leaf: 'none' }], noArch: [POOL.shut, [306, 330], [LIP - 10, LAND + 14]], leap: { s: EDGE, to: LAND, rings: RINGS },
+  look: () => import('./the-big-falls-look.js?v=52'), name: 'The Big Falls', short: 'Big Falls', place: 'The end of the map', sign: 'THIS WAY', bank: '#7fe8e0',
   brief: 'It gets faster. It keeps getting faster. Then there is no river left, only down.',
   pool: POOL, pads: POOL.pads, course, light, ground, stones: '#5f6a62', isle: '#6a7a4a', isleMoss: .9, moss: 1.1,
 
@@ -78,6 +78,8 @@ export default {
     { const x = -(R.halfW(194) + 2.6) + 1.6; marks.push({ s: 194, u: -1.6, parts: [ball(x * .72, 11, .4, 2.1, 1.3, 1.8, '#4f9a5a'), ball(x * .32, 8.7, -.5, 1.5, .9, 1.4, '#5fae4a'), ball(.9, 7.6, .1, .9, .55, .8, '#4f9a5a')] }); }
     // the rainbow that goes with it
     marks.push({ s: FOOT + 34, u: 0, y: -2, reach: 40, parts: glow(['#ff8a8a', '#ffc27a', '#fff09a', '#a8eea0', '#9ad0ff', '#c8a8ff'].flatMap((c, i) => arc(21 - i * .95, c))) });
+    // where to land
+    for (const u of RINGS) marks.push({ s: LAND, u, parts: glow([[2.7, '#ff3f8e', .24], [1.7, '#ffffff', .2], [.7, '#ffd23a', .2]].flatMap(([r, c, w]) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 2 * Math.PI, b = (i + 1) / 14 * 2 * Math.PI; return limb([Math.cos(a) * r, .3, Math.sin(a) * r], [Math.cos(b) * r, .3, Math.sin(b) * r], w, c); }))) });
     for (const u of [-.8, -.5, .5, .8]) marks.push({ s: FOOT + 5 + 3 * Math.abs(u), u: u * R.halfW(FOOT + 8), parts: steam('#f2fafb', .75) });
     for (const k of [1, -1]) marks.push({ s: 632, side: k, d: .8, wet: 1, yaw: -.8 * k, parts: [box(0, .5, 0, 2.6, .8, 1.6, '#6a7a6e'), ...at(people(6, k + 4), 0, 1.3, .3)] });
     return { marks, scatter: [

@@ -61,6 +61,15 @@ const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL 
     const r = await seen(1); ok(r[U] === 2 && r[D] === 1, `${dev}: a grip let go and taken again in a hit-stop is let go once (${JSON.stringify(r)})`);
   }
 
+  // NEARLY IS CLOSE ENOUGH: a thumb beside a button, on either side of the glass, and one that wanders off with the ring
+  await start('touch'); await pump(5); await p.evaluate(() => { __log.length = 0; });
+  const by = async (id, dx, dy) => { const q = await p.locator(id).boundingBox(); return { x: q.x + q.width / 2 + dx * (q.width / 2 + 26), y: q.y + q.height / 2 + dy * (q.height / 2 + 26), id: 5 }; };
+  for (const [id, dx, dy, what] of [['#tuse', 0, -1, 'down'], ['#thop', 0, -1, 'hop'], ['#thop', -1, 0, 'hop']]) { await touch('touchStart', [await by(id, dx, dy)]); await pump(3); await touch('touchEnd', []); await pump(4); const q = await seen(); ok(q[what] === 1, `a thumb 26 px off ${id} (${dx}, ${dy}) presses it: ${JSON.stringify(q)}`); }
+  await touch('touchStart', [{ x: 700, y: 120, id: 5 }]); await pump(3); await touch('touchEnd', []); await pump(3); { const q = await seen(); ok(!q.hop && !q.down, 'and one nowhere near does nothing'); }
+  const T = () => p.evaluate(() => [__tz.input.touch.mx, __tz.input.touch.mz]);
+  await touch('touchStart', [{ x: 150, y: 200, id: 7 }]); await touch('touchMove', [{ x: 330, y: 200, id: 7 }]); ok((await T())[0] === 1, 'the stick, all the way right'); await touch('touchMove', [{ x: 262, y: 200, id: 7 }]); const back = (await T())[0]; ok(back < -.15, `and 68 px back is already left (${back.toFixed(2)}), wherever it began`);
+  { const u = await by('#thop', 0, 0); await touch('touchStart', [{ x: 262, y: 200, id: 7 }, { ...u, id: 8 }]); await pump(3); const q = await seen(); ok(q.hop === 1 && (await T())[0] === back, 'a hop with the other thumb leaves the stick alone'); } await touch('touchEnd', []); await pump(2); ok((await T())[0] === 0, 'and it lets go');
+
   // menus. The presses that work a menu are not the river's, and a hop on the way out is forgotten
   await start('kb1');
   await p.keyboard.press('KeyQ'); await p.keyboard.press('Escape'); await pump(3);

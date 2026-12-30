@@ -1,4 +1,5 @@
-import { guide, lessons, lessonStep } from './lessons.js?v=5'
+import { controller } from './commands.js?v=6'
+import { guide, lessons, lessonStep } from './lessons.js?v=6'
 import {
   Campaign,
   checkpoint,
@@ -14,9 +15,9 @@ import {
   Z,
   tile,
   R,
-} from './campaign.js?v=5'
-import { icon } from './icons.js?v=5'
-import * as V from './view.js?v=5'
+} from './campaign.js?v=6'
+import { icon } from './icons.js?v=6'
+import * as V from './view.js?v=6'
 const $ = (s) => document.querySelector(s),
   footer = $('footer'),
   panel = $('#panel'),
@@ -62,15 +63,13 @@ function sound(freq, dur = 0.15, vol = 0.09) {
   o.start()
   o.stop(t + dur)
 }
-document.addEventListener(
-  'pointerdown',
-  () => {
-    if (!window.AudioContext || muted) return
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') audio.resume().catch(() => {})
-  },
-  { passive: true },
-)
+function enableSound() {
+  if (!window.AudioContext || muted) return
+  audio ??= new AudioContext()
+  if (audio.state === 'suspended') audio.resume().catch(() => {})
+}
+document.addEventListener('pointerdown', enableSound, { passive: true })
+document.addEventListener('keydown', enableSound)
 function button(parent, label, symbol, fn, style = '', sub = '') {
   const el = document.createElement('button')
   el.className = style
@@ -198,7 +197,8 @@ function coach() {
     return
   }
   state.step = lessonStep(game, state)
-  const [symbol, action, detail] = lessons[state.step]
+  const [symbol, touchAction, detail] = lessons[state.step]
+  const action = touchAction.replace('Tap', 'Select')
   $('#lesson').innerHTML = icon(symbol) + '<div><b>' + action + '</b><span>' + detail + '</span></div>'
   // Leave the camera live, but never let an unrelated command strand the lesson.
   const next =
@@ -249,7 +249,7 @@ function title() {
     honors +
     ' honors &nbsp; · &nbsp; ' +
     (honors >= 9
-      ? 'All banners unlocked'
+      ? 'Both lands unlocked'
       : honors >= 6
         ? 'Highlands at 9'
         : honors >= 3
@@ -279,7 +279,7 @@ function start() {
 function choose(captain) {
   if (honors < 9) return begin(captain, 0)
   modal('Choose your land', 'Kingdom')
-  option('Saltwind', 'ball', () => begin(captain, 0), '', '+1 shot damage')
+  option('Willowford', 'ball', () => begin(captain, 0), '', '+1 shot damage')
   option('Highlands', 'stone', () => begin(captain, 1), '', '+1 wall strength')
 }
 function begin(captain, realm) {
@@ -365,6 +365,13 @@ function phase() {
   if (state.tutorial) {
     tip('')
     showLesson()
+  } else if (document.body.dataset.controls && game.wave === 1) {
+    tip(
+      document.body.dataset.controls === 'pad'
+        ? 'Left stick to aim · Bottom to select · Shoulders to cycle'
+        : 'Arrows to aim · Space to select · Q/E to cycle · C to use',
+      3900,
+    )
   } else if (game.phase === 'build' && game.wave === 1) tip('Drag to pan · Pinch to zoom', 3500)
   else if (game.phase === 'battle' && game.wave === 1) tip('Tap an ability or drag it to aim', 3700)
   else tip('')
@@ -513,13 +520,13 @@ function controls() {
   if (build) {
     const note = selected
       ? state.valid
-        ? 'Press Build or tap again'
+        ? 'Press Build to confirm'
         : game.supply < shape().length
           ? 'Swap to a smaller piece'
           : 'Choose open ground'
       : game.secure
         ? 'Sealed · Expand or deploy'
-        : 'Tap a gold gap'
+        : 'Select a gold gap'
     hint(icon('stone') + '<strong>' + game.supply + '</strong>' + note)
     if (!game.secure && !selected) {
       const breach = [...game.breaches].find((i) => !game.walls.has(i))
@@ -563,9 +570,9 @@ function controls() {
     main.disabled = selected ? !state.valid : !game.secure
   } else if (arm) {
     if (!game.stock) hint('Guns ready · Press Fight')
-    else if (selected) hint(state.valid ? 'Press Place or tap again' : 'Choose a blue +')
+    else if (selected) hint(state.valid ? 'Press Place to confirm' : 'Choose a blue +')
     else {
-      hint(icon('tower') + '<strong>' + game.stock + '</strong>Tap a blue +')
+      hint(icon('tower') + '<strong>' + game.stock + '</strong>Select a blue +')
       button($('#instruction'), 'Auto', 'ball', () => {
         deployReserves()
         controls()
@@ -788,9 +795,7 @@ function select(x, y) {
     game.lock = enemy
     if (
       enemy &&
-      game.battery.every(
-        (b) => Math.hypot(X(b.i) - enemy.x, Z(b.i) - enemy.z) > arms[b.t].range + game.reach,
-      )
+      game.battery.every((b) => Math.hypot(X(b.i) - enemy.x, Z(b.i) - enemy.z) > arms[b.t].range + game.reach)
     )
       tip('Beyond gun range · Use Barrage')
     if (training) {
@@ -881,6 +886,40 @@ window.addEventListener('keydown', (e) => {
     }
   }
 })
+const pollControls = controller({
+  ready: enableSound,
+  select,
+  clearLock() {
+    game.lock = null
+    update()
+  },
+  anchor() {
+    if (game.phase === 'battle') {
+      const u = game.lock || game.units[0]
+      if (u) return V.screen(u.x, u.z, 1)
+    } else if (game.phase === 'arm') {
+      const i = [tile(2, 1), ...game.held].find((i) => game.held.has(i) && game.available(i))
+      if (i != null) return V.screen(X(i), Z(i))
+    } else {
+      const i = [...game.breaches].find((i) => !game.walls.has(i))
+      if (i != null) return V.screen(X(i), Z(i))
+    }
+    return V.screen(0, 0)
+  },
+  pause() {
+    if (!paused) return pause()
+    if ($('#panel button')?.textContent === 'Resume') resume()
+  },
+  back: resume,
+  pan(x, y) {
+    fit = false
+    V.pan(V.unproject(x, y), V.unproject(0, 0))
+  },
+  zoom(amount, x, y) {
+    fit = false
+    V.zoomMap(amount, x, y)
+  },
+})
 title()
 $('.menu').hidden = false
 $('#boot').hidden = true
@@ -891,6 +930,7 @@ let last = performance.now(),
 function loop(now) {
   const dt = Math.max(0, Math.min(0.15, (now - last) / 1000))
   last = now
+  pollControls(game, state, home, paused, dt, now)
   if (!paused && !home) {
     const waiting = state.tutorial && state.step !== 9
     acc = waiting ? 0 : acc + dt * (fast ? 2 : 1)

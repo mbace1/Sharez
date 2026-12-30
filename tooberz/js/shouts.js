@@ -7,6 +7,12 @@
 export const LONG = 16;
 
 export const SHOUTS = {
+  // a low bridge (low.js): here it comes, and there it was
+  duck: ['DUCK!', 'HEADS DOWN!', 'SIT DOWN!'], bridge: ['BONK!', 'MIND YOUR HEAD!', 'LOW BRIDGE!'],
+  // Mama Duck (boss.js): here she is, she means you, that hurt, and good riddance
+  mama: ['MAMA DUCK!', 'IT’S MAMA!', 'BIG DUCK!'], lookout: ['LOOK OUT!', 'MOVE!', 'SHE’S COMING!'], quack: ['QUACK!', 'BONK!', 'HONK!'], burst: ['DUCK DOWN!', 'PFFFFFT!', 'BYE, MAMA!'],
+  // over the edge of the Big Falls, and down in a ring (leap.js)
+  leap: ['WHEEEEE!', 'GERONIMO!', 'WE CAN FLY!', 'OH NOOOO!'], bull: ['BULLSEYE!', 'PERFECT!', 'IN THE RING!'], flat: ['NICE LANDING!', 'SMOOTH!', 'STUCK IT!'],
   // you put in somebody who had put you in (grudge.js)
   payback: ['PAYBACK!', 'EVEN!', 'REVENGE!'],
   // the big wave is right behind you (bore.js)
@@ -69,6 +75,7 @@ export const LOCAL = {
   'vang-vieng': { cheers: ['SABAIDEE!', 'TAM JOK!'], fling: ['MUAN! MUAN!'], tippy: ['HANG LOOSE!'], loved: ['MUAN! MUAN!'], trick1: ['LAID BACK!'], swim: ['MUDDY!'], 'in:crash': ['MUD BATH!'] },
   'west-coast': { tippy: ['DUUUDE!'], five: ['RIGHTEOUS!', 'COWABUNGA!'], fling: ['SURF’S UP!'], trick1: ['GNARLY!', 'RAD!'], trick2: ['RADICAL! x2'], oi: ['NOT COOL!'], swim: ['BUMMER, DUDE!'], 'in:crash': ['BUMMER!'], 'in:knockout': ['TIMBERRR!'] },
   'flooded-town': { tippy: ['MIND THE GAP!'], snap: ['LOST PROPERTY!'], oi: ['NO DIVING!'], pileup: ['TRAFFIC JAM!'], swim: ['WET FLOOR!'], trick1: ['POSH!'], 'in:crash': ['WET FLOOR!'], 'in:toss': ['MIND THE GAP!'] },
+  venice: { tippy: ['MAMMA MIA!'], grab: ['CIAO!'], fling: ['BRAVO!'], oi: ['SCUSI!'], pileup: ['TRAFFICO!'], swim: ['CANAL WATER!'], trick1: ['BRAVISSIMO!'], 'in:crash': ['CIAO CIAO!'], 'in:toss': ['ARRIVEDERCI!'] },
   'the-big-falls': { tippy: ['LOOKING DOWN!'], fling: ['GERONIMO!'], swim: ['TOO LATE!'], trick1: ['THUNDEROUS!'], 'in:crash': ['OVER YOU GO!'], 'in:toss': ['DOWN YOU GO!'] },
 };
 

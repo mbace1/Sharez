@@ -2,9 +2,9 @@
 // Every tune is good data on every step of the loop, for every stretch and every heat; the old rivers' score has not
 // moved by a note; every level has a tune and a place; and the set pieces speak, stay few, and stop.
 import { createHash } from 'node:crypto';
-import { notes, LOOP, STEP, Score } from '../js/music.js?v=45';
-import { TUNES, PLACES, CALLS, BIG, bigOf, airAt, partAt, levelNotes, tuneOf, Place } from '../js/level-sound.js?v=45';
-import { TOUR, COURSES } from '../js/tour.js?v=45';
+import { notes, LOOP, STEP, Score } from '../js/music.js?v=52';
+import { TUNES, PLACES, CALLS, BIG, bigOf, airAt, partAt, levelNotes, tuneOf, Place } from '../js/level-sound.js?v=52';
+import { TOUR, COURSES } from '../js/tour.js?v=52';
 import { suite } from './_game.mjs';
 const T0 = suite('SOUND'), end = T0.end, part = name => console.log('  ' + name), ok = (yes, msg, why) => T0.ok(yes, why && !yes ? `${msg}: ${why}` : msg);
 const IDS = TOUR.map(l => l.id), MOODS = ['lobby', 'race', 'done'], HEATS = [0, .2, .4, .7, 1];
@@ -95,7 +95,7 @@ for (const { id, river } of TOUR) {
   ok(!threw && !c.bad.length && c.made > 20, 'a set piece this file never heard of still sounds, and breaks nothing', threw || c.bad[0]); ok(bigOf('ice-cream-boat') === BIG.cruise && bigOf('zeppelin') === BIG['*'], 'a boat sounds like a boat, a stranger like a stranger');
 }
 { // the party pools: the crowd comes up as you get there, goes up again for a ride, and is gone when you leave
-  const pools = TOUR.filter(({ river }) => river.level.pool); ok(pools.length === 6, 'six rivers have a party pool', pools.length); let bad = '';
+  const pools = TOUR.filter(({ river }) => river.level.pool); ok(pools.length === 7, 'seven rivers have a party pool', pools.length); let bad = '';
   for (const { id, river } of pools) { const Q = river.level.pool, c = deaf(), P = new Place(c, c.out, {}, { river, pieces: { list: [] } }), at = s => { c.to(c.currentTime + .05); P.update({ x: river.cx(s), y: 0, z: -s }); return P._party(airAt(id, s), s, 0); }; const far = at(Q.s - 60).beds[1][1] - airAt(id, Q.s - 60).beds[1][1], mid = (Q.s + Q.to) / 2, in0 = at(mid).beds[1][1] - airAt(id, mid).beds[1][1];
     const made = c.made; for (const what of ['up', 'out', 'prize', 'roar', 'bounce', 'nobody']) { c.to(c.currentTime + 1.2); at(mid); P.event({ t: 'party', what, x: river.cx(mid), y: 0, z: -mid }); } const loud = at(mid).beds[1][1] - airAt(id, mid).beds[1][1]; if (far || !(in0 > .01) || !(loud > in0) || c.bad.length || c.made < made + 20) bad ||= [id, far, in0, loud, c.bad[0], c.made - made].join(' '); P.stop(); c.to(c.currentTime + 6); if (c.live.size) bad ||= id + ' leaves ' + c.live.size + ' running'; }
   ok(!bad, 'each crowd is louder inside, louder still after a ride, and quiet when you go', bad);

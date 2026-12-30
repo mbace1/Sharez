@@ -136,7 +136,7 @@ test('realms rotate and the ironclad arrives on the ninth siege', () => {
   g.raid()
   assert.ok(g.units.some((u) => u.type === 4))
 })
-test('the first galley crosses open water, slows in tar and launches from its moving hull', () => {
+test('the first cog crosses open water, slows in tar and launches from its moving hull', () => {
   const events = []
   const g = new Campaign((event, data) => {
     if (event === 'fire') events.push(data)

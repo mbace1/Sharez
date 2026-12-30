@@ -6,7 +6,7 @@
 // itself: frame() says 'go', and main.js has the wipe closed before anything is torn down.
 //
 //   title → game → who → where → go         help lies over game
-import { makePage, GAMES } from './front-page.js?v=45';
+import { makePage, GAMES } from './front-page.js?v=52';
 
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that
 const GONE = 1.5;                                     // a pad may drop out for a moment and still have its seat
@@ -55,7 +55,7 @@ export class Front {
 
   _draw() {
     this.dirty = false; const { host, page, step, input } = this, touch = input.touch.seen && !input.pads.some(Boolean);
-    if (step === 'game' || step === 'help') page.game(this.sel);
+    page.fresh(!!host.fresh); if (step === 'game' || step === 'help') page.game(this.sel);
     if (step === 'who') {
       const worn = host.cast(), seats = host.seats.map((d, i) => ({ crew: worn[i], ready: this.ready.has(d), keys: input.keys(d) })), all = seats.length > 0 && seats.every(s => s.ready);
       page.tube(host.tube);
@@ -94,6 +94,7 @@ export class Front {
       const back = act === 'f:back' || key('Escape'), press = this._press(act === 'f:go' || act === 'f:on');
       if (step === 'title') {
         const any = act || pad(9) || [0, 1, 2, 3, 12, 13].some(pad) || [...input.hit].some(k => !/^(Shift|Control|Alt|Meta|Escape|F\d|Tab|KeyM)/.test(k)); if (any) { this.lead = press[0] || (key('Enter', 'ArrowUp', 'ArrowDown') ? 'kb2' : null); this._to('game'); }
+      } else if ((step === 'game' || step === 'help') && (act === 'f:learn' || key('KeyL') || pad(2))) { const d = act ? this._hand() : key('KeyL') ? 'kb1' : 'pad' + input.padHit.findIndex(h => h[2]); this.step = 'go'; host.learn(d); return '';
       } else if (step === 'help') { if (act || back || press.length || key('Backspace') || pad(1)) { this._race(); this._to('game', 'plop'); } }
       else if (step === 'game') this._game(act, press, back || key('Backspace') || pad(1));
       else if (step === 'who') this._who(dt, act, press, back);

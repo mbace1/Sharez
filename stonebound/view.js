@@ -1,6 +1,6 @@
-import { atmosphere, glow, heraldry, dressing, villagers, shadows } from './finish.js?v=5'
-import { salvo } from './salvo.js?v=5'
-import { transform, bake, beamHead } from './models.js?v=5'
+import { atmosphere, glow, curtainIvy, dressing, villagers, shadows } from './finish.js?v=6'
+import { salvo } from './salvo.js?v=6'
+import { transform, bake, beamHead } from './models.js?v=6'
 import * as T from './vendor/three.module.min.js'
 import {
   Kit,
@@ -11,31 +11,44 @@ import {
   mill,
   ramparts,
   outposts,
-  blue,
-  cream,
-  red,
-  gold,
-  iron,
   PI,
   sin,
   cos,
   tau,
-} from './models.js?v=5'
-import { sites, X, Z, N, arms } from './campaign.js?v=5'
-import { buildWorld, sea } from './world.js?v=5'
-import { physics } from './effects.js?v=5'
+} from './models.js?v=6'
+import { sites, X, Z, N, arms } from './campaign.js?v=6'
+import { buildWorld, sea } from './world.js?v=6'
+import { physics } from './effects.js?v=6'
 const view = document.querySelector('#view'),
   ink = document.querySelector('#ink'),
   ctx = ink.getContext('2d')
 const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: false })
+// Virtual desktops and PCs without GPU acceleration can otherwise build up
+// many seconds of queued work before a pointer event reaches the page.
+const gl = renderer.getContext()
+const info = gl.getExtension('WEBGL_debug_renderer_info')
+const software = Boolean(
+  info &&
+  /swiftshader|llvmpipe|software rasterizer|softpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)),
+)
+const budget = software ? 258000 : 1760000
+let fence = null
+function drawReady() {
+  if (!fence) return true
+  const status = gl.clientWaitSync(fence, 0, 0)
+  if (status === gl.TIMEOUT_EXPIRED) return false
+  gl.deleteSync(fence)
+  fence = null
+  return true
+}
 export const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
-const sunlight = new T.DirectionalLight(0xffedc4, 2.56)
+const sunlight = new T.DirectionalLight(0xfff1da, 1.78)
 sunlight.position.set(-13, 19, 6)
-scene.add(sunlight, new T.HemisphereLight(0xe0edff, 0xb9a0d4, 1.58))
-renderer.shadowMap.enabled = true
+scene.add(sunlight, new T.HemisphereLight(0xe8f1ff, 0xd1c2a6, 2.12))
+renderer.shadowMap.enabled = !software
 renderer.shadowMap.autoUpdate = false
-renderer.shadowMap.type = T.PCFShadowMap
+renderer.shadowMap.type = T.PCFSoftShadowMap
 sunlight.castShadow = true
 Object.assign(sunlight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.1, far: 66 })
 sunlight.shadow.camera.updateProjectionMatrix()
@@ -48,16 +61,17 @@ const land = new T.Group(),
   houses = new T.Group(),
   ocean = sea(),
   rotor = mill()
-rotor.position.set(0, 1.56, -4.21)
+rotor.position.set(0, 0.716, -4.038)
 const ivy = dressing()
 keep.add(ivy)
 scene.add(land, town, keep, houses, ocean, rotor)
 const drift = atmosphere(),
   flame = glow(),
   lanterns = [flame.clone(), flame.clone()]
-flame.position.set(0, 2.25, 5)
-lanterns.forEach((s, i) => s.position.set(i ? -0.62 : 0.62, 1.58, 1.63))
+flame.position.set(0, 1.54, 5)
+lanterns.forEach((s, i) => s.position.set(i ? -0.615 : 0.615, 1.17, 1.568))
 scene.add(flame, ...lanterns, drift.points)
+flame.material.opacity = 0.57
 const ao = shadows()
 const tiles = new T.InstancedMesh(
   new T.PlaneGeometry(1, 1),
@@ -71,20 +85,16 @@ scene.add(ao, tiles)
 const person = bake(villagers()),
   locals = [person, person.clone(), person.clone()]
 scene.add(...locals)
-const banners = new Map([
-  [blue, heraldry(blue)],
-  [red, heraldry(red)],
-])
 ocean.renderOrder = 10
 const grid = new T.GridHelper(N, N, 0xfffce5, 0xfffce5)
 grid.material.transparent = true
-grid.material.opacity = 0.31
+grid.material.opacity = 0.189
 grid.position.y = 0.045
 scene.add(grid)
 const volleys = salvo(scene)
 const units = new Map(),
-  guns = new Map(),
-  flags = []
+  guns = new Map()
+let wallIvy
 const models = new Map()
 function prefab(key, builder) {
   if (!models.has(key)) {
@@ -99,16 +109,6 @@ function prefab(key, builder) {
 function release(m) {
   dispose(m)
   scene.remove(m)
-}
-function flag(x, y, z, colour, len) {
-  const geo = new T.PlaneGeometry(len, len * 0.55, 16, 6)
-  geo.translate(len / 2, 0, 0)
-  const flag = new T.Mesh(geo, new T.MeshLambertMaterial({ map: banners.get(colour), side: T.DoubleSide }))
-  flag.userData.own = true
-  flag.userData.length = len
-  flag.position.set(x, y, z)
-  flags.push(flag)
-  scene.add(flag)
 }
 export const fx = await physics(scene)
 export function clean() {
@@ -126,10 +126,6 @@ export function rebuild(g) {
   dispose(land)
   garden = buildWorld(land, g.realm)
   ocean.material.uniforms.lava.value = Number(g.realm === 4)
-  const k = new Kit()
-  k.round(0.87, 5.86, -0.79, 0.045, 2.21, iron, 1, 7)
-  k.rock(0.87, 7, -0.79, 0.155, 0.19, 0.155, gold)
-  k.make(land)
   showWalls(g)
 }
 let cached = ''
@@ -139,12 +135,14 @@ export function showWalls(g) {
   const b = new Kit()
   ramparts(g, b)
   b.make(town)
+  wallIvy = curtainIvy(g)
+  town.add(wallIvy)
   let n = 0
   const tint = new T.Color()
   for (const i of g.held)
     if (g.available(i)) {
       tiles.setMatrixAt(n, transform(X(i), 0.04, Z(i), 0.935, 0.935, 1, 0, -PI / 2))
-      tiles.setColorAt(n++, tint.set(0x28cede))
+      tiles.setColorAt(n++, tint.set(0x4ea2a0))
     }
   tiles.count = n
   tiles.instanceMatrix.needsUpdate = true
@@ -154,14 +152,6 @@ export function showWalls(g) {
     cached = sig
     dispose(houses)
     houses.add(outposts(g.held))
-    for (let m of flags) {
-      m.geometry.dispose()
-      m.material.dispose()
-      scene.remove(m)
-    }
-    flags.length = 0
-    flag(0.87, 6.52, -0.79, blue, 1.55)
-    flag(5, 3.98, 0, g.has(0) ? blue : red, 0.94)
   }
   for (let [i, m] of guns)
     if (!g.guns.has(i) || g.guns.get(i) !== m.userData.arm) {
@@ -171,6 +161,7 @@ export function showWalls(g) {
   for (let [i, t] of g.guns)
     if (!guns.has(i)) {
       const m = prefab('g' + t, () => artillery(t))
+      m.scale.setScalar(0.79)
       m.userData.arm = t
       m.position.set(X(i), 0, Z(i))
       m.rotation.y = Math.atan2(X(i), Z(i))
@@ -232,7 +223,7 @@ export function resize() {
   W = innerWidth
   H = innerHeight
   dpr = Math.min(devicePixelRatio, 2)
-  const ratio = (targetRatio = Math.min(dpr, Math.sqrt(1760000 / (W * H))))
+  const ratio = (targetRatio = Math.min(dpr, Math.sqrt(budget / (W * H))))
   if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
   if (view.width !== Math.floor(W * ratio) || view.height !== Math.floor(H * ratio))
     renderer.setSize(W, H, false)
@@ -268,12 +259,12 @@ export function center(mode) {
   panX = panZ = 0
   direction = home ? 0.42 : 0.52
   facing = direction
-  height = mode === 'fit' ? 1.27 : mode === 'arm' ? 4.1 : 1.36
+  height = mode === 'fit' ? 1.27 : mode === 'arm' ? 4.1 : 1.06
   shake = punch = 0
   resize()
   if (mode === 'combat') {
-    scale = Math.min(close, fit * 1.42)
-    height = 1.13
+    scale = Math.min(close, fit * 1.57)
+    height = 0.94
     project()
   }
 }
@@ -361,7 +352,7 @@ function live(g, dt) {
       m.position.x -= sin(m.rotation.y) * 0.45
       m.position.z -= cos(m.rotation.y) * 0.45
     }
-    m.scale.setScalar((u.type === 4 ? 1.15 : 1) * (1 + u.flash * 0.47))
+    m.scale.setScalar([1, 0.57, 0.88, 0.92, 1.03][u.type] * (1 + u.flash * 0.28))
   }
   for (let [i, m] of guns) {
     const k = m.userData.kick || 0
@@ -467,8 +458,9 @@ function previewModel(g, state) {
     scene.add(plan)
   }
   ghost = plans.get(state.weapon)
+  ghost.scale.setScalar(0.79)
   ghost.visible = true
-  ghost.position.set(X(state.cell), 0.13, Z(state.cell))
+  ghost.position.set(X(state.cell), 0.08, Z(state.cell))
   ghost.rotation.y = Math.atan2(ghost.position.x, ghost.position.z)
 }
 function previewBlock(i) {
@@ -553,7 +545,7 @@ function overlay(g, state) {
         })
       )
         continue
-      tag(x, y, (g.has(n) ? '✓ ' : '') + s.name, g.has(n) ? '#12685b' : '#112d3ded', '#ffedbf')
+      tag(x, y, (g.has(n) ? '✓ ' : '') + s.name, g.has(n) ? '#12685b' : '#283b33e8', '#ffedbf')
       indicators.push({ x, y, site: n })
     }
   } else {
@@ -562,7 +554,7 @@ function overlay(g, state) {
       const length = 19
       ctx.fillStyle = '#172c42'
       ctx.fillRect(x - length / 2, y, length, 4)
-      ctx.fillStyle = gun.cd > 0 ? '#62d8ff' : '#fff4c0'
+      ctx.fillStyle = gun.cd > 0 ? '#bbdfc8' : '#fff4c0'
       ctx.fillRect(
         x - length / 2 + 1,
         y + 1,
@@ -580,7 +572,7 @@ function overlay(g, state) {
       for (let [i, h] of g.walls) if (h < g.strength) cell(i, '#ffbb47cc', '#fff', 1.8)
     const compact = H <= 580 && W > H
     for (const u of g.units) {
-      let [x, y] = screen(u.x, u.z, [2.52, 2.18, 2.32, 2.42, 5.25][u.type])
+      let [x, y] = screen(u.x, u.z, [3.37, 1.36, 2.02, 2.14, 3.78][u.type])
       const active = u === g.lock
       const left = compact ? 75 : 22,
         right = compact ? W - 185 : y < 294 ? W - 80 : W - 22
@@ -598,7 +590,7 @@ function overlay(g, state) {
             [-7, -9],
             [-7, 9],
           ],
-          active ? '#ffe047' : '#ce2e27',
+          active ? '#ffe047' : '#a63f2f',
           '#fff5dc',
           2,
         )
@@ -606,7 +598,7 @@ function overlay(g, state) {
       } else {
         ctx.fillStyle = '#2e1724'
         ctx.fillRect(x - 17, y - 4, 34, 8)
-        ctx.fillStyle = u.slow ? '#87e2ff' : active ? '#ffde65' : '#ff5844'
+        ctx.fillStyle = u.slow ? '#87e2ff' : active ? '#ffde65' : '#cd6147'
         ctx.fillRect(x - 15, y - 2, (30 * u.hp) / u.max, 4)
         path(
           [
@@ -654,7 +646,7 @@ export function draw(g, state, dt) {
         ratio = renderer.getPixelRatio()
       const next =
         avg > 0.036
-          ? Math.max(0.88, ratio * 0.84)
+          ? Math.max(Math.min(0.88, targetRatio * 0.72), ratio * 0.84)
           : avg < 0.02
             ? Math.min(targetRatio, ratio + 0.08)
             : ratio
@@ -671,13 +663,13 @@ export function draw(g, state, dt) {
   ivy.orient(camera)
   fx.tick(dt, camera)
   drift.step(clock, g.realm, scale)
-  flame.scale.setScalar(1.5 + 0.22 * sin(clock * 13) + 0.14 * sin(clock * 19))
-  lanterns.forEach((s, i) => s.scale.setScalar(0.53 + 0.08 * sin(clock * 11 + i)))
+  flame.scale.setScalar(1.04 + 0.14 * sin(clock * 13) + 0.09 * sin(clock * 19))
+  lanterns.forEach((s, i) => s.scale.setScalar(0.37 + 0.04 * sin(clock * 11 + i)))
   rotor.rotation.z = clock * 0.46
   const arm = !home && g.phase === 'arm'
   tiles.visible = !home && !state.hidden && (arm || g.phase === 'build')
-  tiles.material.opacity = arm ? 0.86 : 0.33
-  flags[0].visible = !arm
+  tiles.material.opacity = arm ? 0.73 : 0.24
+  wallIvy.orient(camera)
   let n = 0
   function shadow(x, z, w, d = w) {
     if (n < 440) ao.setMatrixAt(n++, transform(x, 0.025, z, w, d, 1, 0, -PI / 2))
@@ -691,6 +683,7 @@ export function draw(g, state, dt) {
     const m = locals[j],
       a = j * 2.08,
       d = 5.81 + 1.09 * sin(clock * 0.62 + j)
+    m.scale.setScalar(0.68)
     m.visible = home || g.phase === 'build'
     m.position.set(sin(a) * d, 0.04 * Math.abs(sin(clock * 6 + j)), cos(a) * d)
     const i = 180 + Math.round(m.position.x) + 19 * Math.round(m.position.z)
@@ -699,29 +692,18 @@ export function draw(g, state, dt) {
   }
   ao.count = n
   ao.instanceMatrix.needsUpdate = true
-  for (const m of flags) {
-    const pos = m.geometry.attributes.position,
-      uv = m.geometry.attributes.uv
-    for (let i = 0; i < pos.count; i++) {
-      const u = uv.getX(i),
-        v = uv.getY(i) - 0.5
-      const x = u * m.userData.length
-      const wave = 6 * x - clock * 4 + v * 0.45
-      pos.setXYZ(
-        i,
-        x - 0.11 * Math.pow(u, 4) * (1 - 2 * Math.abs(v)),
-        v * m.userData.length * 0.55 + x * (0.063 * sin(wave) - 0.071),
-        x * (0.145 * sin(wave) + 0.038 * sin(wave * 2.1)),
-      )
-    }
-    pos.needsUpdate = true
-    m.geometry.computeVertexNormals()
-  }
   ocean.material.uniforms.t.value = clock
   grid.visible = !home && !state.hidden && ['build', 'arm'].includes(g.phase)
   live(g, dt)
   previewModel(g, state)
   volleys.draw(g, camera, clock, dt)
-  renderer.render(scene, camera)
+  if (!software || dt === 0 || drawReady()) {
+    renderer.render(scene, camera)
+    if (software) {
+      if (fence) gl.deleteSync(fence)
+      fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+    }
+  }
   overlay(g, state)
 }

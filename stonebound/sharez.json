@@ -5,12 +5,14 @@
   "year": 2026,
   "genre": "SIEGE STRATEGY",
   "players": "1",
-  "line": "Seal the breach. Aim the battery. Hold the keep through nine sieges.",
-  "blurb": "Learn the controls in a practice siege, then fight for five kingdoms on a 19×19 battlefield. Build rings of stone to claim outposts, turn back war galleys and rams, and watch your walls crumble brick by brick. Earn permanent honors and resume the current siege in this browser.",
+  "line": "Mend Willowford’s walls and hold the river crossing through nine sieges.",
+  "blurb": "Rebuild the broken curtain wall, claim the watermill and put your cannon to work. Fight rams and armed cogs across five landscapes in a solo campaign. The practice siege teaches each action and leaves your saved campaign intact.",
   "keys": [
     "Drag to pan · pinch or scroll to zoom",
-    "Tap the gold gap, then Build · rotate or swap pieces",
-    "Tap a blue + to deploy · drag an ability to aim"
+    "Select a gold gap and Build · select a blue + and Place",
+    "Drag an ability onto the field or tap twice to aim and fire",
+    "Controller: left stick to aim · bottom button to select · shoulders cycle actions",
+    "Keyboard: arrows and Space · Q/E cycle actions · C uses one · Enter pauses"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"

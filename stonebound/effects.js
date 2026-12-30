@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import R from './vendor/rapier.js'
-import { blocks, corner, coping, paint, wood, iron, stone, red, cream } from './models.js?v=5'
-import { X, Z } from './campaign.js?v=5'
+import { blocks, corner, coping, paint, wood, iron, stone, red, cream } from './models.js?v=6'
+import { X, Z } from './campaign.js?v=6'
 export async function physics(scene) {
   await R.init()
   const world = new R.World({ x: 0, y: -16, z: 0 })
@@ -71,7 +71,7 @@ export async function physics(scene) {
         max: fire ? 0.25 + Math.random() * 0.42 : 0.65 + Math.random() * 0.54,
         fire,
         size: (n < 3 ? 0.16 : fire ? 0.25 : 0.46) * (0.52 + Math.random() * 0.64),
-        c: fire ? (i % 4 ? 0xff8222 : 0xffe270) : hot ? (i % 3 ? 0x63544f : 0x958073) : 0xe6c6a7,
+        c: fire ? (i % 4 ? 0xff8222 : 0xffe270) : hot ? (i % 3 ? 0x63544f : 0x958073) : 0xdbcab1,
       })
     }
   }
@@ -81,9 +81,7 @@ export async function physics(scene) {
   }
   function fragment(x, y, z, w, h, d, c, dx, dz, force) {
     if (bits.length >= cap) remove(0)
-    const b = world.createRigidBody(
-      R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setAngularDamping(0.71),
-    )
+    const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setAngularDamping(0.71))
     world.createCollider(
       R.ColliderDesc.cuboid(w * 0.486, h * 0.486, d * 0.486)
         .setRestitution(0.18)
@@ -117,12 +115,30 @@ export async function physics(scene) {
       for (let [a, y, b, w, h, d, c] of blocks) {
         if (towers.has(i) && y > 0.9) continue
         const nearest = a * dx + b * dz < 0
-        fragment(x + a, y, z + b, w, h, d, c, dx * 0.75, dz * 0.75, (nearest ? 4.1 : 2.55) * (0.28 + y))
+        fragment(x + a, y, z + b, w, h, d, c, dx * 0.75, dz * 0.75, (nearest ? 3.42 : 2.21) * (0.28 + y))
       }
     } else
       for (let j = 0; j < 6; j++)
         fragment(x - dx * 0.62, 1, z - dz * 0.62, 0.11, 0.08, 0.14, stone, -dx, -dz, 2.4)
-    pop(x, 0.65, z, broken ? 26 : 9)
+    // Powder and spalls drift farther than the heavy blocks themselves.
+    if (broken) {
+      for (let j = 0; j < 7; j++) {
+        const d = 0.053 + Math.random() * 0.092
+        fragment(
+          x - dx * 0.55,
+          0.39 + j * 0.115,
+          z - dz * 0.55,
+          d,
+          0.74 * d,
+          0.87 * d,
+          cream,
+          -0.36 * dx,
+          -0.36 * dz,
+          3.8 + j * 0.27,
+        )
+      }
+    }
+    pop(x, 0.65, z, broken ? 23 : 9, false)
   }
   function destroy(u) {
     const n = [18, 6, 12, 16, 24][u.type]

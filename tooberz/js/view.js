@@ -10,27 +10,31 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=45';
-import { ceiling, keep } from './ceilings.js?v=45';
+import { Ease } from './ease.js?v=52';
+import { ceiling, keep } from './ceilings.js?v=52';
+import { overBack } from './pool.js?v=52';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=45';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=45';
-import { createPost } from './post.js?v=45';
-import { Face, faceSeen, REST } from './face.js?v=45';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=45';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=45';
-import { Weather } from './weather.js?v=45';
-import { Whitewater } from './whitewater.js?v=45';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=45';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=45';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=45';
-import { Toybox } from './toybox.js?v=45';
-import { Jet } from './jet.js?v=45';
-import { OneDraw } from './one-draw.js?v=45';
-import { TourBox } from './tour-box.js?v=45';
-import { Eye, EYE, Panes } from './panes.js?v=45';
+import { CLASSIC } from './river.js?v=52';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=52';
+import { createPost } from './post.js?v=52';
+import { Face, faceSeen, REST } from './face.js?v=52';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=52';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=52';
+import { Weather } from './weather.js?v=52';
+import { Whitewater } from './whitewater.js?v=52';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=52';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=52';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=52';
+import { BossView } from './boss-view.js?v=52';
+import { Pow } from './pow.js?v=52';
+import { LeapView } from './leap-view.js?v=52';
+import { Toybox } from './toybox.js?v=52';
+import { Jet } from './jet.js?v=52';
+import { OneDraw } from './one-draw.js?v=52';
+import { TourBox } from './tour-box.js?v=52';
+import { Eye, EYE, Panes } from './panes.js?v=52';
 
-import { COLORS, CREW } from './palette.js?v=45';
+import { COLORS, CREW } from './palette.js?v=52';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1383,6 +1387,9 @@ void main(){
     // tubes and the beans in them
     this.tourBox = sim.scuffle?.extra ? new TourBox(this, add, merge, at) : null;
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
+    this.pow?.dispose(); this.pow = new Pow(this.scene);
+    this.mama?.dispose(); this.mama = sim.boss?.comes ? new BossView(this.scene, sim, this.phone) : null;
+    this.leaps?.dispose(); this.leaps = sim.leap ? new LeapView(this.scene, sim) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length], i === 0 && this.skin));      // the first seat may have earned another (skins.js)
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
     // every stiff piece of every rider in one draw, every ring in another: the pieces still move and hide by themselves
@@ -1762,7 +1769,19 @@ void main(){
       case 'drop': this.burst(e.x, e.y - 0.4, e.z, 6, 2, 0.1); break;
       case 'rescue': this.puff(e.x, e.y, e.z, 6, 1.5, 0.6, 0.5); break;
     }
-    this.box?.event(e); this.panes?.felt(e);
+    this._pow(e); this.box?.event(e); this.panes?.felt(e); this.leaps?.event(e);
+  }
+
+  /** the star where it hit, and what comes down out of the sky (v49) */
+  _pow(e) {
+    const P = this.pow; if (e.t === 'bonk') { P.at(e.kind, e.x, e.y + .5, e.z); this.kick = Math.max(this.kick, .35); if (e.kind !== 'pebble') this._crown(e.x, e.z, .5); }
+    else if (e.t === 'dunk' && e.by >= 0) P.at('dunk', e.x, e.y + .6, e.z); else if (e.t === 'toss' && e.in !== true) P.at('toss', e.x, e.y + .6, e.z, .7 + .5 * (e.power ?? .6)); else if (e.t === 'thunk') P.at('thunk', e.x, e.y + .3, e.z);
+    else if (e.t === 'bump' && e.hard || e.t === 'pileup' && (e.power ?? 0) > .5) P.at('bump', e.x, e.y + .4, e.z, .6 + .7 * (e.power ?? .5));
+    else if (e.t === 'boss' && e.what === 'hit') { P.at('mama', e.x, e.y + 1, e.z + 1.6); this.shake = Math.max(this.shake, .6); this.burst(e.x, e.y, e.z, 24, 6, .2, '#ffd21f', 1.4); }
+    else if (e.t === 'boss' && e.what === 'down') { this.shake = Math.max(this.shake, 1); this.kick = Math.max(this.kick, 1); for (let i = 0; i < 5; i++) this._crown(e.x + 2.2 * Math.cos(i * 1.26), e.z + 2.2 * Math.sin(i * 1.26), 1); }
+    else if (e.t === 'boss' && e.what === 'beaten') { P.at('mama', e.x, e.y + 1, e.z + 1.6, 1.4); this.burst(e.x, e.y + 1, e.z, 60, 9, .22, '#ffd21f', 1.6); }
+    else if (e.t === 'low') { if (e.what === 'bonk') { P.at('toss', e.x, e.y + .7, e.z); this.burst(e.x, e.y + .8, e.z, 14, 4, .12, '#e8dcc4'); this.shake = Math.max(this.shake, .6); } if (e.what !== 'soon') this.riders[e.id].squash = 1.3; }
+    else if (e.t === 'leap') { const y = this.sim.water.height(e.x, e.z); if (e.what === 'off') this.burst(e.x, e.y, e.z, 18, 4.5, .15); else { this._crown(e.x, e.z, 1); this.burst(e.x, y, e.z, 44, 8, .2, '#ffffff', 1.4); this.ring(e.x, y + .08, e.z, 3.6, .8); this.shake = Math.max(this.shake, .7); this.riders[e.id].squash = 1.2; if (e.what === 'bull') this.burst(e.x, y + .4, e.z, 36, 7, .16, '#ffd23a', 1.5); } }
   }
 
   _inLens(body) {
@@ -1790,16 +1809,16 @@ void main(){
     // somebody floating between you and the lens: it goes up and looks over them, and comes back down when they have gone
     let over = 0; if (!(two?.k > .5)) for (const o of this.sim.tubers) if (o !== tu && !o.out) { const q = o.rider.translation(), bx = p.x - q.x, bz = p.z - q.z, far = bx * this.head.x + bz * this.head.z, off = Math.abs(bx * this.head.z - bz * this.head.x); over = Math.max(over, smooth(.5, 1.5, far) * (1 - smooth(back + .3, back + 1.6, far)) * (1 - smooth(1, 2.1, off))); }
     this.eye.over = first ? 0 : (this.eye.over || 0) + (over - (this.eye.over || 0)) * e(over > (this.eye.over || 0) ? 5 : 1.6);
-    this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.focus.y += (p.y - this.focus.y) * e(5.5);
+    this.focus.x += (p.x - this.focus.x) * e(11); this.focus.z += (p.z - this.focus.z) * e(14); this.fly = first ? 0 : (this.fly || 0) + ((tu.leap ? 1 : 0) - (this.fly || 0)) * e(tu.leap ? 6 : 2.5); this.focus.y += (p.y - this.focus.y) * e(5.5 + 14 * this.fly);
     let x = this.focus.x + sx - this.head.x * back, z = this.focus.z + sz - this.head.z * back;
     const hw = R.halfW(-z) - keep(R.id, -z, tall), c = R.cx(-z); x = clamp(x, c - hw, c + hw);
-    const floor = W.height(x, z) + .95, want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z)), floor);
+    const big = this.sim.pieces?.pool?.giant, floor = Math.max(W.height(x, z) + .95, big ? overBack(big, x, z, p) : -Infinity), want = Math.max(Math.min(this.focus.y + up + this.eye.over * OVER, R.surfY(-z) + ceiling(R.id, -z) + 40 * this.fly), floor);      // THE LEAP: up there with you, and looking down to where it ends
     this.camera.position.x = x; this.camera.position.z = z;
-    this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e(want > this.camera.position.y ? 7 : 5));
+    this.camera.position.y = Math.max(floor - .35, first ? want : this.camera.position.y + (want - this.camera.position.y) * e((want > this.camera.position.y ? 7 : 5) + 14 * this.fly));
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const s2 = this.shakeOn ? this.shake * this.shake * .5 : 0, a = 7, ls = s + a;
-    const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35;
-    this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6);
+    const ly = R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35 + (this.focus.y - 1.9 - (R.surfY(ls) + .9 + (this.focus.y - R.surfY(s)) * .35)) * this.fly;
+    this.lookY = first ? ly : this.lookY + (ly - this.lookY) * e(6 + 14 * this.fly);
     this.camera.up.set(this.shakeOn ? Math.sin(this.yaw) * 0 - R.tilt(s) * .8 : 0, 1, 0).normalize();
     this.camera.lookAt(this.focus.x + sx + this.head.x * a + Math.sin(t * 61) * s2, this.lookY + Math.cos(t * 47) * s2, this.focus.z + sz + this.head.z * a);
     this.camera.up.set(0, 1, 0);
@@ -1946,7 +1965,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update();
+    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update(); this.leaps?.update(sim.tubers.find(q => !q.bot && q.leap) || null, dt); this.mama?.update(this.camera); this.pow.update(this.camera, dt);
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
@@ -2135,7 +2154,7 @@ void main(){
     const cine = (sim.phase === 'count' && sim.countT > 0.15 && sim.countT <= 3.01 && !couch) || !!win;
     this.bars += ((cine ? 0.075 : 0) - this.bars) * Math.min(1, dt * 4);
     // two or more people have a pace of their own (panes.js), podium and all: this one judges a picture for one
-    if (this.panes?.people.length > 1) this._last = 0;
+    if (this.panes?.people.length > 1 || this.unhurried) this._last = 0;
     else { const now = performance.now(); if (this._last && this.ease.tick(now - this._last)) this._eased(); this._last = now; }
     if (couch) { this.panes.draw(dt, t); return; }
     this.skyDome.position.copy(this.camera.position);

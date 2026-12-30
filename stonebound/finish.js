@@ -1,55 +1,51 @@
-import { Garden, decorate } from './atelier.js?v=5'
+import { Garden, decorate } from './atelier.js?v=6'
 import * as T from './vendor/three.module.min.js'
-import { texture } from './world.js?v=5'
-import {
-  paint,
-  solid,
-  seedRandom,
-  gold,
-  blue,
-  PI,
-  Kit,
-  wood,
-  cream,
-  iron,
-  red,
-  cos,
-  sin,
-  tau,
-} from './models.js?v=5'
+import { texture } from './world.js?v=6'
+import { paint, solid, seedRandom, corner, PI, Kit, wood, cream, cos, sin, tau } from './models.js?v=6'
 
 paint.defines = { ...paint.defines, ARCHITECTURE: 1 }
 paint.onBeforeCompile = solid.onBeforeCompile = decorate
-export function heraldry(colour) {
-  const [p, t] = texture(256)
-  p.fillStyle = colour === blue ? '#095dcc' : '#c73226'
-  p.fillRect(0, 0, 256, 256)
-  p.strokeStyle = '#ffcb59'
-  p.lineWidth = 7
-  p.strokeRect(4, 5, 248, 246)
-  p.fillStyle = '#ffdd78'
-  p.beginPath()
-  for (let j = 0; j < 16; j++) {
-    const a = (j * PI) / 8,
-      r = j % 2 ? 24 : j % 4 ? 57 : 88
-    p.lineTo(120 + sin(a) * r * 0.77, 128 + cos(a) * r)
-  }
-  p.fill()
-  return t
-}
 export function dressing() {
   const ivy = new Garden()
-  // Wall-mounted plants follow the masonry when the camera rotates.
   const vine = (x, y, z, w, h, yaw = 0) => ivy.plant(2, x, y, z, w, h, 0xffffff, yaw)
-  for (let a of [-1, 1]) {
-    vine(a * 1.25, 0.04, 1.621, 0.86, 0.61)
-    vine(a * 1.589, 1.03, 0.22, 0.71, 0.88, (a * PI) / 2)
-    vine(a * 0.693, 1.412, 1.584, 0.65, 0.76)
-    vine(a * 1.637, 0.14, -0.793, 0.76, 0.61, (a * PI) / 2)
-    vine(a * 0.91, 0.15, -1.55, 1.17, 0.77, PI)
+  for (const a of [-1, 1]) {
+    vine(0.688 * a, 0.49, 1.535, 0.586, 1.07)
+    vine(0.06 + 1.516 * a, 0.051, 0.343, 0.654, 1.449, (a * PI) / 2)
+    vine(0.06 + 1.27 * a, 0.082, -0.628, 0.583, 1.21, (a * PI) / 2)
+    vine(0.83 * a, 0.154, -1.34, 0.872, 1.23, PI)
+    vine(0.86 * a, 0.13, 0.624, 0.76, 1.519)
   }
-  vine(-0.736, 2.351, 0.822, 0.554, 0.611)
-  vine(1.41, 2.12, -0.425, 0.74, 0.91, PI / 3)
+  vine(0.021, 1.284, 1.61, 1.021, 0.39)
+  ivy.build()
+  return ivy
+}
+export function curtainIvy(game) {
+  const ivy = new Garden()
+  for (const [i, h] of game.walls) {
+    if (h === 1 || i % 4 === 0) continue
+    const x = (i % 19) - 9,
+      z = Math.floor(i / 19) - 9
+    for (const [dx, dz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (game.walls.has(i + dx + dz * 19) || dx * x + dz * z <= 0) continue
+      const thick = corner(game, i)
+      const d = thick ? 0.726 : 0.58
+      ivy.plant(
+        2,
+        x + dx * d,
+        0.061,
+        z + dz * d,
+        0.56 + 0.122 * (i % 3),
+        thick ? 1.32 : 0.826,
+        0xd3d9ac,
+        Math.atan2(dx, dz),
+      )
+    }
+  }
   ivy.build()
   return ivy
 }
@@ -80,7 +76,7 @@ export function shadows() {
   return m
 }
 
-// Lofted pennants, drifting petals, ash and snow give each region its own motion.
+// Drifting petals, ash and snow give each region its own motion.
 export function atmosphere() {
   const rand = seedRandom(377)
   const positions = new Float32Array(126 * 3),

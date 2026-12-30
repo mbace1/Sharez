@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
-import { sin, cos, PI, tau, seedRandom } from './models.js?v=5'
-import { texture } from './world.js?v=5'
-import { X, Z } from './campaign.js?v=5'
+import { sin, cos, PI, tau, seedRandom } from './models.js?v=6'
+import { texture } from './world.js?v=6'
+import { X, Z } from './campaign.js?v=6'
 
 // Small reusable brushes for the three planes of a battle: the air, ground and sea.
 function flare() {
