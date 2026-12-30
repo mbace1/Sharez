@@ -6,8 +6,8 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=20';
-import { Fog } from './fog.js?v=20';
+import { LOOK } from './looks.js?v=24';
+import { Fog } from './fog.js?v=24';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -34,8 +34,8 @@ export const RING = 13.4;                                   // the edge of the c
 const HOLES = new Float32Array(16);                          // where the low mist has been cut open: x, z, how wide, how much
 const AIR = { sun: { x: 0, y: .4, z: -1 }, glow: { x: .5, y: .3, z: .2 }, low: { x: 1.5, y: .7, z: 0 }, cut: { x: 0, y: 0, z: 0 }, disc: { x: 0, y: 0, z: 0 }, orb: { x: 0, y: 0, z: 0 } };
 // the weather: how hard it rains, and how many petals are coming down
-const sky2 = { rain: LOOK.rain ? 1 : 0, fall: 1, wantRain: LOOK.rain ? 1 : 0, wantFall: 1, bolt: 9 }, SOAK = { value: 0 }, BLOW = { value: new THREE.Vector2(.32, .10) };
-export function setWeather({ rain = 0, fall = 1 } = {}, instant) { sky2.wantRain = Math.max(LOOK.rain ? 1 : 0, rain); sky2.wantFall = fall; if (instant) { sky2.rain = sky2.wantRain; sky2.fall = fall; } }
+const sky2 = { rain: LOOK.rain ? 1 : 0, fall: 1, wantRain: LOOK.rain ? 1 : 0, wantFall: 1, fog: 0, wantFog: 0, dull: 0, wantDull: 0, bolt: 9 }, CLOUD = new THREE.Color(0x6a7488), SOAK = { value: 0 }, BLOW = { value: new THREE.Vector2(.32, .10) };
+export function setWeather({ rain = 0, fall = 1, fog = 0, dull = 0 } = {}, instant) { sky2.wantFog = fog; sky2.wantDull = dull; if (instant) { sky2.fog = fog; sky2.dull = dull; } sky2.wantRain = Math.max(LOOK.rain ? 1 : 0, rain); sky2.wantFall = fall; if (instant) { sky2.rain = sky2.wantRain; sky2.fall = fall; } }
 // lightning somewhere behind the cloud: the mist lights up, and everything standing in it does not
 export const sheet = () => { sky2.bolt = 0; AIR.cut.y = VIEW.yaw + (rnd() < .5 ? -1 : 1) * rand(.10, .42) * Math.min(1, cam.aspect); };
 export const raining = () => sky2.rain;
@@ -690,19 +690,20 @@ export function breathe(rdt, dt, t, at, far, title) {
   const P = PHASES[hour], k = snap ? 1 : 1 - Math.exp(-.45 * rdt), F = scene.fog; air += dt;
   const mix = (n, v) => now[n] = snap || now[n] === undefined ? v : now[n] + (v - now[n]) * k, hue = (n, h) => { snap ? col(n).setHex(h) : col(n).lerp(_c.setHex(h), k); return now[n]; };
   F.color.copy(hue('fog', P.fog)); hemi.color.copy(hue('sky', P.sky)); hemi.groundColor.copy(hue('gnd', P.gnd)); hemi.intensity = mix('hemi', P.hemi); sun.color.copy(hue('sunC', P.sun)); sun.intensity = mix('sunI', P.sunI); rim.color.copy(hue('rimC', P.rim)); rim.intensity = mix('rimI', P.rimI);
-  P.glow.forEach((v, i) => { AIR.glow['xyz'[i]] = mix('g' + i, v); }); P.tint.forEach((v, i) => lensM.uniforms.tint.value.setComponent(i, mix('t' + i, v))); lensM.uniforms.exposure.value = mix('exp', P.exp);
+  if (sky2.dull > .01) { const q = sky2.dull; F.color.lerp(CLOUD, .5 * q); hemi.color.lerp(CLOUD, .45 * q); sun.color.lerp(CLOUD, .35 * q); sun.intensity *= 1 - .45 * q; rim.intensity *= 1 + .5 * q; }          // cloud over it
+  P.glow.forEach((v, i) => { AIR.glow['xyz'[i]] = mix('g' + i, v); }); if (sky2.dull > .01) { AIR.glow.x *= 1 - .72 * sky2.dull; AIR.glow.y *= 1 - .45 * sky2.dull; AIR.glow.z *= 1 - .2 * sky2.dull; } P.tint.forEach((v, i) => lensM.uniforms.tint.value.setComponent(i, mix('t' + i, v))); lensM.uniforms.exposure.value = mix('exp', P.exp);
   // the light always comes over their shoulders and into your eyes: that is what makes a shape in fog
   const a = VIEW.yaw + mix('az', P.az), e = mix('el', P.el); _v.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   // and what you see hanging there is lower than the light that comes from it, so that it is in the picture
   // an upright phone looks down more steeply: there it hangs lower, or it would be off the top of the glass
   const tall = cam.aspect < .8, D = P.disc, da = VIEW.yaw - (title ? tall ? -.115 : .10 : tall ? BESIDE[view] * .55 : BESIDE[view]), de = mix('de', P.high[0] + (P.high[1] - P.high[0]) * high) + (title ? tall ? .05 : .035 : tall ? -.165 : 0); AIR.sun.x = Math.sin(da) * Math.cos(de); AIR.sun.y = Math.sin(de); AIR.sun.z = Math.cos(da) * Math.cos(de);
-  Object.assign(AIR.disc, { x: mix('d0', D[0]), y: mix('d1', D[1]), z: mix('d2', D[2]) }); Object.assign(AIR.orb, { x: mix('ds', P.size), y: mix('dm', hour === 2 ? 1 : 0), z: tall && !title ? -.19 : 0 }); shafts = mix('ray', P.ray);
+  Object.assign(AIR.disc, { x: mix('d0', D[0]) * (1 - .8 * sky2.dull), y: mix('d1', D[1]) * (1 - .7 * sky2.dull), z: mix('d2', D[2]) * (1 - .6 * sky2.dull) }); Object.assign(AIR.orb, { x: mix('ds', P.size), y: mix('dm', hour === 2 ? 1 : 0), z: tall && !title ? -.19 : 0 }); shafts = mix('ray', P.ray);
   const g = 22 / (few ? 1024 : 2048) * 8, sx = Math.round(at.x / g) * g, sz = Math.round(at.z / g) * g; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(_v, 22); rim.target.position.copy(at); rim.position.set(at.x + Math.sin(VIEW.yaw - .9) * 6, 4.2, at.z + Math.cos(VIEW.yaw - .9) * 6);
-  F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; if (pall.k > 0) { const q = 1 - (1 - pall.k) ** 2; F.near += (.6 - F.near) * q; F.far += (far + .8 - F.far) * q; } AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); if (banks) { banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78; }
+  F.near = Math.max(1.5, far * .92 + mix('near', P.near) - 5.6); F.far = far + mix('far', P.far) - 6.4; if (sky2.fog > .01) { F.near += (Math.max(1.5, far - 2.6) - F.near) * sky2.fog * .85; F.far += (far + 7.5 - F.far) * sky2.fog * .9; } if (pall.k > 0) { const q = 1 - (1 - pall.k) ** 2; F.near += (.6 - F.near) * q; F.far += (far + .8 - F.far) * q; } AIR.low.x = 1.25; AIR.low.y = mix('low', P.low); AIR.low.z = air; nearU.value = F.near; farU.value = F.far; mist.update(dt); sway.value = air * (reduceMotion.matches ? .3 : 1); if (banks) { banks.material.uniforms.at.value.copy(at); banks.material.uniforms.amt.value = title ? 1 : .78; }
   lit.set(F.color.r + sun.color.r * .5, F.color.g + sun.color.g * .5, F.color.b + sun.color.b * .5).multiplyScalar(1.15);
   const burn = mix('lamp', P.lamp); halos.material.uniforms.k.value = .35 + burn * .045; halos.material.uniforms.t.value = t; flame.color.setRGB(5.5, 2.3, .75).multiplyScalar((.5 + burn * .045) * (1 - .75 * gutter.k));
   const near = homes.map(h => [h, h.distanceToSquared(at) + (h.out ? 1e6 : 0)]).sort((x, y) => x[1] - y[1]); gutter.k = Math.max(0, gutter.k - dt * .8); lamps.forEach((l, i) => { l.position.copy(near[i][0]); l.position.y += .05; l.intensity = near[i][0].out ? 0 : burn * (1 - .8 * gutter.k) * (.92 + Math.sin(t * 13 + i) * .04 + Math.sin(t * 7.3) * .04); });
-  const wk = 1 - Math.exp(-.5 * dt); sky2.rain += (sky2.wantRain - sky2.rain) * wk; sky2.fall += (sky2.wantFall - sky2.fall) * wk; SOAK.value = sky2.rain; rain.visible = drips.visible = sky2.rain > .02; if (rain.visible) { rain.material.uniforms.at.value.copy(at); rain.material.uniforms.t.value = air; rain.material.uniforms.hard.value = Math.min(1, sky2.rain); rain.geometry.instanceCount = Math.ceil((few ? 700 : 1700) * Math.min(1, .25 + sky2.rain)); }
+  const wk = 1 - Math.exp(-.5 * dt); sky2.rain += (sky2.wantRain - sky2.rain) * wk; sky2.fall += (sky2.wantFall - sky2.fall) * wk; sky2.fog += (sky2.wantFog - sky2.fog) * wk; sky2.dull += (sky2.wantDull - sky2.dull) * wk; SOAK.value = sky2.rain; rain.visible = drips.visible = sky2.rain > .02; if (rain.visible) { rain.material.uniforms.at.value.copy(at); rain.material.uniforms.t.value = air; rain.material.uniforms.hard.value = Math.min(1, sky2.rain); rain.geometry.instanceCount = Math.ceil((few ? 700 : 1700) * Math.min(1, .25 + sky2.rain)); }
   sky2.bolt += dt; { const b = sky2.bolt, L = b < 1.6 && !reduceMotion.matches ? Math.max(Math.exp(-b * 8) * .62, b > .20 ? Math.exp(-(b - .20) * 3.2) : 0) : 0; AIR.cut.z = L > .01 ? L : 0; if (L > .01) { rim.intensity += 7 * L; hemi.intensity += .5 * L; } }
   if (fog) fog.update(dt, { wind: _w2.set(Math.sin(t * .043) * .34, 0, Math.cos(t * .031) * .30), gale: gale.value, pall: pall.k, calm: reduceMotion.matches ? .45 : 1 });
   relight(); snap = false; wind.update(dt, at, t); petals.update(dt, at, t); for (const m of all) m.update(dt); dome.position.copy(cam.position);

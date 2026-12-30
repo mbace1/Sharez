@@ -30,6 +30,7 @@ Object.assign(window, { known, LOUD, book, aimFor, loose, arrows, KINDS, meet, l
     [P, e] = fight('gaki', 0, 2.6); P.mercy = 9; e.attack('pounce'); until(() => e.atk && e.atk.t > e.atk.dw - 0.13 && e.atk.phase === 'w', 200); P.attack('cut', aimFor(P, 'cut')); until(() => !P.atk); tell('gaki', e);
     [P, e] = fight('headless', 0, 1.7); until(() => e.speedNow === 0, 5); e.K = { ...e.K, turn: 0 }; e.yaw += Math.PI; P.attack('cut', aimFor(P, 'cut')); until(() => !P.atk); tell('headless', e);
     [P, e] = fight('monk', 0, 1.6); e.cd = 99; e.ringT = 0.62; P.attack('cut', aimFor(P, 'cut')); until(() => !P.atk); tell('monk', e);
+    [P, e] = fight('chief', 0, 1.6); e.cd = 99; e.guards = false; e.callT = 0.3; P.attack('cut', aimFor(P, 'cut')); until(() => !P.atk); tell('chief', e);
     [P, e] = fight('ghost', 0, 1.8); P.mercy = 9; e.attack('wail'); P.attack('cut', aimFor(P, 'cut')); until(() => !P.atk); tell('ghost', e);
     [P, e] = fight('oni', 0, 2.4); P.mercy = 9; e.attack('smash'); until(() => e.atk && e.atk.phase === 'r', 200); P.attack('thrust', aimFor(P, 'thrust')); until(() => !P.atk); tell('oni', e); R.oni.fell = e.hp <= 16 && e.stagger > 0;
     [P, e] = fight('troll', 0, 2.6); P.mercy = 9; e.attack('hurl'); until(() => !!e.rock, 200); P.attack('cut', aimFor(P, 'cut')); until(() => !P.atk); tell('troll', e); R.troll.fell = e.hp <= 13 && e.stagger > 0 && !e.rock;
@@ -41,7 +42,7 @@ Object.assign(window, { known, LOUD, book, aimFor, loose, arrows, KINDS, meet, l
   if (bad.length) console.log(JSON.stringify(out)); assert.deepEqual(bad, []);
   // the book asks until it knows
   const shown = await p.evaluate(() => { book.met.clear(); book.read.clear(); meet('oni'); meet('ghost'); learn('ghost'); setPause(true); const t = [...document.querySelectorAll('#bookList li')].map(l => [l.className, l.textContent]); return { t, n: document.querySelector('#bookN').textContent }; });
-  assert.equal(shown.t.length, 2); assert.ok(shown.t.some(([c, t]) => c === 'read' && /raises her arms/.test(t)) && shown.t.some(([c, t]) => !c && /Iron is heavy/.test(t)), JSON.stringify(shown)); assert.match(shown.n, /^1 of 11/);
+  assert.equal(shown.t.length, 2); assert.ok(shown.t.some(([c, t]) => c === 'read' && /raises her arms/.test(t)) && shown.t.some(([c, t]) => !c && /Iron is heavy/.test(t)), JSON.stringify(shown)); assert.match(shown.n, /^1 of 12/);
   // the first blow that ever comes at you is slow, red from the first moment, and says which button; once you have stepped out of one, or used up three seconds, it is like any other
   const first = await p.evaluate(() => {
     setPause(false); const went = () => { const [q, e] = fight('ronin'); q.mercy = 9; e.ai = () => 0; e.attack('cut'); tick(2, 16); const t0 = e.atk.t; tick(6, 16); return +((e.atk.t - t0) / .096).toFixed(2); }, says = () => document.querySelector('#prompt').innerText.replace(/\s+/g, ' ');
