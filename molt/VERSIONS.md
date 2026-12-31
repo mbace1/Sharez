@@ -1,5 +1,14 @@
 # MOLT — versions
 
+## v0.28.0 — 2026-12-30
+
+Lighter to draw. Nothing in the look is meant to change.
+
+- What a wall hides is no longer drawn: the view is followed out through each door, and rooms it never reaches are left out. Shadows still count everything.
+- 360 small fixed props are joined into 49 pieces.
+- 4 to 71 percent fewer things drawn, depending on where you stand: most in the corridor and the small rooms, least in the open hall.
+- Compared with v0.27 from ten spots the building is the same picture, and 80 random spots show nothing missing.
+
 ## v0.27.0 — 2026-12-30
 
 - The freight yard: timber crates, rusted drums, an old hoist with its hook, rubble in the corners, ivy over the walls and weeds in the joints.
