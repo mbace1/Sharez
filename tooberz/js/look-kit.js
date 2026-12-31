@@ -5,12 +5,12 @@
 // Beside it: signs, puffs, fire, light beams, plants in chunks, and foam where things meet the water.
 // It knows no place by name. It only reads the river; nothing here may touch the sim.
 import * as THREE from '../vendor/three.module.min.js';
-import { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, leafMat, rockMat, toned, U, UNI } from './gorge.js?v=58';
-import { heading } from './parts.js?v=58';
+import { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, leafMat, rockMat, toned, U, UNI } from './gorge.js?v=60';
+import { heading } from './parts.js?v=60';
 export { Buf, limb, spruce, scotsPine, broadleaf, snag, scrub, fern, boulder, U, UNI };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 /** what a thing is made of */
-export const KIND = { TRIM: 0, BOARD: 1, LOG: 2, TIN: 3, GLASS: 4, PLANK: 5, BIRCH: 6, PAINT: 7, CLOTH: 8, SKIN: 9, SIGN: 10, NEON: 11, RUBBER: 12, STONE: 13, TOY: 14, JAR: 15, GOLD: 16, CLAY: 17, WOOD: 18 };
+export const KIND = { TRIM: 0, BOARD: 1, LOG: 2, TIN: 3, GLASS: 4, PLANK: 5, BIRCH: 6, PAINT: 7, CLOTH: 8, SKIN: 9, SIGN: 10, NEON: 11, RUBBER: 12, STONE: 13, TOY: 14, JAR: 15, GOLD: 16, CLAY: 17, WOOD: 18, CRAG: 19 };
 const { TRIM, SIGN, PAINT, SKIN, PLANK } = KIND, DRY = -1e3;
 
 // ── signs ──────────────────────────────────────────────────────────────────
@@ -38,6 +38,15 @@ function sheet(boards, phone) {
 const FN = `
 float th(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float tn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(th(i), th(i+vec2(1,0)), f.x), mix(th(i+vec2(0,1)), th(i+vec2(1,1)), f.x), f.y); }`;
+// Carved stone: long clefts down the face, thin ledges across it, and one lip of each in the light. It is worked out
+// twice, a hand apart, and the difference is which way the edge faces. q: along the face and up it, in metres.
+export const CARVE = `
+float cleft(vec2 q){ vec2 w = q + vec2((tn(q * .33) - .5) * 1.5, (tn(q.yx * .21 + 9.) - .5) * 2.2);
+  float a = abs(tn(vec2(w.x * .62, w.y * .085)) - .5), b = abs(tn(vec2(w.x * 1.7 + 40., w.y * .24)) - .5), c = abs(tn(vec2(w.x * .13 + 7., w.y * .80)) - .5);
+  return max((1. - smoothstep(.0, .085, a)), max(.62 * (1. - smoothstep(.0, .075, b)), .55 * (1. - smoothstep(.0, .06, c)))); }
+vec3 carved(vec3 c, vec2 q, float far){ float k = cleft(q), l = cleft(q + vec2(.13, -.17)), slab = tn(vec2(q.x * .62, q.y * .085) + 3.), run = tn(vec2(q.x * .9 + 5., q.y * .05));
+  c *= .84 + .30 * slab; c = mix(c, c * vec3(.56, .58, .62), smoothstep(.62, .78, run) * .75); c *= mix(vec3(1.), vec3(.24, .22, .30), k * (1. - .15 * far));
+  return c * (1. + clamp(l - k, -.2, 1.) * .75 * (1. - .3 * far)); }`;
 const LOOK = `#include <color_fragment>
 vec3 gN = normalize(cross(dFdx(vTw), dFdy(vTw))); int K = int(vT.y + .5); vec2 q = vT.zw; vec3 base = diffuseColor.rgb;
 if (uSoftN > 0. && smoothstep(3.2, 5.2, length(vViewPosition)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .998) discard;
@@ -68,6 +77,7 @@ if (K == 1) {                                    // upright boards under falu re
 } else if (K == 12) {                            // blown-up vinyl
   vec3 E = normalize(vTw - cameraPosition), N = normalize(vNo), Rf = reflect(E, N); emit += base * .10 + mix(uFogC * .1, uSkyC, smoothstep(.0,.5, Rf.y)) * (.05 + .5 * pow(1. - abs(dot(E, N)), 3.)); emit += uSunC * .8 * pow(max(dot(Rf, uSunV), 0.), 40.); shiny = .95;
 } else if (K == 13) { float d = tn(q * 1.6), e = abs(tn(q * 2.6 + 7.) - .5); base *= (.72 + .5 * d) * mix(.45, 1., smoothstep(.0,.05, e)) * (.9 + .2 * n3); if (gN.y > .3) base = mix(base, vec3(.16,.20,.07), smoothstep(.45,.65, n2) * .7);
+} else if (K == 19) { base = carved(base, vec2(vTw.x * .8 + vTw.z, vTw.y), far); base *= .92 + .16 * n3 * (1. - far);
 } else if (K == 14 || K == 16) {               // a painted toy, lit the way a shop window lights one: fat key from over your shoulder, a hard white spot, a bright edge
   vec3 N = normalize(vNo), E = normalize(cameraPosition - vTw); float f = dot(N, E); if (f < 0.) { N = -N; f = -f; } vec3 S = normalize(vec3(E.z, 0., -E.x)), Ky = normalize(E * .55 + vec3(0., .85, 0.) - S * .55);
   emit += base * (.05 + .34 * smoothstep(-.1, .95, dot(N, Ky))) + (uSkyC * .30 + uSunC * .26) * smoothstep(.55, .92, 1. - f) * smoothstep(-.6, .3, N.y) * (base + .25); float sp = dot(N, normalize(Ky + E));
@@ -90,7 +100,7 @@ function painted(time, sign, soft) {
   m.onBeforeCompile = sh => {
     sh.uniforms.tSign = { value: sign }; sh.uniforms.uTime = time; sh.uniforms.uSoftN = { value: soft };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT, aW; uniform float uTime; varying vec4 vT; varying vec3 vTw, vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float ph = fract(aW.w) * 6.2832; transformed += aW.xyz * sin(uTime * floor(aW.w) * .5 + ph + .9 * sin(uTime * .73 + ph * 2.7)) * (.60 + .40 * sin(uTime * .61 + ph * 3.1) * sin(uTime * 1.07 + ph * 1.3) + .22 * sin(uTime * .37 + ph)); } vT = aT; mat4 kM = modelMatrix;\n#ifdef USE_BATCHING\nkM = modelMatrix * batchingMatrix;\n#endif\n#ifdef USE_INSTANCING\nkM = modelMatrix * instanceMatrix;\n#endif\nvTw = (kM * vec4(transformed, 1.)).xyz; vNo = mat3(kM) * normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT; varying vec3 vTw, vNo; uniform sampler2D tSign; uniform float uTime, uSoftN;' + FN)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vT; varying vec3 vTw, vNo; uniform sampler2D tSign; uniform float uTime, uSoftN;' + FN + CARVE)
       .replace('#include <color_fragment>', LOOK).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .22, shiny);');
     toned(sh, 'wn', '.4 * (1. - lit)', 'emit', 'vTw');
   };

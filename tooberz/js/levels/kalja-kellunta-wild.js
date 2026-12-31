@@ -1,6 +1,6 @@
 // KALJA KELLUNTA, what grows, and two ways of drawing a great deal at once.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Buf, limb, leafMat, U, UNI } from '../gorge.js?v=58';
+import { Buf, limb, leafMat, U, UNI } from '../gorge.js?v=60';
 const C = new THREE.Color(), V = new THREE.Vector3();
 
 // ── trees of this country ──────────────────────────────────────────────────
@@ -32,13 +32,14 @@ export function pads(rnd) { const b = new Buf(); for (let i = 0; i < 9; i++) { c
 
 // ── one draw for all of them ───────────────────────────────────────────────
 // items: { geos: [near, far?], M, col, at, thin, end }. look(where the lens is) says which are there, and in which shape
+const box = new THREE.Box3();
 export function batch(add, mat, items, shade) {
   const ids = new Map(); let nv = 0, ni = 0; for (const q of items) for (const g of q.geos) if (!ids.has(g)) { ids.set(g, 0); nv += g.attributes.position.count; ni += g.index.count; }
   const B = new THREE.BatchedMesh(items.length, nv, ni, mat); for (const g of ids.keys()) { if (!g.boundingSphere) g.computeBoundingSphere(); ids.set(g, B.addGeometry(g)); }
-  for (const q of items) { q.id = B.addInstance(ids.get(q.geos[0])); q.gid = q.geos.map(g => ids.get(g)); q.shape = 0; q.on = q.near = true; q.bs = q.geos[0].boundingSphere; B.setMatrixAt(q.id, q.M); if (q.col) B.setColorAt(q.id, C.set(q.col)); if (q.path) q.r = 12; else { q.r = q.bs.radius * q.M.getMaxScaleOnAxis(); q.s = -V.copy(q.bs.center).applyMatrix4(q.M).z; } }
+  for (const q of items) { q.id = B.addInstance(ids.get(q.geos[0])); q.gid = q.geos.map(g => ids.get(g)); q.shape = 0; q.on = q.near = true; q.bs = q.geos[0].boundingSphere; B.setMatrixAt(q.id, q.M); if (q.col) B.setColorAt(q.id, C.set(q.col)); if (q.path) q.r = 12; else { q.r = q.bs.radius * q.M.getMaxScaleOnAxis(); q.s = -V.copy(q.bs.center).applyMatrix4(q.M).z; } const g = q.geos[0]; if (!g.boundingBox) g.computeBoundingBox(); q.fore = q.path ? q.r : Math.min(q.r, q.s + box.copy(g.boundingBox).applyMatrix4(q.M).max.z); }      // how far it comes towards you: its own length, not the ball round it
   B.frustumCulled = false; B.castShadow = B.receiveShadow = shade; add(B);
   const show = (q, on) => { if (q.on !== on) B.setVisibleAt(q.id, q.on = on); };
-  return { mesh: B, items, show, look(cs, lo) { for (const q of items) { const d = q.s - cs; q.near = d + q.r > lo && d - q.r < q.end && !(q.thin && d > q.thin); if (!q.path || !q.near) show(q, q.near); if (q.near && q.gid[1] !== undefined) { const k = d > q.at ? 1 : 0; if (k !== q.shape) B.setGeometryIdAt(q.id, q.gid[q.shape = k]); } } } };
+  return { mesh: B, items, show, look(cs, lo) { for (const q of items) { const d = q.s - cs; q.near = d + q.r > lo && d - q.fore < q.end && !(q.thin && d > q.thin); if (!q.path || !q.near) show(q, q.near); if (q.near && q.gid[1] !== undefined) { const k = d > q.at ? 1 : 0; if (k !== q.shape) B.setGeometryIdAt(q.id, q.gid[q.shape = k]); } } } };
 }
 
 

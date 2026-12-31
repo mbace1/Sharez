@@ -26,7 +26,7 @@ export function createPost(renderer, { mobile }) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
   const rtScene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, samples: mobile ? 0 : 4 });
   rtScene.depthTexture = new THREE.DepthTexture(4, 4);
-  const rtA = new THREE.WebGLRenderTarget(4, 4, opts), rtB = new THREE.WebGLRenderTarget(4, 4, opts), rtAir = new THREE.WebGLRenderTarget(4, 4, opts), rtAir2 = new THREE.WebGLRenderTarget(4, 4, opts), rtPast = new THREE.WebGLRenderTarget(4, 4, opts);
+  const rtA = new THREE.WebGLRenderTarget(4, 4, opts), rtB = new THREE.WebGLRenderTarget(4, 4, opts), rtAir = new THREE.WebGLRenderTarget(4, 4, opts), rtAir2 = new THREE.WebGLRenderTarget(4, 4, opts), rtPast = new THREE.WebGLRenderTarget(4, 4, opts), rtNook = new THREE.WebGLRenderTarget(4, 4, opts), rtNook2 = new THREE.WebGLRenderTarget(4, 4, opts);
 
   const bright = new THREE.ShaderMaterial({
     uniforms: { tMap: { value: null } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
@@ -75,7 +75,40 @@ export function createPost(renderer, { mobile }) {
         gl_FragColor = vec4(vec3((1.0 - exp(-lit * 0.030)) * (0.05 + 0.95 * pow(c, 4.0))), 1.0);
       }`,
   });
+  // where things meet it is darker: how much of the air round a point is taken up by what stands near it.
+  // r: how open it is, g: how far off, so that the blur stops at edges
+  const corner = new THREE.ShaderMaterial({
+    uniforms: { tDepth: { value: rtScene.depthTexture }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+    fragmentShader: /* glsl */`
+      uniform sampler2D tDepth; uniform vec4 uP; uniform vec2 uQ, uPx; varying vec2 vUv;
+      vec3 at(vec2 uv) { float d = uP.w / (texture2D(tDepth, uv).r * 2.0 - 1.0 + uP.z); return vec3((uv * 2.0 - 1.0 + uQ) / uP.xy * d, -d); }
+      void main() {
+        vec3 p = at(vUv); float far = -p.z;
+        if (far > 46.0) { gl_FragColor = vec4(1.0, far, 0.0, 1.0); return; }
+        vec3 l = at(vUv - vec2(uPx.x, 0.0)), r = at(vUv + vec2(uPx.x, 0.0)), b = at(vUv - vec2(0.0, uPx.y)), t = at(vUv + vec2(0.0, uPx.y));
+        vec3 dx = abs(l.z - p.z) < abs(r.z - p.z) ? p - l : r - p, dy = abs(b.z - p.z) < abs(t.z - p.z) ? p - b : t - p, n = normalize(cross(dx, dy));
+        float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), sum = 0.0;
+        vec2 reach = min(uP.xy * 0.5 * 0.85 / far, vec2(0.16));                // 85 cm, however near it is
+        for (int i = 0; i < 11; i++) {
+          float f = (float(i) + 0.5) / 11.0, a = turn + float(i) * 2.39996;
+          vec3 v = at(vUv + vec2(cos(a), sin(a)) * reach * sqrt(f)) - p; float d2 = dot(v, v), k = max(0.0, 1.0 - d2 / 0.95);
+          sum += k * k * max(0.0, dot(v, n) - 0.02 - 0.004 * far) / sqrt(d2 + 0.0004);
+        }
+        gl_FragColor = vec4(mix(clamp(1.0 - sum / 11.0 * 6.5, 0.0, 1.0), 1.0, smoothstep(26.0, 44.0, far)), far, 0.0, 1.0);
+      }`,
+  });
+  const even = new THREE.ShaderMaterial({
+    uniforms: { tMap: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+    fragmentShader: /* glsl */`
+      uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv;
+      void main() {
+        vec2 c = texture2D(tMap, vUv).rg; float a = c.r, w = 1.0;
+        for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 o = texture2D(tMap, vUv + uDir * float(i)).rg; float k = max(0.0, 1.0 - abs(o.g - c.g) / (0.10 + 0.03 * c.g)); a += o.r * k; w += k; }
+        gl_FragColor = vec4(a / w, c.g, 0.0, 1.0);
+      }`,
+  });
   const U = {
+    tNook: { value: null }, uNook: { value: 0 },
     tAir: { value: null }, uAir: { value: new THREE.Color(0, 0, 0) },
     tScene: { value: null }, tGlow: { value: null }, uTime: { value: 0 }, uAspect: { value: 1 },
     uSun: { value: new THREE.Vector3(0.5, 0.7, 0) },          // where the sun is on screen (0..1), and how much of it shows
@@ -84,7 +117,7 @@ export function createPost(renderer, { mobile }) {
   const final = new THREE.ShaderMaterial({
     uniforms: U, vertexShader: VERT, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`
-      uniform sampler2D tScene, tGlow, tAir; uniform vec3 uAir; uniform float uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig, uRays; uniform vec3 uSun; varying vec2 vUv;
+      uniform sampler2D tScene, tGlow, tAir, tNook; uniform vec3 uAir; uniform float uNook, uTime, uAspect, uHorizon, uHeat, uDanger, uPunch, uFade, uBars, uWet, uDay, uVig, uRays; uniform vec3 uSun; varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 uv = vUv;
@@ -111,6 +144,8 @@ export function createPost(renderer, { mobile }) {
           col += vec3(texture2D(tScene, p + c * split).r, texture2D(tScene, p).g, texture2D(tScene, p - c * split).b);
         }
         col /= 6.0;
+        // corners: a little violet in them, and nothing that shines goes dark
+        if (uNook > 0.0) { float a = mix(1.0, texture2D(tNook, uv).r, uNook * (1.0 - smoothstep(0.9, 2.2, dot(col, vec3(0.2126, 0.7152, 0.0722))))); col *= mix(vec3(0.26, 0.22, 0.34), vec3(1.0), a); }
         vec3 glow = texture2D(tGlow, uv).rgb;
         // sun rays: walk from this pixel toward the sun, gathering glow
         vec3 rays = vec3(0.0);
@@ -145,8 +180,8 @@ export function createPost(renderer, { mobile }) {
   let on = true;
   return {
     U, mirror,
-    /** the dear part: beams, the mirror and the deep clouds. A machine that finds them heavy loses these first */
-    fine: true,
+    /** the dear part: beams, corners, the mirror and the deep clouds. A machine that finds them heavy loses these first */
+    fine: true, nooks: 1,
     get on() { return on; }, set on(x) { on = x; },
     /** what the scene itself is drawn into */
     get target() { return on ? rtScene : null; },
@@ -155,7 +190,7 @@ export function createPost(renderer, { mobile }) {
       if (pw) size.set(pw, ph); else renderer.getDrawingBufferSize(size);
       rtScene.setSize(size.x, size.y);
       const w = Math.max(2, size.x >> 2), h = Math.max(2, size.y >> 2);
-      rtA.setSize(w, h); rtB.setSize(w, h); rtAir.setSize(w, h); rtAir2.setSize(w, h); rtPast.setSize(Math.max(2, size.x >> 1), Math.max(2, size.y >> 1)); mirror.ready = false;
+      rtA.setSize(w, h); rtB.setSize(w, h); rtAir.setSize(w, h); rtAir2.setSize(w, h); rtPast.setSize(Math.max(2, size.x >> 1), Math.max(2, size.y >> 1)); rtNook.setSize(Math.max(2, size.x >> 1), Math.max(2, size.y >> 1)); rtNook2.setSize(rtNook.width, rtNook.height); mirror.ready = false;
       U.uAspect.value = size.x / size.y;
     },
     /** dt in real seconds; sunDir is the world direction to the sun. `river`: { sun, floor, shaft, keep } on a river, for beams and the mirror */
@@ -189,6 +224,10 @@ export function createPost(renderer, { mobile }) {
         U.uAir.value.copy(river.sun.color).multiplyScalar(river.sun.intensity * .2 * k);
       } else U.uAir.value.setRGB(0, 0, 0);
       U.tAir.value = rtAir.texture;
+      if (U.uNook.value = this.fine && river ? this.nooks : 0) {
+        const P = camera.projectionMatrix.elements, C = corner.uniforms, w = 1 / rtNook.width, h = 1 / rtNook.height; C.uP.value.set(P[0], P[5], P[10], P[14]); C.uQ.value.set(P[8], P[9]); C.uPx.value.set(w, h); pass(corner, rtNook);
+        even.uniforms.tMap.value = rtNook.texture; even.uniforms.uDir.value.set(w, 0); pass(even, rtNook2); even.uniforms.tMap.value = rtNook2.texture; even.uniforms.uDir.value.set(0, h); pass(even, rtNook); U.tNook.value = rtNook.texture;
+      }
       if (mirror.ready = this.fine && !!river?.keep) {
         const P = camera.projectionMatrix.elements; past.uniforms.tMap.value = rtScene.texture; past.uniforms.uP.value.set(P[10], P[14]); pass(past, rtPast);
         mirror.lens.multiplyMatrices(camera.projectionMatrix, view.copy(camera.matrixWorld).invert());

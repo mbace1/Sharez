@@ -4,7 +4,7 @@
 //   brolly  a wall in front of you that bounces what hits it
 //   bun     the two of you are stuck: faster together, and whoever hops first gets the kick
 //   whisk   (Kalja Kellunta) a slap that does everybody near it good
-import { BIG, BigToys } from './big-toys.js?v=58';
+import { BIG, BigToys } from './big-toys.js?v=60';
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
