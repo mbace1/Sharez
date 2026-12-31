@@ -1,7 +1,7 @@
 // THE TOUR'S OWN TOYS: the rocket, the brolly, the bun and the whisk. Bare node, about a minute.
-//   node test/tour-toys.mjs [where fizz brolly bun whisk giant same]
+//   node test/tour-toys.mjs [where fizz brolly bun whisk anvil plug beach giant same]
 import { Sim, initPhysics, noInput, WHITEWATER, CLASSIC, load, suite, bots } from './_game.mjs';
-const { FIZZ, BROLLY, BUN, WHISK } = await load('tour-toys'), { TOUR } = await load('tour');
+const { ANVIL, PLUG, BEACH } = await load('big-toys'), { FIZZ, BROLLY, BUN, WHISK } = await load('tour-toys'), { TOUR } = await load('tour');
 await initPhysics();
 const { ok, part, end } = suite('tour toys'), river = id => TOUR.find(l => l.id === id).river, KK = river('kalja-kellunta'), NILE = river('the-nile');
 
@@ -16,8 +16,8 @@ function pair({ R = KK, dx = 1.8, dz = 0, at = 60, kind = '' } = {}) {
 const gap = (a, b) => { const p = a.rider.translation(), q = b.rider.translation(); return Math.hypot(p.x - q.x, p.z - q.z); }, fast = t => { const v = (t.tube?.body || t.rider).linvel(); return Math.hypot(v.x, v.y, v.z); };
 
 await part('where', () => {
-  for (const R of [CLASSIC, WHITEWATER]) { const s = new Sim({ seed: 1, players: bots(3), river: R, rowdy: true, countdown: 0 }), got = new Set(); for (let i = 0; i < 2000; i++) { s.tubers[0].rank = 1 + i % 3; got.add(s._roll(s.tubers[0])); } ok(!s.scuffle?.extra && !['fizz', 'brolly', 'bun', 'whisk'].some(k => got.has(k)), `none of them on ${R.id}`); s.free(); }
-  for (const [R, n] of [[KK, 13], [NILE, 12]]) { const s = new Sim({ seed: 1, players: bots(3), river: R, rowdy: true, countdown: 0 }), got = new Set(); for (let i = 0; i < 2000; i++) { s.tubers[0].rank = 1 + i % 3; got.add(s._roll(s.tubers[0])); } ok(got.size === n && got.has('whisk') === (n === 13), `${n} kinds on ${R.id} (${got.size})`); s.free(); }
+  for (const R of [CLASSIC, WHITEWATER]) { const s = new Sim({ seed: 1, players: bots(3), river: R, rowdy: true, countdown: 0 }), got = new Set(); for (let i = 0; i < 2000; i++) { s.tubers[0].rank = 1 + i % 3; got.add(s._roll(s.tubers[0])); } ok(!s.scuffle?.extra && !['fizz', 'brolly', 'bun', 'whisk', 'anvil', 'plug', 'beach'].some(k => got.has(k)), `none of them on ${R.id}`); s.free(); }
+  for (const [R, n] of [[KK, 15], [NILE, 14]]) { const s = new Sim({ seed: 1, players: bots(3), river: R, rowdy: true, countdown: 0 }), got = new Set(); for (let i = 0; i < 2000; i++) { s.tubers[0].rank = 1 + i % 3; got.add(s._roll(s.tubers[0])); } ok(got.size === n && got.has('whisk') === (n === 15) && !got.has('bubble') && ['anvil', 'plug', 'beach'].every(k => got.has(k)), `${n} kinds on ${R.id} (${got.size})`); s.free(); }
 });
 
 await part('fizz', () => {
@@ -49,6 +49,25 @@ await part('bun', () => {
   { const p = stuck(); p.go(30, { mz: -1 }, { mz: -1 }); ok(p.a.lift === BUN.ride && p.b.lift === BUN.ride, 'the same way is faster'); p.go(5, { mz: -1 }, { mx: 1 }); ok(p.a.lift === 0, 'two ways is not'); p.s.free(); }
   for (const [why, f] of [['a bubble', p => p.s._bubble(p.b, p.c)], ['an airlift', p => p.s._rescue(p.b, 90, 'dry')], ['the finish', p => { p.b.finished = true; }]]) { const p = stuck(); f(p); p.go(2); ok(!p.a.bun && !p.b.bun && p.a.lift === 0, `${why} lets the other one go`); p.s.free(); }
   { const p = stuck(); ok(p.s.scuffle.paused(p.a, p.b), 'and a pair does not grab itself'); p.s.free(); }
+});
+
+await part('anvil', () => {
+  const run = (dx, reel = 0) => { const p = pair({ kind: 'anvil', dx }), y0 = p.a.rider.translation().y; p.b.reelT = reel; let top = 0; p.use(0, -1); for (let k = 0; k < 110; k++) { p.go(1); top = Math.max(top, p.a.rider.translation().y - y0); } return { p, top }; };
+  { const { p, top } = run(2.6); ok(top > 2 && top < 4.5, `up ${top.toFixed(1)} m`); ok(p.saw('boom', e => e.why === 'anvil').length === 1 && p.saw('reel', e => e.id === 1).length === 1, 'and down, once, and whoever is near wobbles'); ok(p.a.seated && !p.a.anvil && !(p.a.reelT > 0), 'and you do not'); ok(p.a.item?.uses === 1, 'one gone, one left'); p.s.free(); }
+  { const { p } = run(2.6, 2); ok(!p.b.seated && p.saw('dunk', e => e.why === 'anvil' && e.by === 0).length === 1, 'somebody who was wobbling is in'); p.s.free(); }
+  { const { p } = run(7); ok(!p.saw('reel', e => e.id === 1).length, 'nobody seven metres off minds'); p.s.free(); }
+  { const p = pair({ kind: 'anvil' }); p.use(0, -1); p.go(8); ok(!p.s._swaps(p.a), 'a crate does not take it out of your hands up there'); p.s._unseat(p.a, { x: 0, y: 0, z: 0 }, null, 'crash'); p.go(3); ok(!p.a.anvil, 'out of your tube it is only an anvil'); p.s.free(); }
+});
+
+await part('plug', () => {
+  { const p = pair({ kind: 'plug', dx: 0, dz: -6 }); p.use(0, -1); const w = p.s.scuffle.extra.big.pools[0], q = p.b.rider.translation(); ok(w && Math.hypot(w.x - q.x, w.z - q.z) < .8, 'it opens under whoever you aimed at'); let round = 0, was = null; for (let k = 0; k < 200; k++) { p.go(1); const r = p.b.rider.translation(), a = Math.atan2(r.z - w.z, r.x - w.x); if (was !== null) { let d = a - was; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1) round += d; } was = a; }
+    ok(p.saw('plug', e => e.what === 'in' && e.id === 1).length === 1 && p.saw('plug', e => e.what === 'spit' && e.id === 1).length === 1, `they go in, round (${round.toFixed(1)}) and out, once`); ok(p.saw('reel', e => e.id === 1).length === 1, 'and come out wobbling'); ok(!p.saw('plug', e => e.id === 0 && e.what !== 'pull').length, 'whoever threw it is let through'); p.go(PLUG.last * 60 | 0); ok(!p.s.scuffle.extra.big.pools.length, 'and it closes'); p.s.free(); }
+  { const p = pair({ kind: 'plug', dx: 9 }); for (let i = 0; i < 5; i++) { p.s._give(p.a, 'plug'); p.use(0, -1); } ok(p.s.scuffle.extra.big.pools.length === PLUG.most, `never more than ${PLUG.most} at once`); p.s.free(); }
+});
+
+await part('beach', () => {
+  { const p = pair({ kind: 'beach', dx: 0, dz: -6 }), n = p.s.world.bodies.len(); p.use(0, -1); let top = 0; for (let k = 0; k < 90; k++) { p.go(1); top = Math.max(top, fast(p.b)); } const e = p.saw('beach', e => e.what === 'bonk' && e.id === 1); ok(e.length >= 1 && p.saw('reel', e => e.id === 1).length === 1, 'it bowls into whoever is in front, and they wobble'); ok(top < 20, `not faster than anything else does (${top.toFixed(1)} m/s)`); ok(!p.saw('reel', e => e.id === 0).length, 'and not into you'); p.go(BEACH.last * 60 | 0); ok(!p.s.scuffle.extra.big.balls.length && p.saw('beach', e => e.what === 'pop').length === 1 && p.s.world.bodies.len() <= n, 'it pops, and leaves nothing in the world'); p.s.free(); }
+  { const p = pair({ kind: 'beach', dx: 9 }), n = p.s.world.bodies.len(); for (let i = 0; i < 5; i++) { p.s._give(p.a, 'beach'); p.use(0, -1); p.go(6); } ok(p.s.scuffle.extra.big.balls.length === BEACH.most && p.s.world.bodies.len() === n + BEACH.most, `never more than ${BEACH.most}`); p.s.free(); }
 });
 
 await part('whisk', () => {

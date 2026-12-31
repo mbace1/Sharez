@@ -27,7 +27,7 @@
 #front:not([data-step=title]) :is(#f-any, #f-press), #front:not([data-step=title], [data-step=game], [data-step=help]) #f-logo,
 #front:not([data-step=game], [data-step=help]) #f-games, #front:not([data-step=who]) :is(#f-heads, #f-seats, #f-cpu, #f-ring),
 #front:not([data-step=where]) :is(#f-river, #f-dots, #f-water, #f-world, #f-flags), #front:not([data-step=who], [data-step=where]) #f-go,
-#front:is([data-step=title], [data-step=go]) :is(#f-top, #f-keys, #f-head), #front:not([data-step=help]) #f-help { display: none !important; }
+#front:is([data-step=title], [data-step=go]) :is(#f-top, #f-keys, #f-head), #front:not([data-step=help]) :is(#f-help, #f-album), #front[data-card=album] #f-help, #front:not([data-card=album]) #f-album, #front:not([data-step=game]) #f-badges { display: none !important; }
 
 /* ── title ── */
 #front #f-any { inset: 0; width: 100%; height: 100%; border: 0; background: none; outline-offset: -10px; }
@@ -193,3 +193,16 @@
 #f-help .two { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); }
 @media (max-aspect-ratio: 105/100) { #front #f-learn { left: calc(50% - var(--u) * 19); width: calc(var(--u) * 38); top: calc(var(--t) + max(66px, var(--u) * 7)); } }
 #f-learn i { font-style: normal; font-size: .8em; padding: .05em .45em; border-radius: .4em; background: var(--ink); color: #fff; margin-top: .25em; } @media (pointer: coarse) { #f-learn i { display: none; } }
+
+/* the album of badges */
+#front #f-badges { min-height: max(44px, calc(var(--u) * 3.9)); padding: 0 calc(var(--u) * 1.2) calc(var(--u) * .2) calc(var(--u) * .8); font-size: max(15px, calc(var(--u) * 1.7)); gap: calc(var(--u) * .5); border-radius: calc(var(--u) * 1.4); white-space: nowrap; } #f-badges svg { width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.5); min-width: 22px; min-height: 22px; }
+#f-album { inset: 0; display: grid; place-items: center; background: rgba(16, 30, 62, .45); z-index: 3; } #f-album .card { width: min(calc(var(--u) * 84), 95vw); max-height: 94vh; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--paper); border: max(4px, calc(var(--u) * .45)) solid var(--ink); border-radius: calc(var(--u) * 2.6); box-shadow: 0 calc(var(--u) * .7) 0 var(--ink); padding: calc(var(--u) * 1.8) calc(var(--u) * 2.2); }
+#f-album h2 { font-size: max(24px, calc(var(--u) * 3.6)); line-height: 1; color: var(--pink); -webkit-text-stroke: .18em var(--ink); paint-order: stroke fill; text-align: center; margin-bottom: calc(var(--u) * 1.4); } #f-album ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1); }
+#f-album li { position: relative; display: flex; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * .8) calc(var(--u) * 1); border-radius: calc(var(--u) * 1.4); background: #e9eef6; } #f-album li svg { width: max(40px, calc(var(--u) * 5.2)); height: max(40px, calc(var(--u) * 5.2)); flex: none; } #f-album li:not(.have) svg { filter: grayscale(1) opacity(.32); } #f-album li.have { background: #fff1b8; box-shadow: inset 0 0 0 max(2px, calc(var(--u) * .25)) var(--sun); }
+#f-album li p { display: grid; line-height: 1.15; } #f-album li b { font-size: max(15px, calc(var(--u) * 1.75)); } #f-album li span { font-size: max(12.5px, calc(var(--u) * 1.3)); color: #46536f; } #f-album li i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #front #f-album .puff { margin: calc(var(--u) * 1.6) auto 0; min-height: max(48px, calc(var(--u) * 4.6)); padding: 0 calc(var(--u) * 4); font-size: max(17px, calc(var(--u) * 2.2)); }
+@media (max-aspect-ratio: 105/100) {
+  #f-album ul { grid-template-columns: 1fr; gap: 4px; } #f-album li { padding: 1px 12px 2px; gap: 12px; } #f-album .card { padding: 12px 12px 14px; } #f-album li svg { width: 42px; height: 42px; } #f-album h2 { margin-bottom: 8px; } #front #f-album .puff { margin-top: 9px; }
+  /* the logo has the top of a phone to itself: the cup goes under the way back, and somebody new has none yet */
+  #front #f-badges { position: absolute; right: 0; top: calc(100% + 9px); } #front.fresh #f-badges { display: none; }
+}
+@media (max-height: 460px) { #f-album ul { grid-template-columns: repeat(3, 1fr); gap: 6px; } #f-album li { padding: 3px 8px; gap: 8px; } #f-album li svg { width: 32px; height: 32px; } #f-album .card { padding: 8px 12px; } #front #f-album .puff { margin-top: 6px; } }

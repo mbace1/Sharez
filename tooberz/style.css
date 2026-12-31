@@ -369,6 +369,7 @@ body.solo .card .ic { width: calc(var(--h) * .72); height: calc(var(--h) * .72);
 @media (min-width: 600px) { #options:not([hidden]) { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(var(--rows, 5), auto) auto; gap: 11px 14px; width: min(760px, 92vw); }
   #options h2 { grid-area: 1 / 1 / auto / -1; } #options [data-act="o-back"] { grid-area: calc(var(--rows, 5) + 2) / 1 / auto / -1; } #options .menu-help { grid-area: calc(var(--rows, 5) + 3) / 1 / auto / -1; margin: 0; } #options .item { margin: 0; } }
 @media (max-height: 500px) and (min-width: 600px) { #options:not([hidden]) { gap: 9px 12px; } }
+@media (max-height: 420px) and (min-width: 600px) { #options:not([hidden]) { gap: 6px 12px; padding-block: 8px; } #options .item { height: 45px; min-height: 45px; padding-block: 0; } #options .menu-help { display: none; } #options h2 { font-size: 24px; margin: 0; } }
 /* a left hand: the glass turned round, and what is written on it turned back. Pause stays where it was */
 body.lefty #touch { transform: scaleX(-1); } body.lefty .tbtn { scale: -1 1; } body.lefty #tpause { right: auto; left: max(12px, env(safe-area-inset-right)); }
 body.lefty #coach.glass { left: 45%; right: 0; }
@@ -399,3 +400,11 @@ body.lesson :is(#hud, #cards, #rank, #coach) { visibility: hidden; }
 body.lesson[data-teach=hop] #thop, body.lesson:is([data-teach=grab], [data-teach=shove], [data-teach=throw], [data-teach=swim]) #tuse { animation: press 1s ease-in-out infinite; } @keyframes press { 50% { box-shadow: 0 6px 0 var(--ink), 0 0 0 12px rgba(255, 255, 255, .75); } }
 @media (max-height: 520px) { #lesson { top: 8px; grid-auto-flow: column; justify-content: center; align-items: center; } #lesson > div { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #lesson .new, body.lesson .tbtn { animation: none !important; } }
+/* a badge you did not have */
+#badges-new { position: fixed; z-index: 9; left: 50%; translate: -50% 0; top: calc(env(safe-area-inset-top, 0px) + clamp(74px, 15vh, 150px)); display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 24px); }
+.badge-new { display: flex; align-items: center; gap: 12px; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink); padding: 7px 20px 8px 10px; animation: badge .5s cubic-bezier(.3, 1.6, .5, 1); transition: opacity .3s, transform .3s; }
+.badge-new svg { width: 52px; height: 52px; flex: none; } .badge-new p { margin: 0; display: grid; line-height: 1.12; text-align: left; } .badge-new small { color: #b31c60; font-size: 13px; } .badge-new b { font-size: 22px; } .badge-new span { font-size: 14px; }
+.badge-new.off { opacity: 0; transform: translateY(-14px); }
+@keyframes badge { from { opacity: 0; transform: translateY(-34px) scale(.8) rotate(-3deg); } }
+@media (max-height: 460px) { #badges-new { top: calc(env(safe-area-inset-top, 0px) + 62px); } .badge-new { padding-block: 3px; } .badge-new svg { width: 40px; height: 40px; } .badge-new b { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .badge-new { animation: none; } }

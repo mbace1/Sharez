@@ -1,7 +1,8 @@
 // THE TOUR'S TOYS, DRAWN. What is in the hand is stiff, so it rides in the crew's one draw (`solid`).
 // What is in use costs its own draw only while it is in use: an open brolly 1, a stuck pair 2, a jet 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { COLORS } from './palette.js?v=54';
+import { BigBox } from './big-box.js?v=58';
+import { COLORS } from './palette.js?v=58';
 const INK = '#2b2229', WOOD = '#c98a45', DOUGH = '#e0a05a', CRUST = '#a8622c', ICING = '#fff6ea', LEAF = '#6fae3a', TAU = Math.PI * 2;
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), S = 5, N = 8, E = 6, PUFFS = 26, one = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 
@@ -40,17 +41,18 @@ export class TourBox {
       for (let s = 0; s < S; s++) for (let i = 0; i < N; i++) for (let j = 0; j < E; j++) { const o = s * (N + 1) * E, p = o + i * E + j, r = o + i * E + (j + 1) % E; ix.push(p, r, p + E, r, r + E, p + E); } g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(S * (N + 1) * E * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); const m = add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: ICING, roughness: .35, side: THREE.DoubleSide }))); m.frustumCulled = m.visible = false; return m; });
     // the jet: fat puffs of foam that tumble out of the can and burst. Both jets there may be are one draw
     this.foam = add(new THREE.InstancedMesh(new THREE.SphereGeometry(1, few ? 6 : 9, few ? 4 : 6), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#8f8a80', roughness: .8 }), PUFFS * 2)); this.foam.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.foam.frustumCulled = false; this.foam.visible = false;
+    this.big = new BigBox(view, add, merge, at);
     this.cans = [0, 1].map(() => { const m = add(new THREE.Mesh(this.G.fizz, view.vcMat)); m.visible = false; return m; });
   }
   /** what goes in the fist: stiff pieces for the crew's one draw */
-  hand(armHeld) { const m = k => { const o = new THREE.Mesh(this.G[k], this.view.vcMat); o.castShadow = true; o.visible = false; armHeld.add(o); return o; }, o = { fizz: m('fizz'), brolly: m('brolly'), bun: m('bun'), whisk: m('whisk') }; o.leaves = this.G.leaves.map(g => { const l = new THREE.Mesh(g, this.view.vcMat); l.visible = false; armHeld.add(l); return l; }); o.all = [o.fizz, o.brolly, o.bun, o.whisk, ...o.leaves]; return o; }
+  hand(armHeld) { const m = k => { const o = new THREE.Mesh(this.G[k], this.view.vcMat); o.castShadow = true; o.visible = false; armHeld.add(o); return o; }, o = { fizz: m('fizz'), brolly: m('brolly'), bun: m('bun'), whisk: m('whisk'), big: this.big.hand(armHeld) }; o.leaves = this.G.leaves.map(g => { const l = new THREE.Mesh(g, this.view.vcMat); l.visible = false; armHeld.add(l); return l; }); o.all = [o.fizz, o.brolly, o.bun, o.whisk, ...o.leaves]; return o; }
   hold(v, tu, t) {
     const o = v.tour, k = tu.item?.kind; for (const n of ['fizz', 'brolly', 'bun', 'whisk']) o[n].visible = k === n && !(n === 'brolly' && tu.brolly) && !(n === 'fizz' && tu.fizz?.phase === 'jet');
-    o.leaves.forEach((l, i) => { l.visible = k === 'whisk' && tu.item.uses > i + (i ? .5 : 0); });
+    this.big.hold(o.big, tu); o.leaves.forEach((l, i) => { l.visible = k === 'whisk' && tu.item.uses > i + (i ? .5 : 0); });
     const s = tu.fizz?.phase === 'shake' ? 1 : 0; o.fizz.position.set(s * .07 * Math.sin(t * 61), s * .16 * Math.sin(t * 47), 0);
   }
   update(dt, t) {
-    const v = this.view, sim = v.sim, few = v.phone; let j = 0, w = 0;
+    const v = this.view, sim = v.sim, few = v.phone; let j = 0, w = 0; this.big.update(t);
     for (const tu of sim.tubers) {
       const m = this.open[tu.id], B = tu.brolly, p = v.riders[tu.id].g.position; m.k = B ? Math.min(1, m.k + dt * 9) : 0; m.visible = !!B;
       if (B) { const pop = m.k < 1 ? m.k * (2.2 - 1.2 * m.k) : 1 + .02 * Math.sin(t * 30); a.set(B.x, .42, B.z).normalize(); m.position.set(p.x + B.x * .95, p.y + .55, p.z + B.z * .95); m.quaternion.setFromUnitVectors(UP, a); m.scale.set(.2 + .8 * pop, .6 + .4 * pop, .2 + .8 * pop);

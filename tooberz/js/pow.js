@@ -2,7 +2,7 @@
 // hit was. White in the middle, a colour round it for what did it, dark at the edge. All of them are one draw.
 import * as THREE from '../vendor/three.module.min.js';
 const N = 8, LIFE = .2, V = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), S = new THREE.Vector3(), M = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), C = new THREE.Color();
-export const POWS = { paddle: ['#ff9d2e', 1], noodle: ['#ff6fc4', .85], pebble: ['#ffe14d', .7], dunk: ['#ff4d6d', 1.25], toss: ['#ffb02e', 1.05], bump: ['#ffe14d', .7], thunk: ['#ff7a3c', .75], mama: ['#ffd21f', 2.6] };
+export const POWS = { paddle: ['#ff9d2e', 1], noodle: ['#ff6fc4', .85], pebble: ['#ffe14d', .7], dunk: ['#ff4d6d', 1.25], toss: ['#ffb02e', 1.05], bump: ['#ffe14d', .7], thunk: ['#ff7a3c', .75], mama: ['#ffd21f', 2.6], anvil: ['#8fa6c8', 2.1], beach: ['#ff5d8f', 1.2] };
 function star(points, out, inn, z, grey, P, K) { const at = i => { const a = i * Math.PI / points, r = (i % 2 ? inn : out) * (i % 2 ? 1 : 1 - .2 * ((i / 2 * 7) % 3) / 2); return [Math.cos(a) * r, Math.sin(a) * r]; }; for (let i = 0; i < points * 2; i++) { const a = at(i), b = at((i + 1) % (points * 2)); P.push(0, 0, z, a[0], a[1], z, b[0], b[1], z); for (let k = 0; k < 3; k++) K.push(grey); } }
 export class Pow {
   constructor(scene) {

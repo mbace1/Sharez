@@ -10,31 +10,32 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=54';
-import { ceiling, keep } from './ceilings.js?v=54';
-import { overBack } from './pool.js?v=54';
+import { Ease } from './ease.js?v=58';
+import { ceiling, keep } from './ceilings.js?v=58';
+import { overBack } from './pool.js?v=58';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=54';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=54';
-import { createPost } from './post.js?v=54';
-import { Face, faceSeen, REST } from './face.js?v=54';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=54';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=54';
-import { Weather } from './weather.js?v=54';
-import { Whitewater } from './whitewater.js?v=54';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=54';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=54';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=54';
-import { BossView } from './boss-view.js?v=54';
-import { Pow } from './pow.js?v=54';
-import { LeapView } from './leap-view.js?v=54';
-import { Toybox } from './toybox.js?v=54';
-import { Jet } from './jet.js?v=54';
-import { OneDraw } from './one-draw.js?v=54';
-import { TourBox } from './tour-box.js?v=54';
-import { Eye, EYE, Panes } from './panes.js?v=54';
+import { CLASSIC } from './river.js?v=58';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=58';
+import { createPost } from './post.js?v=58';
+import { Face, faceSeen, REST } from './face.js?v=58';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=58';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=58';
+import { Weather } from './weather.js?v=58';
+import { Whitewater } from './whitewater.js?v=58';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=58';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=58';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=58';
+import { BossView } from './boss-view.js?v=58';
+import { GhostView } from './ghost-view.js?v=58';
+import { Pow } from './pow.js?v=58';
+import { LeapView } from './leap-view.js?v=58';
+import { Toybox } from './toybox.js?v=58';
+import { Jet } from './jet.js?v=58';
+import { OneDraw } from './one-draw.js?v=58';
+import { TourBox } from './tour-box.js?v=58';
+import { Eye, EYE, Panes } from './panes.js?v=58';
 
-import { COLORS, CREW } from './palette.js?v=54';
+import { COLORS, CREW } from './palette.js?v=58';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
@@ -1389,6 +1390,7 @@ void main(){
     this.box = sim.scuffle ? new Toybox(this, add, merge, at) : null;
     this.pow?.dispose(); this.pow = new Pow(this.scene);
     this.mama?.dispose(); this.mama = sim.boss?.comes ? new BossView(this.scene, sim, this.phone) : null;
+    this.ghost?.dispose(); this.ghost = this.ghostRun ? new GhostView(this.scene, sim, this.ghostRun, this.phone) : null;      // main.js says whether there is one
     this.leaps?.dispose(); this.leaps = sim.leap ? new LeapView(this.scene, sim) : null;
     this.tubes = sim.tubes.map((tb, i) => this._tube(add, COLORS[sim.tubers[i].color % COLORS.length], i === 0 && this.skin));      // the first seat may have earned another (skins.js)
     this.riders = sim.tubers.map(t => this._rider(add, COLORS[t.color % COLORS.length], CREW[t.color % CREW.length]));
@@ -1774,7 +1776,9 @@ void main(){
 
   /** the star where it hit, and what comes down out of the sky (v49) */
   _pow(e) {
-    const P = this.pow; if (e.t === 'bonk') { P.at(e.kind, e.x, e.y + .5, e.z); this.kick = Math.max(this.kick, .35); if (e.kind !== 'pebble') this._crown(e.x, e.z, .5); }
+    const P = this.pow; if (e.t === 'boom' && e.why === 'anvil') { P.at('anvil', e.x, e.y + .6, e.z); this.kick = 1; }
+    if (e.t === 'beach' && e.what === 'bonk') { P.at('beach', e.x, e.y + .3, e.z, .7 + .6 * e.power); this.shake = Math.max(this.shake, .3 * e.power); } else if (e.t === 'beach' || e.t === 'plug' && e.what === 'spit') this.burst(e.x, e.y + .3, e.z, 18, 5, .14, e.t === 'plug' ? '#dff6ff' : '#ff9ac0');
+    if (e.t === 'bonk') { P.at(e.kind, e.x, e.y + .5, e.z); this.kick = Math.max(this.kick, .35); if (e.kind !== 'pebble') this._crown(e.x, e.z, .5); }
     else if (e.t === 'dunk' && e.by >= 0) P.at('dunk', e.x, e.y + .6, e.z); else if (e.t === 'toss' && e.in !== true) P.at('toss', e.x, e.y + .6, e.z, .7 + .5 * (e.power ?? .6)); else if (e.t === 'thunk') P.at('thunk', e.x, e.y + .3, e.z);
     else if (e.t === 'bump' && e.hard || e.t === 'pileup' && (e.power ?? 0) > .5) P.at('bump', e.x, e.y + .4, e.z, .6 + .7 * (e.power ?? .5));
     else if (e.t === 'boss' && e.what === 'hit') { P.at('mama', e.x, e.y + 1, e.z + 1.6); this.shake = Math.max(this.shake, .6); this.burst(e.x, e.y, e.z, 24, 6, .2, '#ffd21f', 1.4); }
@@ -1965,7 +1969,7 @@ void main(){
       if (framed(tu)) { cx += p.x; cy += p.y; cz += p.z; n++; }
     });
 
-    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update(); this.leaps?.update(sim.tubers.find(q => !q.bot && q.leap) || null, dt); this.mama?.update(this.camera); this.pow.update(this.camera, dt);
+    this.box?.update(dt, t); this.tourBox?.update(dt, t); this.lastView?.update(); this.leaps?.update(sim.tubers.find(q => !q.bot && q.leap) || null, dt); this.mama?.update(this.camera); this.ghost?.update(t); this.pow.update(this.camera, dt);
     // mines: wild ones and dropped ones, a red lamp blinking once they are live
     for (const d of sim.mines) {
       let m = this.mineViews.get(d);
