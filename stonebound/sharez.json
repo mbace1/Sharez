@@ -5,12 +5,14 @@
   "year": 2026,
   "genre": "SIEGE STRATEGY",
   "players": "1",
-  "line": "Seal the breach. Aim the battery. Hold the keep through nine sieges.",
-  "blurb": "Learn the controls in a practice siege, then fight for five kingdoms on a 19×19 battlefield. Build rings of stone to claim outposts, turn back war galleys and rams, and watch your walls crumble brick by brick. Earn permanent honors and resume the current siege in this browser.",
+  "line": "Sink the first ship, seal the gate and hold Willowford for nine sieges.",
+  "blurb": "A three-tap opening leads into a solo campaign. Fight alongside your cannon crews, surround outposts and earn an extra shield for three hits. Build at your own pace in Relaxed or switch to Standard for timed repairs and heavier raids.",
   "keys": [
-    "Drag to pan · pinch or scroll to zoom",
-    "Tap the gold gap, then Build · rotate or swap pieces",
-    "Tap a blue + to deploy · drag an ability to aim"
+    "Tap an enemy or choose Fire · land three hits for a shield",
+    "Repair all closes the gaps · Auto fight places spare guns",
+    "Drag to pan · pinch or scroll to zoom · drag a skill to aim",
+    "Controller · bottom selects · top fires · shoulders cycle tools · left uses one",
+    "Keyboard · Space selects · V fires · Q and E cycle tools · C uses one · Enter pauses"
   ],
   "log": "VERSIONS.md",
   "license": "All rights reserved"

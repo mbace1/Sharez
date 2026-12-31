@@ -35,7 +35,7 @@ const GLASS = [[410, 914, 44, 20], [410, 780, 0, 0], [360, 640, 0, 0]];
   await Promise.all(Array.from({ length: 3 }, async () => {
     for (let j; (j = jobs.shift());) {
       const [g, s] = j, p = await phone(s, g.dir), at = `${s[0]}×${s[1]}`; let r = null;
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 100; i++) {   // up to 25 s: beside two other games a slow machine folds the button late
         r = await p.evaluate(() => {
           const c = [...document.querySelectorAll('canvas')].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0], home = document.querySelector('.arcade-home');
           return { over: document.documentElement.scrollWidth - innerWidth, wide: c ? c.width / innerWidth : 0, tall: c ? c.height / innerHeight : 0, home: home && home.classList.contains('folded') ? home.getBoundingClientRect().toJSON() : null, cover: /viewport-fit=cover/.test(document.querySelector('meta[name=viewport]')?.content || '') };

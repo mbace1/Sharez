@@ -1,5 +1,31 @@
 # MOLT — versions
 
+## v0.28.0 — 2026-12-30
+
+Lighter to draw. Nothing in the look is meant to change.
+
+- What a wall hides is no longer drawn: the view is followed out through each door, and rooms it never reaches are left out. Shadows still count everything.
+- 360 small fixed props are joined into 49 pieces.
+- 4 to 71 percent fewer things drawn, depending on where you stand: most in the corridor and the small rooms, least in the open hall.
+- Compared with v0.27 from ten spots the building is the same picture, and 80 random spots show nothing missing.
+
+## v0.27.0 — 2026-12-30
+
+- The freight yard: timber crates, rusted drums, an old hoist with its hook, rubble in the corners, ivy over the walls and weeds in the joints.
+- Moss is part of the stone on the broken column, not lumps stuck on it.
+- Shed skins have dark banded backs and pale bellies.
+- Small plants added in v0.26 were never drawn. They are now, in every room.
+
+## v0.26.0 — 2026-12-30
+
+The place itself, rebuilt.
+
+- The atrium: a broken column with its steel showing, bitten roof beams, moss that grows along every ledge, a floor cast in slabs with open joints, cracks and rubble.
+- Reception, archive, service way and yard: render fallen off the walls down to the mesh, rubble under it, growth along the foot of the walls.
+- A new cool storm sky for the day. Dusk is lighter. The service way no longer glares.
+- The Riveter has a wrapped stock, worn edges and dirt; the gloves have seams. The flash is burning gas instead of a disc.
+- Vines hang from torn, uneven tops, and leaves no longer burn white beside a lamp.
+
 ## v0.25.0 — 2026-12-30
 
 - Frozen creatures look like cracked ice, not white plaster.

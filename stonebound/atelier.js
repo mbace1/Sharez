@@ -6,7 +6,7 @@ const load = (name) =>
     const image = new Image()
     image.onload = () => resolve(image)
     image.onerror = () => resolve(null)
-    image.src = new URL('./art/' + name + '.webp', import.meta.url)
+    image.src = new URL('./art/' + name + '.webp?v=6.5', import.meta.url)
   })
 const [atlas, foliage, field] = await Promise.all(['masonry', 'copse', 'meadow'].map(load))
 export const meadow = field
@@ -26,7 +26,7 @@ function quadrant(image, n, repeat = false) {
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping
   return t
 }
-const surfaces = ['limestone', 'slateRoof', 'oak', 'tileRoof']
+const surfaces = ['limestone', 'slateRoof', 'oak', 'ivyStone']
 const maps = surfaces.map((_, i) => quadrant(atlas, i, true))
 export function decorate(shader) {
   surfaces.forEach((key, i) => (shader.uniforms[key] = { value: maps[i] }))
@@ -47,7 +47,7 @@ export function decorate(shader) {
  `,
     )
   shader.fragmentShader =
-    'varying vec3 stonePosition;varying vec3 stoneLocal;varying vec3 stoneNormal;varying vec2 stoneUV;uniform sampler2D limestone,slateRoof,oak,tileRoof;\n' +
+    'varying vec3 stonePosition;varying vec3 stoneLocal;varying vec3 stoneNormal;varying vec2 stoneUV;uniform sampler2D limestone,slateRoof,oak,ivyStone;\n' +
     shader.fragmentShader
       .replace(
         '#include <color_fragment>',
@@ -55,50 +55,41 @@ export function decorate(shader) {
  #include <color_fragment>
  vec3 pigment=diffuseColor.rgb;
  vec3 axis=abs(stoneNormal);
- vec2 masonryUV=vec2(dot(stonePosition.xz,vec2(.38,.38)),stonePosition.y*.42);
- if(axis.y>.8)masonryUV=stonePosition.xz*.29;
- // Moving meshes are baked in model space. Keep canvas sails and shields free of brick and shingles.
+ vec3 p=stonePosition;
+ // Continuous courses, including across adjacent destructible blocks.
+ vec2 masonryUV=(axis.y>.86 ? p.xz : vec2(axis.x>axis.z?p.z:p.x,p.y))*vec2(.65,.67);
  #ifdef ARCHITECTURE
- bool isAshlar=pigment.r>.51&&pigment.g>.37&&pigment.b>.20&&pigment.b<.73;
-
- bool azure=pigment.b>.18&&pigment.b>pigment.g*1.94;
- bool clay=pigment.r>.32&&pigment.r>pigment.g*3.1&&pigment.b<.062;
+ bool ashlar=pigment.r>.49 && pigment.g>.37 && pigment.b>.22 && pigment.b<.66;
+ bool roof=distance(pigment,vec3(.08438,.11954,.13563))<.004;
  #else
- bool isAshlar=false, azure=false, clay=false;
+ bool ashlar=false,roof=false;
  #endif
- bool timber=abs(pigment.r-.305)<.04&&pigment.g<.13&&pigment.b<.06;
- bool gilded=pigment.r>.86&&pigment.g>.33&&pigment.b<.14;
- if(isAshlar){
- vec3 sampleCol=texture2D(limestone,masonryUV).rgb;
- diffuseColor.rgb=mix(pigment,sampleCol*vec3(1.05,1.2,1.4),.63);
- }else if(azure||clay){
- vec2 st=vec2(stoneUV.x*3.,stoneUV.y*.24+.034);
- if(axis.y>.999) st=vec2(stonePosition.z*.83,stonePosition.y*.83);
- vec3 glaze=azure?texture2D(slateRoof,st).rgb:texture2D(tileRoof,st).rgb;
- diffuseColor.rgb=mix(pigment,glaze,.86);
+ bool timber=distance(pigment,vec3(.1912,.0823,.0382))<.005;
+ if(ashlar){
+   vec3 rock=texture2D(limestone,masonryUV).rgb;
+   float wet=(1.-smoothstep(.0,.86,p.y))*(.4+.31*sin(1.7*p.x+2.6*p.z));
+   vec3 lived=texture2D(ivyStone,masonryUV*vec2(.8,.635)).rgb;
+   diffuseColor.rgb=mix(rock,lived,wet)*vec3(1.03,1.08,1.14)*(.82+.305*pigment);
+ }else if(roof){
+   vec2 st=vec2(p.x*.75,p.y*.914);
+   diffuseColor.rgb=texture2D(slateRoof,st).rgb*vec3(.88,1.04,1.16);
  }else if(timber){
- diffuseColor.rgb=mix(pigment,texture2D(oak,masonryUV*1.25).rgb,.64);
+   diffuseColor.rgb=texture2D(oak,masonryUV*.93).rgb*vec3(1.28,1.14,1.);
  }
- float baseShade=.73+.27*smoothstep(-.5,.23,stoneLocal.y);
- #ifndef ARCHITECTURE
- baseShade=1.;
- if(!gilded&&!timber)diffuseColor.rgb*=.72+.35*texture2D(oak,stonePosition.xz*.86+stonePosition.y*.57).r;
+ #ifdef ARCHITECTURE
+ float baseShade=.83+.17*smoothstep(-.5,.23,stoneLocal.y);
+ diffuseColor.rgb*=baseShade*(.70+.30*smoothstep(0.,.71,p.y));
+ #else
+ if(!timber)diffuseColor.rgb*=.84+.57*texture2D(oak,p.xz*.87+p.y*.63).r;
  #endif
- float bounce=.77+.23*smoothstep(0.,1.05,stonePosition.y);
- diffuseColor.rgb*=baseShade*bounce;
  `,
       )
       .replace(
         '#include <opaque_fragment>',
         `
- vec3 toEye=normalize(vViewPosition);
- float rim=pow(1.-clamp(dot(toEye,normal),0.,1.),3.);
- outgoingLight+=rim*.24*diffuseColor.rgb*vec3(1.,.945,.84);
- if(gilded){
- float spec=pow(max(0.,dot(normal,normalize(vec3(-.6,.68,.44)))),12.);
- outgoingLight+=vec3(1.,.52,.083)*(.16+.96*spec+.24*rim);
- }
- outgoingLight+=vec3(.014,.019,.045)*(.8-.5*normal.y);
+ float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
+ outgoingLight+=rim*.108*diffuseColor.rgb*vec3(1.,.945,.84);
+ outgoingLight+=vec3(.013,.015,.017)*(.9-.35*normal.y);
  #include <opaque_fragment>
  `,
       )

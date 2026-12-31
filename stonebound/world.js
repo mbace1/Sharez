@@ -1,7 +1,7 @@
-import { meadow, Garden } from './atelier.js?v=5'
+import { meadow, Garden } from './atelier.js?v=6.5'
 import * as T from './vendor/three.module.min.js'
-import { Kit, seedRandom, sin, cos, tau, PI, wood, stone, cream, red, iron, gold } from './models.js?v=5'
-import { sites, X, Z, N } from './campaign.js?v=5'
+import { Kit, seedRandom, sin, cos, tau, PI, wood, stone, cream, red, iron, gold } from './models.js?v=6.5'
+import { sites, X, Z, N } from './campaign.js?v=6.5'
 export function texture(size) {
   const c = document.createElement('canvas')
   c.width = c.height = size
@@ -11,12 +11,12 @@ export function texture(size) {
   return [c.getContext('2d', { willReadFrequently: true }), t]
 }
 function ground(realm, trees) {
-  const [p, t] = texture(1024),
+  const [p, t] = texture(1536),
     r = seedRandom(500 + realm)
   const snow = realm === 3
   p.fillStyle = ['#a2bf65', '#e6b753', '#8fb46b', '#d4e4ee', '#a28778'][realm]
-  p.fillRect(0, 0, 1024, 1024)
-  p.scale(1024 / 20, 1024 / 20)
+  p.fillRect(0, 0, 1536, 1536)
+  p.scale(1536 / 20, 1536 / 20)
   p.translate(10, 10)
   function wash(x, z, radius, color) {
     const g = p.createRadialGradient(x, z, 0, x, z, radius)
@@ -82,9 +82,9 @@ function ground(realm, trees) {
   }
   if (meadow) {
     p.save()
-    p.globalAlpha = [0.91, 0.73, 0.85, 0.39, 0.66][realm]
+    p.globalAlpha = [0.96, 0.78, 0.84, 0.39, 0.66][realm]
     p.filter = [
-      'saturate(.91) brightness(1.09)',
+      'saturate(.65) brightness(1.03)',
       'sepia(.53) hue-rotate(-19deg)',
       'hue-rotate(25deg)',
       'grayscale(1)',
@@ -114,21 +114,21 @@ export function sea() {
  float small=noise(p*vec2(2.,6.)+vec2(.39*t,-.58*t)+swell);
  float r=shore+.87*swell+.22*small;
  float wave=sin(5.5*r+1.55*t+2.*swell);
- vec3 c=mix(vec3(.035,.255,.40),vec3(.055,.60,.67),1.-smoothstep(1.,11.,r));
- c=mix(c,vec3(.44,.9,.79),1.-smoothstep(.0,3.8,r));
+ vec3 c=mix(vec3(.203,.31,.335),vec3(.29,.437,.445),1.-smoothstep(1.,11.,r));
+ c=mix(c,vec3(.427,.554,.501),1.-smoothstep(.0,3.8,r));
  c+=.086*(swell-.67)+.046*small+(.028+.027*wave)*(1.-smoothstep(1.,5.,r));
  float foam=(1.-smoothstep(.1,2.1,r))*smoothstep(.49,1.,wave+.55*small);
- c=mix(c,vec3(.91,.995,.926),foam*.94);
+ c=mix(c,vec3(.91,.995,.926),foam*.52);
  vec2 a=vec2(dot(q,vec2(.73,.68)),dot(q,vec2(-.68,.73)));
  float glint=noise(a*vec2(1.4,11.)+vec2(.11*t,-1.15*t));
  float strand=abs(sin(4.6*q.x-1.6*q.y+.7*t)+cos(4.5*q.y+q.x-.55*t));
  float shallows=1.-smoothstep(.2,4.2,r);
- c+=vec3(.14,.19,.12)*shallows*(1.-smoothstep(.035,.21,strand))*(.36+.64*small);
- c+=vec3(.61,.67,.59)*smoothstep(.78,.97,glint)*(.15+.85*smoothstep(.42,.88,swell));
+ c+=vec3(.05,.074,.054)*shallows*(1.-smoothstep(.035,.21,strand))*(.36+.64*small);
+ c+=vec3(.43,.42,.33)*smoothstep(.78,.97,glint)*(.15+.85*smoothstep(.42,.88,swell));
  float edge=abs(sin(3.2*r+1.23*t+2.6*small));
- c=mix(c,vec3(.88,1.,.96),.78*shallows*(1.-smoothstep(.025,.16,edge)));
+ c=mix(c,vec3(.88,1.,.96), .36*shallows*(1.-smoothstep(.025,.16,edge)));
  c+=vec3(.48,.44,.33)*smoothstep(.82,.99,small)*smoothstep(.68,1.1,swell);
- vec3 lavaC=mix(vec3(.22,.15,.23),vec3(1.,.33,.06),smoothstep(.81,1.04,swell+.08*small));
+ vec3 lavaC=mix(vec3(.247,.246,.243),vec3(.53,.394,.257),smoothstep(.81,1.04,swell+.08*small));
  gl_FragColor=vec4(mix(c,lavaC,lava),1.);}`,
   })
   const plane = new T.Mesh(new T.PlaneGeometry(200, 200), m)
@@ -142,14 +142,14 @@ export function buildWorld(root, realm) {
     trees = []
   const snow = realm === 3,
     autumn = realm === 1
-  const land = [0x92b960, 0xdbae51, 0x93af64, 0xd4e7ef, 0x987873][realm]
+  const land = [0x8e9b64, 0xdbae51, 0x93af64, 0xd4e7ef, 0x987873][realm]
   const bark = 0x663e31
   const garden = new Garden()
   function tree(x, z, s, fir) {
     trees.push([x, z, s])
     const tint = snow ? 0xb7e6ff : autumn ? 0xffba57 : realm === 4 ? 0xfa8868 : 0xffffff
     garden.plant(fir ? 1 : 0, x, -0.06, z, (fir ? 2.45 : 2.35) * s, (fir ? 3.5 : 2.66) * s, tint)
-    garden.plant(2, x + 0.41 * s, 0.02, z + 0.23 * s, 1.04 * s, 0.88 * s, tint)
+    garden.plant(3, x + 0.41 * s, 0.02, z + 0.23 * s, 1.04 * s, 0.88 * s, tint)
     if (snow) b.rock(x, 0.18, z, 1.4, 0.48, 1.08, 0xfffcfa)
   }
   const cliff = [0x917567, 0x776265, 0xb38c6a, 0x947b6d]
@@ -227,7 +227,7 @@ export function buildWorld(root, realm) {
             0.49,
             r() * 0.48 + 0.26,
             0.48,
-            snow ? 0xf9fcff : autumn ? 0xd28321 : a % 2 ? 0x519137 : 0x97b936,
+            snow ? 0xf9fcff : autumn ? 0xd28321 : a % 2 ? 0x647848 : 0x889648,
             k,
           )
       }
@@ -235,14 +235,13 @@ export function buildWorld(root, realm) {
   for (let n = 0; n < 490; n++) {
     const x = (r() - 0.5) * 19.5,
       z = (r() - 0.5) * 19.5
-    if (Math.min(Math.abs(x), Math.abs(z)) < 0.92) continue
-    if (snow || n % 11 === 0)
-      b.rock(x, 0.05, z, 0.2 + r() * 0.32, 0.24, 0.25, snow ? 0xf9ffff : 0xb49b77, n)
+    if (Math.min(Math.abs(x), Math.abs(z)) < 0.92 || Math.hypot(x, z) < 3.54) continue
+    if (snow || n % 11 === 0) b.rock(x, 0.05, z, 0.2 + r() * 0.32, 0.24, 0.25, snow ? 0xf9ffff : 0xb49b77, n)
     else
       for (let j = 0; j < 3; j++) {
-        b.round(x + 0.09 * j, 0.09, z + 0.039 * j, 0.073, 0.19, 0x719139, 0, 4, r(), 0, r() - 0.48)
+        b.round(x + 0.09 * j, 0.09, z + 0.039 * j, 0.046, 0.12, 0x7d8f4e, 0, 4, r(), 0, r() - 0.48)
         if (n % 3 === 0)
-          b.rock(x + 0.09 * j, 0.18, z + 0.039 * j, 0.081, 0.1, 0.093, n % 3 ? 0xfff0c2 : 0xe6341e, n)
+          b.rock(x + 0.09 * j, 0.12, z + 0.039 * j, 0.046, 0.041, 0.048, n % 2 ? 0xfff0c2 : 0xedd28d, n)
       }
   }
   if (realm === 0 || realm === 4) {
@@ -261,13 +260,13 @@ export function buildWorld(root, realm) {
         b.round(u, -0.94 + h * 0.31, v, radius * 1.1, h, cliff[n % 4], 0.67, 7, a)
         b.rock(u, -0.94 + h * 0.78, v, radius * 0.92, 0.5, radius * 0.94, land, n)
         garden.plant(3, u, -0.54, v + 0.55, 2.38, 1.72)
-        garden.plant(2, u, -0.74 + h * 0.77, v + 0.19, 2.57, 1.86)
+        garden.plant(3, u, -0.74 + h * 0.77, v + 0.19, 2.57, 1.86)
         if (n < 5) garden.plant(n % 2, u, h * 0.75 - 0.69, v, 2.34, 2.4 + 1.2 * r())
       }
     }
     if (!realm) {
       for (let side of [-1, 1]) {
-        // Breakwaters beside the two piers, each with a striped harbor light.
+        // Breakwaters beside the two piers, each with a stone harbor light.
         b.at(side * 8.15, 0, 12.35, 0, 1, () => {
           for (let j = 0; j < 9; j++) {
             const a = j * 2.4,
@@ -277,7 +276,7 @@ export function buildWorld(root, realm) {
           b.round(0, -0.28, 0, 2.13, 0.78, stone, 0.83, 10)
           b.round(0, 0.15, 0, 1.89, 0.2, cream, 1, 12)
           for (let j = 0; j < 5; j++)
-            b.round(0, 0.495 + 0.49 * j, 0, 1.39 - 0.123 * j, 0.498, j % 2 ? 0xb8412d : cream, 0.91, 12)
+            b.round(0, 0.495 + 0.49 * j, 0, 1.39 - 0.123 * j, 0.498, j % 2 ? 0x92755f : cream, 0.91, 12)
           b.round(0, 2.76, 0, 1.3, 0.16, iron, 1, 12)
           b.round(0, 2.85, 0, 1.29, 0.072, gold, 1, 12)
           b.round(0, 3.2, 0, 0.78, 0.62, 0xffd860, 1, 10)
@@ -343,23 +342,30 @@ export function buildWorld(root, realm) {
         b.round(x, h * 0.35, z, 6, h, 0x798798, 0, 7, a)
         b.round(x, h * 0.65, z, 2.49, h * 0.42, 0xf3ffff, 0, 7, a)
       } else if (autumn && j % 3 === 0) {
-        for (let i = -5; i < 6; i++)
-          b.box(x + 0.26 * i, 0, z, 0.201, 0.5, 2.95, i % 2 ? 0xf9c346 : 0xd98b30)
+        for (let i = -5; i < 6; i++) b.box(x + 0.26 * i, 0, z, 0.201, 0.5, 2.95, i % 2 ? 0xf9c346 : 0xd98b30)
       } else tree(x, z, 0.6 + r() * 1.4, snow || j % 2)
     }
   }
-  for (let n = 0; n < 47; n++) {
+  for (let n = 0; n < 26; n++) {
     let a = n * 2.39,
       d = 6.9 + r() * 2
     garden.plant(
-      n % 4 ? 2 : 3,
+      3,
       d * sin(a),
       0.018,
       d * cos(a),
-      0.69 + r() * 0.65,
-      0.5 + r() * 0.53,
+      0.39 + r() * 0.89,
+      0.42 + r() * 0.46,
       snow ? 0xc0eaff : 0xffffff,
     )
+  }
+  if (!snow) {
+    for (const sign of [-1, 1]) {
+      // Flowering orchard, with a way through for the siege engines.
+      for (let k = 0; k < 4; k++) {
+        tree(sign * (5.72 + 1.411 * (k % 2)), k < 2 ? -5.31 : 5.27, 0.421 + r() * 0.228, k === 0)
+      }
+    }
   }
   garden.build()
   root.add(garden)
