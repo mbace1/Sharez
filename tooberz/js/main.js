@@ -1,37 +1,37 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Beat } from './beat.js?v=57';
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=57';
-import { ViewCompatible } from './view-lite.js?v=57';
-import { COLORS, CREW } from './palette.js?v=57';
-import { Input } from './input.js?v=57';
-import { Audio, LEVELS } from './audio.js?v=57';
-import { Fear } from './fear.js?v=57';
-import { Voices } from './voice.js?v=57';
-import { CouchHud, SHORT } from './couch-hud.js?v=57';
-import { SHOUTS, shouts } from './shouts.js?v=57';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=57';
-import { homeLeft } from './homecoming.js?v=57';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=57';
-import { COURSES as LIST, TOUR, trip } from './tour.js?v=57';
-import { Ease } from './ease.js?v=57';
-import { award, count, finest, medal, verdict } from './medals.js?v=57';
-import { Front } from './front.js?v=57';
-import { Wipe } from './wipe.js?v=57';
-import { ORD, cupTable, table } from './results.js?v=57';
-import { icon } from './icons.js?v=57';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=57';
-import { TWISTS, tonight, worth } from './night.js?v=57';
-import { Grudge } from './grudge.js?v=57';
-import { Lesson, pond } from './lesson.js?v=57';
-import { Coach } from './coach.js?v=57';
-import { Behind } from './behind.js?v=57';
-import * as badges from './badges.js?v=57';
-import { show as showBadge } from './badge.js?v=57';
-import { Taking, keep, nameOf as ghostName, recall, when, where } from './ghost.js?v=57';
+import { Beat } from './beat.js?v=58';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=58';
+import { ViewCompatible } from './view-lite.js?v=58';
+import { COLORS, CREW } from './palette.js?v=58';
+import { Input } from './input.js?v=58';
+import { Audio, LEVELS } from './audio.js?v=58';
+import { Fear } from './fear.js?v=58';
+import { Voices } from './voice.js?v=58';
+import { CouchHud, SHORT } from './couch-hud.js?v=58';
+import { SHOUTS, shouts } from './shouts.js?v=58';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=58';
+import { homeLeft } from './homecoming.js?v=58';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=58';
+import { COURSES as LIST, TOUR, trip } from './tour.js?v=58';
+import { Ease } from './ease.js?v=58';
+import { award, count, finest, medal, verdict } from './medals.js?v=58';
+import { Front } from './front.js?v=58';
+import { Wipe } from './wipe.js?v=58';
+import { ORD, cupTable, table } from './results.js?v=58';
+import { icon } from './icons.js?v=58';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=58';
+import { TWISTS, tonight, worth } from './night.js?v=58';
+import { Grudge } from './grudge.js?v=58';
+import { Lesson, pond } from './lesson.js?v=58';
+import { Coach } from './coach.js?v=58';
+import { Behind } from './behind.js?v=58';
+import * as badges from './badges.js?v=58';
+import { show as showBadge } from './badge.js?v=58';
+import { Taking, keep, nameOf as ghostName, recall, when, where } from './ghost.js?v=58';
 
-export const VERSION = 57;
+export const VERSION = 58;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -409,7 +409,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=57'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=58'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -762,6 +762,9 @@ function drain() {
     else if (e.t === 'stick') pop(say('stuck'), e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim');
     else if (e.t === 'unstick') { const p = e.first >= 0 ? sim.tubers[e.first].rider.translation() : e; if (e.why !== 'lost') pop(say(e.why === 'hop' ? 'bye' : e.why === 'time' ? 'friends' : 'rip'), { x: p.x, y: p.y, z: p.z }, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim'); }
     else if (e.t === 'fizz') { if (e.what !== 'shake') pop(say(e.what === 'go' ? 'fizz' : 'flat'), e, devOf[e.id] ? 'gold' : 'dim'); }
+    else if (e.t === 'anvil') pop(say('anvil'), e, devOf[e.id] ? 'gold' : 'dim');
+    else if (e.t === 'plug') { if (e.what === 'in' ? e.first : e.what === 'spit' && devOf[e.id]) pop(e.what === 'in' ? say('drain') : say('spat'), e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim'); }
+    else if (e.t === 'beach') { if (e.what === 'bonk') { pop(say('beach'), e, devOf[e.id] || devOf[e.by] ? 'gold' : 'dim'); if (devOf[e.id]) input.rumble(devOf[e.id], 110, .5); } }
     else if (e.t === 'block') pop(say('block'), e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'whisk') pop(say('whisk'), e, devOf[e.id] ? 'gold' : 'dim');
     else if (e.t === 'soak') { if (e.what === 'half' && devOf[e.by]) pop(say('wet'), e, 'gold'); if (e.what === 'start' && devOf[e.id]) input.rumble(devOf[e.id], 90, .35); }
@@ -1028,7 +1031,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=57'),
+      import('./view.js?v=58'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));

@@ -6,9 +6,9 @@ const notes = (list, vol, gap, from = 0) => list.map((n, i) => ['mallet', vol, u
 
 const PICK = {                                     // a crate says what was in it
   sling: ['twang', .2, 1.3], plunger: ['suck', .28, 1.2], balloon: ['slosh', .3, 1.5], paddle: ['wood', .28, .9], noodle: ['foam', .3, 1], squirt: ['shake', .4, .9], mine: ['duck', .24, 1], homing: ['duck', .28, 1.25],
-  horn: ['honk', .12, 1.5], bubble: ['gurgle', .22, 1.7], fizz: ['shake', .4, 1.2], brolly: ['flap', .3, 1.2], bun: ['splat', .2, .8], whisk: ['leaves', .3, 1],
+  horn: ['honk', .12, 1.5], bubble: ['gurgle', .22, 1.7], fizz: ['shake', .4, 1.2], brolly: ['flap', .3, 1.2], bun: ['splat', .2, .8], whisk: ['leaves', .3, 1], anvil: ['tin', .34, .6], plug: ['suck', .3, .8], beach: ['boing', .26, .8],
 };
-const WHY = { squirt: [['splat', .4]], paddle: [['wood', .3, .9]], mine: [], bridge: [['thump', .3]], noodle: [['foam', .4, .8]], mama: [['thump', .4, .7], ['duck', .2, .5, .12]], sling: [['bonk', .3, .9]], crash: [['thump', .4]], toss: [['fling', .24]] };
+const WHY = { anvil: [['tin', .4, .5]], plug: [['gurgle', .34, .8]], beach: [['boing', .36, .7]], squirt: [['splat', .4]], paddle: [['wood', .3, .9]], mine: [], bridge: [['thump', .3]], noodle: [['foam', .4, .8]], mama: [['thump', .4, .7], ['duck', .2, .5, .12]], sling: [['bonk', .3, .9]], crash: [['thump', .4]], toss: [['fling', .24]] };
 
 const CUES = {
   // ── hands and tubes ──
@@ -44,7 +44,7 @@ const CUES = {
   gotem: () => [['block', .22, 2, .03, 0], ...notes([7, 12], .13, .06, .05)],                // that was you
   throw: e => [['whoosh', .28, e.kind === 'homing' ? 1.3 : 1], ...(e.kind === 'homing' ? [['duck', .2, 1.2, .08]] : e.kind === 'balloon' ? [['slosh', .14, 1.6]] : [])],
   drop: () => [['plop', .24, .9], ['duck', .22, .9, .1]],
-  boom: e => e.why === 'balloon' ? [['burst', .56]] : e.why === 'horn' ? [['thump', .3, .8]] : [['boom', .6], ['duck', .16, .7, .05]],
+  boom: e => e.why === 'balloon' ? [['burst', .56]] : e.why === 'horn' ? [['thump', .3, .8]] : e.why === 'anvil' ? [['tin', .5, .42], ['tin', .3, .6, .05], ['boom', .5, 1.1]] : [['boom', .6], ['duck', .16, .7, .05]],
   honk: () => [['honk', .42, 1, 0, .015]],
   bubbled: () => [['gurgle', .3, 1.25], ['slosh', .18, 1.5]], unbubble: () => [['pop', .36, 1.2], ['splish', .18, 1.4, .02]],
   plunge: () => [['suck', .24, 1.4], ['whoosh', .22, 1.2]], thunk: () => [['suck', .42, .85], ['thud', .26, 1.1]],
@@ -52,6 +52,9 @@ const CUES = {
   fizz: e => e.what === 'shake' ? [0, .13, .26, .39, .52].map((d, i) => ['shake', .3, 1 + .08 * i, d]) : e.what === 'go' ? [['pop', .34, .8], ['fizz', .4, 1, .02]] : [['suck', .2, .7], ['gurgle', .2, .8, .05]],
   brolly: () => [['flap', .4]], block: () => [['boing', .3, 1.3], ['flap', .2, 1.3]],
   stick: () => [['splat', .4, .75], ['suck', .22, .9, .06]], unstick: e => e.why === 'time' ? notes([C, 4, 7], .14, .11) : [['suck', .36, 1.2], ['pop', .22, .9, .05]],
+  anvil: () => [['boing', .34, .75], ['whoosh', .24, .8, .05]],
+  plug: e => e.what === 'pull' ? [['pop', .4, .6], ['gurgle', .44, .7, .08], ['gurgle', .34, .6, .7]] : e.what === 'spit' ? [['splat', .3, 1.2], ['suck', .2, 1.3]] : [['gurgle', .24, 1]],
+  beach: e => e.what === 'pop' ? [['burst', .24, 1.4]] : [['boing', .4, .62], ['foam', .24, .6]],
   whisk: e => [['leaves', .4], ['leaves', .34, 1.1, .14], ...(e.n ? [['fizz', .1, 1.4, .2]] : [])],
   beer: e => [['tin', .14, 1.3], ['fizz', .1, 1.5, .03], ['drip', .1, 1.2, .2]],
   // ── places ──

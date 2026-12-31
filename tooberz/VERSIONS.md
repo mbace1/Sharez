@@ -1,5 +1,14 @@
 # TOOBERZ
 
+## v58 — 2026-12-31
+
+**Three new toys**
+
+- **Anvil**: up you go, and down on everybody round you.
+- **Bath Plug**: throw it, and a whirlpool opens where it lands. Round and round they go.
+- **Big Beach Ball**: as big as you are. Bowl it down the river and see who it finds.
+- The Bubble Wand is out of the World Tour crates. Sitting in a bubble for three seconds was not much fun. The three older rivers still have it.
+
 ## v57 — 2026-12-30
 
 **Twelve badges**
