@@ -369,6 +369,7 @@ body.solo .card .ic { width: calc(var(--h) * .72); height: calc(var(--h) * .72);
 @media (min-width: 600px) { #options:not([hidden]) { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(var(--rows, 5), auto) auto; gap: 11px 14px; width: min(760px, 92vw); }
   #options h2 { grid-area: 1 / 1 / auto / -1; } #options [data-act="o-back"] { grid-area: calc(var(--rows, 5) + 2) / 1 / auto / -1; } #options .menu-help { grid-area: calc(var(--rows, 5) + 3) / 1 / auto / -1; margin: 0; } #options .item { margin: 0; } }
 @media (max-height: 500px) and (min-width: 600px) { #options:not([hidden]) { gap: 9px 12px; } }
+@media (max-height: 420px) and (min-width: 600px) { #options:not([hidden]) { gap: 6px 12px; padding-block: 8px; } #options .item { height: 45px; min-height: 45px; padding-block: 0; } #options .menu-help { display: none; } #options h2 { font-size: 24px; margin: 0; } }
 /* a left hand: the glass turned round, and what is written on it turned back. Pause stays where it was */
 body.lefty #touch { transform: scaleX(-1); } body.lefty .tbtn { scale: -1 1; } body.lefty #tpause { right: auto; left: max(12px, env(safe-area-inset-right)); }
 body.lefty #coach.glass { left: 45%; right: 0; }
