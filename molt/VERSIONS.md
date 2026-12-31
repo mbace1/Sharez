@@ -1,5 +1,10 @@
 # MOLT — versions
 
+## v0.30.1 — 2026-12-31
+
+- Frost from the cold gun no longer piles up into grey smears over the whole floor: patches that land together are one thin patch, with crisp needles, gone in eight seconds.
+- Smoother edges on soft shadows on iPad.
+
 ## v0.30.0 — 2026-12-31
 
 Shadows, cracks and the yard.
