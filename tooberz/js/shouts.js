@@ -32,6 +32,7 @@ export const SHOUTS = {
   friends: ['BEST FRIENDS!', 'SO CLOSE!', 'AWW!'],
   rip: ['RIP!', 'UNPEELED!', 'PING!'],
   fizz: ['PSSSHHH!', 'WHOOSH!', 'FIZZ POWER!'],
+  anvil: ['UP, UP...', 'LOOK UP!', 'INCOMING!'], drain: ['WHO PULLED THAT?', 'ROUND WE GO!', 'WHIRLPOOL!'], spat: ['SPAT OUT!', 'DIZZY!', 'PTOOEY!'], beach: ['BOINGGG!', 'STRIKE!', 'BOWLED!'],
   flat: ['FIZZLED OUT!', 'ALL GONE!', 'GONE FLAT!'],
   block: ['BOING!', 'NOPE!', 'DENIED!', 'NOT TODAY!'],
   whisk: ['AAAH!', 'WHOAAA!', 'NOT AGAIN!', 'UP, UP, UP!'],
@@ -63,6 +64,7 @@ export const SHOUTS = {
   'in:bucket': ['DRENCHED!', 'SPLOSH!'], 'in:mine': ['QUACK-BOOM!', 'DUCKED!', 'BAD DUCK!'], 'in:homing': ['QUACK-BOOM!', 'QUACKED!', 'BAD DUCK!'],
   'in:balloon': ['SPLOOSH!', 'SPLAT!', 'BURST!'], 'in:noodle': ['NOODLED!', 'BOINKED!', 'AL DENTE!'], 'in:bump': ['RAMMED!', 'BUMPED OFF!', 'SHUNTED!'],
   'in:flip': ['FLIPPED!', 'UPSIDE DOWN!', 'TURTLED!'], 'in:crash': ['WIPEOUT!', 'KERSPLASH!', 'BELLY FLOP!', 'SPLASHDOWN!'], 'in:toss': ['OVERBOARD!', 'IN YOU GO!', 'HEAVE-HO!'],
+  'in:anvil': ['FLATTENED!', 'CLANG!', 'ANVILLED!'], 'in:plug': ['FLUSHED!', 'DOWN THE DRAIN!'], 'in:beach': ['STRIKE!', 'BOWLED OVER!', 'SKITTLED!'],
   'in:steal': ['STOLEN!', 'MY TUBE NOW!', 'YOINK!'], 'in:brolly': ['BOUNCED!', 'BROLLIED!'], 'in:bun': ['UNSTUCK!', 'COME UNDONE!'], 'in:yank': ['YANKED IN!', 'REELED IN!', 'DOWN THE DRAIN!'],
   'in:knockout': ['KNOCKED OUT!', 'LIGHTS OUT!', 'SEEING STARS!'], 'in:recoil': ['BACKFIRED!', 'OWN GOAL!'], 'in:slip': ['BACKFIRED!', 'WHOOPS!', 'OWN GOAL!'],
 };

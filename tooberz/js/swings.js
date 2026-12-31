@@ -1,12 +1,12 @@
 // ROPE SWINGS — a rope over the river, and what a pair of hands does with it. A level lists them:
 //
-//   ropes: [{ s, u, side, H, L, c, leaf }]      where it hangs, which bank its tree leans from (parts.js grows
+//   ropes: [{ s, u, side, H, L, c, leaf, fling, lift }]      where it hangs, which bank its tree leans from (parts.js grows
 //                                               the tree), how high the knot is tied and how long it is
 //
 // Reach for it (HANDS) as you drift by and up you go, tube and all. Let go near the top and you fly on
 // past whoever was ahead of you. Hang on too long and it brings you back. One at a time. The rope is a
 // moving piece like any other (pieces.js), so every picture draws it. Rules only, on the sim's clock.
-import { limb, ball, cyl, heading, clamp } from './parts.js?v=54';
+import { limb, ball, cyl, heading, clamp } from './parts.js?v=58';
 
 const DT = 1 / 60, G = 14, FLAT = { x: 0, y: 0, z: 0, w: 1 };
 export const ROPE = {
@@ -30,6 +30,8 @@ export class Swings {
     });
     for (const r of this.list) this._end(r);
   }
+  /** a longer rope swings slower and throws you further: how fast, against one of the ordinary length */
+  _slow(r) { return 5.6 / r.L; }
   /** the ropes as moving pieces: no collider, only somewhere to be drawn */
   pieces() { return this.list.map(r => ({ id: 'rope', rope: r, s: r.s, always: 1, until: 30, bodies: [{ parts: parts(r.L), pose(tau, a) { a.x = r.x; a.y = r.y; a.z = r.z; a.yaw = r.yaw; a.pitch = r.th; a.roll = 0; } }] })); }
   _end(r) { const f = Math.sin(r.th) * r.L; r.end.x = r.x + r.fx * f; r.end.y = r.y - Math.cos(r.th) * r.L; r.end.z = r.z + r.fz * f; }
@@ -78,7 +80,7 @@ export class Swings {
     const v = t.tube.body.linvel(), p = t.rider.translation();
     r.who = t; t.rope = r; r.held = 0;
     r.th = clamp(Math.asin(clamp(((p.x - r.x) * r.fx + (p.z - r.z) * r.fz) / r.L, -.5, .5)), -.4, .3);
-    r.came = v.x * r.fx + v.z * r.fz; r.w = clamp(r.came / r.L, ROPE.start, ROPE.most); r.pull = Math.max(1, (r.w / ROPE.quick) ** 2); this._end(r);
+    r.came = v.x * r.fx + v.z * r.fz; const k = this._slow(r); r.w = clamp(r.came / r.L, ROPE.start * k * (r.L > 7 ? 1.12 : 1), ROPE.most); r.pull = Math.max(1, (r.w / ROPE.quick / k) ** 2 * k); this._end(r);
     this.sim.events.push({ t: 'rope', what: 'on', who: t.id, x: r.end.x, y: r.end.y, z: r.end.z });
   }
   _ride(r) {
@@ -86,12 +88,12 @@ export class Swings {
     r.held += DT;
     r.w += -G * ROPE.soft * r.pull / r.L * Math.sin(r.th) * DT; r.th += r.w * DT; this._end(r);
     const c = Math.cos(r.th), s = Math.sin(r.th), vx = r.fx * r.w * r.L * c, vy = r.w * r.L * s, vz = r.fz * r.w * r.L * c;
-    const drop = t.bot ? r.th > .62 + (t.id * 7 + r.i) % 5 * .1 || r.held > 1.5 : !t.grabHeld || t.breakGrab;
+    const drop = t.bot ? r.th > .62 + (t.id * 7 + r.i) % 5 * .1 || r.held > (r.L > 7 ? 2.2 : 1.5) : !t.grabHeld || t.breakGrab;
     if (gone || r.held > ROPE.longest || r.held > .12 && drop) {
       r.who = null; t.rope = null; r.cool = ROPE.again;
       if (gone) return;
-      const k = r.w > 0 ? clamp(r.th / ROPE.good, 0, 1) ** 2 : 0, F = Math.min(20, Math.max(ROPE.fling, r.came + ROPE.gain, this._current(r) + ROPE.over)), to = this._aim(r), v = { x: vx + (to.x * F - vx) * k, y: vy + (ROPE.lift - vy) * k, z: vz + (to.z * F - vz) * k };
-      t.tube.body.setLinvel(v, true); t.rider.setLinvel(v, true);
+      const k = r.w > 0 ? clamp(r.th / ROPE.good, 0, 1) ** 2 : 0, F = Math.min(20, Math.max(r.fling ?? ROPE.fling, r.came + ROPE.gain, this._current(r) + ROPE.over)), to = this._aim(r), v = { x: vx + (to.x * F - vx) * k, y: vy + ((r.lift ?? ROPE.lift) - vy) * k, z: vz + (to.z * F - vz) * k };
+      t.tube.body.setLinvel(v, true); t.rider.setLinvel(v, true); if (r.fling) t.padT = 1.7;      // a long way down: it comes down flat
       const p = t.rider.translation(); sim.events.push({ t: 'rope', what: 'off', who: t.id, good: r.th > ROPE.good && r.w > -.4, x: p.x, y: p.y, z: p.z });
       return;
     }
