@@ -1,5 +1,9 @@
 # MOLT — versions
 
+## v0.28.1 — 2026-12-31
+
+- Six far-off parts of the old library had been joined into pieces that were always drawn. They are left out again when you are far away.
+
 ## v0.28.0 — 2026-12-30
 
 Lighter to draw. Nothing in the look is meant to change.
