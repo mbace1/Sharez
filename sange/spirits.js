@@ -5,8 +5,8 @@
 // standing. And two cannot share a body: when the second gets in they both come out, and
 // everybody near him has it from both. That is the whole of it, and it holds for all six.
 import * as THREE from './vendor/three.module.min.js';
-import { Motes, WHO, ground, reduceMotion } from './place.js?v=25';
-import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=25';
+import { Motes, WHO, ground, reduceMotion } from './place.js?v=26';
+import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=26';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a);
 export const HUE = Object.fromEntries(MASKS.map(m => { const c = new THREE.Color(m.hex); return [m.id, new V3(c.r, c.g, c.b)]; }));      // in the light the scene is drawn in

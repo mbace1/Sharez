@@ -33,7 +33,7 @@ export class Fog {
   // `ground(x, z)` is the land, `trunks` is [x, z, radius…] of what it has to go round, `air` the uniforms and
   // the shader text of the rest of the air (airColor, land), so that this is lit by the same light
   constructor({ renderer, few, rnd, ground, trunks, pond, air, AIRF, sun }) {
-    const N = this.N = few ? 112 : 160, half = THREE.HalfFloatType; this.r = renderer; this.few = few; this.sun = sun; this.t = 0; this.owed = 0; this.now = []; this.last = new WeakMap(); this.tongue = { x: 0, z: -1, k: 0, want: 0, wait: 6 };
+    this.k = few ? 4 : 3; this.turns = few ? 8 : 12; const N = this.N = few ? 112 : 160, half = THREE.HalfFloatType; this.r = renderer; this.few = few; this.sun = sun; this.t = 0; this.owed = 0; this.now = []; this.last = new WeakMap(); this.tongue = { x: 0, z: -1, k: 0, want: 0, wait: 6 };
     const flat = (type = half, f = THREE.LinearFilter) => new THREE.WebGLRenderTarget(N, N, { type, minFilter: f, magFilter: f, depthBuffer: false, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
     this.V = [flat(), flat()]; this.D = [flat(), flat()]; this.P = [flat(half, THREE.NearestFilter), flat(half, THREE.NearestFilter)]; this.div = flat(half, THREE.NearestFilter);
     // what never changes: how high the ground is, where a tree stands, and how much fog this spot makes, how tall
@@ -112,10 +112,10 @@ export class Fog {
     const U = this.U, all = [...(this.crowd || []).slice(0, MOST - Math.min(8, this.now.length)), ...this.now.splice(0)].slice(0, MOST); all.forEach((q, i) => { U.body.value[i].set(q[0], q[1], q[2], q[3]); U.how.value[i].set(q[4], q[5], q[6], q[7]); });
     U.n.value = all.length; U.dt.value = h; U.t.value = this.t; U.breeze.value.set(wind.x, wind.z).multiplyScalar(calm); U.gale.value.copy(gale); U.tongue.value.set(g.x, g.z, g.k * calm, 0); U.pall.value = pall; U.calm.value = calm;
     const { V, D, P } = this, r = this.r, was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; U.V.value = V[0].texture; U.D.value = D[0].texture; this.blit(this.flow, V[1]); U.V.value = V[1].texture; this.blit(this.squeeze, this.div);
-    for (let i = 0; i < (this.few ? 8 : 12); i++) { U.P.value = P[0].texture; this.blit(this.press, P[1]); P.reverse(); } U.P.value = P[0].texture; this.blit(this.part, V[0]); U.V.value = V[0].texture; this.blit(this.carry, D[1]); D.reverse(); U.D.value = D[0].texture; r.setRenderTarget(was); r.shadowMap.autoUpdate = auto;
+    for (let i = 0; i < this.turns; i++) { U.P.value = P[0].texture; this.blit(this.press, P[1]); P.reverse(); } U.P.value = P[0].texture; this.blit(this.part, V[0]); U.V.value = V[0].texture; this.blit(this.carry, D[1]); D.reverse(); U.D.value = D[0].texture; r.setRenderTarget(was); r.shadowMap.autoUpdate = auto;
   }
   pour(yaw, k = 1, hold = 5) { Object.assign(this.tongue, { x: Math.sin(yaw), z: Math.cos(yaw), want: k, wait: hold }); }
-  size(w, h) { const k = this.few ? 4 : 3; const a = Math.max(2, Math.ceil(w / k)), b = Math.max(2, Math.ceil(h / k)); this.rt.setSize(a, b); this.rt2.setSize(a, b); this.soft.uniforms.px.value.set(1 / a, 1 / b); }
+  size(w, h) { const k = this.k, a = Math.max(2, Math.ceil(w / k)), b = Math.max(2, Math.ceil(h / k)); this.rt.setSize(a, b); this.rt2.setSize(a, b); this.soft.uniforms.px.value.set(1 / a, 1 / b); }
   draw(cam, depth, { near, far, sunC, sunD, lamps, much = 1 }) {
     const u = this.look.uniforms; u.Z.value = depth; u.near.value = near; u.far.value = far; u.much.value = much; u.eye.value.setFromMatrixPosition(cam.matrixWorld); u.back.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.sunC.value.set(sunC.r, sunC.g, sunC.b); u.sunD.value.copy(sunD);
     const m = this.sun.shadow.map; u.sh.value = m ? m.texture : null; u.shM.value.copy(this.sun.shadow.matrix); lamps.forEach((l, i) => u.lamp.value[i].set(l.position.x, l.position.y, l.position.z, l.intensity * .035)); this.blit(this.look, this.rt); const n = cam.near, f = cam.far; this.soft.uniforms.zp.value.set(n * f, f, f - n); this.soft.uniforms.f.value = this.rt.texture; this.blit(this.soft, this.rt2); return this.rt2.texture;

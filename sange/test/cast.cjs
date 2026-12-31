@@ -29,7 +29,7 @@ const SEAM = `window.cast = {
           return { done, stuck, sane, fallen: !!e.dead };
         }, k));
         assert(r.tris > 0 && r.calls > 0, k + ' did not render'); assert(r.sane, k + ' came apart'); assert.deepEqual(r.stuck, [], k); assert(r.fallen, k + ' would not fall');
-        assert(r.calls < (light ? 90 : 170), `${k}: ${r.calls} draw calls`); lines.push(`${k} ${r.calls}/${Math.round(r.tris / 1000)}k ${r.done.map(t => t.split(':')[0]).join(' ')}`);
+        assert(r.calls < (light ? 140 : 190), `${k}: ${r.calls} draw calls`); lines.push(`${k} ${r.calls}/${Math.round(r.tris / 1000)}k ${r.done.map(t => t.split(':')[0]).join(' ')}`);
       }
       assert.deepEqual(p.errors, []); await p.close(); return lines;
     };

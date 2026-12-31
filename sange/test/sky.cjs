@@ -1,7 +1,7 @@
 // node sange/test/sky.cjs [folder for pictures] - three kinds of weather: when each comes, and what each does to a fight.
 const assert = require('node:assert/strict'), { launch, open } = require('./kit.cjs'), OUT = process.argv[2];
 (async () => {
-  const { skyOf, SKIES, STEPS, LENGTH } = await import('../run.js?v=25'); const n = { rain: 0, fog: 0, wind: 0 };
+  const { skyOf, SKIES, STEPS, LENGTH } = await import('../run.js?v=26'); const n = { rain: 0, fog: 0, wind: 0 };
   for (let s = 0; s < 300; s++) { let was = ''; for (let i = 0; i < LENGTH; i++) { const w = skyOf('s' + s, i), id = w ? w.id : ''; if (id) { n[id]++; assert.notEqual(id, was); } was = id; if (!i || i % STEPS === STEPS - 1) assert(!w); } for (const a of [0, 1, 2]) assert([0, 1, 2].some(i => skyOf('s' + s, a * STEPS + i)), 'every act has some'); }
   console.log('in 300 nights: ' + JSON.stringify(n)); assert(Math.min(...Object.values(n)) > Math.max(...Object.values(n)) * .8);
   const b = await launch(); try {

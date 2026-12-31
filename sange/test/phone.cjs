@@ -27,7 +27,7 @@ window.want = () => ({ tx: inp.tx, tz: inp.tz, guard: inp.guard });`;
       const edge = await p.evaluate(() => { field(); const e = __sange.spawn.bandit(-4.6, .2); e.state = 'fight'; e.cd = 99; const see = () => [...document.querySelectorAll('#edges i.on')].map(i => i.className); tick(2); const a = see(); e.atk = null; e.attack('cut'); tick(2); return [a, see()]; });
       assert.deepEqual(edge[0], ['on'], 'a petal at the left edge'); assert.deepEqual(edge[1], ['on hot'], 'and a red one once they swing');
       const px = await p.evaluate(() => { paint(); const c = document.getElementById('c'); return c.width * c.height; }); assert(px <= 1.3e6, `${px} pixels is too many for a phone`);
-      await p.touchscreen.tap(box.pause.x, box.pause.y); assert(await p.evaluate(() => __sange.s.paused)); assert.match(await p.locator('#pausePic').innerText(), /picture \d+% · \d+ frames a second/i);
+      await p.touchscreen.tap(box.pause.x, box.pause.y); assert(await p.evaluate(() => __sange.s.paused)); assert.match(await p.locator('#pausePic').innerText(), /picture \d of 5 · \d+ frames a second/i);
       const row = await p.evaluate(() => [...document.querySelectorAll('#pause .btnRow button')].every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth; })); assert(row); await p.locator('#resumeBtn').tap(); assert(!await p.evaluate(() => __sange.s.paused));
       assert.deepEqual(p.errors, []); await p.close(); return `${at} ${(px / 1e6).toFixed(2)} Mpx, feet at ${Math.round(feet[1] / h * 100)}%`;
     };

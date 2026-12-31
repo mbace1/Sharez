@@ -13,7 +13,7 @@ const seen = p => p.evaluate(() => { const on = s => { const e = document.queryS
 (async () => { const b = await launch(), out = {};
   { // ---- a tablet, held wide, on its full number of dots
     const p = await open(b, { w: 1194, h: 834, tablet: true, dpr: 2, seed: 'pad' }); await plug(p);
-    out.size = await p.evaluate(() => { const c = document.querySelector('#c'); return [c.width, c.height]; }); assert.deepEqual(out.size, [2388, 1668], 'as sharp as the glass it is on');
+    out.size = await p.evaluate(() => { const c = document.querySelector('#c'); return [c.width, c.height]; }); assert(out.size[0] * out.size[1] >= 1.45e6 && out.size[0] * out.size[1] <= 3.1e6 && Math.abs(out.size[0] / out.size[1] - 1194 / 834) < .01, 'it starts at a million and a half dots or more, and no higher than an iPad can hold: ' + out.size);
     let s = await seen(p); assert.equal(s.hand, 'touch'); assert(!s.drawn);
     await p.evaluate(D => { plug(0, D); hit(0, 8); }, DUAL); await p.getByText('How to play', { exact: true }).tap(); s = await seen(p); out.title = s.begin;
     assert.equal(s.hand, 'pad'); assert.deepEqual(s.begin, ['Cross'], 'a DualSense is spoken to in its own signs'); assert(s.drawn, 'and drawn under How to play'); assert(!s.buttons && !s.stick);
@@ -31,7 +31,7 @@ const seen = p => p.evaluate(() => { const on = s => { const e = document.queryS
     await p.waitForTimeout(1600); await p.evaluate(D => { plug(0, D); hit(0, 2); }, DUAL); s = await seen(p); out.back = s.players; assert.deepEqual(s.players, ['pad0'], 'picked up again it is still one person'); assert(!s.stick && s.hand === 'pad');
     // another pad is another person, with other signs on it
     await p.evaluate(X => { plug(1, X); hit(1, 0); }, XBOX); s = await seen(p); assert.deepEqual(s.players, ['pad0', 'pad1']); out.two = s.signs; assert.equal(s.signs[5], 'A'); await p.evaluate(() => { PADS[0].axes[0] = 1; tick(2, 16); PADS[0].axes[0] = 0; }); assert.equal((await seen(p)).signs[5], 'Cross', 'the signs are those of whoever moved last');
-    out.pause = await p.evaluate(() => { hit(0, 9); return document.querySelector('#pausePic').innerText; }); assert.match(out.pause, /2388 × 1668/); assert.deepEqual(p.errors, []); await p.close(); }
+    out.pause = await p.evaluate(() => { hit(0, 9); return document.querySelector('#pausePic').innerText; }); assert.match(out.pause, /picture \d of 5 · \d+ frames a second · \d+ × \d+/); assert.deepEqual(p.errors, []); await p.close(); }
   { // ---- a thumb on the glass when somebody else presses a pad: that is a second person
     const p = await open(b, { w: 834, h: 1194, tablet: true, dpr: 1, seed: 'pad' }); await plug(p); await p.locator('.modeBtn:visible').first().tap(); await p.evaluate(() => tick(10, 16));
     const cdp = await p.context().newCDPSession(p), send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }); await send('touchStart', { x: 90, y: 1090, id: 1 }); await send('touchMove', { x: 90, y: 1030, id: 1 });

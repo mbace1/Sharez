@@ -1,5 +1,22 @@
 # SANGE — versions
 
+## v26 — 2026-12-31
+
+For an iPad, and for whoever was bored.
+
+- **It finds its own size.** It times a few frames before the first fight and starts at a sharpness the
+  machine can hold. If it falls behind it gives something up within two seconds, and tries again later.
+  The pause screen says which of five it is on, and has a button: Picture auto, smooth or sharp.
+- **Less work for the same picture.** Trees and ground that are never seen through are drawn as solid, so
+  what stands behind them costs nothing. What is off the side of the screen is not drawn at all.
+- **They come to you.** The dead run until they are close, climb out of the ground in half the time, wait
+  nearer and rest less. More of them from the first stage, and the next handful is there before the last
+  one is down. The skeletons lunge.
+- **From one to the next.** For a second after a hit, your next blow finds somebody almost twice as far off
+  and carries you there.
+- **The chain is worth keeping.** At 10, 25 and 50 your hand gets quicker. At 25, and every 25 after, you get
+  a petal back and those near you are thrown off balance. Being hit ends it.
+
 ## v25 — 2026-12-30
 
 Four small things put right.
