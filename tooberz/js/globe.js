@@ -1,7 +1,7 @@
 // THE BALL, ON ITS WAY AND ON THE SCREEN. globe-scene.js makes it; this blows it up without holding up the
 // page, keeps it going on a machine that is slow, and lets go of it. The menus (front.js) stand in front of
 // it, and Hop is the three seconds between two stops of a World Tour.
-import { makeGlobe, ORDER } from './globe-scene.js?v=58';
+import { makeGlobe, ORDER } from './globe-scene.js?v=60';
 export { ORDER };
 
 const HOP = 3.3;                                      // seconds, from one stop of the tour to the next

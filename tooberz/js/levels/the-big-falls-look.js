@@ -1,10 +1,10 @@
 // What The Big Falls looks like up close. The falling water is in the-big-falls-water.js, the river in the-big-falls.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, clamp, mix } from '../look-kit.js?v=58';
-import { smooth } from '../parts.js?v=58';
-import { LIP, FOOT, BOAT, DOWN } from './the-big-falls.js?v=58';
-import { rush, curtains, plume, mist, rainbow, birds, rockAt } from './the-big-falls-water.js?v=58';
-const { CLAY, CLOTH, WOOD, LOG, STONE, NEON, PAINT, PLANK, TRIM, GLASS, RUBBER, SKIN, BOARD } = KIND, PI = Math.PI, sin = Math.sin, cos = Math.cos;
+import { KIND, clamp, mix } from '../look-kit.js?v=60';
+import { smooth } from '../parts.js?v=60';
+import { LIP, FOOT, BOAT, DOWN } from './the-big-falls.js?v=60';
+import { rush, curtains, plume, mist, rainbow, birds, rockAt } from './the-big-falls-water.js?v=60';
+const { CLAY, CLOTH, WOOD, LOG, STONE, CRAG, NEON, PAINT, PLANK, TRIM, GLASS, RUBBER, SKIN, BOARD } = KIND, PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const DEEP = s => smooth(LIP + 2, LIP + 26, s), lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; }, blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 // ── the ground: red earth and wet green on top, black pillars of rock with moss on every step below ──
@@ -40,10 +40,10 @@ function palm(b, rnd, phone, H = 5 + rnd() * 3) { const la = rnd() * 6.28, L = .
   const [x, y, z] = at(1), N = phone ? 7 : 11, t = rnd() * 3 | 0; b.sway({ dir: [.18, 0, .1], from: [x, y - .6, z], to: [x, y + 1.6, z], hz: .3, ph: rnd() }, () => { for (let i = 0; i < N; i++) frond(b, x, y, z, i * 2.4 + rnd() * .3, 2.5 + rnd() * .6, i < N * .4 ? 1.15 : .5, .42, G0[t], G1[t], phone ? 4 : 6); }); if (!phone) for (let i = 0; i < 4; i++) b.oval(x + cos(i * 1.6) * .28, y - .25, z + sin(i * 1.6) * .28, .17, .19, .17, i % 2 ? '#ff9a2e' : '#e86a24', CLAY, 6, 4); }
 /** a spreading jungle tree: pale trunk, three flat crowns */
 function tree(b, rnd, phone, bloom) { const H = 7 + rnd() * 5, lx = (rnd() - .5) * 2.5; b.tube([[0, -.6, 0], [lx * .2, H * .45, 0], [lx, H, 0]], [.55, .34, .26], '#d8c09a', WOOD, phone ? 5 : 7); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4; b.tri([cos(a) * .3, 1.6, sin(a) * .3], [cos(a) * 1.5, -.3, sin(a) * 1.5], [cos(a + .5) * .4, -.3, sin(a + .5) * .4], '#b89a74', WOOD); }
-  const t = bloom || rnd() * 3 | 0, N = phone ? 3 : 5; for (let i = 0; i < N; i++) { const a = i * 2.4 + rnd(), q = i ? 1.8 + rnd() * 1.4 : 0, y = H + (i ? -1.6 + rnd() * 2 : .9); if (i) b.pole([lx * .7, H - 2.2, 0], [lx + cos(a) * q, y - .3, sin(a) * q], .16, .1, '#c8ae88', WOOD, 4); clump(b, rnd, lx + cos(a) * q, y, sin(a) * q, i ? 1.7 + rnd() : 2.5, t, 1, .5); }
+  const t = bloom || rnd() * 3 | 0, N = phone ? 3 : 5; for (let i = 0; i < N; i++) { const a = i * 2.4 + rnd(), q = i ? 1.8 + rnd() * 1.4 : 0, y = H + (i ? -1.6 + rnd() * 2 : .9); if (i) { const m = [lx * .85 + cos(a) * q * .5, (H - 2.2 + y) / 2 - .35, sin(a) * q * .5]; b.pole([lx * .7, H - 2.4, 0], m, .19, .14, '#c8ae88', WOOD, 4); b.pole(m, [lx + cos(a) * q, y - .3, sin(a) * q], .13, .07, '#c8ae88', WOOD, 4); if (!phone) b.pole(m, [m[0] + cos(a + .9) * 1.2, m[1] + 1.1, m[2] + sin(a + .9) * 1.2], .11, .04, '#d8c09a', WOOD, 3); } clump(b, rnd, lx + cos(a) * q, y, sin(a) * q, i ? 1.7 + rnd() : 2.5, t, 1, .5); }
   if (!phone) for (let i = 0; i < 4; i++) { const a = rnd() * 6.28, q = 1.5 + rnd() * 1.5, x = lx + cos(a) * q, z = sin(a) * q, l = 2 + rnd() * 3; b.sway({ dir: [.25, 0, .2], from: [0, H - 1, 0], to: [0, H - 1 - l, 0], hz: .3, ph: rnd() }, () => b.tri([x - .1, H - .8, z], [x + .1, H - .8, z], [x, H - 1 - l, z], '#6fb03a', CLOTH)); } }
 /** black pillars of rock that broke off at different heights, each with a cushion of moss on */
-function pillars(b, rnd, n, H, R = .75, low = 4) { for (let i = 0; i < n; i++) { const a = i * 2.4 + rnd(), q = i ? R * (1.1 + .5 * (i % 2)) : 0, x = cos(a) * q, z = sin(a) * q, h = H * (i ? .35 + .5 * rnd() : 1), r = R * (.75 + .4 * rnd()), c = ['#4a4358', '#38334a', '#5c5468'][i % 3]; b.cyl(x, -low, z, r * 1.04, h, r, 6, c, STONE); b.cyl(x, h - .22, z, r * 1.08, h + .05, r * 1.02, 6, '#7a7088', STONE); clump(b, rnd, x, h + r * .22, z, r * 1.2, i % 3, i ? 0 : 1, .5); } }
+function pillars(b, rnd, n, H, R = .75, low = 4) { for (let i = 0; i < n; i++) { const a = i * 2.4 + rnd(), q = i ? R * (1.1 + .5 * (i % 2)) : 0, x = cos(a) * q, z = sin(a) * q, h = H * (i ? .35 + .5 * rnd() : 1), r = R * (.75 + .4 * rnd()), c = ['#4a4358', '#38334a', '#5c5468'][i % 3]; b.cyl(x, -low, z, r * 1.04, h, r, 6, c, CRAG); b.cyl(x, h - .22, z, r * 1.08, h + .05, r * 1.02, 6, '#7a7088', CRAG); clump(b, rnd, x, h + r * .22, z, r * 1.2, i % 3, i ? 0 : 1, .5); } }
 
 // ── people. o: coat (a raincoat with its hood up), shirt, do: up | wave | look | sleep | clap ──
 const SKINS = ['#e8b087', '#b9764c', '#8a5232', '#f0c4a0', '#d6955f'], TOPS = ['#ffcf2e', '#ff5a4a', '#3fa8e8', '#ff8f2e', '#f27ab0', '#ffffff'];

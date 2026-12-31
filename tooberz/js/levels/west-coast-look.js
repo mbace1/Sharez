@@ -1,10 +1,10 @@
 // What the West Coast looks like up close. Manual: LOOKS.md. The people, the animals and the trunks are in west-coast-figures.js.
-import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=58';
+import { KIND, wall, reeds, tuft, fern, scotsPine, boulder, Buf, U } from '../look-kit.js?v=60';
 import * as THREE from '../../vendor/three.module.min.js';
-import { heading } from '../parts.js?v=58';
-import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, CHUTES, CHUTE, PAINT as SHOPS } from './west-coast.js?v=58';
-import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth, surfer, beaver } from './west-coast-figures.js?v=58';
-const { TRIM, BOARD, PLANK, WOOD, LOG: ROUND, CLOTH, CLAY, PAINT, NEON, RUBBER, STONE, GLASS, TIN } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin, mix = (a, b, k) => a + (b - a) * k;
+import { heading } from '../parts.js?v=60';
+import { LOG, LOGR, LOGL, MOUTH, BRIDGE, TOWN, DOCK, CHUTES, CHUTE, PAINT as SHOPS } from './west-coast.js?v=60';
+import { skin, st, trunk, crown, folk, lion, boat, whale, fluke, girth, surfer, beaver } from './west-coast-figures.js?v=60';
+const { TRIM, BOARD, PLANK, WOOD, LOG: ROUND, CLOTH, CLAY, PAINT, NEON, RUBBER, STONE, CRAG, GLASS, TIN } = KIND, PI = Math.PI, cos = Math.cos, sin = Math.sin, mix = (a, b, k) => a + (b - a) * k;
 const RED = '#dc4528', RED2 = '#b63820', CREAM = '#fbf1dc', TEAL = '#2f7a78', INK = '#22384f', FLAGS = ['#e2574c', '#f7f0de', '#f2b92e', '#3f8fc1', '#5fa86a'];
 let done = false;                                                    // until everything is up, the simple marks stay
 
@@ -184,7 +184,7 @@ export function build(view, add, R, kit) {
 /** the last of the open coast: a rock with a hole in it that the pelicans rent, and the surf club */
 function coast(kit, into, spot) {
   into('bay', [spot(440, 1, 9.5, .5)], b => {
-    b.tube([[-7.2, -2.5, 0], [-6.6, 3.4, .4], [-3.4, 8.3, 0], [1.6, 9.2, -.3], [5.4, 5.8, 0], [6.6, -2.5, .3]], [3.7, 2.9, 2.3, 2.1, 2.2, 3.1], '#8c7466', STONE, 9); b.chunk(-8.8, .4, 2, 2.6, 2.4, 2.4, '#7d685c', STONE, .7, 8, 6); b.chunk(9, .3, 1.4, 2, 1.7, 2, '#8c7466', STONE, .7, 8, 6);
+    b.tube([[-7.2, -2.5, 0], [-6.6, 3.4, .4], [-3.4, 8.3, 0], [1.6, 9.2, -.3], [5.4, 5.8, 0], [6.6, -2.5, .3]], [3.7, 2.9, 2.3, 2.1, 2.2, 3.1], '#8c7466', CRAG, 9); b.chunk(-8.8, .4, 2, 2.6, 2.4, 2.4, '#7d685c', CRAG, .7, 8, 6); b.chunk(9, .3, 1.4, 2, 1.7, 2, '#8c7466', CRAG, .7, 8, 6);
     [[-3.6, 10.5, .4], [-1.2, 11.25, -.5], [1, 11.3, .2], [3.3, 10.1, -.7]].forEach(([x, y, f], i) => { b.move(x, y, .5, f, 0, 0, 1.25); b.gloss = .3; const dip = () => { b.tube([[0, .55, .2], [0, 1.05, .42], [0, 1.4, .3], [0, 1.62, .42]], [.2, .1, .09, .12], '#fbf6ea', CLAY, 7); b.oval(0, 1.68, .46, .16, .15, .18, '#fff3d0', CLAY, 8, 6); b.loft([[.56, .1], [.95, .085], [1.35, .03]].map(([z, r]) => Array.from({ length: 6 }, (_, k) => { const a = k / 6 * 6.283; return [r * cos(a), 1.62 - (z - .56) * .3 + r * (sin(a) < 0 ? 2.1 : .7) * sin(a), z]; })), '#f2a23a', CLAY); for (const s of [-1, 1]) b.oval(s * .12, 1.73, .56, .035, .045, .03, '#171216', TRIM, 5, 4); };
       b.oval(0, .5, -.06, .34, .33, .5, '#f4eee0', CLAY, 10, 7); for (const s of [-1, 1]) { b.oval(s * .28, .54, -.16, .12, .24, .46, '#8a8f98', CLAY, 7, 5); b.pole([s * .13, .28, 0], [s * .13, -.04, .06], .04, .05, '#e0862c', CLAY, 5); } i % 2 ? b.sway({ dir: [0, -.3, .25], from: [0, .6, .2], to: [0, 1.7, .5], hz: .35, ph: i * .3 }, dip) : dip(); b.pop(); });
   });

@@ -1,5 +1,19 @@
 # TOOBERZ
 
+## v60 — 2026-12-31
+
+**Rock you could climb, trees you could climb better**
+
+- **Cliffs are carved**: cracks, ledges and joints in the towers of Vang Vieng, the canyon on the Nile, the sea arch on the West Coast, the black pillars at the Big Falls and the crags of Dinosaur Valley. On a phone too.
+- **Trees branch twice.** The big ones near the water split, and split again, with the leaves on the ends.
+- **Darker corners**: under your tube, under an awning, in a window. Computers only: a phone keeps its speed.
+
+## v59 — 2026-12-31
+
+**Lighter on its feet**
+
+- Portofino, Venice and Kalja Kellunta were asking too much of a computer at their busiest corners. They ask for less now, and look the same.
+
 ## v58 — 2026-12-31
 
 **Three new toys**

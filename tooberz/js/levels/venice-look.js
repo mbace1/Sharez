@@ -2,10 +2,10 @@
 // pointed windows, striped poles, stone bridges, lanterns that lie down in the water, a host with a mouth you ride through,
 // and fireworks over the lagoon. All of it is one night long.
 import * as THREE from '../../vendor/three.module.min.js';
-import { LOWS, BIG, MASK, GRAND } from './venice.js?v=58';
-import { shine, hazeGeo, hazeMat } from './flooded-town-look.js?v=58';
-import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, IRON, NEON, BLOOM, leaves, crate, rope, washing, sagAt } from './flooded-town-house.js?v=58';
-import { BOARDS, unpack, person, glowAt, HOLD } from './flooded-town-things.js?v=58';
+import { LOWS, BIG, MASK, GRAND } from './venice.js?v=60';
+import { shine, hazeGeo, hazeMat } from './flooded-town-look.js?v=60';
+import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, IRON, NEON, BLOOM, leaves, crate, rope, washing, sagAt } from './flooded-town-house.js?v=60';
+import { BOARDS, unpack, person, glowAt, HOLD } from './flooded-town-things.js?v=60';
 
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const WALLS = ['#d98a6a', '#e8c48a', '#c9756a', '#f0dcc0', '#bb8f9c', '#d4a24e', '#d9a48c', '#c2604e', '#a8b8b8'], SHUTS = ['#1f5a4c', '#2b4a78', '#7a2f3a', '#3a4a34', '#efe4cd'], CREAM = '#f4ead6', MARBLE = '#e9e2d6', INK = '#17181f', IRONC = '#2b3038', GOLD = '#ffcf4a', WARM = ['#ffb03a', '#ff8a5a', '#ffd98a'], POLES = [['#d9304a', '#fbf1dc'], ['#2f6fc0', '#fbf1dc'], ['#2c9a6a', '#fbf1dc']];
@@ -13,7 +13,7 @@ const rng = (R, n) => { const f = R.mulberry(n); f.pick = a => a[f() * a.length 
 
 export function build(view, add, R, kit) {
   const { phone } = kit; kit.signs(BOARDS); unpack(kit.AT); const mat = townMat(kit.time, kit.sheet), soft = townMat(kit.time, kit.sheet, 1), clear = townMat(kit.time, kit.sheet); clear.fog = false; kit.town = mat; kit.townSoft = soft;
-  const K = kit.keep('venice' + phone, () => shape(R, phone, kit.AT)), len = phone ? 63 : 42, reach = 140, FULL = 44;
+  const K = kit.keep('venice' + phone, () => shape(R, phone, kit.AT)), len = phone ? 63 : 28, reach = 140, FULL = 44;
   for (const { k, g } of K.sets) { const m = add(new THREE.Mesh(g, mat)); m.castShadow = m.receiveShadow = !phone; view.banks.push({ m, s: (k + .5) * len, near: -len / 2 - (phone ? 9 : 14), far: len / 2 + (phone ? FULL : reach) }); }
   for (const { k, g } of K.afar) { const m = add(new THREE.Mesh(g, mat)); view.banks.push({ m, s: (k + .5) * len, near: len / 2 + FULL, far: len / 2 + reach }); }
   const far = add(new THREE.Mesh(K.far, clear)); far.renderOrder = 9; view.banks.push({ m: far, s: 700, near: -200, far: 250 });
@@ -115,7 +115,7 @@ function host(b, w, r) {
 
 // ── the canals ─────────────────────────────────────────────────────────────
 function shape(R, phone, AT) {
-  const CH = phone ? 63 : 42, r = rng(R, 5151), sets = new Map(), afar = new Map(), lamps = [], END = 566;
+  const CH = phone ? 63 : 28, r = rng(R, 5151), sets = new Map(), afar = new Map(), lamps = [], END = 566;
   const at = s => { const k = Math.floor(s / CH); if (!sets.has(k)) { const b = new Buf(R); b.lean = phone; b.lamps = lamps; sets.set(k, b); } return sets.get(k); };
   const plainAt = s => { const k = Math.floor(s / CH); if (!afar.has(k)) { const b = new Buf(R); b.lean = true; afar.set(k, b); } return afar.get(k); }, both = s => phone ? [at(s), plainAt(s)] : [at(s)];
   const X = (s, side, d) => R.cx(s) + side * (R.halfW(s) + d), yaw = s => -Math.atan(R.dcx(s)), wide = s => Math.hypot(1, R.dcx(s)), hw = s => R.halfW(s) / wide(s), clear = s => R.surfY(s - 11) + 6.4, isDrop = (s, a = 6, c = a) => R.DROPS.some(([d]) => s > d - a && s < d + c), bridged = (s, a) => [...LOWS, BIG, MASK].some(q => Math.abs(q - s) < a);

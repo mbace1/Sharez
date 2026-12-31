@@ -11,7 +11,7 @@
 // staircase, an open pool under a big fall, a dark forest bend, and a last gorge of basalt.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { daylight } from './daylight.js?v=58';
+import { daylight } from './daylight.js?v=60';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), E = new THREE.Euler();
@@ -142,6 +142,12 @@ function limb(b, rnd, p, q, r0, r1, col, n = 6, bend = 0, segs = 1, endCol = nul
 
 // ── trees ──────────────────────────────────────────────────────────────────
 const col = h => new THREE.Color(h);
+/** a bough that splits, and splits again: from p along the turn a and the rise e (radians), l long and r thick, `left` splits to go. end(x, y, z, l) says what grows at each tip */
+function bough(b, rnd, p, a, e, l, r, left, c, end = null, wide = .62) {
+  const q = [p[0] + Math.cos(a) * Math.cos(e) * l, p[1] + Math.sin(e) * l, p[2] + Math.sin(a) * Math.cos(e) * l]; limb(b, rnd, p, q, r, r * .62, c, r > .09 ? 5 : r > .05 ? 4 : 3);
+  if (!left) { end?.(...q, l); return; }
+  const t = rnd() * .5 - .25; for (const s of [-1, 1]) bough(b, rnd, q, a + s * wide + t, clamp(e + (s > 0 ? .28 : -.10) + (rnd() - .5) * .3, -.2, 1.35), l * (.66 + .14 * rnd()), r * .64, left - 1, c, end, wide);
+}
 function spruce(rnd, layers = 8) {
   const b = new Buf(); limb(b, rnd, [0, 0, 0], [0, 6.2, 0], .17, .03, col('#6a5344'), 5);
   for (let k = 0; k < layers; k++) {
@@ -157,20 +163,22 @@ function clump(b, rnd, x, y, z, r, sy, d = 1, lo = .42) {
   for (const p of pts) { const k = r * (.8 + rnd() * .38), l = lo + (1 - lo) * clamp(p[1] * .6 + .55, 0, 1) * (.85 + rnd() * .3); b.v(x + p[0] * k, y + p[1] * k * sy, z + p[2] * k, l, l, l * .9); }
   for (const i of idx) b.i.push(base + i);
 }
-function scotsPine(rnd) {                       // bare red trunk, flat crowns, dead stubs
+function scotsPine(rnd, far) {                       // bare red trunk, flat crowns, dead stubs
   const b = new Buf(), bark = col('#b5714a'); limb(b, rnd, [0, 0, 0], [.35, 5.4, .1], .2, .1, bark, 6, 0, 2);
   for (let i = 0; i < 4; i++) { const a = rnd() * 6, y = 1.8 + i * .6; limb(b, rnd, [.06 * y, y, 0], [Math.cos(a) * .7, y + .1, Math.sin(a) * .7], .05, .01, bark, 3); }
-  for (let i = 0; i < 5; i++) { const a = i * 2.4, r = i ? .95 : 0, y = 4.5 + i * .3; limb(b, rnd, [.3, y - .6, .1], [.3 + Math.cos(a) * r, y, Math.sin(a) * r], .07, .03, bark, 3); clump(b, rnd, .3 + Math.cos(a) * r, y + .1, Math.sin(a) * r, .95 - i * .06, .42, i % 2 ? 0 : 1); }
+  for (let i = 0; i < 5; i++) { const a = i * 2.4, r = i ? .95 : 0, y = 4.5 + i * .3; { const m = [.3 + Math.cos(a) * r * .45, y - .30, Math.sin(a) * r * .45]; limb(b, rnd, [.3, y - .6, .1], m, .075, .055, bark, 4); for (const s of i && !far ? [-.5, .5] : [0]) limb(b, rnd, m, [.3 + Math.cos(a + s) * r, y + .02, Math.sin(a + s) * r], .05, .02, bark, 3); } clump(b, rnd, .3 + Math.cos(a) * r, y + .1, Math.sin(a) * r, .95 - i * .06, .42, i % 2 ? 0 : 1); }
   return b.geo();
 }
 function broadleaf(rnd) {
   const b = new Buf(), bark = col('#8d8272'); limb(b, rnd, [0, 0, 0], [.1, 1.7, 0], .22, .15, bark, 6);
-  for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? .8 + (i % 2) * .35 : 0, y = i ? 2.2 + (i % 3) * .75 : 3.6; limb(b, rnd, [.1, 1.5, 0], [Math.cos(a) * r, y, Math.sin(a) * r], .11, .04, bark, 3); clump(b, rnd, Math.cos(a) * r, y + .2, Math.sin(a) * r, .82 + rnd() * .3, .8, i % 2 ? 0 : 1); }
+  // four boughs, each in two, and the leaves in separate heaps on the ends of them so that you see the fork
+  for (let i = 0; i < 4; i++) bough(b, rnd, [.1, 1.45 + .1 * i, 0], i * 1.571 + rnd() * .5, .62 + (i % 2) * .42, 1.05, .12, 1, bark, (x, y, z) => clump(b, rnd, x, y + .18, z, .72 + rnd() * .22, .74, 0));
+  clump(b, rnd, .05, 3.75, 0, .85, .8, 1);
   return b.geo();
 }
 function snag(rnd) {
   const b = new Buf(), c = col('#c4bcae'); limb(b, rnd, [0, 0, 0], [.3, 5, 0], .24, .07, c, 6, .1, 3);
-  for (let i = 0; i < 6; i++) { const a = i * 2.1, y = 1.8 + i * .5, l = 1.1 - i * .1; limb(b, rnd, [.06 * y, y, 0], [Math.cos(a) * l, y + .5, Math.sin(a) * l], .07, .015, c, 4); }
+  for (let i = 0; i < 5; i++) { const y = 1.8 + i * .58; bough(b, rnd, [.06 * y, y, 0], i * 2.1, .35 + .1 * i, .72 - i * .07, .075, i < 3 ? 2 : 1, c, null, .55); }
   return b.geo();
 }
 function fern(rnd, n = 9) {
@@ -537,4 +545,4 @@ void main(){ float r = 1. - dot(q, q); if (r <= 0.) discard; float a = r * r * (
 }
 
 // for the World Tour's levels (level-look.js), which are drawn in the same materials and the same light
-export { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI, block, limb, spruce, scotsPine, broadleaf, snag, fern, scrub, skin };
+export { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI, block, limb, bough, spruce, scotsPine, broadleaf, snag, fern, scrub, skin };

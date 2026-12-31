@@ -1,7 +1,7 @@
 // THE BIG TOYS, DRAWN (rules: big-toys.js): what is in the hand goes with the crew's one draw; a ball on the water is
 // one draw for both there may be, and the whirlpools one each while they last. Reads the sim, never writes to it.
 import * as THREE from '../vendor/three.module.min.js';
-import { BEACH, PLUG } from './big-toys.js?v=58';
+import { BEACH, PLUG } from './big-toys.js?v=60';
 const INK = '#2b2229', IRON = '#5b6c8c', LIGHT = '#8fa6c8', PANELS = ['#ff5d8f', '#ffffff', '#ffd23f', '#ffffff', '#3fa7ff', '#ffffff'], TAU = Math.PI * 2, HIDE = new THREE.Matrix4().makeScale(0, 0, 0), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
 
 export class BigBox {

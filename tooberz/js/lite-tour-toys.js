@@ -1,7 +1,7 @@
 // The tour's toys for the flat renderer (tour-box.js does the real picture): the same shapes and colours as tour-box.js, in flat strips.
-import { COLORS } from './palette.js?v=58';
-import { strip, spin } from './lite-toys.js?v=58';
-import { PLUG } from './big-toys.js?v=58';
+import { COLORS } from './palette.js?v=60';
+import { strip, spin } from './lite-toys.js?v=60';
+import { PLUG } from './big-toys.js?v=60';
 const INK = '#2b2229', WOOD = '#c98a45', DOUGH = '#e0a05a', CRUST = '#a8622c', ICING = '#fff6ea', TAU = Math.PI * 2;
 function beachball(v, x, y, z, r, a) { v.mesh(...v.BALL, x, y, z, r, r, r, '#ffffff'); for (let i = 0; i < 3; i++) { const w = a + i * TAU / 3; v.mesh(...v.BALL, x + Math.cos(w) * r * .34, y + .1 * r, z + Math.sin(w) * r * .34, r * .72, r * .72, r * .72, ['#ff5d8f', '#ffd23f', '#3fa7ff'][i]); } }
 export function tourGear(v, t, turn) {
