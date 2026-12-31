@@ -4,15 +4,15 @@
 // Three batches do nearly all of it: what stands or moves, what floats, what grows. Each thing in them is culled by itself
 // and turns into its cheap self far off, and a whole batch is one draw.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=53';
-import { KIND, clamp, mix, PI } from '../look-kit.js?v=53';
-import { heading } from '../parts.js?v=53';
-import { daylight } from '../daylight.js?v=53';
-import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=53';
-import * as A from './kalja-kellunta-afloat.js?v=53';
-import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=53';
-import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=53';
-import { feud } from './kalja-kellunta-siege.js?v=53';
+import { Buf, boulder, spruce, scotsPine, scrub, ridgeMat } from '../gorge.js?v=60';
+import { KIND, clamp, mix, PI } from '../look-kit.js?v=60';
+import { heading } from '../parts.js?v=60';
+import { daylight } from '../daylight.js?v=60';
+import { pale, FLOATS, RAFTS, JETTIES, RALLY, WALL, DAM, HAY, PLOTS, CARS, WALKERS } from './kalja-kellunta-places.js?v=60';
+import * as A from './kalja-kellunta-afloat.js?v=60';
+import { cottage, saunaHut, jetty, kiosk, kahvio, pavilion, mill, dam, flagpole, washing, bonfire, moose, runner, rallyRamp, birchPost, hayBarn, plot, parked, toStage } from './kalja-kellunta-ashore.js?v=60';
+import { birch, reeds, tuft, lupin, pads, batch, bits, leaves, ridges } from './kalja-kellunta-wild.js?v=60';
+import { feud } from './kalja-kellunta-siege.js?v=60';
 
 const C = new THREE.Color(), C2 = new THREE.Color(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), I0 = new THREE.Matrix4();
 const BRIDGE = 482, SINK = .13;                // a raft's body sits this far above its own waterline
@@ -105,8 +105,8 @@ function shape(kit, R, phone) {
   const bt = g => { const a = g.attributes.color, c = CA.set('#8aa845'); for (let i = 0; i < a.count; i++) { const r = a.getX(i), q = a.getY(i), l = a.getZ(i); if (q >= r * .999 && l < q * .95) a.setXYZ(i, r * c.r * 1.12, q * c.g * 1.12, l * c.b * 1.12); } return g; }, L = n => R.mulberry(n);
   // each kind near to and far off; `at` is where one becomes the other, `thin` where every second one stops, `end` where they all do
   const plants = [
-    { geo: spruce(rnd, phone ? 5 : 8), far: spruce(L(3), phone ? 4 : 5), list: sp, sway: .0035, at: phone ? 26 : 38 }, { geo: tint(scotsPine(L(4)), '#4f8046'), list: pi, sway: .0035, at: 1e9, thin: phone ? 40 : 90 },
-    { geo: bt(birch(L(5), 1, phone ? 1 : 0)), far: bt(birch(L(5), 1, 1)), list: bi, sway: .007, at: 36 }, { geo: bt(birch(L(6), 1.15, phone ? 1 : 0)), far: bt(birch(L(6), 1.15, 1)), list: b2, sway: .007, at: 36 },
+    { geo: spruce(rnd, phone ? 5 : 8), far: spruce(L(3), phone ? 4 : 5), list: sp, sway: .0035, at: phone ? 26 : 32 }, { geo: tint(scotsPine(L(4), phone), '#4f8046'), far: tint(scotsPine(L(4), 1), '#4f8046'), list: pi, sway: .0035, at: 40, thin: phone ? 40 : 80 },
+    { geo: bt(birch(L(5), 1, phone ? 1 : 0)), far: bt(birch(L(5), 1, 1)), list: bi, sway: .007, at: phone ? 36 : 30 }, { geo: bt(birch(L(6), 1.15, phone ? 1 : 0)), far: bt(birch(L(6), 1.15, 1)), list: b2, sway: .007, at: phone ? 36 : 30 },
     { geo: reeds(rnd), list: re, sway: .05, at: 1e9, thin: phone ? 30 : 75, end: phone ? 80 : 0 }, { geo: tuft(rnd), list: gr, sway: .1, at: 1e9, thin: phone ? 22 : 45, end: phone ? 45 : 95 }, { geo: lupin(L(7), phone), far: lupin(L(7), 1), list: lu, sway: .06, at: 24, thin: phone ? 40 : 80, end: phone ? 80 : 150 }, { geo: pads(rnd), list: pa, sway: 0, at: 1e9, end: 70 }, { geo: scrub(rnd), list: sc, sway: .02, at: 1e9, end: phone ? 70 : 130 },
   ].filter(k => k.list.length);
   for (const k of plants) for (const g of [k.geo, k.far]) if (g && !g.attributes.aSway) g.setAttribute('aSway', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(k.sway), 1));

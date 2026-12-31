@@ -4,6 +4,7 @@
 //   brolly  a wall in front of you that bounces what hits it
 //   bun     the two of you are stuck: faster together, and whoever hops first gets the kick
 //   whisk   (Kalja Kellunta) a slap that does everybody near it good
+import { BIG, BigToys } from './big-toys.js?v=60';
 const DT = 1 / 60;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -16,11 +17,12 @@ export const MORE = {                                     // odds: in the lead, 
   brolly: { name: 'Big Brolly', uses: 3, odds: [2.2, .4] },
   bun: { name: 'Sticky Bun', uses: 1, odds: [1, 3] },
   whisk: { name: 'Birch Whisk', uses: 4, odds: [2, 2], only: 'kalja-kellunta' },
+  ...BIG,                                                 // v58: the anvil, the bath plug and the big beach ball
 };
 
 export class TourToys {
-  constructor(S) { this.S = S; this.sim = S.sim; this.flying = []; const id = this.sim.river.level.id; this.kinds = Object.keys(MORE).filter(k => !MORE[k].only || MORE[k].only === id); }
-  arm(t) { t.fizz = t.brolly = t.bun = t.jet = null; t.lift = t.spray = 0; }
+  constructor(S) { this.S = S; this.sim = S.sim; this.flying = []; this.big = new BigToys(this, this.sim.propGroup); const id = this.sim.river.level.id; this.kinds = Object.keys(MORE).filter(k => !MORE[k].only || MORE[k].only === id); }
+  arm(t) { t.anvil = t.fizz = t.brolly = t.bun = t.jet = null; t.lift = t.spray = 0; }
   _say(kind, t, x = {}, p = t.rider.translation()) { this.sim.events.push({ t: kind, id: t.id, x: p.x, y: p.y, z: p.z, ...x }); }
   _dir(t) { const m = t.move, l = Math.hypot(m.x, m.z); if (l > .3) return { x: m.x / l, z: m.z / l }; const s = t.s + 6, x = this.sim.river.cx(s) - this.sim.river.cx(t.s), d = Math.hypot(x, 6); return { x: x / d, z: -6 / d }; }
 
@@ -30,7 +32,7 @@ export class TourToys {
     if (kind === 'brolly') { const d = this._danger(t) || t.aim; t.brolly = { T: BROLLY.open, x: d.x, z: d.z }; t.cool = BROLLY.open + .8; this._say('brolly', t, { what: 'open' }); return true; }
     if (kind === 'bun') { const to = this._mark(t, cone), p = t.rider.translation(); this.flying.push({ owner: t, to, age: 0, x: p.x + t.aim.x * .8, y: p.y + .7, z: p.z + t.aim.z * .8, vx: t.aim.x * BUN.speed, vz: t.aim.z * BUN.speed }); this._say('throw', t, { kind }); return true; }
     if (kind === 'whisk') { this._whisk(t); return true; }
-    return false;
+    return this.big.use(t, kind);
   }
 
   // ── the brolly ───────────────────────────────────────────────────────────
@@ -113,7 +115,7 @@ export class TourToys {
   }
 
   // ── once a step ──────────────────────────────────────────────────────────
-  gone(t) { if (t.bun) this._part(t.bun, 'lost'); t.fizz = t.brolly = null; t.lift = 0; }
+  gone(t) { t.anvil = null; if (t.bun) this._part(t.bun, 'lost'); t.fizz = t.brolly = null; t.lift = 0; }
   _jet(t) {
     const sim = this.sim, f = t.fizz, b = t.tube?.body;
     if (!t.seated || t.finished || t.bubbleT > 0) { t.fizz = null; return; }
@@ -132,6 +134,7 @@ export class TourToys {
     for (const o of sim.tubers) { if (o === t || o.finished) continue; const q = o.rider.translation(), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z); if (l > FIZZ.cone || l < .3 || Math.abs(q.y - p.y) > 1.6 || -(x * f.x + z * f.z) / l < .8) continue; if (this.guard(o, x / l, z / l, null, 'fizz')) continue; const j = FIZZ.kick * (1 - .6 * l / FIZZ.cone) * DT * (o.seated ? 1 : .33); (o.seated ? o.tube.body : o.rider).applyImpulse({ x: x / l * j, y: 0, z: z / l * j }, true); }
   }
   step() {
+    this.big.step();
     for (let i = this.flying.length - 1; i >= 0; i--) if (this._fly(this.flying[i])) this.flying.splice(i, 1);
     // a brolly put up for nothing wears too: the wind has a go at it
     for (const t of this.sim.tubers) { if (t.fizz) this._jet(t); if (t.brolly && ((t.brolly.T -= DT) <= 0 || !t.seated || t.item?.kind !== 'brolly')) { const idle = t.brolly.T <= 0 && !t.brolly.hit; t.brolly = null; if (idle) this.S.toys.wear(t, 'brolly', BROLLY.idle); } if (t.bun && t.bun.a === t) this._pair(t.bun); }
@@ -140,6 +143,7 @@ export class TourToys {
   // ── the bots ─────────────────────────────────────────────────────────────
   /** what a bot does with one of these: 'use' it now, or a moment to wait. Aim goes into b */
   bot(t, b, kind) {
+    if (BIG[kind]) return this.big.bot(t, b, kind);
     const sim = this.sim, S = this.S, p = t.rider.translation(), R = sim.river;
     if (kind === 'fizz') {
       if (t.grip || t.grippedBy || t.reelT > 0 || t.tube.wet < 3 || t.s > R.LENGTH - 6) return .2;

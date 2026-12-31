@@ -47,7 +47,7 @@ export class Tricks {
     if (!t.bot && t.lipT === 0 && !t.told && t.hopCool <= 0 && !t.grip && !t.grippedBy && (t.stats.tricks || 0) < 3) { t.told = true; const p = tube.body.translation(); this.sim.events.push({ t: 'trick', what: 'lip', id: t.id, x: p.x, y: p.y, z: p.z }); }
     if (t.chain && !t.trick && (t.chainT -= DT) <= 0) t.chain = 0;
     // with somebody or something hanging on to you a hop is how you get rid of them, and that never waits
-    if (t.bot || t.grip || t.grippedBy || t.guest || t.bun || t.line || t.fizz) return inp.hop && t.hopCool <= 0 && wet;
+    if (t.bot || t.grip || t.grippedBy || t.guest || t.bun || t.line || t.fizz || t.anvil) return inp.hop && t.hopCool <= 0 && wet;
     t.hopIn = inp.hop ? TRICK.early : t.hopIn - DT;
     if (t.hopIn <= 0 || t.hopCool > 0) return false;
     if (this.lip(t)) return true;

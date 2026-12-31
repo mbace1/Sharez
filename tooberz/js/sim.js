@@ -16,17 +16,17 @@
 // does, who is knocked overboard and when, remounting, rescue, the finish.
 
 import RAPIER from '../vendor/rapier.mjs';
-import { CLASSIC } from './river.js?v=53';
-import { Water } from './water.js?v=53';
-import { Scuffle, HOLD } from './scuffle.js?v=53';
-import { Last } from './last.js?v=53';
-import { Tricks } from './tricks.js?v=53';
-import { Leap } from './leap.js?v=53';
-import { Low } from './low.js?v=53';
-import { Boss } from './boss.js?v=53';
-import { Night, TWISTS } from './night.js?v=53';
-import { Bore } from './bore.js?v=53';
-import { Pieces } from './pieces.js?v=53';
+import { CLASSIC } from './river.js?v=60';
+import { Water } from './water.js?v=60';
+import { Scuffle, HOLD } from './scuffle.js?v=60';
+import { Last } from './last.js?v=60';
+import { Tricks } from './tricks.js?v=60';
+import { Leap } from './leap.js?v=60';
+import { Low } from './low.js?v=60';
+import { Boss } from './boss.js?v=60';
+import { Night, TWISTS } from './night.js?v=60';
+import { Bore } from './bore.js?v=60';
+import { Pieces } from './pieces.js?v=60';
 
 export const DT = 1 / 60;
 export const G = 14;                       // heavier than Earth: chunky, snappy
@@ -96,9 +96,9 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS);
 // Canyon with friends only: what is in the crate where the slingshot is everywhere else. Its rules are js/plunger.js,
 // and how long anything lasts there is js/toys.js
-import { MORE } from './tour-toys.js?v=53';
-import { rivalry } from './rivals.js?v=53';
-import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=53';
+import { MORE } from './tour-toys.js?v=60';
+import { rivalry } from './rivals.js?v=60';
+import { squirt, blinded, drying, aim as jetOf } from './hose.js?v=60';
 Object.assign(WEAPONS, MORE);
 WEAPONS.plunger = { name: 'Plunger', uses: 5, odds: [1.5, 3] };
 
@@ -786,13 +786,14 @@ export class Sim {
     this.events.push({ t: 'pickup', id: t.id, kind, was, x: p.x, y: p.y, z: p.z });
   }
   /** a crate takes what you are holding and gives you something else, unless you are in the middle of using it */
-  _swaps(t) { return !(t.charging || t.wind || t.squirting || t.line || t.grip || t.brolly || t.fizz); }
+  get propGroup() { return G_PROP; }
+  _swaps(t) { return !(t.anvil || t.charging || t.wind || t.squirting || t.line || t.grip || t.brolly || t.fizz); }
   // what a crate hands over depends on where you are in the race, and is never `not`, the thing it takes away
   _roll(t, not) {
     if (this.night?.kind) return this.night.kind;
     const n = this.last ? this.last.afloat().length : this.tubers.length, q = n > 1 ? (t.rank - 1) / (n - 1) : 0.5;
     const swap = k => this.scuffle && k === 'sling' ? 'plunger' : k, w = k => { const o = WEAPONS[swap(k)].odds; return o[0] * (1 - q) + o[1] * q; };
-    const ids = (this.scuffle?.extra ? [...WEAPON_IDS, ...this.scuffle.extra.kinds] : WEAPON_IDS).filter(k => swap(k) !== not);
+    const ids = (this.scuffle?.extra ? [...WEAPON_IDS.filter(k => k !== 'bubble'), ...this.scuffle.extra.kinds] : WEAPON_IDS).filter(k => swap(k) !== not);
     let sum = 0;
     for (const k of ids) sum += w(k);
     let r = this.rnd() * sum;

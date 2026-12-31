@@ -5,14 +5,14 @@
 // pieces are put wherever pieces.js says they are. It knows no level by name. Compatible draws
 // the same lists in level-lite.js.
 //
-// A level may bring a drawing of its own (`look: () => import('./<id>-look.js?v=53')`, manual in LOOKS.md).
+// A level may bring a drawing of its own (`look: () => import('./<id>-look.js?v=60')`, manual in LOOKS.md).
 // What it draws is drawn instead, at the same place every frame; what it leaves out stays as it is here.
 import * as THREE from '../vendor/three.module.min.js';
-import { placed, quat } from './parts.js?v=53';
-import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=53';
-import { LookKit } from './look-kit.js?v=53';
-import { ropeTree } from './rope-tree.js?v=53';
-import { PoolLook } from './pool-look.js?v=53';
+import { placed, quat } from './parts.js?v=60';
+import { Buf, boulder, leafMat, rockMat, toned, ridges, ridgeMat, U, UNI } from './gorge.js?v=60';
+import { LookKit, CARVE } from './look-kit.js?v=60';
+import { ropeTree } from './rope-tree.js?v=60';
+import { PoolLook } from './pool-look.js?v=60';
 
 // ── fetching a level's own drawing ─────────────────────────────────────────
 const LOOKS = new Map(), COMING = new Map(), PATIENCE = 8000;
@@ -82,11 +82,11 @@ export function levelGround(mat, geo, G, R, colr, phone) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aG; varying vec2 vB; varying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = aG; vG = (modelMatrix * vec4(position, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vG; varying vec2 vB; float gh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(gh(i), gh(i+vec2(1,0)), f.x), mix(gh(i+vec2(0,1)), gh(i+vec2(1,1)), f.x), f.y); }`)
+float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(gh(i), gh(i+vec2(1,0)), f.x), mix(gh(i+vec2(0,1)), gh(i+vec2(1,1)), f.x), f.y); }${G2.carved ? CARVE.replaceAll('tn(', 'gn(') : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { float far = smoothstep(14., 60., length(vViewPosition)); vec2 q = vG.xz + vG.y * vec2(.7, .4); diffuseColor.rgb *= mix(.80 + .30 * gn(q * 1.1) + .14 * gn(q * 5.), 1., far);${G2.glsl ? `\n  vec3 col = diffuseColor.rgb; float d = vB.x, h = vB.y;\n  ${G2.glsl}\n  diffuseColor.rgb = col;` : ''} }`);
   };
-  mat.customProgramCacheKey = () => 'level-ground' + (G2.glsl || '');
+  mat.customProgramCacheKey = () => 'level-ground' + (G2.carved ? 'c' : '') + (G2.glsl || '');
 }
 
 const VEIL = 130;

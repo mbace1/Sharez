@@ -66,7 +66,7 @@ where you go: left and right for the river, up and down for the water, `G` / `Y`
 `?course=canyon` preselects the canyon; also `dam-break`, `kalja-kellunta`,
 `dinosaur-valley`, `the-nile`, `vang-vieng`, `west-coast`, `flooded-town`, `venice`, `the-big-falls`.
 How a level is made: `js/tour.js` (the list), `js/levels/`, and `LOOKS.md`.
-**World Tour**, as a race type, is all eight of its rivers in order with the same crew:
+**World Tour**, as a race type, is all eight of its rivers, in a new order every time and the Big Falls last, with the same crew:
 points by place carried from stop to stop, at the speed of water you picked.
 
 **Float Night** is five sprints down the last stretch of five World Tour rivers, with one thing changed in each (`js/night.js`) and the last one worth double. The same crew throughout; points carry, not finishing scores zero, and tied leaders share the win.

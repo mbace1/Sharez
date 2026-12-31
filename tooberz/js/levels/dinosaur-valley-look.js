@@ -1,10 +1,10 @@
 // What Dinosaur Valley looks like up close. The animals are in dinosaur-valley-beasts.js, the river in dinosaur-valley.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, U, UNI, clamp, mix } from '../look-kit.js?v=53';
-import { placed, smooth } from '../parts.js?v=53';
-import { T, HERDS, FEET, STRIDE, SPEED, foot, TAIL, STAND, HERD } from './dinosaur-valley.js?v=53';
-import { longNeck, flyer, shadow, tail, armoured, free, hide, lin, blend, biter } from './dinosaur-valley-beasts.js?v=53';
-const { CLAY, CLOTH, WOOD, LOG, STONE, NEON, PAINT, PLANK, TRIM } = KIND, PI = Math.PI;
+import { KIND, U, UNI, clamp, mix } from '../look-kit.js?v=60';
+import { placed, smooth } from '../parts.js?v=60';
+import { T, HERDS, FEET, STRIDE, SPEED, foot, TAIL, STAND, HERD } from './dinosaur-valley.js?v=60';
+import { longNeck, flyer, shadow, tail, armoured, free, hide, lin, blend, biter } from './dinosaur-valley-beasts.js?v=60';
+const { CLAY, CLOTH, WOOD, LOG, STONE, CRAG, NEON, PAINT, PLANK, TRIM } = KIND, PI = Math.PI;
 const near = (s, a, b, w) => smooth(a - w / 2, a + w / 2, s) * (1 - smooth(b - w / 2, b + w / 2, s)), LAVA = s => Math.max(near(s, 306, 436, 20), near(s, 612, 900, 14)), POOLS = s => near(s, 178, 300, 16), HOT = s => near(s, 178, 311, 16);
 
 // ── the ground: lime moss and black mud, then painted terraces, then black rock with fire in the cracks ──
@@ -53,7 +53,7 @@ function basin(b, rnd, phone) { const n = phone ? 8 : 11, C = ['#ff9a3e', '#e866
 /** a banded cone with a hole in the top: the steam comes out of here */
 function geyser(b, rnd) { const C = ['#c9502c', '#f08a34', '#ffcf6a', '#fff2d8', '#e8662e', '#fff2d8']; for (let i = 0; i < 6; i++) { const y = i * .42, R = 1.9 * (1 - i / 6) ** 1.25 + .5; b.cyl(0, y - (i ? .05 : .8), 0, R * 1.08, y + .42, 1.9 * (1 - (i + 1) / 6) ** 1.25 + .5, 10, C[i], STONE, false); } b.tor(0, 2.55, 0, .48, .14, '#fff4dc', CLAY, PI / 2, 5, 10); b.cyl(0, 2.3, 0, .44, 2.5, .44, 9, '#7a2f2a', CLAY); }
 function deadTree(b, rnd) { const H = 3.6 + rnd() * 2, l = (rnd() - .5) * 1.4, c = '#f4e4cc'; b.tube([[0, -.5, 0], [l * .2, H * .4, 0], [l, H, .3]], [.34, .24, .09], c, WOOD, 6); for (let i = 0; i < 4; i++) { const f = .42 + i * .14, a = i * 2.3 + rnd(), L = 1.7 - i * .28, x = l * f * f, y = H * f; b.tube([[x, y, 0], [x + Math.cos(a) * L * .6, y + .35, Math.sin(a) * L * .6], [x + Math.cos(a) * L, y + 1.1, Math.sin(a) * L]], [.14, .1, .03], c, WOOD, 5); } }
-function crag(b, rnd) { for (let i = 0; i < 3; i++) { const a = i * 2.1 + rnd(), q = i ? 1 : 0, h = i ? .9 : 1.8, x = Math.cos(a) * q, z = Math.sin(a) * q; b.chunk(x, h * .3, z, .9 - i * .15, h * .55, .85 - i * .15, '#b8442a', STONE, .55, 7, 5); b.chunk(x, h * .8, z, .72 - i * .12, h * .22, .68 - i * .12, i % 2 ? '#ffd27a' : '#fff0d0', STONE, .6, 7, 4); } }
+function crag(b, rnd) { for (let i = 0; i < 3; i++) { const a = i * 2.1 + rnd(), q = i ? 1 : 0, h = i ? .9 : 1.8, x = Math.cos(a) * q, z = Math.sin(a) * q; b.chunk(x, h * .3, z, .9 - i * .15, h * .55, .85 - i * .15, '#b8442a', CRAG, .55, 7, 5); b.chunk(x, h * .8, z, .72 - i * .12, h * .22, .68 - i * .12, i % 2 ? '#ffd27a' : '#fff0d0', CRAG, .6, 7, 4); } }
 function reed(b, rnd) { b.sway({ dir: [.16, 0, .07], from: [0, 0, 0], to: [0, 2, 0], hz: .5, ph: rnd() }, () => { for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, q = rnd() * .6, x = Math.cos(a) * q, z = Math.sin(a) * q, h = 1.1 + rnd() * 1.1, l = rnd() * .5; b.tri([x - .06, -.4, z], [x + .06, -.4, z], [x + l, h, z + .1], i % 2 ? '#7fae34' : '#b8d04a', CLOTH); if (i % 4 === 0) { b.pole([x, -.4, z], [x, h + .2, z], .02, .02, '#6f8a30', CLOTH, 4); b.oval(x, h + .3, z, .07, .24, .07, '#7a3f22', CLAY, 6, 4); } } }); }
 function egg(b, x, y, z, r, c, d, tilt = .2) { b.move(x, y, z, 0, 0, tilt); b.gloss = .7; b.oval(0, r, 0, r * .78, r * 1.08, r * .78, c, CLAY, 10, 8); for (let i = 0; i < 6; i++) { const a = i * 2.2, h = -.6 + i * .24, q = Math.sqrt(1 - h * h); b.oval(Math.cos(a) * q * r * .74, r + h * r * 1.05, Math.sin(a) * q * r * .74, r * .16, r * .16, r * .16, d, CLAY, 5, 4); } b.gloss = 0; b.pop(); }
 function nest(b, rnd, baby) { for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .1 + (i % 4) * .16, R = 1.35 + .1 * (i % 3); b.beam([Math.cos(a) * R, y, Math.sin(a) * R], [Math.cos(a + 1) * R, y + .15 * (rnd() - .3), Math.sin(a + 1) * R], .13, i % 3 ? '#a9743e' : '#d8a85a', WOOD); } b.cyl(0, 0, 0, 1.3, .3, 1.2, 9, '#7a5230', WOOD);

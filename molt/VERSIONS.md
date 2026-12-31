@@ -1,5 +1,45 @@
 # MOLT — versions
 
+## v0.30.1 — 2026-12-31
+
+- Frost from the cold gun no longer piles up into grey smears over the whole floor: patches that land together are one thin patch, with crisp needles, gone in eight seconds.
+- Smoother edges on soft shadows on iPad.
+
+## v0.30.0 — 2026-12-31
+
+Shadows, cracks and the yard.
+
+- Sun shadows soften with distance: sharp at the foot of a thing, about 28 cm of soft edge from something 7 m up. Lighter on iPad, off on phones.
+- Slab joints and cracks near you are cut into the concrete, with sides you can see, and break the way slabs do.
+- The yard is brighter at sunset, has slab joints, and holds puddles that mirror the walls when it rains.
+- Puddles no longer break up into dots where a reflection runs out of the picture.
+- Rain lands as thin rings and small crowns instead of white dots.
+- Lamps glow a little wider.
+
+## v0.29.0 — 2026-12-31
+
+Running water in the hall.
+
+- A gutter has given way in the broken roof: water falls eight metres into the hall, breaks into clumps on the way down, and throws up spray and mist where it lands.
+- It runs across the slabs, round loose stones with foam behind them, and into a grate in the floor. Rain swells it. You hear it nearer or further off, and your boots splash in it.
+- The damp floor round the water has an edge now instead of soft smoky patches.
+- Phones have no mirror in the floor, so wet floor there now holds the sky, the roof beams and the walls.
+- Pieces shot off robots glance off before they reach your eyes.
+- Two labels on screen never lie on top of each other.
+
+## v0.28.1 — 2026-12-31
+
+- Six far-off parts of the old library had been joined into pieces that were always drawn. They are left out again when you are far away.
+
+## v0.28.0 — 2026-12-30
+
+Lighter to draw. Nothing in the look is meant to change.
+
+- What a wall hides is no longer drawn: the view is followed out through each door, and rooms it never reaches are left out. Shadows still count everything.
+- 360 small fixed props are joined into 49 pieces.
+- 4 to 71 percent fewer things drawn, depending on where you stand: most in the corridor and the small rooms, least in the open hall.
+- Compared with v0.27 from ten spots the building is the same picture, and 80 random spots show nothing missing.
+
 ## v0.27.0 — 2026-12-30
 
 - The freight yard: timber crates, rusted drums, an old hoist with its hook, rubble in the corners, ivy over the walls and weeds in the joints.

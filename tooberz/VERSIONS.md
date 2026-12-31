@@ -1,5 +1,61 @@
 # TOOBERZ
 
+## v60 — 2026-12-31
+
+**Rock you could climb, trees you could climb better**
+
+- **Cliffs are carved**: cracks, ledges and joints in the towers of Vang Vieng, the canyon on the Nile, the sea arch on the West Coast, the black pillars at the Big Falls and the crags of Dinosaur Valley. On a phone too.
+- **Trees branch twice.** The big ones near the water split, and split again, with the leaves on the ends.
+- **Darker corners**: under your tube, under an awning, in a window. Computers only: a phone keeps its speed.
+
+## v59 — 2026-12-31
+
+**Lighter on its feet**
+
+- Portofino, Venice and Kalja Kellunta were asking too much of a computer at their busiest corners. They ask for less now, and look the same.
+
+## v58 — 2026-12-31
+
+**Three new toys**
+
+- **Anvil**: up you go, and down on everybody round you.
+- **Bath Plug**: throw it, and a whirlpool opens where it lands. Round and round they go.
+- **Big Beach Ball**: as big as you are. Bowl it down the river and see who it finds.
+- The Bubble Wand is out of the World Tour crates. Sitting in a bubble for three seconds was not much fun. The three older rivers still have it.
+
+## v57 — 2026-12-30
+
+**Twelve badges**
+
+- **Twelve silly things to have done**, a sticker for each: from Got There, for getting there, to Duck Off, for sending Mama Duck packing.
+- The cup at the top of the first page opens the album: what you have, and how to get the rest. B on a keyboard, Y on a controller.
+- A new one slides in as you earn it. They are yours for good.
+
+## v56 — 2026-12-30
+
+**Race your own ghost**
+
+- **Your quickest run comes back.** Race alone and the best you have ever been down that river goes down it again beside you, as an old bed sheet in a swim ring. It touches nobody.
+- One for every river at every speed of water, and one for today's Daily Rush. The strip at the top says how many seconds are between you, and it has a mark of its own on it.
+- It says something when it passes you. So do you.
+- **Your ghost: on or off**, in the options.
+
+## v55 — 2026-12-30
+
+**Vang Vieng, with more swing in it**
+
+- **It starts with a throw.** Two springboards and a swinging deck in the first fifty metres, and the deck lets you go in front of the first rope.
+- **Two long ropes, side by side,** out over the highest drop in the jungle: twice as high as the others, and two of you can go at once. They always set you down the right way up.
+- **Everybody through the saloon doors.** A row of springboards right across the street, just before them, and the lamps are on inside.
+- The morning clears sooner.
+
+## v54 — 2026-12-30
+
+**A different tour every time**
+
+- **The World Tour shuffles its rivers.** The Big Falls is always the finish, and no tour starts where the last one did. Your very first tour goes the ordinary way, from Vang Vieng.
+- The numbers on the globe are the order you are about to go in.
+
 ## v53 — 2026-12-30
 
 **A new way round the world**

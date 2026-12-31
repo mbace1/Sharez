@@ -1,10 +1,11 @@
 // THE MENUS' PAGE: everything you can read or press between the title and the race. One section that says
 // which step it is at; front.js decides what is on it, the ball (globe-scene.js) is behind it all, and
 // front.css has the look. Every button is a data-act, so a tap goes the same way as everywhere (main.js).
-import { METALS } from './medals.js?v=53';
-import { logo, ring, INK } from './logo.js?v=53';
-import { portrait } from './portrait.js?v=53';
-import { COLORS, CREW } from './palette.js?v=53';
+import { METALS } from './medals.js?v=60';
+import { logo, ring, INK } from './logo.js?v=60';
+import { portrait } from './portrait.js?v=60';
+import { BADGES, count, have } from './badges.js?v=60';
+import { COLORS, CREW } from './palette.js?v=60';
 
 const icon = (s, x = '') => `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" ${x}>${s}</svg>`;
 const BALL = icon('<circle cx="32" cy="32" r="27" fill="#17b3aa"/><path d="M34 10c9-4 21 3 23 14l-4 9c-7 5-11-2-15 2-5 3-9-4-12-5-6-6-1-16 8-20z" fill="#ff5fa2" stroke-width="3"/><path d="M9 34c7-5 19-3 21 3 3 5-3 8-4 13-1 6-6 5-8 1-3-6-10-9-9-17z" fill="#ff8a2e" stroke-width="3"/><path d="M14 21c2-5 5-8 9-10" stroke="#fff"/><circle cx="32" cy="32" r="27"/>');
@@ -20,6 +21,7 @@ const ICONS = {
 };
 const ARROW = d => icon(`<path d="${d}" fill="#ff5fa2" stroke-width="6"/>`, 'class="arr"');
 const LEFT = ARROW('M42 10 18 32l24 22z'), RIGHT = ARROW('M22 10l24 22-24 22z');
+const CUP = icon('<path d="M18 9h28v15a14 14 0 0 1-28 0zM18 14H8q0 14 12 15M46 14h10q0 14-12 15M32 38v10M21 55q0-7 11-7t11 7z" fill="#ffd23f"/>');
 const TUBE = (() => { const r = ring(37, 32, '#ff4f9a', '#fff8ec', 4, .4); return `<svg viewBox="-60 -60 120 120" aria-hidden="true">${r.back(12)}${r.front}</svg>`; })();
 // the three rivers that are no stop of the tour have a sign where the others have a number: two waves, two walls, a dam
 const signed = s => `<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
@@ -56,7 +58,7 @@ export function makePage({ rivers, waters }) {
 <div id="f-dots">${rivers.map((s, i) => `<button type="button" data-act="f:r-${i}" aria-label="${s.name}"${s.no === 1 ? ' class="first"' : ''}><i>${num(s)}</i><span>${s.name}</span></button>`).join('')}</div>
 <div id="f-water" role="group" aria-label="How fast the water runs, and your best time on it">${waters.map((w, i) => `<button type="button" class="puff" data-act="f:w-${w.id}">${drops(i)}<span>${w.name}</span><em class="medal" hidden></em><b></b></button>`).join('')}</div>
 <button type="button" id="f-go" class="puff" data-act="f:go"></button>
-<div id="f-top"><button type="button" id="f-world" class="puff" data-act="f:world" aria-label="See the whole ball" aria-pressed="false">${BALL}${LENS}</button><button type="button" id="f-back" class="puff" data-act="f:back"><span class="ic">${LEFT}</span>Back</button></div>
+<div id="f-top"><button type="button" id="f-badges" class="puff" data-act="f:badges" aria-label="Your badges">${CUP}<span></span></button><button type="button" id="f-world" class="puff" data-act="f:world" aria-label="See the whole ball" aria-pressed="false">${BALL}${LENS}</button><button type="button" id="f-back" class="puff" data-act="f:back"><span class="ic">${LEFT}</span>Back</button></div>
 <p id="f-keys" aria-hidden="true"></p>
 <div id="f-help" role="dialog" aria-label="How to play"><div class="card"><h2>How to play</h2>
 <dl><dt>Paddle</dt><dd><span class="k"><b>WASD</b> or <b>ARROWS</b>, or a stick.</span><span class="t">Drag anywhere on the left side of the screen.</span></dd>
@@ -64,13 +66,19 @@ export function makePage({ rivers, waters }) {
 <dt>Hop</dt><dd><span class="k"><b>Q</b> / <b>.</b> / <b>A</b>. </span>Out of a grip, onto a deck. On a wave it is a <b>TRICK</b>.</dd>
 <dt>Overboard?</dt><dd>Swim to any tube. Hold <b>HANDS</b>.</dd></dl>
 <p class="old">On Original River and Dam Break, <b>USE</b> is for things and <b>GRAB</b> <span class="k">(<b>E</b> / <b>/</b> / <b>LT</b>) </span>is for people.</p><div class="two"><button type="button" class="puff" data-act="f:learn" style="--c:#ff5fa2">Try it</button><button type="button" class="puff" data-act="f:back" style="--c:#ffd23f">Got it</button></div></div></div>
+<div id="f-album" role="dialog" aria-label="Badges"><div class="card"><h2>Badges</h2><ul></ul><button type="button" class="puff" data-act="f:back" style="--c:#ffd23f">Back</button></div></div>
 <p id="graphics-mode" hidden>COMPATIBLE 3D</p>`;
   document.body.append(root);
   const games = all('#f-games .puff'), heads = all('.head'), flags = all('.gflag'), dots = all('#f-dots button'), speeds = all('#f-water button'), cls = root.classList, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   let seatHtml = '';
   const page = {
     root,
-    step(name) { root.dataset.step = name; },
+    step(name) { root.dataset.step = name; if (name === 'game') set(q('#f-badges span'), `${count()}/${BADGES.length}`); },
+    /** which card is up at the help step: how to play, or the album of badges */
+    card(album) {
+      root.dataset.card = album ? 'album' : 'help'; if (!album) return;
+      set(q('#f-album h2'), `Badges ${count()} of ${BADGES.length}`); q('#f-album ul').innerHTML = BADGES.map(b => `<li class="${have(b.id) ? 'have' : ''}">${b.art}<p><b>${b.name}</b><span>${b.say}</span></p>${have(b.id) ? '<i>Got it</i>' : ''}</li>`).join('');
+    },
     /** is there a ball to stand in front of. Without one there is a list of rivers and a row of faces */
     flat(on) { cls.toggle('flat', on); },
     fresh(on) { cls.toggle('fresh', on); },
@@ -89,10 +97,12 @@ export function makePage({ rivers, waters }) {
     /** the tube you have on: a picture, its name, and how many medals off the next one is */
     tube(t) { const e = q('#f-ring'); e.hidden = !t; if (!t) return; const { name, svg, hint, many } = t, i = e.firstChild; if (i.dataset.h !== name + svg) { i.dataset.h = name + svg; i.innerHTML = svg; } set(e.querySelector('b'), name + ' tube'); set(e.querySelector('small'), hint); e.classList.toggle('one', !many); e.setAttribute('aria-label', `Your tube: ${name}. ${many ? 'Change it. ' : ''}${hint}`); },
     /** pick: is there a river to choose · i: where the ball is · best: a time for each water, '' for none, null for no waters at all */
-    where({ pick, i, name, brief, marks, best, water, go, raced, medals = [], here = [] }) {
+    where({ pick, i, route, name, brief, marks, best, water, go, raced, medals = [], here = [] }) {
       cls.toggle('pick', pick); set(q('#f-name'), name); set(q('#f-brief'), brief); page.go(go); q('#f-water').hidden = !best;
       q('#f-marks').replaceChildren(...marks.flatMap(m => { const e = document.createElement('span'); e.textContent = m; return [e, ' ']; }));
       if (best) speeds.forEach((b, k) => { set(b.lastChild, best[k] || (pick ? '–' : '')); b.setAttribute('aria-pressed', k === water); const m = here[k] || 0, e = b.querySelector('.medal'); e.hidden = !m; e.dataset.m = m; b.setAttribute('aria-label', `${waters[k].name}: ${m ? METALS[m] + ' medal, ' : ''}${best[k] ? 'your best is ' + best[k] : 'no time yet'}`); });
+      // on a tour the numbers are the order you go in, which is a new one every time
+      rivers.forEach((s, k) => { const n = route && s.no ? String(route.indexOf(s.id) + 1) : num(s); for (const e of [flags[k], dots[k]]) if (s.no) set(e.firstChild, n); });
       dots.forEach((d, k) => { d.setAttribute('aria-current', pick && k === i); d.classList.toggle('done', raced[k]); d.dataset.m = medals[k] || 0; }); flags.forEach((f, k) => { f.classList.toggle('here', pick && k === i); f.classList.toggle('done', raced[k]); f.dataset.m = medals[k] || 0; });
       page.fit();
     },
