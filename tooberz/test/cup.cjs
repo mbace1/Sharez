@@ -116,9 +116,10 @@ const only = process.argv.slice(2).filter(a => !a.startsWith('--')), want = k =>
     }
     assert.match(await p.locator('#res-team').textContent(), new RegExp(`World Tour champion · ${8 * TOUR.length} points`));
     assert.match(await p.locator('#rematch').textContent(), /New tour/);
-    await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id === 'vang-vieng');
+    await p.locator('#rematch').tap(); await p.waitForFunction(() => __tz.mode === 'play' && __tz.R.id !== 'the-big-falls', null, { timeout: 60000 });
+    const again = await p.evaluate(() => __tz.route()); assert.equal(await p.evaluate(() => __tz.R.id), again[0], 'the new tour starts where it says'); assert.notEqual(again[0], TOUR[0], 'and somewhere else'); assert.equal(again.at(-1), 'the-big-falls'); assert.deepEqual([...again].sort(), [...TOUR].sort());
     assert.equal(await p.evaluate(() => parseInt(document.querySelector('.cup-score').textContent)), 0);
-    console.log('World Tour: eight stops in order, points carried, the picked water kept, a champion and a new tour passed.');
+    console.log('World Tour: eight stops in order, points carried, the picked water kept, a champion and a new way round passed.');
     }
     assert.deepEqual(errors, []);
   } finally { await b.close(); }

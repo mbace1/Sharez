@@ -5,8 +5,8 @@
 // standing. And two cannot share a body: when the second gets in they both come out, and
 // everybody near him has it from both. That is the whole of it, and it holds for all six.
 import * as THREE from './vendor/three.module.min.js';
-import { Motes, WHO, ground, reduceMotion } from './place.js?v=20';
-import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=20';
+import { Motes, WHO, ground, reduceMotion } from './place.js?v=24';
+import { HOME, MASKS, PAIRS, pairOf } from './run.js?v=24';
 
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a);
 export const HUE = Object.fromEntries(MASKS.map(m => { const c = new THREE.Color(m.hex); return [m.id, new V3(c.r, c.g, c.b)]; }));      // in the light the scene is drawn in
@@ -91,7 +91,7 @@ export class Spirits {
     for (const [i, l] of [[1, 2.6], [1, 1.7], [2, 1.5]]) { const a = rand(0, 6.283); this.threads.put(P[i], new V3(P[i].x + Math.sin(a) * l * .7, P[i].y - l * rand(.5, .8), P[i].z + Math.cos(a) * l * .7), HUE.tiger, { ...o, w: .10, fork: 1 }); }
     this.puff('tiger', x, .9, z, 14, 5); this.G.sound('tiger', 1);
   }
-  strike(e, n, by) { this.bolt(e.pos.x, e.pos.z); if (!e.dead) this.G.wound(e, n, by, { mid: new V3(e.pos.x, 1.2, e.pos.z), dirv: new V3(), push: 0 }); }
+  strike(e, n, by) { this.bolt(e.pos.x, e.pos.z); if (!e.dead) this.G.wound(e, n + (this.G.sky() === 'rain' ? 1 : 0), by, { mid: new V3(e.pos.x, 1.2, e.pos.z), dirv: new V3(), push: 0 }); }
 
   // somebody with one in him has been struck. Returns how much more it hurts
   struck(e, n, blade) {
@@ -134,7 +134,7 @@ export class Spirits {
   tick(e, dt) {
     const s = e.sp; if (!s || e.dead) return; if ((s.t -= dt) <= 0) return this.leave(e);
     if (Math.random() < 15 * dt) this.puff(s.id, e.pos.x, rand(.5, 1.6) * e.S, e.pos.z, s.id === 'fox' ? 2 : 1, .5);
-    if (s.id === 'fox' && (s.n += dt * s.lv) >= .6) { s.n -= .6; this.G.wound(e, .5, s.by, { mid: new V3(e.pos.x, 1.1, e.pos.z), dirv: new V3(), push: 0 }); }
+    if (s.id === 'fox' && (s.n += dt * s.lv * (this.G.sky() === 'rain' ? .5 : 1)) >= .6) { s.n -= .6; this.G.wound(e, .5, s.by, { mid: new V3(e.pos.x, 1.1, e.pos.z), dirv: new V3(), push: 0 }); }
   }
   update(dt) { this.threads.update(dt); this.blooms.update(dt); }
   clear() { for (const m of [...this.threads.all, ...this.blooms.all]) m.visible = false; }

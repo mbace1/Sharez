@@ -1,5 +1,12 @@
 # TOOBERZ
 
+## v54 — 2026-12-30
+
+**A different tour every time**
+
+- **The World Tour shuffles its rivers.** The Big Falls is always the finish, and no tour starts where the last one did. Your very first tour goes the ordinary way, from Vang Vieng.
+- The numbers on the globe are the order you are about to go in.
+
 ## v53 — 2026-12-30
 
 **A new way round the world**

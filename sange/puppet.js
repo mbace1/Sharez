@@ -4,10 +4,10 @@
 // One rule holds it together: a strike lands when the rules say, so the clock of a
 // blow is the game's and the body is told which moment of its move to show.
 import * as THREE from './vendor/three.module.min.js';
-import { COLS, LIE, STAINS, WHO, few, ground, pall } from './place.js?v=20';
-import { forged, loadWardrobe, loadMoves, teach, Body } from './body.js?v=20';
-import { Stroke } from './ink.js?v=20';
-import { HUE } from './spirits.js?v=20';
+import { COLS, LIE, STAINS, WHO, few, ground, pall } from './place.js?v=24';
+import { forged, loadWardrobe, loadMoves, teach, Body } from './body.js?v=24';
+import { Stroke } from './ink.js?v=24';
+import { HUE } from './spirits.js?v=24';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), lerp = (a, b, t) => a + (b - a) * t;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -40,6 +40,7 @@ const DEAD = {
   archer: () => ({ wear: [...BONES, 'bow', 'hakama', 'sash', 'wrap', ...some(.3) ? HAT : [], ...some(.5) ? ['kimono'] : []], torn: rand(.5, .7) }),
   shinobi: () => ({ wear: [...BONES, 'sai', 'saiwrap', 'cowl', 'hakama', 'wrap', 'collar', 'sash', 'tabi', ...some(.45) ? ['kimono'] : []], torn: rand(.3, .55), dark: .5, dye: { tabi: [.6, .6, .8] } }),
   glaive: f => clad(f, { wear: [...BONES, 'haft', 'glaive', 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', 'helm', ...some(.35) ? ['lame', 'leather'] : []], torn: rand(.35, .55) }),
+  chief: f => ({ wear: [...BONES, ...SWORD, 'hakama', 'coat', 'collar', 'sash', 'wrap', 'tabi', ...ARMOUR, ...HELM, 'crest'], torn: rand(.25, .4) }),
   monk: () => ({ wear: [...RIBS, 'skull', 'jaw', 'basket', 'basketin', 'staff', 'rings', 'beads', 'coat', 'kimono', 'hakama', 'sash', 'wrap', 'zori'], torn: rand(.35, .5), dark: .7 }),
   headless: () => ({ wear: [...RIBS, 'nodachi', 'longito', 'tsuba', 'trophy', 'trophyeye', 'trophyvoid', 'trophyhair', 'wisp', 'hakama', 'kimono', 'sash', 'wrap', 'tabi', ...ARMOUR], torn: rand(.35, .5), dye: { lame: [.75, .22, .16] } }),
   keeper: () => ({ wear: [...RIBS, 'skull', 'jaw', ...HAT, 'staff', 'coat', 'collar', 'kimono', 'hakama', 'sash', 'wrap', 'zori'], torn: .16, eyes: .5, dye: { hakama: [3.4, 3.0, 2.5], kimono: [13, 9.5, 4.6], coat: [8.5, 7.2, 4.4], sash: [1.6, .9, .8], collar: [7, 6, 4], straw: [.62, .60, .58], strawin: [.5, .48, .45] } }),
@@ -71,10 +72,12 @@ const OWN = {
   shinobi: { stand: 'SaiIdle', go: ['SaiWalk', 'SaiRun'], block: 'SaiIdle', caught: 'SaiCatch', saix: ['SaiX'], stab: ['SaiStab'], leap: ['SaiLeap'], edge: 'sai' },
   headless: { stand: 'NodIdle', nodsweep: ['NodSweep'], nodcut: ['NodCut'], edge: 'nodachi' }, glaive: { stand: 'PikeIdle', reap: ['PikeSweep'], pike: ['DPike'], edge: 'glaive' },
   monk: { stand: 'MonkIdle', edge: 'staff' }, keeper: { stand: 'Broom', edge: 'staff' }, bearer: { stand: 'MonkIdle', edge: 'staff' }, ghost: { stand: 'Float', float: true, wail: ['Wail'], fell: 'Wail', edge: 'blade' },
+  chief: { edge: 'blade' },
   gaki: { stand: 'CrawlIdle', go: ['Crawl'], four: true, hit: 'CrawlIdle', pounce: ['Pounce'], fell: 'Heap', edge: 'blade' },
   ...Object.fromEntries(['troll', 'oni', 'lord'].map(k => [k, { stand: 'Hulk', go: ['Tread'], smash: ['Slam'], swipe: ['Haul'], hurl: ['Hurl'], big: true, edge: k === 'troll' ? 'log' : 'kanabo' }])),
 };
 // the ways out of a blow, eyes on whoever strikes it: to his left, to his right, back, and under it
+const HIS = { left: 'DodgeL', right: 'DodgeR', back: 'LeapB' };
 const OUTS = { any: { left: 'SideL', right: 'SideR', back: 'HopB', low: 'Ducks' }, glaive: { left: 'PikeL', right: 'PikeR', back: 'PikeB' }, shinobi: { left: 'SaiL', right: 'SaiR', back: 'SaiB' }, gaki: { back: 'HopG' } }; OUTS.archer = OUTS.monk = OUTS.glaive;
 const WALKS = ['Shamble1', 'Shamble2', 'Shamble3', 'Reach'];
 // No two of them are the same dead man. Whoever has nothing in his hands is as often the other way round
@@ -189,6 +192,29 @@ class Loose {
   free() { this.scene.remove(this.mesh); this.mesh.material.dispose(); }
 }
 
+// ---------- the banner on a back ----------
+// A pole tied to his shoulders and a long cloth on it. It is how you find him in a crowd
+const POLE = new THREE.CylinderGeometry(.011, .014, 1.75, 6), ARM = new THREE.CylinderGeometry(.008, .008, .36, 5);
+let clothT = null, woodM = null;
+function banner() {
+  if (clothT) return clothT; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 96; c.height = 320; g.fillStyle = '#e4d8c0'; g.fillRect(0, 0, 96, 320); g.fillStyle = '#272c48'; g.fillRect(0, 0, 96, 40); g.fillRect(0, 262, 96, 58); g.beginPath(); g.arc(48, 104, 33, 0, 7); g.fill(); g.fillStyle = '#e4d8c0'; g.beginPath(); g.arc(56, 98, 21, 0, 7); g.fill();
+  g.fillStyle = 'rgba(40,26,20,.16)'; for (let i = 0; i < 90; i++) g.fillRect(Math.random() * 96, Math.random() * 320, 2 + Math.random() * 14, 1 + Math.random() * 5); g.globalCompositeOperation = 'destination-out'; for (const [x, y, r] of [[96, 200, 13], [0, 316, 22], [40, 322, 16], [84, 318, 25], [18, 236, 6]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  clothT = new THREE.CanvasTexture(c); clothT.colorSpace = THREE.SRGBColorSpace; woodM = new THREE.MeshStandardMaterial({ color: 0x2c1c14, roughness: .9 }); return clothT;
+}
+class Flag {
+  constructor(scene) {
+    const t = banner(); this.scene = scene; this.g = new THREE.Group(); this.geo = new THREE.PlaneGeometry(.34, 1.12, 2, 7); this.at = Float32Array.from(this.geo.attributes.position.array); this.v = new V3(); this.was = new V3(); this.t = rand(0, 9); this.b = 0;
+    this.m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .16, alphaTest: .5, side: THREE.DoubleSide, roughness: 1 }); const pole = new THREE.Mesh(POLE, woodM), arm = new THREE.Mesh(ARM, woodM); this.cloth = new THREE.Mesh(this.geo, this.m); pole.position.y = .72; arm.rotation.z = Math.PI / 2; arm.position.set(.17, 1.55, 0); this.cloth.position.set(.18, .98, 0); this.cloth.castShadow = pole.castShadow = true; this.g.add(pole, arm, this.cloth); scene.add(this.g);
+  }
+  update(dt, p, f) {
+    const c = p.bone('chest').getWorldPosition(_a), up = p.bone('neck').getWorldPosition(_s).sub(c).normalize(), g = this.g, x = this.x ||= new V3(), z = this.z ||= new V3(), y = p.body.root.rotation.y;
+    z.set(Math.sin(y), 0, Math.cos(y)); up.addScaledVector(z, -.16).normalize(); z.addScaledVector(up, -z.dot(up)); if (z.lengthSq() < .01) z.set(Math.cos(y), 0, -Math.sin(y)); z.normalize(); x.crossVectors(up, z); g.matrixAutoUpdate = false; g.matrix.makeBasis(x, up, z).setPosition(c.addScaledVector(z, -.17 * f.S)).scale(this.k ||= new V3(f.S, f.S, f.S)); g.matrixWorldNeedsUpdate = true;
+    if (dt > 0) { const go = Math.min(4, this.was.distanceTo(c) / dt); this.was.copy(c); this.b += (clamp(go * .16, 0, .5) - this.b) * Math.min(1, 5 * dt); this.t += dt * (2.2 + go * 1.4); const P = this.geo.attributes.position; for (let i = 0; i < P.count; i++) { const d = .56 - this.at[i * 3 + 1], u = this.at[i * 3] + .17; P.setZ(i, -this.b * d * d * .7 + Math.sin(this.t - d * 5 - u * 4) * .045 * d - u * this.b * .3); } P.needsUpdate = true; }
+    const gone = f.dead ? p.body.u.uGone.value : f.fade || p.veil || 0; g.visible = f.state !== 'rise' && gone < .45;
+  }
+  free() { this.scene.remove(this.g); this.geo.dispose(); this.m.dispose(); }
+}
+
 // ---------- what falls out of a hand ----------
 // Two weights with a stick between them, and nothing else: that is enough for a sword to turn over, land on
 // one end, slap down on the other and lie flat. Now and then a point goes in, and it stands there
@@ -243,6 +269,7 @@ export class Puppet {
     this.high = new Set([...Array(b.B).keys()].filter(j => !b.low.has(j)));
     this.shadow = new THREE.Mesh(blob, blobM); this.shadow.scale.setScalar((own.big ? .9 : .62) * f.S); scene.add(this.shadow);
     if (kind === 'ghost') { this.body.limp = true; this.body.u.uHem.value = .92; for (const n of ['shinL', 'shinR']) this.bone(n).scale.setScalar(.02); }      // the drowned have no feet, and there is less of them the further down you look
+    if (kind === 'chief') this.flag = new Flag(scene);
     this.trail = ['zombie', 'archer', 'monk', 'keeper', 'bearer', 'ghost', 'gaki'].includes(kind) ? null : new Stroke(scene, f.isPlayer || f.display);
     this.stand0 = STANDS[kind] ? pick(STANDS[kind]) : null; this.gaits = [kind === 'zombie' ? either(pick(WALKS)) : pick(WALKS), 'Stride', 'Lope']; this.wait = 0; this.wait1 = rand(3, 6); this.acts = 0; this.beat = 0; this.off = rand(0, 5); this.T = 0; this.key = ''; this.clock = rand(0, 3); this.vel = new V3(); this.last = null; this.yawV = 0; this.lean = 0; this.look = 0; this.hip = 0; this.evT = 0; this.evA = 9; this.stag = 0; this.n = 0; this.up = 9; this.up0 = false; this.rise = f.kind === 'zombie' && !f.isPlayer ? pick(['Rise1', 'Rise3', 'Rise2']) : 'Rise1'; this.fell = null; this.step = 0;
     if (kind === 'archer') this.string = this.strung(); this.nerves = new Nerves(this);
@@ -286,13 +313,14 @@ export class Puppet {
       return say(clip, t);
     }
     if (f.evT > 0 || this.evA < .5) {
-      const out = this.outs, back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(out ? out[f.evDir] || out.back : back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
+      const out = this.outs, back = f.evDir === 'back'; if (f.evT > 0 || sp < 1.2 && this.evA < .5) { const t = this.evA; go('e' + this.evN, .11); return say(out ? out[f.evDir] || out.back : f.eyes ? HIS[f.evDir] : back ? 'DodgeB' : 'DodgeF', t < f.evTot ? t / f.evTot * .44 : .44 + (t - f.evTot) * 1.2); }
     }
     if (f.openN > 1.6 && f.stagger > 0 && !own.big && !own.hit && !f.isPlayer) { if (f.openT < .75 && !f.doomed && !f.fin) return say('Stand', Math.min(C.Stand.T, go('brokeup' + f.brokeN, .12, 1.15))); const t = go('broke' + f.brokeN, .10, 1.15); return t < C.Fall.T ? say('Fall', t) : say('Down', t - C.Fall.T); }
     if (f.stagger > 0) { const clip = this.hitC || (hero ? 'Hit' : 'DHit'), t = go('h' + this.hits, .10); return say(clip, t * clamp(C[clip].T / Math.max(.3, this.stagN), .45, 1.5)); }
     if (f.riposteT > .75 && f.isPlayer) return say('Parry', go('parry', .08) + .1);
     if (f.state === 'busy' && f.busyKeys) return say('Flick', go('flick', .2, 1.25));
     if (f.drawT > 0) return say('Draw', (go('draw', .2), f.drawT)); if (this.key === 'draw' && this.T < .7) return say('Draw', 1.15 + (this.T += dt));
+    if (f.callT > 0) return say('Order', (go('order' + f.calls, .16), f.callT));
     if (f.ringT > 0) return say('Ring', (go('ring', .2), f.ringT));
     if (f.showT > 0 && (f.speedNow || 0) < .13) return say(f.show, Math.min(C[f.show].T, go('s' + f.shows, .24)));
     if (hero && f.lifting && sp < .22) return say('Lift', go('lift', .24));
@@ -333,7 +361,7 @@ export class Puppet {
     const at = f.atk, hot = at && at.phase === 'w', empty = !!this.dropped || this.weapon === 'hands' || f.kind === 'zombie' || f.kind === 'gaki'; b.settle(dt, this.key + (top || '') + (this.carry && !top ? '_' + this.carry : ''), this.fade, empty ? null : hot ? { w: 14, t: Math.max(0, at.dw - at.t - .05) } : at || f.evT > 0 || f.dead ? null : f.stagger > 0 ? { w: 9, t: .26 } : { w: this.own.big ? 3.5 : 6, t: .5 }, !empty && !f.dead && !f.down && f.state !== 'rise' && f.state !== 'lurk', at ? 0 : f.stagger > 0 ? 22 : 28);
     // ---- where he faces, and where his hips go when he does not walk where he faces
     let yaw = f.yaw + (f.spin || 0), hip = 0; this.backwards = false;
-    if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = this.outs ? 0 : angDiff(to, f.yaw); } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
+    if (this.key[0] === 'e' && f.evT + .12 > 0 && this.evA < .5) { if (f.eyes) this.turn = (this.turn || 0) * Math.exp(-20 * dt); else { const to = Math.atan2(f.evV.x, f.evV.z) + (f.evDir === 'back' ? Math.PI : 0); this.turn = this.outs ? 0 : angDiff(to, f.yaw); } } else this.turn = (this.turn || 0) * Math.exp(-9 * dt); yaw += this.turn;
     if (p.moving && this.speed > .15) { hip = angDiff(Math.atan2(this.vel.x, this.vel.z), f.yaw); if (Math.abs(hip) > (this.back0 ? 1.35 : 1.85)) { hip = angDiff(hip, Math.PI); this.backwards = true; } } this.back0 = this.backwards;
     this.hip += clamp((hip - this.hip) * quick, -9 * dt, 9 * dt);
     b.root.position.set(f.pos.x, ground(f.pos.x, f.pos.z) + (f.alt || 0), f.pos.z); b.root.rotation.set(0, yaw, 0); b.root.updateMatrixWorld(true); b.follow();
@@ -358,6 +386,7 @@ export class Puppet {
     if (this.trail && f.atk) this.trail.tint(f.hue);          // whatever is on the move is on the stroke
     if (f.hue0 && !this.dyed) { this.dyed = true; b.layer('scarf', [f.hue0.x * 2.2 + .1, f.hue0.y * 2.2 + .1, f.hue0.z * 2.2 + .1]); }
     if (this.trail) this.trail.step(dt, this.baseW, this.tipW, a && (a.phase === 'a' || a.phase === 'w' && a.t > a.dw - .09 || a.phase === 'r' && a.t < .03) ? 1 : this.key === 'flick' && this.T > .3 && this.T < .52 || this.key === 'nuki' && this.T > .36 && this.T < .56 ? .5 : 0, f.pos.x - Math.sin(f.yaw) * .3, f.pos.z - Math.cos(f.yaw) * .3);
+    if (this.flag) this.flag.update(dt, this, f);
     if (this.hold) this.slip(dt); if (this.string) this.draw(); if (this.loose) this.loose.update(dt); if (this.plates) for (const l of this.plates) l.update(dt); if (this.dropped) for (const d of this.dropped) d.update(dt);
     this.bone('hips').getWorldPosition(_a); this.shadow.position.set(_a.x, .018, _a.z); this.shadow.visible = f.state !== 'rise'; blobM.uniforms.k.value = (1 - pall.k) ** 3;
     // ---- light from inside: a blow, the kiai, the last few in the row
@@ -426,7 +455,7 @@ export class Puppet {
     h.updateWorldMatrix(false, false); const [p, q] = this.ends.map(e => h.localToWorld(e.clone())), drawn = this.f.drawT > .3 && !this.f.dead, m = drawn ? this.bone('handR').getWorldPosition(_b).addScaledVector(_a.set(Math.sin(this.f.yaw), 0, Math.cos(this.f.yaw)), .06 * S) : _b.lerpVectors(p, q, .5);
     P.setXYZ(0, p.x, p.y, p.z); P.setXYZ(1, m.x, m.y, m.z); P.setXYZ(2, q.x, q.y, q.z); P.needsUpdate = true; this.string.visible = !(this.f.dead && this.f.deadT > 3);
   }
-  free() { this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.loose) this.loose.free(); if (this.plates) for (const l of this.plates) l.free(); if (this.dropped) for (const d of this.dropped) d.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
+  free() { if (this.flag) this.flag.free(); this.scene.remove(this.body.root, this.shadow); this.body.free(); if (this.loose) this.loose.free(); if (this.plates) for (const l of this.plates) l.free(); if (this.dropped) for (const d of this.dropped) d.free(); if (this.trail) this.trail.free(); if (this.string) { this.scene.remove(this.string); this.string.geometry.dispose(); this.string.material.dispose(); } }
 }
 function bowEnds(m) {
   if (m.bowEnds) return m.bowEnds; const r = m.parts.bow, P = m.geo.attributes.position, I = m.geo.index.array, lo = new V3(0, 9, 0), hi = new V3(0, -9, 0), v = new V3();

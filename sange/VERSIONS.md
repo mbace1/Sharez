@@ -1,5 +1,42 @@
 # SANGE — versions
 
+## v24 — 2026-12-29
+
+No two nights have the same weather.
+
+- **Rain.** The cloud comes down and the red goes out of the wood. When the sky lights up, the dead
+  stop and look at it, and whoever you cut then takes double. Fire burns half as well in it, and
+  lightning from the Tiger does 1 more.
+- **Thick fog.** You see the lanterns and not much else. They see even less: whoever has not noticed
+  you takes 2 more from the first cut, and a bowman has to come close.
+- **A storm.** A front crosses the clearing every few seconds and takes the dead further than you.
+  A dodge with it goes far, a dodge against it does not, and arrows drift.
+- Every act has some, never the same twice running, and a typed seed is the same for everybody.
+- **A test page, `gpu.html`**: one small clearing drawn by WebGL and by WebGPU, to find out on a
+  real iPad whether moving the game over is worth it. The game itself is not changed by it.
+
+## v23 — 2026-12-29
+
+Somebody is telling them what to do.
+
+- **The one with the banner.** He hangs back, blows a horn and puts his sword up. When it comes down,
+  two of them come at once, one from each side, and the second blow lands a moment after the first.
+- **Cut him while his sword is in the air** and he falls to one stroke and nobody comes.
+- **When he falls the rest lose their nerve**, let go of whatever they were about to do and back off.
+
+## v22 — 2026-12-29
+
+Your own feet.
+
+- **You keep your eyes on him.** With somebody close, a dodge to the side is a long low step round
+  him and a dodge back is a leap, both with the point of your sword on him. At him, you still go
+  past; with nobody about you still just go. Three new moves.
+
+## v21 — 2026-12-29
+
+- **No more corners in the stroke of the sword.** The path of the blade is followed round his
+  shoulders and not from picture to picture, so it is one curve at any speed.
+
 ## v20 — 2026-12-29
 
 They have learned something about swords.

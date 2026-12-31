@@ -35,9 +35,21 @@ export const actOf = (stage) => ACTS[Math.min(ACTS.length - 1, Math.floor(stage 
 export const actAlong = (stage) => stage % STEPS / (STEPS - 1);            // 0 at an act's first stage, 1 at its last
 // what the sky does, stage by stage. The dragon brings its rain, the oni a fall of petals, and
 // for the last of them everything left on the trees comes down
+// Three kinds of weather, and each changes the fight as much as the picture. One of the three stages of every act has some for
+// certain, the first stage of all never does, and it is never the same twice running
+export const SKIES = [
+  { id: 'rain', k: '雨', rain: 1, dull: 1, fall: .5, say: 'Rain. When the sky lights up, the dead stop and look' },
+  { id: 'fog', k: '霧', fog: 1, fall: .6, say: 'Thick fog. They see you late. Strike first' },
+  { id: 'wind', k: '嵐', blow: 1, dull: .4, fall: 2.9, say: 'A storm. Go with the gusts, not against them' },
+];
+export const skyOf = (seed, stage) => {
+  const rng = rngFrom(`${seed}/sky`); let was = -1, out = null;
+  for (let act = 0; act < ACTS.length; act++) { const sure = act ? rng() * 3 | 0 : 1 + (rng() * 2 | 0); for (let i = 0; i < STEPS; i++) { const p = rng(), w = rng(); let k = -1; if (i < STEPS - 1 && act + i > 0 && (i === sure || p < .25)) { k = w * 3 | 0; if (k === was) k = (k + 1) % 3; } was = k; if (act * STEPS + i === stage) out = k < 0 ? null : SKIES[k]; } }
+  return out;
+};
 export const weatherOf = (seed, stage) => {
   if (isBoss(stage)) return [{ fall: 2 }, { rain: 1, fall: .5 }, { fall: 3.4 }][Math.min(2, stage / STEPS | 0)];
-  return stage === STEPS + (rngFrom(`${seed}/sky`)() * 3 | 0) ? { rain: .5, fall: .7 } : {};
+  return skyOf(seed, stage) || {};
 };
 export const isBoss = (stage) => stage % STEPS === STEPS - 1;
 
@@ -54,21 +66,21 @@ export const QUIET = new Set(['shrine', 'well']);          // nobody there to fi
 // Who is on the road. Weights, plus the first act each may turn up in.
 export const HOSTS = [
   { id: 'dead', name: 'the restless dead', act: 0, w: { zombie: 7, gaki: 2, bandit: 1 }, crowd: 1.25 },
-  { id: 'bandits', name: 'hanged men', act: 0, w: { bandit: 6, gaki: 1, archer: 1 }, crowd: 1 },
-  { id: 'gate', name: 'the fallen gate guard', act: 0, w: { bandit: 3, ronin: 3, spear: 1, glaive: 1 }, crowd: 0.9 },
+  { id: 'bandits', name: 'hanged men', act: 0, w: { bandit: 6, gaki: 1, archer: 1 }, lead: ['chief'], crowd: 1 },
+  { id: 'gate', name: 'the fallen gate guard', act: 0, w: { bandit: 3, ronin: 3, spear: 1, glaive: 1 }, lead: ['chief'], crowd: 0.9 },
   { id: 'hungry', name: 'the hungry ones', act: 0, w: { gaki: 6, zombie: 3 }, lead: ['monk'], crowd: 1.1 },
   { id: 'mountain', name: 'something off the mountain', act: 0, w: { zombie: 4, gaki: 4 }, lead: ['troll'], crowd: 0.85 },
   { id: 'funeral', name: 'a funeral nobody left', act: 1, w: { zombie: 6, ghost: 2 }, lead: ['monk', 'monk'], crowd: 1 },
   { id: 'block', name: 'the execution ground', act: 1, w: { bandit: 5, ghost: 1, zombie: 1 }, lead: ['headless', 'headless'], crowd: 0.9 },
   { id: 'archers', name: 'archers in the trees', act: 1, w: { archer: 3, bandit: 4, zombie: 1 }, crowd: 0.9 },
-  { id: 'spears', name: 'a wall of spears', act: 1, w: { spear: 3, glaive: 2, ronin: 2, bandit: 2 }, crowd: 0.85 },
+  { id: 'spears', name: 'a wall of spears', act: 1, w: { spear: 3, glaive: 2, ronin: 2, bandit: 2 }, lead: ['chief', 'chief'], crowd: 0.85 },
   { id: 'shadows', name: 'shadows', act: 1, w: { shinobi: 4, zombie: 3, ghost: 1 }, crowd: 0.9 },
-  { id: 'war', name: 'a war band', act: 2, w: { ronin: 4, spear: 1, glaive: 2, archer: 2, shinobi: 1 }, lead: ['headless', 'oni'], crowd: 0.9 },
+  { id: 'war', name: 'a war band', act: 2, w: { ronin: 4, spear: 1, glaive: 2, archer: 2, shinobi: 1 }, lead: ['chief', 'headless', 'oni'], crowd: 0.9 },
   { id: 'hell', name: 'what follows the oni', act: 2, w: { zombie: 5, gaki: 3, shinobi: 1, ghost: 1 }, lead: ['oni', 'troll'], crowd: 1.1 },
 ];
 // The same people, harder to put down, as the night goes on: extra life by act.
 // This is what the masks are for: whoever has none by the second act will feel it.
-export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], shinobi: [0, 1, 2], archer: [0, 0, 1], zombie: [0, 1, 2], gaki: [0, 0, 1], oni: [0, 6, 12], troll: [0, 7, 14], headless: [0, 1, 3], glaive: [0, 1, 3], monk: [0, 1, 3], ghost: [0, 0, 1] };
+export const TOUGH = { bandit: [0, 1, 2], ronin: [0, 1, 3], spear: [0, 1, 3], shinobi: [0, 1, 2], archer: [0, 0, 1], zombie: [0, 1, 2], gaki: [0, 0, 1], oni: [0, 6, 12], troll: [0, 7, 14], headless: [0, 1, 3], chief: [0, 2, 4], glaive: [0, 1, 3], monk: [0, 1, 3], ghost: [0, 0, 1] };
 export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2, Math.floor(stage / STEPS))];
 // How many of those who can wear armour come in it, by act. A cut does not stop a man in armour, so this is what ends a night of only cutting
 export const cladding = (stage, all = false) => all ? 1 : [0, .4, .7][Math.min(2, Math.floor(stage / STEPS))];
@@ -288,6 +300,7 @@ export const LAMPLIT = [
 export const REMARKS = {
   zombie: 'The slow ones had you. They are only slow until you look away.', bandit: 'A hanged man. He was in a hurry the first time, too.', ronin: 'His armour is older than he was. Do not cut at it. Wait for him.', spear: 'A spear is all at one end. You were standing at that end.',
   archer: 'Arrows. Stand behind one of the others. They are past minding.', shinobi: 'You were looking at the ground. That one came from up there.', oni: 'It sat down on you. It does that.', lord: 'The oni at the gate. It never liked guests, not even while it was a gate.', glaive: 'That blade goes all the way round. So did you, nearly.',
+  chief: 'He only pointed at you. The other two did the work. It was like that when they were alive.',
   gaki: 'The hungry ones. I counted what was left. It is all there.', headless: 'He is looking for it, you know. He thought it was yours.', monk: 'He does not fight. He asks them, and they get up. Go to him first.', ghost: 'You heard her too late. One always does.', troll: 'A stone that size. I had to roll it off.',
   marked: 'He used to teach. You were an easy lesson.', past: 'Yourself, this time. I did not know which of you to carry.', master: 'You reached him. I could hear it from here.', dragon: 'Fire. I swept you up. I mean that exactly as I say it.',
 };

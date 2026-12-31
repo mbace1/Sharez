@@ -6,7 +6,7 @@
 // itself: frame() says 'go', and main.js has the wipe closed before anything is torn down.
 //
 //   title → game → who → where → go         help lies over game
-import { makePage, GAMES } from './front-page.js?v=53';
+import { makePage, GAMES } from './front-page.js?v=54';
 
 const HOLD = .45, AGAIN = .3;                         // seconds a direction is held before it steps again, and again after that
 const GONE = 1.5;                                     // a pad may drop out for a moment and still have its seat
@@ -64,7 +64,7 @@ export class Front {
     if (step === 'where') {
       page.tally(host.open() ? host.tally?.() || '' : '');
       const open = host.open(), r = this.rivers[this.i], w = host.waters.findIndex(x => x.id === host.water);
-      page.where({ pick: open, i: this.i, medals: open ? this.rivers.map(x => host.finest(x.id)) : [], here: open ? host.waters.map(y => host.medal(r.id, y.id)) : [], raced: this.rivers.map(x => host.waters.some(y => host.best(x.id, y.id))), water: w, go: open ? 'GO!' : host.type === 'tour' ? 'Start the tour' : host.type === 'cup' ? 'Start the night' : 'GO!',
+      page.where({ pick: open, i: this.i, route: host.type === 'tour' ? host.route() : null, medals: open ? this.rivers.map(x => host.finest(x.id)) : [], here: open ? host.waters.map(y => host.medal(r.id, y.id)) : [], raced: this.rivers.map(x => host.waters.some(y => host.best(x.id, y.id))), water: w, go: open ? 'GO!' : host.type === 'tour' ? 'Start the tour' : host.type === 'cup' ? 'Start the night' : 'GO!',
         ...(open ? { name: r.name, brief: host.type === 'last' ? 'An arch for all but one of you. Last to each is out, and throws things from the bank.' : r.brief, marks: r.marks, best: host.waters.map(x => host.best(r.id, x.id)) } : { ...host.trip(), best: host.type === 'tour' ? host.waters.map(() => '') : null }) });
     }
     page.keys({ game: '<b>↑ ↓</b> choose · <b>SPACE</b> / <b>A</b> pick · <b>O</b> options', who: '<b>← →</b> who you are · <b>SPACE</b> / <b>ENTER</b> / <b>A</b> ready · <b>B</b> CPU riders · <b>T</b> / <b>RB</b> tube', where: (host.open() ? '<b>← →</b> river · ' : '') + (host.type === 'daily' || host.type === 'cup' ? '' : '<b>↑ ↓</b> water · ') + '<b>G</b> / <b>Y</b> whole ball · <b>SPACE</b> / <b>A</b> go' }[step] || '');
