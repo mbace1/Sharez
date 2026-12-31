@@ -1,35 +1,37 @@
 // MAIN — the couch: who is sitting where, what they are playing, the HUD, the loop.
 // The menus are front.js and its page, the sim owns the rules, the view the look; the rest of the DOM is touched here.
 
-import { Beat } from './beat.js?v=56';
-import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=56';
-import { ViewCompatible } from './view-lite.js?v=56';
-import { COLORS, CREW } from './palette.js?v=56';
-import { Input } from './input.js?v=56';
-import { Audio, LEVELS } from './audio.js?v=56';
-import { Fear } from './fear.js?v=56';
-import { Voices } from './voice.js?v=56';
-import { CouchHud, SHORT } from './couch-hud.js?v=56';
-import { SHOUTS, shouts } from './shouts.js?v=56';
-import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=56';
-import { homeLeft } from './homecoming.js?v=56';
-import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=56';
-import { COURSES as LIST, TOUR, trip } from './tour.js?v=56';
-import { Ease } from './ease.js?v=56';
-import { award, count, finest, medal, verdict } from './medals.js?v=56';
-import { Front } from './front.js?v=56';
-import { Wipe } from './wipe.js?v=56';
-import { ORD, cupTable, table } from './results.js?v=56';
-import { icon } from './icons.js?v=56';
-import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=56';
-import { TWISTS, tonight, worth } from './night.js?v=56';
-import { Grudge } from './grudge.js?v=56';
-import { Lesson, pond } from './lesson.js?v=56';
-import { Coach } from './coach.js?v=56';
-import { Behind } from './behind.js?v=56';
-import { Taking, keep, nameOf as ghostName, recall, when, where } from './ghost.js?v=56';
+import { Beat } from './beat.js?v=57';
+import { Sim, initPhysics, DT, noInput, seatsOn, WEAPONS } from './sim.js?v=57';
+import { ViewCompatible } from './view-lite.js?v=57';
+import { COLORS, CREW } from './palette.js?v=57';
+import { Input } from './input.js?v=57';
+import { Audio, LEVELS } from './audio.js?v=57';
+import { Fear } from './fear.js?v=57';
+import { Voices } from './voice.js?v=57';
+import { CouchHud, SHORT } from './couch-hud.js?v=57';
+import { SHOUTS, shouts } from './shouts.js?v=57';
+import { bankWord, effort, idle, inDanger, marks, urgent } from './words.js?v=57';
+import { homeLeft } from './homecoming.js?v=57';
+import { CLASSIC, DAM_BREAK, PACES, atPace } from './river.js?v=57';
+import { COURSES as LIST, TOUR, trip } from './tour.js?v=57';
+import { Ease } from './ease.js?v=57';
+import { award, count, finest, medal, verdict } from './medals.js?v=57';
+import { Front } from './front.js?v=57';
+import { Wipe } from './wipe.js?v=57';
+import { ORD, cupTable, table } from './results.js?v=57';
+import { icon } from './icons.js?v=57';
+import { after as nextTube, earned, picture, toCome, wear, worn as tubeWorn } from './skins.js?v=57';
+import { TWISTS, tonight, worth } from './night.js?v=57';
+import { Grudge } from './grudge.js?v=57';
+import { Lesson, pond } from './lesson.js?v=57';
+import { Coach } from './coach.js?v=57';
+import { Behind } from './behind.js?v=57';
+import * as badges from './badges.js?v=57';
+import { show as showBadge } from './badge.js?v=57';
+import { Taking, keep, nameOf as ghostName, recall, when, where } from './ghost.js?v=57';
 
-export const VERSION = 56;
+export const VERSION = 57;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
@@ -155,10 +157,18 @@ function trackRun() {
     try { localStorage.setItem(dailyKey, JSON.stringify(dayBest)); } catch { /* session only */ }
   }
 }
+// a badge, if it is one you did not have (badges.js)
+function badge(id, wait = 0) { if (learning || mode !== 'play') return; const b = badges.earn(id); if (b) { showBadge(b, wait); setTimeout(() => audio.event({ t: 'mend' }), wait); } }
+badges.volume(() => audio.muted ? 0 : audio.sfxVol);
+// somebody on this couch got home: what was it worth?
+function gotHome(t) {
+  for (const id of badges.home({ place: t.place, swims: t.stats.swims, dunks: t.stats.dunks, rivals: sim.tubers.filter(o => o.bot).length, last: t.wasLast })) badge(id, 1500);
+  if (R.level && !learning && badges.been(R.id, STOPS)) badge('been-everywhere', 1500);
+}
 // what your ghost needs to know: where you are, six times a second, and how it ended
 function written() {
   const me = sim.tubers[0]; taking.see(sim, me); if (!me.finished || taking.over) return;
-  taking.over = true; taking.beat = haunted && pref.ghost && me.finishT > 0 ? haunted.time - me.finishT : null; if (me.finishT > 0) keep(taking.name, taking.done(me.finishT, R), R);
+  taking.over = true; taking.beat = haunted && pref.ghost && me.finishT > 0 ? haunted.time - me.finishT : null; if (taking.beat > 0) badge('boo', 1500); if (me.finishT > 0) keep(taking.name, taking.done(me.finishT, R), R);
 }
 // going past it, and it going past you: said once each time, and not while the two of you are neck and neck
 function overtaken(gap) {
@@ -222,6 +232,7 @@ function lastHud(p, s) {
 }
 
 // the two buttons under the results, and the part of the screen the card leaves to the podium
+const RIVALS = badges.RULE.rivals;
 const REPLAY = ['rematch', 'results-next', 'results-lobby'];          // left to right; the middle one is only there after a single race of the tour's
 function lit(i) { sel.results = i; REPLAY.forEach((id, k) => $(id).classList.toggle('sel', k === i)); }
 const after = () => { const i = STOPS.indexOf(R.id); return !cup && !trial && R.level && i >= 0 && TOUR[(i + 1) % STOPS.length] || null; };
@@ -398,7 +409,7 @@ function toLobby(step = open() ? 'where' : 'game') {
 }
 // kept once it is here: on a machine that is busy drawing, even asking for it a second time can take seconds
 let globe = null;
-const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=56'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
+const theGlobe = async ms => globe ||= await Promise.race([import('./globe.js?v=57'), new Promise((_, no) => setTimeout(no, ms, Error('it never arrived')))]);
 async function hang() {
   const mine = front;
   try {
@@ -552,7 +563,7 @@ function showCup(rows) {
   const board = sim.tubers.map(t => ({ t, total: cupTotal(t.id) })).sort((a, b) => b.total - a.total);
   const top = board[0].total;
   const leaders = board.filter(r => r.total === top);
-  const champ = leaders[0].t;
+  const champ = leaders[0].t; if (last && raceType === 'tour' && !champ.bot && leaders.length === 1) badge('round-the-world');
   const heatResult = rows[0].finished ? nameOf(rows[0]) + (rows[0].bot || seats.length > 1 ? ' wins' : ' win') : 'No finishers';
   $('res-title').style.color = '';
   if (!last) {
@@ -706,8 +717,11 @@ function drain() {
       if (devOf[e.id]) input.rumble(devOf[e.id], 420, 1);
       if (e.left > 1) { big(solo ? "YOU'RE OUT!" : nameOf(t).toUpperCase() + ' IS OUT!'); $('big').classList.add('winner'); $('big').style.color = COLORS[t.color % COLORS.length]; bigUntil = sim.time + 1.7; }
     }
+    if (e.t === 'finish' && devOf[e.id]) gotHome(sim.tubers[e.id]);
+    else if (e.t === 'trick' && e.what === 'land' && e.clean && e.n >= badges.RULE.trick && devOf[e.id]) badge('flat-spin');
+    else if (e.t === 'boss' && e.what === 'beaten' && devOf[e.id]) badge('duck-off');
     let back = false;
-    if (e.t === 'dunk' && seats.length === 1 && !sim.last && !trial) { const me = devOf.findIndex(Boolean), what = grudge.dunk(e, me); if (what === 'payback') { back = true; pop(say('payback'), e, 'gold'); audio.event({ t: 'mend', id: me, x: e.x, y: e.y, z: e.z }); } if (e.id === me) got = what ? { id: me, who: nameOf(sim.tubers[e.by]).toUpperCase(), again: what === 'again', at: sim.time } : null; }
+    if (e.t === 'dunk' && seats.length === 1 && !sim.last && !trial) { const me = devOf.findIndex(Boolean), what = grudge.dunk(e, me); if (what === 'payback') { back = true; badge('payback'); pop(say('payback'), e, 'gold'); audio.event({ t: 'mend', id: me, x: e.x, y: e.y, z: e.z }); } if (e.id === me) got = what ? { id: me, who: nameOf(sim.tubers[e.by]).toUpperCase(), again: what === 'again', at: sim.time } : null; }
     if (e.t === 'dunk') { hitStop(devOf[e.id] || devOf[e.by] ? 0.09 : by(e) < 6 ? .035 : 0); if (devOf[e.id]) input.rumble(devOf[e.id], 220, 0.9); if (devOf[e.by]) { input.rumble(devOf[e.by], 90, 0.4); if (e.by !== e.id && !back) audio.event({ t: 'gotem' }); } if (devOf[e.id] && seats.length === 1) wet(); }
     else if (e.t === 'grab') { if (devOf[e.by]) grabbed = true; if (devOf[e.id]) input.rumble(devOf[e.id], 100, .55); }
     else if (e.t === 'toss' && !e.in && (devOf[e.id] || devOf[e.by])) { hitStop(.05); for (const i of [e.id, e.by]) if (devOf[i]) input.rumble(devOf[i], 150, .6); }
@@ -890,6 +904,7 @@ function advance(steps) {
     }
     sim.step(inputs); lesson?.see(inputs[0], sim.events);
     if (trial && mode === 'play') trackRun();
+    if (sim.phase === 'run' && mode === 'play') for (const t of sim.tubers) if (!t.bot && t.wasLast === undefined && t.s > R.LENGTH / 2) t.wasLast = sim.tubers.length > RIVALS && sim.tubers.every(o => o === t || o.s > t.s);
     if (taking && mode === 'play') written();
     drain();
     fear.step(DT);
@@ -1013,7 +1028,7 @@ async function setup3D() {
   let timeout;
   try {
     const { View } = await Promise.race([
-      import('./view.js?v=56'),
+      import('./view.js?v=57'),
       new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('3D download timed out')), 6500); })
     ]);
     const active = view = new View($('world'));
@@ -1073,6 +1088,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // The seam the gates drive. `advance` steps the SIM, not the clock: a
 // software-rendered frame takes most of a second, and a river cannot be
 // tested at four frames a second.
+setTimeout(badges.hand, 4000);
 dressed.then(() => { window.__tz = {      // once the river is dressed: a test starts a race without waiting for anything
   VERSION, get R() { return front ? selectedRiver() : R; }, COLORS, input, audio,
   get sim() { return sim; }, get cup() { return cup; }, route: () => couch.route(), get fear() { return fear; }, voices, get view() { return view; }, get mode() { return mode; }, get stopped() { return { for: freeze, again: Math.max(0, freezeCool) }; }, get front() { return front; }, get hop() { return hop; }, wipe, get busy() { return !!(passage || opening || wipe.busy); }, get seats() { return seats; }, get crew() { return dress(); },

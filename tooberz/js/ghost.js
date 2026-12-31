@@ -2,7 +2,7 @@
 // down six times a second and played back; it has no body, nobody can touch it and it touches nobody. Kept in this
 // browser and nowhere else, one for each river at each speed of water, and one for today's Daily Rush.
 // Pure: no three.js, no clock of its own. ghost-view.js draws it, level-lite.js does for the flat drawing.
-import { ball, box, cyl } from './parts.js?v=56';
+import { ball, box, cyl } from './parts.js?v=57';
 
 export const RATE = 6, LONGEST = 300;                          // times a second; and the longest run worth keeping, in seconds
 const KEY = 'tooberz:ghost:', cm = v => Math.round(v * 100), kept = new Map();

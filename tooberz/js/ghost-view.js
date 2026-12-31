@@ -1,7 +1,7 @@
 // The ghost, to look at (what it does: ghost.js). A bed sheet with two holes in it, sitting in a swim ring: one draw,
 // see-through, and fainter the nearer it is to you, so that it is never what you cannot see past.
 import * as THREE from '../vendor/three.module.min.js';
-import { where } from './ghost.js?v=56';
+import { where } from './ghost.js?v=57';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { sin, cos, PI } = Math;
 
 function sheet(phone) {

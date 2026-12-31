@@ -1,5 +1,13 @@
 # TOOBERZ
 
+## v57 — 2026-12-30
+
+**Twelve badges**
+
+- **Twelve silly things to have done**, a sticker for each: from Got There, for getting there, to Duck Off, for sending Mama Duck packing.
+- The cup at the top of the first page opens the album: what you have, and how to get the rest. B on a keyboard, Y on a controller.
+- A new one slides in as you earn it. They are yours for good.
+
 ## v56 — 2026-12-30
 
 **Race your own ghost**
