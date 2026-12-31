@@ -1,5 +1,16 @@
 # MOLT — versions
 
+## v0.30.0 — 2026-12-31
+
+Shadows, cracks and the yard.
+
+- Sun shadows soften with distance: sharp at the foot of a thing, about 28 cm of soft edge from something 7 m up. Lighter on iPad, off on phones.
+- Slab joints and cracks near you are cut into the concrete, with sides you can see, and break the way slabs do.
+- The yard is brighter at sunset, has slab joints, and holds puddles that mirror the walls when it rains.
+- Puddles no longer break up into dots where a reflection runs out of the picture.
+- Rain lands as thin rings and small crowns instead of white dots.
+- Lamps glow a little wider.
+
 ## v0.29.0 — 2026-12-31
 
 Running water in the hall.
