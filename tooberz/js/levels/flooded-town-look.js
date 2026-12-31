@@ -4,10 +4,10 @@
 // a hand's width in front of the wall the river really has. Everything solid in it is one material
 // (flooded-town-house.js), cut into stretches; people, stalls and boards are in flooded-town-things.js.
 import * as THREE from '../../vendor/three.module.min.js';
-import { U, UNI } from '../gorge.js?v=58';
-import { JUNCTION as J, SHED, CARS, roadAt } from './flooded-town.js?v=58';
-import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, COBBLE, IRON, NEON, TILE, LEAF, SIGNS, STRIPES, BLOOM, leaves, parasol, chair, crate, car, skiff, tower, arrow, scooter, cypress, rope, flags, washing, sagAt } from './flooded-town-house.js?v=58';
-import { BOARDS, DAYS, LONGS, TALLS, PICS, RAFTS, HOLD, unpack, signal, tram, wheel, person, glowAt, PINK, CYAN, LIME, AMBER, RED, VIOLET } from './flooded-town-things.js?v=58';
+import { U, UNI } from '../gorge.js?v=60';
+import { JUNCTION as J, SHED, CARS, roadAt } from './flooded-town.js?v=60';
+import { Buf, townMat, house, plain, TILES, pose, clamp, mix, sh, PI, PLASTER, STONE, WOOD, PAINT, CLOTH, BODY, COBBLE, IRON, NEON, TILE, LEAF, SIGNS, STRIPES, BLOOM, leaves, parasol, chair, crate, car, skiff, tower, arrow, scooter, cypress, rope, flags, washing, sagAt } from './flooded-town-house.js?v=60';
+import { BOARDS, DAYS, LONGS, TALLS, PICS, RAFTS, HOLD, unpack, signal, tram, wheel, person, glowAt, PINK, CYAN, LIME, AMBER, RED, VIOLET } from './flooded-town-things.js?v=60';
 
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const PLACES = [
@@ -28,7 +28,7 @@ const rng = (R, n) => { const f = R.mulberry(n); f.pick = a => a[f() * a.length 
 
 export function build(view, add, R, kit) {
   const { phone } = kit; kit.signs(BOARDS); unpack(kit.AT); const mat = townMat(kit.time, kit.sheet), soft = townMat(kit.time, kit.sheet, 1); kit.town = mat; kit.townSoft = soft;
-  const K = kit.keep('town' + phone, () => shape(R, phone, kit.AT)), len = phone ? 63 : 42;
+  const K = kit.keep('town' + phone, () => shape(R, phone, kit.AT)), len = phone ? 63 : 28;
   // the weather hides what is far down the street, so it is not drawn. A phone sees the houses near it in full and those beyond as plain fronts
   const reach = k => k * len > 290 ? (k * len > 430 ? 108 : 100) : k * len > 180 ? 125 : 165, FULL = 44;
   for (const { k, g } of K.sets) { const m = add(new THREE.Mesh(g, mat)); m.castShadow = m.receiveShadow = !phone; view.banks.push({ m, s: (k + .5) * len, near: -len / 2 - (phone ? 9 : 14), far: len / 2 + (phone ? FULL : reach(k)) }); }
@@ -79,7 +79,7 @@ export function raft(r, kit) {
 // ── the street ─────────────────────────────────────────────────────────────
 const SPOUTS = [[318, -1, 3.4, .7], [331, 1, 3.3, .7], [338.4, -1, 3.1, 1.7], [338.4, 1, 3.1, 1.7], [357, -1, 3.4, .7], [368, 1, 3.6, .9], [381, -1, 3.4, .7], [393, 1, 3.3, .7]];
 function shape(R, phone, AT) {
-  const CH = phone ? 63 : 42, r = rng(R, 4242), sets = new Map(), afar = new Map(), lamps = [], END = R.LENGTH + R.RUNOUT + 6;
+  const CH = phone ? 63 : 28, r = rng(R, 4242), sets = new Map(), afar = new Map(), lamps = [], END = R.LENGTH + R.RUNOUT + 6;
   const at = s => { const k = Math.floor(s / CH); if (!sets.has(k)) { const b = new Buf(R); b.lean = phone; b.lamps = lamps; sets.set(k, b); } return sets.get(k); };
   const plainAt = s => { const k = Math.floor(s / CH); if (!afar.has(k)) { const b = new Buf(R); b.lean = true; afar.set(k, b); } return afar.get(k); }, both = s => phone ? [at(s), plainAt(s)] : [at(s)], nobody = new Buf(R); nobody.lean = phone;
   const X = (s, side, d) => R.cx(s) + side * (R.halfW(s) + d), yaw = s => -Math.atan(R.dcx(s)), wide = s => Math.hypot(1, R.dcx(s)), hw = s => R.halfW(s) / wide(s), clear = s => R.surfY(s - 11) + 6.6;

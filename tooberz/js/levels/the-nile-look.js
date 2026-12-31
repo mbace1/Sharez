@@ -1,18 +1,18 @@
 // What the Nile looks like up close. Manual: LOOKS.md. Who is in it: the-nile-cast.js. The gate and the tomb: the-nile-tomb.js.
 // This file puts them where the level says they are, and moves what moves by the race's own clocks.
 import * as THREE from '../../vendor/three.module.min.js';
-import { KIND, palm, reeds, pads, tuft, boulder, Buf, limb as bufLimb, clamp, mix } from '../look-kit.js?v=58';
-import { heading, smooth } from '../parts.js?v=58';
-import { IN, OUT, HALL, HIGH, SPHINX, ROWERS, TORCHES, inHall, roofOver } from './the-nile.js?v=58';
-import { SAND, SHADE, BLUE, GOLD, INK, CREAM, RED, GREEN, WHO, head, sphinxHead, sphinxBody, sphinxLeg, sphinxArm, sphinxPaw, rower, rowerEyes, oar, hippo, folk, camel, mudhouse, jar, hull, felucca } from './the-nile-cast.js?v=58';
-import { signs, tiled, pyramid, gate, tomb, lit, lamp, fires, daylightAt, glareAt, doorSeen, gloomAt, HOLES } from './the-nile-tomb.js?v=58';
+import { KIND, palm, reeds, pads, tuft, boulder, Buf, limb as bufLimb, clamp, mix } from '../look-kit.js?v=60';
+import { heading, smooth } from '../parts.js?v=60';
+import { IN, OUT, HALL, HIGH, SPHINX, ROWERS, TORCHES, inHall, roofOver } from './the-nile.js?v=60';
+import { SAND, SHADE, BLUE, GOLD, INK, CREAM, RED, GREEN, WHO, head, sphinxHead, sphinxBody, sphinxLeg, sphinxArm, sphinxPaw, rower, rowerEyes, oar, hippo, folk, camel, mudhouse, jar, hull, felucca } from './the-nile-cast.js?v=60';
+import { signs, tiled, pyramid, gate, tomb, lit, lamp, fires, daylightAt, glareAt, doorSeen, gloomAt, HOLES } from './the-nile-tomb.js?v=60';
 const { TRIM, CLAY, WOOD, PLANK, CLOTH, GOLD: SHINY, PAINT, LOG, STONE } = KIND, PI = Math.PI, { sin, cos } = Math;
 const STONES = '#dcae6c', PINK = '#cf8a68', PINK2 = '#b87058';
 
 // ── the ground ─────────────────────────────────────────────────────────────
 const inside = s => smooth(IN - 1.5, IN + 1.5, s) * (1 - smooth(OUT - 1.5, OUT + 1.5, s)), C = new THREE.Color(), C2 = new THREE.Color();
 let river = null;                                          // whose torches light the walls
-export const ground = {
+export const ground = { carved: 1,
   colour(s, d, h, side) {
     if (inside(s) > .5) { C.set(d < -.2 ? '#4a4038' : inHall(s) && d < 4.2 ? '#c89a5c' : '#cfa062'); if (!river) return '#7a5c3c'; const k = lamp(river, s, Math.max(0, h), side * (river.halfW(s) + d)); return [C.r * k[0], C.g * k[1], C.b * k[2]]; }
     if (s > OUT - 4) return d < -.6 ? '#4a4540' : h < .9 ? '#6d4a40' : h > 4.4 ? '#e0a274' : '#b8705a';
@@ -20,7 +20,7 @@ export const ground = {
     return d < .9 ? '#8a6a3c' : d < 6.5 ? '#7fae34' : d < 11 ? '#b9b250' : '#f0c67e';   // black mud, green as far as the water reaches, and then sand
   },
   glsl: `float S = -vG.z; if (S > ${IN - 2}. && S < ${OUT + 1}.) { if (h > .2) { vec2 q = vec2(S, h); float r = floor(q.y / 1.3); q.x += mod(r, 2.) * 1.1; vec2 f = vec2(fract(q.x / 2.2) * 2.2, fract(q.y / 1.3) * 1.3); float j = min(min(f.x, 2.2 - f.x), min(f.y, 1.3 - f.y)); col *= (.84 + .30 * gh(vec2(floor(q.x / 2.2), r))) * mix(.42, 1., smoothstep(.02, .09, j)); } }
-  else if (S > ${OUT}.) { float b = gn(vec2(vG.y * 1.3 + gn(vG.xz * .25) * 3., 2.)); col *= .80 + .34 * b; col = mix(col, vec3(.16, .10, .10), smoothstep(.62, .78, gn(vG.xz * .35 + vG.y * .6)) * .45 * step(.6, h)); }
+  else if (S > ${OUT}.) { float steep = smoothstep(.86, .66, abs(normalize(cross(dFdx(vG), dFdy(vG))).y)) * step(.3, h); col = mix(col, carved(col, vec2(vG.x * .8 + vG.z, vG.y) * .8, far), steep); float b = gn(vec2(vG.y * 1.3 + gn(vG.xz * .25) * 3., 2.)); col *= .80 + .34 * b; col = mix(col, vec3(.16, .10, .10), smoothstep(.62, .78, gn(vG.xz * .35 + vG.y * .6)) * .45 * step(.6, h)); }
   else if (d > 9.) { float r = sin(vG.x * 1.9 + vG.z * .9 + 5. * gn(vG.xz * .22)); col *= .95 + .07 * r * (1. - smoothstep(20., 70., length(vViewPosition))); }
   else if (d > 1.) { float g = gn(vG.xz * 2.4) * .6 + gn(vG.xz * 8.) * .4; col = mix(col * vec3(.72, .86, .6), col * vec3(1.18, 1.12, .9), g); }`,
 };

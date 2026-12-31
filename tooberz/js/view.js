@@ -10,32 +10,32 @@
 // show: foam and glints carried along the current, and a pale rim at a
 // grazing angle.
 
-import { Ease } from './ease.js?v=58';
-import { ceiling, keep } from './ceilings.js?v=58';
-import { overBack } from './pool.js?v=58';
+import { Ease } from './ease.js?v=60';
+import { ceiling, keep } from './ceilings.js?v=60';
+import { overBack } from './pool.js?v=60';
 import * as THREE from '../vendor/three.module.min.js';
-import { CLASSIC } from './river.js?v=58';
-import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=58';
-import { createPost } from './post.js?v=58';
-import { Face, faceSeen, REST } from './face.js?v=58';
-import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=58';
-import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=58';
-import { Weather } from './weather.js?v=58';
-import { Whitewater } from './whitewater.js?v=58';
-import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=58';
-import { LastView, ashore, bankSeat, sign } from './last-view.js?v=58';
-import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=58';
-import { BossView } from './boss-view.js?v=58';
-import { GhostView } from './ghost-view.js?v=58';
-import { Pow } from './pow.js?v=58';
-import { LeapView } from './leap-view.js?v=58';
-import { Toybox } from './toybox.js?v=58';
-import { Jet } from './jet.js?v=58';
-import { OneDraw } from './one-draw.js?v=58';
-import { TourBox } from './tour-box.js?v=58';
-import { Eye, EYE, Panes } from './panes.js?v=58';
+import { CLASSIC } from './river.js?v=60';
+import { TUBE_R, TUBE_TUBE, WEAPON_IDS } from './sim.js?v=60';
+import { createPost } from './post.js?v=60';
+import { Face, faceSeen, REST } from './face.js?v=60';
+import { gorgeGround, buildGorge, U as gorgeAir } from './gorge.js?v=60';
+import { LevelLook, levelGround, lookReady, fetchLook } from './level-look.js?v=60';
+import { Weather } from './weather.js?v=60';
+import { Whitewater } from './whitewater.js?v=60';
+import { alone, calm, comeHome, homeCamera } from './homecoming.js?v=60';
+import { LastView, ashore, bankSeat, sign } from './last-view.js?v=60';
+import { room, hold, limb, teeter, clamber, cling, tied } from './holding.js?v=60';
+import { BossView } from './boss-view.js?v=60';
+import { GhostView } from './ghost-view.js?v=60';
+import { Pow } from './pow.js?v=60';
+import { LeapView } from './leap-view.js?v=60';
+import { Toybox } from './toybox.js?v=60';
+import { Jet } from './jet.js?v=60';
+import { OneDraw } from './one-draw.js?v=60';
+import { TourBox } from './tour-box.js?v=60';
+import { Eye, EYE, Panes } from './panes.js?v=60';
 
-import { COLORS, CREW } from './palette.js?v=58';
+import { COLORS, CREW } from './palette.js?v=60';
 export { COLORS };
 
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();

@@ -1,8 +1,8 @@
 // VENICE — the last night of carnival. Blue dusk on the small canals, bridges low enough to take your hat, the gondolas
 // coming home the wrong way up the Grand Canal, a party on the piazza, and fireworks over the lagoon.
-import { box, ball, cyl, cone, limb, sign, glow, smooth, walk, heading, clamp, mix } from '../parts.js?v=58';
-import { partyPool, withPool } from '../pool.js?v=58';
-import { people } from './kit.js?v=58';
+import { box, ball, cyl, cone, limb, sign, glow, smooth, walk, heading, clamp, mix } from '../parts.js?v=60';
+import { partyPool, withPool } from '../pool.js?v=60';
+import { people } from './kit.js?v=60';
 const POOL = partyPool({ name: 'CARNIVAL', wear: 'pike', s: 408, to: 450, hw: 13, pour: .045, pads: [[415, -5.6], [423.5, -3.6]], giant: 432, train: 414, waves: 2, treats: [[430, 6], [430, 8.4]], boats: [[438, 9.5, .1]] });
 
 const CANAL = [[34, 58, -.5], [84, 108, .86], [130, 154, -.7], [182, 206, .8], [230, 254, -.72], [318, 344, .55], [368, 392, -.5], [470, 494, .7], [510, 534, -.44]];
@@ -53,7 +53,7 @@ const gondola = c => [box(0, .16, 0, .66, .3, 2.5, '#17181f', { hard: 1 }), box(
 const stall = c => [box(0, .1, 0, 1.6, .22, 1, '#6a4a34'), box(0, .65, .5, 1.35, .32, .3, c), box(0, 2.7, 0, 1.6, .1, 1.1, c), limb([-1.45, 0, 0], [-1.45, 2.7, 0], .05, CREAM), limb([1.45, 0, 0], [1.45, 2.7, 0], .05, CREAM), ball(0, 1.45, -.3, .3, .34, .3, '#f0b890'), box(0, .85, -.3, .32, .4, .24, CREAM), ...glow([ball(-1.1, 2.3, 1, .2, .24, .2, LIT), ball(1.1, 2.3, 1, .2, .24, .2, LIT)])];
 
 export default {
-  id: 'venice', look: () => import('./venice-look.js?v=58'), ropes: [{ s: 52, u: 1.8, side: 1, tree: 'hoist', c: '#5a3a3a', leaf: '#2f3a44' }], noArch: [...LOWS.map(s => [s - 9, s + 9]), [GRAND[0] + 16, 329], [BIG - 9, 364], [MASK - 9, MASK + 9], POOL.shut], name: 'Venice', short: 'Venice', place: 'Italy, on the last night of carnival', sign: 'VENICE', bank: '#ffb03a',
+  id: 'venice', look: () => import('./venice-look.js?v=60'), ropes: [{ s: 52, u: 1.8, side: 1, tree: 'hoist', c: '#5a3a3a', leaf: '#2f3a44' }], noArch: [...LOWS.map(s => [s - 9, s + 9]), [GRAND[0] + 16, 329], [BIG - 9, 364], [MASK - 9, MASK + 9], POOL.shut], name: 'Venice', short: 'Venice', place: 'Italy, on the last night of carnival', sign: 'VENICE', bank: '#ffb03a',
   brief: 'The last night of carnival. Sit down for the low bridges, mind the gondolas coming the other way, and stay for the fireworks.',
   pool: POOL, pads: POOL.pads, course, light, ground, fronts: () => true, stones: '#5f6a80', moss: 9, flat: 1, low: LOWS.map(s => ({ s })),
 
