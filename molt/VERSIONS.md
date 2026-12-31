@@ -1,5 +1,16 @@
 # MOLT — versions
 
+## v0.29.0 — 2026-12-31
+
+Running water in the hall.
+
+- A gutter has given way in the broken roof: water falls eight metres into the hall, breaks into clumps on the way down, and throws up spray and mist where it lands.
+- It runs across the slabs, round loose stones with foam behind them, and into a grate in the floor. Rain swells it. You hear it nearer or further off, and your boots splash in it.
+- The damp floor round the water has an edge now instead of soft smoky patches.
+- Phones have no mirror in the floor, so wet floor there now holds the sky, the roof beams and the walls.
+- Pieces shot off robots glance off before they reach your eyes.
+- Two labels on screen never lie on top of each other.
+
 ## v0.28.1 — 2026-12-31
 
 - Six far-off parts of the old library had been joined into pieces that were always drawn. They are left out again when you are far away.
