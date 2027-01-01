@@ -55,7 +55,7 @@ jobs:
         run: node sange/test/camp.cjs
       - name: What is left when a night is over
         run: node sange/test/keep.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sange-offline-preview
           path: dist/
