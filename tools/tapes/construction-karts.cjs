@@ -5,7 +5,7 @@
 // game's own chase camera. window.__ck is the game's seam.
 const open = (track, at, o = {}) => async (p) => {
   const r = await p.eval(async ([track, at, o]) => {
-    const C = window.__ck, { rivals } = await import('./js/sim.js?v=5');
+    const C = window.__ck, { rivals } = await import('./js/sim.js?v=6');
     C.blind = 1;
     if (!C.run || C.run.o.attract) C.start({ kind: 'single', track, cls: 'rush' });
     const run = C.run, seed = o.seed ?? 5, A = new run.constructor({ track, cls: 'rush', mode: 'race', seed, who: rivals(seed, 24, []).map((w, i) => ({ ...w, uid: i })), attract: true, warm: 0 });
