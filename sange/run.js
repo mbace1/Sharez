@@ -86,8 +86,8 @@ export const toughness = (kind, stage) => (TOUGH[kind] || [0, 0, 0])[Math.min(2,
 export const cladding = (stage, all = false) => all ? 1 : [0, .4, .7][Math.min(2, Math.floor(stage / STEPS))];
 // How many may be striking at once. It counts for more than how many of them there are
 // It climbs faster from the second act on, when somebody has four gifts and two of them have met
-export const strikers = (stage, players = 1) => Math.min(9 + 2 * players, Math.round(Math.min(11, 2 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0)) * (1 + CO.strike * (players - 1))));
-export const alive = (stage, players = 1, light = false) => Math.min(light ? 10 + players : 13 + 2 * players, Math.round((8 + Math.floor(stage * 0.6)) * (1 + CO.crowd * (players - 1))));
+export const strikers = (stage, players = 1) => Math.min(9 + 2 * players, Math.round(Math.min(11, 4 + Math.floor((stage + 1) / 2) + Math.floor(stage / STEPS) + (stage > STEPS + 1 ? 1 : 0)) * (1 + CO.strike * (players - 1))));
+export const alive = (stage, players = 1, light = false) => Math.min(light ? 10 + players : 13 + 2 * players, Math.round((10 + Math.floor(stage * 0.4)) * (1 + CO.crowd * (players - 1))));
 // What each friend beside you adds: two of you are better than twice one, so it is more than it looks like.
 // `boss` and `big` are life, `crowd` how many more stand there and `strike` how many more may come at once. Measured with two and with four (test/run.cjs --measure)
 // and `rest`, by how many of you there are, is how much of his breather each of them takes: there is only room for so many on the screen,
@@ -103,7 +103,7 @@ function draw(rng, w) {
 // never who the seed says they are, so a friend joining does not reroll the road.
 export function muster(seed, stage, road, players = 1) {
   const rng = rngFrom(`${seed}/muster/${stage}/${road.type}/${road.host}`), host = HOSTS.find((h) => h.id === road.host) || HOSTS[0];
-  const base = (24 + stage * 5) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : road.type === 'lamp' ? 1.5 : 1);
+  const base = (32 + stage * 5) * host.crowd * (road.type === 'hunt' ? 0.8 : road.type === 'bell' ? 2 : road.type === 'lamp' ? 1.5 : 1);
   const n = Math.round(base * (1 + 0.5 * (players - 1))), one = Math.round(base);
   const out = []; for (let i = 0; i < n; i++) out.push(draw(rng, host.w));
   // whoever the rest walk behind. One to a wave, spread through it, never first

@@ -64,7 +64,7 @@ assert.equal(met.roads.size, 6, 'every road turns up'); assert.equal(met.hosts.s
 assert.equal(met.offered.size, BLESSINGS.filter((b) => !b.coop).length, 'every blessing is offered to somebody');
 for (let s = 1; s < LENGTH; s++) assert(strikers(s) >= strikers(s - 1) && alive(s) >= alive(s - 1), 'it never gets easier by itself');
 // what a friend adds: more of them for each of you, life for a boss, and never more bodies than a machine can carry; one alone has the night he always had
-assert.deepEqual([0, 3, 5, 8, 11].map(s => [strikers(s), alive(s), alive(s, 1, true)].join('/')), ['2/8/8', '4/9/9', '6/11/11', '9/12/11', '11/14/11'], 'one alone');
+assert.deepEqual([0, 3, 5, 8, 11].map(s => [strikers(s), alive(s), alive(s, 1, true)].join('/')), ['4/10/10', '6/11/11', '8/12/11', '11/13/11', '11/14/11'], 'one alone');
 for (let s = 0; s < LENGTH; s++) for (let n = 2; n <= 4; n++) { assert(strikers(s, n) > strikers(s, n - 1) || strikers(s, n) === 9 + 2 * n, `stage ${s}: ${n} of you are pressed no harder than ${n - 1}`); assert(alive(s, n) >= alive(s, n - 1) && alive(s, n) <= 21 && alive(s, n, true) <= 14, 'a crowd, not a crash'); assert(CO.rest[n] < 1 && CO.boss * (n - 1) > 0); }
 const distinct = new Set(seeds.map((s) => JSON.stringify(Array.from({ length: LENGTH }, (_, i) => roadsFor(s, i)))));
 assert(distinct.size > 395, 'two seeds are two different nights');

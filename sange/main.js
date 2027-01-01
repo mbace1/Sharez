@@ -1,22 +1,22 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, skyOf, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=24';
-import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=24';
-import { HUE, Spirits } from './spirits.js?v=24';
-import { faceOf } from './faces.js?v=24';
-import { Offers } from './offers.js?v=24';
-import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=24';
-import { Wrath } from './wrath.js?v=24';
+import { ACROSS, cladding, LAMPLIT, PLANT, TREE, WENT_OUT, OATHS, QUIET, STORY, SWORDS, TRAITS, oathsFor, remarkFor, tradesFor, traitOf, grudges, passBy, skyOf, weatherOf, ACTS, BLESSINGS, CO, HOSTS, LENGTH, MASKS, MOVES, PAIRS, PETAL_REST, ROADS, actAlong, actOf, alive as crowdCap, cleanSeed, giftOf, giftsFrom, isBoss, maskOf, muster, newSeed, offerFor, rngFrom, roadsFor, strikers, toughness } from './run.js?v=26';
+import { DARK, DEPTH, FORMS, FULL, PER, ROOTS, charmOf, charmsOf, costOf, dark, feed, formOf, gives, grown, knows, mayGo, over, stoneOf, swordOf, waitsFor, worth } from './keep.js?v=26';
+import { HUE, Spirits } from './spirits.js?v=26';
+import { faceOf } from './faces.js?v=26';
+import { Offers } from './offers.js?v=26';
+import { broomOn, buildWell, Lamp, lights, planted, post, Sapling, stone } from './camp.js?v=26';
+import { Wrath } from './wrath.js?v=26';
 import { buzz, goFull, keepAwake, touch } from '../lib/phone.js';
-import { drawing, family, glyph as padSign } from './pads.js?v=24';
-import { crows, fires, souls } from './wood.js?v=24';
-import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=24';
-import { litter, reap, smallThings } from './small.js?v=24';
-import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=24';
-import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=24';
-import { Score, grove } from './score.js?v=24';
-import { Voices } from './voices.js?v=24';
-import { buildRyu } from './ryu.js?v=24';
+import { drawing, family, glyph as padSign } from './pads.js?v=26';
+import { crows, fires, souls } from './wood.js?v=26';
+import { snuff, GLOWS, WHO, crawling, wade, warm, raining, setWeather, sheet, COLS, RING, VIEW, gutter, blood, breathe, cam, canvas, chips, cut, dust, fire, ground, lens, light3D, lying, mist, pacer, picture, tier, pall, petals, reduceMotion, scene, slideUp, setPhase, setView, shoot, sparks, wind } from './place.js?v=26';
+import { litter, reap, smallThings } from './small.js?v=26';
+import { Puppet, fallOf, loadPuppets, rehearse, showOf, told } from './puppet.js?v=26';
+import { Flares, LOUD, Marks, Quakes, Seams, sickle, sickleG, Needles, Shades, Splash, Twig, Ripples } from './ink.js?v=26';
+import { Score, grove } from './score.js?v=26';
+import { Voices } from './voices.js?v=26';
+import { buildRyu } from './ryu.js?v=26';
 
 await loadPuppets(new URL('./models/', import.meta.url).href, light3D); rehearse(scene);
 
@@ -129,12 +129,12 @@ let heat = 0;
 // the whole sky lights up, and for a moment every one of them has forgotten you
 function gawk() { let n = 0; for (const e of enemies) if (!e.dead && e.state === 'fight' && !e.atk && !BOSS.has(e.kind) && e.stagger <= 0 && !(e.callT > 0 || e.ringT > 0)) { e.offT = 0.85; e.guarding = e.tok = false; e.drawT = e.showT = 0; n++; } return n; }
 // the storm: a front crosses the clearing, and it takes everybody some way with it. The dead weigh less than you
-const blown = () => run.sky === 'wind' && wind.s < 24 && Math.hypot(WIND.x, WIND.z) > 1.6;
+const blown = () => run.sky === 'wind' && wind.s < 24 && Math.hypot(PUSH.x, PUSH.z) > 1.2;
 function weather(dt) {
   if (run.sky !== 'wind' || run.phase !== 'fight') return;
   if ((run.gustT = (run.gustT ?? 3) - dt) <= 0) { run.gustT = rand(5.5, 8.5); wind.gale(VIEW.yaw + (Math.random() < 0.5 ? 1 : -1) * rand(1, 2.1), 1); SFX.wind(1.1); }
-  if (!blown()) return; for (const f of [...players, ...enemies]) if (!f.dead && !f.down && f.state === 'fight' && !f.K?.poise) { const k = (f.isPlayer ? 0.10 : 0.30) * dt; f.move(WIND.x * k, WIND.z * k); }
-  for (const a of arrows) { a.m.position.x += WIND.x * 0.75 * dt; a.m.position.z += WIND.z * 0.75 * dt; }
+  if (!blown()) return; for (const f of [...players, ...enemies]) if (!f.dead && !f.down && f.state === 'fight' && !f.K?.poise) { const k = (f.isPlayer ? 0.10 : 0.30) * dt; f.move(PUSH.x * k, PUSH.z * k); }
+  for (const a of arrows) { a.m.position.x += PUSH.x * 0.75 * dt; a.m.position.z += PUSH.z * 0.75 * dt; }
 }
 let voices = null, boltT = 6;
 function wood(dt) {
@@ -160,6 +160,7 @@ const TUNE = Object.fromEntries(TUNE_DEF.map(d => [d[0], d[5]]));
 try { Object.assign(TUNE, JSON.parse(localStorage.getItem('sange-tune-9') || '{}')); } catch (e) {}
 // how far a player's strike may step to find somebody, and how far it looks
 const STEP = { cut: [2.1, 3.7], sweep: [1.5, 3.4], thrust: [3.6, 5.4] };
+const HOT = 1.1;                                     // for this long after steel has met somebody, the next blow finds the next one from much further off: from one to another, and nobody walks
 const PETALS = 5, LENT = 3;                           // a life, and how much more of it the tree will lend you
 // Who they are. All of them are dead. `ring` is where they wait, `reach` where they
 // strike from. `run` is how they walk, which is slowly; `rush` is what they do the
@@ -167,16 +168,16 @@ const PETALS = 5, LENT = 3;                           // a life, and how much mo
 // get there: a giant takes his time. `wind` stretches the wind-up: that
 // stretch is the time you are given to read it.
 const KIND = {
-  zombie: { hp: 1, run: 1.1, push: 4, rush: 0, turn: 3.2, ring: 0, reach: 1.35, wind: 1.6, rest: [0.7, 1.5], atk: ['claw'], ki: 4 },
-  bandit: { hp: 1, run: 1.35, push: 8, rush: 4.0, turn: 7, ring: 3.3, reach: 1.95, wind: 2.45, rest: [1.0, 2.2], atk: ['cut'], guards: 0.5, wrist: 0.45, ki: 5 },
-  ronin: { hp: 2, run: 1.3, push: 7, rush: 3.5, turn: 6, ring: 3.0, reach: 2.05, wind: 2.25, rest: [1.2, 2.2], atk: ['cut', 'cut', 'sweep'], guards: true, ki: 7 },
-  spear: { hp: 2, run: 1.3, push: 7, rush: 3.0, turn: 5, ring: 4.0, reach: 3.35, wind: 1.3, rest: [1.4, 2.4], atk: ['pike'], ki: 7 },
+  zombie: { hp: 1, run: 1.4, push: 4, rush: 0, turn: 4.2, ring: 0, reach: 1.95, wind: 1.45, rest: [0.4, 1.0], atk: ['claw'], ki: 4 },
+  bandit: { hp: 1, run: 1.35, push: 8, rush: 4.0, turn: 7, ring: 2.7, reach: 1.95, wind: 2.1, rest: [0.6, 1.4], atk: ['cut'], guards: 0.5, wrist: 0.45, ki: 5 },
+  ronin: { hp: 2, run: 1.3, push: 7, rush: 3.5, turn: 6, ring: 2.6, reach: 2.05, wind: 2.0, rest: [0.7, 1.5], atk: ['cut', 'cut', 'sweep'], guards: true, ki: 7 },
+  spear: { hp: 2, run: 1.3, push: 7, rush: 3.0, turn: 5, ring: 3.6, reach: 3.35, wind: 1.3, rest: [0.9, 1.7], atk: ['pike'], ki: 7 },
   archer: { hp: 1, run: 1.3, push: 6, turn: 5, ring: 8, reach: 14, wind: 1, rest: [2.4, 4.0], atk: [], ki: 6 },
-  shinobi: { hp: 1, run: 3.4, push: 26, rush: 4.8, turn: 11, ring: 4, reach: 1.9, wind: 1.5, rest: [1.2, 2.2], atk: ['saix', 'stab'], guards: true, wrist: 0.6, ki: 8 },
+  shinobi: { hp: 1, run: 3.4, push: 26, rush: 4.8, turn: 11, ring: 4, reach: 1.9, wind: 1.5, rest: [0.8, 1.6], atk: ['saix', 'stab'], guards: true, wrist: 0.6, ki: 8 },
   // catches the first cut in the sai and answers from behind; the second goes through
   // (his row is above) and the rest are what the wood itself sent
-  glaive: { hp: 2, run: 1.3, push: 7, rush: 3.0, turn: 5, ring: 4.0, reach: 3.0, wind: 1.35, rest: [1.4, 2.4], atk: ['reap', 'reap', 'pike'], ki: 8 },
-  gaki: { hp: 1, run: 2.2, push: 16, rush: 3.9, turn: 7, ring: 3.6, reach: 2.9, wind: 1.15, rest: [1.0, 2.4], atk: ['pounce'], ki: 5, mid: 0.5 },
+  glaive: { hp: 2, run: 1.3, push: 7, rush: 3.0, turn: 5, ring: 3.6, reach: 3.0, wind: 1.35, rest: [0.9, 1.7], atk: ['reap', 'reap', 'pike'], ki: 8 },
+  gaki: { hp: 1, run: 2.2, push: 16, rush: 3.9, turn: 7, ring: 3.0, reach: 2.9, wind: 1.15, rest: [0.7, 1.6], atk: ['pounce'], ki: 5, mid: 0.5 },
   headless: { hp: 6, run: 0.95, push: 3.5, rush: 1.9, turn: 1.7, ring: 0, reach: 3.1, wind: 1, rest: [0.9, 1.7], atk: ['nodsweep', 'nodsweep', 'nodcut'], poise: 3, ki: 14 },
   // he hangs back and points: two of them come at once, one from each side. When he falls the rest have nobody to look at
   chief: { hp: 5, run: 1.6, push: 9, rush: 3.4, turn: 6, ring: 6.2, reach: 2.2, wind: 1.35, rest: [2.0, 3.2], atk: ['cut', 'sweep'], guards: true, ki: 14 },
@@ -194,13 +195,15 @@ const KIND = {
   master: { hp: 130, run: 2.0, push: 16, rush: 4.3, turn: 9, ring: 2.8, reach: 2.7, wind: 1.9, rest: [1.0, 1.7], atk: ['cut', 'sweep', 'thrust'], guards: true, poise: 26, ki: 40 },
 };
 
-const WIND = wind.now;
+// how fast they come while they are still far off
+const HASTE = { zombie: 2.6, bandit: 3.9, ronin: 3.6, spear: 3.4, glaive: 3.4, shinobi: 4.6, gaki: 4.2, chief: 3.2, oni: 2.2, troll: 2.1, headless: 1.7 };
+const WIND = wind.now, PUSH = wind.push;
 // ---------- fighters ----------
 const ATK = {
   cut: { w: 0.26, a: 0.11, r: 0.36, reach: 2.0, arc: 0.6, lunge: 0.45 },
   sweep: { w: 0.34, a: 0.14, r: 0.42, reach: 2.1, arc: 1.25, lunge: 0.25 },
   thrust: { w: 0.28, a: 0.10, r: 0.4, reach: 2.45, arc: 0.32, lunge: 0.8 },
-  claw: { w: 0.42, a: 0.14, r: 0.55, reach: 1.4, arc: 0.9, lunge: 0.25 },
+  claw: { w: 0.42, a: 0.14, r: 0.55, reach: 1.4, arc: 0.9, lunge: 0.85 },
   smash: { w: 0.78, a: 0.16, r: 0.95, reach: 2.6, arc: 0.8, lunge: 0.45 },
   swipe: { w: 0.72, a: 0.2, r: 0.85, reach: 2.45, arc: 1.5, lunge: 0.3 },
   kiai: { w: 0.34, a: 0.24, r: 0.55, reach: 3.3, arc: 4, lunge: 0 },
@@ -274,7 +277,7 @@ class Fighter {
     if (this.evT > 0.06) { if (this.isPlayer) this.buffer = { type, t: 0.4 }; return false; }
     if (this.atk) { if (type === 'kiai' && this.atk.type !== 'kiai' && this.atk.phase !== 'a') { this.atk = null; this.spin = 0; } else { if (type !== 'kiai') this.buffer = { type, t: 0.4 }; return false; } }
     const me = this.isPlayer, s = ATK[type], basic = type === 'cut' || type === 'sweep' || type === 'thrust';
-    const mine = me && ME[type], m = me ? 0.74 * TUNE.atkSpeed * (1 - 0.1 * lvl('flow')) * (this.sword.tempo || 1) : 1, wind = me || this.display ? 1 : this.K.wind * TUNE.foeWind / this.quick * (worn1('wick') ? 1.14 : 1) * (grim('swift') ? 0.8 : 1);
+    const mine = me && ME[type], m = me ? 0.74 * quick() * TUNE.atkSpeed * (1 - 0.1 * lvl('flow')) * (this.sword.tempo || 1) : 1, wind = me || this.display ? 1 : this.K.wind * TUNE.foeWind / this.quick * (worn1('wick') ? 1.14 : 1) * (grim('swift') ? 0.8 : 1);
     // riposte: the strike that answers a parry has no wind-up to speak of and no guard can meet it
     const rip = me && basic && this.riposteT > 0, step = aim ? aim.step : me && this.running && this.speedNow > 3 ? 2.3 : null;
     const dash = me && !rip && basic && type !== 'sweep' && step > 1.75;
@@ -333,7 +336,7 @@ class Fighter {
     if (this.down) { this.downT -= dt; this.speedNow = 0; if (this.downT <= 0) bleedOut(this); return; }
     if (this.evT > 0) {
       this.evT -= dt;
-      const u = Math.max(0, this.evT / this.evTot), sp = (blown() ? 1 + clamp((WIND.x * this.evV.x + WIND.z * this.evV.z) * 0.09, -0.25, 0.45) : 1) * (this.isPlayer ? TUNE.dodgeSpeed * (1 + 0.06 * lvl('wind')) : this.evSp || 7) * (0.3 + 0.7 * u);
+      const u = Math.max(0, this.evT / this.evTot), sp = (blown() ? 1 + clamp((PUSH.x * this.evV.x + PUSH.z * this.evV.z) * 0.09, -0.25, 0.45) : 1) * (this.isPlayer ? TUNE.dodgeSpeed * (1 + 0.06 * lvl('wind')) : this.evSp || 7) * (0.3 + 0.7 * u);
       this.move(this.evV.x * sp * dt, this.evV.z * sp * dt); this.speedNow = sp;
       if (this.evHit) shadeCut(this);
       if (this.evT <= 0 && !this.isPlayer) this.offT = 0.42;          // he lands, and has to find his feet
@@ -453,9 +456,10 @@ class Fighter {
     const gives = !may && e.backT > 0 && d < near + 2, feint = !may && !gives && e.itchF < 0 ? e.itchF > -0.45 ? 1 : -1 : 0; if (gives) radial = -1; else if (feint) radial = feint;
     // let go, it covers the last few metres at a run
     e.rushing = may && !!K.rush && radial > 0 && (e.rushing || d > reach + 0.9);
-    const pace = (e.rushing ? K.rush : gives || feint ? Math.max(K.run, (K.rush || 0) * 0.62) : K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? e.rushing && d > reach + 1.5 ? 0.5 : 0.1 : gives || feint ? 0.25 : 0.7);          // he comes in on a curve
+    e.hastens = e.state === 'fight' && !e.rushing && !gives && !feint && radial > 0 && d > near + (e.hastens ? 0.7 : 1.5) && HASTE[e.kind] || 0;          // nobody strolls up to a fight
+    const pace = (e.rushing ? K.rush : gives || feint ? Math.max(K.run, (K.rush || 0) * 0.62) : e.hastens || K.run * (d > 6 ? 1.25 : may ? 1 : 0.7)) * e.quick * TUNE.foeSpeed, side = e.strafe * (radial > 0 && d > 5 ? 0.12 : may ? e.rushing && d > reach + 1.5 ? 0.5 : 0.1 : gives || feint ? 0.25 : 0.7);          // he comes in on a curve
     const vx = (fx * radial - fz * side) * pace, vz = (fz * radial + fx * side) * pace;
-    e.pace(vx, vz, dt); e.running = e.rushing;
+    e.pace(vx, vz, dt); e.running = e.rushing || e.hastens > 2.8;
   }
   // Where he waits. They do not stand in a heap: each goes to where there is most room round you, until you are in the
   // middle of them. When there is room enough they go round with one another, now one way and now the other
@@ -618,7 +622,7 @@ let combo = 0, comboT = 0, comboBest = 0, felled = 0;
 // that line is found, turned to and stepped up to. Nobody there: it goes where you pointed.
 function aimFor(p, type) {
   const push = Math.hypot(p.go.x, p.go.z) > 0.25, want = push ? Math.atan2(p.go.x, p.go.z) : p.yaw, [most, look] = STEP[type] || [0, 4];
-  const far = p.sword.reach || 1, more = (1 + 0.12 * lvl('reach') + (type === 'thrust' ? 0.15 * lvl('needle') : 0));
+  const far = p.sword.reach || 1, hot = time - (p.hotT ?? -9) < HOT ? type === 'thrust' ? 1.3 : 1.85 : 1, more = hot * (1 + 0.12 * lvl('reach') + (type === 'thrust' ? 0.15 * lvl('needle') : 0));
   let best = null, bs = 1e9;
   const see = (x, z, r, o) => {
     const dx = x - p.pos.x, dz = z - p.pos.z, d = Math.max(0, Math.hypot(dx, dz) - r), off = Math.abs(angDiff(Math.atan2(dx, dz), want));
@@ -789,9 +793,18 @@ function crossed(att, def, mid) {
   for (const o of enemies) { if (o === def || o.dead || o.K.poise || o.state !== 'fight' || o.fade > 0.5 || o.alt > 0) continue; const dx = o.pos.x - def.pos.x, dz = o.pos.z - def.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 2.6) bump(o, new V3(dx / d, 0, dz / d), 4); }
   if (big) { worn(def, 4); return 3; } return def.hp;
 }
+// A chain nobody has broken makes the hand quicker: a little at ten, more at twenty-five, most at fifty. And at each of those, and every
+// twenty-five after, it gives something back: a petal, and everybody near is pushed off his feet by it. Being hit ends it
+const quick = () => combo >= 50 ? 0.80 : combo >= 25 ? 0.87 : combo >= 10 ? 0.93 : 1;
+function surge(p) {
+  if (combo >= 25) for (const q of players) if (alive(q)) heal(q, 1); feel(p, 'read'); SFX.bell(); word(p, combo >= 25 ? '花' : '閃'); wave(p.pos.x, p.pos.z, combo >= 25 ? 5 : 3.4, PCOLS[p.slot]); petals.burst(p.pos.x, 1.4, p.pos.z, 40); mist.part(p.pos.x, p.pos.z, 3, 0.9);
+  const el = $('chain'); el.animate?.([{ transform: 'scale(1.7)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  if (combo >= 25) for (const o of enemies) { if (o.dead || o.K.poise || o.state !== 'fight' || o.alt > 0) continue; const dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 4) bump(o, new V3(dx / d, 0, dz / d), 5); }
+  if (!known.has('chained')) { taught('chained'); say('閃', 'Do not let it stop: the longer the chain, the quicker your hand. At twenty-five it gives a petal back'); }
+}
 // what every landed strike feeds: the chain and the kiai
 function counted(att, def) {
-  combo++; comboT = 3; comboBest = Math.max(comboBest, combo); if (!(att.atk && att.atk.type === 'kiai')) gainKi(att, 0.6);          // a shout does not pay for the next one
+  combo++; comboT = 3; comboBest = Math.max(comboBest, combo); if (att.isPlayer) { att.hotT = time; if (combo === 10 || combo % 25 === 0) surge(att); } if (!(att.atk && att.atk.type === 'kiai')) gainKi(att, 0.6);          // a shout does not pay for the next one
 }
 // what comes out of them: blood, if there is any left to lose; bone and old cloth if not
 function spill(f, at, n, spd, dirv, up) { if (f.isPlayer) return blood.emit(at, n, spd, dirv, up); chips.emit(at, Math.ceil(n * 0.55), spd, dirv, up); dust.emit(at, Math.ceil(n * 0.12), spd * 0.35, dirv, 0.1); }
@@ -1142,7 +1155,7 @@ function bleedOut(p) { p.down = false; die(p, { pos: p.pos.clone() }, new V3(p.p
 // he who told them what to do is gone, and for a moment none of them knows
 const PAIRS2 = new Set(['zombie', 'bandit', 'ronin', 'spear', 'glaive', 'gaki', 'shinobi']);
 function lost(c) {
-  let n = 0; for (const o of enemies) { if (o.dead || o.K.poise || o.kind === 'chief' || o.kind === 'monk' || Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) > 11) continue; o.both = null; o.tok = o.guarding = false; o.cd = Math.max(o.cd, rand(1.8, 3)); o.backT = rand(1.4, 2.4); if (o.atk && o.atk.phase === 'w') o.atk = null; o.plan.length = 0; if (n++ < 2) word(o, '怯'); }
+  let n = 0; for (const o of enemies) { if (o.dead || o.K.poise || o.kind === 'chief' || o.kind === 'monk' || Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) > 11) continue; o.both = null; o.tok = o.guarding = false; o.cd = Math.max(o.cd, rand(1.8, 3)); o.backT = rand(1.4, 2.4); o.drawT = o.showT = 0; if (o.atk && o.atk.phase === 'w') o.atk = null; o.plan.length = 0; if (n++ < 2) word(o, '怯'); }
   if (n) { SFX.sigh(); SFX.toll(); } return n;
 }
 function die(def, att, mid, dirv, a, final) {
@@ -1443,7 +1456,7 @@ function enlist(o, more = {}) {
   const lurk = o.kind !== 'zombie' && more.state !== 'enter', plates = gameMode === 'horde' && ARMED.has(o.kind) ? cladding(run.stage, grim('clad')) : 0; if (plates && (run.plates || Math.random)() < plates) o = { ...o, clad: 1 + Math.max(1, ACTS.indexOf(actOf(run.stage))) };
   const e = new Fighter({ ...o, yaw: o.yaw + (lurk ? rand(-0.7, 0.7) : 0) }); e.opts = o; e.cd = rand(0.3, 1.2);
   if (gameMode === 'horde') e.hp += toughness(e.kind, run.stage);
-  e.wants = !!run.ward && WANTS.has(e.kind) && Math.random() < 0.42; meet(e.kind); Object.assign(e, lurk ? { state: 'lurk', riseT: rand(0.5, 2.2) } : {}, more); e.maxHp = e.hp; e.riseN = e.riseT; enemies.push(e); return e;
+  e.wants = !!run.ward && WANTS.has(e.kind) && Math.random() < 0.42; meet(e.kind); Object.assign(e, lurk ? { state: 'lurk', riseT: rand(0.2, 0.9) } : {}, more); e.maxHp = e.hp; e.riseN = e.riseT; enemies.push(e); return e;
 }
 const quickness = () => gameMode === 'horde' ? 1 + run.stage * (run.stage > 3 ? 0.03 : 0.024) + (run.stage > 3 ? 0.08 : 0) + (run.stage > 7 ? 0.08 : 0) : 1 + Math.min(0.3, kills * 0.012);
 const at = (x, z, ...r) => { const [sx, sz, yaw] = spawnPos(...r); return x === undefined ? { x: sx, z: sz, yaw } : { x, z, yaw }; };
@@ -1482,14 +1495,14 @@ function spawnPair() {
 }
 function brothers() {
   if (!run.twin || !(run.marked.dead || run.twin.dead)) return; const e = run.marked.dead ? run.twin : run.marked, lord = e.kind === 'lord'; run.twin = null; run.marked = e; if (e.dead) return;
-  e.quick *= lord ? 1.12 : 1.25; e.steady = time + 5; e.stagger = 0; if (e.poise > 0) e.shows0(); word(e, '怒'); SFX.roar(0.8); shake = Math.max(shake, 0.2); wave(e.pos.x, e.pos.z, 4, 0xff5a40); if (lord) { e.thirst = 7; e.quakes = true; say('双', 'He goes for his brother\'s light. Be there first'); } else say('双', `${e.name} saw that`);
+  e.quick *= lord ? 1.12 : 1.25; e.steady = time + 5; e.stagger = 0; if (lord) e.showT = 0; else if (e.poise > 0) e.shows0(); word(e, '怒'); SFX.roar(0.8); shake = Math.max(shake, 0.2); wave(e.pos.x, e.pos.z, 4, 0xff5a40); if (lord) { e.thirst = 7; e.quakes = true; say('双', 'He goes for his brother\'s light. Be there first'); } else say('双', `${e.name} saw that`);
 }
 function spawnZombie(x, z) {
   if (x === undefined) {
     const c = centroid(), a = VIEW.yaw + rand(-2.3, 2.3), r = rand(3.6, 8); x = c.x + Math.sin(a) * r; z = c.z + Math.cos(a) * r;
     const rr = Math.hypot(x, z); if (rr > RING - 0.6) { x *= (RING - 0.6) / rr; z *= (RING - 0.6) / rr; }
   }
-  const c = centroid(), e = enlist({ x, z, yaw: Math.atan2(c.x - x, c.z - z) + rand(-1, 1), kind: 'zombie', name: 'the restless dead' }, { quick: quickness() * rand(0.85, 1.5), bound: true, state: 'rise', riseT: rand(1.7, 2.3), cd: rand(0.2, 0.9) });
+  const c = centroid(), e = enlist({ x, z, yaw: Math.atan2(c.x - x, c.z - z) + rand(-1, 1), kind: 'zombie', name: 'the restless dead' }, { quick: quickness() * rand(0.85, 1.5), bound: true, state: 'rise', riseT: rand(0.95, 1.35), cd: rand(0.2, 0.9) });
   dust.emit(new V3(x, 0.1, z), 9, 0.7, null, 0.25); chips.emit(new V3(x, 0.05, z), 8, 1, null, 1.6); SFX.rise(); fires.call(x, z); return e;
 }
 const SPAWN = { zombie: spawnZombie, bandit: spawnBandit, ronin: spawnRonin, spear: spawnSpear, archer: spawnArcher, shinobi: spawnShinobi, oni: spawnOni, chief: spawnChief, glaive: spawnGlaive, gaki: spawnGaki, headless: spawnHeadless, monk: spawnMonk, ghost: spawnGhost, troll: spawnTroll };
@@ -1563,16 +1576,16 @@ function runUpdate(dt) {
   // They come in handfuls: a new one as the last thins out, so there is always a next thing
   // The wind comes first, from the side they will come from. And when there are only one
   // or two left and nobody can see them, it blows toward the nearest
-  run.pulse -= dt; if (enemies.length < 3) run.pulse = Math.min(run.pulse, run.told ? 0.9 : 1.1);
+  run.pulse -= dt; if (enemies.filter(e => !e.dead && e.state === 'fight').length < 5) run.pulse = Math.min(run.pulse, 0.6);
   if (!run.told && run.pulse <= 1.1 && run.queue.length && enemies.length < cap) { run.told = true; run.from = VIEW.yaw + rand(-1.3, 1.3); crows.startle(Math.sin(run.from) * 8, Math.cos(run.from) * 8, 9, 2.4); wind.gale(run.from + Math.PI, 1); SFX.wind(); }
   if (!run.queue.length && enemies.length && enemies.length < 3) {
     const c = centroid(), q = enemies.reduce((a, b) => a.pos.distanceTo(c) < b.pos.distanceTo(c) ? a : b); run.still += dt;
     if (run.still > 4 && q.pos.distanceTo(c) > 5.5) { run.still = -3; wind.gale(Math.atan2(q.pos.x - c.x, q.pos.z - c.z), 0.8); SFX.wind(0.7); }
   } else run.still = 0;
   if (run.pulse <= 0 && run.queue.length && enemies.length < cap) {
-    const n = Math.min(run.queue.length, cap - enemies.length, 4 + Math.floor(run.stage / 3) + players.length - 1);
-    for (let i = 0; i < n; i++) after(0.05 + i * 0.16, () => { if (run.phase === 'fight' && run.queue.length) SPAWN[run.queue.shift()](); });
-    run.pulse = rand(2.6, 3.8); run.told = false;
+    const n = Math.min(run.queue.length, cap - enemies.length, 5 + Math.floor(run.stage / 3) + players.length - 1);
+    for (let i = 0; i < n; i++) after(0.05 + i * 0.16, () => { if (run.phase === 'fight' && run.queue.length && enemies.length < cap) SPAWN[run.queue.shift()](); });
+    run.pulse = rand(1.5, 2.3); run.told = false;
   }
   if (type === 'bell' && !run.queue.length && run.bell > 1) run.queue = muster(run.seed, run.stage, run.road, players.length);
   if (type === 'hunt') {
@@ -1852,7 +1865,7 @@ function renderBest() {
 }
 function clearField() {
   for (const c of corpses) c.remove(); corpses = []; for (const p of players) p.remove(); for (const e of enemies) e.remove(); players = []; enemies = []; player = null; pall.k = run.fade = 0; $('fade').style.opacity = 0; if (run.phase === 'travel') run.phase = '';
-  if (dragon) { dragon.remove(); dragon = null; } folkGone(); run.oath = ''; run.debt = 0;
+  if (dragon) { dragon.remove(); dragon = null; } folkGone(); run.oath = ''; run.sky = ''; run.debt = 0;
   for (const a of [...arrows, ...rocks]) scene.remove(a.m); arrows.length = rocks.length = omens.length = 0; quakes.clear(); wrath.clear(); for (const c of crescents) scene.remove(c.m); crescents.length = 0;
   timers.length = 0; FLASH.by = FLASH.to = null; FLASH.cut = []; clearHeld(); drawMarks();
 }
@@ -2117,7 +2130,7 @@ let selMode = 'horde';
 function setPause(on) {
   if (on && mode !== 'play') return;
   if (!on && document.activeElement?.closest('button')) document.activeElement.blur();
-  if (on) { renderBook(); padcards(); } document.body.classList.toggle('playing', !on && mode === 'play'); paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${Math.round(pacer.scale * 100)}% · ${pacer.fps} frames a second · ${canvas.width} × ${canvas.height}`;
+  if (on) { renderBook(); padcards(); } document.body.classList.toggle('playing', !on && mode === 'play'); paused = on; idle = 0; keepAwake(!on && mode === 'play'); $('pause').classList.toggle('hide', !on); $('pausePic').textContent = `picture ${5 - tier.at} of 5 · ${pacer.fps} frames a second · ${canvas.width} × ${canvas.height}`;
   document.body.classList.toggle('still', on); if (on) { still = 0; const p = players.find(alive) || players[0]; if (p) spreadFrom(p.pos); } else if (still > 0.3) paper = 0.17;
   if (on) { $('pauseSeed').textContent = gameMode === 'horde' ? `seed ${run.seed}` : ''; keys.clear(); inp.tx = inp.tz = 0; inp.guard = inp.mouse = inp.left = false; $('knob').style.transform = ''; }
   $('touch').classList.toggle('title-hide', on || mode !== 'play');
@@ -2141,6 +2154,9 @@ $('titleBtn').addEventListener('click', toTitle);
 $('againBtn').addEventListener('click', () => start(null, gameMode));
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', () => setSound(!soundOn));
+const HOWS = ['auto', 'smooth', 'sharp']; let how = 'auto'; try { how = HOWS.find(h => h === localStorage.getItem('sange-picture')) || 'auto'; } catch { /* private mode */ }
+function setPicture(h) { how = h; try { localStorage.setItem('sange-picture', h); } catch { /* private mode */ } $('picBtn').textContent = 'Picture: ' + h; picture(h); if (paused) idle = 0; }
+$('picBtn').addEventListener('click', () => setPicture(HOWS[(HOWS.indexOf(how) + 1) % 3]));
 // the off switch every game here shares (lib/rumble.js keeps it in the same place)
 function setRumble(on) { rumbleOn = on; try { localStorage.setItem('arcadeRumble', on ? 'on' : 'off'); } catch (e) {} $('rumbleBtn').textContent = on ? 'Rumble on' : 'Rumble off'; $('rumbleBtn').setAttribute('aria-pressed', on); }
 setRumble(rumbleOn);
@@ -2365,7 +2381,7 @@ function updateHud() {
   const step = t === 'rout' && run.phase === 'fight' ? left <= 5 ? left : left <= run.quota / 2 ? 'half' : 'all' : t === 'hunt' ? !!run.marked : '';
   put('goal', cardT > 0.6 ? '' : goal); quiet('goal', `${cardT > 0.6}/${run.stage}/${run.phase}/${step}/${gameMode === 'duel' ? kills : ''}`, step === 'all' ? 5 : 2.6, loud || near);
   put('track', gameMode === 'horde' ? Array.from({ length: LENGTH }, (_, i) => `<i class="${i < run.stage ? 'done' : i === run.stage ? 'here' : ''}${isBoss(i) ? ' boss' : ''}"></i>`).join('') : ''); quiet('track', run.camp ? 'camp' : run.stage, run.camp ? 0 : 5, near && !run.camp);
-  $('chain').classList.toggle('on', combo >= 10); if (combo >= 10) put('chainN', String(combo));
+  $('chain').classList.toggle('on', combo >= 5); if (combo >= 5) put('chainN', String(combo));
   const b = dragon && !dragon.dead ? { hp: dragon.hp, maxHp: dragon.maxHp } : run.twin ? { hp: Math.max(0, run.marked.hp) + Math.max(0, run.twin.hp), maxHp: run.marked.maxHp + run.twin.maxHp } : run.marked && !run.marked.dead ? run.marked : null;
   $('boss').classList.toggle('on', !!b); if (b) $('bossBar').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; put('bossCuts', wrath.e && b === wrath.e ? wrath.ids.map((id, i) => { const n = wrath.ids.length + 1, M = maskOf(id); return `<b style="left:${100 - i / n * 100 - 50 / n}%;--hue:${M.hex}" class="${i < wrath.i || i === wrath.i && !wrath.now ? 'off' : i === wrath.i ? 'on' : ''}">${M.k}</b><s style="left:${100 - (i + 1) / n * 100}%"></s>`; }).join('') : '');
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean).length : 0, down = players.find(p => p.down); let hint = '', want = null;
@@ -2392,7 +2408,7 @@ let last = performance.now();
 let idle = 0, still = 0;
 // the picture moves over, or up, to leave room for writing
 function aside(u, lift = 0) { const e = u * u * (3 - 2 * u); slideUp(cam.aspect < 0.8 ? (document.body.classList.contains('touch') ? 0.15 : 0) + 0.05 * e : lift * e, false, cam.aspect > 1.2 ? 0.17 * e : 0); }
-function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { crawling(now - last); frame(now); } }
+function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { if (!paused) crawling(now - last); frame(now); } }
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
   if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; if (still < 1 || !idle) aside(still); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
@@ -2445,7 +2461,7 @@ function frame(now) {
 }
 setPhase(1, true); setView(0); setWeather({}, true);
 renderBest(); setSound(soundOn);
-setFov(innerWidth > 730 ? 40 : 56); opening(0); cam.position.copy(camPos); cam.lookAt(camLook); cam.updateMatrixWorld(); await warm(); last = performance.now();
+setFov(innerWidth > 730 ? 40 : 56); opening(0); cam.position.copy(camPos); cam.lookAt(camLook); cam.updateMatrixWorld(); await warm(); setPicture(how); last = performance.now();
 requestAnimationFrame(loop);
 // a seam for the console and the tests: state out, and the few things worth calling by hand
 window.__sange = { get s() { return { rocks, mode, gameMode, paused, players, enemies, corpses, run, panel, offers, held, watchRun, kills, combo, won, arrows, crescents, omens, quakes, wrath, dragon, spirits, view: VIEW }; }, start, take, giftOf, spawnPast, setPause, takeCard, pointCard, spawn: SPAWN, spawnOni, spawnArcher, spawnZombie, spawnSpear, spawnShinobi, spawnRonin, spawnBandit, harm, die, raise, wound, gainKi, bestow, BLESSINGS, V3, camera: { cam, get at() { return camLook; } } };

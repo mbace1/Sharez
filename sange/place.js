@@ -6,8 +6,9 @@
 // stuff, so nothing ever has an edge against it.
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { LOOK } from './looks.js?v=24';
-import { Fog } from './fog.js?v=24';
+import { LOOK } from './looks.js?v=26';
+import { Fog } from './fog.js?v=26';
+import { LEVELS, createTier, begin } from './tier.js?v=26';
 import { touch, createPacer } from '../lib/phone.js';
 
 const f3 = a => `vec3(${a.map(v => v.toFixed(4)).join(', ')})`;
@@ -17,12 +18,10 @@ let seed = 41; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.im
 const asked = new URLSearchParams(location.search).get('graphics'); export const light3D = asked === 'compatible';          // `?graphics=full`: sharp whatever it costs, for filming on a slow machine
 // a phone keeps the standard look (the bloom, the smooth edges, the full crowd) and pays for it
 // with what a small glass cannot show: half the grass, a smaller shadow map, fewer pixels
-// An iPad is not a phone. It has the glass and the graphics of a laptop, and gets what a laptop gets: every
-// blade of grass, the big shadows, and one drawn dot for each dot of the glass. (It says it is a Mac.) If one
-// of them turns out not to manage that, it is remembered, and next time that one starts lighter
-export const slate = touch && !light3D && Math.min(screen.width, screen.height) >= 700 && /iPad|Mac/.test(navigator.platform + navigator.userAgent), tired = 'sange-slate-tired';
-const weary = slate && (() => { try { return localStorage.getItem(tired) === '1'; } catch { return false; } })();
-export const phone = touch && !light3D && !slate, few = light3D || phone || weary;
+// An iPad is not a phone: it has the whole wood in it. How finely that is drawn is found out on the
+// machine itself, see tier.js. (It says it is a Mac.)
+export const slate = touch && !light3D && Math.min(screen.width, screen.height) >= 700 && /iPad|Mac/.test(navigator.platform + navigator.userAgent);
+export const phone = touch && !light3D && !slate, few = light3D || phone;
 // the fog that flows wants floating point pictures and a second look at the depth. Without them, the old flat layer
 const probe = document.createElement('canvas').getContext('webgl2'), thick = !light3D && !!probe && !!probe.getExtension('EXT_color_buffer_float'); if (probe) probe.getExtension('WEBGL_lose_context')?.loseContext();
 export const airSoft = { value: thick ? 1 : 0 };          // whether a dot has samples to share out, see THIN
@@ -169,24 +168,33 @@ const lensM = pass(`uniform sampler2D t, b, y; ${thick ? `uniform sampler2D vol,
     c = mix(c, vec3(1., .95, .92), flash); ${wide ? '{ vec3 n = mat3(.8225, .0332, .0171, .1774, .9669, .0724, 0., 0., .9108) * c; float hi = max(c.r, max(c.g, c.b)), s = 1. - min(c.r, min(c.g, c.b)) / max(hi, .001); c = mix(n, c, .85 * smoothstep(.45, .92, s)); }' : ''} c = mix(c * 12.92, 1.055 * pow(max(c, .0031308), vec3(1. / 2.4)) - .055, step(.0031308, c));
     c += (h(gl_FragCoord.xy + fract(time) * 91.7) - .5) * .020 * (1.2 - l); if (u.y < bars || u.y > 1. - bars) c = vec3(.012);
     gl_FragColor = vec4(c, 1.); }`, { vol: { value: null }, Z: { value: thick ? main.depthTexture : null }, vr: { value: new THREE.Vector2(1, 1) }, zp: { value: new V3() }, mz: { value: new THREE.Vector4(6, 20, 1, 1) }, t: { value: main.texture }, b: { value: light3D ? null : up[0].texture }, y: { value: ray ? ray.texture : null }, rays: { value: 0 }, time: { value: 0 }, drama: { value: 0 }, paper: { value: 0 }, air: { value: .4 }, orb: { value: new V3() }, from: { value: new THREE.Vector2(.5, .5) }, flash: { value: 0 }, bars: { value: 0 }, bloom: { value: light3D ? 0 : .13 }, exposure: { value: 1 }, tint: { value: new V3(1, 1, 1) }, res: { value: new THREE.Vector2() } });
-// how fine the picture is. It starts sharp and gives ground if the machine cannot keep up;
-// on a phone it is also held to a steady 60, whatever the glass can do
-export const pacer = createPacer({ name: slate ? weary ? 'sange-weary' : 'sange-slate' : 'sange', prove: true, ...(slate && !weary ? { min: .62 } : {}), onScale: s => { if (slate && !weary) try { if (s <= .62) localStorage.setItem(tired, '1'); else localStorage.removeItem(tired); } catch { /* private mode */ } resize(); } });
+// On a phone or a tablet it is held to a steady 60, whatever the glass can do. How much picture there is, is `tier`'s to say
+export const pacer = createPacer({ min: 1 });
+const kind = slate ? 'slate' : phone ? 'phone' : 'desk', levels = LEVELS[kind], KEEP = 'sange-level', kept = (() => { try { const m = /^(\w+):(\d)$/.exec(localStorage.getItem(KEEP) || ''); return m && m[1] === kind ? Math.min(levels.length - 1, +m[2]) : -1; } catch { return -1; } })();
+let level = levels[0], turnN = 0; const thinning = [];          // `thinning`: what there is fewer of when there is less picture
+export const tier = createTier({ at: asked === 'full' || light3D ? 0 : kept >= 0 ? kept : slate ? 2 : 0, last: levels.length - 1, onStep(i, why) { fit(i); if (why !== 'asked') try { localStorage.setItem(KEEP, kind + ':' + i); } catch { /* private mode */ } } });
+export let fixed = asked === 'full' || light3D;
+// 'auto', 'smooth' or 'sharp', from the pause: the last two are not argued with
+export function picture(how) { fixed = asked === 'full' || light3D || how !== 'auto'; if (asked === 'full' || light3D) return; if (how !== 'auto') tier.pick(how === 'sharp' ? 1 : 3); }
+function fit(i) { level = levels[i]; dress(); }
+function dress() {
+  const ms = coarse < 1 || light3D ? 0 : level.ms; if (main.samples !== ms) { main.samples = ms; main.dispose(); } airSoft.value = thick && ms ? 1 : 0; if (fog) { fog.k = level.fog; fog.turns = level.rest || few ? 8 : 12; }
+  const sh = coarse < 1 ? 512 : light3D ? 1024 : level.sh; if (sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.setScalar(sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  for (const m of thinning) m.count = Math.max(1, Math.round((m.full ||= m.count) * level.grass)); resize();
+}
 // A machine with no graphics card draws this in seconds, not milliseconds, and the pacer takes a
 // gap that long for a tab coming back. Three of them running and the picture goes coarse at once.
 // If it was only the start that was slow, it gets its sharpness back, once
 let coarse = 1, crawl = 0, brisk = 0, forgiven = false;
 export function crawling(ms) {
   if (document.hidden || asked === 'full') { crawl = 0; return; }
+  if (coarse === 1 && !fixed) tier.feed(ms);
   if (coarse === 1) { crawl = ms > 280 ? crawl + (ms > 1000 ? 1.5 : 1) : 0; if (crawl >= 3) { crawl = brisk = 0; roughen(true); } }
   else if (!forgiven) { brisk = ms < 50 ? brisk + 1 : 0; if (brisk > 90) { forgiven = true; roughen(false); } }
 }
-function roughen(on) {
-  coarse = on ? .36 : 1; main.samples = on || light3D ? 0 : 4; airSoft.value = thick && main.samples ? 1 : 0; main.dispose();
-  sun.shadow.mapSize.setScalar(on ? 512 : few ? 1024 : 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize();
-}
+function roughen(on) { coarse = on ? .36 : 1; dress(); }
 export function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : phone ? 1.25e6 : weary ? 2.2e6 : slate ? 5.7e6 : 2560 * 1440, k = Math.min(dpr, Math.sqrt(most / (w * h))) * pacer.scale * coarse;
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), most = light3D ? 1280 * 720 : level.px, k = Math.min(dpr, Math.sqrt(most / (w * h))) * coarse;
   const W = Math.max(160, Math.round(w * k)), H = Math.max(120, Math.round(h * k)); renderer.setSize(W, H, false); main.setSize(W, H); lensM.uniforms.res.value.set(W, H);
   down.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); up.forEach((t, i) => t.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2))); if (ray) ray.setSize(Math.max(2, W >> 2), Math.max(2, H >> 2));
   if (fog) fog.size(W, H); cam.aspect = w / h; slideUp(raised, true, aside);
@@ -214,10 +222,12 @@ function comeBack() {
   const k = sun.intensity * _v3.copy(sun.position).sub(T).normalize().y * lens.back; c.x = sun.color.r * .46 * k; c.y = sun.color.g * .33 * k; c.z = sun.color.b * .30 * k;
 }
 export function shoot(now) {
+  sort();
   if (bounce) comeBack();
   if (mirror) reflect();
   const u = lensM.uniforms, tall = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); u.mz.value.set(scene.fog.near, scene.fog.far, tall * cam.aspect, tall); u.time.value = now; u.drama.value = lens.drama; u.flash.value = lens.flash; u.bars.value = lens.bars; u.paper.value = lens.paper; u.from.value.set(lens.from.x, lens.from.y); _p.set(AIR.sun.x, AIR.sun.y, AIR.sun.z).multiplyScalar(50).add(cam.position).project(cam); u.orb.value.set(_p.x * .5 + .5, _p.y * .5 + .5, _p.z < 1 ? AIR.orb.x * .5 / Math.tan(cam.fov * Math.PI / 360) : 0); u.air.value = [.5, .40, .075, .62][hour];
-  renderer.setRenderTarget(main); renderer.render(scene, cam); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  if (level.rest && sun.shadow.map) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !(turnN++ & 1); }          // the shadows every other picture
+  renderer.setRenderTarget(main); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true; const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
   if (fog) { const v = fog.draw(cam, main.depthTexture, { near: scene.fog.near, far: scene.fog.far, sunC: _s.setRGB(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * .085), sunD: _v3.copy(sun.position).sub(sun.target.position).normalize(), lamps }), n = cam.near, f = cam.far; downM.uniforms.vol.value = u.vol.value = v; u.vr.value.set(fog.rt.width, fog.rt.height); u.zp.value.set(n * f, f, f - n); }
   if (down.length) {
     let from = main; down.forEach((t, i) => { downM.uniforms.t.value = from.texture; downM.uniforms.px.value.set((i ? .5 : 1) / from.width, (i ? .5 : 1) / from.height); downM.uniforms.first.value = i ? 0 : 1; blit(downM, t); from = t; });
@@ -234,7 +244,7 @@ export async function warm(say = () => {}) {
   const kinds = new Map(), dot = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), px = new Uint8Array(4), breath = () => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 250); });
   renderer.setRenderTarget(dot); renderer.clear();          // it has to exist before it can be read
   // one plain full-size pass, timed: no graphics card, no sense in starting sharp
-  let ms = 1e9; downM.uniforms.t.value = down.length ? down[0].texture : null; for (let i = 0; i < 3; i++) { const t = performance.now(); blit(downM, main); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); ms = Math.min(ms, performance.now() - t); } warm.ms = ms; if (ms > (slate ? 90 : 20) && asked !== 'full') roughen(true);          // (an iPad's graphics are still waking up at this point, and look slower than they are)
+  let ms = 1e9; downM.uniforms.t.value = down.length ? down[0].texture : null; for (let i = 0; i < 3; i++) { const t = performance.now(); blit(downM, main); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); ms = Math.min(ms, performance.now() - t); } warm.ms = ms; if (ms > (touch ? 90 : 20) && asked !== 'full') roughen(true);          // (an iPad's graphics are still waking up at this point, and look slower than they are)
   await breath();
   scene.traverse(o => { if (!o.material || !o.geometry) return; const k = [].concat(o.material)[0].uuid + (o.isInstancedMesh ? 'i' : o.isSkinnedMesh ? 's' : '') + o.castShadow; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push([o, o.layers.mask, o.frustumCulled, o.visible]); });
   const every = [...kinds.values()]; for (const k of every) for (const [o] of k) { o.layers.mask = 0; o.frustumCulled = false; }
@@ -244,8 +254,14 @@ export async function warm(say = () => {}) {
     for (const q of k) { q[0].layers.mask = 0; q[0].visible = q[3]; } renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); n++;          // reading one dot back waits until it is really done
     if (performance.now() - t > 24) { say(n / every.length); await breath(); t = performance.now(); }
   }
+  // what comes in two has its other half built as well
+  { const done = new Set(); for (const p of pairs) { const other = p.near ? p.sound : p.thin, k = other.uuid + !!p.o.isInstancedMesh; if (done.has(k)) continue; done.add(k); const was = p.o.material; p.o.material = other; p.o.layers.mask = 1; renderer.setRenderTarget(main); renderer.render(scene, cam); p.o.layers.mask = 0; p.o.material = was; renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); if (performance.now() - t > 24) { await breath(); t = performance.now(); } }
+    for (const w of woods.slice(0, 1)) { const v = w.few.visible; w.few.visible = true; w.few.count ||= 1; w.few.layers.mask = 1; renderer.setRenderTarget(main); renderer.render(scene, cam); w.few.layers.mask = 0; w.few.visible = v; w.key = '?'; } }
   for (const k of every) for (const [o, m, f] of k) { o.layers.mask = m; o.frustumCulled = f; }
-  main.viewport.set(0, 0, main.width, main.height); if (fog) { fog.update(.1, { wind: _w2.set(0, 0, 0), gale: gale.value }); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); } dot.dispose(); await breath();
+  main.viewport.set(0, 0, main.width, main.height); if (fog) { fog.update(.1, { wind: _w2.set(0, 0, 0), gale: gale.value }); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); } 
+  // and now the real picture, whole, a few times over: what it takes says how much of it this machine should be asked for
+  if (!fixed && coarse === 1 && kept < 0 && touch) { const took = []; for (let i = 0; i < 9; i++) { const t = performance.now(); shoot(i / 60); renderer.readRenderTargetPixels(dot, 0, 0, 1, 1, px); took.push(performance.now() - t); if (i > 1 && took[i] > 60) break; if (i % 3 === 2) await breath(); } const late = took.slice(took.length > 5 ? 3 : 1).sort((a, b) => a - b), ms = late[late.length >> 1]; warm.took = ms; const i = begin(levels, tier.at, ms); tier.pick(i); }
+  dot.dispose(); await breath();
 }
 
 // ---------- surfaces, painted once by the card itself ----------
@@ -293,17 +309,21 @@ export const veiled = m => { m.alphaToCoverage = thick; return m; };
 // wide, whatever the distance, and the four samples each dot has are shared out over it
 const SNIP = '{ float a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), .0001) + .5, 0., 1.); if (a < .03) discard; diffuseColor.a = a; }', sheer = sh => { if (thick) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', SNIP); };
 export function snipped(m) { m.alphaToCoverage = thick; m.onBeforeCompile = sh => { sheer(sh); thinned(m, sh); }; m.customProgramCacheKey = () => 'snipped'; return m; }
-function ofPlace(m, more) {
-  if (!m.transparent) veiled(m);
+// A dot that might be left out has to be painted before anybody knows whether it hides what is behind it, and on a tablet or a
+// phone that means the whole wood is painted, trunk behind trunk behind trunk. So everything solid comes in two: one that can be
+// seen past, for when it stands close to the lens, and `sound`, which hides what it hides, for the rest of the time. See `sort`
+function ofPlace(m, more, sound = false) {
+  const whole = !!(more && more.whole); if (!sound && !whole && !m.alphaTest && !m.transparent) { m.sound = ofPlace(m.clone(), more, true); }
+  if (!m.transparent && !whole && !sound) veiled(m); if (sound) m.alphaToCoverage = false;
   m.onBeforeCompile = sh => {
-    sh.uniforms.airWho = { value: WHO }; sh.fragmentShader = 'uniform vec4 airWho[4];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (${more && more.whole ? 'false' : 'vFogW.y > land(vFogW.xz) + .25'} && airCut.x > 0.) thin(clamp((airCut.x + 1.1 - vFogDepth) / 1.1, 0., 1.));
-      ${more && more.whole ? '' : `if (vFogW.y > land(vFogW.xz) + .22) for (int i = 0; i < 4; i++) { if (airWho[i].w < .5) continue; vec3 to = airWho[i].xyz - cameraPosition, me = vFogW - cameraPosition; float L = length(to), al = dot(me, to) / L; if (al < L + .1) thin(clamp((1.08 - length((me - to * al / L) * vec3(1., .82, 1.))) / .62, 0., 1.)); }`}`)
+    sh.uniforms.airWho = { value: WHO }; sh.fragmentShader = 'uniform vec4 airWho[4];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', whole || sound ? '' : `#include <clipping_planes_fragment>
+      if (vFogW.y > land(vFogW.xz) + .25 && airCut.x > 0.) thin(clamp((airCut.x + 1.1 - vFogDepth) / 1.1, 0., 1.));
+      if (vFogW.y > land(vFogW.xz) + .22) for (int i = 0; i < 4; i++) { if (airWho[i].w < .5) continue; vec3 to = airWho[i].xyz - cameraPosition, me = vFogW - cameraPosition; float L = length(to), al = dot(me, to) / L; if (al < L + .1) thin(clamp((1.08 - length((me - to * al / L) * vec3(1., .82, 1.))) / .62, 0., 1.)); }`)
       .replace('#include <roughnessmap_fragment>', m.normalMap ? 'vec4 nr = texture2D(normalMap, vNormalMapUv); float roughnessFactor = roughness * nr.z;' : 'float roughnessFactor = roughness;')
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', '').replace('#include <normal_fragment_maps>', m.normalMap ? 'vec3 mapN = vec3(nr.xy * 2. - 1., 0.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);' : '');
-    if (more) more(sh); if (m.alphaTest) sheer(sh); thinned(m, sh);
+    if (more) more(sh); if (m.alphaTest) sheer(sh); if (!whole && !sound) thinned(m, sh);
     if (LOOK.snow && !(more && more.whole)) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `{ float un = (vec4(normal, 0.) * viewMatrix).y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .70, .78), smoothstep(.42, .72, un + (aN(vFogW * 5.) - .5) * .5) * .94); }\n#include <lights_physical_fragment>`);
-  }; m.customProgramCacheKey = () => (m.normalMap ? 'place-n' : 'place') + (m.alphaTest ? '-cut' : '') + (more ? more.key : ''); return m;
+  }; m.customProgramCacheKey = () => (sound ? 'sound-' : '') + (m.normalMap ? 'place-n' : 'place') + (m.alphaTest ? '-cut' : '') + (more ? more.key : ''); return m;
 }
 const mat = (name, bump, o = {}, more) => { const [map, normalMap] = surface(name, bump); return ofPlace(new THREE.MeshStandardMaterial({ map, normalMap, roughness: 1, metalness: 0, ...o }), more); };
 const plain = (o, more) => ofPlace(new THREE.MeshStandardMaterial({ roughness: .9, ...o }), more);
@@ -355,6 +375,8 @@ export const WATER = -.30, POND = { x: -13.4, z: -12.7 };
 // ---------- building ----------
 const GROVE = Array.from({ length: 8 }, () => new V3()); let planted = 0;      // where the cherry trees stand, and how far each one drops: the petals lie thickest there
 export const COLS = []; const TRUNKS = [0, 19.4, 2.4];                                     // round things nobody can walk through
+// what stands together is drawn together: the middle, and six ways out from it
+const quarters = l => { const out = Array.from({ length: 7 }, () => []); for (const g of l) { g.computeBoundingBox(); const b = g.boundingBox, x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2; out[Math.hypot(x, z) < 5 ? 6 : Math.min(5, (Math.atan2(x, z) / 6.2832 + .5) * 6 | 0)].push(g); } return out.filter(a => a.length); };
 const heaps = new Map(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), ONE = new V3(1, 1, 1); let lift = 0; const stand = (x, z) => { lift = ground(x, z); };
 function place(m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = ONE) { if (g.index) g = g.toNonIndexed(); g.applyMatrix4(M4.compose(new V3(x, y + lift, z), Q.setFromEuler(EU.set(rx, ry, rz, 'YXZ')), s)); if (!heaps.has(m)) heaps.set(m, []); heaps.get(m).push(g); return g; }
 // a box whose picture is the right size on every side
@@ -487,11 +509,24 @@ export function snuff(n) {
   homes.v = (homes.v || 0) + 1; flames.instanceMatrix.needsUpdate = halos.geometry.attributes.a.needsUpdate = true;
 }
 function many(g, m, n, put, cast = true) { const mesh = new THREE.InstancedMesh(g, m, n), d = new THREE.Object3D(); let k = 0; for (let i = 0; i < n; i++) { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0, 'YXZ'); d.scale.setScalar(1); if (put(d, i, mesh, k) === false) continue; d.updateMatrix(); mesh.setMatrixAt(k++, d.matrix); } mesh.count = k; mesh.castShadow = cast; mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); return mesh; }
+// everything that comes in two: [mesh, its middle, how far it reaches], and the trees, of which only the nearest few are the kind you can see past
+const pairs = [], woods = []; let reach = 0;
+const paired = o => { if (!o.material.sound) return o; if (o.isInstancedMesh) o.boundingSphere || o.computeBoundingSphere(); else o.geometry.computeBoundingSphere(); const b = o.boundingSphere || o.geometry.boundingSphere; pairs.push({ o, c: b.center.clone(), r: b.radius, thin: o.material, sound: o.material.sound, near: true }); return o; };
+function forest(o, wide) {
+  const n = o.count, all = Array.from({ length: n }, (_, i) => { const m = new THREE.Matrix4(); o.getMatrixAt(i, m); return m; }), few = new THREE.InstancedMesh(o.geometry, o.material, n); few.castShadow = o.castShadow; few.receiveShadow = true; few.frustumCulled = false; few.count = 0; few.visible = false; scene.add(few);
+  o.material = o.material.sound; woods.push({ o, few, all, r: all.map(m => wide * Math.hypot(m.elements[0], m.elements[2])), key: '' }); return o;
+}
+// once a picture, before it is drawn: how near is near enough to be in the way
+function sort() {
+  const C = cam.position; reach = cut.x > 0 ? cut.x + 1.1 : 0; for (let i = 0; i < 16; i += 4) if (WHO[i + 3] > .5) reach = Math.max(reach, Math.hypot(WHO[i] - C.x, WHO[i + 1] - C.y, WHO[i + 2] - C.z) + .2); reach += .4; if (C.y > 7 && !WHO[3]) reach = 0;
+  for (const p of pairs) { const near = Math.hypot(p.c.x - C.x, p.c.y - C.y, p.c.z - C.z) - p.r < reach; if (near !== p.near) { p.near = near; p.o.material = near ? p.thin : p.sound; } }
+  for (const w of woods) { let key = ''; w.all.forEach((m, i) => { if (Math.hypot(m.elements[12] - C.x, m.elements[14] - C.z) - w.r[i] < reach) key += i + ','; }); if (key === w.key) continue; w.key = key; const near = new Set(key.split(',').filter(Boolean).map(Number)); let a = 0, b = 0; w.all.forEach((m, i) => near.has(i) ? w.few.setMatrixAt(b++, m) : w.o.setMatrixAt(a++, m)); w.o.count = a; w.few.count = b; w.few.visible = b > 0; w.o.instanceMatrix.needsUpdate = w.few.instanceMatrix.needsUpdate = true; }
+}
 const sway = { value: 0 };
 // the same, all the way round the wood, in slices: what is behind you is not drawn
 function ringed(g, m, n, put, cast, tile = 0) { const all = Array.from({ length: tile ? 36 : few ? 5 : 8 }, () => []), cell = q => clamp(Math.floor(q / tile) + 3, 0, 5);          // `tile`: in squares that size instead, for what grows all over the ground
   { const d = new THREE.Object3D(); for (let i = 0; i < n; i++) { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0, 'YXZ'); d.scale.setScalar(1); if (put(d, i) === false) continue; d.updateMatrix(); all[tile ? cell(d.position.x) * 6 + cell(d.position.z) : Math.min(all.length - 1, (Math.atan2(d.position.x, d.position.z) / 6.2832 + .5) * all.length | 0)].push(d.matrix.clone()); } }
-  for (const l of all) if (l.length) { const mesh = new THREE.InstancedMesh(g, m, l.length); l.forEach((q, i) => mesh.setMatrixAt(i, q)); mesh.castShadow = cast; mesh.receiveShadow = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1; scene.add(mesh); } }
+  for (const l of all) if (l.length) { const mesh = new THREE.InstancedMesh(g, m, l.length); l.forEach((q, i) => mesh.setMatrixAt(i, q)); mesh.castShadow = cast; mesh.receiveShadow = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1; scene.add(mesh); paired(mesh); if (tile) thinning.push(mesh); } }
 // `crown` makes blossom out of a list: where, how big, and from where it opens outward. There is one more tree that needs it
 export let crown;
 { // ---- blossom: one spray of it, painted here, and then everywhere
@@ -538,10 +573,10 @@ const BEND = `float front(vec2 p){ float d = gale.z - dot(p, gale.xy); return ga
   grow(few ? 26 : 32, 19.5, 27, .55, 1.6); grow(few ? 44 : 78, 27, 42, .6, 1.9);
   const kinds = [[1.32, 5, 2.5], [1.30, 7, 0], [.74, 5, 0], [1.40, 6, 1.7]].map(([r, n, c]) => ({ r, c, g: redwood(r, few ? 30 : 54, few ? 16 : 26, n, c), of: [] })), slim = redwood(1, few ? 11 : 16, few ? 7 : 11, 5);
   edge.forEach((e, i) => { if (e) kinds[e[2] < .9 ? 2 : [0, 1, 3][i % 3]].of.push(e); }); const put = (l, r, cave) => (d, i) => { const q = l[i], s = q[2] / r; d.position.set(q[0], ground(q[0], q[1]) - .22, q[1]); d.rotation.set(R(-.012, .012), q[3] + Math.PI + R(-.55, .55), R(-.012, .012)); d.scale.set(s, R(.95, 1.1), s); if (cave) HOLLOWS.push({ x: q[0], z: q[1], r: q[2], yaw: d.rotation.y, h: cave * d.scale.y }); };
-  for (const k of kinds) if (k.of.length) many(k.g, skin, k.of.length, put(k.of, k.r, k.c)); many(slim, skin, deep.length, put(deep, 1)); for (const q of spots) TRUNKS.push(q[0], q[1], q[2] * 1.2);
+  for (const k of kinds) if (k.of.length) forest(many(k.g, skin, k.of.length, put(k.of, k.r, k.c)), k.r * 2.2); forest(many(slim, skin, deep.length, put(deep, 1)), 2.2); for (const q of spots) TRUNKS.push(q[0], q[1], q[2] * 1.2);
   edge.forEach((e, i) => { const q = edge[(i + 1) % N]; if (!e || !q) return; const a = Math.atan2(e[0] + q[0], e[1] + q[1]), x = Math.sin(a) * 17.6, z = Math.cos(a) * 17.6; if (away(x, z, .3) && !spots.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] * 1.5)) GAPS.push({ x, z, h: 2.3, yaw: a + Math.PI }); });
   // the one they were all here before. It has a rope round it
-  { const g = redwood(2.05, few ? 44 : 84, few ? 18 : 32, 8), y0 = ground(0, 19.4) - .3; g.translate(0, y0, 19.4); const m = new THREE.Mesh(g, skin); m.castShadow = m.receiveShadow = true; scene.add(m);
+  { const g = redwood(2.05, few ? 44 : 84, few ? 18 : 32, 8), y0 = ground(0, 19.4) - .3; g.translate(0, y0, 19.4); const m = new THREE.Mesh(g, skin); m.castShadow = m.receiveShadow = true; scene.add(m); paired(m);
     const ring = new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => { const a = i / 26 * 6.283, y = 2.45 - .12 * Math.cos(a); let q = 0; for (let k = -2; k < 3; k++) q = Math.max(q, g.reach(a + k * .14, y)); return new V3(Math.sin(a) * (q + .09), y0 + y, 19.4 + Math.cos(a) * (q + .09)); }), true), rope = new THREE.Mesh(new THREE.TubeGeometry(ring, 96, .17, 8, true), straw); rope.castShadow = true; scene.add(rope); }
   // straw rope from trunk to trunk: past here it is not yours to walk
   lift = 0; edge.forEach((e, i) => { const q = edge[(i + 1) % N]; if (!e || !q || Math.hypot(e[0] - q[0], e[1] - q[1]) > 9.5) return; const on = (s, o) => { const u = new V3(o[0] - s[0], 0, o[1] - s[1]).normalize(), c = new V3(-s[0], 0, -s[1]).normalize(), w = u.multiplyScalar(.75).add(c.multiplyScalar(.75)).normalize().multiplyScalar(s[2] * 1.24); return new V3(s[0] + w.x, ground(s[0], s[1]) + 1.42, s[1] + w.z); }, A = on(e, q), B = on(q, e);
@@ -574,7 +609,7 @@ const BEND = `float front(vec2 p){ float d = gale.z - dot(p, gale.xy); return ga
   const fern = new THREE.BufferGeometry(); for (const [k, q] of [['position', v], ['normal', n], ['color', col]]) fern.setAttribute(k, new THREE.Float32BufferAttribute(q, 3));
   ringed(fern, plain({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }), few ? 320 : 900, (d, i) => { const e = from[i % from.length], foot = i % 5 < 3, a = R(0, 6.283), r = foot ? e[2] * R(1.5, 2.1) + R(0, .7) : 12.9 + 12 * rnd() ** 1.5, x = Math.sin(a) * r + (foot ? e[0] : 0), z = Math.cos(a) * r + (foot ? e[1] : 0), y = ground(x, z); if (Math.abs(x + Math.sin(z * .16) * .7) < 2.3 || y < -.14 || Math.hypot(x, z) < 12.6 || !foot && Math.sin(x * .7 + z * .3) * Math.cos(z * .6) < R(-.8, .3)) return false; d.position.set(x, y - .03, z); d.rotation.y = R(0, 6.3); d.scale.setScalar(R(.8, 1.9)); }, false, few ? 16 : 8); }
 }
-for (const [m, l] of heaps) { const g = mergeGeometries(l.map(q => { for (const k in q.attributes) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; })), mesh = new THREE.Mesh(g, m); mesh.castShadow = m !== flame; mesh.receiveShadow = m !== flame; scene.add(mesh); }
+for (const [m, all] of heaps) for (const l of quarters(all)) { const g = mergeGeometries(l.map(q => { for (const k in q.attributes) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; })), mesh = new THREE.Mesh(g, m); mesh.castShadow = m !== flame; mesh.receiveShadow = m !== flame; scene.add(mesh); paired(mesh); }
 heaps.clear(); lift = 0;
 const blowing = (stiff, lit) => { const f = sh => { sh.uniforms.sway = sway; sh.uniforms.gale = gale; sh.vertexShader = `uniform float sway; uniform vec4 gale; ${BEND}\n` + sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.); mvPosition = instanceMatrix * mvPosition; { float b = position.y * position.y * ${stiff.toFixed(3)}, w = front(mvPosition.xz); vec2 to = vec2(.35 + sin(sway * 1.7 + mvPosition.x * .7 + mvPosition.z * .4) * .45 + sin(sway * 4.1 + mvPosition.z * 2.) * .12, cos(sway * 1.3 + mvPosition.x * .5) * .3) * (1. - .5 * w) + gale.xy * w * (1.7 + .5 * sin(sway * 9. + mvPosition.x * 3. + mvPosition.z * 2.)); mvPosition.xz += b * to; mvPosition.y -= b * dot(to, to) * .16; } mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
   if (lit) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <emissivemap_fragment>', `vec3 ed = normalize(vFogW - cameraPosition); float thr = max(dot(ed, airSun), 0.); totalEmissiveRadiance += diffuseColor.rgb * (fogColor * ${lit[0]} + airGlow * (${lit[1]} + ${lit[2]} * pow(thr, 3.)));`); }; f.key = 'blow' + stiff + (lit || ''); return f; };
@@ -649,11 +684,11 @@ export const dust = new Motes(160, { size: .34, color: [.30, .27, .25], grav: -.
 const flakes = new Motes(light3D ? 500 : phone ? 850 : 1100, { size: .024, color: LOOK.flake.color, grav: LOOK.flake.grav, drag: 2.4, life: 7, leaf: 1, soft: 0, lit: 1 });
 let drift = 0;
 // `yaw` is the way it blows. Whoever calls it is saying something: see runUpdate in main.js
-export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2),
-  gale(yaw, hard = 1) { this.x = Math.sin(yaw); this.z = Math.cos(yaw); this.s = -17; this.hard = reduceMotion.matches ? hard * .35 : hard; if (fog) fog.pour(yaw + Math.PI, 1, 4); },
+export const wind = { x: 1, z: 0, s: 99, hard: 0, now: new V3(.5, 0, .2), push: new V3(), full: 0,          // `now` is what is seen, and calmer for whoever asked for less motion; `push` is what it does to a fight, the same for everybody
+  gale(yaw, hard = 1) { this.x = Math.sin(yaw); this.z = Math.cos(yaw); this.s = -17; this.full = hard; this.hard = reduceMotion.matches ? hard * .35 : hard; if (fog) fog.pour(yaw + Math.PI, 1, 4); },
   update(dt, at, t) {
     if (this.s < 24) { this.s += 10.5 * dt; petals.sweep(at, dt); } const d = this.s - (at.x * this.x + at.z * this.z), here = this.s < 24 && d > -2 ? this.hard * Math.exp(-Math.max(0, d) * .2) * Math.min(1, (d + 2) / 2.6) : 0;
-    gale.value.set(this.x, this.z, this.s, this.s < 24 ? this.hard : 0); this.now.set(.45 + Math.sin(t * .5) * .3 + Math.sin(t * 1.9) * .16 + this.x * here * 5.5, 0, .18 + Math.cos(t * .37) * .25 + this.z * here * 5.5); return here; } };
+    gale.value.set(this.x, this.z, this.s, this.s < 24 ? this.hard : 0); this.now.set(.45 + Math.sin(t * .5) * .3 + Math.sin(t * 1.9) * .16 + this.x * here * 5.5, 0, .18 + Math.cos(t * .37) * .25 + this.z * here * 5.5); const k = this.hard > 0 ? here * this.full / this.hard * 5.5 : 0; this.push.set(this.x * k, 0, this.z * k); return here; } };
 export const petals = { burst(x, y, z, n) { for (let i = 0; i < n * .55; i++) flakes.throw(x + rand(-.15, .15), y + rand(-.2, .2), z + rand(-.15, .15), rand(-2.6, 2.6), rand(.4, 3.4), rand(-2.6, 2.6), rand(3, 7), rand(.018, .034)); },
   // they come down all the time, and now and then the wind takes a tree at once
   update(dt, focus, t) { const gust = Math.max(0, Math.sin(t * .23) * Math.sin(t * .61 + 1)) ** 2, storm = clamp(sky2.fall - 1.4, 0, 2) / 2, c = Math.cos(VIEW.yaw), s = Math.sin(VIEW.yaw), W = .32 + storm * 2.0; BLOW.value.set(-c * W + s * W * .25, s * W + c * W * .25);
@@ -708,4 +743,4 @@ export function breathe(rdt, dt, t, at, far, title) {
   if (fog) fog.update(dt, { wind: _w2.set(Math.sin(t * .043) * .34, 0, Math.cos(t * .031) * .30), gale: gale.value, pall: pall.k, calm: reduceMotion.matches ? .45 : 1 });
   relight(); snap = false; wind.update(dt, at, t); petals.update(dt, at, t); for (const m of all) m.update(dt); dome.position.copy(cam.position);
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); fit(tier.at);
