@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#283b30" />
+    <title>Stonebound 6.5 · The Nine Sieges</title>
+    <link rel="icon" type="image/svg+xml" href="./art/crest.svg?v=6.5" />
+    <link rel="stylesheet" href="./siege.css?v=6.5" />
+    <link rel="preload" as="image" href="./art/citadel.webp?v=6.5" media="(orientation: portrait)" />
+    <link rel="preload" as="image" href="./art/harbor.webp?v=6.5" media="(orientation: landscape)" />
+    <link rel="preload" as="image" href="./art/masonry.webp?v=6.5" />
+    <link rel="preload" as="image" href="./art/meadow.webp?v=6.5" />
+    <link rel="preload" as="image" href="./art/copse.webp?v=6.5" />
+    <script type="module" src="../hub/shell.js"></script>
+  </head>
+  <body class="home">
+    <canvas id="view" aria-label="Stonebound battlefield"></canvas>
+    <canvas id="ink"></canvas>
+    <div id="glass"></div>
+    <main>
+      <section id="title">
+        <button id="mode" aria-label="Choose difficulty"></button>
+        <small id="version">v6.5</small>
+        <div class="wordmark">
+          <img alt="" src="./art/crest.svg?v=6.5" />
+          <h1>Stonebound</h1>
+          <div class="kicker">The Nine Sieges</div>
+        </div>
+        <div class="menu" hidden>
+          <button class="gold" id="start">Begin campaign</button>
+          <div class="learn">
+            <button id="tutorial">Tutorial</button><button id="help">Field guide</button>
+          </div>
+          <div id="honors"></div>
+        </div>
+      </section>
+      <section id="play" hidden>
+        <header>
+          <div id="chapter">
+            <b id="region"></b><span id="phase"></span
+            ><span id="steps" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <div id="timer"></div>
+          <div id="hp"></div>
+          <button id="pause" aria-label="Pause"></button>
+        </header>
+        <nav id="camera">
+          <button id="overview" aria-label="Fit whole map"></button>
+          <button id="plus" aria-label="Zoom in"></button>
+          <button id="minus" aria-label="Zoom out"></button>
+          <button id="turn" aria-label="Rotate view"></button>
+        </nav>
+        <div id="tip" role="status"></div>
+        <div id="bottom">
+          <div id="coach" hidden>
+            <div id="lesson" role="status" aria-live="polite"></div>
+            <button id="assist" class="gold"></button><button id="exitLesson">Exit</button>
+          </div>
+          <div id="goal" hidden><span>Land 3 hits</span><i></i><i></i><i></i><b></b></div>
+          <div id="instruction" aria-live="polite"></div>
+          <footer></footer>
+        </div>
+      </section>
+      <aside id="modal" hidden>
+        <div id="panel" role="dialog" aria-modal="true" aria-labelledby="modalHeading"></div>
+      </aside>
+      <div id="boot" role="status">Opening the gates…</div>
+    </main>
+    <div id="pointer" hidden></div>
+    <script type="module">
+      import('./game.js?v=6.5').catch((e) => {
+        document.querySelector('#boot').textContent = 'Stonebound needs WebGL 2 and WebAssembly. ' + e.message
+        console.error(e)
+      })
+    </script>
+  </body>
+</html>

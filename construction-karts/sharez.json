@@ -1,0 +1,18 @@
+{
+  "title": "CONSTRUCTION KARTS",
+  "exe": "CKARTS.EXE",
+  "author": "Toko Midori Games",
+  "year": 2026,
+  "genre": "KART RACER",
+  "players": "1-2",
+  "line": "Diggers, cranes and robots race while the road is still being built.",
+  "blurb": "24 building machines race on courses made of one enormous thing each: a pit round a giant digger, a water slide, a tree as big as a hill, a road of light over a toy city. New road opens every lap. Drift, trick, grind and glide. A cup, a last-one-driving run, time trials with ghosts, and two players on one screen. English, Finnish and Japanese.",
+  "keys": [
+    "pad: stick steers · A gas · B brake · RB drift and hop · LB item",
+    "WASD or arrows drive · SPACE drift and hop · E item · Q look back · R rewind",
+    "touch: left thumb steers · DRIFT and ITEM on the right"
+  ],
+  "log": "VERSIONS.md",
+  "from": "mbace1/Suds-Jack claude/elegant-heisenberg-xidl0c:construction-karts/ (v7), minus the arcade's Toko badge",
+  "license": "All rights reserved"
+}

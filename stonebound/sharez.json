@@ -1,0 +1,19 @@
+{
+  "title": "STONEBOUND",
+  "exe": "STONEBND.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "SIEGE STRATEGY",
+  "players": "1",
+  "line": "Sink the first ship, seal the gate and hold Willowford for nine sieges.",
+  "blurb": "A three-tap opening leads into a solo campaign. Fight alongside your cannon crews, surround outposts and earn an extra shield for three hits. Build at your own pace in Relaxed or switch to Standard for timed repairs and heavier raids.",
+  "keys": [
+    "Tap an enemy or choose Fire · land three hits for a shield",
+    "Repair all closes the gaps · Auto fight places spare guns",
+    "Drag to pan · pinch or scroll to zoom · drag a skill to aim",
+    "Controller · bottom selects · top fires · shoulders cycle tools · left uses one",
+    "Keyboard · Space selects · V fires · Q and E cycle tools · C uses one · Enter pauses"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved"
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Lipquids</title>
+  <link rel="stylesheet" href="style.css?v=5" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="c"></div>
+
+  <div id="hud">
+    <div class="hud-l"><span id="score">0</span><span id="mult">×1</span></div>
+    <div id="chase" aria-hidden="true"><b id="man"></b><b id="you"></b></div>
+    <div id="mix"><div id="glass" aria-label="Your glass"><i></i><i></i><i></i></div><div id="next"></div><div id="bar"><span id="power"></span><u><s id="left"></s></u></div></div>
+  </div>
+  <div id="line" aria-hidden="true"><b id="lp"></b><b id="lx"></b></div>
+  <div id="lt" aria-hidden="true"></div>
+  <div id="pops" aria-hidden="true"></div>
+  <div id="banner" role="status"></div>
+
+  <div id="overlay" class="show title">
+    <div class="panel">
+      <h1 id="big"><span>LIP</span><span>QUIDS</span></h1>
+      <p class="tag" id="tag">Surf the bar. Mix as you ride. Don't meet the man with the mop.</p>
+      <p class="sub" id="sub"></p>
+      <p id="stats"></p>
+      <div id="trip"></div>
+      <ul class="howto">
+        <li class="keys"><kbd>←</kbd><kbd>→</kbd> lane · <kbd>↑</kbd> jump · <kbd>↓</kbd> dive</li>
+        <li class="touch">Swipe: sideways, up to jump, down to dive</li>
+        <li><b>Three alike</b> or <b>one of each</b> is a drink with a power</li>
+        <li><b>In the air</b>, jump again to flip. Land on the rails</li>
+        <li><b>Stay off the liquid</b> and tricks add up. Come down to keep them</li>
+      </ul>
+      <div class="go">
+        <button id="play" type="button">PLAY</button>
+        <button id="again" type="button" class="soft" hidden>START OVER</button>
+        <button id="menu" type="button" class="soft" hidden>MENU</button>
+        <a id="xmas" href="xmas.html"><small>Xmas level</small>Pikkujoulut</a>
+      </div>
+    </div>
+  </div>
+  <button id="pause" type="button" aria-label="Pause">II</button>
+  <button id="sound" type="button" aria-label="Sound" aria-pressed="true">♪ on</button>
+  <div id="build" aria-label="Current build"></div>
+
+  <script type="module" src="js/main.js?v=2"></script>
+  <script type="module" src="../hub/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#07102e" />
+  <title>Lipquids: Pikkujoulut</title>
+  <link rel="stylesheet" href="xmas/style.css?v=1" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
+</head>
+<body class="title">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="touch"></div>
+
+  <div id="hud" aria-hidden="true">
+    <div class="hud-l"><span id="score">0</span><span id="mult" class="m1">×1</span></div>
+    <div class="hud-c"><div id="tank" title="Cheer: full, then land"><i id="suds"></i></div><span id="round" class="label"></span></div>
+    <div class="hud-r"><span id="drinks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM15 10h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M3 7c0-3 3-4 4-3 1-2 5-2 5 0 2-1 4 1 4 3z" fill="currentColor"/></svg><b id="count">0</b></span></div>
+  </div>
+  <div id="faces" aria-hidden="true"><canvas id="face-ari" width="168" height="168"></canvas><canvas id="face-markus" width="168" height="168"></canvas></div>
+  <div id="pops" aria-hidden="true"></div>
+  <div id="banner" role="status"></div>
+
+  <main id="overlay" class="show">
+    <div class="panel" id="p-title">
+      <p class="kicker">LIPQUIDS presents</p>
+      <h1 lang="fi" aria-label="Pikkujoulut">PIKKU<span>JOULUT</span></h1>
+      <p class="tag">Two friends, one sledge made of soap, and a very long bar.</p>
+      <p class="ask">Who goes in front?</p>
+      <div class="who">
+        <button type="button" data-who="ari" aria-label="Ari in front: start"><canvas id="pick-ari" width="240" height="240"></canvas><b>ARI</b></button>
+        <button type="button" data-who="markus" aria-label="Markus in front: start"><canvas id="pick-markus" width="240" height="240"></canvas><b>MARKUS</b></button>
+      </div>
+      <p class="how"><span class="keys"><kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> jump.</span><span class="touch">Drag to steer. Flick up to jump.</span> Follow the drink that glows.</p>
+    </div>
+    <div class="panel" id="p-end" hidden>
+      <p class="kicker" lang="fi">Hyvää joulua, ystävät</p>
+      <h2>MERRY CHRISTMAS,<br />FRIENDS</h2>
+      <p class="sum"><b id="e-drinks">0</b> drinks · <b id="e-chain">0</b> in a row · <b id="e-spilled">0</b> spilled</p>
+      <p class="total"><span id="e-score">0</span> <small id="e-best"></small></p>
+      <p class="tag" id="e-line"></p>
+      <div class="row"><button type="button" id="again">ONE MORE ROUND</button><button type="button" id="swap">MARKUS IN FRONT</button><a href="./" id="back">Back to Lipquids</a></div>
+    </div>
+  </main>
+  <button id="pause" type="button" aria-label="Pause">II</button>
+  <button id="sound" type="button" aria-label="Sound" aria-pressed="true">♪ on</button>
+
+  <script type="module" src="xmas/js/main.js?v=1"></script>
+  <script type="module" src="../hub/shell.js"></script>
+</body>
+</html>

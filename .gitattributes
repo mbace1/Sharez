@@ -1,0 +1,13 @@
+# One line ending for everyone, whatever their editor, so a one-line change is a one-line diff.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.glb binary
+*.wasm binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+*.mod binary
+*.xm binary
+*.woff2 binary

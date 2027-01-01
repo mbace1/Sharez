@@ -1,0 +1,360 @@
+{
+  "generated": "2027-01-01T01:29:31.557Z",
+  "programs": [
+    {
+      "title": "BALL SLAYER",
+      "exe": "SLAYER.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "PINBALL ROGUELIKE",
+      "players": "1",
+      "line": "Pinball, pachinko and a three-eyed skull. Pay the door or the floor opens.",
+      "blurb": "You are locked in a vault with a hungry machine. Shoot a fistful of steel balls through the nails, keep them alive with two flippers, knock on the skull's teeth and spin its three eyes. Every third round a debt falls due. Buy charms that work together, take a deal over the phone, and get through five doors. Miss a payment and the floor opens.",
+      "keys": [
+        "keys: ← → or A D flippers; hold and let go SPACE to fire; P pause; M mute",
+        "pad: LB RB (or LT RT) flippers; hold and let go A to fire; START pause",
+        "touch: tap left or right of the glass to flip; hold and let go FIRE"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "ball-slayer",
+      "dir": "ball-slayer/",
+      "size": 2069055,
+      "version": {
+        "v": "3",
+        "date": "2026-12-29"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "CONSTRUCTION KARTS",
+      "exe": "CKARTS.EXE",
+      "author": "Toko Midori Games",
+      "year": 2026,
+      "genre": "KART RACER",
+      "players": "1-2",
+      "line": "Diggers, cranes and robots race while the road is still being built.",
+      "blurb": "24 building machines race on courses made of one enormous thing each: a pit round a giant digger, a water slide, a tree as big as a hill, a road of light over a toy city. New road opens every lap. Drift, trick, grind and glide. A cup, a last-one-driving run, time trials with ghosts, and two players on one screen. English, Finnish and Japanese.",
+      "keys": [
+        "pad: stick steers · A gas · B brake · RB drift and hop · LB item",
+        "WASD or arrows drive · SPACE drift and hop · E item · Q look back · R rewind",
+        "touch: left thumb steers · DRIFT and ITEM on the right"
+      ],
+      "log": "VERSIONS.md",
+      "from": "mbace1/Suds-Jack claude/elegant-heisenberg-xidl0c:construction-karts/ (v7), minus the arcade's Toko badge",
+      "license": "All rights reserved",
+      "id": "construction-karts",
+      "dir": "construction-karts/",
+      "size": 13290402,
+      "version": {
+        "v": "7",
+        "date": "2027-01-01"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "DEADEYE EXPRESS",
+      "exe": "DEADEYE.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "RAIL SHOOTER",
+      "players": "1",
+      "line": "Two revolvers. A runaway train. Return their bullets and take your gold back.",
+      "blurb": "A classic Western rail-shooter prototype. Move across a runaway train while aiming independently, dodge crossfire, return gold bullets, charge Deadeye slow motion and face the armored locomotive Iron Jack. Touch, mouse and gamepad controls.",
+      "keys": [
+        "mouse aim + hold fire; WASD move; Space dodge; E return; F Deadeye",
+        "pad: left stick move, right stick aim, RT fire, A dodge, X return, Y Deadeye",
+        "touch: left stick move; drag right side to aim + fire; use the three action buttons"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "from": "https://deadeye-express.mikael-haveri.chatgpt.site/",
+      "id": "deadeye-express",
+      "dir": "deadeye-express/",
+      "size": 911417,
+      "version": {
+        "v": "2",
+        "date": "2026-12-29"
+      },
+      "cover": true,
+      "tape": false
+    },
+    {
+      "title": "DUSTWAKE",
+      "exe": "DUSTWAKE.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "DESERT CREATURE FEATURE",
+      "line": "They hear, they do not see. Stay on the rock, and make the noise somewhere else.",
+      "players": "1",
+      "blurb": "2.6. The truck is dead and something under the sand is listening. Seven chapters. Vault the gaps, throw a radio the wrong way, build bridges with the skyhook, outrun three in an ore cart, climb a mast and ride it down, lead Old Mother off a cliff. Hook a dredger, ride it, and pull the plates off its back. Three views, and VR. Plus Holdout: the town after dark, waves, a rifle.",
+      "keys": [
+        "title: left and right pick a chapter, or tap its card; ENTER, A or PLAY starts",
+        "touch: left thumb moves, drag to look, buttons do the rest; the eye changes the view",
+        "WASD move, mouse looks, SPACE jump, E grab, LEFT MOUSE throw, fire or lift, G dynamite, SHIFT sneak, V view",
+        "pad: sticks move and look, A jump, X grab, RT throw, fire or lift, Y dynamite, B sneak, SELECT view, START pause",
+        "VR: PLAY IN VR on the first page; left stick walks, right stick turns, triggers fire and throw, grips take hold, what is left is on your wrist",
+        "skyhook: lift, then E or X sets it down, R or RB turns it, wheel or d-pad pushes and pulls, Q or LB swaps to the rifle"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "dustwake",
+      "dir": "dustwake/",
+      "size": 16393730,
+      "version": {
+        "v": "13",
+        "date": "2026-12-29"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "HELLO",
+      "exe": "HELLO.EXE",
+      "author": "sharez",
+      "year": 2026,
+      "genre": "STARTER + PAD TEST",
+      "line": "The starter. Copy it, change it, and your own game is on the disk.",
+      "players": "1",
+      "starter": true,
+      "blurb": "The starter. Copy this folder to begin your own (node tools/new-game.mjs). Copper bars, a starfield, a scroller, a ship you fly, and a live readout of every button on whatever you are holding.",
+      "keys": [
+        "arrows / WASD or the left stick fly the ship",
+        "A (Z / SPACE) fires a blip and a rumble · B (X) toggles sound",
+        "touch: left thumb is a stick, FIRE and SND under the right one"
+      ],
+      "log": "VERSIONS.md",
+      "license": "CC0-1.0",
+      "id": "hello",
+      "dir": "hello/",
+      "size": 209801,
+      "version": {
+        "v": "2",
+        "date": "2026-12-22"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "HOPE",
+      "exe": "HOPE.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "FIRST-PERSON STORY",
+      "players": "1",
+      "line": "Two lives, one place, 220 years apart. What you save decides the way down.",
+      "blurb": "The last evening of 2060, on a robotics campus by the bay. Get power to the lift, seat the kit, choose which room your one closure panel protects, and send a message. Then wake in orbit in 2280, ride a capsule down to the same coast, walk up to what is left, and live with the choice. Three ways down, each a short run. A prototype: no music yet, sound on.",
+      "keys": [
+        "WASD walks, SHIFT faster, the mouse looks, RIGHT MOUSE looks closer",
+        "E uses (hold it where it says so), M the wrist computer, F the lamp, H a hint, G puts down or calls the drone back",
+        "pad: sticks walk and look, A uses, B puts down or calls the drone back, X a hint, Y the lamp, SELECT the wrist",
+        "touch: left thumb walks, right thumb looks, tap the round button to use things",
+        "Slow? Options, Picture: Fast"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "hope",
+      "dir": "hope/",
+      "size": 19374463,
+      "version": {
+        "v": "0.10",
+        "date": "2026-12-28"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "LIPQUIDS",
+      "exe": "LIPQUIDS.EXE",
+      "author": "Toko Midori Games",
+      "year": 2026,
+      "genre": "BAR RUN",
+      "players": "1",
+      "line": "Surf the bar, flip, grind and mix as you ride, and don't meet the man with the mop.",
+      "blurb": "A river of suds runs along a giant bar. Ride it under the liquid, on it, or over the bottles. Lime, cherry and ice make drinks with powers. Flips and brass rails add up for as long as you stay off the liquid. Five places go by, and every mistake brings a very large bouncer a step nearer. In December, look beside PLAY.",
+      "keys": [
+        "arrows or WASD: lanes, jump, dive · P pauses · M mutes",
+        "pad: stick or d-pad moves · A jumps, again in the air to flip · B dives",
+        "touch: swipe sideways, up to jump, again to flip, down to dive"
+      ],
+      "log": "VERSIONS.md",
+      "from": "mbace1/Suds-Jack sudz/ (v7), a run since v9",
+      "license": "All rights reserved",
+      "id": "lipquids",
+      "dir": "lipquids/",
+      "size": 2832830,
+      "version": {
+        "v": "11",
+        "date": "2026-12-29"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "MOLT",
+      "exe": "MOLT.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "HORDE SURVIVAL",
+      "players": "1",
+      "line": "Hold the overgrown lab, day into night. You, an AI team, a lot of legs.",
+      "blurb": "Something has nested in the lab by the bay. Hold it against insects from hand-size to huge, raptors, bugs that creep along the walls, and lab robots that dodge, box and blow up. Open two portals and step from one to the other. Improve your guns between waves. Up to three AI teammates go where you send them. Day, then evening when the power goes, then night with only a flashlight.",
+      "keys": [
+        "WASD moves, SHIFT runs, SPACE jumps, climbs and kicks off walls, the mouse aims and fires, RIGHT MOUSE aims closer",
+        "1 to 6 or the wheel changes gun, X the last one, T the scanner, F the flashlight, Z a portal and then its other end, C sends your team (hold: come back), G a flare, Q your power, V shoves (while running: slide), E uses, R loads",
+        "pad (DualSense, Xbox): R2 fires, L2 aims, the d-pad and shoulders do the rest; Controls in the menu shows your own pad",
+        "touch: left thumb moves, right thumb looks, buttons for the rest. Slow? Options, Picture"
+      ],
+      "log": "VERSIONS.md",
+      "license": "Code: all rights reserved. Creature models: see THIRD_PARTY.md",
+      "id": "molt",
+      "dir": "molt/",
+      "size": 21886882,
+      "version": {
+        "v": "0.31.0",
+        "date": "2026-12-31"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "SANGE",
+      "exe": "SANGE.EXE",
+      "author": "mbace1",
+      "genre": "CO-OP SAMURAI HORDE",
+      "line": "The living against the dead, in falling blossom. One to four, side by side.",
+      "players": "1-4",
+      "blurb": "One to four swordsmen in a cherry clearing among dark redwoods, where everybody else is dead. Strike a mask and its spirit is on that move; put two in one body and both come out. Every blow shows on the ground first: dodge it, guard it or turn it. Twelve stages from dusk to dawn, three bosses, and you, where you fell last night. What the dead leave you carry home, to a young tree that grows between two nights.",
+      "keys": [
+        "WASD or left stick moves",
+        "touch: left thumb moves, CUT in the corner with the rest in an arc round it",
+        "J K L or X Y B: cut, sweep, thrust. Mouse: left cuts, middle sweeps",
+        "SPACE, right click or LB guards; tap it as a blow lands to parry",
+        "SHIFT, V or A dodges, G, E or RB is the kiai once the bar is full",
+        "Stand beside a fallen friend to raise them",
+        "Each gamepad presses A to join, up to four. Esc or START pauses, M is sound"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "year": 2026,
+      "id": "sange",
+      "dir": "sange/",
+      "size": 16502704,
+      "version": {
+        "v": "26",
+        "date": "2026-12-31"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "STONEBOUND",
+      "exe": "STONEBND.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "SIEGE STRATEGY",
+      "players": "1",
+      "line": "Sink the first ship, seal the gate and hold Willowford for nine sieges.",
+      "blurb": "A three-tap opening leads into a solo campaign. Fight alongside your cannon crews, surround outposts and earn an extra shield for three hits. Build at your own pace in Relaxed or switch to Standard for timed repairs and heavier raids.",
+      "keys": [
+        "Tap an enemy or choose Fire · land three hits for a shield",
+        "Repair all closes the gaps · Auto fight places spare guns",
+        "Drag to pan · pinch or scroll to zoom · drag a skill to aim",
+        "Controller · bottom selects · top fires · shoulders cycle tools · left uses one",
+        "Keyboard · Space selects · V fires · Q and E cycle tools · C uses one · Enter pauses"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "stonebound",
+      "dir": "stonebound/",
+      "size": 8208542,
+      "version": {
+        "v": "6.5",
+        "date": "2026-12-30"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "TOKO DROP 2.0",
+      "exe": "TODROP2.EXE",
+      "author": "Toko Midori Games",
+      "year": 2026,
+      "genre": "TWIN-STICK ARENA",
+      "line": "Gel against gel. Twin sticks, nine worlds, nine bosses, and a new run every day.",
+      "blurb": "Gel against gel. Twin sticks across nine worlds and nine bosses: ARCADE, a 36-room CAMPAIGN graded S to F, and TODAY: a run and a twisted room new every day, and five rooms on three hits every week, the same for everyone. A HARD switch makes the corpses shoot back.",
+      "keys": [
+        "WASD move · mouse aims · hold to fire · SPACE dash",
+        "pad: left stick moves · right stick aims and fires",
+        "touch: left half moves · right half aims, flick to dash"
+      ],
+      "log": "VERSIONS.md",
+      "from": "mbace1/Suds-Jack gh-pages:toko-drop-2/ (v206), copied whole",
+      "license": "All rights reserved",
+      "id": "toko-drop-2",
+      "dir": "toko-drop-2/",
+      "size": 8921441,
+      "version": {
+        "v": "206",
+        "date": "2026-12-29"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "TOKO FACES",
+      "exe": "TOKOFACE.EXE",
+      "author": "Toko Midori Games",
+      "year": 2026,
+      "genre": "FILM YOU CAN FLIP",
+      "players": "1",
+      "line": "One face, made of ten games. Fly through it and you are in one.",
+      "blurb": "Two short films of Toko's face. In the first the same face is paper, clay, jelly, bone, tram lines, light, spray paint, snow, cardboard and a green screen. In the second you fly through the eyes and the smile into a game, and if you press the button, you really land in Toko Drop 2.0.",
+      "keys": [
+        "left and right flip to another face · SPACE or ENTER flies through",
+        "pad: stick or d-pad flips · A flies through",
+        "touch: swipe or the arrows flip, the button flies through"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "toko-faces",
+      "dir": "toko-faces/",
+      "size": 6810729,
+      "version": {
+        "v": "1",
+        "date": "2026-12-25"
+      },
+      "cover": true,
+      "tape": true
+    },
+    {
+      "title": "TOOBERZ",
+      "exe": "TOOBERZ.EXE",
+      "author": "mbace1",
+      "year": 2026,
+      "genre": "COUCH TUBE RACE",
+      "players": "1-4",
+      "line": "A fizzy float trip for up to four. Throw your friends out of their tubes and win.",
+      "blurb": "A fizzy float trip for up to four, eight in a race. Pick a river off a beach ball of a world, grab your rivals, wait until they wobble and let go. Thrown in? Climb up and steal somebody's tube. Last one afloat drops whoever is last at every arch, and lets them throw things from the bank. Eleven rivers from Finland to Venice, three speeds of water, a World Tour, a Float Night of quick rounds, and a Daily Rush.",
+      "keys": [
+        "Left keys: WASD paddle, Space uses a weapon (hold to pull back), E grabs, Q or Left Shift hops",
+        "Right keys: arrows paddle, Enter uses, / grabs, . or Right Shift hops",
+        "Pads (up to four): A joins and hops, left stick paddles, right stick aims, LT grabs, RT / RB / X uses",
+        "Touch: drag on the left to paddle, USE, GRAB and HOP buttons (in the canyon HANDS and HOP). In the menus paddle to choose and use, hop or A to go on; V / RB changes the water, G / Y shows the whole world, Esc or B goes back. Esc or START pauses a race"
+      ],
+      "log": "VERSIONS.md",
+      "license": "All rights reserved",
+      "id": "tooberz",
+      "dir": "tooberz/",
+      "size": 29436161,
+      "version": {
+        "v": "60",
+        "date": "2026-12-31"
+      },
+      "cover": true,
+      "tape": true
+    }
+  ]
+}

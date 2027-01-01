@@ -1,0 +1,18 @@
+/* The game keeps its own visual style; the shared shell owns the top-left corner. */
+header{left:max(168px,calc(env(safe-area-inset-left) + 154px));top:max(18px,env(safe-area-inset-top));min-height:44px}
+.port-version{font:700 10px Arial,sans-serif;letter-spacing:1px;color:#eab35d;margin-left:10px}
+button{min-height:44px}
+#world{cursor:crosshair}
+@media (pointer:coarse){
+ header{left:max(72px,calc(env(safe-area-inset-left) + 62px));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));gap:7px}
+ #brand{font-size:12px;letter-spacing:.5px;white-space:nowrap}.headRight{gap:6px}.icon{padding:7px 9px}
+ .port-version{font-size:9px;margin-left:6px}.hudTop{top:calc(max(12px,env(safe-area-inset-top)) + 60px)}
+ .hudBottom{bottom:max(14px,env(safe-area-inset-bottom))}
+ #stick{bottom:calc(65px + env(safe-area-inset-bottom))}
+ .touchActions{bottom:calc(52px + env(safe-area-inset-bottom))}
+ .touchActions button{min-width:52px;min-height:52px}.touchAimHint{pointer-events:none}
+ .panel{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px)}
+ body:has(.arcade-home:not(.folded)) #brand{visibility:hidden}
+ .footer{bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){.grain{display:none}.primary{transition:none}}

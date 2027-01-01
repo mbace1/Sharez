@@ -1,0 +1,18 @@
+{
+  "title": "DEADEYE EXPRESS",
+  "exe": "DEADEYE.EXE",
+  "author": "mbace1",
+  "year": 2026,
+  "genre": "RAIL SHOOTER",
+  "players": "1",
+  "line": "Two revolvers. A runaway train. Return their bullets and take your gold back.",
+  "blurb": "A classic Western rail-shooter prototype. Move across a runaway train while aiming independently, dodge crossfire, return gold bullets, charge Deadeye slow motion and face the armored locomotive Iron Jack. Touch, mouse and gamepad controls.",
+  "keys": [
+    "mouse aim + hold fire; WASD move; Space dodge; E return; F Deadeye",
+    "pad: left stick move, right stick aim, RT fire, A dodge, X return, Y Deadeye",
+    "touch: left stick move; drag right side to aim + fire; use the three action buttons"
+  ],
+  "log": "VERSIONS.md",
+  "license": "All rights reserved",
+  "from": "https://deadeye-express.mikael-haveri.chatgpt.site/"
+}

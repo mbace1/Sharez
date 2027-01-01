@@ -1,0 +1,18 @@
+{
+  "title": "LIPQUIDS",
+  "exe": "LIPQUIDS.EXE",
+  "author": "Toko Midori Games",
+  "year": 2026,
+  "genre": "BAR RUN",
+  "players": "1",
+  "line": "Surf the bar, flip, grind and mix as you ride, and don't meet the man with the mop.",
+  "blurb": "A river of suds runs along a giant bar. Ride it under the liquid, on it, or over the bottles. Lime, cherry and ice make drinks with powers. Flips and brass rails add up for as long as you stay off the liquid. Five places go by, and every mistake brings a very large bouncer a step nearer. In December, look beside PLAY.",
+  "keys": [
+    "arrows or WASD: lanes, jump, dive · P pauses · M mutes",
+    "pad: stick or d-pad moves · A jumps, again in the air to flip · B dives",
+    "touch: swipe sideways, up to jump, again to flip, down to dive"
+  ],
+  "log": "VERSIONS.md",
+  "from": "mbace1/Suds-Jack sudz/ (v7), a run since v9",
+  "license": "All rights reserved"
+}

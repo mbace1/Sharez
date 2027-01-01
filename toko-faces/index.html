@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TOKO FACES</title>
+<style>
+@font-face { font-family: 'VT323'; src: url('../hub/font/vt323.woff2') format('woff2'); font-display: swap; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#bar { position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 52px minmax(0, 250px) 52px; justify-content: center; gap: 8px; padding: 0 14px; font: 24px/1 'VT323', 'Lucida Console', ui-monospace, monospace; }
+#bar > * { box-sizing: border-box; min-height: 52px; background: #000; color: #55ffff; border: 3px double rgba(85, 255, 255, .45); }
+#name { display: grid; place-content: center; text-align: center; color: #fff; }
+#name small { font-size: 18px; color: #55ffff; margin-top: 3px; }
+button { font: inherit; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:hover, button:focus-visible { color: #fff !important; border-color: #ff55ff !important; outline: none; }
+#fly { grid-column: 1 / -1; justify-self: center; padding: 0 18px; color: #ff55ff; border-color: rgba(255, 85, 255, .6); }
+/* a phone on its side: one row, under the smile and not over it */
+@media (orientation: landscape) and (max-height: 560px) {
+  #bar { grid-template-columns: 52px 190px 52px auto; bottom: max(8px, env(safe-area-inset-bottom)); }
+  #bar > * { min-height: 46px; } #fly { grid-column: auto; }
+}
+#bar.away { visibility: hidden; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="glass" aria-label="Toko's face, made of a different game every second" role="img"></canvas>
+<div id="bar">
+  <button id="prev" aria-label="Face before">◄</button>
+  <div id="name" role="status" aria-live="off"></div>
+  <button id="next" aria-label="Next face">►</button>
+  <button id="fly" hidden>FLY INTO TOKO DROP 2.0</button>
+</div>
+<script type="module" src="main.js?v=1"></script>
+<!-- the way home: a ◄ SHAREZ button, and hold START on a pad -->
+<script type="module" src="../hub/shell.js"></script>
+</body>
+</html>
