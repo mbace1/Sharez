@@ -1,5 +1,15 @@
 # MOLT — versions
 
+## v0.31.0 — 2026-12-31
+
+Speed on iPad, and a team that is awake from the start.
+
+- iPad: about half the triangles in every view, and the building's sun shadow is drawn once and kept instead of twenty times a second.
+- iPad: starts on a lighter picture. If it runs slowly the picture gives way within seconds, first how fine it is, then how much is in it. It comes back by itself when there is room.
+- Surfaces are made ready before you start, so walking into a new room no longer stops the game for a moment.
+- In the practice your teammates come along instead of standing still, and leave the practice insect to you.
+- Options: Show the speed.
+
 ## v0.30.1 — 2026-12-31
 
 - Frost from the cold gun no longer piles up into grey smears over the whole floor: patches that land together are one thin patch, with crisp needles, gone in eight seconds.
