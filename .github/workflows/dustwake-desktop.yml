@@ -27,7 +27,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           node desktop/dustwake/smoke.cjs dist/Dustwake/Dustwake.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dustwake-windows-x64
           path: dist/Dustwake/

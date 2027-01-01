@@ -35,7 +35,7 @@ jobs:
           node desktop/tooberz/smoke.cjs dist/Tooberz/Tooberz.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node desktop/tooberz/smoke.cjs dist/Tooberz/Tooberz.exe --compatible-3d
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tooberz-windows-x64
           path: dist/Tooberz/
