@@ -1584,7 +1584,7 @@ function runUpdate(dt) {
   } else run.still = 0;
   if (run.pulse <= 0 && run.queue.length && enemies.length < cap) {
     const n = Math.min(run.queue.length, cap - enemies.length, 5 + Math.floor(run.stage / 3) + players.length - 1);
-    for (let i = 0; i < n; i++) after(0.05 + i * 0.16, () => { if (run.phase === 'fight' && run.queue.length) SPAWN[run.queue.shift()](); });
+    for (let i = 0; i < n; i++) after(0.05 + i * 0.16, () => { if (run.phase === 'fight' && run.queue.length && enemies.length < cap) SPAWN[run.queue.shift()](); });
     run.pulse = rand(1.5, 2.3); run.told = false;
   }
   if (type === 'bell' && !run.queue.length && run.bell > 1) run.queue = muster(run.seed, run.stage, run.road, players.length);
@@ -2408,7 +2408,7 @@ let last = performance.now();
 let idle = 0, still = 0;
 // the picture moves over, or up, to leave room for writing
 function aside(u, lift = 0) { const e = u * u * (3 - 2 * u); slideUp(cam.aspect < 0.8 ? (document.body.classList.contains('touch') ? 0.15 : 0) + 0.05 * e : lift * e, false, cam.aspect > 1.2 ? 0.17 * e : 0); }
-function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { crawling(now - last); frame(now); } }
+function loop(now) { requestAnimationFrame(loop); if (pacer.due(now)) { if (!paused) crawling(now - last); frame(now); } }
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now; clock9 += rdt;
   if (paused) { pollPads(); still = Math.min(1, still + rdt * 2.6); lens.paper = Math.max(lens.paper, still * still * (3 - 2 * still)); lens.bars = lens.drama = 0; if (still < 1 || !idle) aside(still); if (still < 1 || !(idle++ % 6)) shoot(now / 1000); return; }          // the night is a painting until you come back, and nothing in it moves: let the machine cool
